@@ -2636,7 +2636,7 @@
       "signature": ""
     },
     {
-      "defined_in": "092_intelligence_cron_schedules.sql",
+      "defined_in": "20260912230500_intelligence_cron_live_parity.sql",
       "frontend_referenced": false,
       "name": "refresh_all_business_metrics",
       "security_sensitive": true,
