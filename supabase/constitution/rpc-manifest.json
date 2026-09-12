@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 529
+    "functions": 530
   },
   "functions": [
     {
@@ -658,6 +658,13 @@
       "defined_in": "20260822140000_contract_scan_extension.sql",
       "frontend_referenced": false,
       "name": "contract_normalize_args",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260913000000_control_plane_certification_admin_bridge.sql",
+      "frontend_referenced": false,
+      "name": "control_plane_set_riverways_admin",
       "security_sensitive": true,
       "signature": ""
     },

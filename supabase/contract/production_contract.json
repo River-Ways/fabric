@@ -2,7 +2,7 @@
   "counts": {
     "tables": 501,
     "views": 6,
-    "functions": 529,
+    "functions": 530,
     "buckets": 8,
     "edge_functions": 17
   },
@@ -5096,6 +5096,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_args text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "control_plane_set_riverways_admin",
+      "defined_in": "20260913000000_control_plane_certification_admin_bridge.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_user_id uuid, p_active boolean"
       ]
     },
     {
@@ -10245,6 +10256,9 @@
     ],
     "contract_normalize_args": [
       "p_args text"
+    ],
+    "control_plane_set_riverways_admin": [
+      "p_user_id uuid, p_active boolean"
     ],
     "convenience_index": [
       "p_business_id uuid"
