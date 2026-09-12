@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 265
+    "policies": 282
   },
   "policies": [
     {
@@ -72,6 +72,11 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "anomaly_viewable",
       "table": "anomaly_events"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "api_keys_owner_manage",
+      "table": "api_keys"
     },
     {
       "defined_in": "070_enforcement_gate.sql",
@@ -219,6 +224,16 @@
       "table": "backup_runs"
     },
     {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "bank_accounts_member_manage",
+      "table": "bank_accounts"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "bank_transactions_member_manage",
+      "table": "bank_transactions"
+    },
+    {
       "defined_in": "20260822120000_governance_layer.sql",
       "policy": "bcm_read",
       "table": "board_committee_members"
@@ -309,6 +324,16 @@
       "table": "business_approval_config"
     },
     {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "business_branding_member_read",
+      "table": "business_branding"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "business_branding_owner_manager_write",
+      "table": "business_branding"
+    },
+    {
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "policy": "business_email_domains_member_read",
       "table": "business_email_domains"
@@ -317,6 +342,16 @@
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "policy": "business_email_domains_owner_insert",
       "table": "business_email_domains"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "business_entitlements_member_manage",
+      "table": "business_entitlements"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "business_entitlements_member_read",
+      "table": "business_entitlements"
     },
     {
       "defined_in": "058_business_event_bus.sql",
@@ -939,6 +974,11 @@
       "table": "module_value_propositions"
     },
     {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "notifications_member_manage",
+      "table": "notifications"
+    },
+    {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "policy": "organization_memberships_select_self",
       "table": "organization_memberships"
@@ -967,6 +1007,16 @@
       "defined_in": "20260822150000_payment_provider_ledger.sql",
       "policy": "payment_transactions_member_read",
       "table": "payment_transactions"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "payments_member_manage",
+      "table": "payments"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "payments_member_read",
+      "table": "payments"
     },
     {
       "defined_in": "069_four_reality_persona_intelligence.sql",
@@ -1054,6 +1104,11 @@
       "table": "provider_module_map"
     },
     {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "quotes_member_manage",
+      "table": "quotes"
+    },
+    {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "native_meeting_realtime_insert",
       "table": "realtime"
@@ -1077,6 +1132,11 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "recon_viewable",
       "table": "reconciliation_runs"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "requisitions_member_manage",
+      "table": "requisitions"
     },
     {
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
@@ -1124,6 +1184,16 @@
       "table": "separation_of_duties_rules"
     },
     {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "settings_member_manage",
+      "table": "settings"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "settings_member_read",
+      "table": "settings"
+    },
+    {
       "defined_in": "062_simulation_compensation_affordability.sql",
       "policy": "simulations_managing",
       "table": "simulations"
@@ -1152,6 +1222,21 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "sla_track_viewable",
       "table": "sla_trackers"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "staff_member_read",
+      "table": "staff"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "staff_owner_admin_manage",
+      "table": "staff"
+    },
+    {
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "staff_self_update",
+      "table": "staff"
     },
     {
       "defined_in": "20260822135000_brand_assets_bucket.sql",
