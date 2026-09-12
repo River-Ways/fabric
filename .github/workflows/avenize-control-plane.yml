@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  APP_URL: https://app.avenize.com
+  APP_URL: https://avenize.riverwayse.com
 
 jobs:
   control-plane:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REQUIRE_LIVE: '1'
-      APP_URL: https://app.avenize.com
+      APP_URL: https://avenize.riverwayse.com
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
@@ -99,14 +99,20 @@ jobs:
           import urllib.request
 
           app = os.environ['APP_URL'].rstrip('/')
-          html = urllib.request.urlopen(app + '/', timeout=20).read().decode('utf-8', 'replace')
-          bundles = re.findall(r'/assets/[A-Za-z0-9_-]+\.js', html)
+          request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
+          try:
+              response = urllib.request.urlopen(request, timeout=20)
+          except Exception as exc:
+              raise SystemExit(f'Production app is not reachable at {app}: {exc}')
+          html = response.read().decode('utf-8', 'replace')
+          bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
+          bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
           js = ''
           for bundle in bundles:
               try:
-                  candidate = urllib.request.urlopen(app + bundle, timeout=20).read().decode('utf-8', 'replace')
+                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate:
                       js = candidate
                       break
