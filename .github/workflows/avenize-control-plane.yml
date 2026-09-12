@@ -2,7 +2,7 @@ name: Avenize Control Plane
 
 on:
   push:
-    branches: [main, develop, 'fix/continuous-operationalization-*']
+    branches: [main, develop, release/production-gate, 'fix/continuous-operationalization-*']
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
