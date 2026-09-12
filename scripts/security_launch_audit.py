@@ -47,7 +47,6 @@ def main() -> int:
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
-    sensitive = ['api_keys','bank_accounts','bank_transactions','payments','business_entitlements','settings','staff','notifications']
     rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
     results.append({'id':4,'name':'Enable row-level security','status':'PASS' if rls_evidence else 'WARN','evidence':'Sensitive-table RLS hardening migration is present.'})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
@@ -66,8 +65,13 @@ def main() -> int:
     results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found by static scan.' if not dangerous else 'HTML injection sink exists; every use must be proven sanitized.'})
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', all_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
-    response_secrets = bool(re.search(r'return.*(?:service_role|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', all_text, re.I|re.S))
-    results.append({'id':17,'name':'Trim API responses','status':'PASS' if not response_secrets else 'FAIL','evidence':'No obvious privileged secret returned from browser-facing response code.' if not response_secrets else 'Potential privileged secret response found.'})
+    # Keep this check line-bounded. A repository-wide DOTALL search can incorrectly
+    # connect an unrelated return statement to a secret-name string elsewhere.
+    response_secrets = any(
+        re.search(r'\breturn\b[^\n]*(?:service_role|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', read(p), re.I)
+        for p in files
+    )
+    results.append({'id':17,'name':'Trim API responses','status':'PASS' if not response_secrets else 'FAIL','evidence':'No obvious privileged secret returned from browser-facing response code.' if not response_secrets else 'Potential privileged secret response found on a single source line.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
     headers_ok = all(h in vercel for h in required_headers)
