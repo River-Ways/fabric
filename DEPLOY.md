@@ -94,3 +94,7 @@ Production domains are managed in Vercel. Verify the canonical application domai
 - Check Vercel runtime errors for the active production deployment.
 - Check Supabase Edge Function and database health.
 - Fix the underlying cause, then redeploy and rerun the full production gate.
+
+### Release discipline
+- Never promote an older deployment simply because it is `READY`.
+- Production must point to the exact SHA that passed the current release gates.
