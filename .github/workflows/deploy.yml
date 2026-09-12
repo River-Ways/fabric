@@ -180,8 +180,8 @@ jobs:
             governance/reports/production-certification.json
           if-no-files-found: warn
 
-      - name: Rollback Vercel on gate failure (opt-in)
-        if: failure() && vars.VERCEL_AUTO_ROLLBACK == 'true'
+      - name: Mandatory Vercel rollback on post-deploy gate failure
+        if: failure()
         run: |
           npm i -g vercel
           vercel rollback --yes --token="${{ secrets.VERCEL_TOKEN }}"
