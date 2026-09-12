@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  APP_URL: https://avenize.riverwayse.com
+  APP_URL: https://app.avenize.com
 
 jobs:
   control-plane:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REQUIRE_LIVE: '1'
-      APP_URL: https://avenize.riverwayse.com
+      APP_URL: https://app.avenize.com
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
