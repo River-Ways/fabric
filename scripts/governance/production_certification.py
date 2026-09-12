@@ -47,7 +47,7 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     except json.JSONDecodeError: TEMP_USER_ID = ""
     if not TEMP_USER_ID: return "", "", "disposable E2E provisioning returned no user id"
     TEMP_EMAIL = email
-    admin_code, _ = http_probe(base, SERVICE_KEY, "/rest/v1/riverways_admins", "POST", json.dumps({"email": email, "added_by": "production-certification"}).encode(), SERVICE_KEY)
+    admin_code, _ = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": True}).encode(), SERVICE_KEY)
     if admin_code not in (200, 201):
         cleanup_e2e_identity(base); return "", "", f"temporary Riverways admin provisioning failed (HTTP {admin_code})"
     TEMP_ADMIN = True
@@ -55,8 +55,8 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
 
 def cleanup_e2e_identity(base: str) -> None:
     global TEMP_ADMIN
-    if TEMP_ADMIN and SERVICE_KEY and TEMP_EMAIL:
-        http_probe(base, SERVICE_KEY, "/rest/v1/riverways_admins?email=eq." + TEMP_EMAIL, "DELETE", None, SERVICE_KEY)
+    if TEMP_ADMIN and SERVICE_KEY and TEMP_USER_ID:
+        http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(), SERVICE_KEY)
         TEMP_ADMIN = False
     if TEMP_USER_ID and SERVICE_KEY:
         http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
@@ -90,8 +90,6 @@ GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "a
 def main() -> int:
     base, key = self_calibrate(); print("Certification target:", base if base else "(not configured)")
     rows=[]; ok_total=0; expected=len(GOVERNANCE_TARGETS["tables"])+len(GOVERNANCE_TARGETS["rpcs"])
-    # Governance tables are intentionally invisible to normal clients. Probe them with the
-    # service key for schema existence; authenticated operator access is proven separately.
     schema_key = SERVICE_KEY or key
     for table in GOVERNANCE_TARGETS["tables"]:
         code, _ = http_probe(base, schema_key, f"/rest/v1/{table}?select=*&limit=0") if base and schema_key else (None, "")
