@@ -10,13 +10,16 @@ on:
 permissions:
   contents: read
 
+env:
+  APP_URL: https://avenize.riverwayse.com
+
 jobs:
   control-plane:
     name: Unified contract and engineering gate
     runs-on: ubuntu-latest
     env:
       REQUIRE_LIVE: '1'
-      APP_URL: https://app.avenize.com
+      APP_URL: https://avenize.riverwayse.com
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
@@ -119,7 +122,7 @@ jobs:
               for key, value in {'SUPABASE_URL': url_match.group(0), 'SUPABASE_KEY': key_match.group(0)}.items():
                   print(f'::add-mask::{value}')
                   out.write(f'{key}={value}\n')
-          print('Public production Supabase configuration calibrated from app.avenize.com.')
+          print(f'Public production Supabase configuration calibrated from {app}.')
           PY
 
       - name: Run Avenize Control Plane
