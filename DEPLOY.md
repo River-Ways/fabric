@@ -1,126 +1,96 @@
 # Deploying Avenize
 
+## Production deployment standard
+
+Avenize production deployment is gated by the repository CI and production control-plane workflows. A Vercel build alone is not a production-readiness signal.
+
+The authoritative flow is:
+
+1. Push/merge the approved code to `main`.
+2. CI validates typecheck, tests, schema/contract checks, migrations, Edge Functions, design and build gates.
+3. The Avenize Control Plane validates the production contract.
+4. A successful Control Plane push on `main` triggers the production deployment workflow.
+5. The deployment workflow verifies the live production contract and real production journeys after deployment.
+
+---
+
 ## Prerequisites
 
 1. **GitHub Repository** - Code is pushed to GitHub
-2. **Supabase Project** - Backend database ready
-3. **Vercel Account** - For frontend hosting
+2. **Supabase Project** - Production backend is provisioned and contract-verified
+3. **Vercel Project** - Production hosting is connected to the repository
 
 ---
 
-## Step 1: Connect to Vercel
+## Step 1: Environment configuration
 
-### Option A: Vercel Dashboard (Recommended)
+The production workflow hydrates its verification environment from the Vercel production configuration. Browser-safe Supabase values belong in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; privileged secrets must remain server-side/Edge-only.
 
-1. Go to [vercel.com](https://vercel.com) and sign up/login
-2. Click **"Add New..."** → **"Project"**
-3. Import your GitHub repository (`akinsify00511-cpu/fabric`)
-4. Vercel will auto-detect **Vite** framework
+Do not place secrets in source control or chat.
 
-### Option B: Vercel CLI
+---
+
+## Step 2: Database and backend
+
+Database migrations are authoritative in `supabase/migrations/` and are validated by CI and the production contract gate. Do not manually replay an old migration subset against production.
+
+For a live repair, create a new forward migration, apply it to the production Supabase project, verify the resulting object/data state, then commit the same migration to `main`.
+
+---
+
+## Step 3: Deployment
+
+Normal production deployment:
 
 ```bash
-# Install Vercel CLI
-npm i -g vercel
-
-# Login
-vercel login
-
-# Deploy from project folder
-cd /workspace/project
-vercel
+git push origin main
 ```
 
----
+The repository workflows handle the gated Vercel production deployment.
 
-## Step 2: Configure Environment Variables
-
-In Vercel Dashboard → Project → **Settings** → **Environment Variables**:
-
-| Variable | Value | Where |
-|----------|-------|--------|
-| `VITE_SUPABASE_URL` | Your Supabase project URL | Site Settings |
-| `VITE_SUPABASE_ANON_KEY` | Your Supabase anon key | Site Settings |
-
-To find these:
-1. Go to [supabase.com](https://supabase.com)
-2. Open your project
-3. Go to **Settings** → **API**
-4. Copy **Project URL** and **anon public** key
+For an intentional manual emergency deployment, use the repository's Vercel deployment tooling only after the production contract and real-journey gates have been satisfied.
 
 ---
 
-## Step 3: Run Database Migrations
+## Step 4: Production verification
 
-In Supabase Dashboard → **SQL Editor**, run these migrations in order:
+A deployment is not considered complete until all of the following are evidenced:
 
-1. **001_initial.sql** through **016_customer_portal.sql**
+- [ ] Exact approved Git SHA is running in production
+- [ ] Production contract verification passes
+- [ ] Real production E2E journey passes
+- [ ] Unified live certification passes
+- [ ] Authentication/onboarding works
+- [ ] Tenant isolation is verified
+- [ ] Core business workflows work
+- [ ] Reporting/intelligence works against live business data
+- [ ] Payments and subscription entitlements work
+- [ ] Email/notifications work
+- [ ] Branding and responsive UI are verified
+- [ ] Vercel runtime errors are reviewed
 
-Or use Supabase CLI:
-```bash
-supabase db push
-```
-
----
-
-## Step 4: Deploy
-
-### Deploy Preview (test)
-```bash
-vercel
-```
-
-### Deploy to Production
-```bash
-vercel --prod
-```
+The standard remains **CODE ≠ LOCAL ≠ LIVE ≠ REAL JOURNEY** until these layers agree.
 
 ---
 
-## Step 5: Verify Deployment
+## Custom Domain
 
-1. Visit your Vercel deployment URL
-2. Sign up for a new account
-3. Complete onboarding
-4. Test key features:
-   - [ ] Dashboard loads
-   - [ ] Can create a deal
-   - [ ] Can create a task
-   - [ ] Can send a chat message
-   - [ ] Calendar works
-   - [ ] Branding settings work
-   - [ ] 2FA settings work
-
----
-
-## Custom Domain (Optional)
-
-1. In Vercel → Project → **Settings** → **Domains**
-2. Add your domain (e.g., `app.yourcompany.com`)
-3. Update DNS records as shown
-4. Wait for SSL certificate
+Production domains are managed in Vercel. Verify the canonical application domain after each production deployment and confirm SSL/routing are healthy.
 
 ---
 
 ## Troubleshooting
 
-### Build Fails
-- Check environment variables are set
-- Run `npm run build` locally to test
+### Build fails
+- Inspect the GitHub CI job first.
+- Reproduce `npm run typecheck`, `npm run lint`, `npm run test:unit`, and `npm run build` locally where appropriate.
 
-### Database Errors
-- Verify Supabase URL and keys are correct
-- Run migrations in Supabase SQL Editor
+### Production contract fails
+- Inspect the contract verifier output.
+- Compare live Supabase objects against the committed migration/contract state.
+- Repair with a new forward migration; do not edit history to hide drift.
 
-### CORS Errors
-- In Supabase Dashboard → Settings → API
-- Check Site URL matches your Vercel URL
-
----
-
-## Support
-
-For issues, check:
-1. Vercel deployment logs
-2. Supabase logs
-3. Browser console
+### Runtime errors
+- Check Vercel runtime errors for the active production deployment.
+- Check Supabase Edge Function and database health.
+- Fix the underlying cause, then redeploy and rerun the full production gate.
