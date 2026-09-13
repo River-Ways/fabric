@@ -15,6 +15,7 @@
     "portal-invitation-send",
     "resend-webhook",
     "sarah-approval",
+    "sarah-delegate",
     "sarah-execute",
     "sarah-plan",
     "subscription-checkout",
@@ -28,6 +29,7 @@
     "execute-automation",
     "portal-invitation-send",
     "sarah-approval",
+    "sarah-delegate",
     "sarah-execute",
     "sarah-plan",
     "webauthn"
