@@ -47,7 +47,9 @@ export function createSarahPlan(ctx: SarahContext): SarahPlan {
   const isInvestigation = hasAny(q, ['why', 'risk', 'problem', 'fall', 'dropped', 'declined', 'investigate', 'what is happening'])
   const isAction = hasAny(q, ['create', 'send', 'update', 'assign', 'approve', 'close', 'refund', 'schedule', 'change', 'fix'])
   const mode: SarahRunMode = isAction ? 'execute' : isSupport ? 'support' : isInvestigation ? 'investigate' : 'answer'
-  const risk: SarahRisk = hasAny(q, ['refund', 'payment', 'approve', 'delete', 'permission', 'close']) ? 'high' : isAction ? 'medium' : 'low'
+  const isCriticalAction = hasAny(q, ['delete', 'permission'])
+  const isHighRiskAction = hasAny(q, ['refund', 'payment', 'approve', 'close'])
+  const risk: SarahRisk = isCriticalAction ? 'critical' : isHighRiskAction ? 'high' : isAction ? 'medium' : 'low'
 
   const nodes: SarahPlanNode[] = [
     {
