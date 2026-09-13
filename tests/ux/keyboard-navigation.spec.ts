@@ -59,10 +59,10 @@ test.describe('Keyboard Navigation', () => {
     await page.keyboard.press('Tab')
     await page.keyboard.type('password123')
 
-    // Move to the native submit control and activate it with Enter. This is
-    // keyboard-only interaction and is reliable across Chromium/WebKit.
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Enter')
+    // Submit from the password control itself. Safari/WebKit does not always
+    // expose the form submit button as the next keyboard target, but Enter on
+    // a single password field must submit the containing form.
+    await password.press('Enter')
 
     await expect.poll(() => signInRequestSeen, { timeout: 5000 }).toBe(true)
     await expect(page).toHaveURL(/\/login/)
