@@ -1,0 +1,34 @@
+name: One-time Design Token Migration
+
+on:
+  push:
+    branches: [chore/enforce-avenize-design-logo-constitution]
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(design): apply token migration') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Apply deterministic design token migration
+        run: python3 scripts/migrate_design_tokens.py
+      - name: Commit migration when source changed
+        run: |
+          if git diff --quiet; then
+            echo 'No design token changes required.'
+            exit 0
+          fi
+          git config user.name 'Avenize Design Automation'
+          git config user.email 'actions@users.noreply.github.com'
+          git add src/pages src/components src/styles/avenize-brand.css
+          git commit -m 'chore(design): apply token migration'
+          git push origin HEAD:${GITHUB_REF_NAME}
