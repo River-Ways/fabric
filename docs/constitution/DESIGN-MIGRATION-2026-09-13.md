@@ -7,3 +7,5 @@ The design/brand enforcement branch is executing a deterministic source migratio
 The migration runner is intentionally branch-scoped and one-time. It will be removed after the verified source migration so normal development does not mutate source automatically.
 
 The release gate remains closed until the verified source, production, payment and real-journey checks pass.
+
+Verification is intentionally run after the source migration, not before it, so the gate measures the actual post-fix tree.
