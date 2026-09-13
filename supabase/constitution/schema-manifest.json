@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 501,
+    "tables": 503,
     "views": 6
   },
   "tables": [
@@ -2379,6 +2379,18 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "saml_metadata_cache"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "sarah_action_approvals"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "sarah_action_runs"
     },
     {
       "defined_in": "038_critical_infrastructure.sql",

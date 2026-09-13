@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 558
+    "indexes": 561
   },
   "indexes": [
     {
@@ -2182,6 +2182,21 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "index": "idx_sales_orders_quote",
       "table": "sales_orders"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "index": "idx_sarah_action_approvals_business",
+      "table": "sarah_action_approvals"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "index": "idx_sarah_action_runs_business",
+      "table": "sarah_action_runs"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "index": "idx_sarah_action_runs_status",
+      "table": "sarah_action_runs"
     },
     {
       "defined_in": "038_critical_infrastructure.sql",
