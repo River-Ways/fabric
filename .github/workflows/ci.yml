@@ -64,6 +64,8 @@ jobs:
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run test:unit -- --coverage
+      - uses: codecov/codecov-action@v4
+        with: {files: ./coverage/lcov.info, fail_ci_if_error: false}
 
   database-tests:
     name: Migrations Apply Clean
@@ -161,3 +163,20 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: playwright-report, path: playwright-report/, retention-days: 7}
+
+  nightly-e2e:
+    name: Nightly E2E (Full Suite)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, edge-functions, build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: 'npm'}
+      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npm run test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: nightly-playwright-report, path: playwright-report/, retention-days: 30}
