@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 530,
     "buckets": 8,
-    "edge_functions": 17
+    "edge_functions": 18
   },
   "objects": [
     {
@@ -11595,6 +11595,7 @@
     "platform-health-check",
     "portal-invitation-send",
     "resend-webhook",
+    "sarah-plan",
     "subscription-checkout",
     "subscription-management",
     "webauthn"
@@ -12075,6 +12076,7 @@
       "dispatch-webhooks",
       "execute-automation",
       "portal-invitation-send",
+      "sarah-plan",
       "webauthn"
     ]
   }
