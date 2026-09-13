@@ -1,3 +1,4 @@
+// Canonical in-app replacement for browser alert/confirm/prompt surfaces.
 import { createContext, useCallback, useContext, useState } from 'react'
 import Modal from './Modal'
 
