@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  APP_URL: https://avenize.riverwayse.com
+  APP_URL: https://app.avenize.com/app
 
 jobs:
   control-plane:
@@ -19,28 +19,23 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REQUIRE_LIVE: '1'
-      APP_URL: https://avenize.riverwayse.com
+      APP_URL: https://app.avenize.com/app
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-
       - run: npm ci
-
       - name: Hydrate production verification credentials from Vercel
         shell: bash
         env:
@@ -88,7 +83,6 @@ jobs:
                   out.write(f'{key}={value}\n')
           print('Production control-plane credentials hydrated from Vercel where configured.')
           PY
-
       - name: Hydrate public production verification environment
         shell: bash
         run: |
@@ -97,7 +91,6 @@ jobs:
           import os
           import re
           import urllib.request
-
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
           try:
@@ -125,15 +118,13 @@ jobs:
           if not url_match or not key_match:
               raise SystemExit('Public Supabase URL/publishable key could not be calibrated from production')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              for key, value in {'SUPABASE_URL': url_match.group(0), 'SUPABASE_KEY': key_match.group(0)}.items():
+              for key, value in {'SUPABASE_URL': url_match.group(0), 'SUPABASE_KEY': key_match.group(0)} .items():
                   print(f'::add-mask::{value}')
                   out.write(f'{key}={value}\n')
           print(f'Public production Supabase configuration calibrated from {app}.')
           PY
-
       - name: Run Avenize Control Plane
         run: npm run avenize:control-plane
-
       - name: Upload control-plane report
         if: always()
         uses: actions/upload-artifact@v4
