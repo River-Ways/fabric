@@ -7,8 +7,20 @@
 .av-toast-dismiss:hover { background: rgba(255,255,255,.12); }
 .av-toast-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .av-toast-progress { position: absolute; inset: auto 0 0; height: 2px; background: rgba(255,255,255,.45); transform-origin: left; animation: av-toast-progress linear forwards; }
+
+.av-floating-panel { position: fixed; z-index: var(--av-layer-panel); background: var(--av-surface-elevated); color: var(--av-text); border: 1px solid var(--av-border); border-radius: var(--av-surface-radius-panel); box-shadow: var(--av-elevation-float); }
+.av-floating-panel--suggestion { right: var(--av-space-4); bottom: calc(var(--av-space-12) + var(--av-space-4)); width: min(320px, calc(100vw - 32px)); overflow: hidden; animation: av-float-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-floating-panel--feature { top: var(--av-space-12); right: var(--av-space-4); max-width: min(380px, calc(100vw - 32px)); animation: av-float-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-feedback-scrim { position: fixed; inset: 0; z-index: var(--av-layer-modal); display: flex; align-items: center; justify-content: center; padding: var(--av-space-4); background: var(--av-overlay-scrim); backdrop-filter: blur(var(--av-overlay-blur)); -webkit-backdrop-filter: blur(var(--av-overlay-blur)); }
+
 @keyframes av-toast-in { from { opacity: 0; transform: translate3d(16px,0,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
 @keyframes av-toast-out { from { opacity: 1; transform: translate3d(0,0,0); } to { opacity: 0; transform: translate3d(16px,0,0); } }
 @keyframes av-toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (max-width: 767px) { .av-toast-region { right: 8px; left: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; } }
-@media (prefers-reduced-motion: reduce) { .av-toast, .av-toast-progress { animation-duration: 1ms !important; } }
+@keyframes av-float-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+
+@media (max-width: 767px) {
+  .av-toast-region { right: 8px; left: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; }
+  .av-floating-panel--suggestion { right: 8px; bottom: calc(var(--av-space-12) + 8px); width: calc(100vw - 16px); }
+  .av-floating-panel--feature { top: 8px; right: 8px; left: 8px; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .av-toast, .av-toast-progress, .av-floating-panel { animation-duration: 1ms !important; } }
