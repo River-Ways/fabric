@@ -49,8 +49,6 @@ def ensure_dialog_hook(text: str, path: Path) -> str:
     if not DIALOG.search(text):
         return text
     import_path = './AvenizeDialog' if 'src/components/' in path.as_posix() else '../components/AvenizeDialog'
-    # Remove any previous/malformed insertion and put the import at the very
-    # top. This is valid even when the file has multiline import declarations.
     text = re.sub(r"(?m)^import \{ useAvenizeDialog \} from '[^']+';?\s*\n", '', text)
     text = f"import {{ useAvenizeDialog }} from '{import_path}'\n" + text
     patterns = [
@@ -78,9 +76,12 @@ def replace_dialogs(text: str) -> str:
     return text
 
 
-def make_common_handlers_async(text: str) -> str:
+def make_common_handlers_async(text: str, path: Path) -> str:
     text = re.sub(r'(on(?:Click|Submit|Change|Delete|Remove|Add|Save|Confirm)\s*=\{)\(\)\s*=>', r'\1async () =>', text)
     text = re.sub(r'(on(?:Click|Submit|Change|Delete|Remove|Add|Save|Confirm)\s*=\{)\(\s*([^)]*)\s*\)\s*=>', r'\1async (\2) =>', text)
+    if path.as_posix().endswith('src/components/QCDashboard.tsx'):
+        text = text.replace('function clearAll()', 'async function clearAll()')
+        text = text.replace('function reportIssue()', 'async function reportIssue()')
     return text
 
 
@@ -95,7 +96,7 @@ def main() -> None:
             original = path.read_text(encoding='utf-8', errors='ignore')
             if not DIALOG.search(original) and not any(STYLE_CONTEXT.search(line) and LITERAL.search(line) for line in original.splitlines()):
                 continue
-            updated = make_common_handlers_async(replace_dialogs(ensure_dialog_hook(replace_literals(original), path)))
+            updated = make_common_handlers_async(replace_dialogs(ensure_dialog_hook(replace_literals(original), path)), path)
             if updated != original:
                 path.write_text(updated, encoding='utf-8')
                 changed += 1
