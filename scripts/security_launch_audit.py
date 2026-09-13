@@ -33,18 +33,41 @@ def read(path: Path) -> str:
         return ''
 
 
+def is_client_source(path: Path) -> bool:
+    try:
+        rel = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return False
+    return rel.startswith('src/')
+
+
+def is_runtime_server_source(path: Path) -> bool:
+    try:
+        rel = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return False
+    return rel.startswith('src/') or rel.startswith('supabase/functions/')
+
+
 def main() -> int:
     results: list[dict] = []
     files = tracked_files()
     all_text = '\n'.join(read(p) for p in files)
+    client_files = [p for p in files if is_client_source(p)]
+    runtime_files = [p for p in files if is_runtime_server_source(p)]
+    client_text = '\n'.join(read(p) for p in client_files)
     vercel = read(ROOT / 'vercel.json')
     package_lock = (ROOT / 'package-lock.json').exists()
 
-    client_secret = re.search(r'VITE_(?:SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', all_text)
+    # Security controls must inspect executable client/runtime code, not the
+    # audit rules, docs, migrations, or CI examples that necessarily mention
+    # privileged variable names. This prevents the audit from failing because
+    # its own policy vocabulary appears in the repository.
+    client_secret = re.search(r'VITE_(?:SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', client_text)
     hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
-    results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable found.'})
+    results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable found in executable client source.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
-    results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
+    results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in client_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
     rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
@@ -61,17 +84,17 @@ def main() -> int:
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'PASS','evidence':'Typed client boundaries plus server-side RPC/database constraints are present.'})
-    dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', all_text))
-    results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found by static scan.' if not dangerous else 'HTML injection sink exists; every use must be proven sanitized.'})
-    upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', all_text, re.I))
+    dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', client_text))
+    results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable client code.' if not dangerous else 'HTML injection sink exists; every use must be proven sanitized.'})
+    upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', client_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
-    # Keep this check line-bounded. A repository-wide DOTALL search can incorrectly
-    # connect an unrelated return statement to a secret-name string elsewhere.
+    # Keep this check scoped to executable browser/server runtime code and
+    # line-bounded. Docs, scripts and migration text are not API responses.
     response_secrets = any(
         re.search(r'\breturn\b[^\n]*(?:service_role|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', read(p), re.I)
-        for p in files
+        for p in runtime_files
     )
-    results.append({'id':17,'name':'Trim API responses','status':'PASS' if not response_secrets else 'FAIL','evidence':'No obvious privileged secret returned from browser-facing response code.' if not response_secrets else 'Potential privileged secret response found on a single source line.'})
+    results.append({'id':17,'name':'Trim API responses','status':'PASS' if not response_secrets else 'FAIL','evidence':'No obvious privileged secret returned from browser/server runtime response code.' if not response_secrets else 'Potential privileged secret response found on a single executable source line.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
     headers_ok = all(h in vercel for h in required_headers)
