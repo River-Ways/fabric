@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  pull_request:
+    branches: [main, develop]
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
   schedule:
@@ -17,13 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+        with: {node-version: '22', cache: 'npm'}
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run typecheck
-        name: TypeScript type check
 
   lint:
     name: Lint
@@ -31,13 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
+        with: {node-version: '22', cache: npm}
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run lint
-        name: Oxlint
 
   schema-drift:
     name: Schema Drift Check
@@ -45,21 +41,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+        with: {python-version: '3.12'}
       - run: python3 scripts/check_schema_drift.py
-        name: Check frontend references have backing migrations
 
   design-constitution:
-    name: Design Constitution
+    name: Design & Brand Constitution — ZERO DRIFT
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python3 scripts/check_design_constitution.py
-        name: Enforce Avenize Design Constitution
+        with: {python-version: '3.12'}
+      - name: Zero-violation design and brand gate
+        run: python3 scripts/check_design_constitution_strict.py
 
   unit-tests:
     name: Unit Tests
@@ -67,18 +60,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+        with: {node-version: '22', cache: 'npm'}
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
-      - name: Run Vitest
-        run: npm run test:unit -- --coverage
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
-        with:
-          files: ./coverage/lcov.info
-          fail_ci_if_error: false
+      - run: npm run test:unit -- --coverage
 
   database-tests:
     name: Migrations Apply Clean
@@ -86,17 +71,10 @@ jobs:
     services:
       postgres:
         image: postgres:15
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: test_avenize
-        ports:
-          - 5432:5432
+        env: {POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: test_avenize}
+        ports: ['5432:5432']
         options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - name: Install postgresql-client
@@ -106,29 +84,20 @@ jobs:
             echo "apt-get update attempt $attempt timed out; retrying"
           done
           sudo apt-get install -y --no-install-recommends postgresql-client
-      - name: Apply Supabase compatibility shim
-        env:
-          PGPASSWORD: postgres
+      - name: Apply compatibility shim
+        env: {PGPASSWORD: postgres}
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
-      - name: Apply every migration and fail on any migration error
-        env:
-          PGPASSWORD: postgres
+      - name: Apply every migration
+        env: {PGPASSWORD: postgres}
         run: |
-          applied=0
           for migration in $(ls supabase/migrations/*.sql | sort); do
-            echo "::group::Applying $(basename \"$migration\")"
             psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f "$migration"
-            applied=$((applied+1))
-            echo "::endgroup::"
           done
-          echo "Applied: $applied, Failed: 0"
       - name: Assert schema is queryable
-        env:
-          PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM businesses; SELECT count(*) AS staff FROM staff; SELECT count(*) AS migrations FROM supabase_migrations.schema_migrations;"
-      - name: RLS attack suite (cross-tenant isolation)
-        env:
-          PGPASSWORD: postgres
+        env: {PGPASSWORD: postgres}
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM businesses; SELECT count(*) FROM staff; SELECT count(*) FROM supabase_migrations.schema_migrations;"
+      - name: RLS attack suite
+        env: {PGPASSWORD: postgres}
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
 
   edge-functions:
@@ -137,10 +106,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
+        with: {deno-version: v2.x}
       - run: bash scripts/check_edge_functions.sh
-        name: deno check every edge function
 
   ux-tests:
     name: UX Gate
@@ -151,31 +118,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+        with: {node-version: '22', cache: npm}
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Accessibility
-        run: npx playwright test tests/ux/accessibility.spec.ts
-      - name: Keyboard navigation
-        run: npx playwright test tests/ux/keyboard-navigation.spec.ts
-      - name: Error messages
-        run: npx playwright test tests/ux/error-messages.spec.ts
-      - name: Tap targets
-        run: npx playwright test tests/ux/tap-targets.spec.ts
-      - name: Empty states
-        run: npx playwright test tests/ux/empty-states.spec.ts
-      - name: Visual regression
-        run: npx playwright test tests/ux/visual-regression.spec.ts
-      - name: Gap-fill modules
-        run: npx playwright test tests/ux/gap-fill-modules.spec.ts
-      - name: Module gate
-        run: npx playwright test tests/ux/module-gate.spec.ts
-      - name: Auth launch matrix
-        run: npx playwright test tests/ux/auth-matrix.spec.ts
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test tests/ux/accessibility.spec.ts
+      - run: npx playwright test tests/ux/keyboard-navigation.spec.ts
+      - run: npx playwright test tests/ux/error-messages.spec.ts
+      - run: npx playwright test tests/ux/tap-targets.spec.ts
+      - run: npx playwright test tests/ux/empty-states.spec.ts
+      - run: npx playwright test tests/ux/visual-regression.spec.ts
+      - run: npx playwright test tests/ux/gap-fill-modules.spec.ts
+      - run: npx playwright test tests/ux/module-gate.spec.ts
+      - run: npx playwright test tests/ux/auth-matrix.spec.ts
 
   build:
     name: Build
@@ -184,14 +139,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+        with: {node-version: '22', cache: 'npm'}
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run build
-      - name: Bundle analysis (performance regression signal)
-        run: node scripts/bundle_analysis.mjs
+      - run: node scripts/bundle_analysis.mjs
         continue-on-error: true
 
   e2e-tests:
@@ -201,44 +153,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+        with: {node-version: '22', cache: npm}
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Run Playwright tests
-        run: npm run test:e2e
-      - name: Upload Playwright Report
-        if: always()
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - if: always()
         uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
-  nightly-e2e:
-    name: Nightly E2E (Full Suite)
-    runs-on: ubuntu-latest
-    if: github.event_name == 'schedule'
-    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, edge-functions, build]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm install --package-lock-only --ignore-scripts
-      - run: npm ci
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
-      - name: Run full Playwright suite
-        run: npm run test:e2e
-      - name: Upload Playwright Report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: nightly-playwright-report
-          path: playwright-report/
-          retention-days: 30
+        with: {name: playwright-report, path: playwright-report/, retention-days: 7}
