@@ -20,8 +20,6 @@ ARBITRARY_TAILWIND = re.compile(r"(?:^|[\s\"'`])(?:m|mt|mr|mb|ml|mx|my|p|pt|pr|p
 NATIVE_DIALOG = re.compile(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(")
 DECORATIVE_ANIMATION = re.compile(r"\banimate-(?:bounce|ping)\b|(?:from|via|to)-purple-\d{2,3}|\b(?:bg|text|border)-purple-\d{2,3}\b")
 
-# Only inspect literal styling contexts. Business constants, chart datasets,
-# API payloads and other non-rendering values are not themselves a UI violation.
 STYLE_CONTEXT = re.compile(
     r"(?:className|class|style|color|backgroundColor|borderColor|fill|stroke|boxShadow|outlineColor)\s*(?:=|:)"
 )
@@ -39,41 +37,40 @@ def is_token_file(path: Path) -> bool:
     return any(part in path.name.lower() for part in TOKEN_FILE_PARTS)
 
 
-def styling_text(text: str) -> str:
-    """Return source fragments that can directly control rendered styling."""
-    fragments = []
-    for match in STYLE_CONTEXT.finditer(text):
-        start = match.start()
-        end = text.find("\n", start)
-        if end == -1:
-            end = len(text)
-        # Include a generous same-line window so JSX/template expressions and
-        # object literals remain visible to the colour/layout checks.
-        fragments.append(text[max(0, start - 20): min(len(text), end)])
-    return "\n".join(fragments)
+def styling_lines(text: str):
+    """Return each source line that contains a direct styling context once."""
+    lines = text.splitlines()
+    selected = []
+    for index, line in enumerate(lines, start=1):
+        if STYLE_CONTEXT.search(line):
+            selected.append((index, line))
+    return selected
 
 
 def findings_for(path: Path):
     if is_token_file(path):
         return []
     text = path.read_text(encoding="utf-8", errors="ignore")
-    render_text = styling_text(text)
     findings = []
-    checks = (
-        ("hard-coded hex", HEX, render_text),
-        ("hard-coded rgb/hsl", RGB, render_text),
-        ("legacy color utility", FORBIDDEN_COLOR, render_text),
-        ("arbitrary layout token", ARBITRARY_TAILWIND, render_text),
-        ("anti-slop animation/color", DECORATIVE_ANIMATION, render_text),
-        ("native browser dialog", NATIVE_DIALOG, text),
-    )
-    for label, pattern, source in checks:
-        for match in pattern.finditer(source):
-            value = match.group(0)
-            # Resolve approximate source line using the first occurrence of the
-            # matched value. Exact duplicate values are not material to the gate.
-            line = text.count("\n", 0, text.find(value)) + 1 if value in text else 1
-            findings.append((line, label, value))
+    for line_no, line in styling_lines(text):
+        checks = (
+            ("hard-coded hex", HEX),
+            ("hard-coded rgb/hsl", RGB),
+            ("legacy color utility", FORBIDDEN_COLOR),
+            ("arbitrary layout token", ARBITRARY_TAILWIND),
+            ("anti-slop animation/color", DECORATIVE_ANIMATION),
+        )
+        seen = set()
+        for label, pattern in checks:
+            for match in pattern.finditer(line):
+                value = match.group(0)
+                key = (line_no, label, value)
+                if key not in seen:
+                    seen.add(key)
+                    findings.append(key)
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        for match in NATIVE_DIALOG.finditer(line):
+            findings.append((line_no, "native browser dialog", match.group(0)))
     return findings
 
 
