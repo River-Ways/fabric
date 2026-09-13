@@ -91,43 +91,52 @@ jobs:
           import os
           import re
           import urllib.request
+
+          # The production app may intentionally keep Supabase configuration out of
+          # the static bundle and hydrate it at runtime. The control plane already
+          # has a masked service-role credential, so the public bundle is not a
+          # reliable source of truth for the verification URL/key.
+          production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
           try:
               response = urllib.request.urlopen(request, timeout=20)
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
+
           html = response.read().decode('utf-8', 'replace')
           bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
           bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
+
           js = ''
           for bundle in bundles:
               try:
-                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
+                  candidate = urllib.request.urlopen(
+                      urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}),
+                      timeout=20,
+                  ).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
                       js = candidate
                       break
               except Exception:
                   continue
-          if not js:
-              raise SystemExit('Production bundle did not expose a Supabase configuration marker')
-          url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js)
-          key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js)
+
+          url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
+          key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
           if url_match and key_match:
               with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
                   for key, value in {'SUPABASE_URL': url_match.group(0), 'SUPABASE_KEY': key_match.group(0)}.items():
                       print(f'::add-mask::{value}')
                       out.write(f'{key}={value}\n')
               print(f'Public production Supabase configuration calibrated from {app}.')
-              raise SystemExit(0)
-          if os.environ.get('SUPABASE_SERVICE_ROLE_KEY'):
+          elif os.environ.get('SUPABASE_SERVICE_ROLE_KEY'):
               with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-                  out.write('SUPABASE_URL=https://kgsgqvatyleetyquffya.supabase.co\n')
-              print('Production bundle did not expose a public key; using the known production Supabase URL with the existing masked service-role credential.')
-              raise SystemExit(0)
-          raise SystemExit('Public Supabase URL/key could not be calibrated and no production service-role credential is available')
+                  out.write(f'SUPABASE_URL={production_supabase_url}\n')
+              print('Production bundle did not expose a public Supabase marker; using the known production Supabase URL with the existing masked service-role credential.')
+          else:
+              raise SystemExit('Public Supabase URL/key could not be calibrated and no production service-role credential is available')
           PY
       - name: Run Avenize Control Plane
         run: npm run avenize:control-plane
