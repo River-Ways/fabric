@@ -1,4 +1,33 @@
 {
-  "directory": ["api-gateway","ask-avenize","campaign-send","capture-process","dispatch-webhooks","email-service","execute-automation","parse-intent","paystack-initialize","paystack-verify","paystack-webhook","platform-health-check","portal-invitation-send","resend-webhook","sarah-execute","sarah-plan","subscription-checkout","subscription-management","webauthn"],
-  "frontend_referenced": ["ask-avenize","campaign-send","dispatch-webhooks","execute-automation","portal-invitation-send","sarah-execute","sarah-plan","webauthn"]
+  "directory": [
+    "api-gateway",
+    "ask-avenize",
+    "campaign-send",
+    "capture-process",
+    "dispatch-webhooks",
+    "email-service",
+    "execute-automation",
+    "parse-intent",
+    "paystack-initialize",
+    "paystack-verify",
+    "paystack-webhook",
+    "platform-health-check",
+    "portal-invitation-send",
+    "resend-webhook",
+    "sarah-execute",
+    "sarah-plan",
+    "subscription-checkout",
+    "subscription-management",
+    "webauthn"
+  ],
+  "frontend_referenced": [
+    "ask-avenize",
+    "campaign-send",
+    "dispatch-webhooks",
+    "execute-automation",
+    "portal-invitation-send",
+    "sarah-execute",
+    "sarah-plan",
+    "webauthn"
+  ]
 }
