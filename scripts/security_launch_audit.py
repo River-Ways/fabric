@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
+SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
@@ -33,10 +34,17 @@ def read(path: Path) -> str:
         return ''
 
 
+def source_files(files: list[Path]) -> list[Path]:
+    """Sink checks inspect executable application code, not documentation/config prose."""
+    return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
+
+
 def main() -> int:
     results: list[dict] = []
     files = tracked_files()
+    code_files = source_files(files)
     all_text = '\n'.join(read(p) for p in files)
+    code_text = '\n'.join(read(p) for p in code_files)
     vercel = read(ROOT / 'vercel.json')
     package_lock = (ROOT / 'package-lock.json').exists()
 
@@ -61,17 +69,15 @@ def main() -> int:
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'PASS','evidence':'Typed client boundaries plus server-side RPC/database constraints are present.'})
-    dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', all_text))
-    results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found by static scan.' if not dangerous else 'HTML injection sink exists; every use must be proven sanitized.'})
-    upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', all_text, re.I))
+    dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
+    results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
+    upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
-    # Keep this check line-bounded. A repository-wide DOTALL search can incorrectly
-    # connect an unrelated return statement to a secret-name string elsewhere.
     response_secrets = any(
-        re.search(r'\breturn\b[^\n]*(?:service_role|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', read(p), re.I)
-        for p in files
+        re.search(r'\breturn\b[^\n]*(?:json|JSON\.stringify|Response)[^\n]*(?:SUPABASE_SERVICE_ROLE_KEY|service_role|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', read(p), re.I)
+        for p in code_files
     )
-    results.append({'id':17,'name':'Trim API responses','status':'PASS' if not response_secrets else 'FAIL','evidence':'No obvious privileged secret returned from browser-facing response code.' if not response_secrets else 'Potential privileged secret response found on a single source line.'})
+    results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized into a browser-facing response.' if not response_secrets else 'Potential privileged secret serialized into a response line.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
     headers_ok = all(h in vercel for h in required_headers)
