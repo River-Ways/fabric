@@ -92,10 +92,9 @@ jobs:
           import re
           import urllib.request
 
-          # The production app may intentionally keep Supabase configuration out of
-          # the static bundle and hydrate it at runtime. The control plane already
-          # has a masked service-role credential, so the public bundle is not a
-          # reliable source of truth for the verification URL/key.
+          # Supabase configuration may intentionally be runtime-only and therefore
+          # absent from the static bundle. The production project URL is authoritative
+          # for the control plane; the service-role credential is already masked in the job.
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
@@ -110,6 +109,8 @@ jobs:
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
 
+          # Bundle scanning is diagnostic only. It must not decide whether the live
+          # Supabase URL is available to a gate that already knows the production project.
           js = ''
           for bundle in bundles:
               try:
@@ -126,17 +127,13 @@ jobs:
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
           if url_match and key_match:
-              with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-                  for key, value in {'SUPABASE_URL': url_match.group(0), 'SUPABASE_KEY': key_match.group(0)}.items():
-                      print(f'::add-mask::{value}')
-                      out.write(f'{key}={value}\n')
-              print(f'Public production Supabase configuration calibrated from {app}.')
-          elif os.environ.get('SUPABASE_SERVICE_ROLE_KEY'):
-              with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-                  out.write(f'SUPABASE_URL={production_supabase_url}\n')
-              print('Production bundle did not expose a public Supabase marker; using the known production Supabase URL with the existing masked service-role credential.')
+              print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
           else:
-              raise SystemExit('Public Supabase URL/key could not be calibrated and no production service-role credential is available')
+              print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
+
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
+              out.write(f'SUPABASE_URL={production_supabase_url}\n')
+          print('Authoritative production Supabase URL hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
         run: npm run avenize:control-plane
