@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 535,
     "buckets": 8,
-    "edge_functions": 20
+    "edge_functions": 21
   },
   "objects": [
     {
@@ -11682,6 +11682,7 @@
     "portal-invitation-send",
     "resend-webhook",
     "sarah-approval",
+    "sarah-delegate",
     "sarah-execute",
     "sarah-plan",
     "subscription-checkout",
