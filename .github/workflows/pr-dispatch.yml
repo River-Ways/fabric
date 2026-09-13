@@ -1,0 +1,15 @@
+name: PR Validation Dispatch
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Dispatch isolated PR validation
+    uses: ./.github/workflows/pr-validation.yml
+    secrets: inherit
