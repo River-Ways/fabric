@@ -1,10 +1,10 @@
 {
   "counts": {
-    "tables": 501,
+    "tables": 503,
     "views": 6,
-    "functions": 530,
+    "functions": 535,
     "buckets": 8,
-    "edge_functions": 19
+    "edge_functions": 20
   },
   "objects": [
     {
@@ -3177,6 +3177,22 @@
     },
     {
       "kind": "table",
+      "name": "sarah_action_approvals",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "sarah_action_runs",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "saved_searches",
       "defined_in": "038_critical_infrastructure.sql",
       "repairable": true,
@@ -4241,6 +4257,17 @@
     },
     {
       "kind": "function",
+      "name": "approve_sarah_action",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_run_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "approve_time_off",
       "defined_in": "018_time_tracking.sql",
       "repairable": false,
@@ -4869,6 +4896,17 @@
     },
     {
       "kind": "function",
+      "name": "claim_sarah_action",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_run_id uuid, p_action_payload jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "classify_business_state",
       "defined_in": "zz_rpc_role_authorization_closure.sql",
       "repairable": false,
@@ -4975,6 +5013,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_visit_id uuid, p_outcome text, p_notes text, p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "complete_sarah_action",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_run_id uuid, p_status text, p_evidence jsonb, p_error text"
       ]
     },
     {
@@ -5449,6 +5498,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_lead_id uuid, p_request_id uuid, p_quote_id uuid, p_contact_id uuid, p_items jsonb, p_total numeric, p_title text, p_assigned_to uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_sarah_action_run",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
       ]
     },
     {
@@ -8270,6 +8330,17 @@
     },
     {
       "kind": "function",
+      "name": "reject_sarah_action",
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_run_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "reprocess_failed_automations",
       "defined_in": "20260818240000_platform_resilience.sql",
       "repairable": false,
@@ -10022,6 +10093,9 @@
     "approve_requisition": [
       "p_requisition_id uuid, p_amount_approved numeric, p_comments text"
     ],
+    "approve_sarah_action": [
+      "p_run_id uuid"
+    ],
     "approve_time_off": [
       "p_request_id uuid"
     ],
@@ -10194,6 +10268,9 @@
     "check_task_automations": [
       ""
     ],
+    "claim_sarah_action": [
+      "p_run_id uuid, p_action_payload jsonb"
+    ],
     "classify_business_state": [
       "p_business_id uuid"
     ],
@@ -10223,6 +10300,9 @@
     ],
     "complete_field_visit": [
       "p_visit_id uuid, p_outcome text, p_notes text, p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
+    ],
+    "complete_sarah_action": [
+      "p_run_id uuid, p_status text, p_evidence jsonb, p_error text"
     ],
     "compose_board_report": [
       "p_business_id uuid, p_period_start date, p_period_end date"
@@ -10353,6 +10433,9 @@
     ],
     "create_sales_order": [
       "p_lead_id uuid, p_request_id uuid, p_quote_id uuid, p_contact_id uuid, p_items jsonb, p_total numeric, p_title text, p_assigned_to uuid"
+    ],
+    "create_sarah_action_run": [
+      "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
     ],
     "create_subsidiary": [
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text, p_business_model text, p_description text"
@@ -11131,6 +11214,9 @@
     "reject_receipt": [
       "p_receipt_id uuid"
     ],
+    "reject_sarah_action": [
+      "p_run_id uuid, p_reason text"
+    ],
     "reprocess_failed_automations": [
       ""
     ],
@@ -11595,6 +11681,7 @@
     "platform-health-check",
     "portal-invitation-send",
     "resend-webhook",
+    "sarah-approval",
     "sarah-execute",
     "sarah-plan",
     "subscription-checkout",
@@ -11784,6 +11871,7 @@
       "rfqs",
       "sales_orders",
       "sales_targets",
+      "sarah_action_runs",
       "saved_searches",
       "search_indexes",
       "self_audit_findings",
@@ -12077,6 +12165,7 @@
       "dispatch-webhooks",
       "execute-automation",
       "portal-invitation-send",
+      "sarah-approval",
       "sarah-execute",
       "sarah-plan",
       "webauthn"
