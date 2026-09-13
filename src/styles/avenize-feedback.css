@@ -1,0 +1,14 @@
+/* Avenize feedback surfaces: constitutional notification layer. */
+.av-toast-region { position: fixed; right: var(--av-space-4); bottom: max(var(--av-space-4), env(safe-area-inset-bottom)); z-index: var(--av-layer-critical); display: flex; flex-direction: column; gap: var(--av-space-2); width: min(384px, calc(100vw - 32px)); pointer-events: none; }
+.av-toast { position: relative; overflow: hidden; color: var(--av-surface); border-radius: var(--av-surface-radius-card); box-shadow: var(--av-elevation-float); pointer-events: auto; animation: av-toast-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-toast-exit { animation: av-toast-out var(--av-motion-fast) var(--av-ease-exit) both; }
+.av-toast-content { display: flex; align-items: center; gap: var(--av-space-3); min-height: var(--av-touch-min); padding: var(--av-space-3) var(--av-space-4); }
+.av-toast-dismiss { display: inline-flex; align-items: center; justify-content: center; min-width: var(--av-touch-min); min-height: var(--av-touch-min); padding: 0; border: 0; border-radius: var(--av-radius-sm); color: inherit; background: transparent; cursor: pointer; }
+.av-toast-dismiss:hover { background: rgba(255,255,255,.12); }
+.av-toast-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.av-toast-progress { position: absolute; inset: auto 0 0; height: 2px; background: rgba(255,255,255,.45); transform-origin: left; animation: av-toast-progress linear forwards; }
+@keyframes av-toast-in { from { opacity: 0; transform: translate3d(16px,0,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+@keyframes av-toast-out { from { opacity: 1; transform: translate3d(0,0,0); } to { opacity: 0; transform: translate3d(16px,0,0); } }
+@keyframes av-toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 767px) { .av-toast-region { right: 8px; left: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; } }
+@media (prefers-reduced-motion: reduce) { .av-toast, .av-toast-progress { animation-duration: 1ms !important; } }
