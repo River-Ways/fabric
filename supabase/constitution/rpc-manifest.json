@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 530
+    "functions": 535
   },
   "functions": [
     {
@@ -112,6 +112,13 @@
       "defined_in": "017_requisitions_approvals.sql",
       "frontend_referenced": true,
       "name": "approve_requisition",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": false,
+      "name": "approve_sarah_action",
       "security_sensitive": true,
       "signature": ""
     },
@@ -515,6 +522,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": false,
+      "name": "claim_sarah_action",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_role_authorization_closure.sql",
       "frontend_referenced": true,
       "name": "classify_business_state",
@@ -581,6 +595,13 @@
       "defined_in": "20260817110200_field_visit_rpcs.sql",
       "frontend_referenced": false,
       "name": "complete_field_visit",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": false,
+      "name": "complete_sarah_action",
       "security_sensitive": true,
       "signature": ""
     },
@@ -882,6 +903,13 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "frontend_referenced": true,
       "name": "create_sales_order",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": false,
+      "name": "create_sarah_action_run",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2667,6 +2695,13 @@
       "defined_in": "20260819025000_receipt_ocr.sql",
       "frontend_referenced": true,
       "name": "reject_receipt",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "frontend_referenced": false,
+      "name": "reject_sarah_action",
       "security_sensitive": true,
       "signature": ""
     },

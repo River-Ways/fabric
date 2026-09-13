@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 282
+    "policies": 284
   },
   "policies": [
     {
@@ -1162,6 +1162,16 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "policy": "sales_orders_business_all",
       "table": "sales_orders"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "policy": "sarah_action_approvals_read",
+      "table": "sarah_action_approvals"
+    },
+    {
+      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "policy": "sarah_action_runs_read",
+      "table": "sarah_action_runs"
     },
     {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
