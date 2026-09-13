@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
+import { AvenizeOverlay } from './ui'
 
 interface ModalProps {
   isOpen: boolean
@@ -10,26 +10,6 @@ interface ModalProps {
 }
 
 export default function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape)
-      document.body.style.overflow = 'hidden'
-    }
-    
-    return () => {
-      document.removeEventListener('keydown', handleEscape)
-      document.body.style.overflow = ''
-    }
-  }, [isOpen, onClose])
-
-  if (!isOpen) return null
-
   const sizeClasses = {
     sm: 'max-w-md',
     md: 'max-w-lg',
@@ -38,28 +18,30 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
   }
 
   return (
-    <div
-      ref={overlayRef}
-      onClick={(e) => e.target === overlayRef.current && onClose()}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+    <AvenizeOverlay
+      open={isOpen}
+      onOpenChange={(open) => { if (!open) onClose() }}
+      kind="modal"
+      side="center"
+      ariaLabel={title}
     >
-      <div className={`w-full ${sizeClasses[size]} bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-black/5">
-          <h2 className="text-lg font-semibold text-black">{title}</h2>
+      <div className={`w-full ${sizeClasses[size]} max-h-[85dvh] overflow-hidden flex flex-col`}>
+        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-[var(--av-border)]">
+          <h2 className="text-lg font-semibold text-[var(--av-text)]">{title}</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-black/5 rounded-lg transition"
+            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] hover:bg-[var(--av-primary-soft)] hover:text-[var(--av-text)] transition-colors"
+            aria-label={`Close ${title}`}
           >
-            <X size={18} className="text-black/60" />
+            <X size={18} />
           </button>
         </div>
-        
-        {/* Content */}
-        <div className="max-h-[70vh] overflow-y-auto">
+
+        <div className="min-h-0 overflow-y-auto">
           {children}
         </div>
       </div>
-    </div>
+    </AvenizeOverlay>
   )
 }
