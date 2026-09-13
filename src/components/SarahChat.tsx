@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { MessageCircle, X, Send, Loader2, Sparkles, ArrowRight } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { createSarahContext } from '../lib/sarahConstitution'
 
 type ChatMessage = {
   id: string
@@ -48,6 +49,31 @@ const ROUTES: Record<string, string> = {
   chat: '/app/chat', finance: '/app/finance',
 }
 
+const POSITION_KEY = 'avenize:sarah-position'
+const DRAG_THRESHOLD = 6
+
+type SarahPosition = { x: number; y: number }
+
+function clampPosition(position: SarahPosition): SarahPosition {
+  if (typeof window === 'undefined') return position
+  return {
+    x: Math.min(Math.max(12, position.x), Math.max(12, window.innerWidth - 60)),
+    y: Math.min(Math.max(12, position.y), Math.max(12, window.innerHeight - 60)),
+  }
+}
+
+function initialPosition(): SarahPosition {
+  if (typeof window === 'undefined') return { x: 24, y: 24 }
+  try {
+    const saved = window.localStorage.getItem(POSITION_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (Number.isFinite(parsed?.x) && Number.isFinite(parsed?.y)) return clampPosition(parsed)
+    }
+  } catch { /* fall back to the canonical starting position */ }
+  return { x: Math.max(16, window.innerWidth - 76), y: Math.max(16, window.innerHeight - 76) }
+}
+
 function suggestionsFor(question: string) {
   const q = question.toLowerCase()
   const found: Array<{ label: string; path: string }> = []
@@ -60,17 +86,18 @@ function suggestionsFor(question: string) {
 export default function SarahChat() {
   const { staff } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [historyLoaded, setHistoryLoaded] = useState(false)
-  const [position, setPosition] = useState(() => {
-    if (typeof window === 'undefined') return { x: 24, y: 24 }
-    return { x: Math.max(16, window.innerWidth - 76), y: Math.max(16, window.innerHeight - 76) }
-  })
-  const dragRef = useRef<{ offsetX: number; offsetY: number } | null>(null)
+  const [position, setPosition] = useState<SarahPosition>(initialPosition)
+  const dragRef = useRef<{ offsetX: number; offsetY: number; startX: number; startY: number } | null>(null)
+  const draggedRef = useRef(false)
   const endRef = useRef<HTMLDivElement>(null)
+
+  const context = createSarahContext(location.pathname)
 
   useEffect(() => {
     if (!staff?.user_id) return
@@ -85,31 +112,48 @@ export default function SarahChat() {
   }, [staff?.user_id])
 
   useEffect(() => {
-    const onResize = () => setPosition(p => ({
-      x: Math.min(Math.max(12, p.x), Math.max(12, window.innerWidth - 60)),
-      y: Math.min(Math.max(12, p.y), Math.max(12, window.innerHeight - 60)),
-    }))
+    const onResize = () => setPosition(p => clampPosition(p))
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  useEffect(() => {
+    try { window.localStorage.setItem(POSITION_KEY, JSON.stringify(position)) } catch { /* persistence is an enhancement, not a dependency */ }
+  }, [position])
+
   const beginDrag = (event: PointerEvent<HTMLElement>) => {
     event.preventDefault()
-    dragRef.current = { offsetX: event.clientX - position.x, offsetY: event.clientY - position.y }
+    draggedRef.current = false
+    dragRef.current = {
+      offsetX: event.clientX - position.x,
+      offsetY: event.clientY - position.y,
+      startX: event.clientX,
+      startY: event.clientY,
+    }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   const moveDrag = (event: PointerEvent<HTMLElement>) => {
-    if (!dragRef.current) return
-    const nextX = event.clientX - dragRef.current.offsetX
-    const nextY = event.clientY - dragRef.current.offsetY
-    setPosition({
-      x: Math.min(Math.max(12, nextX), Math.max(12, window.innerWidth - 60)),
-      y: Math.min(Math.max(12, nextY), Math.max(12, window.innerHeight - 60)),
-    })
+    const drag = dragRef.current
+    if (!drag) return
+    const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY)
+    if (distance >= DRAG_THRESHOLD) draggedRef.current = true
+    if (!draggedRef.current) return
+    setPosition(clampPosition({ x: event.clientX - drag.offsetX, y: event.clientY - drag.offsetY }))
   }
 
-  const endDrag = () => { dragRef.current = null }
+  const endDrag = (event?: PointerEvent<HTMLElement>) => {
+    if (event) event.currentTarget.releasePointerCapture?.(event.pointerId)
+    dragRef.current = null
+  }
+
+  const toggleFromButton = () => {
+    if (draggedRef.current) {
+      draggedRef.current = false
+      return
+    }
+    setOpen(v => !v)
+  }
 
   useEffect(() => { if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending, open])
 
@@ -130,7 +174,7 @@ export default function SarahChat() {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: q, context }),
       })
       let data: any = {}
       try { data = await response.json() } catch { /* handled below */ }
@@ -153,6 +197,7 @@ export default function SarahChat() {
       style={{ left: `clamp(12px, ${position.x - 180}px, calc(100vw - min(420px, 100vw - 24px) - 12px))`, top: `clamp(12px, ${position.y - 640}px, calc(100vh - min(680px, 100vh - 24px) - 12px))` }}
       role="dialog"
       aria-label="Sarah assistant"
+      aria-modal="false"
     >
       <header
         className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between cursor-move select-none touch-none"
@@ -161,7 +206,7 @@ export default function SarahChat() {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--av-gradient)' }}><Sparkles size={18} className="text-white" /></div><div><p className="font-semibold text-sm text-[var(--av-text)]">Sarah</p><p className="text-[10px] text-[var(--av-text-muted)]">Your Avenize business intelligence assistant</p></div></div>
+        <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--av-gradient)' }}><Sparkles size={18} className="text-white" /></div><div><p className="font-semibold text-sm text-[var(--av-text)]">Sarah</p><p className="text-[10px] text-[var(--av-text-muted)]">Your Avenize business intelligence assistant</p><p className="text-[9px] text-[var(--av-text-muted)] capitalize">Context: {context.surface.replace('_', ' ')}</p></div></div>
         <button onClick={() => setOpen(false)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)] text-[var(--av-text-muted)]" aria-label="Close Sarah"><X size={18} /></button>
       </header>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -173,7 +218,7 @@ export default function SarahChat() {
       <form onSubmit={e => { e.preventDefault(); void ask(input) }} className="p-3 border-t border-[var(--av-border)] flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} maxLength={2000} placeholder="Tell Sarah what's on your mind…" className="flex-1 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm text-[var(--av-text)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" /><button type="submit" disabled={!input.trim() || sending} className="rounded-xl px-3 py-2.5 text-white disabled:opacity-40" style={{ background: 'var(--av-gradient)' }} aria-label="Send to Sarah">{sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button></form>
     </section>}
     <button
-      onClick={() => setOpen(v => !v)}
+      onClick={toggleFromButton}
       onPointerDown={beginDrag}
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
