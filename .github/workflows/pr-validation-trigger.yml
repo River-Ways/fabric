@@ -1,0 +1,16 @@
+name: PR Validation Trigger
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validation-boundary:
+    name: Validation boundary
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "PR validation remains isolated from Production deployment."
