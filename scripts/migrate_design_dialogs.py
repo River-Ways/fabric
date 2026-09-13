@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""One-time migration of remaining UI literals and native dialogs.
-
-Scoped to rendered pages/components. The resulting source uses Avenize semantic
-style tokens and the canonical in-app dialog provider.
-"""
+"""One-time migration of remaining UI literals and native dialogs."""
 from pathlib import Path
 import re
 
@@ -18,7 +14,7 @@ DIALOG = re.compile(r'(?<![\w.])(window\.)?(alert|confirm|prompt)\s*\(')
 def token_for_literal(line: str) -> str:
     lower = line.lower()
     if 'background' in lower or 'bg-' in lower:
-        if any(x in line.lower() for x in ('#4285f4', '#2563eb', '#6366f1', '#0891b2')):
+        if any(x in lower for x in ('#4285f4', '#2563eb', '#6366f1', '#0891b2')):
             return '--av-primary'
         return '--av-surface'
     if 'border' in lower or 'outline' in lower:
@@ -27,8 +23,6 @@ def token_for_literal(line: str) -> str:
         return '--av-text'
     if 'shadow' in lower:
         return '--av-shadow-sm'
-    # Explicit white/near-black literals map to chrome/surface tokens; all
-    # other UI literals use the semantic text token unless clearly branded.
     if re.search(r'#(?:fff|ffffff|f8f9fa|f1f3f4|e8eaed|eef5ff|f8fafc|cbd5e1)\b', lower):
         return '--av-surface'
     if re.search(r'#(?:111111|202124|1e293b|5f6368|9aa0a6|999)\b', lower):
@@ -46,8 +40,7 @@ def replace_literals(text: str) -> str:
     out = []
     for line in text.splitlines(keepends=True):
         if STYLE_CONTEXT.search(line) and LITERAL.search(line):
-            token = token_for_literal(line)
-            line = LITERAL.sub(f"var({token})", line)
+            line = LITERAL.sub(f"var({token_for_literal(line)})", line)
         out.append(line)
     return ''.join(out)
 
@@ -55,16 +48,11 @@ def replace_literals(text: str) -> str:
 def ensure_dialog_hook(text: str, path: Path) -> str:
     if not DIALOG.search(text):
         return text
-    if 'useAvenizeDialog' not in text:
-        import_path = './AvenizeDialog' if 'src/components/' in path.as_posix() else '../components/AvenizeDialog'
-        lines = text.splitlines(keepends=True)
-        insert_at = 0
-        while insert_at < len(lines) and (lines[insert_at].startswith('import ') or not lines[insert_at].strip()):
-            insert_at += 1
-        lines.insert(insert_at, f"import {{ useAvenizeDialog }} from '{import_path}'\n")
-        text = ''.join(lines)
-    # Prefer the default component function so the hook is legal and available
-    # to nested handlers in that component.
+    import_path = './AvenizeDialog' if 'src/components/' in path.as_posix() else '../components/AvenizeDialog'
+    # Remove any previous/malformed insertion and put the import at the very
+    # top. This is valid even when the file has multiline import declarations.
+    text = re.sub(r"(?m)^import \{ useAvenizeDialog \} from '[^']+';?\s*\n", '', text)
+    text = f"import {{ useAvenizeDialog }} from '{import_path}'\n" + text
     patterns = [
         r'(export\s+default\s+function\s+[A-Z][A-Za-z0-9_]*\s*\([^)]*\)\s*\{)',
         r'(export\s+function\s+[A-Z][A-Za-z0-9_]*\s*\([^)]*\)\s*\{)',
@@ -81,8 +69,6 @@ def ensure_dialog_hook(text: str, path: Path) -> str:
 
 
 def replace_dialogs(text: str) -> str:
-    # Replace native dialog calls with the canonical in-app provider. Confirm
-    # and prompt are awaited to preserve their original control-flow semantics.
     text = re.sub(r'(?<![\w.])window\.alert\s*\(', 'dialogAlert(', text)
     text = re.sub(r'(?<![\w.])alert\s*\(', 'dialogAlert(', text)
     text = re.sub(r'(?<![\w.])window\.confirm\s*\(', 'await dialogConfirm(', text)
@@ -93,8 +79,6 @@ def replace_dialogs(text: str) -> str:
 
 
 def make_common_handlers_async(text: str) -> str:
-    # Most native dialog calls live in async actions already. For common inline
-    # JSX event handlers, make the handler async when an awaited dialog is used.
     text = re.sub(r'(on(?:Click|Submit|Change|Delete|Remove|Add|Save|Confirm)\s*=\{)\(\)\s*=>', r'\1async () =>', text)
     text = re.sub(r'(on(?:Click|Submit|Change|Delete|Remove|Add|Save|Confirm)\s*=\{)\(\s*([^)]*)\s*\)\s*=>', r'\1async (\2) =>', text)
     return text
@@ -111,10 +95,7 @@ def main() -> None:
             original = path.read_text(encoding='utf-8', errors='ignore')
             if not DIALOG.search(original) and not any(STYLE_CONTEXT.search(line) and LITERAL.search(line) for line in original.splitlines()):
                 continue
-            updated = replace_literals(original)
-            updated = ensure_dialog_hook(updated, path)
-            updated = replace_dialogs(updated)
-            updated = make_common_handlers_async(updated)
+            updated = make_common_handlers_async(replace_dialogs(ensure_dialog_hook(replace_literals(original), path)))
             if updated != original:
                 path.write_text(updated, encoding='utf-8')
                 changed += 1
