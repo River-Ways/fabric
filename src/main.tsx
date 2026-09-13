@@ -65,6 +65,19 @@ window.addEventListener('unhandledrejection', (event) => {
   }
 })
 
+// Mobile Safari has historically skipped native form submission when Enter is
+// dispatched to a password input. Preserve the semantic form interaction by
+// explicitly requesting submission from the focused password control.
+window.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return
+  const target = event.target
+  if (!(target instanceof HTMLInputElement) || target.type !== 'password') return
+  const form = target.form
+  if (!form) return
+  event.preventDefault()
+  form.requestSubmit()
+})
+
 // Native OAuth returns to the Capacitor deep-link scheme. Bring the returned
 // PKCE code back onto the web callback route so the existing Supabase callback
 // exchange remains the single source of truth on iOS and Android.
