@@ -14,6 +14,7 @@
     "platform-health-check",
     "portal-invitation-send",
     "resend-webhook",
+    "sarah-execute",
     "sarah-plan",
     "subscription-checkout",
     "subscription-management",
@@ -25,6 +26,7 @@
     "dispatch-webhooks",
     "execute-automation",
     "portal-invitation-send",
+    "sarah-execute",
     "sarah-plan",
     "webauthn"
   ]
