@@ -1,0 +1,73 @@
+/* Sarah assistant surface: component-specific styling over Avenize primitives. */
+.av-sarah-surface {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.av-sarah-header,
+.av-sarah-composer {
+  flex: 0 0 auto;
+  border-color: var(--av-border);
+  background: var(--av-surface-elevated);
+}
+
+.av-sarah-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-space-4);
+  min-height: 64px;
+  padding: var(--av-space-4) var(--av-space-5);
+  border-bottom: 1px solid var(--av-border);
+}
+
+.av-sarah-identity { display: flex; align-items: center; gap: var(--av-space-3); min-width: 0; }
+.av-sarah-mark { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; border-radius: var(--av-radius-md); background: var(--av-primary); color: var(--av-surface); }
+.av-sarah-icon-button { min-width: var(--av-touch-min); min-height: var(--av-touch-min); display: grid; place-items: center; border: 0; border-radius: var(--av-radius-sm); background: transparent; color: var(--av-text-secondary); cursor: pointer; }
+.av-sarah-icon-button:hover { background: var(--av-surface-2); color: var(--av-text); }
+.av-sarah-icon-button:focus-visible { outline: none; box-shadow: var(--av-focus-ring); }
+
+.av-sarah-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--av-space-5); display: flex; flex-direction: column; gap: var(--av-space-3); overscroll-behavior: contain; }
+.av-sarah-empty { min-height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--av-space-4); padding: var(--av-space-6); text-align: center; }
+.av-sarah-suggestion { min-height: var(--av-touch-min); padding: 8px 12px; border: 1px solid var(--av-border); border-radius: var(--av-radius-full); background: var(--av-surface); color: var(--av-text); font: inherit; font-size: 12px; cursor: pointer; transition: border-color var(--av-motion-fast) var(--av-ease-standard), background-color var(--av-motion-fast) var(--av-ease-standard); }
+.av-sarah-suggestion:hover { border-color: var(--av-primary); background: var(--av-surface-2); }
+.av-sarah-suggestion:focus-visible { outline: none; box-shadow: var(--av-focus-ring); }
+
+.av-sarah-composer { display: flex; gap: var(--av-space-2); padding: var(--av-space-3); border-top: 1px solid var(--av-border); }
+.av-sarah-send { min-width: var(--av-touch-min); min-height: var(--av-touch-min); display: grid; place-items: center; border: 0; border-radius: var(--av-radius-md); background: var(--av-primary); color: var(--av-surface); cursor: pointer; transition: transform var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard); }
+.av-sarah-send:hover:not(:disabled) { transform: translateY(-1px); }
+.av-sarah-send:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.av-sarah-send:disabled { opacity: .4; cursor: not-allowed; }
+.av-sarah-send:focus-visible { outline: none; box-shadow: var(--av-focus-ring); }
+
+.av-sarah-launcher {
+  position: fixed;
+  z-index: var(--av-layer-taskbar);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--av-border-strong);
+  border-radius: 50%;
+  background: var(--av-primary);
+  color: var(--av-surface);
+  box-shadow: var(--av-elevation-float);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform var(--av-motion-fast) var(--av-ease-standard), box-shadow var(--av-motion-fast) var(--av-ease-standard);
+}
+.av-sarah-launcher:hover { transform: translateY(-1px); box-shadow: var(--av-elevation-2); }
+.av-sarah-launcher:active { cursor: grabbing; transform: scale(.97); }
+.av-sarah-launcher:focus-visible { outline: none; box-shadow: var(--av-focus-ring), var(--av-elevation-float); }
+
+@media (max-width: 767px) {
+  .av-sarah-header { min-height: 60px; padding: var(--av-space-3) var(--av-space-4); }
+  .av-sarah-messages { padding: var(--av-space-4); }
+  .av-sarah-launcher { width: 52px; height: 52px; }
+}
