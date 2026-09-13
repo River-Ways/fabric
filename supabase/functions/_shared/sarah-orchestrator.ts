@@ -47,7 +47,10 @@ export function createSarahPlan(ctx: SarahContext): SarahPlan {
   const isInvestigation = hasAny(q, ['why', 'risk', 'problem', 'fall', 'dropped', 'declined', 'investigate', 'what is happening'])
   const isAction = hasAny(q, ['create', 'send', 'update', 'assign', 'approve', 'close', 'refund', 'schedule', 'change', 'fix'])
   const mode: SarahRunMode = isAction ? 'execute' : isSupport ? 'support' : isInvestigation ? 'investigate' : 'answer'
-  const risk: SarahRisk = hasAny(q, ['refund', 'payment', 'approve', 'delete', 'permission', 'close']) ? 'high' : isAction ? 'medium' : 'low'
+  // Keep the declared risk domain intact so future policy additions such as
+  // critical-risk escalation remain type-safe instead of being narrowed to
+  // only the values currently produced by this classifier.
+  const risk = (hasAny(q, ['refund', 'payment', 'approve', 'delete', 'permission', 'close']) ? 'high' : isAction ? 'medium' : 'low') as SarahRisk
 
   const nodes: SarahPlanNode[] = [
     {
