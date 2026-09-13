@@ -30,7 +30,7 @@ export const AvenizeCard = forwardRef<HTMLDivElement, AvenizeCardProps>(
           if (disabled || !onClick || event.defaultPrevented) return;
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            onClick(event as unknown as React.MouseEvent<HTMLDivElement>);
+            event.currentTarget.click();
           }
         }}
       />
@@ -118,7 +118,7 @@ export const AvenizeOverlay = ({
         className={['av-overlay-panel', className].filter(Boolean).join(' ')}
         data-kind={kind}
         data-side={side}
-        role={kind === 'menu' ? 'menu' : kind === 'popover' ? 'dialog' : 'dialog'}
+        role={kind === 'menu' ? 'menu' : 'dialog'}
         aria-modal={isModalLike || undefined}
         aria-label={ariaLabel}
         tabIndex={-1}
