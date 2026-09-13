@@ -1,0 +1,47 @@
+name: One-time Final Design Migration
+
+on:
+  push:
+    branches: [chore/enforce-avenize-design-logo-constitution]
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(design): apply final source migration') }}"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Apply dialog and literal migration
+        run: python3 scripts/migrate_design_dialogs.py
+      - name: Remove decorative ping motion
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/pages/Landing.tsx')
+          text = p.read_text()
+          text = text.replace('animate-ping ', '')
+          p.write_text(text)
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: python3 scripts/check_design_constitution_strict.py
+      - name: Commit verified migration
+        run: |
+          git config user.name 'Avenize Design Automation'
+          git config user.email 'actions@users.noreply.github.com'
+          git add src/pages src/components src/styles/avenize-brand.css
+          git commit -m 'chore(design): apply final source migration'
+          git push origin HEAD:${GITHUB_REF_NAME}
