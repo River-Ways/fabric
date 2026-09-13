@@ -1,0 +1,16 @@
+name: One-time Design Verification
+
+on:
+  push:
+    branches: [chore/enforce-avenize-design-logo-constitution]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Strict design and brand gate
+        run: python3 scripts/check_design_constitution_strict.py
