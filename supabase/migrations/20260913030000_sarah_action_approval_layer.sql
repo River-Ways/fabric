@@ -109,48 +109,60 @@ BEGIN
     RAISE EXCEPTION 'Sarah action approval expired';
   END IF;
   IF v_run.status <> 'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF;
+  IF v_run.risk IN ('high','critical') AND v_role NOT IN ('owner','admin') THEN RAISE EXCEPTION 'High-impact Sarah actions require an owner or admin'; END IF;
+  IF v_run.risk = 'medium' AND v_role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Sarah action requires manager-level approval'; END IF;
 
-  -- Medium actions require manager+; high/critical require admin/owner.
-  IF v_run.risk IN ('high','critical') AND v_role NOT IN ('owner','admin') THEN
-    RAISE EXCEPTION 'High-impact Sarah actions require an owner or admin';
-  END IF;
-  IF v_run.risk = 'medium' AND v_role NOT IN ('owner','admin','manager') THEN
-    RAISE EXCEPTION 'Sarah action requires manager-level approval';
-  END IF;
-
-  UPDATE sarah_action_approvals
-    SET status = 'approved', approver_id = v_approver_id, decided_at = NOW()
-    WHERE run_id = v_run.id;
-  UPDATE sarah_action_runs
-    SET status = 'approved', approved_by = v_approver_id, approved_at = NOW(), updated_at = NOW()
-    WHERE id = v_run.id;
-
+  UPDATE sarah_action_approvals SET status = 'approved', approver_id = v_approver_id, decided_at = NOW() WHERE run_id = v_run.id;
+  UPDATE sarah_action_runs SET status = 'approved', approved_by = v_approver_id, approved_at = NOW(), updated_at = NOW() WHERE id = v_run.id;
   RETURN QUERY SELECT v_run.id, 'approved'::TEXT, v_approver_id;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE OR REPLACE FUNCTION reject_sarah_action(p_run_id UUID, p_reason TEXT DEFAULT NULL)
 RETURNS TABLE(run_id UUID, status TEXT, approver_id UUID) AS $$
-DECLARE
-  v_run sarah_action_runs%ROWTYPE;
-  v_approver_id UUID;
+DECLARE v_run sarah_action_runs%ROWTYPE; v_approver_id UUID;
 BEGIN
   SELECT * INTO v_run FROM sarah_action_runs WHERE id = p_run_id FOR UPDATE;
   IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
-  SELECT id INTO v_approver_id FROM staff
-    WHERE business_id = v_run.business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+  SELECT id INTO v_approver_id FROM staff WHERE business_id = v_run.business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
   IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF;
   IF v_approver_id = v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot reject their own Sarah action'; END IF;
   IF v_run.status <> 'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF;
-
-  UPDATE sarah_action_approvals
-    SET status = 'rejected', approver_id = v_approver_id, reason = NULLIF(trim(COALESCE(p_reason,'')), ''), decided_at = NOW()
-    WHERE run_id = v_run.id;
-  UPDATE sarah_action_runs
-    SET status = 'rejected', error = NULLIF(trim(COALESCE(p_reason,'')), ''), updated_at = NOW()
-    WHERE id = v_run.id;
-
+  UPDATE sarah_action_approvals SET status = 'rejected', approver_id = v_approver_id, reason = NULLIF(trim(COALESCE(p_reason,'')), ''), decided_at = NOW() WHERE run_id = v_run.id;
+  UPDATE sarah_action_runs SET status = 'rejected', error = NULLIF(trim(COALESCE(p_reason,'')), ''), updated_at = NOW() WHERE id = v_run.id;
   RETURN QUERY SELECT v_run.id, 'rejected'::TEXT, v_approver_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+CREATE OR REPLACE FUNCTION claim_sarah_action(p_run_id UUID, p_action_payload JSONB)
+RETURNS TABLE(run_id UUID, status TEXT) AS $$
+DECLARE v_run sarah_action_runs%ROWTYPE; v_staff_id UUID;
+BEGIN
+  SELECT * INTO v_run FROM sarah_action_runs WHERE id = p_run_id FOR UPDATE;
+  IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
+  SELECT id INTO v_staff_id FROM staff WHERE business_id = v_run.business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+  IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN RAISE EXCEPTION 'Only the requesting user may execute this Sarah action'; END IF;
+  IF v_run.expires_at IS NOT NULL AND v_run.expires_at <= NOW() THEN UPDATE sarah_action_runs SET status='expired',updated_at=NOW() WHERE id=v_run.id; RAISE EXCEPTION 'Sarah action expired'; END IF;
+  IF v_run.approval_required AND v_run.status <> 'approved' THEN RAISE EXCEPTION 'Sarah action has not been approved'; END IF;
+  IF NOT v_run.approval_required AND v_run.status NOT IN ('requested','approved') THEN RAISE EXCEPTION 'Sarah action is not executable'; END IF;
+  IF v_run.action_payload IS DISTINCT FROM COALESCE(p_action_payload,'{}'::JSONB) THEN RAISE EXCEPTION 'Sarah action payload does not match the approved request'; END IF;
+  UPDATE sarah_action_runs SET status='executing', updated_at=NOW() WHERE id=v_run.id;
+  RETURN QUERY SELECT v_run.id, 'executing'::TEXT;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+CREATE OR REPLACE FUNCTION complete_sarah_action(p_run_id UUID, p_status TEXT, p_evidence JSONB DEFAULT '[]'::JSONB, p_error TEXT DEFAULT NULL)
+RETURNS TABLE(run_id UUID, status TEXT) AS $$
+DECLARE v_run sarah_action_runs%ROWTYPE; v_staff_id UUID;
+BEGIN
+  IF p_status NOT IN ('verified','failed') THEN RAISE EXCEPTION 'Invalid Sarah completion status'; END IF;
+  SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE;
+  IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
+  SELECT id INTO v_staff_id FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1;
+  IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN RAISE EXCEPTION 'Only the requesting user may complete this Sarah action'; END IF;
+  IF v_run.status <> 'executing' THEN RAISE EXCEPTION 'Sarah action is not executing'; END IF;
+  UPDATE sarah_action_runs SET status=p_status, evidence=COALESCE(p_evidence,'[]'::JSONB), error=p_error, updated_at=NOW() WHERE id=v_run.id;
+  RETURN QUERY SELECT v_run.id, p_status;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
@@ -160,6 +172,10 @@ REVOKE ALL ON FUNCTION approve_sarah_action(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION approve_sarah_action(UUID) TO authenticated;
 REVOKE ALL ON FUNCTION reject_sarah_action(UUID,TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION reject_sarah_action(UUID,TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION claim_sarah_action(UUID,JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION claim_sarah_action(UUID,JSONB) TO authenticated;
+REVOKE ALL ON FUNCTION complete_sarah_action(UUID,TEXT,JSONB,TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION complete_sarah_action(UUID,TEXT,JSONB,TEXT) TO authenticated;
 
 COMMENT ON TABLE sarah_action_runs IS 'Server-side lifecycle for Sarah actions: request -> approval -> execution -> verification.';
 COMMENT ON TABLE sarah_action_approvals IS 'Server-side approval records for consequential Sarah actions; never trust browser approval flags.';
