@@ -100,7 +100,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
       {/* Floating Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`fixed bottom-24 right-6 z-40 flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 ${className}`}
+        className={`fixed bottom-24 right-6 z-40 flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-[var(--av-warning)] to-[var(--av-warning)] text-white rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 ${className}`}
         title="Report a bug"
       >
         <Bug size={18} />
@@ -119,7 +119,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-black/5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center">
                   <Bug size={20} className="text-[var(--av-warning)]" />
                 </div>
                 <div>
@@ -141,7 +141,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
             <div className="p-4 space-y-4">
               {submitted ? (
                 <div className="text-center py-8">
-                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto mb-4">
                     <CheckCircle2 size={32} className="text-[var(--av-success)]" />
                   </div>
                   <h3 className="font-semibold text-lg">Thanks for your feedback!</h3>
@@ -160,7 +160,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe the issue you're experiencing..."
-                      className="w-full px-4 py-3 rounded-xl border border-black/10 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                      className="w-full px-4 py-3 rounded-xl border border-black/10 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[var(--av-warning)]/20 focus:border-[var(--av-border-strong)]"
                       rows={4}
                       autoFocus
                     />
@@ -171,7 +171,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                     <div className="bg-[var(--av-danger-soft)] rounded-xl overflow-hidden">
                       <button
                         onClick={() => setShowErrors(!showErrors)}
-                        className="w-full flex items-center justify-between p-3 hover:bg-red-100/50 transition"
+                        className="w-full flex items-center justify-between p-3 hover:bg-[var(--av-danger-soft)]/50 transition"
                       >
                         <div className="flex items-center gap-2">
                           <AlertTriangle size={16} className="text-[var(--av-danger)]" />
@@ -188,7 +188,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                       </button>
                       {showErrors && (
                         <div className="px-3 pb-3">
-                          <pre className="text-xs text-[var(--av-danger)] bg-red-100 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap font-mono">
+                          <pre className="text-xs text-[var(--av-danger)] bg-[var(--av-danger-soft)] rounded-lg p-3 overflow-x-auto whitespace-pre-wrap font-mono">
                             {formatErrorsForDisplay()}
                           </pre>
                         </div>
@@ -223,7 +223,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                 <button
                   onClick={submitFeedback}
                   disabled={submitting || !description.trim()}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-medium rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[var(--av-warning)] to-[var(--av-warning)] text-white text-sm font-medium rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submitting ? (
                     <>

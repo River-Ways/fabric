@@ -34,22 +34,22 @@ const NOTIFICATION_ICONS: Record<string, typeof Bell> = {
 }
 
 const NOTIFICATION_COLORS: Record<string, string> = {
-  chat_message: 'text-blue-500 bg-[var(--av-primary-soft)]',
-  meeting: 'text-indigo-500 bg-indigo-50',
-  reminder: 'text-indigo-500 bg-indigo-50',
+  chat_message: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]',
+  meeting: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]',
+  reminder: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]',
   task_assigned: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
   task_due: 'text-[var(--av-warning)] bg-[var(--av-warning-soft)]',
   task_completed: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
-  invoice_paid: 'text-emerald-500 bg-emerald-50',
+  invoice_paid: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
   invoice_overdue: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]',
-  payment: 'text-emerald-500 bg-emerald-50',
+  payment: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
   leave_approved: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
   leave_rejected: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]',
   mention: 'text-pink-500 bg-pink-50',
-  comment: 'text-blue-500 bg-[var(--av-primary-soft)]',
+  comment: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]',
   system: 'text-gray-500 bg-gray-50',
-  achievement: 'text-purple-500 bg-purple-50',
-  intelligence: 'text-violet-500 bg-violet-50',
+  achievement: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]',
+  intelligence: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]',
 }
 
 function getIcon(type: string) {
@@ -285,7 +285,7 @@ export default function NotificationBell() {
           <div className="max-h-96 overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center">
-                <div className="w-8 h-8 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin mx-auto" />
+                <div className="w-8 h-8 border-2 border-[var(--av-border-strong)]/20 border-t-blue-500 rounded-full animate-spin mx-auto" />
               </div>
             ) : notifications.length === 0 ? (
               <div className="p-8 text-center">

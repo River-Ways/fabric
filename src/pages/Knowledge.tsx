@@ -385,7 +385,7 @@ export default function Knowledge() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[var(--av-surface-2)]">
         {searchQuery ? (
           /* Search Results */
           <div className="flex-1 overflow-y-auto p-6">
@@ -449,7 +449,7 @@ export default function Knowledge() {
               </button>
               <button
                 onClick={() => deletePage(selectedPage.id)}
-                className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-red-400"
+                className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                 title="Archive"
               >
                 <Trash2 size={16} />
@@ -519,7 +519,7 @@ export default function Knowledge() {
                       setEditingPage((prev) => prev ? { ...prev, content: newContent } : null)
                     }}
                     placeholder="Start writing, or type '/' for commands..."
-                    className="w-full min-h-[400px] text-base text-black resize-none outline-none placeholder:text-black"
+                    className="w-full min-h-[var(--av-layout-400px)] text-base text-black resize-none outline-none placeholder:text-black"
                   />
                 </div>
 

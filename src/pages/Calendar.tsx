@@ -32,9 +32,9 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 const EVENT_COLORS = {
   event: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
-  meeting: { bg: 'bg-purple-100', border: 'border-purple-300', text: 'text-purple-700' },
+  meeting: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-border-strong)]', text: 'text-[var(--av-text)]' },
   deadline: { bg: 'bg-[var(--av-danger-soft)]', border: 'border-[var(--av-danger)]', text: 'text-[var(--av-danger)]' },
-  reminder: { bg: 'bg-amber-100', border: 'border-[var(--av-warning)]/40', text: 'text-[var(--av-warning)]' },
+  reminder: { bg: 'bg-[var(--av-warning-soft)]', border: 'border-[var(--av-warning)]/40', text: 'text-[var(--av-warning)]' },
 }
 
 export default function Calendar() {
@@ -293,7 +293,7 @@ export default function Calendar() {
         <div className="grid grid-cols-7">
           {days.map((date, i) => {
             if (!date) {
-              return <div key={`empty-${i}`} className="min-h-[100px] border-b border-r border-[var(--av-border-strong)]/[0.04]" />
+              return <div key={`empty-${i}`} className="min-h-[var(--av-layout-100px)] border-b border-r border-[var(--av-border-strong)]/[0.04]" />
             }
 
             const dayEvents = getEventsForDate(date)
@@ -304,8 +304,8 @@ export default function Calendar() {
               <div
                 key={date.toISOString()}
                 onClick={() => setSelectedDate(date)}
-                className={`min-h-[100px] border-b border-r border-[var(--av-border-strong)]/[0.04] p-1 cursor-pointer hover:bg-[var(--av-surface-3)] transition-colors ${
-                  isSelected ? 'bg-[#8B5CF6]/5' : ''
+                className={`min-h-[var(--av-layout-100px)] border-b border-r border-[var(--av-border-strong)]/[0.04] p-1 cursor-pointer hover:bg-[var(--av-surface-3)] transition-colors ${
+                  isSelected ? 'bg-[var(--av-surface-2)]/5' : ''
                 }`}
               >
                 <div className="flex justify-between items-start">
@@ -365,7 +365,7 @@ export default function Calendar() {
             </h2>
             <button
               onClick={() => openNewEvent(selectedDate)}
-              className="text-sm text-[#8B5CF6] hover:underline"
+              className="text-sm text-[var(--av-text)] hover:underline"
             >
               + Add event
             </button>
@@ -384,9 +384,9 @@ export default function Calendar() {
                   <button
                     key={event.id}
                     onClick={() => openEditEvent(event)}
-                    className="w-full flex items-start gap-3 p-3 rounded-xl border border-[var(--av-border-strong)]/[0.06] hover:border-[#8B5CF6] transition-colors text-left"
+                    className="w-full flex items-start gap-3 p-3 rounded-xl border border-[var(--av-border-strong)]/[0.06] hover:border-[var(--av-border)] transition-colors text-left"
                   >
-                    <div className={`w-1 h-full min-h-[40px] rounded-full ${color.bg.replace('100', '500')}`} />
+                    <div className={`w-1 h-full min-h-[var(--av-layout-40px)] rounded-full ${color.bg.replace('100', '500')}`} />
                     <div className="flex-1">
                       <p className="font-medium">{event.title}</p>
                       <p className="text-sm text-[var(--av-text)]">

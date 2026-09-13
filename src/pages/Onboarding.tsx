@@ -23,7 +23,7 @@ const BRAND_COLORS = [
 // Shared brand tokens — kept in lockstep with LandingEnhanced so the public
 // site → onboarding → app share ONE visual language (P1.9 #2). The public
 // landing page uses these exact values; onboarding previously used raw
-// Tailwind `bg-[#155BB4]` (#2563EB) + `border-black`, a jarring color/border
+// Tailwind `bg-[var(--av-surface-2)]` (#2563EB) + `border-black`, a jarring color/border
 // jump from the landing's refined tokens. Inline styles anchor the key visual
 // elements here since onboarding predates the --av-* CSS tokens.
 const BRAND = {
@@ -368,12 +368,12 @@ export default function Onboarding() {
           {/* Mobile Progress */}
           <div className="md:hidden mb-8">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-[#202124]">Step {step + 1} of {STEPS.length}</span>
-              <span className="text-sm text-[#202124]">{Math.round(((step + 1) / STEPS.length) * 100)}%</span>
+              <span className="text-sm font-medium text-[var(--av-text)]">Step {step + 1} of {STEPS.length}</span>
+              <span className="text-sm text-[var(--av-text)]">{Math.round(((step + 1) / STEPS.length) * 100)}%</span>
             </div>
             <div className="h-2 bg-white rounded-full">
               <div 
-                className="h-2 bg-[#155BB4] rounded-full transition-all"
+                className="h-2 bg-[var(--av-surface-2)] rounded-full transition-all"
                 style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
               />
             </div>
@@ -389,15 +389,15 @@ export default function Onboarding() {
           {step === 0 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#202124]">What's your business called?</h2>
-                <p className="text-[#5F6368] mt-2">This will be your workspace name in Avenize.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">What's your business called?</h2>
+                <p className="text-[var(--av-text)] mt-2">This will be your workspace name in Avenize.</p>
               </div>
               <input
                 type="text"
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder="Your Company Ltd"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[#E4E8EF] text-lg text-[#202124] placeholder-[#9AA0A6] focus:border-[#155BB4] focus:outline-none focus:ring-2 focus:ring-[#155BB4]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
                 autoFocus
               />
             </div>
@@ -407,19 +407,19 @@ export default function Onboarding() {
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#202124]">And your name?</h2>
-                <p className="text-[#5F6368] mt-2">How should we address you?</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">And your name?</h2>
+                <p className="text-[var(--av-text)] mt-2">How should we address you?</p>
               </div>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[#E4E8EF] text-lg text-[#202124] placeholder-[#9AA0A6] focus:border-[#155BB4] focus:outline-none focus:ring-2 focus:ring-[#155BB4]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
                 autoFocus
               />
               <div>
-                <label className="block text-sm font-medium text-[#5F6368] mb-1.5">
+                <label className="block text-sm font-medium text-[var(--av-text)] mb-1.5">
                   Your role or position
                 </label>
                 <input
@@ -427,9 +427,9 @@ export default function Onboarding() {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Founder & CEO, Operations Director"
-                  className="w-full px-5 py-4 rounded-lg border-2 border-[#E4E8EF] text-base text-[#202124] placeholder-[#9AA0A6] focus:border-[#155BB4] focus:outline-none focus:ring-2 focus:ring-[#155BB4]/20 transition-all bg-white"
+                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
                 />
-                <p className="text-xs text-[#5F6368] mt-1.5">Optional — helps your team know who you are.</p>
+                <p className="text-xs text-[var(--av-text)] mt-1.5">Optional — helps your team know who you are.</p>
               </div>
             </div>
           )}
@@ -438,8 +438,8 @@ export default function Onboarding() {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#202124]">Choose your theme</h2>
-                <p className="text-[#5F6368] mt-2">Pick a background color for your workspace.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
+                <p className="text-[var(--av-text)] mt-2">Pick a background color for your workspace.</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 {BRAND_COLORS.map((color) => (
@@ -448,7 +448,7 @@ export default function Onboarding() {
                     onClick={() => setSelectedColor(color)}
                     className={`relative p-4 rounded-xl border-2 transition-all hover:scale-105 ${
                       selectedColor?.id === color.id
-                        ? 'shadow-lg ring-2 ring-[#155BB4] ring-offset-2'
+                        ? 'shadow-lg ring-2 ring-[var(--av-surface-2)] ring-offset-2'
                         : 'hover:shadow-md'
                     }`}
                     style={{ backgroundColor: color.hex }}
@@ -466,21 +466,21 @@ export default function Onboarding() {
                     </div>
                     
                     {/* Color Name - Always dark text for visibility */}
-                    <span className="block text-sm font-semibold text-center text-[#202124]">
+                    <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
                       {color.name}
                     </span>
                     
                     {/* Selected Checkmark */}
                     {selectedColor?.id === color.id && (
-                      <div className="absolute -top-2 -right-2 w-6 h-6 bg-[#155BB4] rounded-full flex items-center justify-center shadow-md">
+                      <div className="absolute -top-2 -right-2 w-6 h-6 bg-[var(--av-surface-2)] rounded-full flex items-center justify-center shadow-md">
                         <Check size={14} className="text-white" />
                       </div>
                     )}
                   </button>
                 ))}
               </div>
-              <div className="bg-[#155BB4]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
-                <p className="text-xs text-[#155BB4] text-center">
+              <div className="bg-[var(--av-surface-2)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
+                <p className="text-xs text-[var(--av-text)] text-center">
                   Text color auto-adjusts for optimal readability
                 </p>
               </div>
@@ -491,8 +491,8 @@ export default function Onboarding() {
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#202124]">What industry are you in?</h2>
-                <p className="text-[#5F6368] mt-2">This helps us customize Avenize for you.</p>
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">What industry are you in?</h2>
+                <p className="text-[var(--av-text)] mt-2">This helps us customize Avenize for you.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {INDUSTRIES.map((ind) => (
@@ -502,7 +502,7 @@ export default function Onboarding() {
                     className={`p-4 rounded-xl border-2 text-left transition-all ${
                       industry === ind.id
                         ? 'border-[var(--av-primary, var(--av-primary))] bg-[var(--av-primary, var(--av-primary))]/5'
-                        : 'border-[#E4E8EF] hover:border-[#155BB4]/40'
+                        : 'border-[var(--av-border)] hover:border-[var(--av-border)]/40'
                     }`}
                   >
                     <span className="text-2xl mb-2 block">{ind.emoji}</span>
@@ -517,12 +517,12 @@ export default function Onboarding() {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#202124]">What will you use most?</h2>
-                <p className="text-[#5F6368] mt-2">
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">What will you use most?</h2>
+                <p className="text-[var(--av-text)] mt-2">
                   Pick the tools you want front and center. You can change these anytime in Settings.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 gap-3 max-h-[var(--av-layout-320px)] overflow-y-auto pr-1">
                 {SELECTABLE_TOOLS.map((tool) => {
                   const on = selectedTools.includes(tool.key)
                   return (
@@ -536,26 +536,26 @@ export default function Onboarding() {
                       }
                       className={`p-3 rounded-xl border-2 text-left transition-all flex items-start gap-2 ${
                         on
-                          ? 'border-[#155BB4] bg-[#155BB4]/8'
-                          : 'border-[#E4E8EF] hover:border-[#155BB4]/40'
+                          ? 'border-[var(--av-border)] bg-[var(--av-surface-2)]/8'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-border)]/40'
                       }`}
                     >
                       <span
                         className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center flex-shrink-0 ${
-                          on ? 'bg-[#155BB4] text-white' : 'bg-[#E4E8EF] text-transparent'
+                          on ? 'bg-[var(--av-surface-2)] text-white' : 'bg-[var(--av-surface-2)] text-transparent'
                         }`}
                       >
                         <Check size={14} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium text-[#202124]">{tool.label}</span>
-                        <span className="block text-xs text-[#9AA0A6] leading-snug mt-0.5">{tool.description}</span>
+                        <span className="block text-sm font-medium text-[var(--av-text)]">{tool.label}</span>
+                        <span className="block text-xs text-[var(--av-text)] leading-snug mt-0.5">{tool.description}</span>
                       </span>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-xs text-[#9AA0A6]">
+              <p className="text-xs text-[var(--av-text)]">
                 {selectedTools.length === 0
                   ? "No tools selected — we'll show everything you're authorized for."
                   : `${selectedTools.length} selected. Other tools stay available but out of your way.`}
@@ -566,32 +566,32 @@ export default function Onboarding() {
           {/* Step 5: Ready */}
           {step === 5 && (
             <div className="text-center space-y-6">
-              <div className="w-20 h-20 rounded-full bg-[#E8F5EE] flex items-center justify-center mx-auto">
-                <Check size={40} className="text-[#157342]" />
+              <div className="w-20 h-20 rounded-full bg-[var(--av-surface-2)] flex items-center justify-center mx-auto">
+                <Check size={40} className="text-[var(--av-text)]" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-[#202124]">You're all set!</h2>
-                <p className="text-[#5F6368] mt-2">
+                <h2 className="text-2xl font-bold text-[var(--av-text)]">You're all set!</h2>
+                <p className="text-[var(--av-text)] mt-2">
                   {businessName} is ready. Let's build something great.
                 </p>
               </div>
               <div className="bg-white rounded-xl p-4 text-left">
-                <p className="text-sm font-medium text-[#202124] mb-2">What you get with Avenize:</p>
-                <ul className="space-y-2 text-sm text-[#202124]">
+                <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
+                <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-text)]" />
                     Job & project tracking
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-text)]" />
                     Inventory management
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-text)]" />
                     Invoicing & payments
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-text)]" />
                     Team coordination
                   </li>
                 </ul>
@@ -604,7 +604,7 @@ export default function Onboarding() {
             {step > 0 && (
               <button
                 onClick={() => setStep(step - 1)}
-                className="px-6 py-3 rounded-lg border-2 border-[#E4E8EF] font-medium text-[#202124] hover:bg-white transition-colors bg-white"
+                className="px-6 py-3 rounded-lg border-2 border-[var(--av-border)] font-medium text-[var(--av-text)] hover:bg-white transition-colors bg-white"
               >
                 Back
               </button>
@@ -612,7 +612,7 @@ export default function Onboarding() {
             <button
               onClick={handleNext}
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[#155BB4] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[#1247A0] transition-colors shadow-sm hover:shadow-md"
+              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-surface-2)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[var(--av-surface-2)] transition-colors shadow-sm hover:shadow-md"
             >
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />

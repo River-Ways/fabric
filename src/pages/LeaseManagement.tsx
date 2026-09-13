@@ -56,12 +56,12 @@ interface RentPayment {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  draft: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  draft: 'bg-[var(--av-surface-2)]/10 text-[var(--av-text)]',
   pending_signature: 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]',
   active: 'bg-[var(--av-success)]/10 text-[var(--av-success)]',
   renewed: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
   terminated: 'bg-[var(--av-danger)]/10 text-[var(--av-danger)]',
-  expired: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  expired: 'bg-[var(--av-surface-2)]/10 text-[var(--av-text)]',
 }
 
 const PAYMENT_STATUS_COLORS: Record<string, string> = {
@@ -69,7 +69,7 @@ const PAYMENT_STATUS_COLORS: Record<string, string> = {
   paid: 'bg-[var(--av-success)]/10 text-[var(--av-success)]',
   partial: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
   overdue: 'bg-[var(--av-danger)]/10 text-[var(--av-danger)]',
-  waived: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  waived: 'bg-[var(--av-surface-2)]/10 text-[var(--av-text)]',
 }
 
 export default function LeaseManagement() {
@@ -314,7 +314,7 @@ export default function LeaseManagement() {
           className={`px-4 py-2 rounded-xl font-medium transition ${
             activeTab === 'leases'
               ? 'bg-[var(--av-primary)] text-white'
-              : 'bg-white text-black/60 hover:bg-[#F8F9FA]'
+              : 'bg-white text-black/60 hover:bg-[var(--av-surface-2)]'
           }`}
         >
           Leases ({filteredLeases.length})
@@ -324,7 +324,7 @@ export default function LeaseManagement() {
           className={`px-4 py-2 rounded-xl font-medium transition ${
             activeTab === 'payments'
               ? 'bg-[var(--av-primary)] text-white'
-              : 'bg-white text-black/60 hover:bg-[#F8F9FA]'
+              : 'bg-white text-black/60 hover:bg-[var(--av-surface-2)]'
           }`}
         >
           Rent Payments ({allPayments.length})
@@ -342,13 +342,13 @@ export default function LeaseManagement() {
                 placeholder="Search leases..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             >
               <option value="all">All Status</option>
               <option value="draft">Draft</option>
@@ -383,7 +383,7 @@ export default function LeaseManagement() {
         ) : (
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
-              <thead className="bg-[#F8F9FA]">
+              <thead className="bg-[var(--av-surface-2)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Property</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Tenant</th>
@@ -394,7 +394,7 @@ export default function LeaseManagement() {
               </thead>
               <tbody className="divide-y divide-black/5">
                 {filteredLeases.map(lease => (
-                  <tr key={lease.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={lease.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <p className="font-medium text-black">{lease.property?.title || 'N/A'}</p>
                       <p className="text-sm text-black/60">{lease.property?.city}</p>
@@ -435,7 +435,7 @@ export default function LeaseManagement() {
         ) : (
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
-              <thead className="bg-[#F8F9FA]">
+              <thead className="bg-[var(--av-surface-2)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Lease</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Period</th>
@@ -449,7 +449,7 @@ export default function LeaseManagement() {
                 {allPayments.map(payment => {
                   const lease = leases.find(l => l.id === payment.lease_id)
                   return (
-                    <tr key={payment.id} className="hover:bg-[#F8F9FA]/50 transition">
+                    <tr key={payment.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                       <td className="px-4 py-3">
                         <p className="font-medium text-black">{lease?.property?.title || 'N/A'}</p>
                         <p className="text-sm text-black/60">{lease?.tenant?.name}</p>
@@ -472,7 +472,7 @@ export default function LeaseManagement() {
                         {payment.status === 'pending' || payment.status === 'overdue' ? (
                           <button
                             onClick={() => handleMarkPaid(payment)}
-                            className="px-3 py-1 bg-[var(--av-success)] text-white rounded-lg text-xs font-medium hover:bg-[#2D8F47] transition"
+                            className="px-3 py-1 bg-[var(--av-success)] text-white rounded-lg text-xs font-medium hover:bg-[var(--av-surface-2)] transition"
                           >
                             Mark Paid
                           </button>

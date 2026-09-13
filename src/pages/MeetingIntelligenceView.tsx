@@ -111,7 +111,7 @@ export default function MeetingIntelligenceView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
@@ -119,7 +119,7 @@ export default function MeetingIntelligenceView() {
 
   if (!intelligence) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
         <div className="text-center">
           <FileText size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
           <p className="text-sm" style={{ color: BRAND.textSecondary }}>
@@ -147,7 +147,7 @@ export default function MeetingIntelligenceView() {
   const hasActions = intelligence.actions.length > 0
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--av-surface)' }}>
       <div className="max-w-5xl mx-auto p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
@@ -378,7 +378,7 @@ export default function MeetingIntelligenceView() {
       {actionTaskModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+          style={{ backgroundColor: 'var(--av-surface)' }}
           onClick={() => setActionTaskModal(null)}
         >
           <div

@@ -51,7 +51,7 @@ type TimeLog = {
 const PRIORITY_COLORS: Record<Priority, string> = {
   low: 'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]',
   medium: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-  high: 'bg-orange-100 text-orange-700',
+  high: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   urgent: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
 
@@ -427,9 +427,9 @@ export default function Tasks() {
                       }}
                       className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${
                         task.status === 'done'
-                          ? 'bg-[var(--av-success-soft)]0 border-green-500 text-white'
+                          ? 'bg-[var(--av-success-soft)]0 border-[var(--av-border-strong)] text-white'
                           : task.status === 'in_progress'
-                            ? 'border-amber-400 text-amber-400'
+                            ? 'border-[var(--av-border-strong)] text-[var(--av-warning)]'
                             : 'border-black/20 hover:border-black/40'
                       }`}
                     >
@@ -832,13 +832,13 @@ function TaskDetail({
                   <div className="flex gap-2">
                     <button
                       onClick={() => reviewTask('satisfactory')}
-                      className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-success)] text-white text-sm hover:bg-green-700"
+                      className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-success)] text-white text-sm hover:bg-[var(--av-success)]"
                     >
                       <CheckCircle2 size={14} className="inline mr-1" /> Satisfactory
                     </button>
                     <button
                       onClick={() => reviewTask('needs_rework')}
-                      className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm hover:bg-red-700"
+                      className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm hover:bg-[var(--av-danger)]"
                     >
                       <AlertCircle size={14} className="inline mr-1" /> Needs Rework
                     </button>

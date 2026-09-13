@@ -82,7 +82,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
               style={{
                 background: 'var(--google-blue, #4285F4)',
-                color: '#FFFFFF',
+                color: 'var(--av-text)',
               }}
             >
               {content.cta}

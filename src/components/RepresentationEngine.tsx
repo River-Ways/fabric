@@ -236,7 +236,7 @@ function TableView({ data }: { data: RepresentableData }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-[var(--av-border)] last:border-0">
-              <td className="py-1 pr-3 text-[var(--av-text-secondary)] truncate max-w-[140px]">{r.label}</td>
+              <td className="py-1 pr-3 text-[var(--av-text-secondary)] truncate max-w-[var(--av-layout-140px)]">{r.label}</td>
               <td className="py-1 text-right font-medium text-[var(--av-text)]">{r.value}</td>
             </tr>
           ))}
@@ -294,7 +294,7 @@ function RepresentationSelector({
         <ChevronDown size={10} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-20 mt-1 min-w-[140px] rounded-lg bg-[var(--av-surface-elevated)] shadow-[var(--av-shadow-md)] border border-[var(--av-border)] py-1">
+        <div className="absolute right-0 top-full z-20 mt-1 min-w-[var(--av-layout-140px)] rounded-lg bg-[var(--av-surface-elevated)] shadow-[var(--av-shadow-md)] border border-[var(--av-border)] py-1">
           {available.map(opt => {
             const Icon = opt.icon
             const isRec = opt.type === recommended
@@ -389,7 +389,7 @@ export function RepresentationEngine({ data, footer, compact, className }: Repre
       )}
 
       {/* Body: the active representation */}
-      <div className="min-h-[28px]">
+      <div className="min-h-[var(--av-layout-28px)]">
         {current === 'number' && <NumberView data={data} />}
         {current === 'trend' && data.historical && (
           <div>

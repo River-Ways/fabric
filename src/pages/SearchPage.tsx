@@ -11,13 +11,13 @@ import { search, saveSearch, getSavedSearches, getSearchSuggestions, highlightMa
 const ENTITY_COLORS: Record<string, string> = {
   contacts: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   tasks: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-  staff: 'bg-purple-100 text-purple-600',
+  staff: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
   invoices: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   quotes: 'bg-teal-100 text-teal-600',
   projects: 'bg-pink-100 text-pink-600',
   documents: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
-  payments: 'bg-emerald-100 text-emerald-600',
-  inventory: 'bg-orange-100 text-orange-600',
+  payments: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
+  inventory: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
 }
 
 const ENTITY_ICONS: Record<string, any> = {
@@ -336,7 +336,7 @@ export default function SearchPage() {
                       {highlighted ? (
                         <>
                           {highlighted.before}
-                          <mark className="bg-yellow-200">{highlighted.match}</mark>
+                          <mark className="bg-[var(--av-warning-soft)]">{highlighted.match}</mark>
                           {highlighted.after}
                         </>
                       ) : (
@@ -417,12 +417,12 @@ export default function SearchPage() {
             <h3 className="text-sm font-medium text-black mb-3">Quick Access</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
-                { icon: User, label: 'Contacts', color: 'bg-[var(--av-primary-soft)] text-blue-500' },
+                { icon: User, label: 'Contacts', color: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]' },
                 { icon: FileText, label: 'Tasks', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
                 { icon: DollarSign, label: 'Invoices', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
                 { icon: Folder, label: 'Projects', color: 'bg-pink-50 text-pink-500' },
-                { icon: Briefcase, label: 'Staff', color: 'bg-purple-50 text-purple-500' },
-                { icon: Tag, label: 'Inventory', color: 'bg-orange-50 text-orange-500' },
+                { icon: Briefcase, label: 'Staff', color: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]' },
+                { icon: Tag, label: 'Inventory', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
                 { icon: Calendar, label: 'Calendar', color: 'bg-teal-50 text-teal-500' },
                 { icon: TrendingUp, label: 'Reports', color: 'bg-[var(--av-primary)]/5 text-[var(--av-primary)]' },
               ].map((item, i) => (

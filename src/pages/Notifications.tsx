@@ -172,8 +172,8 @@ export default function NotificationSettings() {
       {/* In-App Notifications */}
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-            <Bell size={20} className="text-[#4285F4]" />
+          <div className="w-10 h-10 rounded-xl bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+            <Bell size={20} className="text-[var(--av-text)]" />
           </div>
           <div>
             <h2 className="font-semibold">In-App Notifications</h2>
@@ -231,7 +231,7 @@ export default function NotificationSettings() {
       {/* Email Notifications */}
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
             <Mail size={20} className="text-[var(--av-primary)]" />
           </div>
           <div>
@@ -306,7 +306,7 @@ export default function NotificationSettings() {
       {/* SMS Notifications */}
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center">
             <MessageSquare size={20} className="text-[var(--av-success)]" />
           </div>
           <div>

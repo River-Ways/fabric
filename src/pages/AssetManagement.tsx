@@ -89,11 +89,11 @@ export default function AssetManagementPage() {
   })
 
   const statusConfig: Record<string, { bg: string; text: string }> = {
-    active: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
-    in_maintenance: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
+    active: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]' },
+    in_maintenance: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]' },
     retired: { bg: 'bg-white', text: 'text-black' },
-    disposed: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
-    lost: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
+    disposed: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]' },
+    lost: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]' },
   }
 
   // Stats
@@ -131,12 +131,12 @@ export default function AssetManagementPage() {
         <StatCard title="Total Assets" value={totalAssets.toString()} icon={<Package size={18} />} color="bg-[var(--av-primary)]" />
         <StatCard title="Active" value={activeAssets.toString()} icon={<CheckCircle size={18} />} color="bg-[var(--av-success-soft)]0" />
         <StatCard title="In Maintenance" value={inMaintenance.toString()} icon={<Wrench size={18} />} color="bg-[var(--av-warning-soft)]0" />
-        <StatCard title="Total Value" value={`₦${totalValue.toLocaleString()}`} icon={<Package size={18} />} color="bg-purple-500" />
+        <StatCard title="Total Value" value={`₦${totalValue.toLocaleString()}`} icon={<Package size={18} />} color="bg-[var(--av-primary)]" />
       </div>
 
       {/* Search and Filters */}
       <div className="flex flex-wrap gap-4 mb-6">
-        <div className="flex-1 min-w-[200px] relative">
+        <div className="flex-1 min-w-[var(--av-layout-200px)] relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
           <input
             type="text"
@@ -262,7 +262,7 @@ function AssetCard({
                 <ChevronDown size={16} />
               </button>
               {showMenu && (
-                <div className="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg py-1 z-10 min-w-[140px]">
+                <div className="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg py-1 z-10 min-w-[var(--av-layout-140px)]">
                   {asset.status !== 'active' && (
                     <button onClick={() => handleStatusChange('active')} className="w-full px-3 py-2 text-left text-sm hover:bg-black/10">
                       Mark Active

@@ -26,7 +26,7 @@ interface PropertySale {
 const SALE_STATUSES = [
   { value: 'offer', label: 'Offer', color: 'var(--av-warning)' },
   { value: 'accepted', label: 'Accepted', color: 'var(--av-primary)' },
-  { value: 'contract', label: 'Contract', color: '#8B5CF6' },
+  { value: 'contract', label: 'Contract', color: 'var(--av-text)' },
   { value: 'completed', label: 'Completed', color: 'var(--av-success)' },
   { value: 'fell_through', label: 'Fell Through', color: 'var(--av-danger)' },
 ]
@@ -278,7 +278,7 @@ export default function PropertySales() {
       ) : (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Property</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Agent</th>
@@ -292,7 +292,7 @@ export default function PropertySales() {
               {sales.map(s => {
                 const status = SALE_STATUSES.find(st => st.value === s.status)
                 return (
-                  <tr key={s.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={s.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <p className="font-medium text-black">{s.property_title}</p>
                       {s.sale_date && <p className="text-xs text-black/40">Sold {new Date(s.sale_date).toLocaleDateString()}</p>}
@@ -481,7 +481,7 @@ function CommissionBadge({ status }: { status: string | null | undefined }) {
     disputed: { label: 'Disputed', color: 'var(--av-danger)' },
     voided: { label: 'Voided', color: 'var(--av-danger)' },
   }
-  const s = map[status] || { label: status, color: '#999' }
+  const s = map[status] || { label: status, color: 'var(--av-text)' }
   return (
     <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: s.color + '1A', color: s.color }}>
       {s.label}

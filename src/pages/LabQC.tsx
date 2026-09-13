@@ -69,17 +69,17 @@ export default function LabQC() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-[var(--av-warning)] to-[var(--av-warning)] rounded-2xl p-4 text-white text-center">
           <Clock size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{pendingCount}</div>
           <div className="text-sm opacity-80">Pending</div>
         </div>
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)] rounded-2xl p-4 text-white text-center">
           <Beaker size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{completedCount}</div>
           <div className="text-sm opacity-80">Tested</div>
         </div>
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-[var(--av-success)] to-[var(--av-success)] rounded-2xl p-4 text-white text-center">
           <CheckCircle2 size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{reportedCount}</div>
           <div className="text-sm opacity-80">Reported</div>
@@ -141,7 +141,7 @@ export default function LabQC() {
                   }`}>
                     <FlaskConical size={24} className={
                       sample.status === 'reported' ? 'text-[var(--av-success)]' :
-                      sample.status === 'completed' ? 'text-blue-500' :
+                      sample.status === 'completed' ? 'text-[var(--av-text)]' :
                       sample.status === 'testing' ? 'text-[var(--av-warning)]' :
                       'text-black'
                     } />

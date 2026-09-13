@@ -264,7 +264,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
           </div>
           <div className="mb-3">
             <label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1">Description</label>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} className="modal-input min-h-[60px]" />
+            <textarea value={description} onChange={e => setDescription(e.target.value)} className="modal-input min-h-[var(--av-layout-60px)]" />
           </div>
           <div className="mb-3">
             <label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1">Category</label>
@@ -297,7 +297,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
           </div>
           <div className="mb-3">
             <label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1">Mitigation plan</label>
-            <textarea value={mitigation} onChange={e => setMitigation(e.target.value)} className="modal-input min-h-[50px]" placeholder="What will you do about it?" />
+            <textarea value={mitigation} onChange={e => setMitigation(e.target.value)} className="modal-input min-h-[var(--av-layout-50px)]" placeholder="What will you do about it?" />
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div>

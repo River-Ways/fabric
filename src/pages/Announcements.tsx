@@ -324,7 +324,7 @@ function AnnouncementCard({
   return (
     <div 
       className={`bg-white rounded-xl border ${priority.border} overflow-hidden ${
-        !isViewed ? 'ring-2 ring-blue-100' : ''
+        !isViewed ? 'ring-2 ring-[var(--av-primary-soft)]' : ''
       }`}
       onClick={() => !isViewed && onView()}
     >

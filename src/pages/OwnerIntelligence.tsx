@@ -104,7 +104,7 @@ export default function OwnerIntelligence() {
         </div>
         <div className="rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-6">
           <ShieldAlert className="w-8 h-8 text-[var(--av-warning)] mb-3" />
-          <p className="text-sm text-amber-800">
+          <p className="text-sm text-[var(--av-warning)]">
             This area is restricted to business owners and admins. The analytics here
             cover how your team uses Avenize, which modules are adopted or abandoned,
             and where workflows stall. Access is verified server-side.
@@ -157,9 +157,9 @@ export default function OwnerIntelligence() {
       </div>
 
       {/* #21 boundary declaration */}
-      <div className="rounded-lg border border-blue-100 bg-[var(--av-primary-soft)] p-3 flex items-start gap-2">
+      <div className="rounded-lg border border-[var(--av-border)] bg-[var(--av-primary-soft)] p-3 flex items-start gap-2">
         <Lock className="w-4 h-4 text-[var(--av-primary)] mt-0.5 shrink-0" />
-        <p className="text-xs text-blue-800">
+        <p className="text-xs text-[var(--av-text)]">
           <strong>Data scope:</strong> operational and usage data only. This view never surfaces
           privileged or walled content (legal, disciplinary, board finance, litigation). Access is
           verified server-side — ordinary staff cannot reach this data.
@@ -249,7 +249,7 @@ export default function OwnerIntelligence() {
       {/* Ignored automations */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
-          <Zap className="w-4 h-4 text-purple-600" />
+          <Zap className="w-4 h-4 text-[var(--av-text)]" />
           Ignored Automations
         </h2>
         <p className="text-xs text-gray-500 mb-3">Automations created but never (or rarely) triggered — candidates for cleanup or reconfiguration.</p>
@@ -366,7 +366,7 @@ export default function OwnerIntelligence() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-900 truncate">{d.automation_name}</span>
-                    <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] text-[var(--av-danger)]">{d.retry_count} retries</span>
+                    <span className="rounded bg-[var(--av-danger-soft)] px-1.5 py-0.5 text-[10px] text-[var(--av-danger)]">{d.retry_count} retries</span>
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5 truncate">{d.error_message || 'Unknown error'}</p>
                   <p className="text-[10px] text-gray-400 mt-0.5">Failed {new Date(d.executed_at).toLocaleString()}</p>
@@ -506,7 +506,7 @@ export default function OwnerIntelligence() {
       {/* Sector benchmark — how this business compares to its sector (#16) */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
-          <Globe className="w-4 h-4 text-indigo-600" />
+          <Globe className="w-4 h-4 text-[var(--av-text)]" />
           Sector Benchmark
           <ClaimTag type="INFERENCE" />
         </h2>
@@ -520,7 +520,7 @@ export default function OwnerIntelligence() {
           return (
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-xs text-gray-500">
-                <span className="px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">
+                <span className="px-2 py-1 rounded-full bg-[var(--av-primary-soft)] text-[var(--av-text)] font-medium">
                   Sector: {benchmark.industry}
                 </span>
                 <span>Sample size: {benchmark.sector_sample_size} business{benchmark.sector_sample_size === 1 ? '' : 'es'}</span>
@@ -539,7 +539,7 @@ export default function OwnerIntelligence() {
                     <span className="text-gray-500">{m.sector_adoption_pct ?? '—'}% of sector</span>
                   </div>
                   <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-400 rounded-full" style={{ width: `${m.sector_adoption_pct ?? 0}%` }} />
+                    <div className="h-full bg-[var(--av-primary)] rounded-full" style={{ width: `${m.sector_adoption_pct ?? 0}%` }} />
                   </div>
                 </div>
               ))}

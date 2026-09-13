@@ -29,7 +29,7 @@ export default function PersonalizationHub() {
   return (
     <div className="fixed bottom-24 right-4 z-40 w-80 bg-white rounded-2xl shadow-2xl border border-black/[0.06] overflow-hidden animate-in slide-in-from-bottom">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[var(--av-primary, #0891B2)] to-[#8B5CF6]/50 p-4 text-white">
+      <div className="bg-gradient-to-r from-[var(--av-primary, #0891B2)] to-[var(--av-primary)]/50 p-4 text-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Lightbulb size={18} />
@@ -44,7 +44,7 @@ export default function PersonalizationHub() {
       {/* Content */}
       <div className="p-4">
         <div className="flex items-start gap-3 mb-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center shrink-0">
             <Sparkles size={24} className="text-[var(--av-warning)]" />
           </div>
           <div>
@@ -107,7 +107,7 @@ export function UserInsightsPanel() {
   return (
     <div className="space-y-6">
       {/* Engagement Score */}
-      <div className="bg-gradient-to-br from-[var(--av-primary, #0891B2)] to-[#8B5CF6] rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-br from-[var(--av-primary, #0891B2)] to-[var(--av-primary)] rounded-2xl p-6 text-white">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Crown size={20} />
@@ -212,9 +212,9 @@ export function LearningLoopIndicator() {
   return (
     <div className="flex items-center gap-2 text-xs text-black">
       <div className="flex -space-x-1">
-        <div className="w-4 h-4 rounded-full bg-blue-400 flex items-center justify-center text-white text-[8px]">L</div>
-        <div className="w-4 h-4 rounded-full bg-green-400 flex items-center justify-center text-white text-[8px]">L</div>
-        <div className="w-4 h-4 rounded-full bg-purple-400 flex items-center justify-center text-white text-[8px]">L</div>
+        <div className="w-4 h-4 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-[8px]">L</div>
+        <div className="w-4 h-4 rounded-full bg-[var(--av-success)] flex items-center justify-center text-white text-[8px]">L</div>
+        <div className="w-4 h-4 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-[8px]">L</div>
       </div>
       <span>Learning from your patterns...</span>
     </div>
@@ -248,7 +248,7 @@ export function FeatureDiscoveryToast({ feature, onDismiss }: { feature: string;
   }, [onDismiss])
 
   return (
-    <div className="fixed top-20 right-4 z-50 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-3 rounded-xl shadow-lg animate-in slide-in-from-right">
+    <div className="fixed top-20 right-4 z-50 bg-gradient-to-r from-[var(--av-success)] to-[var(--av-success)] text-white px-4 py-3 rounded-xl shadow-lg animate-in slide-in-from-right">
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
           <Sparkles size={16} />
@@ -278,7 +278,7 @@ export function AchievementCelebration({ achievement, onDismiss }: { achievement
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center animate-in zoom-in">
-        <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
+        <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-[var(--av-warning)] to-[var(--av-warning)] flex items-center justify-center">
           <Award size={40} className="text-white" />
         </div>
         

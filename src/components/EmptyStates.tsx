@@ -338,7 +338,7 @@ export function ErrorState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mb-4">
+      <div className="w-16 h-16 rounded-2xl bg-[var(--av-danger-soft)] flex items-center justify-center mb-4">
         <AlertCircle size={32} className="text-[var(--av-danger)]" />
       </div>
       <h3 className="text-lg font-semibold mb-2" style={{ color: 'var(--av-text)' }}>Oops!</h3>

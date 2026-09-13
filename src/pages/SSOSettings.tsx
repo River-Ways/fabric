@@ -139,7 +139,7 @@ export default function SSOSettings() {
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]0/20 text-amber-300 text-xs font-medium">
+                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]0/20 text-[var(--av-warning)] text-xs font-medium">
                   Beta Feature
                 </span>
                 <span className="px-3 py-1 rounded-full bg-white text-white/70 text-xs">
@@ -172,8 +172,8 @@ export default function SSOSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                <Shield className="w-5 h-5 text-[#4285F4]" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-[var(--av-text)]" />
               </div>
               <h3 className="font-medium">SAML 2.0 & OIDC</h3>
             </div>
@@ -185,8 +185,8 @@ export default function SSOSettings() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-                <Users className="w-5 h-5 text-emerald-600" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center">
+                <Users className="w-5 h-5 text-[var(--av-success)]" />
               </div>
               <h3 className="font-medium">Auto-Provisioning</h3>
             </div>
@@ -198,7 +198,7 @@ export default function SSOSettings() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center">
                 <Lock className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <h3 className="font-medium">Enforced Security</h3>
@@ -211,7 +211,7 @@ export default function SSOSettings() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
                 <Building2 className="w-5 h-5 text-[var(--av-primary)]" />
               </div>
               <h3 className="font-medium">Multi-Domain</h3>
@@ -228,11 +228,11 @@ export default function SSOSettings() {
           <h3 className="font-medium mb-4">Supported Identity Providers</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { name: 'Okta', color: 'bg-blue-600' },
+              { name: 'Okta', color: 'bg-[var(--av-primary)]' },
               { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]0' },
               { name: 'Google', color: 'bg-[var(--av-danger-soft)]0' },
-              { name: 'OneLogin', color: 'bg-purple-600' },
-              { name: 'Ping Identity', color: 'bg-orange-500' },
+              { name: 'OneLogin', color: 'bg-[var(--av-primary)]' },
+              { name: 'Ping Identity', color: 'bg-[var(--av-warning)]' },
               { name: 'Duo', color: 'bg-teal-500' },
               { name: 'JumpCloud', color: 'bg-[var(--av-danger)]' },
               { name: 'Custom SAML', color: 'bg-black' },
@@ -255,7 +255,7 @@ export default function SSOSettings() {
           <div className="flex items-start gap-3">
             <Clock4 className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-amber-800 flex items-center gap-2">
+              <p className="text-sm font-medium text-[var(--av-warning)] flex items-center gap-2">
                 Beta Access <BetaBadge />
               </p>
               <p className="text-xs text-[var(--av-warning)] mt-1">
@@ -326,8 +326,8 @@ export default function SSOSettings() {
             <div key={row.provider} className="bg-white rounded-2xl border border-black/[0.06] p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                    <Settings className="w-5 h-5 text-[#4285F4]" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+                    <Settings className="w-5 h-5 text-[var(--av-text)]" />
                   </div>
                   <div>
                     <h3 className="font-medium">{PROVIDER_LABELS[row.provider]}</h3>

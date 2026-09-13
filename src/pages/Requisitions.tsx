@@ -39,7 +39,7 @@ type Category = {
 const PRIORITY_COLORS = {
   low: 'bg-[var(--av-surface)] text-[var(--av-text)]',
   normal: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-  high: 'bg-orange-100 text-orange-700',
+  high: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   urgent: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
 
@@ -48,7 +48,7 @@ const STATUS_CONFIG = {
   pending_approval: { label: 'Pending', icon: Clock, color: 'text-[var(--av-warning)]', bg: 'bg-[var(--av-warning-soft)]' },
   approved: { label: 'Approved', icon: CheckCircle2, color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]' },
   denied: { label: 'Denied', icon: XCircle, color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]' },
-  partially_approved: { label: 'Partial', icon: AlertTriangle, color: 'text-orange-600', bg: 'bg-orange-100' },
+  partially_approved: { label: 'Partial', icon: AlertTriangle, color: 'text-[var(--av-warning)]', bg: 'bg-[var(--av-warning-soft)]' },
   cancelled: { label: 'Cancelled', icon: XCircle, color: 'text-[var(--av-text)]', bg: 'bg-[var(--av-surface)]' },
 }
 
@@ -383,7 +383,7 @@ export default function Requisitions() {
                   {req.status === 'denied' && (
                     <button
                       onClick={() => handleResubmit(req)}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-50 text-orange-600 text-sm"
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--av-warning-soft)] text-[var(--av-warning)] text-sm"
                     >
                       <RefreshCw size={14} />
                       Resubmit

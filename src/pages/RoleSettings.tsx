@@ -184,7 +184,7 @@ export default function RoleSettings() {
         <div className="flex items-start gap-3">
           <UserCog size={20} className="text-[var(--av-primary)] shrink-0 mt-0.5" />
           <div>
-            <p className="font-medium text-blue-800">Functional Role Management</p>
+            <p className="font-medium text-[var(--av-text)]">Functional Role Management</p>
             <p className="text-sm text-[var(--av-primary)] mt-1">
               Define roles (like Sales, Marketing, Finance) and assign which tools each role can access. 
               Staff members can hold multiple roles - they'll see the union of all tools.
@@ -250,8 +250,8 @@ export default function RoleSettings() {
                 onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
-                    <Shield size={18} className="text-purple-500" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
+                    <Shield size={18} className="text-[var(--av-text)]" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ export default function RoleSettings() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteRole(role.id); }}
-                    className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-red-400"
+                    className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                     title="Delete role"
                   >
                     <Trash2 size={16} />
@@ -324,7 +324,7 @@ export default function RoleSettings() {
       {/* §7.3: Approval threshold configuration — per-business, never global. */}
       <div className="mt-6 p-5 bg-white rounded-2xl">
         <div className="flex items-center gap-2 mb-1">
-          <ShieldCheck size={18} className="text-[#155BB4]" />
+          <ShieldCheck size={18} className="text-[var(--av-text)]" />
           <h3 className="text-base font-semibold text-[var(--av-text)]">Approval thresholds</h3>
         </div>
         <p className="text-sm text-[var(--av-text-secondary)] mb-4">
@@ -336,7 +336,7 @@ export default function RoleSettings() {
               type="checkbox"
               checked={approvalCfg.bypass_all_approvals}
               onChange={e => setApprovalCfg(c => ({ ...c, bypass_all_approvals: e.target.checked }))}
-              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[#155BB4] focus:ring-[#155BB4]"
+              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[var(--av-text)] focus:ring-[var(--av-surface-2)]"
             />
             <div>
               <span className="text-sm font-medium text-[var(--av-text)]">Bypass all approvals</span>
@@ -368,7 +368,7 @@ export default function RoleSettings() {
               }
             }}
             disabled={savingApproval}
-            className="rounded-lg bg-[#155BB4] px-4 py-2 text-sm font-medium text-white hover:bg-[#1247A0] disabled:opacity-50"
+            className="rounded-lg bg-[var(--av-surface-2)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--av-surface-2)] disabled:opacity-50"
           >
             {savingApproval ? 'Saving…' : 'Save approval settings'}
           </button>

@@ -3,11 +3,11 @@ import { ArrowLeft, Shield, Lock, Eye, FileText, Mail } from 'lucide-react'
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[#4285F4] transition">
+          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-text)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
@@ -21,8 +21,8 @@ export default function Privacy() {
         <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-[#4285F4]/10 rounded-full mb-4">
-              <Shield className="w-8 h-8 text-[#4285F4]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-surface-2)]/10 rounded-full mb-4">
+              <Shield className="w-8 h-8 text-[var(--av-text)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Privacy Policy</h1>
             <p className="text-black">Last updated: August 3, 2026</p>
@@ -32,18 +32,18 @@ export default function Privacy() {
           <div className="grid md:grid-cols-3 gap-4 mb-12">
             <div className="bg-[var(--av-success-soft)] rounded-xl p-4 text-center">
               <Lock className="w-6 h-6 text-[var(--av-success)] mx-auto mb-2" />
-              <h3 className="font-semibold text-green-800">Your Data is Secure</h3>
+              <h3 className="font-semibold text-[var(--av-success)]">Your Data is Secure</h3>
               <p className="text-sm text-[var(--av-success)] mt-1">256-bit encryption protects all data</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
               <Eye className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-blue-800">We Don't Sell Data</h3>
+              <h3 className="font-semibold text-[var(--av-text)]">We Don't Sell Data</h3>
               <p className="text-sm text-[var(--av-primary)] mt-1">Your information stays private</p>
             </div>
-            <div className="bg-purple-50 rounded-xl p-4 text-center">
-              <FileText className="w-6 h-6 text-purple-600 mx-auto mb-2" />
-              <h3 className="font-semibold text-purple-800">GDPR Compliant</h3>
-              <p className="text-sm text-purple-700 mt-1">Full EU compliance</p>
+            <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
+              <FileText className="w-6 h-6 text-[var(--av-text)] mx-auto mb-2" />
+              <h3 className="font-semibold text-[var(--av-text)]">GDPR Compliant</h3>
+              <p className="text-sm text-[var(--av-text)] mt-1">Full EU compliance</p>
             </div>
           </div>
 
@@ -133,7 +133,7 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                To exercise these rights, contact us at <a href="mailto:privacy@avenize.com" className="text-[#4285F4] hover:underline">privacy@avenize.com</a>.
+                To exercise these rights, contact us at <a href="mailto:privacy@avenize.com" className="text-[var(--av-text)] hover:underline">privacy@avenize.com</a>.
               </p>
             </section>
 
@@ -175,7 +175,7 @@ export default function Privacy() {
                 <p>123 Business Avenue, Suite 400</p>
                 <p>San Francisco, CA 94105</p>
                 <p className="mt-2">
-                  <a href="mailto:privacy@avenize.com" className="text-[#4285F4] hover:underline inline-flex items-center gap-1">
+                  <a href="mailto:privacy@avenize.com" className="text-[var(--av-text)] hover:underline inline-flex items-center gap-1">
                     <Mail size={14} />
                     privacy@avenize.com
                   </a>

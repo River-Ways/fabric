@@ -178,7 +178,7 @@ export default function AuditLogPage() {
     create: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     update: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     delete: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    login: 'bg-purple-100 text-purple-600',
+    login: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
     logout: 'bg-white text-black',
     export: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     import: 'bg-teal-100 text-teal-600',
@@ -213,7 +213,7 @@ export default function AuditLogPage() {
       <div className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6">
         <div className="flex flex-wrap gap-4">
           {/* Search */}
-          <div className="flex-1 min-w-[200px]">
+          <div className="flex-1 min-w-[var(--av-layout-200px)]">
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
               <input
@@ -274,7 +274,7 @@ export default function AuditLogPage() {
           {(filter.action || filter.entityType || filter.dateFrom || filter.dateTo) && (
             <button
               onClick={() => setFilter({})}
-              className="px-3 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm hover:bg-red-100"
+              className="px-3 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm hover:bg-[var(--av-danger-soft)]"
             >
               Clear Filters
             </button>

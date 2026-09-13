@@ -35,9 +35,9 @@ const notificationIcons: Record<string, any> = {
 const notificationColors: Record<string, string> = {
   invoice: 'bg-[var(--av-primary-soft)]0',
   payment: 'bg-[var(--av-success-soft)]0',
-  leave: 'bg-purple-500',
+  leave: 'bg-[var(--av-primary)]',
   task: 'bg-[var(--av-warning-soft)]0',
-  mention: 'bg-[#4285F4]',
+  mention: 'bg-[var(--av-surface-2)]',
   reminder: 'bg-cyan-500',
   alert: 'bg-[var(--av-danger-soft)]0',
   staff: 'bg-pink-500',
@@ -123,7 +123,7 @@ export default function NotificationsCenterPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)] flex items-center justify-center">
             <Bell size={24} className="text-white" />
           </div>
           <div>

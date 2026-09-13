@@ -247,8 +247,8 @@ export default function DocumentsHub() {
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#8B5CF6]/10 flex items-center justify-center">
-              <Folder size={20} className="text-[#8B5CF6]" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+              <Folder size={20} className="text-[var(--av-text)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.folders}</p>
@@ -258,8 +258,8 @@ export default function DocumentsHub() {
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#FBBC05]/10 flex items-center justify-center">
-              <Star size={20} className="text-[#FBBC05]" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+              <Star size={20} className="text-[var(--av-text)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.starred}</p>
@@ -269,8 +269,8 @@ export default function DocumentsHub() {
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#34A853]/10 flex items-center justify-center">
-              <Download size={20} className="text-[#34A853]" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+              <Download size={20} className="text-[var(--av-text)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{formatFileSize(stats.totalSize)}</p>
@@ -290,10 +290,10 @@ export default function DocumentsHub() {
               placeholder="Search documents..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
-          <div className="flex items-center gap-1 bg-[#F8F9FA] rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-[var(--av-surface-2)] rounded-xl p-1">
             <button
               onClick={() => setViewMode('grid')}
               className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-white shadow-sm' : ''}`}
@@ -335,8 +335,8 @@ export default function DocumentsHub() {
                 className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer group"
               >
                 <div className="flex items-start justify-between mb-2">
-                  <div className="w-12 h-12 rounded-xl bg-[#8B5CF6]/10 flex items-center justify-center">
-                    <Folder size={24} className="text-[#8B5CF6]" />
+                  <div className="w-12 h-12 rounded-xl bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+                    <Folder size={24} className="text-[var(--av-text)]" />
                   </div>
                   <button className="p-1 opacity-0 group-hover:opacity-100 transition">
                     <MoreVertical size={16} className="text-black/40" />
@@ -364,7 +364,7 @@ export default function DocumentsHub() {
                       onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
                       className="p-1 opacity-0 group-hover:opacity-100 transition"
                     >
-                      <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
+                      <Star size={16} className={doc.is_starred ? 'text-[var(--av-text)] fill-[#FBBC05]' : 'text-black/40'} />
                     </button>
                     <button className="p-1 opacity-0 group-hover:opacity-100 transition">
                       <MoreVertical size={16} className="text-black/40" />
@@ -384,7 +384,7 @@ export default function DocumentsHub() {
       ) : (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase w-8">
                   <input type="checkbox" className="rounded" />
@@ -397,13 +397,13 @@ export default function DocumentsHub() {
             </thead>
             <tbody className="divide-y divide-black/5">
               {folders.map(folder => (
-                <tr key={folder.id} className="hover:bg-[#F8F9FA]/50 transition cursor-pointer" onClick={() => navigateToFolder(folder.id)}>
+                <tr key={folder.id} className="hover:bg-[var(--av-surface-2)]/50 transition cursor-pointer" onClick={() => navigateToFolder(folder.id)}>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded" />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Folder size={20} className="text-[#8B5CF6]" />
+                      <Folder size={20} className="text-[var(--av-text)]" />
                       <span className="font-medium text-black">{folder.name}</span>
                     </div>
                   </td>
@@ -419,7 +419,7 @@ export default function DocumentsHub() {
               {documents.map(doc => {
                 const Icon = getFileIcon(doc.type)
                 return (
-                  <tr key={doc.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={doc.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <input 
                         type="checkbox" 
@@ -432,7 +432,7 @@ export default function DocumentsHub() {
                       <div className="flex items-center gap-3">
                         <Icon size={20} className="text-[var(--av-primary)]" />
                         <span className="font-medium text-black">{doc.name}</span>
-                        {doc.is_starred && <Star size={14} className="text-[#FBBC05] fill-[#FBBC05]" />}
+                        {doc.is_starred && <Star size={14} className="text-[var(--av-text)] fill-[#FBBC05]" />}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-black/60">{formatFileSize(doc.size)}</td>

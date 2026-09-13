@@ -391,7 +391,7 @@ export default function FinanceNigeria() {
       {/* Filters */}
       {activeTab === 'invoices' && (
         <div className="flex flex-wrap gap-3 mb-4">
-          <div className="flex-1 min-w-[200px] relative">
+          <div className="flex-1 min-w-[var(--av-layout-200px)] relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
             <input
               type="text"
@@ -523,7 +523,7 @@ export default function FinanceNigeria() {
           ) : (
             payments.map((pay) => (
               <div key={pay.id} className="p-4 flex items-center gap-3">
-                <span className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+                <span className="w-8 h-8 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center">
                   <CheckCircle2 size={14} className="text-[var(--av-success)]" />
                 </span>
                 <div className="flex-1">

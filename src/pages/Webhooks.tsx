@@ -369,7 +369,7 @@ export default function WebhooksPage() {
                   placeholder="Search webhooks..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
             </div>
@@ -568,7 +568,7 @@ export default function WebhooksPage() {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="e.g., Slack Notifications"
                 />
               </div>
@@ -579,7 +579,7 @@ export default function WebhooksPage() {
                   required
                   value={formData.url}
                   onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="https://example.com/webhook"
                 />
               </div>
@@ -615,7 +615,7 @@ export default function WebhooksPage() {
                 <select
                   value={formData.auth_type}
                   onChange={(e) => setFormData({ ...formData, auth_type: e.target.value as any })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 >
                   <option value="none">None</option>
                   <option value="basic">Basic Auth</option>
@@ -632,7 +632,7 @@ export default function WebhooksPage() {
                       type="text"
                       value={formData.auth_header}
                       onChange={(e) => setFormData({ ...formData, auth_header: e.target.value })}
-                      className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                       placeholder="e.g., Authorization"
                     />
                   </div>
@@ -645,7 +645,7 @@ export default function WebhooksPage() {
                         type={showSecrets[editingWebhook?.id || 'new'] ? 'text' : 'password'}
                         value={formData.auth_value}
                         onChange={(e) => setFormData({ ...formData, auth_value: e.target.value })}
-                        className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                        className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)] pr-10"
                         placeholder={editingWebhook ? '(unchanged)' : 'Enter secret'}
                       />
                       <button
@@ -676,7 +676,7 @@ export default function WebhooksPage() {
                   max={10}
                   value={formData.retry_count}
                   onChange={(e) => setFormData({ ...formData, retry_count: parseInt(e.target.value) || 0 })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4">

@@ -75,7 +75,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsPro
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-black/5">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-100 rounded-lg">
+            <div className="p-2 bg-[var(--av-primary-soft)] rounded-lg">
               <Keyboard size={20} className="text-[var(--av-primary)]" />
             </div>
             <div>

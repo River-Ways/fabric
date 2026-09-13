@@ -41,7 +41,7 @@ type BrandAsset = {
 
 const PLATFORMS = [
   { id: 'instagram', name: 'Instagram', icon: Camera, color: 'bg-pink-500' },
-  { id: 'linkedin', name: 'LinkedIn', icon: Globe, color: 'bg-blue-600' },
+  { id: 'linkedin', name: 'LinkedIn', icon: Globe, color: 'bg-[var(--av-primary)]' },
   { id: 'facebook', name: 'Facebook', icon: Globe, color: 'bg-[var(--av-primary-soft)]0' },
   { id: 'twitter', name: 'X/Twitter', icon: Globe, color: 'bg-black' },
   { id: 'tiktok', name: 'TikTok', icon: () => <span className="text-lg">🎵</span>, color: 'bg-pink-600' },
@@ -245,7 +245,7 @@ export default function Social() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="What's on your mind? Write your post here..."
-              className="w-full h-28 resize-none rounded-lg border border-black/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#4285F4]/30"
+              className="w-full h-28 resize-none rounded-lg border border-black/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
             />
             <div className="flex items-center justify-between mt-3">
               <label className="flex items-center gap-2 text-xs text-black cursor-pointer">
@@ -309,7 +309,7 @@ export default function Social() {
                       {post.status === 'draft' && (
                         <button
                           onClick={() => publishPost(post.id)}
-                          className="text-xs text-[#4285F4] hover:underline"
+                          className="text-xs text-[var(--av-text)] hover:underline"
                         >
                           Publish
                         </button>
@@ -519,7 +519,7 @@ export default function Social() {
                 <button
                   key={type}
                   onClick={() => addBrandAsset(type as BrandAsset['asset_type'])}
-                  className="aspect-square rounded-xl border-2 border-dashed border-black/10 flex flex-col items-center justify-center gap-2 text-black hover:border-[#4285F4] hover:text-[#4285F4] transition"
+                  className="aspect-square rounded-xl border-2 border-dashed border-black/10 flex flex-col items-center justify-center gap-2 text-black hover:border-[var(--av-border)] hover:text-[var(--av-text)] transition"
                 >
                   <Image size={20} />
                   <span className="text-xs capitalize">{type}</span>

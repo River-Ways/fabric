@@ -172,8 +172,8 @@ export default function ProjectSettings() {
         <div className="p-4 border-b border-black/[0.06]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
-                <Palette size={18} className="text-purple-500" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
+                <Palette size={18} className="text-[var(--av-text)]" />
               </div>
               <div>
                 <h2 className="font-medium">Job Types</h2>
@@ -303,7 +303,7 @@ export default function ProjectSettings() {
                     </button>
                     <button
                       onClick={() => deleteJobType(jt.id)}
-                      className="p-1.5 hover:bg-[var(--av-danger-soft)] rounded text-red-400"
+                      className="p-1.5 hover:bg-[var(--av-danger-soft)] rounded text-[var(--av-danger)]"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -317,7 +317,7 @@ export default function ProjectSettings() {
 
       {/* Info Box */}
       <div className="mt-6 p-4 bg-[var(--av-primary-soft)] rounded-xl">
-        <p className="text-sm text-blue-800">
+        <p className="text-sm text-[var(--av-text)]">
           <strong>Tip:</strong> Job types help categorize your projects. They appear in the Projects page filter and can be used to organize your work. Disabling a type won't delete existing projects using it.
         </p>
       </div>

@@ -194,10 +194,10 @@ export default function ProjectsNigeria() {
     const color = getJobTypeColor(typeId)
     // Map colors to Tailwind bg/text classes
     const colorMap: Record<string, string> = {
-      '#6366F1': 'bg-[#4285F4]/10 text-[#4285F4]', // indigo
+      '#6366F1': 'bg-[var(--av-surface-2)]/10 text-[var(--av-text)]', // indigo
       '#10B981': 'bg-[var(--av-success-soft)] text-[var(--av-success)]',   // green
       '#F59E0B': 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',  // amber
-      '#8B5CF6': 'bg-purple-100 text-purple-700', // purple
+      '#8B5CF6': 'bg-[var(--av-primary-soft)] text-[var(--av-text)]', // purple
       '#EF4444': 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',       // red
       '#3B82F6': 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',     // blue
     }
@@ -371,7 +371,7 @@ export default function ProjectsNigeria() {
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Active</p>
-          <p className="text-2xl font-bold text-purple-600">{stats.active}</p>
+          <p className="text-2xl font-bold text-[var(--av-text)]">{stats.active}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Value</p>
@@ -408,7 +408,7 @@ export default function ProjectsNigeria() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-6">
-        <div className="flex-1 min-w-[200px] relative">
+        <div className="flex-1 min-w-[var(--av-layout-200px)] relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
           <input
             type="text"

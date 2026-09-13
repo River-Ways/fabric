@@ -110,10 +110,10 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
 
   const cards = [
-    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#4285F4', bg: 'rgba(66, 133, 244, 0.08)' },
-    { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: '#FBBC05', bg: 'rgba(251, 188, 5, 0.08)' },
-    { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: '#34A853', bg: 'rgba(52, 168, 83, 0.08)' },
-    { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.08)' },
+    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: 'var(--av-text)', bg: 'rgba(66, 133, 244, 0.08)' },
+    { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: 'var(--av-text)', bg: 'rgba(251, 188, 5, 0.08)' },
+    { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: 'var(--av-text)', bg: 'rgba(52, 168, 83, 0.08)' },
+    { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: 'var(--av-text)', bg: 'rgba(139, 92, 246, 0.08)' },
   ]
 
   return (
@@ -141,20 +141,20 @@ function OverviewTab({ businessId }: { businessId?: string }) {
           <h3 className="font-semibold mb-4" style={{ color: 'var(--av-text)' }}>Quick Actions</h3>
           <div className="space-y-2">
             <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(251, 188, 5, 0.15)' }}>
-                <Calendar size={20} style={{ color: '#FBBC05' }} />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
+                <Calendar size={20} style={{ color: 'var(--av-text)' }} />
               </div>
               <span style={{ color: 'var(--av-text)' }}>Request Leave</span>
             </button>
             <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(66, 133, 244, 0.15)' }}>
-                <Clock size={20} style={{ color: '#4285F4' }} />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
+                <Clock size={20} style={{ color: 'var(--av-text)' }} />
               </div>
               <span style={{ color: 'var(--av-text)' }}>Check In Today</span>
             </button>
             <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(139, 92, 246, 0.15)' }}>
-                <Award size={20} style={{ color: '#8B5CF6' }} />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
+                <Award size={20} style={{ color: 'var(--av-text)' }} />
               </div>
               <span style={{ color: 'var(--av-text)' }}>View My Reviews</span>
             </button>
@@ -173,7 +173,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               </div>
             </div>
             <div className="flex items-center gap-3 p-3 bg-[var(--av-primary-soft)] rounded-xl">
-              <Award size={20} className="text-blue-500" />
+              <Award size={20} className="text-[var(--av-text)]" />
               <div>
                 <div className="text-sm font-medium">Performance Review</div>
                 <div className="text-xs text-black">Due in 5 days</div>
@@ -523,7 +523,7 @@ function PerformanceTab(_props: { businessId?: string }) {
                 <span className="font-medium">{review.review_period || 'Review'}</span>
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={16} className={n <= (review.rating_overall || 0) ? 'text-amber-400 fill-amber-400' : 'text-white'} />
+                    <Star key={n} size={16} className={n <= (review.rating_overall || 0) ? 'text-[var(--av-warning)] fill-amber-400' : 'text-white'} />
                   ))}
                 </div>
               </div>
@@ -610,7 +610,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
   const statusColors: Record<string, string> = {
     new: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     screening: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    interview: 'bg-purple-100 text-purple-700',
+    interview: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
     offer: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     hired: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -1079,9 +1079,9 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
           <div key={benefit.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
             <div className="flex items-center gap-3 mb-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                benefit.id === 'health' ? 'bg-red-100 text-[var(--av-danger)]' :
-                benefit.id === 'pension' ? 'bg-blue-100 text-blue-500' :
-                'bg-green-100 text-[var(--av-success)]'
+                benefit.id === 'health' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
+                benefit.id === 'pension' ? 'bg-[var(--av-primary-soft)] text-[var(--av-text)]' :
+                'bg-[var(--av-success-soft)] text-[var(--av-success)]'
               }`}>
                 {benefit.id === 'health' ? <Heart size={20} /> :
                  benefit.id === 'pension' ? <Wallet size={20} /> :
@@ -1153,7 +1153,7 @@ function TrainingTab(_props: { businessId?: string }) {
 
   const typeColors: Record<string, string> = {
     internal: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-    external: 'bg-purple-100 text-purple-700',
+    external: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
     certification: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     workshop: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   }

@@ -48,10 +48,10 @@ export default function PaymentSettingsPage() {
   }
 
   const statusConfig: Record<string, { bg: string; text: string }> = {
-    successful: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
-    pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
-    failed: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
-    processing: { bg: 'bg-blue-100', text: 'text-[var(--av-primary)]' },
+    successful: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]' },
+    pending: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]' },
+    failed: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]' },
+    processing: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
   }
 
   return (
@@ -59,7 +59,7 @@ export default function PaymentSettingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-success)] to-[var(--av-success)] flex items-center justify-center">
             <CreditCard size={24} className="text-white" />
           </div>
           <div>
@@ -81,7 +81,7 @@ export default function PaymentSettingsPage() {
           title="Successful"
           value={payments.filter(p => p.status === 'successful').length.toString()}
           icon={<CheckCircle size={18} />}
-          color="bg-emerald-500"
+          color="bg-[var(--av-success)]"
         />
         <StatCard
           title="Pending"

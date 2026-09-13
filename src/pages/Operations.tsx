@@ -139,7 +139,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
-              <GitBranch size={20} className="text-blue-500" />
+              <GitBranch size={20} className="text-[var(--av-text)]" />
             </div>
             <div className="text-2xl font-bold">{stats.pendingApprovals}</div>
           </div>
@@ -575,7 +575,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               <div key={sop.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
-                    <Icon size={20} className="text-blue-500" />
+                    <Icon size={20} className="text-[var(--av-text)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -701,8 +701,8 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
             return (
               <div key={wf.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
-                    <Icon size={20} className="text-purple-500" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)]/10 flex items-center justify-center">
+                    <Icon size={20} className="text-[var(--av-text)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
@@ -853,7 +853,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs bg-black/10 px-2 py-0.5 rounded text-black capitalize">{item.compliance_type}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[item.status]}`}>{item.status.replace('_', ' ')}</span>
-                    {item.regulation && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{item.regulation}</span>}
+                    {item.regulation && <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-text)] px-2 py-0.5 rounded">{item.regulation}</span>}
                   </div>
                   <h3 className="font-medium">{item.requirement}</h3>
                   {item.due_date && <p className="text-sm text-black mt-1">Due: {new Date(item.due_date).toLocaleDateString()}</p>}
@@ -929,8 +929,8 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
 
   const typeColors: Record<string, string> = {
     policy: 'bg-[var(--av-danger-soft)]0/10 text-[var(--av-danger)]',
-    procedure: 'bg-[var(--av-primary-soft)]0/10 text-blue-500',
-    contract: 'bg-purple-500/10 text-purple-500',
+    procedure: 'bg-[var(--av-primary-soft)]0/10 text-[var(--av-text)]',
+    contract: 'bg-[var(--av-primary)]/10 text-[var(--av-text)]',
     template: 'bg-[var(--av-warning-soft)]0/10 text-[var(--av-warning)]',
     report: 'bg-[var(--av-success-soft)]0/10 text-[var(--av-success)]',
     legal: 'bg-black/10 text-black',
@@ -1008,7 +1008,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
             <div key={doc.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
-                  <ScrollText size={20} className="text-blue-500" />
+                  <ScrollText size={20} className="text-[var(--av-text)]" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
@@ -1037,7 +1037,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
     name: '',
     code: '',
     description: '',
-    color: '#4285F4',
+    color: 'var(--av-text)',
   })
 
   useEffect(() => {
@@ -1060,7 +1060,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
     if (error) { showToast('Could not create the department.', 'error'); return }
     showToast('Department added!', 'success')
     setShowForm(false)
-    setForm({ name: '', code: '', description: '', color: '#4285F4' })
+    setForm({ name: '', code: '', description: '', color: 'var(--av-text)' })
     loadDepartments()
   }
 

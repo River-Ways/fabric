@@ -47,7 +47,7 @@ export default function EntitlementGate({
     <div className={`flex flex-col items-center justify-center text-center p-6 rounded-xl border-2 border-dashed border-black bg-white ${
       modal ? 'w-full max-w-md mx-auto' : ''
     }`}>
-      <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-4">
+      <div className="w-12 h-12 rounded-full bg-[var(--av-warning-soft)] flex items-center justify-center mb-4">
         <Lock size={24} className="text-[var(--av-warning)]" />
       </div>
       <h3 className="text-lg font-semibold text-black mb-2">
@@ -65,7 +65,7 @@ export default function EntitlementGate({
         </button>
         <button
           onClick={() => navigate('/app/subscription')}
-          className="flex items-center gap-2 px-4 py-2 text-sm bg-gradient-to-r to-[#4285F4] to-[#8B5CF6]/50 text-white rounded-lg hover:shadow-lg transition"
+          className="flex items-center gap-2 px-4 py-2 text-sm bg-gradient-to-r to-[var(--av-primary)] to-[var(--av-primary)]/50 text-white rounded-lg hover:shadow-lg transition"
         >
           <Crown size={16} />
           Upgrade Plan
@@ -133,13 +133,13 @@ export function FeatureBanner({ feature, requiredPlan }: FeatureBannerProps) {
       <div className="max-w-6xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Lock size={18} className="text-[var(--av-warning)]" />
-          <span className="text-sm text-amber-800">
+          <span className="text-sm text-[var(--av-warning)]">
             <strong>{FEATURES[feature]?.label}</strong> is available on {planLabel}+ plans
           </span>
         </div>
         <button
           onClick={() => navigate('/app/subscription')}
-          className="flex items-center gap-1.5 text-sm font-medium text-[var(--av-warning)] hover:text-amber-800"
+          className="flex items-center gap-1.5 text-sm font-medium text-[var(--av-warning)] hover:text-[var(--av-warning)]"
         >
           <Crown size={14} />
           Upgrade

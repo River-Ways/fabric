@@ -119,7 +119,7 @@ export default function OwnerInsights() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition ${
-                activeTab === tab.id ? 'bg-[#4285F4] text-white' : 'bg-white text-black hover:bg-black/5'
+                activeTab === tab.id ? 'bg-[var(--av-surface-2)] text-white' : 'bg-white text-black hover:bg-black/5'
               }`}
             >
               <Icon size={16} />
@@ -145,12 +145,12 @@ export default function OwnerInsights() {
             ) : (
               <div className="space-y-3">
                 {activity.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3 bg-[#F8F9FA] rounded-lg">
+                  <div key={item.id} className="flex items-center justify-between p-3 bg-[var(--av-surface-2)] rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className={`w-2 h-2 rounded-full ${
                         item.entity_type === 'invoice' ? 'bg-[var(--av-success-soft)]0' :
-                        item.entity_type === 'deal' ? 'bg-[#4285F4]' :
-                        item.entity_type === 'property' ? 'bg-[var(--av-warning-soft)]0' : 'bg-purple-500'
+                        item.entity_type === 'deal' ? 'bg-[var(--av-surface-2)]' :
+                        item.entity_type === 'property' ? 'bg-[var(--av-warning-soft)]0' : 'bg-[var(--av-primary)]'
                       }`} />
                       <div>
                         <p className="text-sm font-medium text-black capitalize">{item.action}</p>
@@ -171,7 +171,7 @@ export default function OwnerInsights() {
       {activeTab === 'sarah' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl p-8 shadow-sm text-center">
-            <Bot size={40} className="text-[#4285F4] mx-auto mb-3" />
+            <Bot size={40} className="text-[var(--av-text)] mx-auto mb-3" />
             <h2 className="text-lg font-bold text-black mb-2">Help Guide Analytics</h2>
             <p className="text-sm text-black/60 max-w-md mx-auto">
               Conversation analytics for the Avenize Help Guide require a dedicated
@@ -184,23 +184,23 @@ export default function OwnerInsights() {
       {activeTab === 'modules' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl p-8 shadow-sm text-center">
-            <Target size={40} className="text-[#4285F4] mx-auto mb-3" />
+            <Target size={40} className="text-[var(--av-text)] mx-auto mb-3" />
             <h2 className="text-lg font-bold text-black mb-2">Module Usage</h2>
             <p className="text-sm text-black/60 max-w-md mx-auto">
               Per-module usage stats (active users, sessions, time) require session tracking.
               Enable product analytics to see how your team uses each module.
             </p>
             <div className="flex flex-wrap justify-center gap-2 mt-4">
-              <Link to="/app/crm" className="px-3 py-1.5 bg-[#F8F9FA] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
+              <Link to="/app/crm" className="px-3 py-1.5 bg-[var(--av-surface-2)] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
                 CRM <ChevronRight size={14} />
               </Link>
-              <Link to="/app/finance" className="px-3 py-1.5 bg-[#F8F9FA] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
+              <Link to="/app/finance" className="px-3 py-1.5 bg-[var(--av-surface-2)] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
                 Finance <ChevronRight size={14} />
               </Link>
-              <Link to="/app/projects" className="px-3 py-1.5 bg-[#F8F9FA] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
+              <Link to="/app/projects" className="px-3 py-1.5 bg-[var(--av-surface-2)] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
                 Projects <ChevronRight size={14} />
               </Link>
-              <Link to="/app/properties" className="px-3 py-1.5 bg-[#F8F9FA] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
+              <Link to="/app/properties" className="px-3 py-1.5 bg-[var(--av-surface-2)] rounded-lg text-sm text-black/70 hover:bg-black/5 transition flex items-center gap-1">
                 Properties <ChevronRight size={14} />
               </Link>
             </div>
@@ -214,8 +214,8 @@ export default function OwnerInsights() {
 function MetricCard({ label, value, change, icon: Icon, color, loading }: { label: string, value: string, change?: number | null, icon: any, color: string, loading?: boolean }) {
   const colorClasses: Record<string, string> = {
     green: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    indigo: 'bg-[#4285F4]/5 text-[#4285F4]',
-    purple: 'bg-purple-50 text-purple-600',
+    indigo: 'bg-[var(--av-surface-2)]/5 text-[var(--av-text)]',
+    purple: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
     blue: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     amber: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   }

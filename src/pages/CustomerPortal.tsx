@@ -167,24 +167,24 @@ export default function CustomerPortal() {
       </div>
 
       {/* Info Banner */}
-      <div className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-2xl p-6 mb-6">
+      <div className="bg-gradient-to-r from-[var(--av-primary)] to-[var(--av-primary)] border border-[var(--av-border)] rounded-2xl p-6 mb-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0">
-            <Users className="w-6 h-6 text-purple-600" />
+            <Users className="w-6 h-6 text-[var(--av-text)]" />
           </div>
           <div>
-            <h3 className="font-semibold text-purple-900">Client Self-Service Portal</h3>
-            <p className="text-sm text-purple-700 mt-1">
+            <h3 className="font-semibold text-[var(--av-text)]">Client Self-Service Portal</h3>
+            <p className="text-sm text-[var(--av-text)] mt-1">
               Invite clients to view their invoices, track project progress, and submit support tickets — without needing to email you.
             </p>
             <div className="flex items-center gap-4 mt-3">
-              <span className="flex items-center gap-1 text-xs text-purple-600">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-text)]">
                 <FileText size={12} /> Invoices
               </span>
-              <span className="flex items-center gap-1 text-xs text-purple-600">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-text)]">
                 <FolderKanban size={12} /> Projects
               </span>
-              <span className="flex items-center gap-1 text-xs text-purple-600">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-text)]">
                 <MessageSquare size={12} /> Tickets
               </span>
             </div>
@@ -212,9 +212,9 @@ export default function CustomerPortal() {
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                       invitation.status === 'accepted'
-                        ? 'bg-green-100'
+                        ? 'bg-[var(--av-success-soft)]'
                         : invitation.status === 'pending'
-                        ? 'bg-yellow-100'
+                        ? 'bg-[var(--av-warning-soft)]'
                         : 'bg-black/[0.05]'
                     }`}>
                       {invitation.status === 'accepted' ? (
@@ -248,7 +248,7 @@ export default function CustomerPortal() {
                           </span>
                         )}
                         {invitation.can_view_projects && (
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-purple-50 text-purple-600">
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--av-primary-soft)] text-[var(--av-text)]">
                             <FolderKanban size={10} className="inline mr-0.5" /> Projects
                           </span>
                         )}

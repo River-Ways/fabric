@@ -48,7 +48,7 @@ const DASHBOARDS = [
   {
     role: "Business Owner",
     icon: "👑",
-    color: "bg-orange-500",
+    color: "bg-[var(--av-warning)]",
     tagline: "See everything. Control everything.",
     features: [
       "Real-time view of all operations across locations",
@@ -78,7 +78,7 @@ const DASHBOARDS = [
   {
     role: "Accounting / Finance",
     icon: "💰",
-    color: "bg-emerald-500",
+    color: "bg-[var(--av-success)]",
     tagline: "Numbers you can trust. Every time.",
     features: [
       "Automated invoicing linked to completed jobs",
@@ -93,7 +93,7 @@ const DASHBOARDS = [
   {
     role: "Admin / Operations",
     icon: "⚙️",
-    color: "bg-purple-500",
+    color: "bg-[var(--av-primary)]",
     tagline: "Keep everything running. Smoothly.",
     features: [
       "Inventory management: stock levels, reorder points",
@@ -153,7 +153,7 @@ const DASHBOARDS = [
   {
     role: "Marketing",
     icon: "📣",
-    color: "bg-indigo-500",
+    color: "bg-[var(--av-primary)]",
     tagline: "Know what's working. Double down on it.",
     features: [
       "Campaign tracking: leads generated, deals closed",
@@ -332,12 +332,12 @@ function Navbar() {
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-[#111111]/90 backdrop-blur-xl border-b border-white/10">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-[var(--av-surface-2)]/90 backdrop-blur-xl border-b border-white/10">
       <div className="max-w-6xl mx-auto px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-[var(--av-primary)] via-[var(--av-primary)] to-[#7C3AED] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-[var(--av-primary)] via-[var(--av-primary)] to-[var(--av-primary)] flex items-center justify-center">
               <span className="text-white font-bold text-sm">A</span>
             </div>
             <span className="font-semibold text-white text-lg">Avenize</span>
@@ -353,7 +353,7 @@ function Navbar() {
           {/* CTA */}
           <Link
             to="/signup"
-            className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-[#111111] text-sm font-semibold hover:bg-white/90 transition-colors"
+            className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-[var(--av-text)] text-sm font-semibold hover:bg-white/90 transition-colors"
           >
             {tr('getStarted', 'Get started free')}
           </Link>
@@ -376,7 +376,7 @@ function Navbar() {
               <a href="#faq" className="text-white/70 hover:text-white text-sm font-medium">{tr('navFAQ', 'FAQ')}</a>
               <Link
                 to="/signup"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white text-[#111111] text-sm font-semibold"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white text-[var(--av-text)] text-sm font-semibold"
               >
                 {tr('getStarted', 'Get started free')}
               </Link>
@@ -397,7 +397,7 @@ function HeroSection() {
   
   return (
     <section className="relative min-h-screen bg-black text-white pt-16 md:pt-20 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-black via-black to-[#1E3A8A]" />
+      <div className="absolute inset-0 bg-gradient-to-br from-black via-black to-[var(--av-primary)]" />
       
       <div className="relative max-w-7xl mx-auto px-6 py-12 md:py-20 lg:py-24">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
@@ -449,15 +449,15 @@ function HeroSection() {
 
             {/* Trust Bar */}
             <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
-              <span className="flex items-center gap-2 text-emerald-400">
+              <span className="flex items-center gap-2 text-[var(--av-success)]">
                 <Check size={16} />
                 <span className="text-black">{tr('trustNaira', 'Naira, VAT, WHT built in')}</span>
               </span>
-              <span className="flex items-center gap-2 text-emerald-400">
+              <span className="flex items-center gap-2 text-[var(--av-success)]">
                 <Check size={16} />
                 <span className="text-black">{tr('trustAndroid', 'Works on low-end Android')}</span>
               </span>
-              <span className="flex items-center gap-2 text-emerald-400">
+              <span className="flex items-center gap-2 text-[var(--av-success)]">
                 <Check size={16} />
                 <span className="text-black">{tr('trust30min', 'Live in 30 minutes')}</span>
               </span>
@@ -479,21 +479,21 @@ function HeroSection() {
 
               {/* Alert Cards */}
               <div className="space-y-3">
-                <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-3">
+                <div className="bg-[var(--av-warning)]/10 border border-[var(--av-border-strong)]/30 rounded-xl p-3">
                   <div className="flex items-start justify-between mb-2">
-                    <span className="text-xs font-bold text-orange-400 uppercase">Stock Alert</span>
-                    <span className="text-xs text-red-400 font-mono">Now</span>
+                    <span className="text-xs font-bold text-[var(--av-warning)] uppercase">Stock Alert</span>
+                    <span className="text-xs text-[var(--av-danger)] font-mono">Now</span>
                   </div>
                   <p className="text-white text-sm mb-2">Supplies at 180L. Last order N4,200/L. Order needed today.</p>
-                  <button className="w-full py-2 rounded-lg bg-orange-500 text-white text-xs font-medium hover:bg-orange-600 transition-colors">
+                  <button className="w-full py-2 rounded-lg bg-[var(--av-warning)] text-white text-xs font-medium hover:bg-[var(--av-warning)] transition-colors">
                     Create Order
                   </button>
                 </div>
                 
-                <div className="bg-[var(--av-danger-soft)]0/10 border border-red-500/30 rounded-xl p-3">
+                <div className="bg-[var(--av-danger-soft)]0/10 border border-[var(--av-border-strong)]/30 rounded-xl p-3">
                   <div className="flex items-start justify-between mb-2">
-                    <span className="text-xs font-bold text-red-400 uppercase">7 Days Overdue</span>
-                    <span className="text-xs text-red-400 font-mono font-bold">N680,000</span>
+                    <span className="text-xs font-bold text-[var(--av-danger)] uppercase">7 Days Overdue</span>
+                    <span className="text-xs text-[var(--av-danger)] font-mono font-bold">N680,000</span>
                   </div>
                   <p className="text-white text-sm mb-2">Client: ABC Company. Called twice. No answer.</p>
                   <button className="w-full py-2 rounded-lg bg-[var(--av-danger-soft)]0 text-white text-xs font-medium hover:bg-[var(--av-danger)] transition-colors">
@@ -501,13 +501,13 @@ function HeroSection() {
                   </button>
                 </div>
                 
-                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
+                <div className="bg-[var(--av-success)]/10 border border-[var(--av-border-strong)]/30 rounded-xl p-3">
                   <div className="flex items-start justify-between mb-2">
-                    <span className="text-xs font-bold text-emerald-400 uppercase">Job Complete</span>
+                    <span className="text-xs font-bold text-[var(--av-success)] uppercase">Job Complete</span>
                     <span className="text-xs text-black font-mono">Now</span>
                   </div>
                   <p className="text-white text-sm mb-2">Project finished. Awaiting your approval.</p>
-                  <button className="w-full py-2 rounded-lg bg-emerald-500 text-white text-xs font-medium hover:bg-emerald-600 transition-colors">
+                  <button className="w-full py-2 rounded-lg bg-[var(--av-success)] text-white text-xs font-medium hover:bg-[var(--av-success)] transition-colors">
                     Review & Approve
                   </button>
                 </div>
@@ -516,10 +516,10 @@ function HeroSection() {
               {/* Bottom Status */}
               <div className="mt-3 pt-3 border-t border-black flex items-center justify-between">
                 <span className="text-xs text-black">3 alerts need attention</span>
-                <span className="flex items-center gap-2 text-xs text-emerald-400">
+                <span className="flex items-center gap-2 text-xs text-[var(--av-success)]">
                   <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--av-success)] opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--av-success)]"></span>
                   </span>
                   Live
                 </span>
@@ -610,7 +610,7 @@ function ProblemsSection() {
               
               {/* Cost Tag */}
               <div className="pt-3 border-t border-black">
-                <p className="text-xs font-medium text-rose-600">
+                <p className="text-xs font-medium text-[var(--av-danger)]">
                   {problem.cost}
                 </p>
               </div>
@@ -706,8 +706,8 @@ function FeaturesSection() {
               </div>
               
               {/* Problem */}
-              <div className="mb-4 p-4 bg-rose-50 border border-rose-100 rounded-xl">
-                <p className="text-sm text-rose-700 font-medium">{feature.problem}</p>
+              <div className="mb-4 p-4 bg-[var(--av-danger-soft)] border border-[var(--av-border)] rounded-xl">
+                <p className="text-sm text-[var(--av-danger)] font-medium">{feature.problem}</p>
               </div>
               
               {/* Solution */}
@@ -722,7 +722,7 @@ function FeaturesSection() {
               <ul className="space-y-3">
                 {feature.items.map((item, j) => (
                   <li key={j} className="flex items-start gap-3 text-sm md:text-base text-black">
-                    <span className="text-emerald-500 text-lg mt-0.5 flex-shrink-0">
+                    <span className="text-[var(--av-success)] text-lg mt-0.5 flex-shrink-0">
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M13.5 4.5L6 12L2.5 8.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     </span>
                     {item}
@@ -772,8 +772,8 @@ function PipelineMockup() {
             stage.active
               ? 'bg-[var(--av-primary)] text-white'
               : stage.done
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-[#E8E8E8] text-[#6B6B6B]'
+              ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]'
+              : 'bg-[var(--av-surface-2)] text-[var(--av-text)]'
           }`}
         >
           <span>{stage.name}</span>
@@ -790,12 +790,12 @@ function PipelineMockup() {
 function AlertsMockup() {
   return (
     <div className="space-y-3">
-      <div className="bg-[#222] border border-white/10 rounded-lg p-4">
+      <div className="bg-[var(--av-surface-2)] border border-white/10 rounded-lg p-4">
         <span className="block text-xs font-mono text-[var(--av-primary)] uppercase tracking-wider mb-2">Stock Alert</span>
         <p className="text-sm text-white/80 mb-3">Resin at 180L. Last order: Chemical Plus, ₦4,200/L. Reorder now or production stops Tuesday.</p>
         <span className="inline-block px-3 py-1.5 rounded text-xs font-mono bg-[var(--av-primary)] text-white">Create PO →</span>
       </div>
-      <div className="bg-[#222] border border-white/10 rounded-lg p-4">
+      <div className="bg-[var(--av-surface-2)] border border-white/10 rounded-lg p-4">
         <span className="block text-xs font-mono text-[var(--av-primary)] uppercase tracking-wider mb-2">Payment: 7 days overdue</span>
         <p className="text-sm text-white/80 mb-3">Alhaji Saka — ₦680,000 for Lekki Villa job. Called twice. No answer.</p>
         <span className="inline-block px-3 py-1.5 rounded text-xs font-mono bg-[var(--av-primary)] text-white">Send reminder →</span>
@@ -810,8 +810,8 @@ function AlertsMockup() {
 function ChatMockup() {
   const messages = [
     { initials: "SC", name: "Site Crew", role: "IKM Project", message: "Project 90% done. Inspector photo attached. Awaiting your sign-off to invoice Alhaji.", color: "var(--av-primary)" },
-    { initials: "WH", name: "Warehouse", role: "", message: "Chimic Plus delivered 500L resin. Stock updated. Factory notified.", color: "#EC4899" },
-    { initials: "FN", name: "Finance", role: "", message: "GTBank alert: ₦450,000 received from ABC Holdings. Matches Invoice #147.", color: "#10B981" }
+    { initials: "WH", name: "Warehouse", role: "", message: "Chimic Plus delivered 500L resin. Stock updated. Factory notified.", color: 'var(--av-text)' },
+    { initials: "FN", name: "Finance", role: "", message: "GTBank alert: ₦450,000 received from ABC Holdings. Matches Invoice #147.", color: 'var(--av-text)' }
   ]
 
   return (
@@ -824,9 +824,9 @@ function ChatMockup() {
           >
             {msg.initials}
           </div>
-          <div className="bg-[#E8E8E8] rounded-xl rounded-tl-none p-3 flex-1">
-            {msg.name && <span className="block text-xs text-[#6B6B6B] mb-1">{msg.name}{msg.role && ` · ${msg.role}`}</span>}
-            <p className="text-sm text-[#4A4A4A] leading-relaxed">{msg.message}</p>
+          <div className="bg-[var(--av-surface-2)] rounded-xl rounded-tl-none p-3 flex-1">
+            {msg.name && <span className="block text-xs text-[var(--av-text)] mb-1">{msg.name}{msg.role && ` · ${msg.role}`}</span>}
+            <p className="text-sm text-[var(--av-text)] leading-relaxed">{msg.message}</p>
           </div>
         </div>
       ))}
@@ -845,12 +845,12 @@ function DashboardsSection() {
       <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <div className="mb-12 animate-on-scroll text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/20 to-pink-500/20 border border-orange-500/30 text-orange-400 text-sm font-bold uppercase tracking-wider mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[var(--av-warning)]/20 to-pink-500/20 border border-[var(--av-border-strong)]/30 text-[var(--av-warning)] text-sm font-bold uppercase tracking-wider mb-6">
             <span>🎛️</span> Command Centers for Every Role
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white mb-6 display-tracking">
             Every role. Every dashboard.<br />
-            <span className="bg-gradient-to-r from-orange-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">One system.</span>
+            <span className="bg-gradient-to-r from-[var(--av-warning)] via-pink-400 to-[var(--av-primary)] bg-clip-text text-transparent">One system.</span>
           </h2>
           <p className="text-xl text-black max-w-2xl mx-auto">
             From the owner who needs the big picture to the team lead managing daily operations — everyone gets their own command center.
@@ -909,7 +909,7 @@ function DashboardsSection() {
                   key={i} 
                   className="flex items-start gap-3 p-4 bg-black/100 rounded-xl border border-black hover:border-black transition-colors"
                 >
-                  <span className="text-emerald-400 text-xl mt-0.5">✓</span>
+                  <span className="text-[var(--av-success)] text-xl mt-0.5">✓</span>
                   <span className="text-black">{feature}</span>
                 </div>
               ))}
@@ -924,7 +924,7 @@ function DashboardsSection() {
               key={i}
               onClick={() => setActiveTab(i)}
               className={`w-3 h-3 rounded-full transition-all ${
-                activeTab === i ? 'bg-orange-500 w-8' : 'bg-black hover:bg-black'
+                activeTab === i ? 'bg-[var(--av-warning)] w-8' : 'bg-black hover:bg-black'
               }`}
             />
           ))}
@@ -974,7 +974,7 @@ function PricingSection() {
                   : 'bg-white border-white/10'
               }`}
             >
-              <div className="text-xs font-mono text-[var(--av-primary)] uppercase tracking-wider mb-3 min-h-[20px]">
+              <div className="text-xs font-mono text-[var(--av-primary)] uppercase tracking-wider mb-3 min-h-[var(--av-layout-20px)]">
                 {plan.plan}
               </div>
               <div className="text-xl md:text-2xl font-bold font-mono mb-1">
@@ -1129,13 +1129,13 @@ function CTASection() {
 
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm text-black">
           <span className="flex items-center gap-2">
-            <span className="text-emerald-400">✓</span> {tr('ctaSetup', 'Setup in 30 minutes')}
+            <span className="text-[var(--av-success)]">✓</span> {tr('ctaSetup', 'Setup in 30 minutes')}
           </span>
           <span className="flex items-center gap-2">
-            <span className="text-emerald-400">✓</span> {tr('ctaAndroid', 'Works on low-end Android')}
+            <span className="text-[var(--av-success)]">✓</span> {tr('ctaAndroid', 'Works on low-end Android')}
           </span>
           <span className="flex items-center gap-2">
-            <span className="text-emerald-400">✓</span> {tr('ctaNoCard', 'No credit card required')}
+            <span className="text-[var(--av-success)]">✓</span> {tr('ctaNoCard', 'No credit card required')}
           </span>
         </div>
       </div>
@@ -1155,7 +1155,7 @@ function Footer() {
       <div className="max-w-6xl mx-auto px-6">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-pink-500 to-[var(--av-accent)]/50 flex items-center justify-center shadow-lg shadow-orange-500/20">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--av-warning)] via-pink-500 to-[var(--av-accent)]/50 flex items-center justify-center shadow-lg shadow-[var(--av-warning)]/20">
               <span className="text-white font-bold text-lg">A</span>
             </div>
             <div>
@@ -1186,7 +1186,7 @@ export default function Landing() {
   
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-[#F7F7F5]">
+    <div ref={containerRef} className="min-h-screen bg-[var(--av-surface-2)]">
       <Navbar />
       <HeroSection />
       <MarqueeStrip />

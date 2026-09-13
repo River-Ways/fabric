@@ -116,7 +116,7 @@ export default function QCDashboard() {
             </button>
             <button
               onClick={reportIssue}
-              className="px-3 py-1.5 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium hover:bg-red-200"
+              className="px-3 py-1.5 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium hover:bg-[var(--av-danger-soft)]"
             >
               Report Issue
             </button>
@@ -267,7 +267,7 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
     info: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     warn: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    critical: 'bg-red-200 text-red-800 font-bold',
+    critical: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)] font-bold',
   }
 
   return (
@@ -402,13 +402,13 @@ function ReportsTab({ reports }: { reports: any[] }) {
   const severityColors: Record<string, string> = {
     low: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     medium: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    high: 'bg-orange-100 text-orange-600',
+    high: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     critical: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
   }
 
   const statusIcons: Record<string, React.ReactNode> = {
     open: <AlertCircle size={14} className="text-[var(--av-warning)]" />,
-    investigating: <RefreshCw size={14} className="text-blue-500" />,
+    investigating: <RefreshCw size={14} className="text-[var(--av-text)]" />,
     fixed: <CheckCircle size={14} className="text-[var(--av-success)]" />,
     wontfix: <XCircle size={14} className="text-black" />,
   }

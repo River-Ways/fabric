@@ -111,13 +111,13 @@ export default function AdminAnalytics() {
   const categoryColors: Record<string, string> = {
     page_view: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     user_action: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    feature_usage: 'bg-purple-100 text-purple-600',
+    feature_usage: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    payment: 'bg-emerald-100 text-emerald-600',
-    notification: 'bg-[#4285F4]/10 text-[#4285F4]',
+    payment: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
+    notification: 'bg-[var(--av-surface-2)]/10 text-[var(--av-text)]',
     auth: 'bg-white text-black',
-    performance: 'bg-orange-100 text-orange-600',
+    performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     engagement: 'bg-pink-100 text-pink-600',
   }
 
@@ -206,7 +206,7 @@ export default function AdminAnalytics() {
           value={analytics?.totalEvents ? Math.round(analytics.totalEvents / Math.max(1, new Set(recentEvents.map(e => e.user_id)).size)).toString() : '0'}
           subtitle="Per user"
           icon={<TrendingUp size={20} />}
-          color="bg-purple-500"
+          color="bg-[var(--av-primary)]"
         />
       </div>
 
@@ -329,7 +329,7 @@ export default function AdminAnalytics() {
               {analytics?.topFeatures.map((feature, i) => (
                 <div key={feature.action} className="flex items-center gap-4 p-3 bg-black/[0.02] rounded-xl">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${
-                    i === 0 ? 'bg-[var(--av-warning-soft)]0' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-black'
+                    i === 0 ? 'bg-[var(--av-warning-soft)]0' : i === 1 ? 'bg-black' : i === 2 ? 'bg-[var(--av-warning)]' : 'bg-black/10 text-black'
                   }`}>
                     #{i + 1}
                   </div>
@@ -388,7 +388,7 @@ export default function AdminAnalytics() {
           </div>
 
           {/* Event List */}
-          <div className="space-y-2 max-h-[600px] overflow-y-auto">
+          <div className="space-y-2 max-h-[var(--av-layout-600px)] overflow-y-auto">
             {filteredEvents.slice(0, 50).map((event) => {
               const Icon = categoryIcons[event.category] || Activity
               const colorClass = categoryColors[event.category] || 'bg-white text-black'

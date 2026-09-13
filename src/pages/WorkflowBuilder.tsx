@@ -40,9 +40,9 @@ const ACTION_TYPES = [
   { value: 'send_email', label: 'Send Email', icon: Mail, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'send_notification', label: 'Send Notification', icon: Bell, color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
   { value: 'update_record', label: 'Update Record', icon: Database, color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
-  { value: 'create_task', label: 'Create Task', icon: FileText, color: 'bg-purple-100 text-purple-600' },
+  { value: 'create_task', label: 'Create Task', icon: FileText, color: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]' },
   { value: 'assign_user', label: 'Assign User', icon: User, color: 'bg-pink-100 text-pink-600' },
-  { value: 'webhook', label: 'Webhook', icon: Zap, color: 'bg-[#4285F4]/10 text-[#4285F4]' },
+  { value: 'webhook', label: 'Webhook', icon: Zap, color: 'bg-[var(--av-surface-2)]/10 text-[var(--av-text)]' },
 ]
 
 const ENTITY_TYPES = [
@@ -188,7 +188,7 @@ export default function WorkflowBuilderPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)] flex items-center justify-center">
             <GitBranch size={24} className="text-white" />
           </div>
           <div>
@@ -259,8 +259,8 @@ export default function WorkflowBuilderPage() {
                     onClick={() => handleToggleWorkflow(workflow)}
                     className={`p-2 rounded-lg ${
                       workflow.is_active 
-                        ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)] hover:bg-amber-100' 
-                        : 'bg-[var(--av-success-soft)] text-[var(--av-success)] hover:bg-green-100'
+                        ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)]' 
+                        : 'bg-[var(--av-success-soft)] text-[var(--av-success)] hover:bg-[var(--av-success-soft)]'
                     }`}
                     title={workflow.is_active ? 'Pause' : 'Activate'}
                   >

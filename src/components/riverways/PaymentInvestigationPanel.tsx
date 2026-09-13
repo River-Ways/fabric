@@ -9,9 +9,9 @@ import {
 } from '../../lib/paymentInvestigation'
 
 const STAGE_STYLE: Record<InvestigationStageStatus, { icon: typeof CheckCircle2; cls: string }> = {
-  ok: { icon: CheckCircle2, cls: 'text-emerald-400' },
-  failed: { icon: XCircle, cls: 'text-red-400' },
-  missing: { icon: XCircle, cls: 'text-amber-400' },
+  ok: { icon: CheckCircle2, cls: 'text-[var(--av-success)]' },
+  failed: { icon: XCircle, cls: 'text-[var(--av-danger)]' },
+  missing: { icon: XCircle, cls: 'text-[var(--av-warning)]' },
   pending: { icon: Clock, cls: 'text-sky-400' },
   external: { icon: ExternalLink, cls: 'text-slate-400' },
 }
@@ -70,7 +70,7 @@ export default function PaymentInvestigationPanel() {
       </div>
 
       {unavailable && (
-        <div className="rounded-xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-300">
+        <div className="rounded-xl border border-[var(--av-border-strong)]/20 bg-[var(--av-warning)]/10 p-4 text-sm text-[var(--av-warning)]">
           The payment investigation service is not deployed yet (migration pending). Apply the pending migrations to enable it.
         </div>
       )}
@@ -82,7 +82,7 @@ export default function PaymentInvestigationPanel() {
       {result && !result.error && result.matches.length === 0 && (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
           <div className="flex items-start gap-3">
-            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-400" />
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-[var(--av-warning)]" />
             <div>
               <p className="font-medium text-slate-200">No payment record found in Avenize</p>
               <p className="mt-2 text-sm leading-6 text-slate-400">{result.note}</p>
@@ -102,7 +102,7 @@ export default function PaymentInvestigationPanel() {
             </div>
             <div className="text-right">
               <p className="text-lg font-semibold text-slate-100">{money(m.amount_cents, m.currency)}</p>
-              <p className={`text-xs uppercase tracking-wider ${m.status === 'success' ? 'text-emerald-400' : m.status === 'failed' ? 'text-red-400' : 'text-amber-400'}`}>
+              <p className={`text-xs uppercase tracking-wider ${m.status === 'success' ? 'text-[var(--av-success)]' : m.status === 'failed' ? 'text-[var(--av-danger)]' : 'text-[var(--av-warning)]'}`}>
                 {m.status}
               </p>
             </div>

@@ -40,7 +40,7 @@ export function SubsidiarySwitcher() {
         aria-label="Switch subsidiary"
       >
         <Building2 size={15} style={{ color: 'var(--av-primary)' }} />
-        <span className="max-w-[140px] truncate">{label}</span>
+        <span className="max-w-[var(--av-layout-140px)] truncate">{label}</span>
         <ChevronDown size={14} style={{ color: 'var(--av-text-muted)' }} />
       </button>
 

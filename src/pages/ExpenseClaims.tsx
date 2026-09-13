@@ -131,10 +131,10 @@ export default function ExpenseClaimsPage() {
 
   const statusConfig: Record<string, { bg: string; text: string; icon: any }> = {
     draft: { bg: 'bg-white', text: 'text-black', icon: FileText },
-    pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]', icon: Clock },
-    approved: { bg: 'bg-green-100', text: 'text-[var(--av-success)]', icon: CheckCircle },
-    rejected: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]', icon: XCircle },
-    reimbursed: { bg: 'bg-blue-100', text: 'text-[var(--av-primary)]', icon: CreditCard },
+    pending: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]', icon: Clock },
+    approved: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]', icon: CheckCircle },
+    rejected: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]', icon: XCircle },
+    reimbursed: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]', icon: CreditCard },
   }
 
   const filteredClaims = filter === 'all' 
@@ -146,7 +146,7 @@ export default function ExpenseClaimsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-success)] to-teal-600 flex items-center justify-center">
             <Receipt size={24} className="text-white" />
           </div>
           <div>
@@ -169,7 +169,7 @@ export default function ExpenseClaimsPage() {
           title="Total Claimed" 
           value={`₦${claims.reduce((sum, c) => sum + c.amount, 0).toLocaleString()}`}
           icon={<DollarSign size={18} />} 
-          color="bg-emerald-500" 
+          color="bg-[var(--av-success)]" 
         />
         <StatCard 
           title="Pending" 
@@ -254,8 +254,8 @@ export default function ExpenseClaimsPage() {
                   return (
                     <div key={claim.id} className="p-4 hover:bg-black/10">
                       <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                          <Receipt size={20} className="text-emerald-500" />
+                        <div className="w-12 h-12 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center shrink-0">
+                          <Receipt size={20} className="text-[var(--av-success)]" />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
@@ -310,7 +310,7 @@ export default function ExpenseClaimsPage() {
               {pendingApprovals.map(claim => (
                 <div key={claim.id} className="p-4">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
                       {claim.staff?.full_name?.charAt(0) || 'U'}
                     </div>
                     <div className="flex-1">
@@ -320,7 +320,7 @@ export default function ExpenseClaimsPage() {
                           <div className="text-sm text-black">{claim.staff?.email}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xl font-bold text-emerald-600">
+                          <div className="text-xl font-bold text-[var(--av-success)]">
                             {claim.currency} {claim.amount.toLocaleString()}
                           </div>
                           <div className="text-xs text-black">{claim.category?.name}</div>

@@ -320,7 +320,7 @@ export default function PayrollPage() {
           </div>
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100">
+              <div className="p-2 rounded-lg bg-[var(--av-warning-soft)]">
                 <Clock className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <div>
@@ -342,8 +342,8 @@ export default function PayrollPage() {
           </div>
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-purple-100">
-                <Wallet className="w-5 h-5 text-purple-600" />
+              <div className="p-2 rounded-lg bg-[var(--av-primary-soft)]">
+                <Wallet className="w-5 h-5 text-[var(--av-text)]" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(stats.totalPaid)}</p>
@@ -364,7 +364,7 @@ export default function PayrollPage() {
                   placeholder="Search payroll runs..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
             </div>
@@ -455,7 +455,7 @@ export default function PayrollPage() {
                           {run.status === 'approved' && canManage && (
                             <button
                               onClick={() => updateRunStatus(run, 'paid')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-purple-600 hover:bg-purple-50 rounded"
+                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-text)] hover:bg-[var(--av-primary-soft)] rounded"
                               title="Mark as Paid"
                             >
                               <Wallet className="w-4 h-4" />
@@ -496,7 +496,7 @@ export default function PayrollPage() {
                   required
                   value={formData.period_start}
                   onChange={(e) => setFormData({ ...formData, period_start: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div>
@@ -506,7 +506,7 @@ export default function PayrollPage() {
                   required
                   value={formData.period_end}
                   onChange={(e) => setFormData({ ...formData, period_end: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4">

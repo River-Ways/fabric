@@ -96,7 +96,7 @@ const FAQS = [
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b" style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: BRAND.border, backdropFilter: 'blur(14px)' }}>
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b" style={{ backgroundColor: 'var(--av-surface)', borderColor: BRAND.border, backdropFilter: 'blur(14px)' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2.5">
@@ -131,7 +131,7 @@ function Navbar() {
 
 function HeroSection() {
   return (
-    <section className="pt-32 pb-20 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#FBFCFE' }}>
+    <section className="pt-32 pb-20 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: 'var(--av-surface)' }}>
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-[1.05fr_.95fr] gap-12 items-center">
           <div>
@@ -158,8 +158,8 @@ function HeroSection() {
           </div>
 
           <div className="relative">
-            <div className="absolute -inset-8 rounded-[3rem] opacity-60 blur-3xl" style={{ background: 'linear-gradient(135deg, rgba(21,91,180,.14), rgba(52,168,83,.10))' }} />
-            <div className="relative rounded-[2rem] border bg-white p-5 sm:p-7 shadow-2xl" style={{ borderColor: BRAND.border }}>
+            <div className="absolute -inset-8 rounded-[var(--av-layout-3rem)] opacity-60 blur-3xl" style={{ background: 'linear-gradient(135deg, rgba(21,91,180,.14), rgba(52,168,83,.10))' }} />
+            <div className="relative rounded-[var(--av-layout-2rem)] border bg-white p-5 sm:p-7 shadow-2xl" style={{ borderColor: BRAND.border }}>
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Your work</p>
@@ -167,8 +167,8 @@ function HeroSection() {
                 </div>
                 <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold" style={{ background: BRAND.gradient }}>D</div>
               </div>
-              <div className="rounded-2xl p-4 mb-3" style={{ backgroundColor: '#F8FAFD' }}>
-                <div className="flex items-center justify-between mb-3"><span className="font-semibold text-sm">3 things need you</span><span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: '#E9F0FB', color: BRAND.primary }}>Today</span></div>
+              <div className="rounded-2xl p-4 mb-3" style={{ backgroundColor: 'var(--av-surface)' }}>
+                <div className="flex items-center justify-between mb-3"><span className="font-semibold text-sm">3 things need you</span><span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: 'var(--av-surface)', color: BRAND.primary }}>Today</span></div>
                 {['Approve ₦1.2M request', 'Review project update', 'Reply to Sarah'].map((item, i) => (
                   <div key={item} className="flex items-center gap-3 py-3 border-t" style={{ borderColor: BRAND.border }}>
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: [BRAND.primary, BRAND.warm, BRAND.success][i] }} />
@@ -178,8 +178,8 @@ function HeroSection() {
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl p-4" style={{ backgroundColor: '#EEF5FF' }}><p className="text-xs" style={{ color: BRAND.textSecondary }}>Team progress</p><p className="text-2xl font-semibold mt-1">78%</p><div className="h-1.5 rounded-full bg-white mt-3 overflow-hidden"><div className="h-full rounded-full w-[78%]" style={{ background: BRAND.gradient }} /></div></div>
-                <div className="rounded-2xl p-4" style={{ backgroundColor: '#F0F8F3' }}><p className="text-xs" style={{ color: BRAND.textSecondary }}>Waiting on you</p><p className="text-2xl font-semibold mt-1">3</p><p className="text-xs mt-2" style={{ color: BRAND.success }}>Clear next actions</p></div>
+                <div className="rounded-2xl p-4" style={{ backgroundColor: 'var(--av-surface)' }}><p className="text-xs" style={{ color: BRAND.textSecondary }}>Team progress</p><p className="text-2xl font-semibold mt-1">78%</p><div className="h-1.5 rounded-full bg-white mt-3 overflow-hidden"><div className="h-full rounded-full w-[78%]" style={{ background: BRAND.gradient }} /></div></div>
+                <div className="rounded-2xl p-4" style={{ backgroundColor: 'var(--av-surface)' }}><p className="text-xs" style={{ color: BRAND.textSecondary }}>Waiting on you</p><p className="text-2xl font-semibold mt-1">3</p><p className="text-xs mt-2" style={{ color: BRAND.success }}>Clear next actions</p></div>
               </div>
             </div>
           </div>
@@ -202,7 +202,7 @@ function StoriesSection() {
           {ROLE_STORIES.map((story) => {
             const Icon = story.icon
             return (
-              <article key={story.role} className="rounded-3xl p-7 sm:p-8 border hover:-translate-y-1 transition" style={{ borderColor: BRAND.border, backgroundColor: '#FCFDFE' }}>
+              <article key={story.role} className="rounded-3xl p-7 sm:p-8 border hover:-translate-y-1 transition" style={{ borderColor: BRAND.border, backgroundColor: 'var(--av-surface)' }}>
                 <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-6" style={{ backgroundColor: `${story.color}12` }}><Icon size={22} style={{ color: story.color }} /></div>
                 <p className="text-sm font-semibold mb-3" style={{ color: story.color }}>{story.role}</p>
                 <h3 className="text-2xl font-bold leading-tight mb-4" style={{ color: BRAND.text }}>{story.title}</h3>
@@ -230,7 +230,7 @@ function ExperienceSection() {
               {['What matters to me?', 'What do I need to do?', 'Why is this waiting?', 'What happens next?'].map((q, i) => <div key={q} className="flex items-center gap-4 p-4 rounded-2xl bg-white border" style={{ borderColor: BRAND.border }}><div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold" style={{ backgroundColor: BRAND.primarySoft, color: BRAND.primary }}>{i + 1}</div><span className="font-medium" style={{ color: BRAND.text }}>{q}</span></div>)}
             </div>
           </div>
-          <div className="rounded-[2rem] bg-white border p-6 sm:p-8 shadow-xl" style={{ borderColor: BRAND.border }}>
+          <div className="rounded-[var(--av-layout-2rem)] bg-white border p-6 sm:p-8 shadow-xl" style={{ borderColor: BRAND.border }}>
             <div className="flex items-center justify-between mb-7"><div><p className="text-xs uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Your organization</p><p className="text-xl font-semibold mt-1">Operations</p></div><Network size={22} style={{ color: BRAND.primary }} /></div>
             <div className="space-y-3">
               {['Today · 4 actions need you', 'This week · 2 approvals waiting', 'Projects · 3 milestones approaching', 'People · 1 request needs review'].map((row, i) => <div key={row} className="flex items-center justify-between p-4 rounded-xl" style={{ backgroundColor: i === 0 ? '#EEF5FF' : '#F8FAFC' }}><span className="text-sm font-medium">{row}</span><ArrowRight size={16} style={{ color: BRAND.textSecondary }} /></div>)}
@@ -248,13 +248,13 @@ function OrganizationSection() {
     <section className="py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-[.8fr_1.2fr] gap-14 items-center">
-          <div className="rounded-[2rem] p-6 bg-slate-950 text-white shadow-xl">
+          <div className="rounded-[var(--av-layout-2rem)] p-6 bg-slate-950 text-white shadow-xl">
             <p className="text-xs uppercase tracking-wider text-white/50 mb-6">Your organization</p>
             <div className="flex justify-center"><div className="px-5 py-3 rounded-xl bg-white/10 border border-white/10 text-sm font-semibold">Board / Leadership</div></div>
             <div className="h-8 w-px bg-white/15 mx-auto" />
             <div className="grid grid-cols-2 gap-3"><div className="p-4 rounded-xl bg-white/10 border border-white/10 text-sm">Operations</div><div className="p-4 rounded-xl bg-white/10 border border-white/10 text-sm">Finance</div></div>
             <div className="h-8 w-px bg-white/15 mx-auto" />
-            <div className="p-4 rounded-xl bg-[var(--av-primary-soft)]0/20 border border-blue-400/20 text-sm">Procurement Committee · cross-functional</div>
+            <div className="p-4 rounded-xl bg-[var(--av-primary-soft)]0/20 border border-[var(--av-border-strong)]/20 text-sm">Procurement Committee · cross-functional</div>
           </div>
           <div>
             <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Your shape. Your rules.</p>
@@ -281,7 +281,7 @@ function RepresentationSection() {
         </div>
         <div className="grid lg:grid-cols-[.8fr_1.2fr] gap-6 max-w-5xl mx-auto">
           <div className="rounded-3xl bg-white border p-3" style={{ borderColor: BRAND.border }}>{VIEWS.map((view, i) => { const Icon = view.icon; return <button key={view.title} onClick={() => setSelected(i)} className="w-full text-left p-4 rounded-2xl mb-1 last:mb-0 transition" style={{ backgroundColor: selected === i ? BRAND.primarySoft : 'transparent' }}><div className="flex gap-3 items-center"><Icon size={19} style={{ color: selected === i ? BRAND.primary : BRAND.textSecondary }} /><div><p className="font-semibold text-sm">{view.title}</p><p className="text-xs mt-0.5" style={{ color: BRAND.textSecondary }}>{view.desc}</p></div></div></button> })}</div>
-          <div className="rounded-3xl bg-white border p-6 sm:p-8 min-h-[280px]" style={{ borderColor: BRAND.border }}>
+          <div className="rounded-3xl bg-white border p-6 sm:p-8 min-h-[var(--av-layout-280px)]" style={{ borderColor: BRAND.border }}>
             <div className="flex items-center justify-between mb-7"><div><p className="text-xs uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Business performance</p><p className="text-2xl font-semibold mt-1">{VIEWS[selected].title} view</p></div><div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: BRAND.primarySoft }}><SelectedIcon size={20} style={{ color: BRAND.primary }} /></div></div>
             <div className="grid grid-cols-3 gap-3 mb-5"><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Open work</p><p className="text-2xl font-semibold mt-2">24</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">On track</p><p className="text-2xl font-semibold mt-2">18</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Needs you</p><p className="text-2xl font-semibold mt-2">3</p></div></div>
             <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-slate-50">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: BRAND.gradient }} />)}</div>
@@ -297,7 +297,7 @@ function CapabilitiesSection() {
     <section id="capabilities" className="py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-3xl mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>One connected business</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Everything has a place. Nothing has to feel separate.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Run the parts of your business that matter today, while keeping the connections that matter tomorrow.</p></div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{CAPABILITIES.map(c => { const Icon = c.icon; return <div key={c.label} className="p-5 rounded-2xl border hover:shadow-md transition" style={{ borderColor: BRAND.border, backgroundColor: '#FCFDFE' }}><div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: BRAND.primarySoft }}><Icon size={19} style={{ color: BRAND.primary }} /></div><p className="font-semibold mb-1">{c.label}</p><p className="text-sm leading-relaxed" style={{ color: BRAND.textSecondary }}>{c.desc}</p></div> })}</div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{CAPABILITIES.map(c => { const Icon = c.icon; return <div key={c.label} className="p-5 rounded-2xl border hover:shadow-md transition" style={{ borderColor: BRAND.border, backgroundColor: 'var(--av-surface)' }}><div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: BRAND.primarySoft }}><Icon size={19} style={{ color: BRAND.primary }} /></div><p className="font-semibold mb-1">{c.label}</p><p className="text-sm leading-relaxed" style={{ color: BRAND.textSecondary }}>{c.desc}</p></div> })}</div>
       </div>
     </section>
   )
@@ -308,7 +308,7 @@ function PricingSection() {
     <section id="pricing" className="py-24 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}>
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Choose your starting point</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Start where you are. Grow when you are ready.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Six paths for six stages of organizational complexity. The right plan should feel like a natural next step, not a forced jump.</p></div>
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">{PRICING.map((p) => <div key={p.name} className="relative rounded-3xl bg-white p-6 border flex flex-col" style={{ borderColor: p.popular ? BRAND.primary : BRAND.border, borderWidth: p.popular ? 2 : 1, boxShadow: p.popular ? '0 20px 50px rgba(21,91,180,.12)' : 'var(--av-shadow-sm)' }}>{p.popular && <span className="absolute -top-3 left-6 px-3 py-1 rounded-full text-xs font-semibold text-white" style={{ backgroundColor: BRAND.primary }}>Most chosen</span>}<p className="text-sm font-semibold" style={{ color: BRAND.primary }}>{p.name}</p><p className="text-3xl font-bold mt-3" style={{ color: BRAND.text }}>{p.price}{p.price !== 'Custom' && <span className="text-sm font-normal" style={{ color: BRAND.textSecondary }}>/month</span>}</p><p className="text-sm leading-relaxed mt-3 min-h-[42px]" style={{ color: BRAND.textSecondary }}>{p.desc}</p><div className="h-px my-5" style={{ backgroundColor: BRAND.border }} /> <ul className="space-y-3 flex-1 mb-7">{p.features.map(f => <li key={f} className="flex gap-2 text-sm"><Check size={16} className="shrink-0 mt-0.5" style={{ color: BRAND.success }} />{f}</li>)}</ul><Link to={p.cta === 'Talk to us' ? '/contact' : '/signup'} className="w-full text-center py-3 rounded-xl font-semibold text-sm transition" style={{ backgroundColor: p.popular ? BRAND.primary : '#F3F6FA', color: p.popular ? 'white' : BRAND.text }}>{p.cta}</Link></div>)}</div>
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">{PRICING.map((p) => <div key={p.name} className="relative rounded-3xl bg-white p-6 border flex flex-col" style={{ borderColor: p.popular ? BRAND.primary : BRAND.border, borderWidth: p.popular ? 2 : 1, boxShadow: p.popular ? '0 20px 50px rgba(21,91,180,.12)' : 'var(--av-shadow-sm)' }}>{p.popular && <span className="absolute -top-3 left-6 px-3 py-1 rounded-full text-xs font-semibold text-white" style={{ backgroundColor: BRAND.primary }}>Most chosen</span>}<p className="text-sm font-semibold" style={{ color: BRAND.primary }}>{p.name}</p><p className="text-3xl font-bold mt-3" style={{ color: BRAND.text }}>{p.price}{p.price !== 'Custom' && <span className="text-sm font-normal" style={{ color: BRAND.textSecondary }}>/month</span>}</p><p className="text-sm leading-relaxed mt-3 min-h-[var(--av-layout-42px)]" style={{ color: BRAND.textSecondary }}>{p.desc}</p><div className="h-px my-5" style={{ backgroundColor: BRAND.border }} /> <ul className="space-y-3 flex-1 mb-7">{p.features.map(f => <li key={f} className="flex gap-2 text-sm"><Check size={16} className="shrink-0 mt-0.5" style={{ color: BRAND.success }} />{f}</li>)}</ul><Link to={p.cta === 'Talk to us' ? '/contact' : '/signup'} className="w-full text-center py-3 rounded-xl font-semibold text-sm transition" style={{ backgroundColor: p.popular ? BRAND.primary : '#F3F6FA', color: p.popular ? 'white' : BRAND.text }}>{p.cta}</Link></div>)}</div>
         <p className="text-center text-sm mt-8" style={{ color: BRAND.textSecondary }}>Need a different shape? <Link to="/contact" className="font-semibold" style={{ color: BRAND.primary }}>Tell us how your organization works.</Link></p>
       </div>
     </section>
@@ -321,7 +321,7 @@ function FAQSection() {
 }
 
 function FinalCTA() {
-  return <section className="py-24 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#101827' }}><div className="max-w-4xl mx-auto text-center"><div className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-7" style={{ background: BRAND.gradient }}><span className="text-white font-bold text-xl">A</span></div><h2 className="text-4xl sm:text-5xl font-bold text-white tracking-tight mb-5">You should be able to see your business clearly.</h2><p className="text-lg leading-relaxed max-w-2xl mx-auto mb-9" style={{ color: 'rgba(255,255,255,.72)' }}>Not because your business became simpler. Because the system finally became good at carrying the complexity for you.</p><Link to="/signup" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-white font-semibold text-lg shadow-lg hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started <ArrowRight size={20} /></Link><div className="flex flex-wrap items-center justify-center gap-6 mt-7 text-sm" style={{ color: 'rgba(255,255,255,.58)' }}><span className="flex items-center gap-2"><Shield size={15} />Secure by design</span><span className="flex items-center gap-2"><Clock size={15} />Set up in minutes</span><span className="flex items-center gap-2"><Headphones size={15} />Human support</span></div></div></section>
+  return <section className="py-24 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: 'var(--av-surface)' }}><div className="max-w-4xl mx-auto text-center"><div className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-7" style={{ background: BRAND.gradient }}><span className="text-white font-bold text-xl">A</span></div><h2 className="text-4xl sm:text-5xl font-bold text-white tracking-tight mb-5">You should be able to see your business clearly.</h2><p className="text-lg leading-relaxed max-w-2xl mx-auto mb-9" style={{ color: 'var(--av-text)' }}>Not because your business became simpler. Because the system finally became good at carrying the complexity for you.</p><Link to="/signup" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-white font-semibold text-lg shadow-lg hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started <ArrowRight size={20} /></Link><div className="flex flex-wrap items-center justify-center gap-6 mt-7 text-sm" style={{ color: 'var(--av-text)' }}><span className="flex items-center gap-2"><Shield size={15} />Secure by design</span><span className="flex items-center gap-2"><Clock size={15} />Set up in minutes</span><span className="flex items-center gap-2"><Headphones size={15} />Human support</span></div></div></section>
 }
 
 function Footer() {

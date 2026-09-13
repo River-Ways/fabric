@@ -33,7 +33,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LEAVE_TYPES = [
   { value: 'vacation', label: 'Vacation', icon: Plane, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'sick', label: 'Sick Leave', icon: Heart, color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
-  { value: 'personal', label: 'Personal', icon: User, color: 'bg-purple-100 text-purple-600' },
+  { value: 'personal', label: 'Personal', icon: User, color: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]' },
   { value: 'unpaid', label: 'Unpaid', icon: Clock, color: 'bg-white text-black' },
 ]
 
@@ -500,7 +500,7 @@ export default function TimeTracking() {
             <div key={entry.id} className="bg-white rounded-xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
                     <Clock size={18} className="text-[var(--av-primary)]" />
                   </div>
                   <div>

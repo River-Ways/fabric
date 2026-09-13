@@ -25,7 +25,7 @@ export default function BetaTesterGate({
       <>
         {children}
         {showBadge && (
-          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-white text-xs font-medium">
+          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-[var(--av-warning)] to-[var(--av-warning)] text-white text-xs font-medium">
             <Sparkles size={10} className="mr-1" />
             Beta
           </span>
@@ -53,7 +53,7 @@ export function BetaBadge({ className = '' }: { className?: string }) {
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-white text-xs font-medium ${className}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-[var(--av-warning)] to-[var(--av-warning)] text-white text-xs font-medium ${className}`}
     >
       <Sparkles size={10} className="mr-1" />
       Beta

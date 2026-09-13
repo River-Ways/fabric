@@ -3,11 +3,11 @@ import { ArrowLeft, AlertTriangle, Scale, Mail } from 'lucide-react'
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[#4285F4] transition">
+          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-text)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
@@ -21,8 +21,8 @@ export default function Terms() {
         <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-[#4285F4]/10 rounded-full mb-4">
-              <Scale className="w-8 h-8 text-[#4285F4]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-surface-2)]/10 rounded-full mb-4">
+              <Scale className="w-8 h-8 text-[var(--av-text)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Terms of Service</h1>
             <p className="text-black">Last updated: August 3, 2026</p>
@@ -31,7 +31,7 @@ export default function Terms() {
           {/* Important Notice */}
           <div className="bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-amber-800">
+            <p className="text-sm text-[var(--av-warning)]">
               <strong>Important:</strong> By using Avenize, you agree to these Terms of Service. Please read them carefully before using our platform.
             </p>
           </div>
@@ -216,7 +216,7 @@ export default function Terms() {
                 Before filing a claim, you agree to try to resolve the dispute informally by contacting us. If we cannot resolve the dispute within 60 days, either party may proceed with formal dispute resolution.
               </p>
               <p>
-                For EU users, you may also use the European Commission's Online Dispute Resolution platform: <a href="https://ec.europa.eu/consumers/odr/" className="text-[#4285F4] hover:underline">https://ec.europa.eu/consumers/odr/</a>
+                For EU users, you may also use the European Commission's Online Dispute Resolution platform: <a href="https://ec.europa.eu/consumers/odr/" className="text-[var(--av-text)] hover:underline">https://ec.europa.eu/consumers/odr/</a>
               </p>
             </section>
 
@@ -246,7 +246,7 @@ export default function Terms() {
                 <p>123 Business Avenue, Suite 400</p>
                 <p>San Francisco, CA 94105</p>
                 <p className="mt-2">
-                  <a href="mailto:legal@avenize.com" className="text-[#4285F4] hover:underline inline-flex items-center gap-1">
+                  <a href="mailto:legal@avenize.com" className="text-[var(--av-text)] hover:underline inline-flex items-center gap-1">
                     <Mail size={14} />
                     legal@avenize.com
                   </a>

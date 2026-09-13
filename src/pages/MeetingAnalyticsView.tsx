@@ -35,7 +35,7 @@ export default function MeetingAnalyticsView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
@@ -43,7 +43,7 @@ export default function MeetingAnalyticsView() {
 
   if (!analytics) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface)' }}>
         <div className="text-center">
           <TrendingUp size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
           <p className="text-sm" style={{ color: BRAND.textSecondary }}>
@@ -61,7 +61,7 @@ export default function MeetingAnalyticsView() {
   const periods = [7, 30, 90]
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--av-surface)' }}>
       <div className="max-w-5xl mx-auto p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -93,7 +93,7 @@ export default function MeetingAnalyticsView() {
 
         {/* Small data note */}
         {analytics.small_data_note && (
-          <div className="mb-4 p-3 rounded-lg flex items-start gap-2" style={{ backgroundColor: 'rgba(180,83,9,0.08)', color: BRAND.warning }}>
+          <div className="mb-4 p-3 rounded-lg flex items-start gap-2" style={{ backgroundColor: 'var(--av-surface)', color: BRAND.warning }}>
             <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
             <p className="text-xs">{analytics.small_data_note}</p>
           </div>

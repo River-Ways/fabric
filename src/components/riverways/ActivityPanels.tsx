@@ -10,9 +10,9 @@ import {
 
 const sevTone: Record<string, string> = {
   info: 'text-slate-300',
-  warn: 'text-amber-300',
-  error: 'text-red-300',
-  critical: 'text-red-400 font-semibold',
+  warn: 'text-[var(--av-warning)]',
+  error: 'text-[var(--av-danger)]',
+  critical: 'text-[var(--av-danger)] font-semibold',
 }
 
 function timeAgo(iso: string) {
@@ -44,9 +44,9 @@ function EventRow({ e }: { e: PlatformActivityEvent }) {
 
 function Stat({ label, value, warn }: { label: string; value: string | number; warn?: boolean }) {
   return (
-    <div className={`rounded-xl border p-4 ${warn ? 'border-amber-400/30 bg-amber-400/[0.06]' : 'border-white/10 bg-white/[0.03]'}`}>
+    <div className={`rounded-xl border p-4 ${warn ? 'border-[var(--av-border-strong)]/30 bg-[var(--av-warning)]/[0.06]' : 'border-white/10 bg-white/[0.03]'}`}>
       <div className="text-xs text-slate-400">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold ${warn ? 'text-amber-300' : 'text-white'}`}>{value}</div>
+      <div className={`mt-1 text-2xl font-semibold ${warn ? 'text-[var(--av-warning)]' : 'text-white'}`}>{value}</div>
     </div>
   )
 }
@@ -78,7 +78,7 @@ export function ActivityPanel() {
     <section>
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm text-slate-400">
-          <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+          <span className={`h-2 w-2 rounded-full ${live ? 'bg-[var(--av-success)]' : 'bg-slate-600'}`} />
           {live ? 'Live stream connected' : 'Showing latest recorded events'}
         </div>
         <select value={severity} onChange={e => setSeverity(e.target.value)}
@@ -167,7 +167,7 @@ export function OrgsPanel() {
         <div className="mb-4 flex flex-wrap gap-2">
           {matches.map(o => (
             <button key={o.id} onClick={() => void inspect(o.id)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${selected === o.id ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'}`}>
+              className={`rounded-full border px-3 py-1.5 text-sm ${selected === o.id ? 'border-[var(--av-border-strong)]/40 bg-[var(--av-success)]/10 text-[var(--av-success)]' : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'}`}>
               {o.name}
             </button>
           ))}
@@ -246,7 +246,7 @@ export function BillingPanel() {
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
           <h3 className="mb-3 text-sm font-medium text-slate-300">By status</h3>
           {d.by_status && Object.keys(d.by_status).length > 0
-            ? Object.entries(d.by_status).map(([s, n]) => <div key={s} className="flex justify-between py-1 text-sm"><span className={s.includes('fail') || s.includes('past_due') ? 'text-red-300' : 'text-slate-400'}>{s}</span><span>{n}</span></div>)
+            ? Object.entries(d.by_status).map(([s, n]) => <div key={s} className="flex justify-between py-1 text-sm"><span className={s.includes('fail') || s.includes('past_due') ? 'text-[var(--av-danger)]' : 'text-slate-400'}>{s}</span><span>{n}</span></div>)
             : <p className="text-sm text-slate-500">No subscription records.</p>}
         </div>
       </div>
@@ -284,12 +284,12 @@ export function SecurityPanel() {
         <Stat label="Admin actions (30d)" value={d.admin_actions ?? 0} />
       </div>
       {d.critical_stream && d.critical_stream.length > 0 && (
-        <div className="rounded-2xl border border-red-400/20 bg-red-400/[0.05] p-2">
-          <h3 className="px-3 py-2 text-sm font-medium text-red-200">Warning / error / critical stream</h3>
+        <div className="rounded-2xl border border-[var(--av-border-strong)]/20 bg-[var(--av-danger)]/[0.05] p-2">
+          <h3 className="px-3 py-2 text-sm font-medium text-[var(--av-danger)]">Warning / error / critical stream</h3>
           {d.critical_stream.map((e, i) => (
             <div key={i} className="flex items-center gap-3 border-b border-white/5 px-3 py-2 text-sm last:border-0">
               <span className="w-16 text-xs text-slate-500">{timeAgo(e.created_at)}</span>
-              <span className="font-mono text-xs text-red-300">{e.event_type}</span>
+              <span className="font-mono text-xs text-[var(--av-danger)]">{e.event_type}</span>
               <span className="truncate text-slate-300">{e.actor_email ?? 'system'}{e.feature ? ` · ${e.feature}` : ''}</span>
             </div>
           ))}
@@ -312,7 +312,7 @@ export function ErrorsPanel() {
             <div key={i} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{String(inc.title)}</span>
-                <span className={`rounded-full px-2.5 py-1 text-xs ${inc.status === 'resolved' ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'}`}>{String(inc.status)}</span>
+                <span className={`rounded-full px-2.5 py-1 text-xs ${inc.status === 'resolved' ? 'bg-[var(--av-success)]/10 text-[var(--av-success)]' : 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]'}`}>{String(inc.status)}</span>
               </div>
               <div className="mt-2 text-xs text-slate-500">
                 severity {String(inc.severity ?? '—')} · detected {inc.created_at ? timeAgo(String(inc.created_at)) : '—'}
@@ -328,9 +328,9 @@ export function ErrorsPanel() {
               <div key={i} className="border-b border-white/5 px-3 py-2.5 last:border-0">
                 <div className="flex items-center gap-3 text-sm">
                   <span className="w-16 shrink-0 text-xs text-slate-500">{e.captured_at ? timeAgo(String(e.captured_at)) : '—'}</span>
-                  <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${e.severity === 'critical' ? 'bg-red-400/15 text-red-300' : 'bg-white/10 text-slate-300'}`}>{String(e.severity)}</span>
+                  <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${e.severity === 'critical' ? 'bg-[var(--av-danger)]/15 text-[var(--av-danger)]' : 'bg-white/10 text-slate-300'}`}>{String(e.severity)}</span>
                   <span className="truncate text-slate-300">{String(e.message)}</span>
-                  {e.resolved_at ? <span className="ml-auto shrink-0 text-[11px] text-emerald-300">resolved</span> : null}
+                  {e.resolved_at ? <span className="ml-auto shrink-0 text-[11px] text-[var(--av-success)]">resolved</span> : null}
                 </div>
                 <div className="mt-1 text-[11px] text-slate-500">{String(e.source)}{e.source_detail ? ` · ${String(e.source_detail)}` : ''}</div>
               </div>
@@ -363,9 +363,9 @@ export function HealingPanel() {
                 <span className="font-mono text-xs text-slate-400">{r.rule_key}</span>
                 <span className="truncate text-slate-300">{r.repair_action}</span>
                 <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] ${
-                  r.status === 'succeeded' ? 'bg-emerald-400/10 text-emerald-300'
-                  : r.status === 'failed' ? 'bg-red-400/10 text-red-300'
-                  : r.status === 'approval_required' ? 'bg-amber-400/10 text-amber-300'
+                  r.status === 'succeeded' ? 'bg-[var(--av-success)]/10 text-[var(--av-success)]'
+                  : r.status === 'failed' ? 'bg-[var(--av-danger)]/10 text-[var(--av-danger)]'
+                  : r.status === 'approval_required' ? 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]'
                   : 'bg-white/10 text-slate-300'}`}>{r.status}</span>
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
@@ -406,7 +406,7 @@ export function AnalyticsPanel() {
                   <span>{m.module}</span><span>{m.touches} touches · {m.businesses} orgs</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-white/10">
-                  <div className="h-1.5 rounded-full bg-emerald-400/70" style={{ width: `${Math.max(4, (m.touches / maxTouches) * 100)}%` }} />
+                  <div className="h-1.5 rounded-full bg-[var(--av-success)]/70" style={{ width: `${Math.max(4, (m.touches / maxTouches) * 100)}%` }} />
                 </div>
               </div>
             ))}

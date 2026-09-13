@@ -191,7 +191,7 @@ export default function CookieConsent() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#1B6FE0] text-white rounded-xl font-medium hover:bg-[#155BB4] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-surface-2)] text-white rounded-xl font-medium hover:bg-[var(--av-surface-2)] transition"
                 >
                   Accept All
                 </button>
@@ -205,7 +205,7 @@ export default function CookieConsent() {
             // Main Banner
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
               <div className="flex items-start gap-4">
-                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
+                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-[var(--av-warning-soft)] rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
                 </div>
                 <div className="flex-1">
@@ -215,7 +215,7 @@ export default function CookieConsent() {
                   <p className="text-sm text-black mb-4">
                     We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies.
                     {' '}
-                    <Link to="/cookies" className="text-[#1B6FE0] hover:underline">
+                    <Link to="/cookies" className="text-[var(--av-text)] hover:underline">
                       Learn more
                     </Link>
                   </p>
@@ -235,7 +235,7 @@ export default function CookieConsent() {
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="px-4 py-2 bg-[#1B6FE0] text-white rounded-lg text-sm font-medium hover:bg-[#155BB4] transition"
+                      className="px-4 py-2 bg-[var(--av-surface-2)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-surface-2)] transition"
                     >
                       Accept All
                     </button>

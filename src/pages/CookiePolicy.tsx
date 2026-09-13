@@ -3,11 +3,11 @@ import { ArrowLeft, Cookie, Settings } from 'lucide-react'
 
 export default function CookiePolicy() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[#4285F4] transition">
+          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-text)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
@@ -21,7 +21,7 @@ export default function CookiePolicy() {
         <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-warning-soft)] rounded-full mb-4">
               <Cookie className="w-8 h-8 text-[var(--av-warning)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Cookie Policy</h1>
@@ -30,7 +30,7 @@ export default function CookiePolicy() {
 
           {/* Quick Summary */}
           <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 mb-8">
-            <p className="text-blue-800 text-sm">
+            <p className="text-[var(--av-text)] text-sm">
               <strong>TL;DR:</strong> We use cookies to improve your experience. You can manage your preferences below.
               We don't sell cookies to third parties.
             </p>
@@ -149,7 +149,7 @@ export default function CookiePolicy() {
                 For questions about our use of cookies, please contact us:
               </p>
               <p className="mt-2">
-                <strong>Email:</strong> <a href="mailto:privacy@avenize.com" className="text-[#4285F4] hover:underline">privacy@avenize.com</a>
+                <strong>Email:</strong> <a href="mailto:privacy@avenize.com" className="text-[var(--av-text)] hover:underline">privacy@avenize.com</a>
               </p>
             </section>
           </div>

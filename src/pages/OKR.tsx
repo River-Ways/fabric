@@ -329,7 +329,7 @@ function ObjectiveModal({ businessId, staffList, onClose, onSaved }: {
       </Field>
       <Field label="Description (optional)">
         <textarea value={description} onChange={e => setDescription(e.target.value)}
-          className="modal-input min-h-[60px]" />
+          className="modal-input min-h-[var(--av-layout-60px)]" />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Scope">

@@ -28,9 +28,9 @@ export default function ForgotPassword() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface-2)]">
         <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
-          <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
@@ -41,13 +41,13 @@ export default function ForgotPassword() {
           </p>
           <p className="text-xs text-black">
             Didn't receive it? Check your spam folder or{' '}
-            <button onClick={() => setSuccess(false)} className="text-[#4285F4] hover:underline">
+            <button onClick={() => setSuccess(false)} className="text-[var(--av-text)] hover:underline">
               try again
             </button>
           </p>
           <Link 
             to="/login" 
-            className="block text-sm text-[#4285F4] hover:underline font-medium"
+            className="block text-sm text-[var(--av-text)] hover:underline font-medium"
           >
             ← Back to sign in
           </Link>
@@ -57,7 +57,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface-2)]">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
         <div className="text-center">
           <div className="w-12 h-12 rounded-2xl avenize-gradient flex items-center justify-center mx-auto mb-4">
@@ -82,7 +82,7 @@ export default function ForgotPassword() {
             placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4285F4]/30"
+            className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
           />
 
           <button
@@ -95,7 +95,7 @@ export default function ForgotPassword() {
         </form>
 
         <p className="text-center">
-          <Link to="/login" className="text-sm text-[#4285F4] hover:underline">
+          <Link to="/login" className="text-sm text-[var(--av-text)] hover:underline">
             ← Back to sign in
           </Link>
         </p>

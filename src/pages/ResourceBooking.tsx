@@ -159,7 +159,7 @@ export default function ResourceBookingPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-[var(--av-primary)] flex items-center justify-center">
             <Calendar size={24} className="text-white" />
           </div>
           <div>
@@ -294,7 +294,7 @@ export default function ResourceBookingPage() {
                 <tr className="bg-black/[0.02]">
                   <th className="p-3 text-left text-xs font-medium text-black w-20">Time</th>
                   {(selectedResource ? filteredResources.filter(r => r.id === selectedResource) : filteredResources).map(resource => (
-                    <th key={resource.id} className="p-3 text-center text-xs font-medium text-black min-w-[100px]">
+                    <th key={resource.id} className="p-3 text-center text-xs font-medium text-black min-w-[var(--av-layout-100px)]">
                       {resource.name}
                     </th>
                   ))}

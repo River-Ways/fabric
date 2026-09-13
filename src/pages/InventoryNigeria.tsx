@@ -156,7 +156,7 @@ export default function InventoryNigeria() {
       )}
 
       <div className="flex flex-wrap gap-2 mb-5">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[var(--av-layout-200px)]">
           <Search size={15} className="absolute left-3 top-3 opacity-50" />
           <input className="w-full border rounded-lg pl-9 p-2" placeholder="Search products" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>

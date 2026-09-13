@@ -107,7 +107,7 @@ export default function LeaveManagementPage() {
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
-        leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+        leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: 'var(--av-text)' },
       }))
       setRequests(requestsWithTypes)
 
@@ -123,7 +123,7 @@ export default function LeaveManagementPage() {
           id: req.id,
           request: {
             ...req,
-            leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+            leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: 'var(--av-text)' },
           },
           requester: req.staff,
         }))
@@ -217,7 +217,7 @@ export default function LeaveManagementPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-warning)] to-[var(--av-warning)] flex items-center justify-center">
             <CalendarDays size={24} className="text-white" />
           </div>
           <div>
@@ -366,7 +366,7 @@ export default function LeaveManagementPage() {
                 return (
                   <div key={pending.id} className="p-4">
                     <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)]/50 flex items-center justify-center text-white text-sm font-medium">
                         {pending.requester?.full_name?.charAt(0) || 'U'}
                       </div>
                       <div className="flex-1">

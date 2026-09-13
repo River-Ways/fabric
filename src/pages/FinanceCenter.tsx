@@ -132,7 +132,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
-              <FileText size={20} className="text-blue-500" />
+              <FileText size={20} className="text-[var(--av-text)]" />
             </div>
             <div>
               <div className="text-2xl font-bold">₦{(stats.pendingVAT / 1000).toFixed(0)}K</div>
@@ -154,7 +154,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       </div>
 
       {/* Net Position */}
-      <div className="mt-6 bg-purple-600 rounded-2xl p-6 text-white">
+      <div className="mt-6 bg-[var(--av-primary)] rounded-2xl p-6 text-white">
         <p className="text-sm opacity-80 mb-2">Net Working Capital</p>
         <h2 className="text-3xl font-bold">₦{((stats.totalDebtors - stats.totalCreditors) / 1000000).toFixed(1)}M</h2>
         <p className="text-sm opacity-80 mt-2">Debtors - Creditors</p>
@@ -207,7 +207,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       {/* Total Balance */}
-      <div className="bg-emerald-600 rounded-2xl p-6 text-white mb-6">
+      <div className="bg-[var(--av-success)] rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total Bank Balance</p>
         <h2 className="text-3xl font-bold">₦{totalBalance.toLocaleString()}</h2>
       </div>
@@ -247,7 +247,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
             <div key={account.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
-                  <Building2 size={24} className="text-blue-500" />
+                  <Building2 size={24} className="text-[var(--av-text)]" />
                 </div>
                 <div>
                   <h3 className="font-medium">{account.bank_name}</h3>
@@ -313,7 +313,7 @@ function VATTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-blue-600 rounded-2xl p-4 text-white">
+        <div className="bg-[var(--av-primary)] rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total VAT</p>
           <h2 className="text-2xl font-bold">₦{totalVAT.toLocaleString()}</h2>
         </div>

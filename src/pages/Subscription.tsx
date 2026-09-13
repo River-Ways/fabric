@@ -33,12 +33,12 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string; label: string }
   trialing: { color: 'text-[var(--av-primary)]', bg: 'bg-[var(--av-primary-soft)]', label: 'Trial' },
   cancelled: { color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]', label: 'Cancelled' },
   expired: { color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]', label: 'Expired' },
-  past_due: { color: 'text-[var(--av-warning)]', bg: 'bg-amber-100', label: 'Past Due' },
+  past_due: { color: 'text-[var(--av-warning)]', bg: 'bg-[var(--av-warning-soft)]', label: 'Past Due' },
   paused: { color: 'text-[var(--av-text-muted)]', bg: 'bg-[var(--av-surface-2)]', label: 'Paused' },
   successful: { color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]', label: 'Paid' },
-  pending: { color: 'text-[var(--av-warning)]', bg: 'bg-amber-100', label: 'Pending' },
+  pending: { color: 'text-[var(--av-warning)]', bg: 'bg-[var(--av-warning-soft)]', label: 'Pending' },
   failed: { color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]', label: 'Failed' },
-  refunded: { color: 'text-purple-600', bg: 'bg-purple-100', label: 'Refunded' },
+  refunded: { color: 'text-[var(--av-text)]', bg: 'bg-[var(--av-primary-soft)]', label: 'Refunded' },
   paid: { color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]', label: 'Paid' },
   void: { color: 'text-[var(--av-text-muted)]', bg: 'bg-[var(--av-surface-2)]', label: 'Void' },
 }
@@ -147,7 +147,7 @@ export default function Subscription() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#4285F4]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[var(--av-text)]" />
       </div>
     )
   }
@@ -157,7 +157,7 @@ export default function Subscription() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br to-[#4285F4] to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br to-[var(--av-primary)] to-[var(--av-primary)] flex items-center justify-center">
             <CreditCard className="w-6 h-6 text-white" />
           </div>
           <div>
@@ -297,8 +297,8 @@ export default function Subscription() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <div className="w-16 h-16 rounded-full bg-[#4285F4]/10 flex items-center justify-center mx-auto mb-4">
-                <Star className="w-8 h-8 text-[#4285F4]" />
+              <div className="w-16 h-16 rounded-full bg-[var(--av-surface-2)]/10 flex items-center justify-center mx-auto mb-4">
+                <Star className="w-8 h-8 text-[var(--av-text)]" />
               </div>
               <h3 className="text-lg font-semibold mb-2">Free Plan</h3>
               <p className="text-sm text-[var(--av-text)] mb-4 max-w-sm mx-auto">
@@ -306,7 +306,7 @@ export default function Subscription() {
               </p>
               <Link
                 to="/upgrade"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r to-[#4285F4] to-[#8B5CF6] text-white font-medium rounded-xl hover:shadow-lg transition"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r to-[var(--av-primary)] to-[var(--av-primary)] text-white font-medium rounded-xl hover:shadow-lg transition"
               >
                 <ArrowUpCircle className="w-5 h-5" />
                 Upgrade Now
@@ -321,8 +321,8 @@ export default function Subscription() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] overflow-hidden mb-6">
           <div className="p-6">
             <div className="flex items-start gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#155BB4]/10 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-[#155BB4]" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-surface-2)]/10 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-[var(--av-text)]" />
               </div>
               <div>
                 <h2 className="font-semibold text-lg">
@@ -362,7 +362,7 @@ export default function Subscription() {
                 <ul className="space-y-1.5">
                   {recommendation.reasons.map((r, i) => (
                     <li key={i} className="text-sm text-[var(--av-text)]/80 flex items-start gap-2">
-                      <Zap className="w-4 h-4 text-[#155BB4] mt-0.5 shrink-0" />
+                      <Zap className="w-4 h-4 text-[var(--av-text)] mt-0.5 shrink-0" />
                       <span>{r}</span>
                     </li>
                   ))}
@@ -372,7 +372,7 @@ export default function Subscription() {
 
             {recommendation.should_upgrade && recommendation.additional_value_unlocks &&
               recommendation.additional_value_unlocks.length > 0 && (
-              <div className="mb-4 p-3 bg-[#155BB4]/5 rounded-xl">
+              <div className="mb-4 p-3 bg-[var(--av-surface-2)]/5 rounded-xl">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--av-text)]/50 mb-1.5">
                   What else this unlocks
                 </h3>
@@ -390,7 +390,7 @@ export default function Subscription() {
               <button
                 onClick={() => handleUpgrade(recommendation.recommended_plan!)}
                 disabled={processingPlan !== null}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#155BB4] text-white font-medium rounded-xl hover:bg-[#1247A0] transition disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--av-surface-2)] text-white font-medium rounded-xl hover:bg-[var(--av-surface-2)] transition disabled:opacity-50"
               >
                 {processingPlan === recommendation.recommended_plan ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -439,7 +439,7 @@ export default function Subscription() {
               {availablePlans.map((plan) => (
                 <div
                   key={plan.code}
-                  className="border border-[var(--av-border-strong)]/[0.08] rounded-xl p-4 hover:border-[#4285F4]/20 transition"
+                  className="border border-[var(--av-border-strong)]/[0.08] rounded-xl p-4 hover:border-[var(--av-border)]/20 transition"
                 >
                   <h3 className="font-semibold text-lg mb-1">{plan.name}</h3>
                   <div className="flex items-baseline gap-1 mb-4">
@@ -458,7 +458,7 @@ export default function Subscription() {
                   <button
                     onClick={() => handleUpgrade(plan.code)}
                     disabled={processingPlan === plan.code}
-                    className="w-full py-2.5 bg-[#4285F4] text-white text-sm font-medium rounded-lg hover:bg-[#3367D6] transition disabled:opacity-50"
+                    className="w-full py-2.5 bg-[var(--av-surface-2)] text-white text-sm font-medium rounded-lg hover:bg-[var(--av-surface-2)] transition disabled:opacity-50"
                   >
                     {processingPlan === plan.code ? (
                       <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -491,7 +491,7 @@ export default function Subscription() {
                       payment.status === 'successful'
                         ? 'bg-[var(--av-success-soft)]'
                         : payment.status === 'pending'
-                        ? 'bg-amber-100'
+                        ? 'bg-[var(--av-warning-soft)]'
                         : 'bg-[var(--av-danger-soft)]'
                     }`}
                   >
@@ -527,7 +527,7 @@ export default function Subscription() {
           </div>
           {payments.length > 5 && (
             <div className="p-4 text-center border-t border-[var(--av-border-strong)]/[0.06]">
-              <button className="text-sm text-[#4285F4] hover:text-[#4285F4] font-medium">
+              <button className="text-sm text-[var(--av-text)] hover:text-[var(--av-text)] font-medium">
                 View all {payments.length} payments
               </button>
             </div>
@@ -548,8 +548,8 @@ export default function Subscription() {
             {invoices.map((invoice) => (
               <div key={invoice.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-[#4285F4]/10 flex items-center justify-center">
-                    <CreditCard className="w-5 h-5 text-[#4285F4]" />
+                  <div className="w-10 h-10 rounded-full bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+                    <CreditCard className="w-5 h-5 text-[var(--av-text)]" />
                   </div>
                   <div>
                     <p className="font-medium">{invoice.invoice_number}</p>

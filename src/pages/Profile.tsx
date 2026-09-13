@@ -636,7 +636,7 @@ export default function Profile() {
                       value={deleteConfirmText}
                       onChange={(e) => setDeleteConfirmText(e.target.value)}
                       placeholder="Type DELETE to confirm"
-                      className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                      className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-danger)]/30"
                     />
                     <div className="flex gap-2">
                       <button
@@ -651,7 +651,7 @@ export default function Profile() {
                       <button
                         onClick={handleDeleteAccount}
                         disabled={deleteConfirmText !== 'DELETE' || deletingAccount}
-                        className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm font-medium hover:bg-[var(--av-danger)] disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {deletingAccount ? 'Deleting...' : 'Delete Forever'}
                       </button>

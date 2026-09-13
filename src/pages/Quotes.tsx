@@ -265,7 +265,7 @@ export default function Quotes() {
     sent: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     accepted: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    converted: 'bg-purple-100 text-purple-700',
+    converted: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
   }
 
   const statusLabels: Record<string, string> = {
@@ -282,7 +282,7 @@ export default function Quotes() {
         </div>
         <button
           onClick={() => setShowNewQuote(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#4285F4] text-white rounded-lg font-medium hover:bg-[#4285F4] transition"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-surface-2)] text-white rounded-lg font-medium hover:bg-[var(--av-surface-2)] transition"
         >
           <Plus size={18} />
           New Quote
@@ -294,14 +294,14 @@ export default function Quotes() {
           <h2 className="font-bold text-[var(--av-text)] mb-4">Convert Deals to Quotes</h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
             {deals.filter(d => !['won', 'lost'].includes(d.stage)).slice(0, 6).map((deal) => (
-              <div key={deal.id} className="flex items-center justify-between p-3 rounded-lg border border-[var(--av-surface)] hover:border-[#4285F4]/20 transition">
+              <div key={deal.id} className="flex items-center justify-between p-3 rounded-lg border border-[var(--av-surface)] hover:border-[var(--av-border)]/20 transition">
                 <div>
                   <p className="font-medium text-[var(--av-text)] text-sm">{deal.title}</p>
                   <p className="text-xs text-[var(--av-text)]">₦{deal.value.toLocaleString()}</p>
                 </div>
                 <button
                   onClick={() => convertDealToQuote(deal)}
-                  className="px-3 py-1 bg-[#4285F4]/5 text-[#4285F4] rounded-lg text-xs font-medium hover:bg-[#4285F4]/10 transition"
+                  className="px-3 py-1 bg-[var(--av-surface-2)]/5 text-[var(--av-text)] rounded-lg text-xs font-medium hover:bg-[var(--av-surface-2)]/10 transition"
                 >
                   Quote
                 </button>
@@ -320,7 +320,7 @@ export default function Quotes() {
             <p className="text-[var(--av-text)] mb-4">No quotes yet. Create your first quote!</p>
             <button
               onClick={() => setShowNewQuote(true)}
-              className="px-4 py-2 bg-[#4285F4] text-white rounded-lg text-sm font-medium hover:bg-[#4285F4] transition"
+              className="px-4 py-2 bg-[var(--av-surface-2)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-surface-2)] transition"
             >
               Create Quote
             </button>
@@ -344,7 +344,7 @@ export default function Quotes() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-xl font-bold text-[#4285F4]">{formatCurrency(quote.total)}</p>
+                    <p className="text-xl font-bold text-[var(--av-text)]">{formatCurrency(quote.total)}</p>
                   </div>
                 </div>
 
@@ -365,7 +365,7 @@ export default function Quotes() {
                     </>
                   )}
                   {quote.status === 'accepted' && (
-                    <button onClick={() => convertToInvoice(quote)} className="flex items-center gap-1 px-3 py-1.5 bg-purple-500 text-white rounded-lg text-xs font-medium hover:bg-purple-600 transition">
+                    <button onClick={() => convertToInvoice(quote)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--av-primary)] transition">
                       <FileText size={14} /> Convert to Invoice
                     </button>
                   )}
@@ -413,7 +413,7 @@ export default function Quotes() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-sm font-medium text-[var(--av-text)]">Items</label>
-                  <button onClick={addItem} className="text-sm text-[#4285F4] hover:text-[#4285F4] font-medium">+ Add Item</button>
+                  <button onClick={addItem} className="text-sm text-[var(--av-text)] hover:text-[var(--av-text)] font-medium">+ Add Item</button>
                 </div>
 
                 <div className="space-y-2">
@@ -450,14 +450,14 @@ export default function Quotes() {
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-2 border-t border-[var(--av-border-strong)]">
                   <span>Total</span>
-                  <span className="text-[#4285F4]">{formatCurrency(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0) * 1.075)}</span>
+                  <span className="text-[var(--av-text)]">{formatCurrency(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0) * 1.075)}</span>
                 </div>
               </div>
             </div>
 
             <div className="flex gap-3 p-4 border-t border-[var(--av-surface)]">
               <button onClick={() => { setShowNewQuote(false); setConvertingDeal(null); }} className="flex-1 px-4 py-2 border border-[var(--av-border-strong)] rounded-lg hover:bg-[var(--av-surface)]">Cancel</button>
-              <button onClick={createQuote} className="flex-1 px-4 py-2 bg-[#4285F4] text-white rounded-lg hover:bg-[#4285F4] font-medium">Create Quote</button>
+              <button onClick={createQuote} className="flex-1 px-4 py-2 bg-[var(--av-surface-2)] text-white rounded-lg hover:bg-[var(--av-surface-2)] font-medium">Create Quote</button>
             </div>
           </div>
         </div>

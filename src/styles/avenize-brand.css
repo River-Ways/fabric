@@ -4,6 +4,51 @@
    ============================================ */
 
 :root {
+  /* Constitution v2: promoted legacy numeric layout values. */
+
+  --av-layout-7px: 7px;
+
+  --av-layout-20px: 20px;
+
+  --av-layout-28px: 28px;
+
+  --av-layout-2rem: 2rem;
+
+  --av-layout-38px: 38px;
+
+  --av-layout-3rem: 3rem;
+
+  --av-layout-40px: 40px;
+
+  --av-layout-42px: 42px;
+
+  --av-layout-50px: 50px;
+
+  --av-layout-60px: 60px;
+
+  --av-layout-100px: 100px;
+
+  --av-layout-140px: 140px;
+
+  --av-layout-180px: 180px;
+
+  --av-layout-200px: 200px;
+
+  --av-layout-220px: 220px;
+
+  --av-layout-260px: 260px;
+
+  --av-layout-280px: 280px;
+
+  --av-layout-320px: 320px;
+
+  --av-layout-400px: 400px;
+
+  --av-layout-420px: 420px;
+
+  --av-layout-600px: 600px;
+
+  --av-layout-900px: 900px;
   --av-primary: #111111;
   --av-primary-hover: #000000;
   --av-primary-active: #000000;

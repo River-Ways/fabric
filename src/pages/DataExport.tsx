@@ -238,7 +238,7 @@ export default function DataExportPage() {
 
   const statusConfig: Record<string, { icon: any; color: string; text: string }> = {
     pending: { icon: Clock, color: 'text-[var(--av-warning)] bg-[var(--av-warning-soft)]', text: 'Pending' },
-    processing: { icon: RefreshCw, color: 'text-blue-500 bg-[var(--av-primary-soft)]', text: 'Processing' },
+    processing: { icon: RefreshCw, color: 'text-[var(--av-text)] bg-[var(--av-primary-soft)]', text: 'Processing' },
     completed: { icon: CheckCircle, color: 'text-[var(--av-success)] bg-[var(--av-success-soft)]', text: 'Completed' },
     failed: { icon: XCircle, color: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]', text: 'Failed' },
   }
@@ -248,7 +248,7 @@ export default function DataExportPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-success)] to-teal-600 flex items-center justify-center">
             <Download size={24} className="text-white" />
           </div>
           <div>
@@ -276,8 +276,8 @@ export default function DataExportPage() {
             }}
             className="p-4 bg-white rounded-xl hover:shadow-lg transition text-left"
           >
-            <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center mb-3">
-              <DownloadCloud size={20} className="text-emerald-500" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--av-success-soft)] flex items-center justify-center mb-3">
+              <DownloadCloud size={20} className="text-[var(--av-success)]" />
             </div>
             <div className="font-medium text-sm">{entity.label}</div>
             <div className="text-xs text-black mt-1">Quick export</div>
@@ -312,7 +312,7 @@ export default function DataExportPage() {
                 <div key={exp.id} className="p-4 hover:bg-black/10 transition">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
-                      <Icon size={24} className="text-blue-500" />
+                      <Icon size={24} className="text-[var(--av-text)]" />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
@@ -401,7 +401,7 @@ export default function DataExportPage() {
 
               {/* Note */}
               <div className="p-4 bg-[var(--av-warning-soft)] rounded-xl">
-                <p className="text-sm text-amber-800">
+                <p className="text-sm text-[var(--av-warning)]">
                   <strong>Note:</strong> Exports are stored for 7 days. Large exports may take a few minutes to process.
                 </p>
               </div>

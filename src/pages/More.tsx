@@ -134,7 +134,7 @@ export default function More() {
           <p className="text-sm text-[var(--av-text-secondary)]">Everything Avenize can do, grouped by what you need.</p>
         </div>
         <div className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
-          plan === 'enterprise' ? 'bg-purple-100 text-purple-700' :
+          plan === 'enterprise' ? 'bg-[var(--av-primary-soft)] text-[var(--av-text)]' :
           plan === 'pro' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
           plan === 'starter' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
           'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]'
@@ -189,7 +189,7 @@ export default function More() {
         ))}
       </div>
 
-      <div className="mt-8 rounded-[var(--av-radius-xl)] bg-gradient-to-r from-[#4285F4] to-[#8B5CF6] p-6 text-white flex items-center gap-4">
+      <div className="mt-8 rounded-[var(--av-radius-xl)] bg-gradient-to-r from-[var(--av-primary)] to-[var(--av-primary)] p-6 text-white flex items-center gap-4">
         <Crown size={28} />
         <div className="flex-1">
           <p className="font-semibold">Get more from Avenize</p>

@@ -210,14 +210,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
 
         {/* Beta Request Banner */}
-        <div className="bg-gradient-to-br from-blue-800 to-blue-900 rounded-2xl p-8 mb-6 text-white">
+        <div className="bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)] rounded-2xl p-8 mb-6 text-white">
           <div className="flex items-start gap-4">
             <div className="w-14 h-14 rounded-xl bg-white flex items-center justify-center">
               <Zap className="w-7 h-7 text-white" />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]0/20 text-amber-300 text-xs font-medium">
+                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]0/20 text-[var(--av-warning)] text-xs font-medium">
                   Beta Feature
                 </span>
                 <BetaBadge />
@@ -230,7 +230,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
               <div className="flex items-center gap-4">
                 <a
                   href="mailto:support@avenize.com?subject=Automations%20Beta%20Access%20Request"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-blue-900 rounded-xl text-sm font-medium hover:bg-[var(--av-primary-soft)] transition"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[var(--av-text)] rounded-xl text-sm font-medium hover:bg-[var(--av-primary-soft)] transition"
                 >
                   <Sparkles className="w-4 h-4" />
                   Request Beta Access
@@ -247,7 +247,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-white rounded-2xl  p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center">
                 <Zap className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <h3 className="font-medium">Smart Triggers</h3>
@@ -259,8 +259,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
           <div className="bg-white rounded-2xl  p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                <Settings className="w-5 h-5 text-[#4285F4]" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-surface-2)]/10 flex items-center justify-center">
+                <Settings className="w-5 h-5 text-[var(--av-text)]" />
               </div>
               <h3 className="font-medium">Multiple Actions</h3>
             </div>
@@ -271,8 +271,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
           <div className="bg-white rounded-2xl  p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-                <Activity className="w-5 h-5 text-emerald-600" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center">
+                <Activity className="w-5 h-5 text-[var(--av-success)]" />
               </div>
               <h3 className="font-medium">Activity Log</h3>
             </div>
@@ -287,7 +287,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
           <div className="flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-amber-800 flex items-center gap-2">
+              <p className="text-sm font-medium text-[var(--av-warning)] flex items-center gap-2">
                 Beta Access <BetaBadge />
               </p>
               <p className="text-xs text-[var(--av-warning)] mt-1">
@@ -305,15 +305,15 @@ const [automations, setAutomations] = useState<Automation[]>([])
       {/* BETA STATUS BANNER */}
       <div className="mb-6 p-4 bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-xl">
         <div className="flex items-start gap-3">
-          <div className="p-2 bg-blue-100 rounded-lg shrink-0">
+          <div className="p-2 bg-[var(--av-primary-soft)] rounded-lg shrink-0">
             <Zap size={20} className="text-[var(--av-primary)]" />
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-bold text-blue-900">Automations</h3>
+              <h3 className="font-bold text-[var(--av-text)]">Automations</h3>
               <BetaBadge />
             </div>
-            <p className="text-sm text-blue-800">
+            <p className="text-sm text-[var(--av-text)]">
               <strong>Creating and saving automations works.</strong> Execution triggers when events occur 
               (deal won, task completed, etc.) require the Edge Function to be deployed. 
             </p>
@@ -351,7 +351,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
         <div className="bg-white rounded-2xl  p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Zap size={14} className="text-[#8B5CF6]" />
+            <Zap size={14} className="text-[var(--av-text)]" />
             <span className="text-xs text-black uppercase tracking-wide">Total runs</span>
           </div>
           <p className="text-2xl font-bold text-black">
@@ -412,7 +412,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 }`}
               >
                 {/* Visual Flow Preview */}
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-blue-50 via-purple-50 to-green-50 mb-3">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-[var(--av-primary)] via-[var(--av-primary)] to-[var(--av-success)] mb-3">
                   {/* Trigger */}
                   <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg shadow-sm">
                     <span className="text-xl">{trigger?.icon || '⚡'}</span>
@@ -475,7 +475,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     </button>
                     <button
                       onClick={() => deleteAutomation(auto.id)}
-                      className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-red-400"
+                      className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                       title="Delete"
                     >
                       <Trash2 size={16} />
@@ -518,7 +518,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Won deal → Create follow-up task"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                  className="w-full px-4 py-3 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
                 />
               </div>
 
@@ -529,7 +529,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What does this automation do?"
-                  className="w-full px-4 py-2 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                  className="w-full px-4 py-2 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
                 />
               </div>
 
@@ -550,7 +550,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       }}
                       className={`p-3 rounded-xl border text-left transition ${
                         triggerType === trigger.type
-                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/5'
+                          ? 'border-[var(--av-border)] bg-[var(--av-surface-2)]/5'
                           : 'border-black/[0.08] hover:border-black/[0.15]'
                       }`}
                     >
@@ -564,10 +564,10 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 </div>
                 {triggerType === 'scheduled' && (
                   <div className="mt-3 p-3 rounded-xl bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30">
-                    <label className="text-xs font-medium text-amber-900 block mb-1">
+                    <label className="text-xs font-medium text-[var(--av-warning)] block mb-1">
                       Schedule
                     </label>
-                    <p className="text-xs text-amber-800 mb-2">
+                    <p className="text-xs text-[var(--av-warning)] mb-2">
                       Scheduled automations run on an hourly cadence (checked every hour by the platform). The cron field is informational — every enabled scheduled automation runs hourly.
                     </p>
                     <input
@@ -575,7 +575,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       value={triggerConfig.cron ?? '0 * * * *'}
                       onChange={(e) => setTriggerConfig({ ...triggerConfig, cron: e.target.value })}
                       placeholder="0 * * * * (hourly)"
-                      className="w-full px-3 py-2 rounded-lg border border-[var(--av-warning)]/40 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30"
+                      className="w-full px-3 py-2 rounded-lg border border-[var(--av-warning)]/40 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-warning)]/30"
                     />
                   </div>
                 )}
@@ -598,7 +598,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       }}
                       className={`p-3 rounded-xl border text-left transition ${
                         actionType === action.type
-                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/5'
+                          ? 'border-[var(--av-border)] bg-[var(--av-surface-2)]/5'
                           : 'border-black/[0.08] hover:border-black/[0.15]'
                       }`}
                     >

@@ -101,7 +101,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
 
   return (
     <section ref={root} className="mb-8" aria-label={`${functionLabel} command center`}>
-      <div className="rounded-[28px] border border-[var(--av-glass-border)] bg-[var(--av-glass-bg-strong)] overflow-hidden shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+      <div className="rounded-[var(--av-layout-28px)] border border-[var(--av-glass-border)] bg-[var(--av-glass-bg-strong)] overflow-hidden shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <div className="px-5 sm:px-7 pt-6 pb-5 border-b border-[var(--av-glass-border)]">
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
             <div>
@@ -127,7 +127,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
               ['Current state', stateLabel],
               ['Your evidence', recommendations.length ? `${recommendations.length} live recommendation${recommendations.length === 1 ? '' : 's'}` : 'No recommendation recorded'],
               ['Next move', actions[0]?.title || recommendations[0]?.statement || homeConfig.primaryCta.label],
-            ].map(([label, value], index) => <div key={label} data-command-item className="relative flex gap-3 pb-5 last:pb-0">{index < 2 && <span className="absolute left-[7px] top-5 h-full w-px" style={{ background: 'var(--av-glass-border)' }} aria-hidden="true" />}<span className="relative z-10 mt-1 w-3.5 h-3.5 rounded-full border-2 bg-[var(--av-glass-bg-strong)]" style={{ borderColor: index === 2 ? 'var(--av-primary)' : 'var(--av-border)' }} aria-hidden="true" /><div className="min-w-0"><p className="text-xs" style={{ color: 'var(--av-text-muted)' }}>{label}</p><p className="text-sm font-medium mt-0.5 capitalize" style={{ color: 'var(--av-text)' }}>{value}</p></div></div>)}
+            ].map(([label, value], index) => <div key={label} data-command-item className="relative flex gap-3 pb-5 last:pb-0">{index < 2 && <span className="absolute left-[var(--av-layout-7px)] top-5 h-full w-px" style={{ background: 'var(--av-glass-border)' }} aria-hidden="true" />}<span className="relative z-10 mt-1 w-3.5 h-3.5 rounded-full border-2 bg-[var(--av-glass-bg-strong)]" style={{ borderColor: index === 2 ? 'var(--av-primary)' : 'var(--av-border)' }} aria-hidden="true" /><div className="min-w-0"><p className="text-xs" style={{ color: 'var(--av-text-muted)' }}>{label}</p><p className="text-sm font-medium mt-0.5 capitalize" style={{ color: 'var(--av-text)' }}>{value}</p></div></div>)}
             </div>
           </div>
         </div>

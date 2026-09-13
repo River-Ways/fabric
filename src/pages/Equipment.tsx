@@ -73,17 +73,17 @@ export default function Equipment() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-[var(--av-success)] to-[var(--av-success)] rounded-2xl p-4 text-white text-center">
           <CheckCircle2 size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{operationalCount}</div>
           <div className="text-sm opacity-80">Operational</div>
         </div>
-        <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-[var(--av-warning)] to-[var(--av-warning)] rounded-2xl p-4 text-white text-center">
           <Wrench size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{maintenanceCount}</div>
           <div className="text-sm opacity-80">Maintenance</div>
         </div>
-        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-2xl p-4 text-white text-center">
+        <div className="bg-gradient-to-br from-[var(--av-danger)] to-[var(--av-danger)] rounded-2xl p-4 text-white text-center">
           <AlertCircle size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{brokenCount}</div>
           <div className="text-sm opacity-80">Broken</div>
