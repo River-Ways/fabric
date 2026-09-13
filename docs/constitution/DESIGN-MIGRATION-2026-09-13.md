@@ -2,8 +2,8 @@
 
 Date: 2026-09-13
 
-The design/brand enforcement branch completed a deterministic source migration across rendered pages and components. Legacy blue/indigo/violet/purple/semantic status utility colors were mapped to the approved Avenize token layer; numeric arbitrary layout values were promoted to CSS variables so geometry is preserved rather than approximated; inline literal styling values were moved to semantic variables where mechanically safe.
+The design/brand enforcement branch is executing a deterministic source migration across rendered pages and components. Legacy semantic color utilities and literal UI styling values are being moved to the approved Avenize token layer; native browser dialogs are being replaced with the canonical in-app dialog system; remaining decorative motion is being removed where it does not communicate state.
 
-The migration runner was intentionally branch-scoped and one-time. It was removed from the workflow after execution so normal development does not mutate source automatically.
+The migration runner is intentionally branch-scoped and one-time. It will be removed after the verified source migration so normal development does not mutate source automatically.
 
-This record does not declare the release gate closed. CI remains authoritative for the remaining interaction, accessibility, native-dialog, anti-slop, build, migration, security and E2E checks.
+The release gate remains closed until the verified source, production, payment and real-journey checks pass.
