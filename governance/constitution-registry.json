@@ -1,57 +1,17 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "governance/AVENIZE-GOVERNING-CONSTITUTION.md",
   "layers": [
-    {
-      "id": "governing",
-      "document": "AVENIZE-GOVERNING-CONSTITUTION.md",
-      "priority": 1000
-    },
-    {
-      "id": "product",
-      "document": "docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md",
-      "priority": 900
-    },
-    {
-      "id": "design",
-      "document": "../AVENIZE-DESIGN-CONSTITUTION.md",
-      "priority": 800
-    },
-    {
-      "id": "data",
-      "document": "AVENIZE-DATA-CONSTITUTION.md",
-      "priority": 700
-    },
-    {
-      "id": "supabase",
-      "document": "AVENIZE-SUPABASE-CONSTITUTION.md",
-      "priority": 700
-    },
-    {
-      "id": "api",
-      "document": "AVENIZE-API-CONTRACT-CONSTITUTION.md",
-      "priority": 650
-    },
-    {
-      "id": "security",
-      "document": "AVENIZE-SECURITY-CONSTITUTION.md",
-      "priority": 650
-    },
-    {
-      "id": "operations",
-      "document": "AVENIZE-OPERATIONS-CONSTITUTION.md",
-      "priority": 600
-    },
-    {
-      "id": "autonomy",
-      "document": "AVENIZE-AUTONOMY-CONSTITUTION.md",
-      "priority": 600
-    },
-    {
-      "id": "developer",
-      "document": "AVENIZE-DEVELOPER-CONSTITUTION.md",
-      "priority": 500
-    }
+    {"id": "governing", "document": "AVENIZE-GOVERNING-CONSTITUTION.md", "priority": 1000},
+    {"id": "product", "document": "docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md", "priority": 900},
+    {"id": "design", "document": "docs/constitution/AVENIZE_DESIGN_BRAND_CONSTITUTION_V2.md", "priority": 800},
+    {"id": "data", "document": "AVENIZE-DATA-CONSTITUTION.md", "priority": 700},
+    {"id": "supabase", "document": "AVENIZE-SUPABASE-CONSTITUTION.md", "priority": 700},
+    {"id": "api", "document": "AVENIZE-API-CONTRACT-CONSTITUTION.md", "priority": 650},
+    {"id": "security", "document": "AVENIZE-SECURITY-CONSTITUTION.md", "priority": 650},
+    {"id": "operations", "document": "AVENIZE-OPERATIONS-CONSTITUTION.md", "priority": 600},
+    {"id": "autonomy", "document": "AVENIZE-AUTONOMY-CONSTITUTION.md", "priority": 600},
+    {"id": "developer", "document": "AVENIZE-DEVELOPER-CONSTITUTION.md", "priority": 500}
   ],
   "mandatory_controls": {
     "production_schema_drift": "block",
@@ -61,6 +21,8 @@
     "payment_contract_failure": "block",
     "critical_e2e_failure": "block",
     "unknown_production_state": "block",
+    "design_constitution_failure": "block",
+    "brand_logo_contract_failure": "block",
     "non_critical_drift": "warn"
   },
   "autonomy": {
