@@ -27,7 +27,9 @@ export async function executeSarahNode(
   const node = plan.nodes.find((item) => item.id === nodeId)
   if (!node) return { nodeId, status: 'blocked', evidence: [], error: 'Unknown plan node.' }
   if (node.id !== 'act') return { nodeId, status: 'blocked', evidence: [], error: 'Only the bounded act node can execute a state change.' }
-  if (node.requiresApproval && !approved) return { nodeId, status: 'blocked', evidence: [], error: 'Explicit approval is required before this action.' }
+  // High/critical actions remain blocked in this first execution adapter. A
+  // future approval service must establish who approved what before they run.
+  if (node.requiresApproval) return { nodeId, status: 'blocked', evidence: [], error: 'Consequential action requires an authorized approval record.' }
   if (!action || typeof action !== 'object') return { nodeId, status: 'not_executed', evidence: [], error: 'No executable action was supplied.' }
 
   try {
