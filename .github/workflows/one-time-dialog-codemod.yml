@@ -1,0 +1,44 @@
+name: One-time Dialog and Literal Migration
+
+on:
+  push:
+    branches: [chore/enforce-avenize-design-logo-constitution]
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(design): apply dialog and literal migration') }}"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Apply deterministic migration
+        run: python3 scripts/migrate_design_dialogs.py
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck migrated source
+        run: npm run typecheck
+      - name: Strict design gate
+        run: python3 scripts/check_design_constitution_strict.py
+      - name: Commit migration
+        run: |
+          if git diff --quiet; then
+            echo 'No migration changes required.'
+            exit 0
+          fi
+          git config user.name 'Avenize Design Automation'
+          git config user.email 'actions@users.noreply.github.com'
+          git add src/pages src/components src/styles/avenize-brand.css
+          git commit -m 'chore(design): apply dialog and literal migration'
+          git push origin HEAD:${GITHUB_REF_NAME}
