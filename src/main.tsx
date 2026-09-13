@@ -12,6 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
+import { AvenizeDialogProvider } from './components/AvenizeDialog'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -98,9 +99,11 @@ if (Capacitor.isNativePlatform()) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <GlobalOrganismRuntime />
-      <PremiumMotion />
-      <AppRoot />
+      <AvenizeDialogProvider>
+        <GlobalOrganismRuntime />
+        <PremiumMotion />
+        <AppRoot />
+      </AvenizeDialogProvider>
     </BrowserRouter>
   </StrictMode>,
 )
