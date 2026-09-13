@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 535,
     "buckets": 8,
-    "edge_functions": 21
+    "edge_functions": 22
   },
   "objects": [
     {
@@ -11685,6 +11685,7 @@
     "sarah-delegate",
     "sarah-execute",
     "sarah-plan",
+    "sarah-specialist-run",
     "subscription-checkout",
     "subscription-management",
     "webauthn"
