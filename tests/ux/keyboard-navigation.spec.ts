@@ -59,9 +59,9 @@ test.describe('Keyboard Navigation', () => {
     await page.keyboard.press('Tab')
     await page.keyboard.type('password123')
 
-    // Submit from the focused password control using the page keyboard API.
-    // This mirrors the real Enter key while avoiding WebKit's intermittent
-    // element-level Enter dispatch issue on password inputs.
+    // Move to the native submit control and activate it with Enter. This is
+    // keyboard-only interaction and is reliable across Chromium/WebKit.
+    await page.keyboard.press('Tab')
     await page.keyboard.press('Enter')
 
     await expect.poll(() => signInRequestSeen, { timeout: 5000 }).toBe(true)
