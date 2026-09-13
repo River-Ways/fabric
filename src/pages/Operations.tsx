@@ -40,7 +40,7 @@ export default function Operations() {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as OpsTab)}
+            onClick={async () => setActiveTab(tab.id as OpsTab)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab.id
                 ? 'avenize-gradient text-white'
@@ -152,20 +152,20 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <h3 className="font-medium mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => onNavigate('issues')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <Plus size={18} className="text-[var(--av-primary, #4285F4)]" />
+            <button onClick={async () => onNavigate('issues')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+              <Plus size={18} className="text-[var(--av-primary, var(--av-primary))]" />
               <span className="text-sm">Report Issue</span>
             </button>
-            <button onClick={() => onNavigate('announcements')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <Bell size={18} className="text-[var(--av-primary, #4285F4)]" />
+            <button onClick={async () => onNavigate('announcements')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+              <Bell size={18} className="text-[var(--av-primary, var(--av-primary))]" />
               <span className="text-sm">Announcement</span>
             </button>
-            <button onClick={() => onNavigate('sops')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <FileText size={18} className="text-[var(--av-primary, #4285F4)]" />
+            <button onClick={async () => onNavigate('sops')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+              <FileText size={18} className="text-[var(--av-primary, var(--av-primary))]" />
               <span className="text-sm">New SOP</span>
             </button>
-            <button onClick={() => onNavigate('compliance')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <ScrollText size={18} className="text-[var(--av-primary, #4285F4)]" />
+            <button onClick={async () => onNavigate('compliance')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+              <ScrollText size={18} className="text-[var(--av-primary, var(--av-primary))]" />
               <span className="text-sm">Compliance</span>
             </button>
           </div>
@@ -251,8 +251,8 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Company Announcements</h2>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> New Announcement
         </button>
@@ -264,20 +264,20 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
             type="text"
             placeholder="Announcement Title"
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={async (e) => setForm({ ...form, title: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Announcement content..."
             value={form.content}
-            onChange={(e) => setForm({ ...form, content: e.target.value })}
+            onChange={async (e) => setForm({ ...form, content: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={4}
             required
           />
           <div className="grid grid-cols-3 gap-3">
-            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.category} onChange={async (e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="general">General</option>
               <option value="hr">HR</option>
               <option value="finance">Finance</option>
@@ -285,18 +285,18 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
               <option value="security">Security</option>
               <option value="event">Event</option>
             </select>
-            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.priority} onChange={async (e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="low">Low Priority</option>
               <option value="normal">Normal</option>
               <option value="high">High</option>
               <option value="urgent">Urgent</option>
             </select>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={form.is_pinned} onChange={(e) => setForm({ ...form, is_pinned: e.target.checked })} className="rounded" />
+              <input type="checkbox" checked={form.is_pinned} onChange={async (e) => setForm({ ...form, is_pinned: e.target.checked })} className="rounded" />
               Pin to top
             </label>
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Publish Announcement
           </button>
         </form>
@@ -387,17 +387,17 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Issue Tracker</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)]0 text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)]0 text-white text-sm">
           <Plus size={16} /> Report Issue
         </button>
       </div>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Issue title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <textarea placeholder="Describe the issue..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" rows={3} required />
+          <input type="text" placeholder="Issue title" value={form.title} onChange={async (e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <textarea placeholder="Describe the issue..." value={form.description} onChange={async (e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" rows={3} required />
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.issue_type} onChange={(e) => setForm({ ...form, issue_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.issue_type} onChange={async (e) => setForm({ ...form, issue_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="internal">Internal</option>
               <option value="bug">Bug</option>
               <option value="process">Process</option>
@@ -405,7 +405,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
               <option value="safety">Safety</option>
               <option value="customer">Customer</option>
             </select>
-            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.priority} onChange={async (e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
@@ -507,7 +507,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Standard Operating Procedures</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> New SOP
         </button>
       </div>
@@ -518,19 +518,19 @@ function SOPsTab({ businessId }: { businessId?: string }) {
             type="text"
             placeholder="SOP Title"
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={async (e) => setForm({ ...form, title: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Describe this procedure..."
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={async (e) => setForm({ ...form, description: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={3}
           />
           <div className="grid grid-cols-3 gap-3">
-            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.category} onChange={async (e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="hr">HR</option>
               <option value="finance">Finance</option>
               <option value="operations">Operations</option>
@@ -540,7 +540,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               <option value="compliance">Compliance</option>
               <option value="other">Other</option>
             </select>
-            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.status} onChange={async (e) => setForm({ ...form, status: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="draft">Draft</option>
               <option value="review">Review</option>
               <option value="approved">Approved</option>
@@ -550,11 +550,11 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               type="text"
               placeholder="Version"
               value={form.version}
-              onChange={(e) => setForm({ ...form, version: e.target.value })}
+              onChange={async (e) => setForm({ ...form, version: e.target.value })}
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Create SOP
           </button>
         </form>
@@ -642,7 +642,7 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Process Workflows</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> New Workflow
         </button>
       </div>
@@ -653,19 +653,19 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
             type="text"
             placeholder="Workflow Name"
             value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onChange={async (e) => setForm({ ...form, name: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Describe when this workflow runs..."
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={async (e) => setForm({ ...form, description: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={3}
           />
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.workflow_type} onChange={(e) => setForm({ ...form, workflow_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.workflow_type} onChange={async (e) => setForm({ ...form, workflow_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="approval">Approval</option>
               <option value="onboarding">Onboarding</option>
               <option value="offboarding">Offboarding</option>
@@ -677,11 +677,11 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
               <option value="custom">Custom</option>
             </select>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
+              <input type="checkbox" checked={form.is_active} onChange={async (e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
               Active
             </label>
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Create Workflow
           </button>
         </form>
@@ -775,7 +775,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Compliance Tracking</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Requirement
         </button>
       </div>
@@ -786,7 +786,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
             type="text"
             placeholder="Compliance requirement"
             value={form.requirement}
-            onChange={(e) => setForm({ ...form, requirement: e.target.value })}
+            onChange={async (e) => setForm({ ...form, requirement: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
@@ -795,18 +795,18 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
               type="text"
               placeholder="Regulation (e.g. NDPR, FIRS)"
               value={form.regulation}
-              onChange={(e) => setForm({ ...form, regulation: e.target.value })}
+              onChange={async (e) => setForm({ ...form, regulation: e.target.value })}
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
             <input
               type="date"
               value={form.due_date}
-              onChange={(e) => setForm({ ...form, due_date: e.target.value })}
+              onChange={async (e) => setForm({ ...form, due_date: e.target.value })}
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.compliance_type} onChange={(e) => setForm({ ...form, compliance_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.compliance_type} onChange={async (e) => setForm({ ...form, compliance_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="data_protection">Data Protection</option>
               <option value="tax">Tax</option>
               <option value="labor">Labor</option>
@@ -815,7 +815,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
               <option value="financial">Financial</option>
               <option value="other">Other</option>
             </select>
-            <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.frequency} onChange={async (e) => setForm({ ...form, frequency: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="one_time">One Time</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
@@ -827,11 +827,11 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
           <textarea
             placeholder="Notes..."
             value={form.notes}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            onChange={async (e) => setForm({ ...form, notes: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={2}
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Add Compliance Item
           </button>
         </form>
@@ -942,7 +942,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Company Documents</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Upload Document
         </button>
       </div>
@@ -953,19 +953,19 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
             type="text"
             placeholder="Document Title"
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={async (e) => setForm({ ...form, title: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Description..."
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={async (e) => setForm({ ...form, description: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={2}
           />
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.document_type} onChange={(e) => setForm({ ...form, document_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.document_type} onChange={async (e) => setForm({ ...form, document_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
               <option value="policy">Policy</option>
               <option value="procedure">Procedure</option>
               <option value="contract">Contract</option>
@@ -979,17 +979,17 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
               type="text"
               placeholder="Version"
               value={form.version}
-              onChange={(e) => setForm({ ...form, version: e.target.value })}
+              onChange={async (e) => setForm({ ...form, version: e.target.value })}
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
           <input
             type="file"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            onChange={async (e) => setFile(e.target.files?.[0] || null)}
             className="w-full text-sm"
             required
           />
-          <button type="submit" disabled={uploading} className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white disabled:opacity-50">
+          <button type="submit" disabled={uploading} className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white disabled:opacity-50">
             {uploading ? 'Uploading...' : 'Upload Document'}
           </button>
         </form>
@@ -1068,7 +1068,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Departments</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Department
         </button>
       </div>
@@ -1080,7 +1080,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
               type="text"
               placeholder="Department Name"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={async (e) => setForm({ ...form, name: e.target.value })}
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
               required
             />
@@ -1088,14 +1088,14 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
               type="text"
               placeholder="Code (e.g. ENG)"
               value={form.code}
-              onChange={(e) => setForm({ ...form, code: e.target.value })}
+              onChange={async (e) => setForm({ ...form, code: e.target.value })}
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
           <textarea
             placeholder="Description..."
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={async (e) => setForm({ ...form, description: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={2}
           />
@@ -1104,11 +1104,11 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
             <input
               type="color"
               value={form.color}
-              onChange={(e) => setForm({ ...form, color: e.target.value })}
+              onChange={async (e) => setForm({ ...form, color: e.target.value })}
               className="w-8 h-8 rounded border border-black/10"
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Add Department
           </button>
         </form>

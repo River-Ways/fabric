@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -38,6 +39,7 @@ const EVENT_COLORS = {
 }
 
 export default function Calendar() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [events, setEvents] = useState<Event[]>([])
@@ -229,7 +231,7 @@ export default function Calendar() {
 
   const deleteEvent = async () => {
     if (!editingEvent) return
-    if (!confirm('Delete this event?')) return
+    if (!await dialogConfirm('Delete this event?')) return
 
     await supabase.from('events').delete().eq('id', editingEvent.id)
     showToast('Event deleted', 'info')
@@ -269,7 +271,7 @@ export default function Calendar() {
             <ChevronRight size={20} />
           </button>
           <button
-            onClick={() => openNewEvent()}
+            onClick={async () => openNewEvent()}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
           >
             <Plus size={16} />
@@ -303,7 +305,7 @@ export default function Calendar() {
             return (
               <div
                 key={date.toISOString()}
-                onClick={() => setSelectedDate(date)}
+                onClick={async () => setSelectedDate(date)}
                 className={`min-h-[var(--av-layout-100px)] border-b border-r border-[var(--av-border-strong)]/[0.04] p-1 cursor-pointer hover:bg-[var(--av-surface-3)] transition-colors ${
                   isSelected ? 'bg-[var(--av-surface-2)]/5' : ''
                 }`}
@@ -319,7 +321,7 @@ export default function Calendar() {
                     {date.getDate()}
                   </span>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation()
                       openNewEvent(date)
                     }}
@@ -336,7 +338,7 @@ export default function Calendar() {
                     return (
                       <button
                         key={event.id}
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation()
                           openEditEvent(event)
                         }}
@@ -364,7 +366,7 @@ export default function Calendar() {
               {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </h2>
             <button
-              onClick={() => openNewEvent(selectedDate)}
+              onClick={async () => openNewEvent(selectedDate)}
               className="text-sm text-[var(--av-text)] hover:underline"
             >
               + Add event
@@ -383,7 +385,7 @@ export default function Calendar() {
                 return (
                   <button
                     key={event.id}
-                    onClick={() => openEditEvent(event)}
+                    onClick={async () => openEditEvent(event)}
                     className="w-full flex items-start gap-3 p-3 rounded-xl border border-[var(--av-border-strong)]/[0.06] hover:border-[var(--av-border)] transition-colors text-left"
                   >
                     <div className={`w-1 h-full min-h-[var(--av-layout-40px)] rounded-full ${color.bg.replace('100', '500')}`} />
@@ -426,7 +428,7 @@ export default function Calendar() {
                 {editingEvent ? 'Edit Event' : 'New Event'}
               </h2>
               <button
-                onClick={() => setShowEventModal(false)}
+                onClick={async () => setShowEventModal(false)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
               >
                 <X size={20} />
@@ -438,7 +440,7 @@ export default function Calendar() {
               <div>
                 <input
                   value={eventTitle}
-                  onChange={(e) => setEventTitle(e.target.value)}
+                  onChange={async (e) => setEventTitle(e.target.value)}
                   placeholder="Event title"
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] text-lg font-medium"
                 />
@@ -449,7 +451,7 @@ export default function Calendar() {
                 {(['event', 'meeting', 'deadline', 'reminder'] as const).map((type) => (
                   <button
                     key={type}
-                    onClick={() => setEventType(type)}
+                    onClick={async () => setEventType(type)}
                     className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium capitalize transition-colors ${
                       eventType === type
                         ? `${EVENT_COLORS[type].bg} ${EVENT_COLORS[type].text}`
@@ -468,7 +470,7 @@ export default function Calendar() {
                   <input
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={async (e) => setStartDate(e.target.value)}
                     className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
@@ -479,7 +481,7 @@ export default function Calendar() {
                       <input
                         type="time"
                         value={startTime}
-                        onChange={(e) => setStartTime(e.target.value)}
+                        onChange={async (e) => setStartTime(e.target.value)}
                         className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)]"
                       />
                     </div>
@@ -488,7 +490,7 @@ export default function Calendar() {
                       <input
                         type="time"
                         value={endTime}
-                        onChange={(e) => setEndTime(e.target.value)}
+                        onChange={async (e) => setEndTime(e.target.value)}
                         className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)]"
                       />
                     </div>
@@ -500,7 +502,7 @@ export default function Calendar() {
                 <input
                   type="checkbox"
                   checked={allDay}
-                  onChange={(e) => setAllDay(e.target.checked)}
+                  onChange={async (e) => setAllDay(e.target.checked)}
                   className="rounded"
                 />
                 <span className="text-sm">All day event</span>
@@ -511,7 +513,7 @@ export default function Calendar() {
                 <label className="text-xs text-[var(--av-text)] block mb-1">Location</label>
                 <input
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={async (e) => setLocation(e.target.value)}
                   placeholder="Add location or video link"
                   className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)]"
                 />
@@ -522,7 +524,7 @@ export default function Calendar() {
                 <label className="text-xs text-[var(--av-text)] block mb-1">Description</label>
                 <textarea
                   value={eventDescription}
-                  onChange={(e) => setEventDescription(e.target.value)}
+                  onChange={async (e) => setEventDescription(e.target.value)}
                   placeholder="Add details"
                   rows={3}
                   className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] resize-none"
@@ -543,7 +545,7 @@ export default function Calendar() {
               )}
               <div className="flex gap-2">
                 <button
-                  onClick={() => setShowEventModal(false)}
+                  onClick={async () => setShowEventModal(false)}
                   className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
                 >
                   Cancel

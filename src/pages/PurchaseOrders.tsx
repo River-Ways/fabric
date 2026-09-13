@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -45,6 +46,7 @@ const fmtMoney = (n: number, currency = 'NGN') =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(n)
 
 export default function PurchaseOrders() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
@@ -163,7 +165,7 @@ export default function PurchaseOrders() {
     e.preventDefault()
     if (!staff?.business_id || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
-    if (validLines.length === 0) { alert('Add at least one line item.'); return }
+    if (validLines.length === 0) { dialogAlert('Add at least one line item.'); return }
 
     try {
       if (editing) {
@@ -219,13 +221,13 @@ export default function PurchaseOrders() {
       fetchAll()
     } catch (error) {
       console.error('Error saving PO:', error)
-      alert('Could not save the purchase order. Please try again.')
+      dialogAlert('Could not save the purchase order. Please try again.')
     }
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
     const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
-    if (error) { alert('Could not update status.'); return }
+    if (error) { dialogAlert('Could not update status.'); return }
     fetchAll()
   }
 
@@ -248,7 +250,7 @@ export default function PurchaseOrders() {
     e.preventDefault()
     if (!staff?.business_id || !receivingPO) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
-    if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
+    if (lines.length === 0) { dialogAlert('Enter a received quantity for at least one line.'); return }
     try {
       const { data: gr, error: grErr } = await supabase
         .from('goods_receipts')
@@ -269,15 +271,15 @@ export default function PurchaseOrders() {
       fetchAll()
     } catch (error) {
       console.error('Error recording receipt:', error)
-      alert('Could not record the goods receipt. Please try again.')
+      dialogAlert('Could not record the goods receipt. Please try again.')
     }
   }
 
   async function remove(po: PurchaseOrder) {
-    if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
-    if (!confirm(`Delete PO ${po.po_number}?`)) return
+    if (po.status !== 'draft') { dialogAlert('Only draft POs can be deleted.'); return }
+    if (!await dialogConfirm(`Delete PO ${po.po_number}?`)) return
     const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
-    if (error) { alert('Could not delete the PO.'); return }
+    if (error) { dialogAlert('Could not delete the PO.'); return }
     fetchAll()
   }
 
@@ -330,13 +332,13 @@ export default function PurchaseOrders() {
                 type="text"
                 placeholder="Search by PO number or vendor..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={async (e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={async (e) => setStatusFilter(e.target.value)}
               className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             >
               <option value="all">All statuses</option>
@@ -353,13 +355,13 @@ export default function PurchaseOrders() {
                 <div key={po.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
                   <div
                     className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[var(--av-surface-2)]/50 transition"
-                    onClick={() => setExpandedId(isExpanded ? null : po.id)}
+                    onClick={async () => setExpandedId(isExpanded ? null : po.id)}
                   >
                     {isExpanded ? <ChevronDown size={18} className="text-black/40" /> : <ChevronRight size={18} className="text-black/40" />}
                     <div className="flex-1">
                       <div className="flex items-center gap-3">
                         <span className="font-medium text-black">{po.po_number}</span>
-                        <span className="px-2 py-0.5 rounded-lg text-xs font-medium" style={{ background: (status?.color || '#999') + '1A', color: status?.color }}>
+                        <span className="px-2 py-0.5 rounded-lg text-xs font-medium" style={{ background: (status?.color || 'var(--av-surface)') + '1A', color: status?.color }}>
                           {status?.label || po.status}
                         </span>
                       </div>
@@ -405,26 +407,26 @@ export default function PurchaseOrders() {
                       {po.notes && <p className="text-sm text-black/60 mb-3">Notes: {po.notes}</p>}
                       <div className="flex gap-2">
                         {po.status === 'draft' && (
-                          <button onClick={() => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
+                          <button onClick={async () => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
                             <Truck size={14} /> Send to Vendor
                           </button>
                         )}
                         {canReceive && (
-                          <button onClick={() => openReceive(po)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-success)] text-white rounded-lg text-sm font-medium hover:opacity-90 transition">
+                          <button onClick={async () => openReceive(po)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-success)] text-white rounded-lg text-sm font-medium hover:opacity-90 transition">
                             <Package size={14} /> Record Receipt
                           </button>
                         )}
                         {po.status === 'received' && (
-                          <button onClick={() => advanceStatus(po, 'closed')} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
+                          <button onClick={async () => advanceStatus(po, 'closed')} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
                             Close PO
                           </button>
                         )}
                         {po.status === 'draft' && (
                           <>
-                            <button onClick={() => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
+                            <button onClick={async () => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
                               <Edit size={14} /> Edit
                             </button>
-                            <button onClick={() => remove(po)} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg text-sm font-medium hover:bg-[var(--av-danger-soft)] transition">
+                            <button onClick={async () => remove(po)} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg text-sm font-medium hover:bg-[var(--av-danger-soft)] transition">
                               <Trash2 size={14} /> Delete
                             </button>
                           </>
@@ -448,7 +450,7 @@ export default function PurchaseOrders() {
               <select
                 required
                 value={form.vendor_id}
-                onChange={(e) => setForm({ ...form, vendor_id: e.target.value })}
+                onChange={async (e) => setForm({ ...form, vendor_id: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
               >
                 <option value="">Select a vendor...</option>
@@ -461,7 +463,7 @@ export default function PurchaseOrders() {
               <input
                 type="date"
                 value={form.expected_date}
-                onChange={(e) => setForm({ ...form, expected_date: e.target.value })}
+                onChange={async (e) => setForm({ ...form, expected_date: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
@@ -479,7 +481,7 @@ export default function PurchaseOrders() {
                 <div key={idx} className="flex gap-2 items-start">
                   <select
                     value={line.product_id}
-                    onChange={(e) => updateLine(idx, 'product_id', e.target.value)}
+                    onChange={async (e) => updateLine(idx, 'product_id', e.target.value)}
                     className="w-40 px-2 py-2 rounded-lg border border-black/10 text-sm bg-white"
                   >
                     <option value="">Custom item</option>
@@ -490,7 +492,7 @@ export default function PurchaseOrders() {
                     placeholder="Description"
                     required
                     value={line.description}
-                    onChange={(e) => updateLine(idx, 'description', e.target.value)}
+                    onChange={async (e) => updateLine(idx, 'description', e.target.value)}
                     className="flex-1 px-3 py-2 rounded-lg border border-black/10 text-sm"
                   />
                   <input
@@ -500,7 +502,7 @@ export default function PurchaseOrders() {
                     min="0.001"
                     step="any"
                     value={line.quantity}
-                    onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
+                    onChange={async (e) => updateLine(idx, 'quantity', e.target.value)}
                     className="w-20 px-2 py-2 rounded-lg border border-black/10 text-sm text-right"
                   />
                   <input
@@ -510,14 +512,14 @@ export default function PurchaseOrders() {
                     min="0"
                     step="0.01"
                     value={line.unit_price}
-                    onChange={(e) => updateLine(idx, 'unit_price', e.target.value)}
+                    onChange={async (e) => updateLine(idx, 'unit_price', e.target.value)}
                     className="w-28 px-2 py-2 rounded-lg border border-black/10 text-sm text-right"
                   />
                   <span className="w-28 text-right text-sm font-medium py-2">
                     {fmtMoney(Number(line.quantity) * Number(line.unit_price))}
                   </span>
                   {form.lines.length > 1 && (
-                    <button type="button" onClick={() => removeLine(idx)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition">
+                    <button type="button" onClick={async () => removeLine(idx)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition">
                       <X size={16} className="text-[var(--av-danger)]" />
                     </button>
                   )}
@@ -539,14 +541,14 @@ export default function PurchaseOrders() {
             <textarea
               rows={2}
               value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              onChange={async (e) => setForm({ ...form, notes: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Delivery instructions, etc."
             />
           </div>
 
           <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
+            <button type="button" onClick={async () => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">
               {editing ? 'Save Changes' : 'Create Draft PO'}
             </button>
@@ -572,14 +574,14 @@ export default function PurchaseOrders() {
                   step="any"
                   placeholder="0"
                   value={l.receiving}
-                  onChange={(e) => setReceiveLines(prev => prev.map((x, i) => i === idx ? { ...x, receiving: e.target.value } : x))}
+                  onChange={async (e) => setReceiveLines(prev => prev.map((x, i) => i === idx ? { ...x, receiving: e.target.value } : x))}
                   className="w-24 px-2 py-2 rounded-lg border border-black/10 text-sm text-right"
                 />
               </div>
             ))}
           </div>
           <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowReceiveModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
+            <button type="button" onClick={async () => setShowReceiveModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl font-medium hover:opacity-90 transition">Record Receipt</button>
           </div>
         </form>

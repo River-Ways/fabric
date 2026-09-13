@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 
@@ -68,6 +69,7 @@ const STATUS_LABELS = {
 }
 
 export default function PayrollPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -249,7 +251,7 @@ export default function PayrollPage() {
   }
 
   async function deleteRun(id: string) {
-    if (!confirm('Are you sure you want to delete this payroll run?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this payroll run?')) return
 
     try {
       const { error } = await supabase
@@ -294,7 +296,7 @@ export default function PayrollPage() {
           </div>
           {canManage && (
             <button
-              onClick={() => openModal()}
+              onClick={async () => openModal()}
               className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -363,7 +365,7 @@ export default function PayrollPage() {
                   type="text"
                   placeholder="Search payroll runs..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={async (e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
@@ -428,7 +430,7 @@ export default function PayrollPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => viewRunDetails(run)}
+                            onClick={async () => viewRunDetails(run)}
                             className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
                             title="View details"
                           >
@@ -436,7 +438,7 @@ export default function PayrollPage() {
                           </button>
                           {run.status === 'draft' && canManage && (
                             <button
-                              onClick={() => updateRunStatus(run, 'calculated')}
+                              onClick={async () => updateRunStatus(run, 'calculated')}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)] rounded"
                               title="Calculate"
                             >
@@ -445,7 +447,7 @@ export default function PayrollPage() {
                           )}
                           {run.status === 'calculated' && canApprove && (
                             <button
-                              onClick={() => updateRunStatus(run, 'approved')}
+                              onClick={async () => updateRunStatus(run, 'approved')}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-success)] hover:bg-[var(--av-success-soft)] rounded"
                               title="Approve"
                             >
@@ -454,7 +456,7 @@ export default function PayrollPage() {
                           )}
                           {run.status === 'approved' && canManage && (
                             <button
-                              onClick={() => updateRunStatus(run, 'paid')}
+                              onClick={async () => updateRunStatus(run, 'paid')}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-text)] hover:bg-[var(--av-primary-soft)] rounded"
                               title="Mark as Paid"
                             >
@@ -463,7 +465,7 @@ export default function PayrollPage() {
                           )}
                           {run.status === 'draft' && canManage && (
                             <button
-                              onClick={() => deleteRun(run.id)}
+                              onClick={async () => deleteRun(run.id)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded"
                               title="Delete"
                             >
@@ -495,7 +497,7 @@ export default function PayrollPage() {
                   type="date"
                   required
                   value={formData.period_start}
-                  onChange={(e) => setFormData({ ...formData, period_start: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, period_start: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
@@ -505,14 +507,14 @@ export default function PayrollPage() {
                   type="date"
                   required
                   value={formData.period_end}
-                  onChange={(e) => setFormData({ ...formData, period_end: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, period_end: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={async () => setShowModal(false)}
                   className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                 >
                   Cancel
@@ -541,7 +543,7 @@ export default function PayrollPage() {
                 </p>
               </div>
               <button
-                onClick={() => setShowDetailModal(false)}
+                onClick={async () => setShowDetailModal(false)}
                 className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
               >
                 <X className="w-5 h-5" />

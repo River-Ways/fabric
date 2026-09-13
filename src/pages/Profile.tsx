@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect, type FormEvent, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -9,6 +10,7 @@ import { deriveFunction, functionLabel, deriveSeniority, seniorityLabel } from '
 import { Camera, Loader2, Trash2, AlertTriangle, Briefcase, Check, X } from 'lucide-react'
 
 export default function Profile() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const navigate = useNavigate()
   const { staff, refreshStaff, signOut } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -203,7 +205,7 @@ export default function Profile() {
   const handleDeleteAccount = async () => {
     if (deleteConfirmText !== 'DELETE') return
 
-    if (!confirm('This will permanently delete your account and all associated data. This action cannot be undone.')) {
+    if (!await dialogConfirm('This will permanently delete your account and all associated data. This action cannot be undone.')) {
       return
     }
 
@@ -238,7 +240,7 @@ export default function Profile() {
     <div className="pb-20">
       <div className="flex items-center gap-3 mb-6">
         <button 
-          onClick={() => navigate('/app/settings')}
+          onClick={async () => navigate('/app/settings')}
           className="text-black hover:text-black"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,7 +253,7 @@ export default function Profile() {
       {/* Tabs */}
       <div className="flex gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
         <button
-          onClick={() => setActiveTab('profile')}
+          onClick={async () => setActiveTab('profile')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             activeTab === 'profile'
               ? 'bg-[var(--av-primary)] text-white'
@@ -261,7 +263,7 @@ export default function Profile() {
           Profile
         </button>
         <button
-          onClick={() => setActiveTab('tools')}
+          onClick={async () => setActiveTab('tools')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             activeTab === 'tools'
               ? 'bg-[var(--av-primary)] text-white'
@@ -271,7 +273,7 @@ export default function Profile() {
           Role & Tools
         </button>
         <button
-          onClick={() => setActiveTab('security')}
+          onClick={async () => setActiveTab('security')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             activeTab === 'security'
               ? 'bg-[var(--av-primary)] text-white'
@@ -300,7 +302,7 @@ export default function Profile() {
                   </div>
                 )}
                 <button
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={async () => fileInputRef.current?.click()}
                   disabled={uploadingAvatar}
                   className="absolute bottom-0 right-0 w-8 h-8 bg-white rounded-full shadow-sm flex items-center justify-center hover:bg-black/10 transition"
                 >
@@ -347,7 +349,7 @@ export default function Profile() {
               <input
                 type="text"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={async (e) => setFullName(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="Your full name"
               />
@@ -373,7 +375,7 @@ export default function Profile() {
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={async (e) => setPhone(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="+234..."
               />
@@ -386,7 +388,7 @@ export default function Profile() {
               <input
                 type="text"
                 value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
+                onChange={async (e) => setJobTitle(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="e.g. Sales Manager"
               />
@@ -399,7 +401,7 @@ export default function Profile() {
               <input
                 type="text"
                 value={department}
-                onChange={(e) => setDepartment(e.target.value)}
+                onChange={async (e) => setDepartment(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="e.g. Sales, Operations, Finance"
               />
@@ -413,7 +415,7 @@ export default function Profile() {
                 <input
                   type="date"
                   value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  onChange={async (e) => setDateOfBirth(e.target.value)}
                   className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 />
                 <p className="text-xs text-black mt-1">Shown on the Company Wall for birthdays.</p>
@@ -425,7 +427,7 @@ export default function Profile() {
                 <input
                   type="text"
                   value={pronouns}
-                  onChange={(e) => setPronouns(e.target.value)}
+                  onChange={async (e) => setPronouns(e.target.value)}
                   className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                   placeholder="e.g. she/her, he/him, they/them"
                 />
@@ -439,7 +441,7 @@ export default function Profile() {
               <input
                 type="text"
                 value={location}
-                onChange={(e) => setLocation(e.target.value)}
+                onChange={async (e) => setLocation(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="e.g. Lagos, Nigeria"
               />
@@ -451,7 +453,7 @@ export default function Profile() {
               </label>
               <textarea
                 value={bio}
-                onChange={(e) => setBio(e.target.value)}
+                onChange={async (e) => setBio(e.target.value)}
                 rows={3}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30 resize-none"
                 placeholder="A short intro — who you are and what you do at the company."
@@ -465,7 +467,7 @@ export default function Profile() {
               <input
                 type="text"
                 value={hobbies}
-                onChange={(e) => setHobbies(e.target.value)}
+                onChange={async (e) => setHobbies(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="e.g. Football, reading, travel"
               />
@@ -478,7 +480,7 @@ export default function Profile() {
               <input
                 type="text"
                 value={emergencyContact}
-                onChange={(e) => setEmergencyContact(e.target.value)}
+                onChange={async (e) => setEmergencyContact(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="Name and phone number"
               />
@@ -546,7 +548,7 @@ export default function Profile() {
               <input
                 type="password"
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={async (e) => setCurrentPassword(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="Enter current password"
               />
@@ -560,13 +562,13 @@ export default function Profile() {
                 <input
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  onChange={async (e) => setNewPassword(e.target.value)}
                   className="w-full rounded-lg border border-black/10 px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                   placeholder="Min. 8 characters"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowNewPassword(!showNewPassword)}
+                  onClick={async () => setShowNewPassword(!showNewPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
                 >
                   {showNewPassword ? '🙈' : '👁'}
@@ -581,7 +583,7 @@ export default function Profile() {
               <input
                 type="password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={async (e) => setConfirmPassword(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                 placeholder="Re-enter new password"
               />
@@ -616,7 +618,7 @@ export default function Profile() {
                 </p>
                 {!showDeleteConfirm ? (
                   <button
-                    onClick={() => setShowDeleteConfirm(true)}
+                    onClick={async () => setShowDeleteConfirm(true)}
                     className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium hover:bg-[var(--av-danger-soft)] transition"
                   >
                     Delete Account
@@ -634,13 +636,13 @@ export default function Profile() {
                     <input
                       type="text"
                       value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      onChange={async (e) => setDeleteConfirmText(e.target.value)}
                       placeholder="Type DELETE to confirm"
                       className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-danger)]/30"
                     />
                     <div className="flex gap-2">
                       <button
-                        onClick={() => {
+                        onClick={async () => {
                           setShowDeleteConfirm(false)
                           setDeleteConfirmText('')
                         }}
@@ -692,7 +694,7 @@ function RoleAndToolsSection({
       {/* Role + function summary */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary-soft, rgba(66,133,244,0.1))' }}>
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary-soft, var(--av-surface))' }}>
             <Briefcase size={22} style={{ color: 'var(--av-primary)' }} />
           </div>
           <div className="flex-1">
@@ -714,7 +716,7 @@ function RoleAndToolsSection({
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
         <div className="flex items-center justify-between mb-1">
           <h3 className="font-semibold text-lg" style={{ color: 'var(--av-text)' }}>Your tools</h3>
-          <span className="text-xs px-2 py-1 rounded-md" style={{ background: 'var(--av-surface-2, #F1F3F4)', color: 'var(--av-text-secondary)' }}>
+          <span className="text-xs px-2 py-1 rounded-md" style={{ background: 'var(--av-surface-2, var(--av-surface))', color: 'var(--av-text-secondary)' }}>
             {curated ? `${selectedTools.length} shown` : 'All shown (not curated)'}
           </span>
         </div>
@@ -729,20 +731,20 @@ function RoleAndToolsSection({
             return (
               <button
                 key={tool.key}
-                onClick={() => toggleTool(tool.key)}
+                onClick={async () => toggleTool(tool.key)}
                 className="flex items-center gap-3 p-3 rounded-xl text-left transition"
                 style={used
                   ? { background: 'var(--av-surface-2, #F1F3F4)', border: '1px solid var(--av-border, #E8EAED)' }
                   : { background: 'transparent', border: '1px solid var(--av-border, #E8EAED)', opacity: 0.6 }}
               >
-                <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center" style={{ background: used ? 'var(--av-success, #34A853)' : 'var(--av-text-disabled, #DADCE0)' }}>
+                <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center" style={{ background: used ? 'var(--av-success, var(--av-surface))' : 'var(--av-text-disabled, var(--av-surface))' }}>
                   {used ? <Check size={13} className="text-white" /> : <X size={13} className="text-white" />}
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-medium" style={{ color: 'var(--av-text)' }}>{tool.label}</span>
                   <span className="block text-[11px] truncate" style={{ color: 'var(--av-text-muted)' }}>{tool.description}</span>
                 </span>
-                <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: used ? 'var(--av-success, #34A853)' : 'var(--av-text-muted)' }}>
+                <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: used ? 'var(--av-success, var(--av-success))' : 'var(--av-text-muted)' }}>
                   {used ? 'Using' : 'Hidden'}
                 </span>
               </button>

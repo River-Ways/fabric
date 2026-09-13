@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // API Keys Management Page
 // Create and manage API keys for developer integrations
 
@@ -47,6 +48,7 @@ const SCOPE_OPTIONS = [
 ]
 
 export default function APIKeysPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -184,7 +186,7 @@ export default function APIKeysPage() {
   }
 
   async function deleteAPIKey(id: string) {
-    if (!confirm('Are you sure you want to delete this API key? This action cannot be undone.')) return
+    if (!await dialogConfirm('Are you sure you want to delete this API key? This action cannot be undone.')) return
 
     try {
       const { error } = await supabase
@@ -321,7 +323,7 @@ export default function APIKeysPage() {
                             {showKeys[apiKey.id] ? 'avenize_••••••••••••••••' : apiKey.key_prefix + '••••••••'}
                           </code>
                           <button
-                            onClick={() => setShowKeys(prev => ({ ...prev, [apiKey.id]: !prev[apiKey.id] }))}
+                            onClick={async () => setShowKeys(prev => ({ ...prev, [apiKey.id]: !prev[apiKey.id] }))}
                             className="p-1 text-[var(--av-text-disabled)] hover:text-[var(--av-text-muted)]"
                           >
                             {showKeys[apiKey.id] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -355,7 +357,7 @@ export default function APIKeysPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => toggleAPIKey(apiKey)}
+                            onClick={async () => toggleAPIKey(apiKey)}
                             className={`p-1.5 rounded ${
                               apiKey.is_active
                                 ? 'text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)]'
@@ -367,7 +369,7 @@ export default function APIKeysPage() {
                           </button>
                           {canManage && (
                             <button
-                              onClick={() => deleteAPIKey(apiKey.id)}
+                              onClick={async () => deleteAPIKey(apiKey.id)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded"
                               title="Delete"
                             >
@@ -419,7 +421,7 @@ export default function APIKeysPage() {
                       {newlyCreatedKey}
                     </code>
                     <button
-                      onClick={() => copyToClipboard(newlyCreatedKey)}
+                      onClick={async () => copyToClipboard(newlyCreatedKey)}
                       className="p-2 bg-[var(--av-success)] text-white rounded hover:bg-[var(--av-success)]"
                     >
                       <Copy className="w-4 h-4" />
@@ -428,7 +430,7 @@ export default function APIKeysPage() {
                 </div>
                 <div className="flex justify-end">
                   <button
-                    onClick={() => setShowModal(false)}
+                    onClick={async () => setShowModal(false)}
                     className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
                   >
                     Done
@@ -443,7 +445,7 @@ export default function APIKeysPage() {
                     type="text"
                     required
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Production API Key"
                   />
@@ -453,7 +455,7 @@ export default function APIKeysPage() {
                   <input
                     type="text"
                     value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, description: e.target.value })}
                     className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Optional description"
                   />
@@ -467,7 +469,7 @@ export default function APIKeysPage() {
                         <input
                           type="checkbox"
                           checked={formData.permissions.includes(perm.value)}
-                          onChange={() => togglePermission(perm.value)}
+                          onChange={async () => togglePermission(perm.value)}
                           className="mt-1 w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-[var(--av-primary)]"
                         />
                         <div>
@@ -487,7 +489,7 @@ export default function APIKeysPage() {
                         <input
                           type="checkbox"
                           checked={formData.scopes.includes(scope.value)}
-                          onChange={() => toggleScope(scope.value)}
+                          onChange={async () => toggleScope(scope.value)}
                           className="w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-[var(--av-primary)]"
                         />
                         <span className="text-sm text-[var(--av-text-secondary)]">{scope.label}</span>
@@ -501,7 +503,7 @@ export default function APIKeysPage() {
                   <input
                     type="text"
                     value={formData.allowed_ips}
-                    onChange={(e) => setFormData({ ...formData, allowed_ips: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, allowed_ips: e.target.value })}
                     className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Comma-separated IPs (leave empty for all)"
                   />
@@ -512,7 +514,7 @@ export default function APIKeysPage() {
                   <input
                     type="datetime-local"
                     value={formData.expires_at}
-                    onChange={(e) => setFormData({ ...formData, expires_at: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, expires_at: e.target.value })}
                     className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   />
                 </div>
@@ -520,7 +522,7 @@ export default function APIKeysPage() {
                 <div className="flex justify-end gap-3 pt-4">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={async () => setShowModal(false)}
                     className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                   >
                     Cancel

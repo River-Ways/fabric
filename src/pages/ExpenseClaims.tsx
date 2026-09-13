@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
@@ -29,6 +30,7 @@ interface ExpenseClaim {
 }
 
 export default function ExpenseClaimsPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
@@ -101,7 +103,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleReject(claimId: string) {
-    const reason = prompt('Rejection reason:')
+    const reason = await dialogPrompt('Rejection reason:')
     if (!reason) return
 
     try {
@@ -111,7 +113,7 @@ export default function ExpenseClaimsPage() {
       if (error) throw error
       loadData()
     } catch (e) {
-      alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
+      dialogAlert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -125,7 +127,7 @@ export default function ExpenseClaimsPage() {
       if (error) throw error
       loadData()
     } catch (e) {
-      alert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
+      dialogAlert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -155,8 +157,8 @@ export default function ExpenseClaimsPage() {
           </div>
         </div>
         <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowModal(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} />
           New Expense
@@ -195,7 +197,7 @@ export default function ExpenseClaimsPage() {
       {isAdmin && (
         <div className="flex gap-2 mb-6">
           <button
-            onClick={() => setTab('my')}
+            onClick={async () => setTab('my')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
               tab === 'my' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
             }`}
@@ -203,7 +205,7 @@ export default function ExpenseClaimsPage() {
             My Expenses ({claims.length})
           </button>
           <button
-            onClick={() => setTab('approvals')}
+            onClick={async () => setTab('approvals')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
               tab === 'approvals' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
             }`}
@@ -221,7 +223,7 @@ export default function ExpenseClaimsPage() {
             {['all', 'draft', 'pending', 'approved', 'rejected', 'reimbursed'].map(f => (
               <button
                 key={f}
-                onClick={() => setFilter(f)}
+                onClick={async () => setFilter(f)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize ${
                   filter === f 
                     ? 'bg-[var(--av-primary, #4285F4)] text-white' 
@@ -334,19 +336,19 @@ export default function ExpenseClaimsPage() {
                       </div>
                       <div className="mt-3 flex gap-2">
                         <button
-                          onClick={() => handleApprove(claim.id)}
+                          onClick={async () => handleApprove(claim.id)}
                           className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)]0 text-white text-sm font-medium"
                         >
                           Approve
                         </button>
                         <button
-                          onClick={() => handleReject(claim.id)}
+                          onClick={async () => handleReject(claim.id)}
                           className="flex-1 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium"
                         >
                           Reject
                         </button>
                         <button
-                          onClick={() => handleMarkReimbursed(claim.id)}
+                          onClick={async () => handleMarkReimbursed(claim.id)}
                           className="px-4 py-2 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm font-medium"
                         >
                           Mark Paid
@@ -419,7 +421,7 @@ function ExpenseModal({
         status: 'pending',
         receipt_urls: [],
       })
-      if (error) { alert('Failed to save: ' + error.message); return }
+      if (error) { dialogAlert('Failed to save: ' + error.message); return }
       onSuccess()
     } catch (e) {
       console.error('Failed to submit:', e)
@@ -497,7 +499,7 @@ function ExpenseModal({
             <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50">
+            <button type="submit" disabled={submitting} className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium disabled:opacity-50">
               {submitting ? 'Submitting...' : 'Submit'}
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // ============================================
 // BUDGET MANAGEMENT PAGE
 // Budget vs Actual tracking for departments/cost centers
@@ -41,6 +42,7 @@ interface CostCenter {
 }
 
 export default function Budgets() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [budgets, setBudgets] = useState<Budget[]>([])
@@ -243,7 +245,7 @@ export default function Budgets() {
   }
 
   const deleteBudget = async (budget: Budget) => {
-    if (!confirm(`Delete budget "${budget.name}"? This cannot be undone.`)) return
+    if (!await dialogConfirm(`Delete budget "${budget.name}"? This cannot be undone.`)) return
 
     try {
       const { error } = await supabase
@@ -345,7 +347,7 @@ export default function Budgets() {
             <div key={year} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
               {/* Year Header */}
               <button
-                onClick={() => toggleYear(year)}
+                onClick={async () => toggleYear(year)}
                 className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition"
               >
                 <div className="flex items-center gap-3">
@@ -391,7 +393,7 @@ export default function Budgets() {
                       <Target className="mx-auto mb-2 text-[var(--av-text-disabled)]" size={40} />
                       <p>No budgets for {year}</p>
                       <button
-                        onClick={() => {
+                        onClick={async () => {
                           setSelectedYear(year)
                           openCreateModal()
                         }}
@@ -455,20 +457,20 @@ export default function Budgets() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <button
-                                    onClick={() => toggleBudgetStatus(budget)}
+                                    onClick={async () => toggleBudgetStatus(budget)}
                                     className={`p-2 rounded-lg ${budget.status === 'active' ? 'text-[var(--av-success)] hover:bg-[var(--av-success-soft)]' : 'text-[var(--av-text-disabled)] hover:bg-[var(--av-surface-2)]'}`}
                                     title={budget.status === 'active' ? 'Close Budget' : 'Activate Budget'}
                                   >
                                     <CheckCircle2 size={18} />
                                   </button>
                                   <button
-                                    onClick={() => openEditModal(budget)}
+                                    onClick={async () => openEditModal(budget)}
                                     className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded-lg"
                                   >
                                     <Edit2 size={18} />
                                   </button>
                                   <button
-                                    onClick={() => deleteBudget(budget)}
+                                    onClick={async () => deleteBudget(budget)}
                                     className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded-lg"
                                   >
                                     <Trash2 size={18} />
@@ -593,7 +595,7 @@ export default function Budgets() {
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={async () => setShowModal(false)}
                   className="px-4 py-2 text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] rounded-lg transition"
                 >
                   Cancel

@@ -161,7 +161,7 @@ export default function NotificationSettings() {
           <button
             onClick={savePreferences}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm disabled:opacity-50"
           >
             <Save size={16} />
             {saving ? 'Saving...' : 'Save Changes'}
@@ -186,43 +186,43 @@ export default function NotificationSettings() {
             label="Onboarding & Getting Started"
             description="Welcome messages, setup guides, and first-step tips"
             checked={preferences.in_app_onboarding}
-            onChange={() => togglePreference('in_app_onboarding')}
+            onChange={async () => togglePreference('in_app_onboarding')}
           />
           <PreferenceToggle
             label="Task Updates"
             description="When tasks are assigned, completed, or overdue"
             checked={preferences.in_app_tasks}
-            onChange={() => togglePreference('in_app_tasks')}
+            onChange={async () => togglePreference('in_app_tasks')}
           />
           <PreferenceToggle
             label="Payments & Billing"
             description="Payment confirmations and subscription updates"
             checked={preferences.in_app_payments}
-            onChange={() => togglePreference('in_app_payments')}
+            onChange={async () => togglePreference('in_app_payments')}
           />
           <PreferenceToggle
             label="Reminders & Deadlines"
             description="Trial expiring, follow-ups, and important reminders"
             checked={preferences.in_app_reminders}
-            onChange={() => togglePreference('in_app_reminders')}
+            onChange={async () => togglePreference('in_app_reminders')}
           />
           <PreferenceToggle
             label="Team Activity"
             description="When team members join or interact"
             checked={preferences.in_app_social}
-            onChange={() => togglePreference('in_app_social')}
+            onChange={async () => togglePreference('in_app_social')}
           />
           <PreferenceToggle
             label="System Updates"
             description="Security alerts and account changes"
             checked={preferences.in_app_system}
-            onChange={() => togglePreference('in_app_system')}
+            onChange={async () => togglePreference('in_app_system')}
           />
           <PreferenceToggle
             label="Tips & Feature Highlights"
             description="Learn about features you might like"
             checked={preferences.in_app_marketing}
-            onChange={() => togglePreference('in_app_marketing')}
+            onChange={async () => togglePreference('in_app_marketing')}
             highlight
           />
         </div>
@@ -245,25 +245,25 @@ export default function NotificationSettings() {
             label="Onboarding Emails"
             description="Welcome series and getting started guides"
             checked={preferences.email_onboarding}
-            onChange={() => togglePreference('email_onboarding')}
+            onChange={async () => togglePreference('email_onboarding')}
           />
           <PreferenceToggle
             label="Task Notifications"
             description="Important task updates via email"
             checked={preferences.email_tasks}
-            onChange={() => togglePreference('email_tasks')}
+            onChange={async () => togglePreference('email_tasks')}
           />
           <PreferenceToggle
             label="Payment Confirmations"
             description="Receipts and payment confirmations"
             checked={preferences.email_payments}
-            onChange={() => togglePreference('email_payments')}
+            onChange={async () => togglePreference('email_payments')}
           />
           <PreferenceToggle
             label="Trial & Subscription Reminders"
             description="Days left in trial and renewal reminders"
             checked={preferences.email_reminders}
-            onChange={() => togglePreference('email_reminders')}
+            onChange={async () => togglePreference('email_reminders')}
           />
           
           <div className="border-t border-black/[0.06] pt-4 mt-4">
@@ -272,31 +272,31 @@ export default function NotificationSettings() {
               label="Weekly Digest"
               description="Summary of your week's activity"
               checked={preferences.email_weekly_digest}
-              onChange={() => togglePreference('email_weekly_digest')}
+              onChange={async () => togglePreference('email_weekly_digest')}
             />
             <PreferenceToggle
               label="Monthly Report"
               description="Performance insights and trends"
               checked={preferences.email_monthly_report}
-              onChange={() => togglePreference('email_monthly_report')}
+              onChange={async () => togglePreference('email_monthly_report')}
             />
             <PreferenceToggle
               label="Tips & Tutorials"
               description="How-to guides and best practices"
               checked={preferences.email_tips_tricks}
-              onChange={() => togglePreference('email_tips_tricks')}
+              onChange={async () => togglePreference('email_tips_tricks')}
             />
             <PreferenceToggle
               label="New Features"
               description="Learn about new features and updates"
               checked={preferences.email_feature_updates}
-              onChange={() => togglePreference('email_feature_updates')}
+              onChange={async () => togglePreference('email_feature_updates')}
             />
             <PreferenceToggle
               label="Promotions & Offers"
               description="Special deals and promotional content"
               checked={preferences.email_promotions}
-              onChange={() => togglePreference('email_promotions')}
+              onChange={async () => togglePreference('email_promotions')}
               highlight
             />
           </div>

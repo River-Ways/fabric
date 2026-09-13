@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   Zap, Plus, Play, Pause, Trash2, Edit2, Clock, AlertTriangle,
@@ -55,6 +56,7 @@ const ENTITY_TYPES = [
 ]
 
 export default function WorkflowBuilderPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   
   const [workflows, setWorkflows] = useState<Workflow[]>([])
@@ -139,7 +141,7 @@ export default function WorkflowBuilderPage() {
   }
 
   async function handleDeleteWorkflow(id: string) {
-    if (!confirm('Delete this workflow?')) return
+    if (!await dialogConfirm('Delete this workflow?')) return
 
     try {
       await supabase.from('workflows').delete().eq('id', id)
@@ -197,8 +199,8 @@ export default function WorkflowBuilderPage() {
           </div>
         </div>
         <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowModal(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} />
           New Workflow
@@ -217,8 +219,8 @@ export default function WorkflowBuilderPage() {
           <h3 className="text-lg font-medium mb-2">No workflows yet</h3>
           <p className="text-black mb-4">Create your first workflow to automate tasks</p>
           <button
-            onClick={() => setShowModal(true)}
-            className="px-6 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium"
+            onClick={async () => setShowModal(true)}
+            className="px-6 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium"
           >
             Create Workflow
           </button>
@@ -256,7 +258,7 @@ export default function WorkflowBuilderPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleToggleWorkflow(workflow)}
+                    onClick={async () => handleToggleWorkflow(workflow)}
                     className={`p-2 rounded-lg ${
                       workflow.is_active 
                         ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)]' 
@@ -267,13 +269,13 @@ export default function WorkflowBuilderPage() {
                     {workflow.is_active ? <Pause size={18} /> : <Play size={18} />}
                   </button>
                   <button
-                    onClick={() => editWorkflow(workflow)}
+                    onClick={async () => editWorkflow(workflow)}
                     className="p-2 rounded-lg hover:bg-black/10"
                   >
                     <Edit2 size={18} />
                   </button>
                   <button
-                    onClick={() => handleDeleteWorkflow(workflow.id)}
+                    onClick={async () => handleDeleteWorkflow(workflow.id)}
                     className="p-2 rounded-lg hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]"
                   >
                     <Trash2 size={18} />
@@ -310,7 +312,7 @@ export default function WorkflowBuilderPage() {
                 <input
                   type="text"
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={async (e) => setForm({ ...form, name: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                   placeholder="e.g., Welcome Email Sequence"
                 />
@@ -320,7 +322,7 @@ export default function WorkflowBuilderPage() {
                 <label className="block text-sm font-medium mb-2">Description</label>
                 <textarea
                   value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  onChange={async (e) => setForm({ ...form, description: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
                   rows={2}
                   placeholder="What does this workflow do?"
@@ -335,7 +337,7 @@ export default function WorkflowBuilderPage() {
                   {TRIGGER_TYPES.map(trigger => (
                     <button
                       key={trigger.value}
-                      onClick={() => setForm({ ...form, triggerType: trigger.value })}
+                      onClick={async () => setForm({ ...form, triggerType: trigger.value })}
                       className={`p-3 rounded-xl border-2 text-left transition ${
                         form.triggerType === trigger.value
                           ? 'border-[var(--av-primary, #4285F4)] bg-[var(--av-primary, #4285F4)]/5'
@@ -355,7 +357,7 @@ export default function WorkflowBuilderPage() {
                   <label className="block text-sm font-medium mb-2">Entity Type</label>
                   <select
                     value={form.entityType}
-                    onChange={(e) => setForm({ ...form, entityType: e.target.value })}
+                    onChange={async (e) => setForm({ ...form, entityType: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl border border-black/10"
                   >
                     {ENTITY_TYPES.map(entity => (
@@ -376,7 +378,7 @@ export default function WorkflowBuilderPage() {
                     
                     return (
                       <div key={step.id} className="p-4 bg-black/[0.02] rounded-xl flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center text-[var(--av-primary, #4285F4)]">
+                        <div className="w-8 h-8 rounded-lg bg-[var(--av-primary, var(--av-primary))]/10 flex items-center justify-center text-[var(--av-primary, var(--av-primary))]">
                           <span className="text-sm font-bold">{index + 1}</span>
                         </div>
                         <div className="flex-1">
@@ -384,7 +386,7 @@ export default function WorkflowBuilderPage() {
                           {step.type === 'action' && (
                             <select
                               value={step.config.action_type}
-                              onChange={(e) => updateStep(step.id, { action_type: e.target.value })}
+                              onChange={async (e) => updateStep(step.id, { action_type: e.target.value })}
                               className="w-full mt-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
                             >
                               {ACTION_TYPES.map(action => (
@@ -394,7 +396,7 @@ export default function WorkflowBuilderPage() {
                           )}
                         </div>
                         <button
-                          onClick={() => removeStep(step.id)}
+                          onClick={async () => removeStep(step.id)}
                           className="p-1.5 rounded hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]"
                         >
                           <Trash2 size={16} />
@@ -407,21 +409,21 @@ export default function WorkflowBuilderPage() {
                 {/* Add Step Buttons */}
                 <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() => addStep('action')}
+                    onClick={async () => addStep('action')}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/10 text-sm hover:bg-black/10"
                   >
                     <Plus size={14} />
                     Add Action
                   </button>
                   <button
-                    onClick={() => addStep('condition')}
+                    onClick={async () => addStep('condition')}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/10 text-sm hover:bg-black/10"
                   >
                     <GitBranch size={14} />
                     Add Condition
                   </button>
                   <button
-                    onClick={() => addStep('delay')}
+                    onClick={async () => addStep('delay')}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/10 text-sm hover:bg-black/10"
                   >
                     <Clock size={14} />
@@ -433,7 +435,7 @@ export default function WorkflowBuilderPage() {
 
             <div className="p-6 border-t border-black/[0.06] flex gap-3">
               <button
-                onClick={() => {
+                onClick={async () => {
                   setShowModal(false)
                   setEditingWorkflow(null)
                   setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', steps: [] })
@@ -445,7 +447,7 @@ export default function WorkflowBuilderPage() {
               <button
                 onClick={handleSaveWorkflow}
                 disabled={!form.name}
-                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium disabled:opacity-50"
               >
                 {editingWorkflow ? 'Update' : 'Create'} Workflow
               </button>

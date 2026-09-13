@@ -37,7 +37,7 @@ export default function SalesPerformance() {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as SalesTab)}
+            onClick={async () => setActiveTab(tab.id as SalesTab)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab.id
                 ? 'avenize-gradient text-white'
@@ -138,8 +138,8 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Sales Targets</h2>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> Set Target
         </button>
@@ -147,18 +147,18 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <select value={form.target_type} onChange={(e) => setForm({ ...form, target_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+          <select value={form.target_type} onChange={async (e) => setForm({ ...form, target_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="monthly">Monthly</option>
             <option value="quarterly">Quarterly</option>
             <option value="annual">Annual</option>
           </select>
           <div className="grid grid-cols-2 gap-3">
-            <input type="date" value={form.period_start} onChange={(e) => setForm({ ...form, period_start: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="date" value={form.period_end} onChange={(e) => setForm({ ...form, period_end: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="date" value={form.period_start} onChange={async (e) => setForm({ ...form, period_start: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="date" value={form.period_end} onChange={async (e) => setForm({ ...form, period_end: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <input type="number" placeholder="Revenue Target (₦)" value={form.revenue_target} onChange={(e) => setForm({ ...form, revenue_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="number" placeholder="Deal Count Target" value={form.deal_count_target} onChange={(e) => setForm({ ...form, deal_count_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Create Target</button>
+          <input type="number" placeholder="Revenue Target (₦)" value={form.revenue_target} onChange={async (e) => setForm({ ...form, revenue_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="number" placeholder="Deal Count Target" value={form.deal_count_target} onChange={async (e) => setForm({ ...form, deal_count_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Create Target</button>
         </form>
       )}
 
@@ -262,22 +262,22 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
       {/* Commission Rules */}
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Commission Rules</h2>
-        <button onClick={() => setShowRuleForm(!showRuleForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowRuleForm(!showRuleForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Rule
         </button>
       </div>
 
       {showRuleForm && (
         <form onSubmit={handleRuleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Rule Name" value={ruleForm.name} onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <select value={ruleForm.commission_type} onChange={(e) => setRuleForm({ ...ruleForm, commission_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+          <input type="text" placeholder="Rule Name" value={ruleForm.name} onChange={async (e) => setRuleForm({ ...ruleForm, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <select value={ruleForm.commission_type} onChange={async (e) => setRuleForm({ ...ruleForm, commission_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="percentage">Percentage</option>
             <option value="fixed">Fixed Amount</option>
             <option value="tiered">Tiered</option>
           </select>
-          <input type="number" placeholder="Rate (%)" value={ruleForm.rate_percentage} onChange={(e) => setRuleForm({ ...ruleForm, rate_percentage: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="number" placeholder="Min Deal Value (₦)" value={ruleForm.min_deal_value} onChange={(e) => setRuleForm({ ...ruleForm, min_deal_value: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Create Rule</button>
+          <input type="number" placeholder="Rate (%)" value={ruleForm.rate_percentage} onChange={async (e) => setRuleForm({ ...ruleForm, rate_percentage: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="number" placeholder="Min Deal Value (₦)" value={ruleForm.min_deal_value} onChange={async (e) => setRuleForm({ ...ruleForm, min_deal_value: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Create Rule</button>
         </form>
       )}
 

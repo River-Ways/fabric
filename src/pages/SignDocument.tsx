@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { FileSignature, Pen, Type, Upload, Check, Clock, Shield, Download } from 'lucide-react'
@@ -46,6 +47,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
 type SignatureMode = 'draw' | 'type' | 'upload'
 
 export default function SignDocument() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { token } = useParams<{ token: string }>()
   
 
@@ -263,7 +265,7 @@ export default function SignDocument() {
 
   const handleDecline = async () => {
     if (!token) return
-    if (!confirm('Are you sure you want to decline to sign this document?')) return
+    if (!await dialogConfirm('Are you sure you want to decline to sign this document?')) return
     setSubmitting(true)
     try {
       const { error: rpcErr } = await supabase.rpc('decline_signature', { p_token: token })
@@ -414,9 +416,9 @@ export default function SignDocument() {
                   </div>
 
                   <div className="flex gap-2 mb-4">
-                    <ModeButton active={mode === 'draw'} onClick={() => setMode('draw')} icon={<Pen size={14} />} label="Draw" />
-                    <ModeButton active={mode === 'type'} onClick={() => setMode('type')} icon={<Type size={14} />} label="Type" />
-                    <ModeButton active={mode === 'upload'} onClick={() => setMode('upload')} icon={<Upload size={14} />} label="Upload" />
+                    <ModeButton active={mode === 'draw'} onClick={async () => setMode('draw')} icon={<Pen size={14} />} label="Draw" />
+                    <ModeButton active={mode === 'type'} onClick={async () => setMode('type')} icon={<Type size={14} />} label="Type" />
+                    <ModeButton active={mode === 'upload'} onClick={async () => setMode('upload')} icon={<Upload size={14} />} label="Upload" />
                   </div>
 
                   {mode === 'draw' && (
@@ -445,7 +447,7 @@ export default function SignDocument() {
                       <input
                         type="text"
                         value={typedName}
-                        onChange={(e) => setTypedName(e.target.value)}
+                        onChange={async (e) => setTypedName(e.target.value)}
                         placeholder="Type your full name"
                         className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-surface-2)] transition"
                         style={{ fontFamily: '"Segoe Script", "Bradley Hand", cursive', fontSize: '24px' }}

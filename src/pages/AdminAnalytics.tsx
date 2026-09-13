@@ -156,7 +156,7 @@ export default function AdminAnalytics() {
         <div className="flex items-center gap-3">
           <select
             value={timeRange}
-            onChange={(e) => setTimeRange(Number(e.target.value))}
+            onChange={async (e) => setTimeRange(Number(e.target.value))}
             className="px-3 py-2 rounded-lg border border-black/10 text-sm"
           >
             <option value={7}>Last 7 days</option>
@@ -166,7 +166,7 @@ export default function AdminAnalytics() {
           </select>
           <button
             onClick={loadAnalytics}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             Refresh
@@ -359,7 +359,7 @@ export default function AdminAnalytics() {
           {/* Filter */}
           <div className="flex flex-wrap gap-2 mb-4">
             <button
-              onClick={() => setSelectedCategory('all')}
+              onClick={async () => setSelectedCategory('all')}
               className={`px-3 py-1 rounded-full text-xs font-medium ${
                 selectedCategory === 'all' 
                   ? 'bg-[var(--av-primary, #4285F4)] text-white' 
@@ -373,7 +373,7 @@ export default function AdminAnalytics() {
               return (
                 <button
                   key={cat.category}
-                  onClick={() => setSelectedCategory(cat.category)}
+                  onClick={async () => setSelectedCategory(cat.category)}
                   className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
                     selectedCategory === cat.category
                       ? 'bg-[var(--av-primary, #4285F4)] text-white'
@@ -398,7 +398,7 @@ export default function AdminAnalytics() {
                 <div 
                   key={event.id}
                   className="p-3 bg-black/[0.02] rounded-xl hover:bg-black/[0.04] transition cursor-pointer"
-                  onClick={() => setExpandedEvent(isExpanded ? null : event.id)}
+                  onClick={async () => setExpandedEvent(isExpanded ? null : event.id)}
                 >
                   <div className="flex items-start gap-3">
                     <div className={`w-8 h-8 rounded-lg ${colorClass} flex items-center justify-center shrink-0`}>

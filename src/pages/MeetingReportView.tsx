@@ -92,7 +92,7 @@ export default function MeetingReportView() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-6 no-print">
           <button
-            onClick={() => navigate(`/app/meetings/${meetingId}/intelligence`)}
+            onClick={async () => navigate(`/app/meetings/${meetingId}/intelligence`)}
             className="p-2 rounded-lg"
             style={{ color: BRAND.textSecondary }}
           >
@@ -117,7 +117,7 @@ export default function MeetingReportView() {
           </button>
           {selectedReport && (
             <button
-              onClick={() => window.print()}
+              onClick={async () => window.print()}
               className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm"
               style={{ backgroundColor: BRAND.surface2, color: BRAND.textSecondary }}
             >
@@ -132,7 +132,7 @@ export default function MeetingReportView() {
             {reports.map(r => (
               <button
                 key={r.id}
-                onClick={() => setSelectedReport(r)}
+                onClick={async () => setSelectedReport(r)}
                 className="flex-shrink-0 px-3 py-2 rounded-lg text-xs"
                 style={{
                   backgroundColor: selectedReport?.id === r.id ? BRAND.primarySoft : BRAND.surface,
@@ -148,7 +148,7 @@ export default function MeetingReportView() {
 
         {/* Report content */}
         {!selectedReport ? (
-          <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px var(--av-surface)' }}>
             <FileText size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
             <h3 className="text-lg font-semibold mb-1" style={{ color: BRAND.text }}>
               No reports yet
@@ -159,7 +159,7 @@ export default function MeetingReportView() {
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl p-8" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-8" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px var(--av-surface)' }}>
             {/* Meeting header */}
             <div className="mb-6 pb-6" style={{ borderBottom: `1px solid ${BRAND.border}` }}>
               <h1 className="text-2xl font-bold mb-3" style={{ color: BRAND.text }}>

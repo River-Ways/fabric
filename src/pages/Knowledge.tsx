@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -32,6 +33,7 @@ type KBPage = {
 }
 
 export default function Knowledge() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [spaces, setSpaces] = useState<KBSpace[]>([])
@@ -204,7 +206,7 @@ export default function Knowledge() {
   }
 
   const deletePage = async (pageId: string) => {
-    if (!confirm('Archive this page?')) return
+    if (!await dialogConfirm('Archive this page?')) return
     await supabase.from('kb_pages').update({ is_archived: true }).eq('id', pageId)
     showToast('Page archived', 'info')
     if (selectedPage?.id === pageId) {
@@ -269,7 +271,7 @@ export default function Knowledge() {
     return pages.map((page) => (
       <div key={page.id}>
         <button
-          onClick={() => selectPage(page)}
+          onClick={async () => selectPage(page)}
           className={`w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition ${
             selectedPage?.id === page.id
               ? 'bg-[var(--av-accent)]/10 text-[var(--av-accent)]'
@@ -279,7 +281,7 @@ export default function Knowledge() {
         >
           {page.children && page.children.length > 0 && (
             <button
-              onClick={(e) => { e.stopPropagation(); toggleExpand(page.id) }}
+              onClick={async (e) => { e.stopPropagation(); toggleExpand(page.id) }}
               className="p-0.5 hover:bg-black/[0.05] rounded"
             >
               {expandedPages.has(page.id) ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -312,7 +314,7 @@ export default function Knowledge() {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
             <input
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={async (e) => setSearchQuery(e.target.value)}
               placeholder="Search pages..."
               className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
             />
@@ -325,9 +327,9 @@ export default function Knowledge() {
             <span className="text-xs font-medium text-black uppercase tracking-wide">Spaces</span>
             <button
               onClick={async () => {
-                const name = prompt('Space name:')
+                const name = await dialogPrompt('Space name:')
                 if (!name?.trim()) return
-                const icon = prompt('Icon emoji (default: 📁):') || '📁'
+                const icon = await dialogPrompt('Icon emoji (default: 📁):') || '📁'
                 const { error } = await supabase.from('kb_spaces').insert({
                   name,
                   icon_emoji: icon,
@@ -348,7 +350,7 @@ export default function Knowledge() {
           {spaces.map((space) => (
             <button
               key={space.id}
-              onClick={() => setSelectedSpace(space)}
+              onClick={async () => setSelectedSpace(space)}
               className={`w-full px-3 py-2 flex items-center gap-2 text-sm transition ${
                 selectedSpace?.id === space.id
                   ? 'bg-[var(--av-accent)]/10 text-[var(--av-accent)]'
@@ -366,7 +368,7 @@ export default function Knowledge() {
           <div className="px-3 py-2 flex items-center justify-between">
             <span className="text-xs font-medium text-black uppercase tracking-wide">Pages</span>
             <button
-              onClick={() => setShowNewPage(true)}
+              onClick={async () => setShowNewPage(true)}
               className="p-1 hover:bg-black/[0.05] rounded text-black hover:text-black"
             >
               <Plus size={14} />
@@ -397,7 +399,7 @@ export default function Knowledge() {
                 {searchResults.map((page) => (
                   <button
                     key={page.id}
-                    onClick={() => {
+                    onClick={async () => {
                       setSearchQuery('')
                       const space = spaces.find((s) => s.id === page.space_id)
                       if (space) setSelectedSpace(space)
@@ -421,34 +423,34 @@ export default function Knowledge() {
             {/* Toolbar */}
             <div className="px-6 py-3 bg-white border-b border-black/[0.06] flex items-center gap-2">
               <button
-                onClick={() => { setSelectedPage(null); setEditingPage(null) }}
+                onClick={async () => { setSelectedPage(null); setEditingPage(null) }}
                 className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60 md:hidden"
               >
                 <ArrowLeft size={18} />
               </button>
               <button
-                onClick={() => setSidebarOpen(!sidebarOpen)}
+                onClick={async () => setSidebarOpen(!sidebarOpen)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60 hidden md:block"
               >
                 <Book size={18} />
               </button>
               <div className="flex-1" />
               <button
-                onClick={() => duplicatePage(selectedPage)}
+                onClick={async () => duplicatePage(selectedPage)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60"
                 title="Duplicate"
               >
                 <Copy size={16} />
               </button>
               <button
-                onClick={() => setShowHistory(true)}
+                onClick={async () => setShowHistory(true)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60"
                 title="History"
               >
                 <Clock size={16} />
               </button>
               <button
-                onClick={() => deletePage(selectedPage.id)}
+                onClick={async () => deletePage(selectedPage.id)}
                 className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                 title="Archive"
               >
@@ -470,7 +472,7 @@ export default function Knowledge() {
                 {/* Title */}
                 <input
                   value={editingPage.title}
-                  onChange={(e) => setEditingPage((prev) => prev ? { ...prev, title: e.target.value } : null)}
+                  onChange={async (e) => setEditingPage((prev) => prev ? { ...prev, title: e.target.value } : null)}
                   placeholder="Untitled"
                   className="w-full text-3xl font-bold text-black mb-8 border-none outline-none placeholder:text-black/50"
                 />
@@ -506,7 +508,7 @@ export default function Knowledge() {
                   {/* Content Area */}
                   <textarea
                     value={editingPage.content?.content?.[0]?.content?.[0]?.text || ''}
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const newContent = {
                         type: 'doc',
                         content: [
@@ -545,7 +547,7 @@ export default function Knowledge() {
                 Your team's documentation hub. Create pages, organize with spaces, and keep everything in one place.
               </p>
               <button
-                onClick={() => setShowNewPage(true)}
+                onClick={async () => setShowNewPage(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:opacity-90 transition"
               >
                 <Plus size={16} />
@@ -563,7 +565,7 @@ export default function Knowledge() {
             <h3 className="text-lg font-semibold text-black mb-4">Create new page</h3>
             <input
               value={newPageTitle}
-              onChange={(e) => setNewPageTitle(e.target.value)}
+              onChange={async (e) => setNewPageTitle(e.target.value)}
               placeholder="Page title"
               className="w-full px-4 py-3 rounded-xl border border-black/10 mb-3 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
               autoFocus
@@ -571,7 +573,7 @@ export default function Knowledge() {
             />
             <div className="flex gap-3">
               <button
-                onClick={() => { setShowNewPage(false); setNewPageTitle(''); setNewPageParent(null) }}
+                onClick={async () => { setShowNewPage(false); setNewPageTitle(''); setNewPageParent(null) }}
                 className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm hover:bg-black/10"
               >
                 Cancel
@@ -592,7 +594,7 @@ export default function Knowledge() {
         <div className="fixed right-0 top-0 bottom-0 w-80 bg-white  shadow-xl z-50 flex flex-col">
           <div className="px-4 py-3 border-b border-black/[0.06] flex items-center justify-between">
             <h3 className="font-medium">Page History</h3>
-            <button onClick={() => setShowHistory(false)} className="p-1 hover:bg-black/[0.05] rounded">
+            <button onClick={async () => setShowHistory(false)} className="p-1 hover:bg-black/[0.05] rounded">
               ✕
             </button>
           </div>
@@ -605,7 +607,7 @@ export default function Knowledge() {
                   <p className="text-sm font-medium text-black">{v.title}</p>
                   <p className="text-xs text-black mt-1">Version {history.length - i}</p>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       setEditingPage((prev) => prev ? { ...prev, content: v.content } : null)
                       setShowHistory(false)
                     }}

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -11,6 +12,7 @@ import type { ApprovalRequest } from '../lib/approvalWorkflow'
 import { APPROVAL_TYPE_LABELS } from '../lib/approvalWorkflow'
 
 export default function Approvals() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [pending, setPending] = useState<ApprovalRequest[]>([])
@@ -129,7 +131,7 @@ export default function Approvals() {
   }
 
   const handleReject = async (request: ApprovalRequest) => {
-    if (!confirm('Are you sure you want to reject this request?')) return
+    if (!await dialogConfirm('Are you sure you want to reject this request?')) return
     
     setProcessing(true)
     try {
@@ -293,7 +295,7 @@ export default function Approvals() {
                       
                       <div className="flex items-center gap-2 mt-4">
                         <button
-                          onClick={() => handleApprove(request)}
+                          onClick={async () => handleApprove(request)}
                           disabled={processing}
                           className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--av-success)] text-white rounded-xl font-medium text-sm hover:bg-[var(--av-success)] disabled:opacity-50"
                         >
@@ -301,7 +303,7 @@ export default function Approvals() {
                           Approve
                         </button>
                         <button
-                          onClick={() => handleReject(request)}
+                          onClick={async () => handleReject(request)}
                           disabled={processing}
                           className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl font-medium text-sm hover:bg-[var(--av-surface)] disabled:opacity-50"
                         >
@@ -309,7 +311,7 @@ export default function Approvals() {
                           Reject
                         </button>
                         <button
-                          onClick={() => setSelectedRequest(request)}
+                          onClick={async () => setSelectedRequest(request)}
                           className="px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl text-sm hover:bg-[var(--av-surface)]"
                         >
                           View Details
@@ -384,7 +386,7 @@ export default function Approvals() {
       {selectedRequest && (
         <div 
           className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedRequest(null)}
+          onClick={async () => setSelectedRequest(null)}
         >
           <div 
             className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto"
@@ -434,19 +436,19 @@ export default function Approvals() {
 
             <div className="p-6 border-t border-[var(--av-border-strong)] flex gap-3">
               <button
-                onClick={() => setSelectedRequest(null)}
+                onClick={async () => setSelectedRequest(null)}
                 className="flex-1 px-4 py-3 border border-[var(--av-border-strong)] rounded-xl font-medium text-[var(--av-text)] hover:bg-[var(--av-surface)]"
               >
                 Cancel
               </button>
               <button
-                onClick={() => handleReject(selectedRequest)}
+                onClick={async () => handleReject(selectedRequest)}
                 className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
               >
                 Reject
               </button>
               <button
-                onClick={() => handleApprove(selectedRequest)}
+                onClick={async () => handleApprove(selectedRequest)}
                 className="flex-1 px-4 py-3 bg-[var(--av-success)] text-white rounded-xl font-medium hover:bg-[var(--av-success)]"
               >
                 Approve

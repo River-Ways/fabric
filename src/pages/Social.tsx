@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -48,6 +49,7 @@ const PLATFORMS = [
 ]
 
 export default function Social() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [activeTab, setActiveTab] = useState<'posts' | 'metrics' | 'branding'>('posts')
@@ -161,9 +163,9 @@ export default function Social() {
   }
 
   const addBrandAsset = async (type: BrandAsset['asset_type']) => {
-    const name = prompt(`Enter ${type} name:`)
+    const name = await dialogPrompt(`Enter ${type} name:`)
     if (!name) return
-    const url = prompt(`Enter file URL (or leave empty):`)
+    const url = await dialogPrompt(`Enter file URL (or leave empty):`)
     const { error } = await supabase.from('brand_assets').insert({
       name,
       asset_type: type,
@@ -206,7 +208,7 @@ export default function Social() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              onClick={async () => setActiveTab(tab.id as typeof activeTab)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
                 activeTab === tab.id
                   ? 'avenize-gradient text-white'
@@ -229,7 +231,7 @@ export default function Social() {
               {PLATFORMS.map((p) => (
                 <button
                   key={p.id}
-                  onClick={() => setPlatform(p.id as SocialPost['platform'])}
+                  onClick={async () => setPlatform(p.id as SocialPost['platform'])}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     platform === p.id
                       ? `${p.color} text-white`
@@ -243,7 +245,7 @@ export default function Social() {
             </div>
             <textarea
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={async (e) => setContent(e.target.value)}
               placeholder="What's on your mind? Write your post here..."
               className="w-full h-28 resize-none rounded-lg border border-black/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
             />
@@ -253,7 +255,7 @@ export default function Social() {
                 <input
                   type="datetime-local"
                   value={scheduledAt}
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     setScheduledAt(e.target.value)
                     setIsScheduled(true)
                   }}
@@ -308,14 +310,14 @@ export default function Social() {
                     <div className="flex gap-2">
                       {post.status === 'draft' && (
                         <button
-                          onClick={() => publishPost(post.id)}
+                          onClick={async () => publishPost(post.id)}
                           className="text-xs text-[var(--av-text)] hover:underline"
                         >
                           Publish
                         </button>
                       )}
                       <button
-                        onClick={() => deletePost(post.id)}
+                        onClick={async () => deletePost(post.id)}
                         className="text-xs text-[var(--av-danger)] hover:underline"
                       >
                         Delete
@@ -436,7 +438,7 @@ export default function Social() {
                 <label className="text-xs text-black block mb-1">Brand Name</label>
                 <input
                   value={brandName}
-                  onChange={(e) => setBrandName(e.target.value)}
+                  onChange={async (e) => setBrandName(e.target.value)}
                   placeholder="Your brand name"
                   className="w-full max-w-sm rounded-lg border border-black/10 px-3 py-2 text-sm"
                 />
@@ -445,7 +447,7 @@ export default function Social() {
                 <label className="text-xs text-black block mb-1">Tagline</label>
                 <input
                   value={brandTagline}
-                  onChange={(e) => setBrandTagline(e.target.value)}
+                  onChange={async (e) => setBrandTagline(e.target.value)}
                   placeholder="Your brand tagline"
                   className="w-full max-w-sm rounded-lg border border-black/10 px-3 py-2 text-sm"
                 />
@@ -469,12 +471,12 @@ export default function Social() {
                   <input
                     type="color"
                     value={primaryColor}
-                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    onChange={async (e) => setPrimaryColor(e.target.value)}
                     className="w-10 h-10 rounded-lg border border-black/10 cursor-pointer"
                   />
                   <input
                     value={primaryColor}
-                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    onChange={async (e) => setPrimaryColor(e.target.value)}
                     className="rounded-lg border border-black/10 px-2 py-1 text-xs w-20"
                   />
                 </div>
@@ -485,12 +487,12 @@ export default function Social() {
                   <input
                     type="color"
                     value={secondaryColor}
-                    onChange={(e) => setSecondaryColor(e.target.value)}
+                    onChange={async (e) => setSecondaryColor(e.target.value)}
                     className="w-10 h-10 rounded-lg border border-black/10 cursor-pointer"
                   />
                   <input
                     value={secondaryColor}
-                    onChange={(e) => setSecondaryColor(e.target.value)}
+                    onChange={async (e) => setSecondaryColor(e.target.value)}
                     className="rounded-lg border border-black/10 px-2 py-1 text-xs w-20"
                   />
                 </div>
@@ -518,7 +520,7 @@ export default function Social() {
               {['logo', 'banner', 'avatar', 'template'].map((type) => (
                 <button
                   key={type}
-                  onClick={() => addBrandAsset(type as BrandAsset['asset_type'])}
+                  onClick={async () => addBrandAsset(type as BrandAsset['asset_type'])}
                   className="aspect-square rounded-xl border-2 border-dashed border-black/10 flex flex-col items-center justify-center gap-2 text-black hover:border-[var(--av-border)] hover:text-[var(--av-text)] transition"
                 >
                   <Image size={20} />

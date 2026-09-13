@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -53,6 +54,7 @@ const STATUS_CONFIG = {
 }
 
 export default function Requisitions() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -289,7 +291,7 @@ export default function Requisitions() {
         ].map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setView(tab.key as typeof view)}
+            onClick={async () => setView(tab.key as typeof view)}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
               view === tab.key ? 'avenize-gradient text-white' : 'border border-[var(--av-border)]'
             }`}
@@ -304,7 +306,7 @@ export default function Requisitions() {
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
         <input
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={async (e) => setFilter(e.target.value)}
           placeholder="Search requests..."
           className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)]"
         />
@@ -363,7 +365,7 @@ export default function Requisitions() {
                 {/* Actions */}
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[var(--av-border-strong)]/[0.06]">
                   <button
-                    onClick={() => openDetailModal(req)}
+                    onClick={async () => openDetailModal(req)}
                     className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--av-border)] text-sm"
                   >
                     <Eye size={14} />
@@ -372,7 +374,7 @@ export default function Requisitions() {
 
                   {req.status === 'draft' && (
                     <button
-                      onClick={() => handleSubmitForApproval(req)}
+                      onClick={async () => handleSubmitForApproval(req)}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm"
                     >
                       <Send size={14} />
@@ -382,7 +384,7 @@ export default function Requisitions() {
 
                   {req.status === 'denied' && (
                     <button
-                      onClick={() => handleResubmit(req)}
+                      onClick={async () => handleResubmit(req)}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--av-warning-soft)] text-[var(--av-warning)] text-sm"
                     >
                       <RefreshCw size={14} />
@@ -393,15 +395,15 @@ export default function Requisitions() {
                   {req.status === 'pending_approval' && isManager && (
                     <>
                       <button
-                        onClick={() => handleApprove(req)}
+                        onClick={async () => handleApprove(req)}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--av-success-soft)] text-[var(--av-success)] text-sm"
                       >
                         <CheckCircle2 size={14} />
                         Approve
                       </button>
                       <button
-                        onClick={() => {
-                          const reason = prompt('Denial reason:')
+                        onClick={async () => {
+                          const reason = await dialogPrompt('Denial reason:')
                           if (reason) handleDeny(req, reason)
                         }}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm"
@@ -410,7 +412,7 @@ export default function Requisitions() {
                         Deny
                       </button>
                       <button
-                        onClick={() => handleSendReminder(req)}
+                        onClick={async () => handleSendReminder(req)}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--av-border)] text-sm"
                       >
                         <Clock size={14} />
@@ -444,7 +446,7 @@ export default function Requisitions() {
                 <label className="text-sm font-medium block mb-1">Title *</label>
                 <input
                   value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g., New laptop for design team"
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   required
@@ -455,7 +457,7 @@ export default function Requisitions() {
                 <label className="text-sm font-medium block mb-1">Category</label>
                 <select
                   value={formData.category_id}
-                  onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, category_id: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 >
                   <option value="">Select category...</option>
@@ -472,7 +474,7 @@ export default function Requisitions() {
                     <DollarSign size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
                     <input
                       value={formData.amount}
-                      onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                      onChange={async (e) => setFormData({ ...formData, amount: e.target.value })}
                       type="number"
                       step="0.01"
                       placeholder="0.00"
@@ -484,7 +486,7 @@ export default function Requisitions() {
                   <label className="text-sm font-medium block mb-1">Priority</label>
                   <select
                     value={formData.priority}
-                    onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })}
+                    onChange={async (e) => setFormData({ ...formData, priority: e.target.value as any })}
                     className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   >
                     <option value="low">Low</option>
@@ -501,7 +503,7 @@ export default function Requisitions() {
                   <Calendar size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
                   <input
                     value={formData.needed_by}
-                    onChange={(e) => setFormData({ ...formData, needed_by: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, needed_by: e.target.value })}
                     type="date"
                     className="w-full pl-9 pr-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
@@ -512,7 +514,7 @@ export default function Requisitions() {
                 <label className="text-sm font-medium block mb-1">Description</label>
                 <textarea
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Describe what you need and why..."
                   rows={3}
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
@@ -523,7 +525,7 @@ export default function Requisitions() {
                 <label className="text-sm font-medium block mb-1">Business Justification</label>
                 <textarea
                   value={formData.reason}
-                  onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, reason: e.target.value })}
                   placeholder="Why is this needed? What's the ROI?"
                   rows={2}
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
@@ -532,7 +534,7 @@ export default function Requisitions() {
             </form>
             <div className="px-6 py-4 border-t border-[var(--av-border-strong)]/[0.06] flex justify-end gap-2">
               <button
-                onClick={() => setShowNewModal(false)}
+                onClick={async () => setShowNewModal(false)}
                 className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
               >
                 Cancel
@@ -555,7 +557,7 @@ export default function Requisitions() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
             <div className="p-6 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">Requisition Details</h2>
-              <button onClick={() => setShowDetailModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={async () => setShowDetailModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
                 ✕
               </button>
             </div>
@@ -612,7 +614,7 @@ export default function Requisitions() {
             </div>
             <div className="px-6 py-4 border-t border-[var(--av-border-strong)]/[0.06]">
               <button
-                onClick={() => setShowDetailModal(false)}
+                onClick={async () => setShowDetailModal(false)}
                 className="w-full px-4 py-2 rounded-lg border border-[var(--av-border)]"
               >
                 Close

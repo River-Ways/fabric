@@ -126,7 +126,7 @@ export default function Join() {
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center mx-auto mb-4">
             <span className="text-white font-bold text-2xl">A</span>
           </div>
-          <div className="w-8 h-8 border-2 border-[var(--av-primary, #4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-8 h-8 border-2 border-[var(--av-primary, var(--av-border))] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-black mt-4">Loading invitation...</p>
         </div>
       </div>
@@ -155,7 +155,7 @@ export default function Join() {
             >
               Sign up for a new account
             </Link>
-            <Link to="/login" className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">
+            <Link to="/login" className="block text-sm text-[var(--av-primary, var(--av-primary))] hover:underline">
               Already have an account? Sign in
             </Link>
           </div>
@@ -178,27 +178,27 @@ export default function Join() {
             <p className="text-black/60 mt-2">
               We sent a confirmation link to
             </p>
-            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{info.email}</p>
+            <p className="font-semibold text-[var(--av-primary, var(--av-primary))] mt-1">{info.email}</p>
           </div>
           
-          <div className="bg-gradient-to-br from-[var(--av-primary, #4285F4)]/5 to-[var(--av-primary)]/5 rounded-2xl p-5 text-left">
+          <div className="bg-gradient-to-br from-[var(--av-primary, var(--av-primary))]/5 to-[var(--av-primary)]/5 rounded-2xl p-5 text-left">
             <p className="text-sm text-black/70">
               <strong>Next steps:</strong>
             </p>
             <ol className="text-sm text-black/60 mt-3 space-y-2">
               <li className="flex gap-2">
-                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, #4285F4)] text-white text-xs flex items-center justify-center flex-shrink-0">1</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, var(--av-primary))] text-white text-xs flex items-center justify-center flex-shrink-0">1</span>
                 Click the confirmation link in your email
               </li>
               <li className="flex gap-2">
-                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, #4285F4)] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
+                <span className="w-5 h-5 rounded-full bg-[var(--av-primary, var(--av-primary))] text-white text-xs flex items-center justify-center flex-shrink-0">2</span>
                 You'll automatically join <strong>{info.business_name}</strong>
               </li>
             </ol>
           </div>
 
           <div className="pt-4 border-t border-black/5">
-            <Link to="/login" className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
+            <Link to="/login" className="text-sm text-[var(--av-primary, var(--av-primary))] hover:underline font-medium">
               ← Back to sign in
             </Link>
           </div>
@@ -234,8 +234,8 @@ export default function Join() {
                 required
                 placeholder="Your full name"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30"
+                onChange={async (e) => setFullName(e.target.value)}
+                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/30"
               />
             </div>
             <div>
@@ -256,15 +256,15 @@ export default function Join() {
                   minLength={8}
                   placeholder="Min. 8 characters"
                   value={password}
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     setPassword(e.target.value)
                     if (confirmPassword) validatePassword()
                   }}
-                  className="w-full rounded-xl border border-black/10 px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30"
+                  className="w-full rounded-xl border border-black/10 px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/30"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={async () => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
                 >
                   {showPassword ? (
@@ -283,15 +283,15 @@ export default function Join() {
                   required
                   placeholder="Re-enter your password"
                   value={confirmPassword}
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     setConfirmPassword(e.target.value)
                     if (password) validatePassword()
                   }}
-                  className={`w-full rounded-xl border ${passwordError ? 'border-[var(--av-border-strong)]' : 'border-black/10'} px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30`}
+                  className={`w-full rounded-xl border ${passwordError ? 'border-[var(--av-border-strong)]' : 'border-black/10'} px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/30`}
                 />
                 <button
                   type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  onClick={async () => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
                 >
                   {showConfirmPassword ? (
@@ -327,7 +327,7 @@ export default function Join() {
 
           <div className="text-center">
             <button 
-              onClick={() => setStep('review')}
+              onClick={async () => setStep('review')}
               className="text-sm text-black hover:text-black"
             >
               ← Back to invitation
@@ -337,7 +337,7 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to="/login" className="text-[var(--av-primary, var(--av-primary))] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -361,7 +361,7 @@ export default function Join() {
         </div>
 
         {/* Invitation Card */}
-        <div className="bg-gradient-to-br from-[var(--av-primary, #4285F4)]/5 to-[var(--av-primary)]/5 rounded-2xl p-6 space-y-4">
+        <div className="bg-gradient-to-br from-[var(--av-primary, var(--av-primary))]/5 to-[var(--av-primary)]/5 rounded-2xl p-6 space-y-4">
           <div className="text-center">
             <p className="text-sm text-black/60 mb-2">You've been invited to join</p>
             <h2 className="text-xl font-bold text-black">{info.business_name}</h2>
@@ -397,7 +397,7 @@ export default function Join() {
         {/* Actions */}
         <div className="space-y-3">
           <button
-            onClick={() => setStep('account')}
+            onClick={async () => setStep('account')}
             className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
           >
             Accept Invitation
@@ -406,7 +406,7 @@ export default function Join() {
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to="/login" className="text-[var(--av-primary, var(--av-primary))] font-medium hover:underline">
                 Sign in
               </Link>
             </p>

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -54,6 +55,7 @@ const WEBHOOK_EVENTS = [
 ]
 
 export default function APISettings() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -116,7 +118,7 @@ export default function APISettings() {
   }
 
   const deleteApiKey = async (key: APIKey) => {
-    if (!confirm(`Delete API key "${key.name}"? This cannot be undone.`)) return
+    if (!await dialogConfirm(`Delete API key "${key.name}"? This cannot be undone.`)) return
 
     const { error } = await supabase.from('api_keys').delete().eq('id', key.id)
     if (error) {
@@ -180,7 +182,7 @@ export default function APISettings() {
   }
 
   const deleteWebhook = async (webhook: Webhook) => {
-    if (!confirm(`Delete webhook "${webhook.name}"?`)) return
+    if (!await dialogConfirm(`Delete webhook "${webhook.name}"?`)) return
 
     const { error } = await supabase.from('webhooks').delete().eq('id', webhook.id)
     if (error) {
@@ -217,7 +219,7 @@ export default function APISettings() {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setActiveTab('keys')}
+            onClick={async () => setActiveTab('keys')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
               activeTab === 'keys' ? 'bg-[var(--av-primary)] text-white' : 'border border-black/10'
             }`}
@@ -226,7 +228,7 @@ export default function APISettings() {
             API Keys
           </button>
           <button
-            onClick={() => setActiveTab('webhooks')}
+            onClick={async () => setActiveTab('webhooks')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
               activeTab === 'webhooks' ? 'bg-[var(--av-primary)] text-white' : 'border border-black/10'
             }`}
@@ -261,7 +263,7 @@ export default function APISettings() {
             <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
               <h2 className="font-medium">Your API Keys</h2>
               <button
-                onClick={() => {
+                onClick={async () => {
                   setNewKey('')
                   setNewKeyName('')
                   setShowNewKeyModal(true)
@@ -307,7 +309,7 @@ export default function APISettings() {
                       </div>
                     </div>
                     <button
-                      onClick={() => deleteApiKey(key)}
+                      onClick={async () => deleteApiKey(key)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                     >
                       <Trash2 size={16} />
@@ -363,7 +365,7 @@ export default function APISettings() {
             <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
               <h2 className="font-medium">Your Webhooks</h2>
               <button
-                onClick={() => {
+                onClick={async () => {
                   setWebhookName('')
                   setWebhookUrl('')
                   setWebhookEvents([])
@@ -413,7 +415,7 @@ export default function APISettings() {
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => toggleWebhook(webhook)}
+                          onClick={async () => toggleWebhook(webhook)}
                           className={`px-3 py-1 rounded-lg text-xs font-medium ${
                             webhook.is_active ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' : 'bg-[var(--av-success-soft)] text-[var(--av-success)]'
                           }`}
@@ -421,7 +423,7 @@ export default function APISettings() {
                           {webhook.is_active ? 'Pause' : 'Resume'}
                         </button>
                         <button
-                          onClick={() => deleteWebhook(webhook)}
+                          onClick={async () => deleteWebhook(webhook)}
                           className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                         >
                           <Trash2 size={16} />
@@ -502,7 +504,7 @@ export default function APISettings() {
                         {newKey}
                       </code>
                       <button
-                        onClick={() => copyToClipboard(newKey)}
+                        onClick={async () => copyToClipboard(newKey)}
                         className="px-3 py-2 rounded-xl border border-black/10 hover:bg-black/10"
                       >
                         <Copy size={16} />
@@ -516,7 +518,7 @@ export default function APISettings() {
                     <label className="text-sm font-medium block mb-1">Key Name</label>
                     <input
                       value={newKeyName}
-                      onChange={(e) => setNewKeyName(e.target.value)}
+                      onChange={async (e) => setNewKeyName(e.target.value)}
                       placeholder="Zapier Integration"
                       className="w-full px-4 py-3 rounded-xl border border-black/10"
                     />
@@ -529,7 +531,7 @@ export default function APISettings() {
             </div>
             <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
               <button
-                onClick={() => setShowNewKeyModal(false)}
+                onClick={async () => setShowNewKeyModal(false)}
                 className="px-4 py-2 rounded-lg border border-black/10"
               >
                 {newKey ? 'Done' : 'Cancel'}
@@ -554,7 +556,7 @@ export default function APISettings() {
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-black/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">Create Webhook</h2>
-              <button onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={async () => setShowNewWebhookModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
                 <X size={20} />
               </button>
             </div>
@@ -563,7 +565,7 @@ export default function APISettings() {
                 <label className="text-sm font-medium block mb-1">Name</label>
                 <input
                   value={webhookName}
-                  onChange={(e) => setWebhookName(e.target.value)}
+                  onChange={async (e) => setWebhookName(e.target.value)}
                   placeholder="Zapier Integration"
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
@@ -572,7 +574,7 @@ export default function APISettings() {
                 <label className="text-sm font-medium block mb-1">Endpoint URL</label>
                 <input
                   value={webhookUrl}
-                  onChange={(e) => setWebhookUrl(e.target.value)}
+                  onChange={async (e) => setWebhookUrl(e.target.value)}
                   placeholder="https://hooks.zapier.com/hooks/catch/..."
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
@@ -586,7 +588,7 @@ export default function APISettings() {
                       <input
                         type="checkbox"
                         checked={webhookEvents.includes(event.name)}
-                        onChange={() => toggleEvent(event.name)}
+                        onChange={async () => toggleEvent(event.name)}
                         className="rounded"
                       />
                       <div>
@@ -600,7 +602,7 @@ export default function APISettings() {
             </div>
             <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
               <button
-                onClick={() => setShowNewWebhookModal(false)}
+                onClick={async () => setShowNewWebhookModal(false)}
                 className="px-4 py-2 rounded-lg border border-black/10"
               >
                 Cancel

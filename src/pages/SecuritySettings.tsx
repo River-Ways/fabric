@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -50,6 +51,7 @@ function generateBackupCodes(count: number): string[] {
 }
 
 export default function SecuritySettings() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { session } = useAuth()
   const { showToast } = useToast()
   const { track } = useAnalytics()
@@ -218,7 +220,7 @@ export default function SecuritySettings() {
 
   const disable2FA = async () => {
     if (!user) return
-    if (!confirm('Are you sure you want to disable 2FA? Your account will be less secure.')) return
+    if (!await dialogConfirm('Are you sure you want to disable 2FA? Your account will be less secure.')) return
 
     await supabase.from('user_mfa').delete().eq('user_id', user.id)
     setMfa(null)
@@ -274,7 +276,7 @@ Each code can only be used once!`
 
       <div className="flex gap-1 bg-[var(--av-surface-elevated)] rounded-xl p-1 border border-[var(--av-border-strong)]/[0.06] mb-6 w-fit">
         <button
-          onClick={() => setActiveTab('security')}
+          onClick={async () => setActiveTab('security')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             activeTab === 'security'
               ? 'avenize-gradient text-white'
@@ -284,7 +286,7 @@ Each code can only be used once!`
           Security
         </button>
         <button
-          onClick={() => setActiveTab('audit')}
+          onClick={async () => setActiveTab('audit')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             activeTab === 'audit'
               ? 'avenize-gradient text-white'
@@ -403,7 +405,7 @@ Each code can only be used once!`
                       </div>
 
                       <button
-                        onClick={() => {
+                        onClick={async () => {
                           track(ANALYTICS_EVENTS.SETTINGS_2FA_ENABLED)
                           setup2FA()
                         }}
@@ -469,9 +471,9 @@ Each code can only be used once!`
                         </p>
                       </div>
                       <button
-                        onClick={() => handleRevokePasskey(pk.credential_id)}
+                        onClick={async () => handleRevokePasskey(pk.credential_id)}
                         title="Remove passkey"
-                        className="p-1.5 rounded-lg text-[var(--av-danger)] hover:bg-[var(--av-danger-soft,#FDECEA)]"
+                        className="p-1.5 rounded-lg text-[var(--av-danger)] hover:bg-[var(--av-danger-soft,var(--av-surface))]"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -578,7 +580,7 @@ Each code can only be used once!`
                     <input
                       type="text"
                       value={verifyCode}
-                      onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      onChange={async (e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       placeholder="000000"
                       className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] text-center text-2xl tracking-widest"
                       maxLength={6}
@@ -631,7 +633,7 @@ Each code can only be used once!`
                   </div>
 
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       downloadBackupCodes()
                       setShowSetup2FA(false)
                     }}
@@ -645,7 +647,7 @@ Each code can only be used once!`
 
             <div className="px-6 py-4 border-t border-[var(--av-border-strong)]/[0.06]">
               <button
-                onClick={() => {
+                onClick={async () => {
                   setShowSetup2FA(false)
                   setVerifyCode('')
                 }}

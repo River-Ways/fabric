@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { 
   FileSignature, Plus, Search, Send, Clock,
@@ -42,6 +43,7 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 export default function ElectronicSignatures() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [requests, setRequests] = useState<SignatureRequest[]>([])
   const [loading, setLoading] = useState(true)
@@ -117,7 +119,7 @@ export default function ElectronicSignatures() {
 
     const validSigners = formData.signers.filter(s => s.name && s.email)
     if (validSigners.length === 0) {
-      alert('Add at least one signer before creating the request.')
+      dialogAlert('Add at least one signer before creating the request.')
       return
     }
 
@@ -166,7 +168,7 @@ export default function ElectronicSignatures() {
       fetchRequests()
     } catch (error) {
       console.error('Error creating signature request:', error)
-      alert('Could not create the signature request. Please try again.')
+      dialogAlert('Could not create the signature request. Please try again.')
     }
   }
 
@@ -176,7 +178,7 @@ export default function ElectronicSignatures() {
     if (!signer.signing_token) return
     const url = `${window.location.origin}/sign/${signer.signing_token}`
     navigator.clipboard.writeText(url)
-    alert(`Signing link copied for ${signer.name}:\n${url}`)
+    dialogAlert(`Signing link copied for ${signer.name}:\n${url}`)
   }
 
   // No external email service in this deployment: signing links are shared
@@ -187,23 +189,23 @@ export default function ElectronicSignatures() {
       .filter(s => s.signing_token)
       .map(s => `${s.name}: ${window.location.origin}/sign/${s.signing_token}`)
     if (links.length === 0) {
-      alert('No signing links available for this request yet.')
+      dialogAlert('No signing links available for this request yet.')
       return
     }
     try {
       await navigator.clipboard.writeText(links.join('\n'))
     } catch {
-      alert(links.join('\n'))
+      dialogAlert(links.join('\n'))
     }
     const { error } = await supabase
       .from('signature_requests')
       .update({ status: 'sent' })
       .eq('id', request.id)
     if (error) {
-      alert('Links copied, but the request status could not be updated.')
+      dialogAlert('Links copied, but the request status could not be updated.')
       return
     }
-    alert(`Copied ${links.length} signing link(s). Send each link to its signer through your own channel.`)
+    dialogAlert(`Copied ${links.length} signing link(s). Send each link to its signer through your own channel.`)
     fetchRequests()
   }
 
@@ -285,7 +287,7 @@ export default function ElectronicSignatures() {
           </p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={async () => setShowModal(true)}
           className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
@@ -350,13 +352,13 @@ export default function ElectronicSignatures() {
               type="text"
               placeholder="Search signature requests..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={async (e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={async (e) => setFilterStatus(e.target.value)}
             className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Status</option>
@@ -440,7 +442,7 @@ export default function ElectronicSignatures() {
                     <div className="flex items-center justify-end gap-1">
                       {request.status === 'draft' && (
                         <button
-                          onClick={() => sendForSigning(request)}
+                          onClick={async () => sendForSigning(request)}
                           className="p-2 hover:bg-[var(--av-primary)]/10 rounded-lg transition"
                           title="Send for signing"
                         >
@@ -449,7 +451,7 @@ export default function ElectronicSignatures() {
                       )}
                       {request.status !== 'draft' && request.signers.length > 0 && (
                         <button
-                          onClick={() => copySigningLink(request.signers[0])}
+                          onClick={async () => copySigningLink(request.signers[0])}
                           className="p-2 hover:bg-[var(--av-primary)]/10 rounded-lg transition"
                           title={`Copy signing link for ${request.signers[0].name}`}
                         >
@@ -491,7 +493,7 @@ export default function ElectronicSignatures() {
               type="text"
               required
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={async (e) => setFormData({ ...formData, title: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Service Agreement"
             />
@@ -502,7 +504,7 @@ export default function ElectronicSignatures() {
             <textarea
               rows={2}
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={async (e) => setFormData({ ...formData, description: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Brief description of the document..."
             />
@@ -514,7 +516,7 @@ export default function ElectronicSignatures() {
               type="text"
               required
               value={formData.document_name}
-              onChange={(e) => setFormData({ ...formData, document_name: e.target.value })}
+              onChange={async (e) => setFormData({ ...formData, document_name: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., contract-2025.pdf"
             />
@@ -527,7 +529,7 @@ export default function ElectronicSignatures() {
               min="1"
               max="90"
               value={formData.expires_in_days}
-              onChange={(e) => setFormData({ ...formData, expires_in_days: parseInt(e.target.value) || 7 })}
+              onChange={async (e) => setFormData({ ...formData, expires_in_days: parseInt(e.target.value) || 7 })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
@@ -549,21 +551,21 @@ export default function ElectronicSignatures() {
                   <input
                     type="text"
                     value={signer.name}
-                    onChange={(e) => updateSigner(index, 'name', e.target.value)}
+                    onChange={async (e) => updateSigner(index, 'name', e.target.value)}
                     className="flex-1 px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
                     placeholder="Signer name"
                   />
                   <input
                     type="email"
                     value={signer.email}
-                    onChange={(e) => updateSigner(index, 'email', e.target.value)}
+                    onChange={async (e) => updateSigner(index, 'email', e.target.value)}
                     className="flex-1 px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
                     placeholder="signer@email.com"
                   />
                   {formData.signers.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => removeSigner(index)}
+                      onClick={async () => removeSigner(index)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-xl transition"
                     >
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
@@ -577,7 +579,7 @@ export default function ElectronicSignatures() {
           <div className="flex gap-3 pt-4">
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setShowModal(false)
                 resetForm()
               }}

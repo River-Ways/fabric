@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Appraisals Page
 // Employee performance reviews and evaluations
 
@@ -37,6 +38,7 @@ interface Staff {
 }
 
 export default function AppraisalsPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -248,7 +250,7 @@ export default function AppraisalsPage() {
   }
 
   async function deleteReview(id: string) {
-    if (!confirm('Are you sure you want to delete this review?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this review?')) return
 
     try {
       const { error } = await supabase
@@ -289,7 +291,7 @@ export default function AppraisalsPage() {
             max={5}
             step={0.5}
             value={value}
-            onChange={(e) => onChange(parseFloat(e.target.value))}
+            onChange={async (e) => onChange(parseFloat(e.target.value))}
             className="flex-1"
           />
           <span className="w-12 text-center font-medium">{value.toFixed(1)}</span>
@@ -298,7 +300,7 @@ export default function AppraisalsPage() {
               <button
                 key={star}
                 type="button"
-                onClick={() => onChange(star)}
+                onClick={async () => onChange(star)}
                 className="focus:outline-none"
               >
                 <Star className={`w-5 h-5 ${star <= value ? 'text-[var(--av-warning)] fill-amber-400' : 'text-[var(--av-text-disabled)]'}`} />
@@ -323,7 +325,7 @@ export default function AppraisalsPage() {
           </div>
           {canManage && (
             <button
-              onClick={() => openModal()}
+              onClick={async () => openModal()}
               className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -381,7 +383,7 @@ export default function AppraisalsPage() {
                   type="text"
                   placeholder="Search reviews..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={async (e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
@@ -389,7 +391,7 @@ export default function AppraisalsPage() {
 
             <select
               value={periodFilter}
-              onChange={(e) => setPeriodFilter(e.target.value)}
+              onChange={async (e) => setPeriodFilter(e.target.value)}
               className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
             >
               <option value="all">All Periods</option>
@@ -413,7 +415,7 @@ export default function AppraisalsPage() {
               <p className="text-sm text-[var(--av-text-disabled)] mt-1">Start tracking employee performance</p>
               {canManage && (
                 <button
-                  onClick={() => openModal()}
+                  onClick={async () => openModal()}
                   className="mt-4 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
                 >
                   Create First Review
@@ -425,7 +427,7 @@ export default function AppraisalsPage() {
               <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                 <div
                   className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
-                  onClick={() => setExpandedReview(expandedReview === review.id ? null : review.id)}
+                  onClick={async () => setExpandedReview(expandedReview === review.id ? null : review.id)}
                 >
                   <div className="w-10 h-10 rounded-full bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)] font-medium">
                     {review.staff_name?.charAt(0) || '?'}
@@ -506,13 +508,13 @@ export default function AppraisalsPage() {
                     {canManage && (
                       <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
                         <button
-                          onClick={() => openModal(review)}
+                          onClick={async () => openModal(review)}
                           className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                         >
                           <Edit2 className="w-4 h-4" /> Edit
                         </button>
                         <button
-                          onClick={() => deleteReview(review.id)}
+                          onClick={async () => deleteReview(review.id)}
                           className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
                         >
                           <Trash2 className="w-4 h-4" /> Delete
@@ -543,7 +545,7 @@ export default function AppraisalsPage() {
                   <select
                     required
                     value={formData.staff_id}
-                    onChange={(e) => setFormData({ ...formData, staff_id: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, staff_id: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="">Select employee</option>
@@ -557,7 +559,7 @@ export default function AppraisalsPage() {
                   <input
                     type="text"
                     value={formData.review_period}
-                    onChange={(e) => setFormData({ ...formData, review_period: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, review_period: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Q1 2024"
                   />
@@ -568,7 +570,7 @@ export default function AppraisalsPage() {
                 <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer</label>
                 <select
                   value={formData.reviewer_id}
-                  onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, reviewer_id: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 >
                   <option value="">Select reviewer</option>
@@ -584,27 +586,27 @@ export default function AppraisalsPage() {
                   <RatingInput
                     label="Overall Performance"
                     value={formData.rating_overall}
-                    onChange={(v) => setFormData({ ...formData, rating_overall: v })}
+                    onChange={async (v) => setFormData({ ...formData, rating_overall: v })}
                   />
                   <RatingInput
                     label="Quality of Work"
                     value={formData.rating_quality}
-                    onChange={(v) => setFormData({ ...formData, rating_quality: v })}
+                    onChange={async (v) => setFormData({ ...formData, rating_quality: v })}
                   />
                   <RatingInput
                     label="Productivity"
                     value={formData.rating_productivity}
-                    onChange={(v) => setFormData({ ...formData, rating_productivity: v })}
+                    onChange={async (v) => setFormData({ ...formData, rating_productivity: v })}
                   />
                   <RatingInput
                     label="Communication"
                     value={formData.rating_communication}
-                    onChange={(v) => setFormData({ ...formData, rating_communication: v })}
+                    onChange={async (v) => setFormData({ ...formData, rating_communication: v })}
                   />
                   <RatingInput
                     label="Teamwork"
                     value={formData.rating_teamwork}
-                    onChange={(v) => setFormData({ ...formData, rating_teamwork: v })}
+                    onChange={async (v) => setFormData({ ...formData, rating_teamwork: v })}
                   />
                 </div>
               </div>
@@ -615,7 +617,7 @@ export default function AppraisalsPage() {
                   <textarea
                     rows={2}
                     value={formData.strengths}
-                    onChange={(e) => setFormData({ ...formData, strengths: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, strengths: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Key strengths and accomplishments..."
                   />
@@ -625,7 +627,7 @@ export default function AppraisalsPage() {
                   <textarea
                     rows={2}
                     value={formData.improvements}
-                    onChange={(e) => setFormData({ ...formData, improvements: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, improvements: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Areas where the employee can improve..."
                   />
@@ -635,7 +637,7 @@ export default function AppraisalsPage() {
                   <textarea
                     rows={2}
                     value={formData.goals_achieved}
-                    onChange={(e) => setFormData({ ...formData, goals_achieved: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, goals_achieved: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Goals accomplished during this period..."
                   />
@@ -645,7 +647,7 @@ export default function AppraisalsPage() {
                   <textarea
                     rows={2}
                     value={formData.goals_next_period}
-                    onChange={(e) => setFormData({ ...formData, goals_next_period: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, goals_next_period: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Goals for the upcoming period..."
                   />
@@ -655,7 +657,7 @@ export default function AppraisalsPage() {
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={async () => setShowModal(false)}
                   className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                 >
                   Cancel

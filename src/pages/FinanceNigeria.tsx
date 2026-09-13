@@ -340,7 +340,7 @@ export default function FinanceNigeria() {
           <p className="text-sm text-black">Track invoices, payments, and cash flow</p>
         </div>
         <button
-          onClick={() => setShowNewInvoice(true)}
+          onClick={async () => setShowNewInvoice(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
         >
           <Plus size={16} />
@@ -352,7 +352,7 @@ export default function FinanceNigeria() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Receivable</p>
-          <p className="text-xl font-bold text-[var(--av-primary, #4285F4)]">{formatCurrency(stats.totalReceivable)}</p>
+          <p className="text-xl font-bold text-[var(--av-primary, var(--av-primary))]">{formatCurrency(stats.totalReceivable)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -371,7 +371,7 @@ export default function FinanceNigeria() {
       {/* Tabs */}
       <div className="flex gap-2 mb-4">
         <button
-          onClick={() => setActiveTab('invoices')}
+          onClick={async () => setActiveTab('invoices')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
             activeTab === 'invoices' ? 'avenize-gradient text-white' : 'bg-white border border-black/10'
           }`}
@@ -379,7 +379,7 @@ export default function FinanceNigeria() {
           Invoices ({invoices.length})
         </button>
         <button
-          onClick={() => setActiveTab('payments')}
+          onClick={async () => setActiveTab('payments')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
             activeTab === 'payments' ? 'avenize-gradient text-white' : 'bg-white border border-black/10'
           }`}
@@ -396,14 +396,14 @@ export default function FinanceNigeria() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={async (e) => setSearchQuery(e.target.value)}
               placeholder="Search invoices..."
               className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-black/10 text-sm bg-white"
             />
           </div>
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as InvoiceStatus | 'all')}
+            onChange={async (e) => setStatusFilter(e.target.value as InvoiceStatus | 'all')}
             className="px-4 py-2.5 rounded-xl border border-black/10 text-sm bg-white"
           >
             <option value="all">All Status</option>
@@ -427,13 +427,13 @@ export default function FinanceNigeria() {
           </div>
         ) : filteredInvoices.length === 0 ? (
           <div className="text-center py-12">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center mx-auto mb-4">
-              <Receipt size={24} className="text-[var(--av-primary, #4285F4)]" />
+            <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, var(--av-primary))]/10 flex items-center justify-center mx-auto mb-4">
+              <Receipt size={24} className="text-[var(--av-primary, var(--av-primary))]" />
             </div>
             <h3 className="font-semibold mb-2">No invoices found</h3>
             <p className="text-sm text-black mb-4">Create your first invoice to get started</p>
             <button
-              onClick={() => setShowNewInvoice(true)}
+              onClick={async () => setShowNewInvoice(true)}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium"
             >
               <Plus size={16} />
@@ -449,8 +449,8 @@ export default function FinanceNigeria() {
               return (
                 <div
                   key={inv.id}
-                  onClick={() => setSelectedInvoice(inv)}
-                  className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #4285F4)]/20 cursor-pointer transition-colors"
+                  onClick={async () => setSelectedInvoice(inv)}
+                  className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, var(--av-primary))]/20 cursor-pointer transition-colors"
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div>
@@ -554,7 +554,7 @@ export default function FinanceNigeria() {
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-4 border-b border-black/5">
               <h2 className="font-semibold">New Invoice</h2>
-              <button onClick={() => setShowNewInvoice(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
+              <button onClick={async () => setShowNewInvoice(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
             </div>
             
             <div className="p-4 space-y-4">
@@ -565,7 +565,7 @@ export default function FinanceNigeria() {
                   <input
                     type="text"
                     value={newInvoice.client_name}
-                    onChange={(e) => setNewInvoice(prev => ({ ...prev, client_name: e.target.value }))}
+                    onChange={async (e) => setNewInvoice(prev => ({ ...prev, client_name: e.target.value }))}
                     placeholder="Client or company name"
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
@@ -575,7 +575,7 @@ export default function FinanceNigeria() {
                   <input
                     type="email"
                     value={newInvoice.client_email}
-                    onChange={(e) => setNewInvoice(prev => ({ ...prev, client_email: e.target.value }))}
+                    onChange={async (e) => setNewInvoice(prev => ({ ...prev, client_email: e.target.value }))}
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
                 </div>
@@ -584,7 +584,7 @@ export default function FinanceNigeria() {
                   <input
                     type="text"
                     value={newInvoice.job_reference}
-                    onChange={(e) => setNewInvoice(prev => ({ ...prev, job_reference: e.target.value }))}
+                    onChange={async (e) => setNewInvoice(prev => ({ ...prev, job_reference: e.target.value }))}
                     placeholder="e.g., JOB-123456"
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
@@ -596,7 +596,7 @@ export default function FinanceNigeria() {
                   <input
                     type="checkbox"
                     checked={newInvoice.is_proforma}
-                    onChange={(e) => setNewInvoice(prev => ({ ...prev, is_proforma: e.target.checked }))}
+                    onChange={async (e) => setNewInvoice(prev => ({ ...prev, is_proforma: e.target.checked }))}
                     className="rounded"
                   />
                   <span className="text-sm">Proforma Invoice</span>
@@ -605,7 +605,7 @@ export default function FinanceNigeria() {
                   <input
                     type="checkbox"
                     checked={newInvoice.apply_wht}
-                    onChange={(e) => setNewInvoice(prev => ({ ...prev, apply_wht: e.target.checked }))}
+                    onChange={async (e) => setNewInvoice(prev => ({ ...prev, apply_wht: e.target.checked }))}
                     className="rounded"
                   />
                   <span className="text-sm">Apply Withholding Tax (5%)</span>
@@ -619,7 +619,7 @@ export default function FinanceNigeria() {
                   <button
                     type="button"
                     onClick={addInvoiceItem}
-                    className="text-xs text-[var(--av-primary, #4285F4)] font-medium"
+                    className="text-xs text-[var(--av-primary, var(--av-primary))] font-medium"
                   >
                     + Add Item
                   </button>
@@ -629,28 +629,28 @@ export default function FinanceNigeria() {
                     <input
                       type="text"
                       value={item.description}
-                      onChange={(e) => updateInvoiceItem(index, 'description', e.target.value)}
+                      onChange={async (e) => updateInvoiceItem(index, 'description', e.target.value)}
                       placeholder="Description"
                       className="flex-1 px-3 py-2 rounded-lg border border-black/10 text-sm"
                     />
                     <input
                       type="number"
                       value={item.quantity || ''}
-                      onChange={(e) => updateInvoiceItem(index, 'quantity', Number(e.target.value))}
+                      onChange={async (e) => updateInvoiceItem(index, 'quantity', Number(e.target.value))}
                       placeholder="Qty"
                       className="w-20 px-3 py-2 rounded-lg border border-black/10 text-sm"
                     />
                     <input
                       type="number"
                       value={item.unit_price || ''}
-                      onChange={(e) => updateInvoiceItem(index, 'unit_price', Number(e.target.value))}
+                      onChange={async (e) => updateInvoiceItem(index, 'unit_price', Number(e.target.value))}
                       placeholder="₦0"
                       className="w-28 px-3 py-2 rounded-lg border border-black/10 text-sm"
                     />
                     {newInvoice.items.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => removeInvoiceItem(index)}
+                        onClick={async () => removeInvoiceItem(index)}
                         className="p-2 text-[var(--av-danger)]"
                       >
                         <X size={14} />
@@ -678,13 +678,13 @@ export default function FinanceNigeria() {
                 )}
                 <div className="flex justify-between font-semibold text-lg pt-2 border-t border-black/10">
                   <span>Total</span>
-                  <span className="text-[var(--av-primary, #4285F4)]">{formatCurrency(totals.total)}</span>
+                  <span className="text-[var(--av-primary, var(--av-primary))]">{formatCurrency(totals.total)}</span>
                 </div>
               </div>
 
               <div className="flex gap-3 pt-4">
                 <button
-                  onClick={() => setShowNewInvoice(false)}
+                  onClick={async () => setShowNewInvoice(false)}
                   className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 font-medium"
                 >
                   Cancel
@@ -707,7 +707,7 @@ export default function FinanceNigeria() {
           <div className="bg-white rounded-2xl w-full max-w-md">
             <div className="flex items-center justify-between p-4 border-b border-black/5">
               <h2 className="font-semibold">Record Payment</h2>
-              <button onClick={() => setShowRecordPayment(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
+              <button onClick={async () => setShowRecordPayment(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
             </div>
             
             <div className="p-4 space-y-4">
@@ -715,7 +715,7 @@ export default function FinanceNigeria() {
                 <p className="font-medium">{selectedInvoice.client_name}</p>
                 <p className="text-sm text-black">{selectedInvoice.invoice_number}</p>
                 <p className="text-sm mt-2">
-                  Balance Due: <span className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(selectedInvoice.balance)}</span>
+                  Balance Due: <span className="font-semibold text-[var(--av-primary, var(--av-primary))]">{formatCurrency(selectedInvoice.balance)}</span>
                 </p>
               </div>
               
@@ -724,7 +724,7 @@ export default function FinanceNigeria() {
                 <input
                   type="number"
                   value={newPayment.amount || ''}
-                  onChange={(e) => setNewPayment(prev => ({ ...prev, amount: Number(e.target.value) }))}
+                  onChange={async (e) => setNewPayment(prev => ({ ...prev, amount: Number(e.target.value) }))}
                   placeholder="0"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 />
@@ -734,7 +734,7 @@ export default function FinanceNigeria() {
                 <label className="block text-sm font-medium mb-1">Payment Method</label>
                 <select
                   value={newPayment.method}
-                  onChange={(e) => setNewPayment(prev => ({ ...prev, method: e.target.value as PaymentMethod }))}
+                  onChange={async (e) => setNewPayment(prev => ({ ...prev, method: e.target.value as PaymentMethod }))}
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 >
                   {Object.entries(METHOD_LABELS).map(([key, { label }]) => (
@@ -748,7 +748,7 @@ export default function FinanceNigeria() {
                   <label className="block text-sm font-medium mb-1">Bank</label>
                   <select
                     value={newPayment.bank}
-                    onChange={(e) => setNewPayment(prev => ({ ...prev, bank: e.target.value as PaymentBank }))}
+                    onChange={async (e) => setNewPayment(prev => ({ ...prev, bank: e.target.value as PaymentBank }))}
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   >
                     <option value="access">Access Bank</option>
@@ -765,7 +765,7 @@ export default function FinanceNigeria() {
                 <input
                   type="text"
                   value={newPayment.reference}
-                  onChange={(e) => setNewPayment(prev => ({ ...prev, reference: e.target.value }))}
+                  onChange={async (e) => setNewPayment(prev => ({ ...prev, reference: e.target.value }))}
                   placeholder="e.g., Receipt # or Transfer reference"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 />
@@ -773,7 +773,7 @@ export default function FinanceNigeria() {
               
               <div className="flex gap-3 pt-4">
                 <button
-                  onClick={() => setShowRecordPayment(false)}
+                  onClick={async () => setShowRecordPayment(false)}
                   className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 font-medium"
                 >
                   Cancel
@@ -800,7 +800,7 @@ export default function FinanceNigeria() {
                 <h2 className="font-semibold text-lg">{selectedInvoice.client_name}</h2>
               </div>
               <button
-                onClick={() => setSelectedInvoice(null)}
+                onClick={async () => setSelectedInvoice(null)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
               >
                 ×
@@ -868,7 +868,7 @@ export default function FinanceNigeria() {
               {/* Actions */}
               {selectedInvoice.balance > 0 && (
                 <button
-                  onClick={() => setShowRecordPayment(true)}
+                  onClick={async () => setShowRecordPayment(true)}
                   className="w-full px-4 py-3 rounded-xl avenize-gradient text-white font-medium"
                 >
                   Record Payment

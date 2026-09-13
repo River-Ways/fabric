@@ -60,8 +60,8 @@ export default function LabQC() {
           <p className="text-sm text-black">Samples, tests & QC reports</p>
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> Register Sample
         </button>
@@ -92,7 +92,7 @@ export default function LabQC() {
             type="text"
             placeholder="Sample ID (e.g., LAB-001)"
             value={form.sample_id}
-            onChange={(e) => setForm({ ...form, sample_id: e.target.value })}
+            onChange={async (e) => setForm({ ...form, sample_id: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
@@ -101,18 +101,18 @@ export default function LabQC() {
               type="text"
               placeholder="Sample Type"
               value={form.sample_type}
-              onChange={(e) => setForm({ ...form, sample_type: e.target.value })}
+              onChange={async (e) => setForm({ ...form, sample_type: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Client Name"
               value={form.client_name}
-              onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+              onChange={async (e) => setForm({ ...form, client_name: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Register Sample
           </button>
         </form>
@@ -174,7 +174,7 @@ export default function LabQC() {
                     showToast(`Status updated to ${nextStatus}`, 'success')
                     loadSamples()
                   }}
-                  className="text-xs text-[var(--av-primary, #4285F4)] hover:underline"
+                  className="text-xs text-[var(--av-primary, var(--av-primary))] hover:underline"
                 >
                   Update Status →
                 </button>

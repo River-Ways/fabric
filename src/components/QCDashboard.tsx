@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from './AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { 
   Bug, Activity, Heart, AlertTriangle, Clock, TrendingUp, 
@@ -9,6 +10,7 @@ import { qcLogger, performanceMonitor, healthChecker, issueReporter } from '../l
 type TabType = 'logs' | 'performance' | 'health' | 'reports'
 
 export default function QCDashboard() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const [activeTab, setActiveTab] = useState<TabType>('health')
   const [isOpen, setIsOpen] = useState(false)
   const [logs, setLogs] = useState<any[]>([])
@@ -36,8 +38,8 @@ export default function QCDashboard() {
     }
   }
 
-  function clearAll() {
-    if (confirm('Clear all QC data? This cannot be undone.')) {
+  async function clearAll() {
+    if (await dialogConfirm('Clear all QC data? This cannot be undone.')) {
       qcLogger.clearLogs()
       performanceMonitor.clearMetrics()
       issueReporter.clearReports()
@@ -61,11 +63,11 @@ export default function QCDashboard() {
     URL.revokeObjectURL(url)
   }
 
-  function reportIssue() {
-    const title = prompt('Issue title:')
+  async function reportIssue() {
+    const title = await dialogPrompt('Issue title:')
     if (!title) return
-    const description = prompt('Description:')
-    const severity = prompt('Severity (low/medium/high/critical):') || 'medium'
+    const description = await dialogPrompt('Description:')
+    const severity = await dialogPrompt('Severity (low/medium/high/critical):') || 'medium'
     
     issueReporter.reportBug(title, description || '', {
       page: window.location.pathname,
@@ -78,8 +80,8 @@ export default function QCDashboard() {
   if (!isOpen) {
     return (
       <button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-20 right-4 z-50 w-12 h-12 bg-[var(--av-primary, #0891B2)] text-white rounded-full shadow-lg flex items-center justify-center hover:bg-[var(--av-primary, #0891B2)]/90 transition"
+        onClick={async () => setIsOpen(true)}
+        className="fixed bottom-20 right-4 z-50 w-12 h-12 bg-[var(--av-primary, var(--av-primary))] text-white rounded-full shadow-lg flex items-center justify-center hover:bg-[var(--av-primary, var(--av-primary))]/90 transition"
         title="Quality Control"
       >
         <Bug size={20} />
@@ -93,7 +95,7 @@ export default function QCDashboard() {
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-black/10">
           <div className="flex items-center gap-3">
-            <Bug size={24} className="text-[var(--av-primary, #0891B2)]" />
+            <Bug size={24} className="text-[var(--av-primary, var(--av-primary))]" />
             <div>
               <h2 className="font-bold">Quality Control Dashboard</h2>
               <p className="text-xs text-black">Internal tools for monitoring and debugging</p>
@@ -128,7 +130,7 @@ export default function QCDashboard() {
               <Trash2 size={18} />
             </button>
             <button
-              onClick={() => setIsOpen(false)}
+              onClick={async () => setIsOpen(false)}
               className="p-2 rounded-lg hover:bg-black/10"
             >
               <X size={18} />
@@ -140,25 +142,25 @@ export default function QCDashboard() {
         <div className="flex border-b border-black/10">
           <TabButton 
             active={activeTab === 'health'} 
-            onClick={() => setActiveTab('health')}
+            onClick={async () => setActiveTab('health')}
             icon={<Heart size={16} />}
             label="Health"
           />
           <TabButton 
             active={activeTab === 'logs'} 
-            onClick={() => setActiveTab('logs')}
+            onClick={async () => setActiveTab('logs')}
             icon={<Activity size={16} />}
             label="Logs"
           />
           <TabButton 
             active={activeTab === 'performance'} 
-            onClick={() => setActiveTab('performance')}
+            onClick={async () => setActiveTab('performance')}
             icon={<TrendingUp size={16} />}
             label="Performance"
           />
           <TabButton 
             active={activeTab === 'reports'} 
-            onClick={() => setActiveTab('reports')}
+            onClick={async () => setActiveTab('reports')}
             icon={<AlertTriangle size={16} />}
             label="Reports"
           />
@@ -207,7 +209,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
         <h3 className="font-semibold">System Health</h3>
         <button
           onClick={onCheck}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--av-primary, #0891B2)] text-white text-sm"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <RefreshCw size={14} />
           Check Now
@@ -290,7 +292,7 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
         {['all', 'debug', 'info', 'warn', 'error', 'critical'].map((level) => (
           <button
             key={level}
-            onClick={() => onFilterChange(level)}
+            onClick={async () => onFilterChange(level)}
             className={`px-2 py-1 rounded text-xs font-medium ${
               filterLevel === level 
                 ? 'bg-[var(--av-primary, #0891B2)] text-white' 

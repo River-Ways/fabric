@@ -34,7 +34,7 @@ export function SubsidiarySwitcher() {
   return (
     <div className="relative">
       <button
-        onClick={() => setOpen(o => !o)}
+        onClick={async () => setOpen(o => !o)}
         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition"
         style={{ background: 'var(--av-glass-bg-strong)', color: 'var(--av-text)', border: '1px solid var(--av-glass-border)' }}
         aria-label="Switch subsidiary"
@@ -46,7 +46,7 @@ export function SubsidiarySwitcher() {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-40" onClick={async () => setOpen(false)} />
           <div
             className="absolute right-0 mt-2 w-72 rounded-2xl p-2 z-50"
             style={{ background: 'var(--av-surface-elevated)', border: '1px solid var(--av-glass-border)', boxShadow: 'var(--av-shadow-lg)' }}
@@ -58,7 +58,7 @@ export function SubsidiarySwitcher() {
               {accessibleBusinesses.map(b => (
                 <button
                   key={b.business_id}
-                  onClick={() => { setActiveBusiness(b.business_id); setOpen(false) }}
+                  onClick={async () => { setActiveBusiness(b.business_id); setOpen(false) }}
                   className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition hover:bg-[var(--av-surface-2)]"
                 >
                   <Building2 size={15} style={{ color: b.business_id === activeBusinessId ? 'var(--av-primary)' : 'var(--av-text-muted)' }} />
@@ -76,7 +76,7 @@ export function SubsidiarySwitcher() {
               <>
                 <div className="my-1 border-t" style={{ borderColor: 'var(--av-glass-border)' }} />
                 <button
-                  onClick={() => { setShowCreate(true); setOpen(false) }}
+                  onClick={async () => { setShowCreate(true); setOpen(false) }}
                   className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition hover:bg-[var(--av-surface-2)]"
                   style={{ color: 'var(--av-primary)' }}
                 >
@@ -125,7 +125,7 @@ function CreateSubsidiaryModal({ onClose, onCreated }: { onClose: () => void; on
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.4)' }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'var(--av-surface)' }}>
       <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--av-surface-elevated)' }}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold" style={{ color: 'var(--av-text)' }}>New subsidiary</h3>
@@ -151,7 +151,7 @@ function CreateSubsidiaryModal({ onClose, onCreated }: { onClose: () => void; on
               {(['subsidiary', 'branch', 'business_unit'] as const).map(t => (
                 <button
                   key={t}
-                  onClick={() => setEntityType(t)}
+                  onClick={async () => setEntityType(t)}
                   className="flex-1 px-3 py-2 rounded-lg text-sm capitalize transition"
                   style={entityType === t
                     ? { background: 'var(--av-primary)', color: 'white' }

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState } from 'react'
 import { useBranding } from '../lib/BrandingContext'
 import { useToast } from '../components/Toast'
@@ -31,6 +32,7 @@ const RADIUS_OPTIONS = [
 ]
 
 export default function BrandingSettings() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { branding, loading, updateBranding, uploadLogo, resetBranding } = useBranding()
   const { showToast } = useToast()
   const [uploading, setUploading] = useState(false)
@@ -61,7 +63,7 @@ export default function BrandingSettings() {
   }
 
   const handleReset = async () => {
-    if (!confirm('Reset all branding to defaults?')) return
+    if (!await dialogConfirm('Reset all branding to defaults?')) return
     await resetBranding()
     showToast('Branding reset to defaults', 'success')
   }
@@ -103,7 +105,7 @@ export default function BrandingSettings() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              onClick={async () => setActiveTab(tab.id as typeof activeTab)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
                 activeTab === tab.id
                   ? 'avenize-gradient text-white'
@@ -127,7 +129,7 @@ export default function BrandingSettings() {
               {PRESET_THEMES.map((theme) => (
                 <button
                   key={theme.name}
-                  onClick={() => updateBranding({ primary_color: theme.primary, accent_color: theme.accent })}
+                  onClick={async () => updateBranding({ primary_color: theme.primary, accent_color: theme.accent })}
                   className={`p-4 rounded-xl border-2 transition ${
                     branding.primary_color === theme.primary
                       ? 'border-[var(--av-border)]'
@@ -154,13 +156,13 @@ export default function BrandingSettings() {
                   <input
                     type="color"
                     value={branding.primary_color}
-                    onChange={(e) => updateBranding({ primary_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
                   <input
                     type="text"
                     value={branding.primary_color}
-                    onChange={(e) => updateBranding({ primary_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ primary_color: e.target.value })}
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
@@ -173,13 +175,13 @@ export default function BrandingSettings() {
                   <input
                     type="color"
                     value={branding.accent_color}
-                    onChange={(e) => updateBranding({ accent_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ accent_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
                   <input
                     type="text"
                     value={branding.accent_color}
-                    onChange={(e) => updateBranding({ accent_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ accent_color: e.target.value })}
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
@@ -192,13 +194,13 @@ export default function BrandingSettings() {
                   <input
                     type="color"
                     value={branding.background_color}
-                    onChange={(e) => updateBranding({ background_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
                   <input
                     type="text"
                     value={branding.background_color}
-                    onChange={(e) => updateBranding({ background_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ background_color: e.target.value })}
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
@@ -210,13 +212,13 @@ export default function BrandingSettings() {
                   <input
                     type="color"
                     value={branding.surface_color}
-                    onChange={(e) => updateBranding({ surface_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ surface_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
                   <input
                     type="text"
                     value={branding.surface_color}
-                    onChange={(e) => updateBranding({ surface_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ surface_color: e.target.value })}
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
@@ -234,13 +236,13 @@ export default function BrandingSettings() {
                   <input
                     type="color"
                     value={branding.dark_primary_color}
-                    onChange={(e) => updateBranding({ dark_primary_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ dark_primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
                   <input
                     type="text"
                     value={branding.dark_primary_color}
-                    onChange={(e) => updateBranding({ dark_primary_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ dark_primary_color: e.target.value })}
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
@@ -252,13 +254,13 @@ export default function BrandingSettings() {
                   <input
                     type="color"
                     value={branding.dark_background_color}
-                    onChange={(e) => updateBranding({ dark_background_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ dark_background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
                   <input
                     type="text"
                     value={branding.dark_background_color}
-                    onChange={(e) => updateBranding({ dark_background_color: e.target.value })}
+                    onChange={async (e) => updateBranding({ dark_background_color: e.target.value })}
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
@@ -342,14 +344,14 @@ export default function BrandingSettings() {
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => handleLogoUpload(e, 'logo')}
+                    onChange={async (e) => handleLogoUpload(e, 'logo')}
                     disabled={uploading}
                     className="hidden"
                   />
                 </label>
                 <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG or SVG</p>
                 <button
-                  onClick={() => updateBranding({ logo_url: null })}
+                  onClick={async () => updateBranding({ logo_url: null })}
                   className="text-xs text-[var(--av-danger)] mt-2 hover:underline"
                 >
                   Remove logo
@@ -366,7 +368,7 @@ export default function BrandingSettings() {
                 <label className="text-xs text-black block mb-1">Custom Name</label>
                 <input
                   value={branding.custom_name || ''}
-                  onChange={(e) => updateBranding({ custom_name: e.target.value || null })}
+                  onChange={async (e) => updateBranding({ custom_name: e.target.value || null })}
                   placeholder="Avenize"
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
@@ -376,7 +378,7 @@ export default function BrandingSettings() {
                 <label className="text-xs text-black block mb-1">Tagline</label>
                 <input
                   value={branding.custom_tagline || ''}
-                  onChange={(e) => updateBranding({ custom_tagline: e.target.value || null })}
+                  onChange={async (e) => updateBranding({ custom_tagline: e.target.value || null })}
                   placeholder="Your Business OS"
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
@@ -402,7 +404,7 @@ export default function BrandingSettings() {
                 return (
                   <button
                     key={option.value}
-                    onClick={() => updateBranding({ theme_mode: option.value as any })}
+                    onClick={async () => updateBranding({ theme_mode: option.value as any })}
                     className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
                       branding.theme_mode === option.value
                         ? 'border-[var(--av-border)] avenize-gradient bg-opacity-10'
@@ -424,7 +426,7 @@ export default function BrandingSettings() {
               {RADIUS_OPTIONS.map((option) => (
                 <button
                   key={option.value}
-                  onClick={() => updateBranding({ border_radius: option.value as any })}
+                  onClick={async () => updateBranding({ border_radius: option.value as any })}
                   className={`p-3 rounded-xl border-2 transition ${
                     branding.border_radius === option.value
                       ? 'border-[var(--av-border)]'
@@ -446,7 +448,7 @@ export default function BrandingSettings() {
             <h2 className="text-sm font-medium mb-4">Font</h2>
             <select
               value={branding.font_family}
-              onChange={(e) => updateBranding({ font_family: e.target.value as any })}
+              onChange={async (e) => updateBranding({ font_family: e.target.value as any })}
               className="w-full px-4 py-3 rounded-xl border border-black/10"
             >
               {FONT_OPTIONS.map((option) => (
@@ -474,7 +476,7 @@ export default function BrandingSettings() {
                 <label className="text-xs text-black block mb-1">{field.label}</label>
                 <input
                   value={(branding as any)[field.key] || ''}
-                  onChange={(e) => updateBranding({ [field.key]: e.target.value || null })}
+                  onChange={async (e) => updateBranding({ [field.key]: e.target.value || null })}
                   placeholder={field.placeholder}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />

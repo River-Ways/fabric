@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   Download, FileText, FileSpreadsheet, FileJson, File,
@@ -77,6 +78,7 @@ function downloadFile(content: string, filename: string, mimeType: string) {
 }
 
 export default function DataExportPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [exports, setExports] = useState<ExportRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -156,7 +158,7 @@ export default function DataExportPage() {
     const data = await fetchExportData(exportRecord.entity_type)
     
     if (data.length === 0) {
-      alert('No data to export')
+      dialogAlert('No data to export')
       return
     }
 
@@ -257,8 +259,8 @@ export default function DataExportPage() {
           </div>
         </div>
         <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowModal(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} />
           New Export
@@ -270,7 +272,7 @@ export default function DataExportPage() {
         {ENTITY_OPTIONS.slice(0, 4).map((entity) => (
           <button
             key={entity.value}
-            onClick={() => {
+            onClick={async () => {
               setExportForm({ ...exportForm, entityType: entity.value })
               setShowModal(true)
             }}
@@ -333,8 +335,8 @@ export default function DataExportPage() {
                     <div className="text-right">
                       {exp.status === 'completed' && (
                         <button 
-                          onClick={() => handleDownload(exp)}
-                          className="px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm flex items-center gap-2 hover:bg-[var(--av-primary, #4285F4)]/90 transition"
+                          onClick={async () => handleDownload(exp)}
+                          className="px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm flex items-center gap-2 hover:bg-[var(--av-primary, var(--av-primary))]/90 transition"
                         >
                           <Download size={16} />
                           Download
@@ -364,7 +366,7 @@ export default function DataExportPage() {
                 <label className="block text-sm font-medium mb-2">What to Export</label>
                 <select
                   value={exportForm.entityType}
-                  onChange={(e) => setExportForm({ ...exportForm, entityType: e.target.value })}
+                  onChange={async (e) => setExportForm({ ...exportForm, entityType: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 >
                   {ENTITY_OPTIONS.map(opt => (
@@ -383,14 +385,14 @@ export default function DataExportPage() {
                     return (
                       <button
                         key={format.value}
-                        onClick={() => setExportForm({ ...exportForm, format: format.value as ExportOptions['format'] })}
+                        onClick={async () => setExportForm({ ...exportForm, format: format.value as ExportOptions['format'] })}
                         className={`p-4 rounded-xl border-2 text-left transition ${
                           isSelected 
                             ? 'border-[var(--av-primary, #4285F4)] bg-[var(--av-primary, #4285F4)]/5' 
                             : 'border-black/10 hover:border-black/20'
                         }`}
                       >
-                        <Icon size={24} className={isSelected ? 'text-[var(--av-primary, #4285F4)]' : 'text-black'} />
+                        <Icon size={24} className={isSelected ? 'text-[var(--av-primary, var(--av-primary))]' : 'text-black'} />
                         <div className="font-medium mt-2">{format.label}</div>
                         <div className="text-xs text-black mt-1">{format.desc}</div>
                       </button>
@@ -409,7 +411,7 @@ export default function DataExportPage() {
 
             <div className="p-6 border-t border-black/[0.06] flex gap-3">
               <button
-                onClick={() => setShowModal(false)}
+                onClick={async () => setShowModal(false)}
                 className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
               >
                 Cancel
@@ -417,7 +419,7 @@ export default function DataExportPage() {
               <button
                 onClick={handleExport}
                 disabled={exporting}
-                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium flex items-center justify-center gap-2"
               >
                 {exporting ? (
                   <>

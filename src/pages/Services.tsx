@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Clock, Tag, Edit, Trash2, Calendar } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -18,6 +19,7 @@ interface Service {
 const SERVICE_COLORS = ['#4285F4', '#34A853', '#FBBC05', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316', '#6366F1']
 
 export default function Services() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
@@ -114,24 +116,24 @@ export default function Services() {
       fetchServices()
     } catch (error) {
       console.error('Error saving service:', error)
-      alert('Could not save the service. Please try again.')
+      dialogAlert('Could not save the service. Please try again.')
     }
   }
 
   async function toggleActive(s: Service) {
     const { error } = await supabase.from('services').update({ is_active: !s.is_active }).eq('id', s.id)
     if (error) {
-      alert('Could not update the service.')
+      dialogAlert('Could not update the service.')
       return
     }
     fetchServices()
   }
 
   async function remove(s: Service) {
-    if (!confirm(`Delete "${s.name}"? Bookers will no longer see this service.`)) return
+    if (!await dialogConfirm(`Delete "${s.name}"? Bookers will no longer see this service.`)) return
     const { error } = await supabase.from('services').delete().eq('id', s.id)
     if (error) {
-      alert('Could not delete the service.')
+      dialogAlert('Could not delete the service.')
       return
     }
     fetchServices()
@@ -198,7 +200,7 @@ export default function Services() {
                 type="text"
                 placeholder="Search services..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={async (e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
@@ -212,10 +214,10 @@ export default function Services() {
                     <Tag size={20} style={{ color: s.color || SERVICE_COLORS[0] }} />
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => openEdit(s)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
+                    <button onClick={async () => openEdit(s)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
                       <Edit size={16} className="text-black/60" />
                     </button>
-                    <button onClick={() => remove(s)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Delete">
+                    <button onClick={async () => remove(s)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Delete">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
                   </div>
@@ -234,7 +236,7 @@ export default function Services() {
                 </div>
                 <div className="mt-4 pt-4 border-t border-black/5 flex items-center justify-between">
                   <button
-                    onClick={() => toggleActive(s)}
+                    onClick={async () => toggleActive(s)}
                     className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
                       s.is_active
                         ? 'bg-[var(--av-success)]/10 text-[var(--av-success)]'
@@ -263,7 +265,7 @@ export default function Services() {
               type="text"
               required
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={async (e) => setForm({ ...form, name: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Consultation, Viewing, Haircut"
             />
@@ -273,7 +275,7 @@ export default function Services() {
             <textarea
               rows={2}
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={async (e) => setForm({ ...form, description: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="What does this service include?"
             />
@@ -286,7 +288,7 @@ export default function Services() {
                 required
                 min="5"
                 value={form.duration_minutes}
-                onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })}
+                onChange={async (e) => setForm({ ...form, duration_minutes: Number(e.target.value) })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
@@ -296,7 +298,7 @@ export default function Services() {
                 type="number"
                 min="0"
                 value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                onChange={async (e) => setForm({ ...form, price: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
                 placeholder="Optional"
               />
@@ -309,7 +311,7 @@ export default function Services() {
                 <button
                   key={c}
                   type="button"
-                  onClick={() => setForm({ ...form, color: c })}
+                  onClick={async () => setForm({ ...form, color: c })}
                   className={`w-8 h-8 rounded-full transition ${form.color === c ? 'ring-2 ring-offset-2 ring-black/40' : ''}`}
                   style={{ background: c }}
                 />
@@ -320,7 +322,7 @@ export default function Services() {
             <input
               type="checkbox"
               checked={form.is_active}
-              onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+              onChange={async (e) => setForm({ ...form, is_active: e.target.checked })}
               className="rounded"
             />
             Visible to bookers on the public page
@@ -328,7 +330,7 @@ export default function Services() {
           <div className="flex gap-3 pt-4">
             <button
               type="button"
-              onClick={() => setShowModal(false)}
+              onClick={async () => setShowModal(false)}
               className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
             >
               Cancel

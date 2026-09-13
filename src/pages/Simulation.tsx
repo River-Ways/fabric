@@ -76,7 +76,7 @@ export default function Simulation() {
       {/* Scenario picker */}
       <div className="grid grid-cols-3 gap-3 mb-5">
         {SCENARIOS.map(s => (
-          <button key={s.key} onClick={() => { setScenario(s.key); setInputs({}); setOutputs(null); setSaved(false) }}
+          <button key={s.key} onClick={async () => { setScenario(s.key); setInputs({}); setOutputs(null); setSaved(false) }}
             className={`text-left p-4 rounded-xl border transition ${scenario === s.key ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]' : 'border-[var(--av-border)] bg-white hover:border-[var(--av-primary)]'}`}>
             <s.icon size={20} className={scenario === s.key ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-secondary)]'} />
             <div className="font-medium text-[var(--av-text)] mt-2 text-sm">{s.label}</div>
@@ -171,7 +171,7 @@ function OutputsGrid({ outputs }: { outputs: any }) {
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium uppercase text-[var(--av-text-tertiary)]">{k.replace(/_/g, ' ')}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded uppercase font-medium"
-                style={{ backgroundColor: isFact ? 'rgba(52,168,83,0.12)' : 'rgba(251,188,5,0.15)', color: isFact ? 'var(--av-success)' : 'var(--av-warning)' }}>
+                style={{ backgroundColor: isFact ? 'var(--av-surface)' : 'var(--av-surface)', color: isFact ? 'var(--av-success)' : 'var(--av-warning)' }}>
                 {o.type || 'ESTIMATE'}
               </span>
             </div>

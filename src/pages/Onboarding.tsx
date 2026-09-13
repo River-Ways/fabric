@@ -338,7 +338,7 @@ export default function Onboarding() {
                   background: done ? BRAND.success : active ? BRAND.primary : 'transparent',
                   border: !done && !active ? `1.5px solid ${BRAND.border}` : 'none',
                 }}>
-                {done ? <Check size={16} className="text-white" /> : <s.icon size={16} style={{ color: active ? '#fff' : BRAND.textMuted }} />}
+                {done ? <Check size={16} className="text-white" /> : <s.icon size={16} style={{ color: active ? 'var(--av-surface)' : BRAND.textMuted }} />}
               </div>
               <div>
                 <p className="font-medium text-sm" style={{ color: active ? BRAND.text : BRAND.textSecondary }}>
@@ -395,9 +395,9 @@ export default function Onboarding() {
               <input
                 type="text"
                 value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
+                onChange={async (e) => setBusinessName(e.target.value)}
                 placeholder="Your Company Ltd"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-surface)] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
                 autoFocus
               />
             </div>
@@ -413,9 +413,9 @@ export default function Onboarding() {
               <input
                 type="text"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={async (e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-surface)] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
                 autoFocus
               />
               <div>
@@ -425,9 +425,9 @@ export default function Onboarding() {
                 <input
                   type="text"
                   value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
+                  onChange={async (e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Founder & CEO, Operations Director"
-                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
+                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[var(--av-surface)] focus:border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/20 transition-all bg-white"
                 />
                 <p className="text-xs text-[var(--av-text)] mt-1.5">Optional — helps your team know who you are.</p>
               </div>
@@ -445,7 +445,7 @@ export default function Onboarding() {
                 {BRAND_COLORS.map((color) => (
                   <button
                     key={color.id}
-                    onClick={() => setSelectedColor(color)}
+                    onClick={async () => setSelectedColor(color)}
                     className={`relative p-4 rounded-xl border-2 transition-all hover:scale-105 ${
                       selectedColor?.id === color.id
                         ? 'shadow-lg ring-2 ring-[var(--av-surface-2)] ring-offset-2'
@@ -459,7 +459,7 @@ export default function Onboarding() {
                       style={{ 
                         backgroundColor: color.previewBg,
                         color: color.previewText,
-                        borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
+                        borderColor: color.id === 'cloud' ? 'var(--av-border)' : 'var(--av-border)'
                       }}
                     >
                       A
@@ -498,7 +498,7 @@ export default function Onboarding() {
                 {INDUSTRIES.map((ind) => (
                   <button
                     key={ind.id}
-                    onClick={() => setIndustry(ind.id)}
+                    onClick={async () => setIndustry(ind.id)}
                     className={`p-4 rounded-xl border-2 text-left transition-all ${
                       industry === ind.id
                         ? 'border-[var(--av-primary, var(--av-primary))] bg-[var(--av-primary, var(--av-primary))]/5'
@@ -529,7 +529,7 @@ export default function Onboarding() {
                     <button
                       key={tool.key}
                       type="button"
-                      onClick={() =>
+                      onClick={async () =>
                         setSelectedToolsState((prev) =>
                           on ? prev.filter((t) => t !== tool.key) : [...prev, tool.key],
                         )
@@ -603,7 +603,7 @@ export default function Onboarding() {
           <div className="flex gap-3 mt-8">
             {step > 0 && (
               <button
-                onClick={() => setStep(step - 1)}
+                onClick={async () => setStep(step - 1)}
                 className="px-6 py-3 rounded-lg border-2 border-[var(--av-border)] font-medium text-[var(--av-text)] hover:bg-white transition-colors bg-white"
               >
                 Back

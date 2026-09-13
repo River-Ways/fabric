@@ -298,7 +298,7 @@ export default function SSOSettings() {
             return (
               <button
                 key={p}
-                onClick={() => addProvider(p)}
+                onClick={async () => addProvider(p)}
                 disabled={added}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/[0.08] text-sm font-medium hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -344,7 +344,7 @@ export default function SSOSettings() {
                     />
                     Enabled
                   </label>
-                  <button onClick={() => removeRow(row.provider)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]" title="Remove">
+                  <button onClick={async () => removeRow(row.provider)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]" title="Remove">
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -358,7 +358,7 @@ export default function SSOSettings() {
                     value={row.label}
                     onChange={e => updateRow(row.provider, { label: e.target.value })}
                     placeholder={PROVIDER_LABELS[row.provider]}
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/20"
                   />
                 </div>
                 <div>
@@ -368,7 +368,7 @@ export default function SSOSettings() {
                     value={row.domain_hint || ''}
                     onChange={e => updateRow(row.provider, { domain_hint: e.target.value || null })}
                     placeholder="acme.com"
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/20"
                   />
                 </div>
 
@@ -381,7 +381,7 @@ export default function SSOSettings() {
                         value={row.metadata_url || ''}
                         onChange={e => updateRow(row.provider, { metadata_url: e.target.value || null })}
                         placeholder="https://your-idp.com/metadata.xml"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/20"
                       />
                     </div>
                     <div className="md:col-span-2">
@@ -391,7 +391,7 @@ export default function SSOSettings() {
                         value={row.entity_id || ''}
                         onChange={e => updateRow(row.provider, { entity_id: e.target.value || null })}
                         placeholder="urn:amazon:cognito:sp:..."
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/20"
                       />
                     </div>
                   </>
@@ -406,7 +406,7 @@ export default function SSOSettings() {
                         value={row.client_id || ''}
                         onChange={e => updateRow(row.provider, { client_id: e.target.value || null })}
                         placeholder="your-client-id"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/20"
                       />
                     </div>
                     <div>
@@ -416,7 +416,7 @@ export default function SSOSettings() {
                         value={row.issuer || ''}
                         onChange={e => updateRow(row.provider, { issuer: e.target.value || null })}
                         placeholder="https://login.microsoftonline.com/.../v2.0"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, var(--av-border))]/20"
                       />
                     </div>
                   </>
@@ -429,7 +429,7 @@ export default function SSOSettings() {
             <button
               onClick={save}
               disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary, var(--av-primary))] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
             >
               {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {saving ? 'Saving…' : 'Save SSO configuration'}

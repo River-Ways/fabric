@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -33,6 +34,7 @@ interface Team {
 }
 
 export default function OrganizationPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -162,7 +164,7 @@ export default function OrganizationPage() {
   }
 
   async function handleDelete(type: 'dept' | 'team', id: string) {
-    if (!confirm(`Delete this ${type}? Staff will be unassigned.`)) return
+    if (!await dialogConfirm(`Delete this ${type}? Staff will be unassigned.`)) return
 
     try {
       const table = type === 'dept' ? 'departments' : 'teams'
@@ -192,14 +194,14 @@ export default function OrganizationPage() {
         {isAdmin && tab === 'structure' && (
           <div className="flex gap-2">
             <button
-              onClick={() => { setEditingItem(null); setShowModal('dept') }}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+              onClick={async () => { setEditingItem(null); setShowModal('dept') }}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
             >
               <Plus size={16} />
               Add Department
             </button>
             <button
-              onClick={() => { setEditingItem(null); setShowModal('team') }}
+              onClick={async () => { setEditingItem(null); setShowModal('team') }}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm"
             >
               <Users size={16} />
@@ -215,7 +217,7 @@ export default function OrganizationPage() {
         {([['structure', 'Structure', Building2], ['governance', 'Governance & Board', Landmark]] as const).map(([key, label, Icon]) => (
           <button
             key={key}
-            onClick={() => setSearchParams(key === 'structure' ? {} : { tab: 'governance' })}
+            onClick={async () => setSearchParams(key === 'structure' ? {} : { tab: 'governance' })}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm"
             style={{
               background: tab === key ? 'var(--av-primary-soft)' : 'transparent',
@@ -234,7 +236,7 @@ export default function OrganizationPage() {
       <>
       {/* Governance organogram anchor: the Board sits ABOVE departments. */}
       <button
-        onClick={() => setSearchParams({ tab: 'governance' })}
+        onClick={async () => setSearchParams({ tab: 'governance' })}
         className="w-full mb-6 rounded-xl p-4 flex items-center gap-3 text-left hover:shadow-sm transition-shadow"
         style={{ background: 'var(--av-surface)', border: '1px solid var(--av-border)' }}
       >
@@ -289,7 +291,7 @@ export default function OrganizationPage() {
                 isExpanded={expandedDepts.has(dept.id)}
                 onToggle={() => toggleDept(dept.id)}
                 onEdit={() => { setEditingItem(dept); setShowModal('dept') }}
-                onDelete={() => handleDelete('dept', dept.id)}
+                onDelete={async () => handleDelete('dept', dept.id)}
                 onEditTeam={(team) => { setEditingItem(team); setShowModal('team') }}
                 onDeleteTeam={(id) => handleDelete('team', id)}
                 isAdmin={isAdmin}
@@ -366,7 +368,7 @@ function DepartmentRow({
         {/* Color Dot */}
         <div 
           className="w-4 h-4 rounded-full shrink-0" 
-          style={{ backgroundColor: department.color || '#6366F1' }} 
+          style={{ backgroundColor: department.color || 'var(--av-primary)' }} 
         />
 
         {/* Icon */}
@@ -417,7 +419,7 @@ function DepartmentRow({
                 key={team.id}
                 team={team}
                 onEdit={() => onEditTeam(team)}
-                onDelete={() => onDeleteTeam(team.id)}
+                onDelete={async () => onDeleteTeam(team.id)}
                 isAdmin={isAdmin}
               />
             ))}
@@ -431,7 +433,7 @@ function DepartmentRow({
 function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; isAdmin: boolean }) {
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
-      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
+      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || 'var(--av-surface)' }} />
       <Users size={16} className="text-[var(--av-success)]" />
       <div className="flex-1 font-medium text-sm">{team.name}</div>
       {team.code && <span className="text-xs text-black">{team.code}</span>}
@@ -513,7 +515,7 @@ function OrgModal({
                 <button
                   key={c}
                   type="button"
-                  onClick={() => setForm({ ...form, color: c })}
+                  onClick={async () => setForm({ ...form, color: c })}
                   className={`w-8 h-8 rounded-full ${form.color === c ? 'ring-2 ring-offset-2 ring-black/20' : ''}`}
                   style={{ backgroundColor: c }}
                 />
@@ -566,7 +568,7 @@ function OrgModal({
             <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
               Cancel
             </button>
-            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium">
+            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium">
               {data ? 'Update' : 'Create'}
             </button>
           </div>

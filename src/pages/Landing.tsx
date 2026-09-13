@@ -361,7 +361,7 @@ function Navbar() {
           {/* Mobile Menu Button */}
           <button
             className="md:hidden p-2 text-white"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={async () => setMobileMenuOpen(!mobileMenuOpen)}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -406,7 +406,7 @@ function HeroSection() {
             {/* Eyebrow */}
             <div className="hero-badge inline-flex items-center gap-3 px-4 py-2 rounded-full bg-[var(--av-primary)]/20 border border-[var(--av-primary)]/30 text-[var(--av-primary)] text-xs font-semibold uppercase tracking-wider mb-6">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--av-primary)] opacity-75"></span>
+                <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--av-primary)] opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--av-primary)]"></span>
               </span>
               {tr('heroEyebrow', 'Built for Nigerian Businesses')}
@@ -518,7 +518,7 @@ function HeroSection() {
                 <span className="text-xs text-black">3 alerts need attention</span>
                 <span className="flex items-center gap-2 text-xs text-[var(--av-success)]">
                   <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--av-success)] opacity-75"></span>
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--av-success)] opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--av-success)]"></span>
                   </span>
                   Live
@@ -811,7 +811,7 @@ function ChatMockup() {
   const messages = [
     { initials: "SC", name: "Site Crew", role: "IKM Project", message: "Project 90% done. Inspector photo attached. Awaiting your sign-off to invoice Alhaji.", color: "var(--av-primary)" },
     { initials: "WH", name: "Warehouse", role: "", message: "Chimic Plus delivered 500L resin. Stock updated. Factory notified.", color: 'var(--av-text)' },
-    { initials: "FN", name: "Finance", role: "", message: "GTBank alert: ₦450,000 received from ABC Holdings. Matches Invoice #147.", color: 'var(--av-text)' }
+    { initials: "FN", name: "Finance", role: "", message: "GTBank alert: ₦450,000 received from ABC Holdings. Matches Invoice var(--av-primary).", color: 'var(--av-text)' }
   ]
 
   return (
@@ -863,7 +863,7 @@ function DashboardsSection() {
             {DASHBOARDS.map((dashboard, i) => (
               <button
                 key={i}
-                onClick={() => setActiveTab(i)}
+                onClick={async () => setActiveTab(i)}
                 className={`flex items-center gap-2 px-5 py-3 rounded-xl font-semibold transition-all duration-300 ${
                   activeTab === i
                     ? `${dashboard.color} text-white shadow-lg`
@@ -922,7 +922,7 @@ function DashboardsSection() {
           {DASHBOARDS.map((_, i) => (
             <button
               key={i}
-              onClick={() => setActiveTab(i)}
+              onClick={async () => setActiveTab(i)}
               className={`w-3 h-3 rounded-full transition-all ${
                 activeTab === i ? 'bg-[var(--av-warning)] w-8' : 'bg-black hover:bg-black'
               }`}
@@ -1032,7 +1032,7 @@ function FAQSection() {
           {FAQ_DATA.map((item, i) => (
             <div key={i} className="border-t border-black">
               <button
-                onClick={() => setOpenIndex(openIndex === i ? null : i)}
+                onClick={async () => setOpenIndex(openIndex === i ? null : i)}
                 className="w-full flex items-center justify-between py-5 text-left"
               >
                 <span className="font-semibold text-black pr-4">{item.q}</span>

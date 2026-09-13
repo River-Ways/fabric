@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -38,6 +39,7 @@ const LEAVE_TYPES = [
 ]
 
 export default function TimeTracking() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [,setLoading] = useState(true)
@@ -285,7 +287,7 @@ export default function TimeTracking() {
   async function decideTimesheet(decision: 'approved' | 'rejected') {
     if (!staff?.id || !timesheet) return
     const reason = decision === 'rejected'
-      ? prompt('Reason for rejection?') || ''
+      ? await dialogPrompt('Reason for rejection?') || ''
       : ''
     setSubmitting(true)
     try {
@@ -322,14 +324,14 @@ export default function TimeTracking() {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setShowManualModal(true)}
+            onClick={async () => setShowManualModal(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
           >
             <Plus size={14} />
             Manual
           </button>
           <button
-            onClick={() => setShowTimeOffModal(true)}
+            onClick={async () => setShowTimeOffModal(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
           >
             <Calendar size={14} />
@@ -376,7 +378,7 @@ export default function TimeTracking() {
       {/* Week Navigation */}
       <div className="flex items-center justify-between mb-4">
         <button
-          onClick={() => setWeekStart(new Date(weekStart.getTime() - 7 * 24 * 60 * 60 * 1000))}
+          onClick={async () => setWeekStart(new Date(weekStart.getTime() - 7 * 24 * 60 * 60 * 1000))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
         >
           <ChevronLeft size={20} />
@@ -398,7 +400,7 @@ export default function TimeTracking() {
           )}
         </div>
         <button
-          onClick={() => setWeekStart(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))}
+          onClick={async () => setWeekStart(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
         >
           <ChevronRight size={20} />
@@ -419,14 +421,14 @@ export default function TimeTracking() {
         ) : timesheet.status === 'submitted' ? (
           <>
             <button
-              onClick={() => decideTimesheet('approved')}
+              onClick={async () => decideTimesheet('approved')}
               disabled={submitting}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> Approve
             </button>
             <button
-              onClick={() => decideTimesheet('rejected')}
+              onClick={async () => decideTimesheet('rejected')}
               disabled={submitting}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
@@ -540,7 +542,7 @@ export default function TimeTracking() {
                 <label className="text-sm font-medium block mb-1">Description</label>
                 <input
                   value={manualForm.description}
-                  onChange={(e) => setManualForm({ ...manualForm, description: e.target.value })}
+                  onChange={async (e) => setManualForm({ ...manualForm, description: e.target.value })}
                   placeholder="What did you work on?"
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
@@ -550,7 +552,7 @@ export default function TimeTracking() {
                 <input
                   type="date"
                   value={manualForm.date}
-                  onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
+                  onChange={async (e) => setManualForm({ ...manualForm, date: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 />
               </div>
@@ -560,7 +562,7 @@ export default function TimeTracking() {
                   <input
                     type="time"
                     value={manualForm.startTime}
-                    onChange={(e) => setManualForm({ ...manualForm, startTime: e.target.value })}
+                    onChange={async (e) => setManualForm({ ...manualForm, startTime: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl border border-black/10"
                   />
                 </div>
@@ -569,7 +571,7 @@ export default function TimeTracking() {
                   <input
                     type="time"
                     value={manualForm.endTime}
-                    onChange={(e) => setManualForm({ ...manualForm, endTime: e.target.value })}
+                    onChange={async (e) => setManualForm({ ...manualForm, endTime: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl border border-black/10"
                   />
                 </div>
@@ -578,14 +580,14 @@ export default function TimeTracking() {
                 <input
                   type="checkbox"
                   checked={manualForm.billable}
-                  onChange={(e) => setManualForm({ ...manualForm, billable: e.target.checked })}
+                  onChange={async (e) => setManualForm({ ...manualForm, billable: e.target.checked })}
                   className="rounded"
                 />
                 <span className="text-sm">Billable hours</span>
               </label>
             </div>
             <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
-              <button onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
+              <button onClick={async () => setShowManualModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
                 Cancel
               </button>
               <button onClick={handleAddManual} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50">
@@ -612,7 +614,7 @@ export default function TimeTracking() {
                     return (
                       <button
                         key={type.value}
-                        onClick={() => setTimeOffForm({ ...timeOffForm, leaveType: type.value })}
+                        onClick={async () => setTimeOffForm({ ...timeOffForm, leaveType: type.value })}
                         className={`p-3 rounded-xl border text-left ${
                           timeOffForm.leaveType === type.value
                             ? `${type.color} border-transparent`
@@ -632,7 +634,7 @@ export default function TimeTracking() {
                   <input
                     type="date"
                     value={timeOffForm.startDate}
-                    onChange={(e) => setTimeOffForm({ ...timeOffForm, startDate: e.target.value })}
+                    onChange={async (e) => setTimeOffForm({ ...timeOffForm, startDate: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl border border-black/10"
                   />
                 </div>
@@ -641,7 +643,7 @@ export default function TimeTracking() {
                   <input
                     type="date"
                     value={timeOffForm.endDate}
-                    onChange={(e) => setTimeOffForm({ ...timeOffForm, endDate: e.target.value })}
+                    onChange={async (e) => setTimeOffForm({ ...timeOffForm, endDate: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl border border-black/10"
                   />
                 </div>
@@ -650,7 +652,7 @@ export default function TimeTracking() {
                 <label className="text-sm font-medium block mb-1">Reason (optional)</label>
                 <textarea
                   value={timeOffForm.reason}
-                  onChange={(e) => setTimeOffForm({ ...timeOffForm, reason: e.target.value })}
+                  onChange={async (e) => setTimeOffForm({ ...timeOffForm, reason: e.target.value })}
                   placeholder="Any additional details..."
                   rows={2}
                   className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
@@ -658,7 +660,7 @@ export default function TimeTracking() {
               </div>
             </div>
             <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
-              <button onClick={() => setShowTimeOffModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
+              <button onClick={async () => setShowTimeOffModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
                 Cancel
               </button>
               <button onClick={handleRequestTimeOff} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50">

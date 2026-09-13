@@ -245,7 +245,7 @@ function Tile({ icon, color, title, rows }: { icon: React.ReactNode; color: stri
 
 function RiskChip({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="rounded-lg px-3 py-2" style={{ backgroundColor: warn ? 'rgba(234,67,53,0.08)' : 'var(--av-surface-2)' }}>
+    <div className="rounded-lg px-3 py-2" style={{ backgroundColor: warn ? 'var(--av-surface)' : 'var(--av-surface-2)' }}>
       <div className="text-xs text-[var(--av-text-tertiary)]">{label}</div>
       <div className="text-sm font-medium" style={{ color: warn ? 'var(--av-error)' : 'var(--av-text)' }}>{value}</div>
     </div>

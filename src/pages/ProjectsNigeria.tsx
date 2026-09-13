@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // ============================================
 // PROJECTS PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE/MANUFACTURING
 // Based on client spec: Three-Thing Philosophy
@@ -124,6 +125,7 @@ const formatCurrency = (amount: number) => {
 }
 
 export default function ProjectsNigeria() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   
@@ -296,7 +298,7 @@ export default function ProjectsNigeria() {
   }
 
   const deleteJob = async (id: string) => {
-    if (!confirm('Delete this job?')) return
+    if (!await dialogConfirm('Delete this job?')) return
     
     try {
       const { error } = await supabase.from('jobs').delete().eq('id', id)
@@ -354,7 +356,7 @@ export default function ProjectsNigeria() {
             <Settings size={18} />
           </Link>
           <button
-            onClick={() => setShowNewJob(true)}
+            onClick={async () => setShowNewJob(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
           >
             <Plus size={16} />
@@ -375,7 +377,7 @@ export default function ProjectsNigeria() {
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Value</p>
-          <p className="text-lg font-bold text-[var(--av-primary, #4285F4)]">{formatCurrency(stats.value)}</p>
+          <p className="text-lg font-bold text-[var(--av-primary, var(--av-primary))]">{formatCurrency(stats.value)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -392,7 +394,7 @@ export default function ProjectsNigeria() {
             return (
               <button
                 key={stage.key}
-                onClick={() => setStageFilter(stageFilter === stage.key ? 'all' : stage.key)}
+                onClick={async () => setStageFilter(stageFilter === stage.key ? 'all' : stage.key)}
                 className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                   stageFilter === stage.key
                     ? 'avenize-gradient text-white'
@@ -413,14 +415,14 @@ export default function ProjectsNigeria() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={async (e) => setSearchQuery(e.target.value)}
             placeholder="Search jobs, clients..."
             className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-black/10 text-sm bg-white"
           />
         </div>
         <select
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
+          onChange={async (e) => setTypeFilter(e.target.value)}
           className="px-4 py-2.5 rounded-xl border border-black/10 text-sm bg-white"
         >
           <option value="all">All Types</option>
@@ -452,8 +454,8 @@ export default function ProjectsNigeria() {
         </div>
       ) : filteredJobs.length === 0 ? (
         <div className="text-center py-12">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center mx-auto mb-4">
-            <Wrench size={24} className="text-[var(--av-primary, #4285F4)]" />
+          <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, var(--av-primary))]/10 flex items-center justify-center mx-auto mb-4">
+            <Wrench size={24} className="text-[var(--av-primary, var(--av-primary))]" />
           </div>
           <h3 className="font-semibold mb-2">No jobs found</h3>
           <p className="text-sm text-black mb-4">
@@ -463,7 +465,7 @@ export default function ProjectsNigeria() {
           </p>
           {!searchQuery && typeFilter === 'all' && stageFilter === 'all' && (
             <button
-              onClick={() => setShowNewJob(true)}
+              onClick={async () => setShowNewJob(true)}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium"
             >
               <Plus size={16} />
@@ -476,8 +478,8 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #4285F4)]/20 transition-colors cursor-pointer"
-              onClick={() => setSelectedJob(job)}
+              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, var(--av-primary))]/20 transition-colors cursor-pointer"
+              onClick={async () => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
                 <div>
@@ -491,7 +493,7 @@ export default function ProjectsNigeria() {
                   <p className="text-sm text-black">{job.client_name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(job.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary, var(--av-primary))]">{formatCurrency(job.value)}</p>
                   <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium mt-1 ${
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'green' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'red' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
@@ -530,7 +532,7 @@ export default function ProjectsNigeria() {
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-4 border-b border-black/5">
               <h2 className="font-semibold">New Job</h2>
-              <button onClick={() => setShowNewJob(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
+              <button onClick={async () => setShowNewJob(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
             </div>
             
             <div className="p-4 space-y-4">
@@ -538,7 +540,7 @@ export default function ProjectsNigeria() {
                 <label className="block text-sm font-medium mb-1">Job Type</label>
                 <select
                   value={newJob.type}
-                  onChange={(e) => setNewJob(prev => ({ ...prev, type: e.target.value }))}
+                  onChange={async (e) => setNewJob(prev => ({ ...prev, type: e.target.value }))}
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 >
                   {jobTypes.length > 0 ? (
@@ -562,7 +564,7 @@ export default function ProjectsNigeria() {
                 <input
                   type="text"
                   value={newJob.title}
-                  onChange={(e) => setNewJob(prev => ({ ...prev, title: e.target.value }))}
+                  onChange={async (e) => setNewJob(prev => ({ ...prev, title: e.target.value }))}
                   placeholder="e.g., Roof replacement at 15 Admiralty Way"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 />
@@ -573,7 +575,7 @@ export default function ProjectsNigeria() {
                 <input
                   type="text"
                   value={newJob.client_name}
-                  onChange={(e) => setNewJob(prev => ({ ...prev, client_name: e.target.value }))}
+                  onChange={async (e) => setNewJob(prev => ({ ...prev, client_name: e.target.value }))}
                   placeholder="Client or company name"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 />
@@ -585,7 +587,7 @@ export default function ProjectsNigeria() {
                   <input
                     type="tel"
                     value={newJob.client_phone}
-                    onChange={(e) => setNewJob(prev => ({ ...prev, client_phone: e.target.value }))}
+                    onChange={async (e) => setNewJob(prev => ({ ...prev, client_phone: e.target.value }))}
                     placeholder="080XXXXXXXX"
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
@@ -595,7 +597,7 @@ export default function ProjectsNigeria() {
                   <input
                     type="email"
                     value={newJob.client_email}
-                    onChange={(e) => setNewJob(prev => ({ ...prev, client_email: e.target.value }))}
+                    onChange={async (e) => setNewJob(prev => ({ ...prev, client_email: e.target.value }))}
                     placeholder="client@email.com"
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
@@ -607,7 +609,7 @@ export default function ProjectsNigeria() {
                 <input
                   type="text"
                   value={newJob.location}
-                  onChange={(e) => setNewJob(prev => ({ ...prev, location: e.target.value }))}
+                  onChange={async (e) => setNewJob(prev => ({ ...prev, location: e.target.value }))}
                   placeholder="Site address"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                 />
@@ -619,7 +621,7 @@ export default function ProjectsNigeria() {
                   <input
                     type="number"
                     value={newJob.estimated_value || ''}
-                    onChange={(e) => setNewJob(prev => ({ ...prev, estimated_value: Number(e.target.value) }))}
+                    onChange={async (e) => setNewJob(prev => ({ ...prev, estimated_value: Number(e.target.value) }))}
                     placeholder="0"
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
@@ -629,7 +631,7 @@ export default function ProjectsNigeria() {
                   <input
                     type="date"
                     value={newJob.end_date}
-                    onChange={(e) => setNewJob(prev => ({ ...prev, end_date: e.target.value }))}
+                    onChange={async (e) => setNewJob(prev => ({ ...prev, end_date: e.target.value }))}
                     className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
                   />
                 </div>
@@ -637,7 +639,7 @@ export default function ProjectsNigeria() {
               
               <div className="flex gap-3 pt-4">
                 <button
-                  onClick={() => setShowNewJob(false)}
+                  onClick={async () => setShowNewJob(false)}
                   className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 font-medium"
                 >
                   Cancel
@@ -665,13 +667,13 @@ export default function ProjectsNigeria() {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => deleteJob(selectedJob.id)}
+                  onClick={async () => deleteJob(selectedJob.id)}
                   className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                 >
                   <Trash2 size={18} />
                 </button>
                 <button
-                  onClick={() => setSelectedJob(null)}
+                  onClick={async () => setSelectedJob(null)}
                   className="p-2 hover:bg-black/[0.05] rounded-lg"
                 >
                   ×
@@ -705,7 +707,7 @@ export default function ProjectsNigeria() {
                     return (
                       <button
                         key={stage.key}
-                        onClick={() => updateJobStage(selectedJob, stage.key)}
+                        onClick={async () => updateJobStage(selectedJob, stage.key)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                           isCurrent
                             ? 'avenize-gradient text-white'
@@ -725,7 +727,7 @@ export default function ProjectsNigeria() {
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Value</p>
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(selectedJob.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary, var(--av-primary))]">{formatCurrency(selectedJob.value)}</p>
                 </div>
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Type</p>

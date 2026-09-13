@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Risk Register — §48 of the Master Directive.
 // First-class risk management: Risk → Probability → Impact → Owner →
 // Mitigation → Deadline → Status → Evidence. Every risk has an explainable
@@ -56,6 +57,7 @@ function scoreLabel(s: number) {
 }
 
 export default function RiskRegister() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const bid = staff?.business_id
   const { showToast } = useToast()
@@ -91,7 +93,7 @@ export default function RiskRegister() {
   const highCount = risks.filter(r => r.risk_score >= 15).length
 
   const remove = async (id: string) => {
-    if (!confirm('Delete this risk?')) return
+    if (!await dialogConfirm('Delete this risk?')) return
     const { error } = await supabase.from('business_risks').delete().eq('id', id)
     if (error) { showToast('Failed to delete', 'error'); return }
     showToast('Risk deleted'); load()
@@ -108,7 +110,7 @@ export default function RiskRegister() {
             Track risks across the business. Each score = probability × impact. <ClaimTag type="FACT" />
           </p>
         </div>
-        <button onClick={() => { setEditing(null); setShowModal(true) }}
+        <button onClick={async () => { setEditing(null); setShowModal(true) }}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)]">
           <Plus size={16} /> New Risk
         </button>
@@ -124,9 +126,9 @@ export default function RiskRegister() {
 
       {risks.length > 0 && (
         <div className="flex gap-1.5 mb-4 overflow-x-auto pb-1">
-          <FilterChip active={filter === 'all'} onClick={() => setFilter('all')}>All</FilterChip>
+          <FilterChip active={filter === 'all'} onClick={async () => setFilter('all')}>All</FilterChip>
           {CATEGORIES.map(c => (
-            <FilterChip key={c.key} active={filter === c.key} onClick={() => setFilter(c.key)}>{c.label}</FilterChip>
+            <FilterChip key={c.key} active={filter === c.key} onClick={async () => setFilter(c.key)}>{c.label}</FilterChip>
           ))}
         </div>
       )}
@@ -145,7 +147,7 @@ export default function RiskRegister() {
           {filtered.map(r => (
             <RiskRow key={r.id} risk={r}
               onEdit={() => { setEditing(r); setShowModal(true) }}
-              onDelete={() => remove(r.id)}
+              onDelete={async () => remove(r.id)}
               onStatusChange={async (status) => {
                 const { error } = await supabase.from('business_risks').update({ status }).eq('id', r.id)
                 if (error) { showToast('Failed to update', 'error'); return }

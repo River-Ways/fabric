@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -28,6 +29,7 @@ const TOOL_CATEGORIES = [
 ]
 
 export default function RoleSettings() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -112,7 +114,7 @@ export default function RoleSettings() {
 
   const deleteRole = async (roleId: string) => {
     if (!staff?.business_id) return
-    if (!confirm('Delete this role? Staff with this role will lose access to associated tools.')) return
+    if (!await dialogConfirm('Delete this role? Staff with this role will lose access to associated tools.')) return
 
     setSaving(true)
     try {
@@ -200,7 +202,7 @@ export default function RoleSettings() {
             <input
               type="text"
               value={newRoleName}
-              onChange={(e) => setNewRoleName(e.target.value)}
+              onChange={async (e) => setNewRoleName(e.target.value)}
               placeholder="Role name (e.g., Customer Success)"
               className="flex-1 px-3 py-2 border border-black/[0.1] rounded-lg text-sm"
               autoFocus
@@ -214,7 +216,7 @@ export default function RoleSettings() {
               <Check size={18} />
             </button>
             <button
-              onClick={() => { setShowNewForm(false); setNewRoleName(''); }}
+              onClick={async () => { setShowNewForm(false); setNewRoleName(''); }}
               className="p-2 hover:bg-black/[0.05] rounded-lg"
             >
               <X size={18} />
@@ -222,8 +224,8 @@ export default function RoleSettings() {
           </div>
         ) : (
           <button
-            onClick={() => setShowNewForm(true)}
-            className="flex items-center gap-2 text-[var(--av-primary, #4285F4)] font-medium text-sm"
+            onClick={async () => setShowNewForm(true)}
+            className="flex items-center gap-2 text-[var(--av-primary, var(--av-primary))] font-medium text-sm"
           >
             <Plus size={18} />
             Add Role
@@ -247,7 +249,7 @@ export default function RoleSettings() {
               {/* Role Header */}
               <div 
                 className="p-4 flex items-center justify-between cursor-pointer hover:bg-black/10"
-                onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
+                onClick={async () => setExpandedRole(expandedRole === role.id ? null : role.id)}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
@@ -265,7 +267,7 @@ export default function RoleSettings() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={(e) => { e.stopPropagation(); deleteRole(role.id); }}
+                    onClick={async (e) => { e.stopPropagation(); deleteRole(role.id); }}
                     className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                     title="Delete role"
                   >
@@ -302,9 +304,9 @@ export default function RoleSettings() {
                                 <input
                                   type="checkbox"
                                   checked={hasTool}
-                                  onChange={() => toggleTool(role.id, toolKey, role.tools)}
+                                  onChange={async () => toggleTool(role.id, toolKey, role.tools)}
                                   disabled={saving}
-                                  className="w-4 h-4 rounded border-black/20 text-[var(--av-primary, #4285F4)] focus:ring-[var(--av-primary, #4285F4)]"
+                                  className="w-4 h-4 rounded border-black/20 text-[var(--av-primary, var(--av-border))] focus:ring-[var(--av-primary, var(--av-border))]"
                                 />
                                 <span className="text-sm">{tool?.label || toolKey}</span>
                               </label>

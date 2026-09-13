@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -11,6 +12,7 @@ import {
 type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'performance' | 'recruitment' | 'contracts' | 'benefits' | 'training'
 
 export default function HumanResources() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const businessId = staff?.business_id
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
@@ -43,7 +45,7 @@ export default function HumanResources() {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as HRTab)}
+            onClick={async () => setActiveTab(tab.id as HRTab)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab.id
                 ? 'avenize-gradient text-white'
@@ -110,10 +112,10 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
 
   const cards = [
-    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: 'var(--av-text)', bg: 'rgba(66, 133, 244, 0.08)' },
-    { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: 'var(--av-text)', bg: 'rgba(251, 188, 5, 0.08)' },
-    { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: 'var(--av-text)', bg: 'rgba(52, 168, 83, 0.08)' },
-    { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: 'var(--av-text)', bg: 'rgba(139, 92, 246, 0.08)' },
+    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: 'var(--av-text)', bg: 'var(--av-primary)' },
+    { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: 'var(--av-text)', bg: 'var(--av-primary)' },
+    { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: 'var(--av-text)', bg: 'var(--av-primary)' },
+    { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: 'var(--av-text)', bg: 'var(--av-primary)' },
   ]
 
   return (
@@ -124,7 +126,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
           <div 
             key={card.label} 
             className="rounded-2xl p-5 transition-all hover:-translate-y-0.5"
-            style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}
+            style={{ backgroundColor: 'white', boxShadow: '0 1px 3px var(--av-surface), 0 4px 8px var(--av-surface)' }}
           >
             <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: card.bg }}>
               <card.icon size={24} style={{ color: card.color }} />
@@ -137,7 +139,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Quick Actions */}
-        <div className="rounded-2xl p-6" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}>
+        <div className="rounded-2xl p-6" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px var(--av-surface), 0 4px 8px var(--av-surface)' }}>
           <h3 className="font-semibold mb-4" style={{ color: 'var(--av-text)' }}>Quick Actions</h3>
           <div className="space-y-2">
             <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
@@ -162,7 +164,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         </div>
 
         {/* Upcoming Events */}
-        <div className="rounded-2xl p-6" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}>
+        <div className="rounded-2xl p-6" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px var(--av-surface), 0 4px 8px var(--av-surface)' }}>
           <h3 className="font-semibold mb-4" style={{ color: 'var(--av-text)' }}>Upcoming</h3>
           <div className="space-y-3">
             <div className="flex items-center gap-3 p-3 bg-[var(--av-warning-soft)] rounded-xl">
@@ -237,7 +239,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
       days_requested: days,
       reason: form.reason,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
     setForm({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
@@ -255,8 +257,8 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">My Leave Requests</h2>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> Request Leave
         </button>
@@ -268,7 +270,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
             <label className="block text-sm font-medium mb-1">Leave Type</label>
             <select
               value={form.leave_type}
-              onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
+              onChange={async (e) => setForm({ ...form, leave_type: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             >
               {leaveTypes.map((lt) => (
@@ -282,7 +284,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
               <input
                 type="date"
                 value={form.start_date}
-                onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+                onChange={async (e) => setForm({ ...form, start_date: e.target.value })}
                 className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
                 required
               />
@@ -292,7 +294,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
               <input
                 type="date"
                 value={form.end_date}
-                onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+                onChange={async (e) => setForm({ ...form, end_date: e.target.value })}
                 className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
                 required
               />
@@ -302,13 +304,13 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
             <label className="block text-sm font-medium mb-1">Reason</label>
             <textarea
               value={form.reason}
-              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              onChange={async (e) => setForm({ ...form, reason: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
               rows={3}
               placeholder="Brief reason for leave..."
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Submit Request
           </button>
         </form>
@@ -382,7 +384,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
       check_in: time,
       status: 'present',
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Checked in successfully!', 'success')
     loadRecords()
     setCheckingIn(false)
@@ -396,7 +398,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     const todayRecord = records.find(r => r.date === today)
     if (todayRecord) {
       const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { alert('Failed to save: ' + error.message); return }
+      if (error) { dialogAlert('Failed to save: ' + error.message); return }
       showToast('Checked out successfully!', 'success')
       loadRecords()
     }
@@ -600,7 +602,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('job_postings').insert({ ...jobForm, business_id: businessId })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Job posting created!', 'success')
     setShowJobForm(false)
     setJobForm({ title: '', department: '', location: '', employment_type: 'full_time', description: '', salary_range: '' })
@@ -621,8 +623,8 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Open Positions ({jobs.filter(j => j.status === 'open').length})</h2>
         <button
-          onClick={() => setShowJobForm(!showJobForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowJobForm(!showJobForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> Post Job
         </button>
@@ -634,7 +636,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             type="text"
             placeholder="Job Title"
             value={jobForm.title}
-            onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
+            onChange={async (e) => setJobForm({ ...jobForm, title: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
@@ -643,20 +645,20 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
               type="text"
               placeholder="Department"
               value={jobForm.department}
-              onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
+              onChange={async (e) => setJobForm({ ...jobForm, department: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Location"
               value={jobForm.location}
-              onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
+              onChange={async (e) => setJobForm({ ...jobForm, location: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
           <select
             value={jobForm.employment_type}
-            onChange={(e) => setJobForm({ ...jobForm, employment_type: e.target.value })}
+            onChange={async (e) => setJobForm({ ...jobForm, employment_type: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           >
             <option value="full_time">Full Time</option>
@@ -667,7 +669,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
           <textarea
             placeholder="Job Description"
             value={jobForm.description}
-            onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
+            onChange={async (e) => setJobForm({ ...jobForm, description: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={3}
           />
@@ -675,10 +677,10 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             type="text"
             placeholder="Salary Range (e.g. ₦200,000 - ₦400,000)"
             value={jobForm.salary_range}
-            onChange={(e) => setJobForm({ ...jobForm, salary_range: e.target.value })}
+            onChange={async (e) => setJobForm({ ...jobForm, salary_range: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Publish Job
           </button>
         </form>
@@ -853,7 +855,7 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
           {employees.map((emp) => (
             <div key={emp.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-[var(--av-primary, #4285F4)] flex items-center justify-center text-white font-semibold">
+                <div className="w-12 h-12 rounded-full bg-[var(--av-primary, var(--av-primary))] flex items-center justify-center text-white font-semibold">
                   {(emp.full_name || emp.name || 'U').charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1">
@@ -916,7 +918,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
             <div 
               key={payslip.id} 
               className="bg-white rounded-2xl border border-black/[0.06] p-4 cursor-pointer hover:bg-black/10"
-              onClick={() => setSelectedPayslip(payslip)}
+              onClick={async () => setSelectedPayslip(payslip)}
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -945,7 +947,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
             <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
               <h3 className="font-semibold">Payslip - {new Date(selectedPayslip.pay_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
-              <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-black/10 rounded">
+              <button onClick={async () => setSelectedPayslip(null)} className="p-1 hover:bg-black/10 rounded">
                 <X size={20} />
               </button>
             </div>
@@ -1033,7 +1035,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
               </div>
 
               {/* Download Button */}
-              <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium">
+              <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium">
                 <Download size={18} />
                 Download Payslip PDF
               </button>
@@ -1145,7 +1147,7 @@ function TrainingTab(_props: { businessId?: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('training_records').insert(form)
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Training record added!', 'success')
     setShowForm(false)
     loadTrainings()
@@ -1163,8 +1165,8 @@ function TrainingTab(_props: { businessId?: string }) {
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Training & Development</h2>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> Add Training
         </button>
@@ -1176,14 +1178,14 @@ function TrainingTab(_props: { businessId?: string }) {
             type="text"
             placeholder="Training Title"
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={async (e) => setForm({ ...form, title: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
           <div className="grid grid-cols-2 gap-3">
             <select
               value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
+              onChange={async (e) => setForm({ ...form, type: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             >
               <option value="internal">Internal Training</option>
@@ -1193,7 +1195,7 @@ function TrainingTab(_props: { businessId?: string }) {
             </select>
             <select
               value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              onChange={async (e) => setForm({ ...form, status: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             >
               <option value="completed">Completed</option>
@@ -1205,20 +1207,20 @@ function TrainingTab(_props: { businessId?: string }) {
             type="text"
             placeholder="Provider/Organizer"
             value={form.provider}
-            onChange={(e) => setForm({ ...form, provider: e.target.value })}
+            onChange={async (e) => setForm({ ...form, provider: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
               type="date"
               value={form.start_date}
-              onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+              onChange={async (e) => setForm({ ...form, start_date: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
             <input
               type="date"
               value={form.end_date}
-              onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+              onChange={async (e) => setForm({ ...form, end_date: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
@@ -1226,10 +1228,10 @@ function TrainingTab(_props: { businessId?: string }) {
             type="text"
             placeholder="Certificate (if obtained)"
             value={form.certificate}
-            onChange={(e) => setForm({ ...form, certificate: e.target.value })}
+            onChange={async (e) => setForm({ ...form, certificate: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Save Training
           </button>
         </form>

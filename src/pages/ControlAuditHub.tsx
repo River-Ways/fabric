@@ -41,7 +41,7 @@ export default function ControlAuditHub() {
 
       <div className="flex flex-wrap gap-1 mb-5 bg-[var(--av-surface)] p-1 rounded-xl">
         {TABS.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
+          <button key={t.key} onClick={async () => setTab(t.key)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
             <t.icon size={16} /> {t.label}
           </button>
@@ -101,7 +101,7 @@ function AuditTab({ bid }: { bid?: string }) {
               <div className="flex items-center justify-between">
                 <span className="font-medium text-[var(--av-text)]">{f.title}</span>
                 <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: f.severity === 'critical' ? 'rgba(234,67,53,0.15)' : 'rgba(251,188,5,0.15)', color: f.severity === 'critical' ? 'var(--av-error)' : 'var(--av-warning)' }}>
+                  style={{ backgroundColor: f.severity === 'critical' ? 'var(--av-surface)' : 'var(--av-surface)', color: f.severity === 'critical' ? 'var(--av-error)' : 'var(--av-warning)' }}>
                   {f.severity}
                 </span>
               </div>
@@ -148,7 +148,7 @@ function ReconTab({ bid }: { bid?: string }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {CHECKS.map(c => (
-          <button key={c.key} onClick={() => runCheck(c.key)} disabled={runningCheck === c.key}
+          <button key={c.key} onClick={async () => runCheck(c.key)} disabled={runningCheck === c.key}
             className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[var(--av-border)] rounded-lg text-sm hover:border-[var(--av-primary)] disabled:opacity-50">
             {runningCheck === c.key ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} {c.label}
           </button>
@@ -163,7 +163,7 @@ function ReconTab({ bid }: { bid?: string }) {
                 <div className="text-xs text-[var(--av-text-tertiary)]">{r.check_name} · {new Date(r.created_at).toLocaleString()}</div>
               </div>
               <span className="text-xs px-2 py-1 rounded-full font-medium"
-                style={{ backgroundColor: r.status === 'reconciled' ? 'rgba(52,168,83,0.15)' : r.status === 'discrepancy' ? 'rgba(234,67,53,0.15)' : 'rgba(154,160,166,0.15)', color: r.status === 'reconciled' ? 'var(--av-success)' : r.status === 'discrepancy' ? 'var(--av-error)' : 'var(--av-text-tertiary)' }}>
+                style={{ backgroundColor: r.status === 'reconciled' ? 'var(--av-surface)' : r.status === 'discrepancy' ? 'var(--av-surface)' : 'var(--av-surface)', color: r.status === 'reconciled' ? 'var(--av-success)' : r.status === 'discrepancy' ? 'var(--av-error)' : 'var(--av-text-tertiary)' }}>
                 {r.status}
               </span>
             </div>
@@ -223,7 +223,7 @@ function IncidentsTab({ bid }: { bid?: string }) {
             </div>
             {idx < STAGES.length - 1 && (
               <div className="flex justify-end mt-2">
-                <button onClick={() => advance(i.id, STAGES[idx + 1])} className="text-xs px-3 py-1.5 bg-[var(--av-primary-soft)] text-[var(--av-primary)] rounded-lg font-medium">Advance →</button>
+                <button onClick={async () => advance(i.id, STAGES[idx + 1])} className="text-xs px-3 py-1.5 bg-[var(--av-primary-soft)] text-[var(--av-primary)] rounded-lg font-medium">Advance →</button>
               </div>
             )}
             {i.lessons_learned && <p className="text-xs text-[var(--av-primary)] mt-2 italic">Lesson: {i.lessons_learned}</p>}
@@ -259,7 +259,7 @@ function AnomaliesTab({ bid }: { bid?: string }) {
         <div key={e.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
           <div className="flex items-center justify-between">
             <span className="font-medium text-[var(--av-text)] capitalize">{e.anomaly_type.replace(/_/g,' ')}</span>
-            <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: e.severity === 'critical' ? 'rgba(234,67,53,0.15)' : 'rgba(251,188,5,0.15)', color: e.severity === 'critical' ? 'var(--av-error)' : 'var(--av-warning)' }}>{e.severity}</span>
+            <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: e.severity === 'critical' ? 'var(--av-surface)' : 'var(--av-surface)', color: e.severity === 'critical' ? 'var(--av-error)' : 'var(--av-warning)' }}>{e.severity}</span>
           </div>
           {e.measured_value != null && e.baseline_value != null && (
             <div className="text-xs text-[var(--av-text-secondary)] mt-1">Measured {e.measured_value} vs baseline {e.baseline_value}</div>

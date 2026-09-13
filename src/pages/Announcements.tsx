@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   Megaphone, Plus, Pin, AlertTriangle, Info, AlertCircle, RefreshCw,
@@ -30,6 +31,7 @@ interface UserAnnouncement extends Announcement {
 }
 
 export default function AnnouncementsPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
@@ -105,19 +107,19 @@ export default function AnnouncementsPage() {
       setEditing(null)
       loadData()
     } catch (e) {
-      alert('Failed to save announcement: ' + (e instanceof Error ? e.message : String(e)))
+      dialogAlert('Failed to save announcement: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Delete this announcement?')) return
+    if (!await dialogConfirm('Delete this announcement?')) return
 
     try {
       const { error } = await supabase.from('announcements').delete().eq('id', id)
       if (error) throw error
       loadData()
     } catch (e) {
-      alert('Failed to delete: ' + (e instanceof Error ? e.message : String(e)))
+      dialogAlert('Failed to delete: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -127,7 +129,7 @@ export default function AnnouncementsPage() {
       if (error) throw error
       loadData()
     } catch (e) {
-      alert('Failed to toggle pin: ' + (e instanceof Error ? e.message : String(e)))
+      dialogAlert('Failed to toggle pin: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -208,7 +210,7 @@ export default function AnnouncementsPage() {
         </div>
         {isAdmin && (
           <button
-            onClick={() => { setEditing(null); setShowModal(true) }}
+            onClick={async () => { setEditing(null); setShowModal(true) }}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
           >
             <Plus size={16} />
@@ -222,7 +224,7 @@ export default function AnnouncementsPage() {
         {['all', 'active', 'draft'].map(f => (
           <button
             key={f}
-            onClick={() => setFilter(f as any)}
+            onClick={async () => setFilter(f as any)}
             className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
               filter === f 
                 ? 'bg-[var(--av-primary, var(--av-primary))] text-white' 
@@ -248,7 +250,7 @@ export default function AnnouncementsPage() {
                 announcement={ann}
                 isAdmin={isAdmin}
                 onEdit={() => { setEditing(ann); setShowModal(true) }}
-                onDelete={() => handleDelete(ann.id)}
+                onDelete={async () => handleDelete(ann.id)}
                 onTogglePin={() => handleTogglePin(ann)}
                 onDismiss={() => handleDismiss(ann.id)}
                 onView={() => handleMarkViewed(ann.id)}
@@ -281,7 +283,7 @@ export default function AnnouncementsPage() {
               announcement={ann}
               isAdmin={isAdmin}
               onEdit={() => { setEditing(ann); setShowModal(true) }}
-              onDelete={() => handleDelete(ann.id)}
+              onDelete={async () => handleDelete(ann.id)}
               onTogglePin={() => handleTogglePin(ann)}
               onDismiss={() => handleDismiss(ann.id)}
               onView={() => handleMarkViewed(ann.id)}
@@ -326,7 +328,7 @@ function AnnouncementCard({
       className={`bg-white rounded-xl border ${priority.border} overflow-hidden ${
         !isViewed ? 'ring-2 ring-[var(--av-primary-soft)]' : ''
       }`}
-      onClick={() => !isViewed && onView()}
+      onClick={async () => !isViewed && onView()}
     >
       <div className="p-4">
         <div className="flex items-start gap-3">
@@ -350,7 +352,7 @@ function AnnouncementCard({
             </div>
             {announcement.content.length > 200 && (
               <button
-                onClick={(e) => { e.stopPropagation(); setExpanded(!expanded) }}
+                onClick={async (e) => { e.stopPropagation(); setExpanded(!expanded) }}
                 className="text-sm text-[var(--av-primary, var(--av-primary))] mt-2"
               >
                 {expanded ? 'Show less' : 'Read more'}
@@ -380,7 +382,7 @@ function AnnouncementCard({
           <div className="flex items-center gap-2">
             {isUserAnn && announcement.is_dismissible && !isUserAnn.is_dismissed && (
               <button
-                onClick={(e) => { e.stopPropagation(); onDismiss() }}
+                onClick={async (e) => { e.stopPropagation(); onDismiss() }}
                 className="px-3 py-1.5 rounded-lg bg-black/10 text-sm hover:bg-black/10"
               >
                 Dismiss

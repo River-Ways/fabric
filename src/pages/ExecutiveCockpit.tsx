@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Executive Cockpit — role-segregated decision view for CEO/CFO/COO.
 // Master Build Guide §10: revenue, cash, pipeline, people, operational
 // health, exceptions, goals — with drill-down. Distinct from the
@@ -47,6 +48,7 @@ function naira(n: number) {
 }
 
 export default function ExecutiveCockpit() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const bid = staff?.business_id
   const dbState = useDbState()
@@ -192,7 +194,7 @@ export default function ExecutiveCockpit() {
           {LENSES.map(l => {
             const Icon = l.icon
             return (
-              <button key={l.key} onClick={() => setLens(l.key)}
+              <button key={l.key} onClick={async () => setLens(l.key)}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors ${
                   lens === l.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
                   : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}
@@ -297,7 +299,7 @@ export default function ExecutiveCockpit() {
               // §16 outcome loop — record what actually happened so the
               // effectiveness card + recommendation engine can learn. The owner
               // describes the real result in plain language (never fabricated).
-              const note = window.prompt('What actually happened? (e.g. "Customer paid the overdue invoice", "No change")')
+              const note = await dialogPrompt('What actually happened? (e.g. "Customer paid the overdue invoice", "No change")')
               if (!note?.trim()) return
               setRecBusy(r.id)
               try {
@@ -685,7 +687,7 @@ function RecommendationsCard({
                     </p>
                   )}
                   <button
-                    onClick={() => setExpanded(expanded === r.id ? null : r.id)}
+                    onClick={async () => setExpanded(expanded === r.id ? null : r.id)}
                     className="text-[11px] text-[var(--av-primary)] hover:underline mt-1.5 flex items-center gap-1"
                   >
                     <HelpCircle size={11} />
@@ -697,12 +699,12 @@ function RecommendationsCard({
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
                   <div className="flex items-center gap-1">
-                    <button onClick={() => onDecide(r.id, 'accepted')} disabled={busy === r.id}
+                    <button onClick={async () => onDecide(r.id, 'accepted')} disabled={busy === r.id}
                       title="Accept"
                       className="p-1.5 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] hover:bg-[var(--av-primary)] hover:text-white disabled:opacity-50">
                       <Check size={14} />
                     </button>
-                    <button onClick={() => onDecide(r.id, 'rejected')} disabled={busy === r.id}
+                    <button onClick={async () => onDecide(r.id, 'rejected')} disabled={busy === r.id}
                       title="Dismiss"
                       className="p-1.5 rounded-lg bg-[var(--av-surface-3)] text-[var(--av-text-secondary)] hover:bg-[var(--av-danger)] hover:text-white disabled:opacity-50">
                       <X size={14} />
@@ -710,7 +712,7 @@ function RecommendationsCard({
                   </div>
                   {r.status === 'accepted' && (
                     <button
-                      onClick={() => onAct(r)}
+                      onClick={async () => onAct(r)}
                       disabled={busy === r.id}
                       className="text-[10px] font-medium px-2 py-1 rounded-lg bg-[var(--av-success-soft)] text-[var(--av-success)] hover:bg-[var(--av-success)] hover:text-white disabled:opacity-50 flex items-center gap-1"
                       title="Create a task from this recommendation (§14 action layer)"
@@ -733,7 +735,7 @@ function RecommendationsCard({
                         <Check size={10} /> Task created
                       </span>
                       <button
-                        onClick={() => onRecordOutcome(r)}
+                        onClick={async () => onRecordOutcome(r)}
                         disabled={busy === r.id}
                         className="text-[10px] font-medium px-2 py-1 rounded-lg bg-[var(--av-surface-3)] text-[var(--av-text-secondary)] hover:bg-[var(--av-border)] disabled:opacity-50 flex items-center gap-1"
                         title="Record what actually happened (§16 outcome loop)"
@@ -1279,7 +1281,7 @@ function LeakageCard({ leakage }: { leakage: ProfitabilityLeakageResult | null }
         </div>
       )}
       {hasFindings && (
-        <button onClick={() => setExpanded(e => !e)} className="text-xs text-[var(--av-primary)] hover:underline mt-1">
+        <button onClick={async () => setExpanded(e => !e)} className="text-xs text-[var(--av-primary)] hover:underline mt-1">
           {expanded ? 'Show less' : 'Show all findings'}
         </button>
       )}
@@ -1435,7 +1437,7 @@ function ProfitabilitySegmentCard({
         {SEGMENT_LENSES.map(l => (
           <button
             key={l.key}
-            onClick={() => onSwitch(l.key)}
+            onClick={async () => onSwitch(l.key)}
             className={`px-3 py-1 rounded-lg text-xs font-medium transition ${lens === l.key
               ? 'bg-[var(--av-primary)] text-white'
               : 'bg-[var(--av-surface-2)] text-[var(--av-text-secondary)] hover:bg-[var(--av-border)]'}`}

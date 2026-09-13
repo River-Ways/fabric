@@ -137,7 +137,7 @@ export default function NotificationsCenterPage() {
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
             >
               <CheckCheck size={16} />
               Mark all read
@@ -152,7 +152,7 @@ export default function NotificationsCenterPage() {
       {/* Filters */}
       <div className="flex flex-wrap gap-2 mb-6">
         <button
-          onClick={() => setFilter('all')}
+          onClick={async () => setFilter('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
             filter === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
           }`}
@@ -160,7 +160,7 @@ export default function NotificationsCenterPage() {
           All
         </button>
         <button
-          onClick={() => setFilter('unread')}
+          onClick={async () => setFilter('unread')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
             filter === 'unread' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
           }`}
@@ -171,7 +171,7 @@ export default function NotificationsCenterPage() {
         {types.map(type => (
           <button
             key={type}
-            onClick={() => setFilterType(filterType === type ? 'all' : type)}
+            onClick={async () => setFilterType(filterType === type ? 'all' : type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
               filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
             }`}
@@ -231,7 +231,7 @@ export default function NotificationsCenterPage() {
                     <div className="flex items-center gap-1 shrink-0">
                       {!notification.is_read && (
                         <button
-                          onClick={() => markAsRead(notification.id)}
+                          onClick={async () => markAsRead(notification.id)}
                           className="p-2 hover:bg-black/10 rounded-lg"
                           title="Mark as read"
                         >
@@ -239,7 +239,7 @@ export default function NotificationsCenterPage() {
                         </button>
                       )}
                       <button
-                        onClick={() => deleteNotification(notification.id)}
+                        onClick={async () => deleteNotification(notification.id)}
                         className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg"
                         title="Delete"
                       >

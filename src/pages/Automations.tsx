@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -73,6 +74,7 @@ const ACTIONS: Action[] = [
 ]
 
 export default function Automations() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const { track } = useAnalytics()
@@ -174,7 +176,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }
 
   const deleteAutomation = async (id: string) => {
-    if (!confirm('Delete this automation?')) return
+    if (!await dialogConfirm('Delete this automation?')) return
     await supabase.from('automations').delete().eq('id', id)
     showToast('Automation deleted', 'info')
     load()
@@ -327,7 +329,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
           <p className="text-sm text-black mt-0.5">Make your workflow smarter — when this happens, do that</p>
         </div>
         <button
-          onClick={() => {
+          onClick={async () => {
             track(ANALYTICS_EVENTS.AUTOMATION_CREATED)
             setShowBuilder(true)
           }}
@@ -391,7 +393,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             Create your first automation to streamline your workflow. For example: when a deal is won, create a task to follow up.
           </p>
           <button
-            onClick={() => setShowBuilder(true)}
+            onClick={async () => setShowBuilder(true)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
           >
             <Plus size={16} />
@@ -424,7 +426,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   
                   {/* Arrow */}
                   <div className="flex items-center">
-                    <ArrowRight className="text-[var(--av-primary, #4285F4)]" size={20} />
+                    <ArrowRight className="text-[var(--av-primary, var(--av-primary))]" size={20} />
                   </div>
                   
                   {/* Action */}
@@ -457,7 +459,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   </div>
                   <div className="flex items-center gap-1">
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         setSelectedAutomation(auto)
                         setShowRuns(true)
                       }}
@@ -467,14 +469,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       <Activity size={16} />
                     </button>
                     <button
-                      onClick={() => toggleAutomation(auto)}
+                      onClick={async () => toggleAutomation(auto)}
                       className={`p-2 rounded-lg ${auto.enabled ? 'text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)]' : 'text-[var(--av-success)] hover:bg-[var(--av-success-soft)]'}`}
                       title={auto.enabled ? 'Pause' : 'Enable'}
                     >
                       {auto.enabled ? <Pause size={16} /> : <Play size={16} />}
                     </button>
                     <button
-                      onClick={() => deleteAutomation(auto.id)}
+                      onClick={async () => deleteAutomation(auto.id)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                       title="Delete"
                     >
@@ -516,7 +518,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 <label className="text-sm font-medium text-black block mb-1">Name</label>
                 <input
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={async (e) => setName(e.target.value)}
                   placeholder="e.g., Won deal → Create follow-up task"
                   className="w-full px-4 py-3 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
                 />
@@ -527,7 +529,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 <label className="text-sm font-medium text-black block mb-1">Description (optional)</label>
                 <input
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={async (e) => setDescription(e.target.value)}
                   placeholder="What does this automation do?"
                   className="w-full px-4 py-2 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-surface-2)]/30"
                 />
@@ -544,7 +546,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   {TRIGGERS.map((trigger) => (
                     <button
                       key={trigger.type}
-                      onClick={() => {
+                      onClick={async () => {
                         setTriggerType(trigger.type)
                         setTriggerConfig({})
                       }}
@@ -573,7 +575,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     <input
                       type="text"
                       value={triggerConfig.cron ?? '0 * * * *'}
-                      onChange={(e) => setTriggerConfig({ ...triggerConfig, cron: e.target.value })}
+                      onChange={async (e) => setTriggerConfig({ ...triggerConfig, cron: e.target.value })}
                       placeholder="0 * * * * (hourly)"
                       className="w-full px-3 py-2 rounded-lg border border-[var(--av-warning)]/40 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-warning)]/30"
                     />
@@ -592,7 +594,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   {ACTIONS.map((action) => (
                     <button
                       key={action.type}
-                      onClick={() => {
+                      onClick={async () => {
                         setActionType(action.type)
                         setActionConfig({})
                       }}
@@ -620,13 +622,13 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     <>
                       <input
                         value={actionConfig.title || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, title: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, title: e.target.value })}
                         placeholder="Task title (use {{deal_title}} for dynamic)"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
                       />
                       <textarea
                         value={actionConfig.description || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, description: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, description: e.target.value })}
                         placeholder="Description (optional)"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
                         rows={2}
@@ -637,7 +639,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     <>
                       <select
                         value={actionConfig.type || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, type: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, type: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
                       >
                         <option value="">Select type...</option>
@@ -646,13 +648,13 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       </select>
                       <input
                         value={actionConfig.category || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, category: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, category: e.target.value })}
                         placeholder="Category (e.g., Sales, Marketing)"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
                       />
                       <input
                         value={actionConfig.amount || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, amount: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, amount: e.target.value })}
                         placeholder="Amount (use {{value}} for dynamic)"
                         type="number"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
@@ -663,14 +665,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     <>
                       <input
                         value={actionConfig.points || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, points: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, points: e.target.value })}
                         placeholder="Points to award"
                         type="number"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
                       />
                       <input
                         value={actionConfig.reason || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, reason: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, reason: e.target.value })}
                         placeholder="Reason (use {{deal_title}} for dynamic)"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
                       />
@@ -680,7 +682,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     <>
                       <textarea
                         value={actionConfig.message || ''}
-                        onChange={(e) => setActionConfig({ ...actionConfig, message: e.target.value })}
+                        onChange={async (e) => setActionConfig({ ...actionConfig, message: e.target.value })}
                         placeholder="Message (use {{deal_title}} for dynamic)"
                         className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
                         rows={2}
@@ -690,7 +692,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   {actionType === 'send_notification' && (
                     <input
                       value={actionConfig.message || ''}
-                      onChange={(e) => setActionConfig({ ...actionConfig, message: e.target.value })}
+                      onChange={async (e) => setActionConfig({ ...actionConfig, message: e.target.value })}
                       placeholder="Notification message"
                       className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
                     />
@@ -730,7 +732,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 <h2 className="font-semibold">Automation Runs</h2>
                 <p className="text-sm text-black">{selectedAutomation.name}</p>
               </div>
-              <button onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={async () => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-black/[0.05] rounded-lg">
                 <X size={20} />
               </button>
             </div>

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   DollarSign, RefreshCw, TrendingUp, ArrowRightLeft, Calculator, Trash2,
@@ -31,6 +32,7 @@ const CURRENCIES = [
 ]
 
 export default function CurrencyExchangePage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [rates, setRates] = useState<ExchangeRate[]>([])
@@ -130,7 +132,7 @@ export default function CurrencyExchangePage() {
   }
 
   async function handleDeleteRate(id: string) {
-    if (!confirm('Delete this exchange rate?')) return
+    if (!await dialogConfirm('Delete this exchange rate?')) return
 
     try {
       await supabase.from('exchange_rates').delete().eq('id', id)
@@ -172,8 +174,8 @@ export default function CurrencyExchangePage() {
         </div>
         {isAdmin && (
           <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+            onClick={async () => setShowAddModal(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
           >
             <TrendingUp size={16} />
             Add Rate
@@ -195,7 +197,7 @@ export default function CurrencyExchangePage() {
             <div className="relative">
               <select
                 value={fromCurrency}
-                onChange={(e) => setFromCurrency(e.target.value)}
+                onChange={async (e) => setFromCurrency(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-black/10 appearance-none"
               >
                 {CURRENCIES.map(c => (
@@ -207,7 +209,7 @@ export default function CurrencyExchangePage() {
             <input
               type="number"
               value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              onChange={async (e) => setAmount(Number(e.target.value))}
               className="w-full mt-2 px-4 py-3 rounded-xl border border-black/10 text-2xl font-bold"
               placeholder="0.00"
             />
@@ -217,7 +219,7 @@ export default function CurrencyExchangePage() {
           <div className="flex items-center justify-center">
             <button
               onClick={swapCurrencies}
-              className="w-12 h-12 rounded-full bg-[var(--av-primary, #4285F4)] text-white flex items-center justify-center hover:scale-110 transition"
+              className="w-12 h-12 rounded-full bg-[var(--av-primary, var(--av-primary))] text-white flex items-center justify-center hover:scale-110 transition"
             >
               <ArrowRightLeft size={20} />
             </button>
@@ -229,7 +231,7 @@ export default function CurrencyExchangePage() {
             <div className="relative">
               <select
                 value={toCurrency}
-                onChange={(e) => setToCurrency(e.target.value)}
+                onChange={async (e) => setToCurrency(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-black/10 appearance-none"
               >
                 {CURRENCIES.map(c => (
@@ -270,7 +272,7 @@ export default function CurrencyExchangePage() {
           {Object.keys(groupedRates).map(currency => (
             <button
               key={currency}
-              onClick={() => setSelectedBase(currency)}
+              onClick={async () => setSelectedBase(currency)}
               className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
                 selectedBase === currency 
                   ? 'border-[var(--av-primary, #4285F4)] text-[var(--av-primary, #4285F4)]' 
@@ -320,7 +322,7 @@ export default function CurrencyExchangePage() {
                     </div>
                     {isAdmin && (
                       <button
-                        onClick={() => handleDeleteRate(rate.id)}
+                        onClick={async () => handleDeleteRate(rate.id)}
                         className="p-2 rounded-lg hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]"
                       >
                         <Trash2 size={16} />
@@ -346,7 +348,7 @@ export default function CurrencyExchangePage() {
                 <label className="block text-sm font-medium mb-2">Base Currency</label>
                 <select
                   value={newRate.base_currency}
-                  onChange={(e) => setNewRate({ ...newRate, base_currency: e.target.value })}
+                  onChange={async (e) => setNewRate({ ...newRate, base_currency: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 >
                   {CURRENCIES.map(c => (
@@ -358,7 +360,7 @@ export default function CurrencyExchangePage() {
                 <label className="block text-sm font-medium mb-2">Target Currency</label>
                 <select
                   value={newRate.target_currency}
-                  onChange={(e) => setNewRate({ ...newRate, target_currency: e.target.value })}
+                  onChange={async (e) => setNewRate({ ...newRate, target_currency: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 >
                   {CURRENCIES.map(c => (
@@ -372,7 +374,7 @@ export default function CurrencyExchangePage() {
                   type="number"
                   step="0.0001"
                   value={newRate.rate || ''}
-                  onChange={(e) => setNewRate({ ...newRate, rate: Number(e.target.value) })}
+                  onChange={async (e) => setNewRate({ ...newRate, rate: Number(e.target.value) })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                   placeholder="e.g., 1550.00"
                 />
@@ -384,7 +386,7 @@ export default function CurrencyExchangePage() {
                 <label className="block text-sm font-medium mb-2">Source</label>
                 <select
                   value={newRate.source}
-                  onChange={(e) => setNewRate({ ...newRate, source: e.target.value })}
+                  onChange={async (e) => setNewRate({ ...newRate, source: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-black/10"
                 >
                   <option value="manual">Manual</option>
@@ -396,7 +398,7 @@ export default function CurrencyExchangePage() {
             </div>
             <div className="p-6 border-t border-black/[0.06] flex gap-3">
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={async () => setShowAddModal(false)}
                 className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
               >
                 Cancel
@@ -404,7 +406,7 @@ export default function CurrencyExchangePage() {
               <button
                 onClick={handleAddRate}
                 disabled={!newRate.rate}
-                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium disabled:opacity-50"
               >
                 Save Rate
               </button>

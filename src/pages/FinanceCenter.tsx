@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -10,6 +11,7 @@ import {
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
 export default function FinanceCenter() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const businessId = staff?.business_id
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
@@ -38,7 +40,7 @@ export default function FinanceCenter() {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as FinanceTab)}
+            onClick={async () => setActiveTab(tab.id as FinanceTab)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab.id
                 ? 'avenize-gradient text-white'
@@ -196,7 +198,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
       business_id: businessId,
       balance: parseFloat(form.balance) || 0,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Bank account added!', 'success')
     setShowForm(false)
     loadAccounts()
@@ -214,23 +216,23 @@ function BankingTab({ businessId }: { businessId?: string }) {
 
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Bank Accounts</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Account
         </button>
       </div>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Bank Name" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Account Name" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Account Number" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <select value={form.account_type} onChange={(e) => setForm({ ...form, account_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+          <input type="text" placeholder="Bank Name" value={form.bank_name} onChange={async (e) => setForm({ ...form, bank_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Account Name" value={form.account_name} onChange={async (e) => setForm({ ...form, account_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Account Number" value={form.account_number} onChange={async (e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <select value={form.account_type} onChange={async (e) => setForm({ ...form, account_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="current">Current</option>
             <option value="savings">Savings</option>
             <option value="domiciliary">Domiciliary</option>
           </select>
-          <input type="number" placeholder="Current Balance (₦)" value={form.balance} onChange={(e) => setForm({ ...form, balance: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Add Account</button>
+          <input type="number" placeholder="Current Balance (₦)" value={form.balance} onChange={async (e) => setForm({ ...form, balance: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Add Account</button>
         </form>
       )}
 
@@ -302,7 +304,7 @@ function VATTab({ businessId }: { businessId?: string }) {
       vat_amount: parseFloat(form.vat_amount),
       total_amount: parseFloat(form.base_amount) + parseFloat(form.vat_amount),
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('VAT record added!', 'success')
     setShowForm(false)
     loadRecords()
@@ -325,27 +327,27 @@ function VATTab({ businessId }: { businessId?: string }) {
 
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">VAT Records</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Record
         </button>
       </div>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+          <select value={form.record_type} onChange={async (e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="sales">Sales VAT</option>
             <option value="purchase">Purchase VAT</option>
           </select>
           <div className="grid grid-cols-2 gap-3">
-            <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="date" value={form.invoice_date} onChange={(e) => setForm({ ...form, invoice_date: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={async (e) => setForm({ ...form, invoice_number: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="date" value={form.invoice_date} onChange={async (e) => setForm({ ...form, invoice_date: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Client Name" value={form.client_name} onChange={async (e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Base Amount (₦)" value={form.base_amount} onChange={(e) => setForm({ ...form, base_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="VAT Amount (₦)" value={form.vat_amount} onChange={(e) => setForm({ ...form, vat_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Base Amount (₦)" value={form.base_amount} onChange={async (e) => setForm({ ...form, base_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="VAT Amount (₦)" value={form.vat_amount} onChange={async (e) => setForm({ ...form, vat_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Add Record</button>
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Add Record</button>
         </form>
       )}
 
@@ -419,7 +421,7 @@ function WHTTab({ businessId }: { businessId?: string }) {
       withholding_rate: parseFloat(form.withholding_rate),
       withholding_amount,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('WHT record added!', 'success')
     setShowForm(false)
     loadRecords()
@@ -436,24 +438,24 @@ function WHTTab({ businessId }: { businessId?: string }) {
 
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Withholding Tax Records</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Record
         </button>
       </div>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+          <select value={form.record_type} onChange={async (e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="withheld">WHT Withheld</option>
             <option value="received">WHT Received</option>
           </select>
-          <input type="text" placeholder="Beneficiary Name" value={form.beneficiary_name} onChange={(e) => setForm({ ...form, beneficiary_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Service Type (e.g., Rent, Consulting)" value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Beneficiary Name" value={form.beneficiary_name} onChange={async (e) => setForm({ ...form, beneficiary_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Service Type (e.g., Rent, Consulting)" value={form.service_type} onChange={async (e) => setForm({ ...form, service_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Gross Amount (₦)" value={form.gross_amount} onChange={(e) => setForm({ ...form, gross_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="WHT Rate (%)" value={form.withholding_rate} onChange={(e) => setForm({ ...form, withholding_rate: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Gross Amount (₦)" value={form.gross_amount} onChange={async (e) => setForm({ ...form, gross_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="WHT Rate (%)" value={form.withholding_rate} onChange={async (e) => setForm({ ...form, withholding_rate: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Add Record</button>
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Add Record</button>
         </form>
       )}
 
@@ -528,7 +530,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       original_amount: parseFloat(form.original_amount),
       outstanding_amount: parseFloat(form.outstanding_amount),
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Debtor added!', 'success')
     setShowForm(false)
     loadDebtors()
@@ -552,25 +554,25 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
 
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Debtors (Money Owed to You)</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Debtor
         </button>
       </div>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Client Name" value={form.client_name} onChange={async (e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="email" placeholder="Email" value={form.client_email} onChange={(e) => setForm({ ...form, client_email: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
-            <input type="tel" placeholder="Phone" value={form.client_phone} onChange={(e) => setForm({ ...form, client_phone: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
+            <input type="email" placeholder="Email" value={form.client_email} onChange={async (e) => setForm({ ...form, client_email: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
+            <input type="tel" placeholder="Phone" value={form.client_phone} onChange={async (e) => setForm({ ...form, client_phone: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
           </div>
-          <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={async (e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={(e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={(e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={async (e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={async (e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Add Debtor</button>
+          <input type="date" value={form.due_date} onChange={async (e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Add Debtor</button>
         </form>
       )}
 
@@ -643,7 +645,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       original_amount: parseFloat(form.original_amount),
       outstanding_amount: parseFloat(form.outstanding_amount),
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { dialogAlert('Failed to save: ' + error.message); return }
     showToast('Creditor added!', 'success')
     setShowForm(false)
     loadCreditors()
@@ -660,22 +662,22 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
 
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Creditors (Money You Owe)</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={async () => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm">
           <Plus size={16} /> Add Creditor
         </button>
       </div>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Supplier Name" value={form.supplier_name} onChange={(e) => setForm({ ...form, supplier_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="email" placeholder="Email" value={form.supplier_email} onChange={(e) => setForm({ ...form, supplier_email: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
-          <input type="text" placeholder="Bill/Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Supplier Name" value={form.supplier_name} onChange={async (e) => setForm({ ...form, supplier_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="email" placeholder="Email" value={form.supplier_email} onChange={async (e) => setForm({ ...form, supplier_email: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <input type="text" placeholder="Bill/Invoice Number" value={form.invoice_number} onChange={async (e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={(e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={(e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={async (e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={async (e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">Add Creditor</button>
+          <input type="date" value={form.due_date} onChange={async (e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">Add Creditor</button>
         </form>
       )}
 

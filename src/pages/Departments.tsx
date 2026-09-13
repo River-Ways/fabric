@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -19,6 +20,7 @@ type Team = {
 }
 
 export default function Departments() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -119,7 +121,7 @@ export default function Departments() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this team?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this team?')) return
 
     try {
       const { error } = await supabase.from('teams').delete().eq('id', id)
@@ -171,7 +173,7 @@ export default function Departments() {
           type="text"
           placeholder="Search teams..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={async (e) => setSearch(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
         />
       </div>
@@ -212,13 +214,13 @@ export default function Departments() {
                 </div>
                 <div className="flex items-center gap-4">
                   <button
-                    onClick={() => openEditModal(team)}
+                    onClick={async () => openEditModal(team)}
                     className="p-2 hover:bg-black/5 rounded-lg"
                   >
                     <Edit3 size={18} className="text-black" />
                   </button>
                   <button
-                    onClick={() => handleDelete(team.id)}
+                    onClick={async () => handleDelete(team.id)}
                     className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg"
                   >
                     <Trash2 size={18} className="text-[var(--av-danger)]" />
@@ -238,7 +240,7 @@ export default function Departments() {
               <h2 className="text-lg font-semibold text-black">
                 {editingTeam ? 'Edit Team' : 'Add Team'}
               </h2>
-              <button onClick={() => setShowModal(false)} className="p-2 hover:bg-black/5 rounded-lg">
+              <button onClick={async () => setShowModal(false)} className="p-2 hover:bg-black/5 rounded-lg">
                 <X size={20} className="text-black" />
               </button>
             </div>
@@ -249,7 +251,7 @@ export default function Departments() {
                 <input
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., Sales, Engineering, Marketing"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
                 />
@@ -260,7 +262,7 @@ export default function Departments() {
                 <input
                   type="text"
                   value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, code: e.target.value })}
                   placeholder="e.g., SAL, ENG, MKT"
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
                 />
@@ -270,7 +272,7 @@ export default function Departments() {
                 <label className="block text-sm font-medium text-black mb-1.5">Description</label>
                 <textarea
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Brief description of the team..."
                   rows={3}
                   className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10 resize-none"
@@ -280,7 +282,7 @@ export default function Departments() {
 
             <div className="flex gap-3 mt-6">
               <button
-                onClick={() => setShowModal(false)}
+                onClick={async () => setShowModal(false)}
                 className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 text-sm font-medium text-black hover:bg-black/5"
               >
                 Cancel

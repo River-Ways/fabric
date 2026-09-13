@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
@@ -68,6 +69,7 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 }
 
 export default function Tasks() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
@@ -207,7 +209,7 @@ export default function Tasks() {
   }
 
   const deleteTask = async (id: string) => {
-    if (!confirm('Delete this task?')) return
+    if (!await dialogConfirm('Delete this task?')) return
     setTasks((prev) => prev.filter((t) => t.id !== id))
     setSelectedTask(null)
     try {
@@ -257,7 +259,7 @@ export default function Tasks() {
         <h1 className="text-2xl font-bold text-black">Tasks</h1>
         {canCreate && (
           <button
-            onClick={() => setShowForm((v) => !v)}
+            onClick={async () => setShowForm((v) => !v)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:opacity-90"
           >
             <Plus size={16} />
@@ -275,7 +277,7 @@ export default function Tasks() {
         ].map((stat) => (
           <button
             key={stat.key}
-            onClick={() => setFilter(stat.key as any)}
+            onClick={async () => setFilter(stat.key as any)}
             className={`bg-white rounded-xl p-3 border text-center transition ${
               filter === stat.key
                 ? 'border-[var(--av-primary)] ring-2 ring-[var(--av-primary)]/20'
@@ -301,14 +303,14 @@ export default function Tasks() {
         <div className="bg-white rounded-xl p-4 border border-black/[0.06] mb-6 space-y-3">
           <input
             value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
+            onChange={async (e) => setNewTitle(e.target.value)}
             placeholder="Task title..."
             className="w-full rounded-lg border border-black/10 px-4 py-2 text-sm"
             autoFocus
           />
           <textarea
             value={newDesc}
-            onChange={(e) => setNewDesc(e.target.value)}
+            onChange={async (e) => setNewDesc(e.target.value)}
             placeholder="Description / instructions (optional)..."
             rows={2}
             className="w-full rounded-lg border border-black/10 px-4 py-2 text-sm resize-none"
@@ -318,7 +320,7 @@ export default function Tasks() {
               <label className="block text-xs text-black/60 mb-1">Assign to</label>
               <select
                 value={newAssignee}
-                onChange={(e) => setNewAssignee(e.target.value)}
+                onChange={async (e) => setNewAssignee(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
               >
                 <option value="">Unassigned</option>
@@ -334,7 +336,7 @@ export default function Tasks() {
               <input
                 type="date"
                 value={newDue}
-                onChange={(e) => setNewDue(e.target.value)}
+                onChange={async (e) => setNewDue(e.target.value)}
                 className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
               />
             </div>
@@ -342,7 +344,7 @@ export default function Tasks() {
               <label className="block text-xs text-black/60 mb-1">Priority</label>
               <select
                 value={newPriority}
-                onChange={(e) => setNewPriority(e.target.value as Priority)}
+                onChange={async (e) => setNewPriority(e.target.value as Priority)}
                 className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
               >
                 <option value="low">Low</option>
@@ -358,7 +360,7 @@ export default function Tasks() {
                 min="0"
                 step="0.5"
                 value={newEstimate}
-                onChange={(e) => setNewEstimate(e.target.value)}
+                onChange={async (e) => setNewEstimate(e.target.value)}
                 placeholder="—"
                 className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
               />
@@ -392,7 +394,7 @@ export default function Tasks() {
                 </p>
                 {canCreate && (
                   <button
-                    onClick={() => setShowForm(true)}
+                    onClick={async () => setShowForm(true)}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm hover:opacity-90"
                   >
                     <Plus size={16} />
@@ -417,11 +419,11 @@ export default function Tasks() {
                 <div
                   key={task.id}
                   className="p-4 hover:bg-black/[0.02] group cursor-pointer"
-                  onClick={() => setSelectedTask(task)}
+                  onClick={async () => setSelectedTask(task)}
                 >
                   <div className="flex items-center gap-3">
                     <button
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation()
                         toggleStatus(task)
                       }}
@@ -471,7 +473,7 @@ export default function Tasks() {
                       {task.priority}
                     </span>
                     <button
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation()
                         deleteTask(task.id)
                       }}
@@ -642,7 +644,7 @@ function TaskDetail({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick={onClose}>
       <div
         className="bg-white w-full sm:max-w-lg sm:rounded-2xl max-h-[90vh] overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
+        onClick={async (e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b border-black/[0.06]">
           <div className="min-w-0">
@@ -690,7 +692,7 @@ function TaskDetail({
             ).map((t) => (
               <button
                 key={t.k}
-                onClick={() => setTab(t.k)}
+                onClick={async () => setTab(t.k)}
                 className={`flex items-center gap-1.5 px-3 py-2 text-sm border-b-2 transition ${
                   tab === t.k
                     ? 'border-[var(--av-primary)] text-black'
@@ -726,7 +728,7 @@ function TaskDetail({
               <div className="flex gap-2">
                 <input
                   value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
+                  onChange={async (e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && addComment()}
                   placeholder="Add a follow-up comment..."
                   className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm"
@@ -750,13 +752,13 @@ function TaskDetail({
                   min="0"
                   step="0.5"
                   value={logHours}
-                  onChange={(e) => setLogHours(e.target.value)}
+                  onChange={async (e) => setLogHours(e.target.value)}
                   placeholder="Hours"
                   className="w-24 rounded-lg border border-black/10 px-3 py-2 text-sm"
                 />
                 <input
                   value={logNote}
-                  onChange={(e) => setLogNote(e.target.value)}
+                  onChange={async (e) => setLogNote(e.target.value)}
                   placeholder="What did you work on? (optional)"
                   className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm"
                 />
@@ -824,20 +826,20 @@ function TaskDetail({
                   )}
                   <textarea
                     value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
+                    onChange={async (e) => setReviewComment(e.target.value)}
                     placeholder="Review feedback (e.g. 'Good work' or 'Please redo the calculations...')"
                     rows={3}
                     className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm resize-none"
                   />
                   <div className="flex gap-2">
                     <button
-                      onClick={() => reviewTask('satisfactory')}
+                      onClick={async () => reviewTask('satisfactory')}
                       className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-success)] text-white text-sm hover:bg-[var(--av-success)]"
                     >
                       <CheckCircle2 size={14} className="inline mr-1" /> Satisfactory
                     </button>
                     <button
-                      onClick={() => reviewTask('needs_rework')}
+                      onClick={async () => reviewTask('needs_rework')}
                       className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm hover:bg-[var(--av-danger)]"
                     >
                       <AlertCircle size={14} className="inline mr-1" /> Needs Rework

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -27,6 +28,7 @@ const COLORS = [
 ]
 
 export default function ProjectSettings() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -118,7 +120,7 @@ export default function ProjectSettings() {
 
   const deleteJobType = async (id: string) => {
     if (!staff?.business_id) return
-    if (!confirm('Are you sure you want to delete this job type?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this job type?')) return
 
     setSaving(true)
     try {
@@ -182,8 +184,8 @@ export default function ProjectSettings() {
             </div>
             {!showNewForm && (
               <button
-                onClick={() => setShowNewForm(true)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg text-sm font-medium"
+                onClick={async () => setShowNewForm(true)}
+                className="flex items-center gap-2 px-3 py-1.5 bg-[var(--av-primary, var(--av-primary))] text-white rounded-lg text-sm font-medium"
               >
                 <Plus size={16} />
                 Add Type
@@ -201,7 +203,7 @@ export default function ProjectSettings() {
                 <input
                   type="text"
                   value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
+                  onChange={async (e) => setNewLabel(e.target.value)}
                   placeholder="e.g., Consulting, Construction"
                   className="w-full px-3 py-2 rounded-lg border border-black/[0.1] text-sm"
                   autoFocus
@@ -213,7 +215,7 @@ export default function ProjectSettings() {
                   {COLORS.map(c => (
                     <button
                       key={c.id}
-                      onClick={() => setNewColor(c.value)}
+                      onClick={async () => setNewColor(c.value)}
                       className={`w-6 h-6 rounded-full ${newColor === c.value ? 'ring-2 ring-offset-2 ring-black' : ''}`}
                       style={{ backgroundColor: c.value }}
                       title={c.label}
@@ -229,7 +231,7 @@ export default function ProjectSettings() {
                 <Check size={18} />
               </button>
               <button
-                onClick={() => { setShowNewForm(false); setNewLabel(''); setNewColor('#6366F1'); }}
+                onClick={async () => { setShowNewForm(false); setNewLabel(''); setNewColor('#6366F1'); }}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
               >
                 <X size={18} />
@@ -269,7 +271,7 @@ export default function ProjectSettings() {
                       {COLORS.map(c => (
                         <button
                           key={c.id}
-                          onClick={() => {
+                          onClick={async () => {
                             const input = document.getElementById(`edit-${jt.id}`) as HTMLInputElement
                             updateJobType(jt.id, input.value, c.value)
                           }}
@@ -279,7 +281,7 @@ export default function ProjectSettings() {
                       ))}
                     </div>
                     <button
-                      onClick={() => setEditingId(null)}
+                      onClick={async () => setEditingId(null)}
                       className="p-1.5 hover:bg-black/[0.05] rounded"
                     >
                       <X size={16} />
@@ -290,19 +292,19 @@ export default function ProjectSettings() {
                     <span className="flex-1 font-medium">{jt.label}</span>
                     <span className="text-xs text-black">{jt.is_active ? 'Active' : 'Inactive'}</span>
                     <button
-                      onClick={() => toggleActive(jt)}
+                      onClick={async () => toggleActive(jt)}
                       className={`px-2 py-1 text-xs rounded ${jt.is_active ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'}`}
                     >
                       {jt.is_active ? 'Disable' : 'Enable'}
                     </button>
                     <button
-                      onClick={() => setEditingId(jt.id)}
+                      onClick={async () => setEditingId(jt.id)}
                       className="p-1.5 hover:bg-black/[0.05] rounded text-black"
                     >
                       <Edit2 size={14} />
                     </button>
                     <button
-                      onClick={() => deleteJobType(jt.id)}
+                      onClick={async () => deleteJobType(jt.id)}
                       className="p-1.5 hover:bg-[var(--av-danger-soft)] rounded text-[var(--av-danger)]"
                     >
                       <Trash2 size={14} />

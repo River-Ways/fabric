@@ -276,23 +276,23 @@ export default function People() {
         <div className="flex items-center gap-3">
           {!teamLimitLoading && (
             <span className="text-xs px-2 py-1 rounded" style={{
-              color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
+              color: canAddTeamMember ? 'var(--av-text-muted, var(--av-text))' : 'var(--av-warning, var(--av-text))',
               background: canAddTeamMember ? 'var(--av-surface-2, #F1F3F4)' : 'rgba(180,83,9,0.08)',
             }}>
               {teamCount}{teamLimit >= 1000000 ? '' : `/${teamLimit}`} seats
             </span>
           )}
           <button
-            onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm font-medium"
+            onClick={async () => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm font-medium"
           >
             <Plus size={16} />
             Invite Team
           </button>
           <button
-            onClick={() => setShowBulk(true)}
+            onClick={async () => setShowBulk(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium"
-            style={{ borderColor: 'var(--av-border, #E8EAED)', color: 'var(--av-text, #202124)' }}
+            style={{ borderColor: 'var(--av-border, var(--av-border))', color: 'var(--av-text, var(--av-border))' }}
           >
             <Upload size={16} />
             Bulk Invite
@@ -323,7 +323,7 @@ export default function People() {
           </div>
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={async (e) => setSearch(e.target.value)}
             placeholder="Search by name, email, or role..."
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm mt-1"
           />
@@ -335,7 +335,7 @@ export default function People() {
         {(['all', 'owner', 'staff', 'consultant', 'vendor', 'expert', 'partner'] as const).map((k) => (
           <button
             key={k}
-            onClick={() => setKindFilter(k)}
+            onClick={async () => setKindFilter(k)}
             className={`px-3 py-1.5 rounded-full text-xs font-medium ${
               kindFilter === k
                 ? 'bg-[var(--av-primary)] text-white'
@@ -364,7 +364,7 @@ export default function People() {
               <tr key={member.id} className="hover:bg-black/10">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary, #4285F4)] flex items-center justify-center text-white font-medium">
+                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary, var(--av-primary))] flex items-center justify-center text-white font-medium">
                       {member.name.charAt(0).toUpperCase()}
                     </div>
                     <span className="font-medium">{member.name}</span>
@@ -411,7 +411,7 @@ export default function People() {
                       <select
                         className="text-sm border border-black/10 rounded px-2 py-1"
                         value=""
-                        onChange={() => {}}
+                        onChange={async () => {}}
                       >
                         <option value="">Select roles...</option>
                       </select>
@@ -429,7 +429,7 @@ export default function People() {
                       )}
                       {isAdmin && member.role !== 'owner' && (
                         <button
-                          onClick={() => startEditRoles(member)}
+                          onClick={async () => startEditRoles(member)}
                           className="p-1 hover:bg-black/[0.05] rounded"
                           title="Edit roles"
                         >
@@ -479,7 +479,7 @@ export default function People() {
                     <input
                       type="checkbox"
                       checked={selectedRoles.includes(role.id)}
-                      onChange={() => toggleRole(role.id)}
+                      onChange={async () => toggleRole(role.id)}
                       className="w-4 h-4 rounded"
                     />
                     <div>
@@ -500,9 +500,9 @@ export default function People() {
                 Cancel
               </button>
               <button
-                onClick={() => saveRoles(editingRoles)}
+                onClick={async () => saveRoles(editingRoles)}
                 disabled={saving}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save'}
               </button>
@@ -519,13 +519,13 @@ export default function People() {
             <input
               type="email"
               value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
+              onChange={async (e) => setInviteEmail(e.target.value)}
               placeholder="Enter email address..."
               className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3"
             />
             <select
               value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value)}
+              onChange={async (e) => setInviteRole(e.target.value)}
               className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3"
             >
               <option value="staff">Staff</option>
@@ -533,12 +533,12 @@ export default function People() {
               <option value="manager">Manager</option>
               <option value="admin">Admin</option>
             </select>
-            <label className="block text-xs mb-1" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+            <label className="block text-xs mb-1" style={{ color: 'var(--av-text-muted, var(--av-text))' }}>
               Member kind — who this person is to your business
             </label>
             <select
               value={inviteKind}
-              onChange={(e) => setInviteKind(e.target.value as MemberKind)}
+              onChange={async (e) => setInviteKind(e.target.value as MemberKind)}
               className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-4"
             >
               {INVITABLE_KINDS.map((k) => (
@@ -546,13 +546,13 @@ export default function People() {
               ))}
             </select>
             {lastInviteUrl && (
-              <div className="mb-4 p-3 rounded-lg" style={{ background: 'var(--av-surface-2, #F1F3F4)' }}>
-                <p className="text-xs mb-1" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+              <div className="mb-4 p-3 rounded-lg" style={{ background: 'var(--av-surface-2, var(--av-surface))' }}>
+                <p className="text-xs mb-1" style={{ color: 'var(--av-text-muted, var(--av-text))' }}>
                   Invite link (share via WhatsApp, email, or SMS):
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="text-xs flex-1 truncate">{lastInviteUrl}</code>
-                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary, #4285F4)]">
+                  <button onClick={async () => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary, var(--av-primary))]">
                     <Copy size={14} />
                   </button>
                 </div>
@@ -560,7 +560,7 @@ export default function People() {
             )}
             <div className="flex gap-3">
               <button
-                onClick={() => { setShowInvite(false); setLastInviteUrl(null) }}
+                onClick={async () => { setShowInvite(false); setLastInviteUrl(null) }}
                 className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm"
               >
                 Close
@@ -568,7 +568,7 @@ export default function People() {
               <button
                 onClick={sendInvite}
                 disabled={sendingInvite || !inviteEmail}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm disabled:opacity-50"
               >
                 {sendingInvite ? 'Creating...' : 'Create Invite'}
               </button>
@@ -582,12 +582,12 @@ export default function People() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
             <h2 className="text-lg font-bold mb-1">Bulk Invite Team</h2>
-            <p className="text-xs mb-4" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+            <p className="text-xs mb-4" style={{ color: 'var(--av-text-muted, var(--av-text))' }}>
               Paste one email per line (or comma-separated). Each invite creates a join link you can share. Seats are enforced per invite.
             </p>
             <select
               value={bulkRole}
-              onChange={(e) => setBulkRole(e.target.value)}
+              onChange={async (e) => setBulkRole(e.target.value)}
               className="w-full rounded-lg border border-black/10 px-4 py-2.5 text-sm mb-3"
             >
               <option value="staff">All Staff</option>
@@ -597,7 +597,7 @@ export default function People() {
             </select>
             <textarea
               value={bulkEmails}
-              onChange={(e) => setBulkEmails(e.target.value)}
+              onChange={async (e) => setBulkEmails(e.target.value)}
               placeholder={'ada@company.com\ntunde@company.com\nfatima@company.com'}
               rows={6}
               className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3 font-mono"
@@ -605,11 +605,11 @@ export default function People() {
             {bulkResults.length > 0 && (
               <div className="mb-3 max-h-40 overflow-y-auto space-y-1">
                 {bulkResults.map((r, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs p-2 rounded" style={{ background: 'var(--av-surface-2, #F1F3F4)' }}>
-                    {r.ok ? <Check size={12} style={{ color: 'var(--av-success, #34A853)' }} /> : <X size={12} style={{ color: 'var(--av-danger, #EA4335)' }} />}
+                  <div key={i} className="flex items-center gap-2 text-xs p-2 rounded" style={{ background: 'var(--av-surface-2, var(--av-surface))' }}>
+                    {r.ok ? <Check size={12} style={{ color: 'var(--av-success, var(--av-success))' }} /> : <X size={12} style={{ color: 'var(--av-danger, var(--av-success))' }} />}
                     <span className="flex-1 truncate">{r.email}</span>
                     {r.ok && r.url && (
-                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary, #4285F4)]">
+                      <button onClick={async () => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary, var(--av-primary))]">
                         <Copy size={12} />
                       </button>
                     )}
@@ -618,13 +618,13 @@ export default function People() {
               </div>
             )}
             <div className="flex gap-3">
-              <button onClick={() => { setShowBulk(false); setBulkEmails(''); setBulkResults([]) }} className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm">
+              <button onClick={async () => { setShowBulk(false); setBulkEmails(''); setBulkResults([]) }} className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm">
                 Close
               </button>
               <button
                 onClick={sendBulkInvites}
                 disabled={sendingBulk || !bulkEmails.trim()}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm disabled:opacity-50"
               >
                 {sendingBulk ? 'Creating invites...' : `Create Invites`}
               </button>
@@ -637,24 +637,24 @@ export default function People() {
       {pendingInvites.length > 0 && (
         <div className="mt-6 bg-white rounded-xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-2 mb-3">
-            <Clock size={16} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
+            <Clock size={16} style={{ color: 'var(--av-text-muted, var(--av-text))' }} />
             <h3 className="text-sm font-semibold">Pending Invites ({pendingInvites.length})</h3>
           </div>
           <div className="space-y-2">
             {pendingInvites.map(inv => (
               <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-black/[0.04] last:border-0">
-                <Mail size={14} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
+                <Mail size={14} style={{ color: 'var(--av-text-muted, var(--av-text))' }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{inv.email}</p>
-                  <p className="text-xs" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+                  <p className="text-xs" style={{ color: 'var(--av-text-muted, var(--av-text))' }}>
                     {inv.role} {inv.expires_at && `• expires ${new Date(inv.expires_at).toLocaleDateString()}`}
                   </p>
                 </div>
-                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary, #4285F4)] p-1" title="Copy join link">
+                <button onClick={async () => copyInviteUrl(inv.token)} className="text-[var(--av-primary, var(--av-primary))] p-1" title="Copy join link">
                   <Copy size={14} />
                 </button>
                 {isAdmin && (
-                  <button onClick={() => handleRevokeInvite(inv.id)} className="p-1" style={{ color: 'var(--av-danger, #EA4335)' }} title="Revoke invite">
+                  <button onClick={async () => handleRevokeInvite(inv.id)} className="p-1" style={{ color: 'var(--av-danger, var(--av-danger))' }} title="Revoke invite">
                     <Trash2 size={14} />
                   </button>
                 )}

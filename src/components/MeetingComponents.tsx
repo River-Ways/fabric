@@ -99,7 +99,7 @@ export function AttendeeSelector({ allStaff, selectedAttendees, onAttendeesChang
               <Avatar name={attendee.name} size={20} style="adventurer" />
               <span style={{ color: BRAND.text }}>{attendee.name}</span>
               <button 
-                onClick={() => removeAttendee(attendee.id)}
+                onClick={async () => removeAttendee(attendee.id)}
                 className="p-0.5 rounded-full hover:bg-black/10"
               >
                 <X size={14} style={{ color: BRAND.textMuted }} />
@@ -132,7 +132,7 @@ export function AttendeeSelector({ allStaff, selectedAttendees, onAttendeesChang
             {filteredStaff.slice(0, 5).map(staff => (
               <button
                 key={staff.id}
-                onClick={() => addAttendee(staff)}
+                onClick={async () => addAttendee(staff)}
                 className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 text-left"
               >
                 <Avatar name={staff.full_name} size={32} style="adventurer" />
@@ -225,7 +225,7 @@ export function AgendaBuilder({ items, onChange }: AgendaBuilderProps) {
               min={1}
             />
             <span className="text-xs" style={{ color: BRAND.textMuted }}>min</span>
-            <button onClick={() => removeItem(item.id)} className="p-1">
+            <button onClick={async () => removeItem(item.id)} className="p-1">
               <X size={16} style={{ color: BRAND.textMuted }} />
             </button>
           </div>
@@ -304,7 +304,7 @@ export function AttendanceTaker({ attendees, onCheckIn }: AttendanceTakerProps) 
           <div 
             key={attendee.id}
             className="flex items-center justify-between p-3 rounded-xl"
-            style={{ backgroundColor: attendee.checked_in ? 'rgba(52, 168, 83, 0.08)' : BRAND.surface }}
+            style={{ backgroundColor: attendee.checked_in ? 'var(--av-surface)' : BRAND.surface }}
           >
             <div className="flex items-center gap-3">
               <Avatar name={attendee.name} size={36} style="adventurer" />
@@ -314,7 +314,7 @@ export function AttendanceTaker({ attendees, onCheckIn }: AttendanceTakerProps) 
               </div>
             </div>
             <button
-              onClick={() => onCheckIn(attendee.id)}
+              onClick={async () => onCheckIn(attendee.id)}
               className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium"
               style={{ 
                 backgroundColor: attendee.checked_in ? BRAND.success : 'transparent',
@@ -392,7 +392,7 @@ export function MeetingRecorder({
         onClick={onToggleVideo}
         className="p-3 rounded-full transition"
         style={{ 
-          backgroundColor: isVideoOn ? 'rgba(66, 133, 244, 0.1)' : 'transparent',
+          backgroundColor: isVideoOn ? 'var(--av-surface)' : 'transparent',
           border: `1px solid ${isVideoOn ? BRAND.primary : BRAND.border}`
         }}
       >
@@ -474,10 +474,10 @@ export function MeetingDetailHeader({
   }
 
   const statusColors: Record<string, {bg: string, color: string}> = {
-    scheduled: { bg: 'rgba(66, 133, 244, 0.1)', color: BRAND.primary },
-    in_progress: { bg: 'rgba(52, 168, 83, 0.1)', color: BRAND.success },
-    completed: { bg: 'rgba(139, 92, 246, 0.1)', color: 'var(--av-text)' },
-    cancelled: { bg: 'rgba(234, 67, 53, 0.1)', color: BRAND.danger },
+    scheduled: { bg: 'var(--av-primary)', color: BRAND.primary },
+    in_progress: { bg: 'var(--av-primary)', color: BRAND.success },
+    completed: { bg: 'var(--av-primary)', color: 'var(--av-text)' },
+    cancelled: { bg: 'var(--av-primary)', color: BRAND.danger },
   }
   const statusStyle = statusColors[status] || statusColors.scheduled
 

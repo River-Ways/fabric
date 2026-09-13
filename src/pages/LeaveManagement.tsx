@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays
@@ -47,6 +48,7 @@ interface PendingApproval {
 }
 
 export default function LeaveManagementPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const { showToast } = useToast()
@@ -226,8 +228,8 @@ export default function LeaveManagementPage() {
           </div>
         </div>
         <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowModal(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} />
           Request Leave
@@ -241,7 +243,7 @@ export default function LeaveManagementPage() {
             <div className="flex items-center gap-2 mb-3">
               <div 
                 className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: bal.leave_type.color || '#6366F1' }} 
+                style={{ backgroundColor: bal.leave_type.color || 'var(--av-primary)' }} 
               />
               <span className="font-medium text-sm">{bal.leave_type.name}</span>
             </div>
@@ -267,7 +269,7 @@ export default function LeaveManagementPage() {
           ].map(t => (
             <button
               key={t.key}
-              onClick={() => setTab(t.key as any)}
+              onClick={async () => setTab(t.key as any)}
               className={`px-4 py-2 rounded-lg text-sm font-medium ${
                 tab === t.key 
                   ? 'bg-[var(--av-primary, #4285F4)] text-white' 
@@ -309,7 +311,7 @@ export default function LeaveManagementPage() {
                     <div className="flex items-start gap-4">
                       <div 
                         className="w-10 h-10 rounded-lg flex items-center justify-center text-white"
-                        style={{ backgroundColor: req.leave_type.color || '#6366F1' }}
+                        style={{ backgroundColor: req.leave_type.color || 'var(--av-primary)' }}
                       >
                         <Calendar size={18} />
                       </div>
@@ -377,7 +379,7 @@ export default function LeaveManagementPage() {
                           </div>
                           <div 
                             className="px-2 py-1 rounded-full text-xs font-medium text-white"
-                            style={{ backgroundColor: req.leave_type.color || '#6366F1' }}
+                            style={{ backgroundColor: req.leave_type.color || 'var(--av-primary)' }}
                           >
                             {req.leave_type.name}
                           </div>
@@ -395,15 +397,15 @@ export default function LeaveManagementPage() {
                         </div>
                         <div className="mt-3 flex gap-2">
                           <button
-                            onClick={() => handleApprove(pending.id)}
+                            onClick={async () => handleApprove(pending.id)}
                             className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)]0 text-white text-sm font-medium flex items-center justify-center gap-2"
                           >
                             <CheckCircle size={16} />
                             Approve
                           </button>
                           <button
-                            onClick={() => {
-                              const reason = prompt('Rejection reason:')
+                            onClick={async () => {
+                              const reason = await dialogPrompt('Rejection reason:')
                               if (reason) handleReject(pending.id, reason)
                             }}
                             className="flex-1 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium flex items-center justify-center gap-2"
@@ -565,7 +567,7 @@ function LeaveRequestModal({
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setForm({ ...form, half_day_period: 'morning' })}
+                    onClick={async () => setForm({ ...form, half_day_period: 'morning' })}
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'morning' 
                         ? 'bg-[var(--av-primary, #4285F4)] text-white' 
@@ -576,7 +578,7 @@ function LeaveRequestModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setForm({ ...form, half_day_period: 'afternoon' })}
+                    onClick={async () => setForm({ ...form, half_day_period: 'afternoon' })}
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'afternoon' 
                         ? 'bg-[var(--av-primary, #4285F4)] text-white' 
@@ -614,7 +616,7 @@ function LeaveRequestModal({
             <button 
               type="submit" 
               disabled={submitting || totalDays === 0}
-              className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+              className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium disabled:opacity-50"
             >
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>

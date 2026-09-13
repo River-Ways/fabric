@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Recruitment Page
 // Manage job postings and applications pipeline
 
@@ -74,6 +75,7 @@ const APPLICATION_STATUS_COLORS = {
 }
 
 export default function RecruitmentPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -287,7 +289,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
-    if (!confirm('Are you sure you want to delete this job posting?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this job posting?')) return
 
     try {
       const { error } = await supabase
@@ -333,7 +335,7 @@ export default function RecruitmentPage() {
           </div>
           {canManage && (
             <button
-              onClick={() => openModal()}
+              onClick={async () => openModal()}
               className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -364,7 +366,7 @@ export default function RecruitmentPage() {
           <div className="border-b border-[var(--av-border)]">
             <div className="flex">
               <button
-                onClick={() => setActiveTab('postings')}
+                onClick={async () => setActiveTab('postings')}
                 className={`px-6 py-3 text-sm font-medium border-b-2 ${
                   activeTab === 'postings'
                     ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
@@ -374,7 +376,7 @@ export default function RecruitmentPage() {
                 Job Postings
               </button>
               <button
-                onClick={() => setActiveTab('applications')}
+                onClick={async () => setActiveTab('applications')}
                 className={`px-6 py-3 text-sm font-medium border-b-2 ${
                   activeTab === 'applications'
                     ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
@@ -395,7 +397,7 @@ export default function RecruitmentPage() {
                   type="text"
                   placeholder={`Search ${activeTab}...`}
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={async (e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
@@ -404,7 +406,7 @@ export default function RecruitmentPage() {
             {activeTab === 'postings' ? (
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={async (e) => setStatusFilter(e.target.value)}
                 className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
               >
                 <option value="all">All Status</option>
@@ -416,7 +418,7 @@ export default function RecruitmentPage() {
             ) : (
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={async (e) => setStatusFilter(e.target.value)}
                 className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
               >
                 <option value="all">All Status</option>
@@ -444,7 +446,7 @@ export default function RecruitmentPage() {
                 <p className="text-[var(--av-text-muted)] mt-2">No job postings found</p>
                 {canManage && (
                   <button
-                    onClick={() => openModal()}
+                    onClick={async () => openModal()}
                     className="mt-4 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
                   >
                     Create First Posting
@@ -456,7 +458,7 @@ export default function RecruitmentPage() {
                 <div key={posting.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                   <div
                     className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
-                    onClick={() => setExpandedPosting(expandedPosting === posting.id ? null : posting.id)}
+                    onClick={async () => setExpandedPosting(expandedPosting === posting.id ? null : posting.id)}
                   >
                     <div className={`p-2 rounded-lg ${
                       posting.status === 'open' ? 'bg-[var(--av-success-soft)]' : 'bg-[var(--av-surface-2)]'
@@ -522,7 +524,7 @@ export default function RecruitmentPage() {
                           {canManage && (
                             <>
                               <button
-                                onClick={(e) => { e.stopPropagation(); openModal(posting) }}
+                                onClick={async (e) => { e.stopPropagation(); openModal(posting) }}
                                 className="flex items-center gap-2 px-4 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                               >
                                 <Edit2 className="w-4 h-4" /> Edit Posting
@@ -556,7 +558,7 @@ export default function RecruitmentPage() {
                                 </button>
                               )}
                               <button
-                                onClick={(e) => { e.stopPropagation(); deletePosting(posting.id) }}
+                                onClick={async (e) => { e.stopPropagation(); deletePosting(posting.id) }}
                                 className="flex items-center gap-2 px-4 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
                               >
                                 <Trash2 className="w-4 h-4" /> Delete
@@ -589,7 +591,7 @@ export default function RecruitmentPage() {
                 <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                   <div
                     className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
-                    onClick={() => setExpandedApplication(expandedApplication === app.id ? null : app.id)}
+                    onClick={async () => setExpandedApplication(expandedApplication === app.id ? null : app.id)}
                   >
                     <div className="w-10 h-10 rounded-full bg-[var(--av-surface-3)] flex items-center justify-center text-[var(--av-text-muted)] font-medium">
                       {app.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
@@ -645,7 +647,7 @@ export default function RecruitmentPage() {
                             {(['new', 'screening', 'interview', 'offer', 'hired', 'rejected'] as const).map(status => (
                               <button
                                 key={status}
-                                onClick={() => updateApplicationStatus(app.id, status)}
+                                onClick={async () => updateApplicationStatus(app.id, status)}
                                 disabled={app.status === status}
                                 className={`px-3 py-1.5 text-xs rounded-lg border ${
                                   app.status === status
@@ -684,7 +686,7 @@ export default function RecruitmentPage() {
                   type="text"
                   required
                   value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, title: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="e.g., Senior Software Engineer"
                 />
@@ -695,7 +697,7 @@ export default function RecruitmentPage() {
                   <input
                     type="text"
                     value={formData.department}
-                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, department: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Engineering"
                   />
@@ -705,7 +707,7 @@ export default function RecruitmentPage() {
                   <input
                     type="text"
                     value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, location: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Lagos, Nigeria"
                   />
@@ -716,7 +718,7 @@ export default function RecruitmentPage() {
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Employment Type</label>
                   <select
                     value={formData.employment_type}
-                    onChange={(e) => setFormData({ ...formData, employment_type: e.target.value as JobPosting['employment_type'] })}
+                    onChange={async (e) => setFormData({ ...formData, employment_type: e.target.value as JobPosting['employment_type'] })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="full_time">Full-time</option>
@@ -730,7 +732,7 @@ export default function RecruitmentPage() {
                   <input
                     type="text"
                     value={formData.salary_range}
-                    onChange={(e) => setFormData({ ...formData, salary_range: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, salary_range: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., ₦500,000 - ₦800,000"
                   />
@@ -741,7 +743,7 @@ export default function RecruitmentPage() {
                 <textarea
                   rows={4}
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, description: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="Describe the role, responsibilities, and what you're looking for..."
                 />
@@ -751,7 +753,7 @@ export default function RecruitmentPage() {
                 <textarea
                   rows={4}
                   value={formData.requirements}
-                  onChange={(e) => setFormData({ ...formData, requirements: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, requirements: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="List the qualifications, skills, and experience needed..."
                 />
@@ -761,7 +763,7 @@ export default function RecruitmentPage() {
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Status</label>
                   <select
                     value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as JobPosting['status'] })}
+                    onChange={async (e) => setFormData({ ...formData, status: e.target.value as JobPosting['status'] })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="draft">Draft</option>
@@ -774,7 +776,7 @@ export default function RecruitmentPage() {
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={async () => setShowModal(false)}
                   className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                 >
                   Cancel

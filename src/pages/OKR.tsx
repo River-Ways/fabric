@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // OKR Engine — §24-25 of the Master Directive.
 // Company → Department → Team → Individual → Objective → Key Results.
 // Each KR is a measurable outcome (start/target/current, auto progress) that
@@ -63,6 +64,7 @@ function fmt(n: number, unit: string) {
 }
 
 export default function OKRPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const bid = staff?.business_id
   const { showToast } = useToast()
@@ -132,7 +134,7 @@ export default function OKRPage() {
             Set measurable goals. Link key results to your metrics so progress reflects real data. <ClaimTag type="FACT" />
           </p>
         </div>
-        <button onClick={() => setShowObjModal(true)}
+        <button onClick={async () => setShowObjModal(true)}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)]">
           <Plus size={16} /> New Objective
         </button>
@@ -155,7 +157,7 @@ export default function OKRPage() {
               onAddKr={() => setShowKrModal(obj.id)}
               onUpdateKr={updateKr}
               onDeleteObj={async () => {
-                if (!confirm('Delete this objective and its key results?')) return
+                if (!await dialogConfirm('Delete this objective and its key results?')) return
                 const { error } = await supabase.from('strategic_objectives').delete().eq('id', obj.id)
                 if (error) { showToast('Failed to delete', 'error'); return }
                 showToast('Objective deleted'); load()
@@ -275,15 +277,15 @@ function KeyResultRow({ kr, onUpdate }: { kr: KeyResult; onUpdate: (patch: Parti
           <input type="number" value={val} onChange={e => setVal(e.target.value)}
             className="flex-1 px-2 py-1 text-xs rounded-lg border border-[var(--av-border)] focus:border-[var(--av-primary)] outline-none"
             placeholder="Current value" />
-          <button onClick={() => { onUpdate({ current_value: parseFloat(val) || 0 }); setEditing(false) }}
+          <button onClick={async () => { onUpdate({ current_value: parseFloat(val) || 0 }); setEditing(false) }}
             className="p-1.5 rounded-lg bg-[var(--av-primary)] text-white"><Check size={13} /></button>
-          <button onClick={() => setEditing(false)}
+          <button onClick={async () => setEditing(false)}
             className="p-1.5 rounded-lg bg-[var(--av-surface-3)]"><X size={13} /></button>
         </div>
       ) : (
         <div className="flex items-center gap-2 mt-2">
           <span className="text-xs text-[var(--av-text-secondary)]">Current: <strong>{fmt(kr.current_value, kr.unit)}</strong></span>
-          <button onClick={() => { setVal(String(kr.current_value ?? '')); setEditing(true) }}
+          <button onClick={async () => { setVal(String(kr.current_value ?? '')); setEditing(true) }}
             className="ml-auto flex items-center gap-0.5 text-[10px] text-[var(--av-primary)] hover:underline">
             <Edit2 size={10} /> Update
           </button>

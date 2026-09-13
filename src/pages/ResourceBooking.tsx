@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import {
   Calendar, Users, RefreshCw,
@@ -39,6 +40,7 @@ const typeIcons: Record<string, any> = {
 }
 
 export default function ResourceBookingPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   
   const [resources, setResources] = useState<Resource[]>([])
@@ -128,7 +130,7 @@ export default function ResourceBookingPage() {
   }
 
   async function handleCancelBooking(bookingId: string) {
-    if (!confirm('Cancel this booking?')) return
+    if (!await dialogConfirm('Cancel this booking?')) return
 
     try {
       await supabase.from('resource_bookings').update({ status: 'cancelled' }).eq('id', bookingId)
@@ -172,28 +174,28 @@ export default function ResourceBookingPage() {
       {/* Date Navigation */}
       <div className="bg-white rounded-xl border border-black/[0.06] p-4 mb-6">
         <div className="flex items-center justify-between">
-          <button onClick={() => navigateDate(-1)} className="p-2 rounded-lg hover:bg-black/10">
+          <button onClick={async () => navigateDate(-1)} className="p-2 rounded-lg hover:bg-black/10">
             <ChevronLeft size={20} />
           </button>
           <div className="text-center">
             <div className="text-lg font-semibold">
               {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </div>
-            {today && <span className="text-xs text-[var(--av-primary, #4285F4)]">Today</span>}
+            {today && <span className="text-xs text-[var(--av-primary, var(--av-primary))]">Today</span>}
           </div>
-          <button onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-black/10">
+          <button onClick={async () => navigateDate(1)} className="p-2 rounded-lg hover:bg-black/10">
             <ChevronRight size={20} />
           </button>
         </div>
         <div className="flex justify-center gap-2 mt-3">
           <button
-            onClick={() => setSelectedDate(new Date())}
-            className="px-3 py-1.5 rounded-lg text-sm bg-[var(--av-primary, #4285F4)] text-white"
+            onClick={async () => setSelectedDate(new Date())}
+            className="px-3 py-1.5 rounded-lg text-sm bg-[var(--av-primary, var(--av-primary))] text-white"
           >
             Today
           </button>
           <button
-            onClick={() => { const d = new Date(); d.setDate(d.getDate() + 1); setSelectedDate(d) }}
+            onClick={async () => { const d = new Date(); d.setDate(d.getDate() + 1); setSelectedDate(d) }}
             className="px-3 py-1.5 rounded-lg text-sm border border-black/10"
           >
             Tomorrow
@@ -204,7 +206,7 @@ export default function ResourceBookingPage() {
       {/* Filters */}
       <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
         <button
-          onClick={() => setFilterType('all')}
+          onClick={async () => setFilterType('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
             filterType === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
           }`}
@@ -214,7 +216,7 @@ export default function ResourceBookingPage() {
         {resourceTypes.map(type => (
           <button
             key={type}
-            onClick={() => setFilterType(type)}
+            onClick={async () => setFilterType(type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap capitalize ${
               filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
             }`}
@@ -233,7 +235,7 @@ export default function ResourceBookingPage() {
           return (
             <div
               key={resource.id}
-              onClick={() => setSelectedResource(isSelected ? null : resource.id)}
+              onClick={async () => setSelectedResource(isSelected ? null : resource.id)}
               className={`bg-white rounded-xl border p-4 cursor-pointer transition ${
                 isSelected 
                   ? 'border-[var(--av-primary, #4285F4)] ring-2 ring-[var(--av-primary, #4285F4)]/20' 
@@ -321,7 +323,7 @@ export default function ResourceBookingPage() {
                             >
                               {booking.booked_by?.id === staff?.id ? (
                                 <button
-                                  onClick={() => handleCancelBooking(booking.id)}
+                                  onClick={async () => handleCancelBooking(booking.id)}
                                   className="text-xs hover:underline"
                                 >
                                   {booking.title || 'Booked'}
@@ -336,8 +338,8 @@ export default function ResourceBookingPage() {
                             </div>
                           ) : (
                             <button
-                              onClick={() => handleBook(resource.id, hour)}
-                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary, #4285F4)] hover:bg-[var(--av-primary, #4285F4)]/5 text-xs text-black hover:text-[var(--av-primary, #4285F4)] transition"
+                              onClick={async () => handleBook(resource.id, hour)}
+                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary, var(--av-primary))] hover:bg-[var(--av-primary, var(--av-primary))]/5 text-xs text-black hover:text-[var(--av-primary, var(--av-primary))] transition"
                             >
                               +
                             </button>
@@ -369,7 +371,7 @@ export default function ResourceBookingPage() {
                   </div>
                 </div>
                 <button
-                  onClick={() => handleCancelBooking(booking.id)}
+                  onClick={async () => handleCancelBooking(booking.id)}
                   className="px-3 py-1.5 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm"
                 >
                   Cancel

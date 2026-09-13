@@ -129,7 +129,7 @@ export default function MeetingIntelligenceView() {
             This meeting may not have a transcript yet, or the feature isn't deployed.
           </p>
           <button
-            onClick={() => navigate('/app/meetings')}
+            onClick={async () => navigate('/app/meetings')}
             className="mt-4 px-4 py-2 rounded-lg text-sm"
             style={{ backgroundColor: BRAND.primary, color: 'white' }}
           >
@@ -152,7 +152,7 @@ export default function MeetingIntelligenceView() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <button
-            onClick={() => navigate('/app/meetings')}
+            onClick={async () => navigate('/app/meetings')}
             className="p-2 rounded-lg"
             style={{ color: BRAND.textSecondary }}
           >
@@ -166,7 +166,7 @@ export default function MeetingIntelligenceView() {
               <span
                 className="text-xs px-2 py-0.5 rounded-full"
                 style={{
-                  backgroundColor: transcriptStatus === 'completed' ? 'rgba(21,115,66,0.1)' : 'rgba(180,83,9,0.1)',
+                  backgroundColor: transcriptStatus === 'completed' ? 'var(--av-surface)' : 'var(--av-surface)',
                   color: transcriptStatus === 'completed' ? BRAND.success : BRAND.warning,
                 }}
               >
@@ -222,7 +222,7 @@ export default function MeetingIntelligenceView() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Summary */}
-          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px var(--av-surface)' }}>
             <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
               <FileText size={18} style={{ color: BRAND.primary }} />
               Summary
@@ -239,7 +239,7 @@ export default function MeetingIntelligenceView() {
           </div>
 
           {/* Decisions */}
-          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px var(--av-surface)' }}>
             <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
               <Gavel size={18} style={{ color: BRAND.primary }} />
               Decisions ({intelligence.decisions.length})
@@ -259,7 +259,7 @@ export default function MeetingIntelligenceView() {
                     <span
                       className="inline-block text-xs mt-2 px-2 py-0.5 rounded-full"
                       style={{
-                        backgroundColor: dec.status === 'decided' ? 'rgba(21,115,66,0.1)' : 'rgba(180,83,9,0.1)',
+                        backgroundColor: dec.status === 'decided' ? 'var(--av-surface)' : 'var(--av-surface)',
                         color: dec.status === 'decided' ? BRAND.success : BRAND.warning,
                       }}
                     >
@@ -277,7 +277,7 @@ export default function MeetingIntelligenceView() {
         </div>
 
         {/* Actions */}
-        <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+        <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px var(--av-surface)' }}>
           <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
             <ListChecks size={18} style={{ color: BRAND.primary }} />
             Action Items ({intelligence.actions.length})
@@ -291,7 +291,7 @@ export default function MeetingIntelligenceView() {
                   style={{ backgroundColor: BRAND.surface2 }}
                 >
                   <button
-                    onClick={() => handleActionStatusChange(
+                    onClick={async () => handleActionStatusChange(
                       action,
                       action.status === 'completed' ? 'open' : 'completed'
                     )}
@@ -333,7 +333,7 @@ export default function MeetingIntelligenceView() {
                   </div>
                   {!action.task_id && action.status !== 'completed' && (
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         setActionTaskModal(action)
                         setTaskTitle(action.action_text)
                       }}
@@ -355,9 +355,9 @@ export default function MeetingIntelligenceView() {
 
         {/* Transcript */}
         {hasTranscript && (
-          <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px var(--av-surface)' }}>
             <button
-              onClick={() => setExpandedTranscript(!expandedTranscript)}
+              onClick={async () => setExpandedTranscript(!expandedTranscript)}
               className="flex items-center gap-2 text-lg font-semibold w-full"
               style={{ color: BRAND.text }}
             >
@@ -379,7 +379,7 @@ export default function MeetingIntelligenceView() {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'var(--av-surface)' }}
-          onClick={() => setActionTaskModal(null)}
+          onClick={async () => setActionTaskModal(null)}
         >
           <div
             className="max-w-md w-full rounded-2xl p-6"
@@ -437,7 +437,7 @@ export default function MeetingIntelligenceView() {
 
             <div className="flex gap-2">
               <button
-                onClick={() => setActionTaskModal(null)}
+                onClick={async () => setActionTaskModal(null)}
                 className="flex-1 py-2.5 rounded-lg text-sm"
                 style={{ backgroundColor: BRAND.surface2, color: BRAND.textSecondary }}
               >

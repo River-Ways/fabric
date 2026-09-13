@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Properties Page
 // Real estate property listings and management
 
@@ -59,6 +60,7 @@ const LISTING_TYPES = [
 ]
 
 export default function PropertiesPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -258,7 +260,7 @@ export default function PropertiesPage() {
   }
 
   async function deleteProperty(id: string) {
-    if (!confirm('Are you sure you want to delete this property?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this property?')) return
 
     try {
       const { error } = await supabase
@@ -297,7 +299,7 @@ export default function PropertiesPage() {
           </div>
           {canManage && (
             <button
-              onClick={() => openModal()}
+              onClick={async () => openModal()}
               className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -366,7 +368,7 @@ export default function PropertiesPage() {
                   type="text"
                   placeholder="Search properties..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={async (e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
@@ -374,7 +376,7 @@ export default function PropertiesPage() {
 
             <select
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
+              onChange={async (e) => setTypeFilter(e.target.value)}
               className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
             >
               <option value="all">All Types</option>
@@ -385,7 +387,7 @@ export default function PropertiesPage() {
 
             <select
               value={listingFilter}
-              onChange={(e) => setListingFilter(e.target.value)}
+              onChange={async (e) => setListingFilter(e.target.value)}
               className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
             >
               <option value="all">All Listings</option>
@@ -396,13 +398,13 @@ export default function PropertiesPage() {
 
             <div className="flex border border-[var(--av-border)] rounded-lg overflow-hidden">
               <button
-                onClick={() => setViewMode('grid')}
+                onClick={async () => setViewMode('grid')}
                 className={`px-3 py-2 ${viewMode === 'grid' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
               >
                 <Grid className="w-4 h-4" />
               </button>
               <button
-                onClick={() => setViewMode('list')}
+                onClick={async () => setViewMode('list')}
                 className={`px-3 py-2 ${viewMode === 'list' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
               >
                 <List className="w-4 h-4" />
@@ -423,7 +425,7 @@ export default function PropertiesPage() {
             <p className="text-sm text-[var(--av-text-disabled)] mt-1">Add your first property listing</p>
             {canManage && (
               <button
-                onClick={() => openModal()}
+                onClick={async () => openModal()}
                 className="mt-4 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
               >
                 Add Property
@@ -507,7 +509,7 @@ export default function PropertiesPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[var(--av-border)]">
                     <button
-                      onClick={() => setSelectedProperty(property)}
+                      onClick={async () => setSelectedProperty(property)}
                       className="flex-1 px-3 py-2 text-sm text-[var(--av-text-muted)] hover:bg-gray-50 rounded-lg"
                     >
                       View
@@ -515,13 +517,13 @@ export default function PropertiesPage() {
                     {canManage && (
                       <>
                         <button
-                          onClick={() => openModal(property)}
+                          onClick={async () => openModal(property)}
                           className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded-lg"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => deleteProperty(property.id)}
+                          onClick={async () => deleteProperty(property.id)}
                           className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded-lg"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -584,7 +586,7 @@ export default function PropertiesPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => setSelectedProperty(property)}
+                          onClick={async () => setSelectedProperty(property)}
                           className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
                         >
                           <Eye className="w-4 h-4" />
@@ -592,13 +594,13 @@ export default function PropertiesPage() {
                         {canManage && (
                           <>
                             <button
-                              onClick={() => openModal(property)}
+                              onClick={async () => openModal(property)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => deleteProperty(property.id)}
+                              onClick={async () => deleteProperty(property.id)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -622,7 +624,7 @@ export default function PropertiesPage() {
             <div className="p-6 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="text-lg font-semibold">{selectedProperty.title}</h2>
               <button
-                onClick={() => setSelectedProperty(null)}
+                onClick={async () => setSelectedProperty(null)}
                 className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -739,7 +741,7 @@ export default function PropertiesPage() {
                     type="text"
                     required
                     value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, title: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., 3 Bedroom Flat in Lekki"
                   />
@@ -750,7 +752,7 @@ export default function PropertiesPage() {
                   <select
                     required
                     value={formData.property_type}
-                    onChange={(e) => setFormData({ ...formData, property_type: e.target.value as any })}
+                    onChange={async (e) => setFormData({ ...formData, property_type: e.target.value as any })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     {PROPERTY_TYPES.map(type => (
@@ -764,7 +766,7 @@ export default function PropertiesPage() {
                   <select
                     required
                     value={formData.listing_type}
-                    onChange={(e) => setFormData({ ...formData, listing_type: e.target.value as any })}
+                    onChange={async (e) => setFormData({ ...formData, listing_type: e.target.value as any })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     {LISTING_TYPES.map(type => (
@@ -779,7 +781,7 @@ export default function PropertiesPage() {
                     type="text"
                     required
                     value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, address: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Street address"
                   />
@@ -791,7 +793,7 @@ export default function PropertiesPage() {
                     type="text"
                     required
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, city: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Lagos"
                   />
@@ -802,7 +804,7 @@ export default function PropertiesPage() {
                   <input
                     type="text"
                     value={formData.state}
-                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, state: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Lagos State"
                   />
@@ -813,7 +815,7 @@ export default function PropertiesPage() {
                   <input
                     type="number"
                     value={formData.bedrooms}
-                    onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, bedrooms: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   />
                 </div>
@@ -823,7 +825,7 @@ export default function PropertiesPage() {
                   <input
                     type="number"
                     value={formData.bathrooms}
-                    onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, bathrooms: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   />
                 </div>
@@ -833,7 +835,7 @@ export default function PropertiesPage() {
                   <input
                     type="number"
                     value={formData.parking_spaces}
-                    onChange={(e) => setFormData({ ...formData, parking_spaces: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, parking_spaces: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   />
                 </div>
@@ -843,7 +845,7 @@ export default function PropertiesPage() {
                   <input
                     type="number"
                     value={formData.total_area_sqm}
-                    onChange={(e) => setFormData({ ...formData, total_area_sqm: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, total_area_sqm: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   />
                 </div>
@@ -854,7 +856,7 @@ export default function PropertiesPage() {
                     <input
                       type="number"
                       value={formData.price}
-                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      onChange={async (e) => setFormData({ ...formData, price: e.target.value })}
                       className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     />
                   </div>
@@ -866,7 +868,7 @@ export default function PropertiesPage() {
                     <input
                       type="number"
                       value={formData.rent_amount}
-                      onChange={(e) => setFormData({ ...formData, rent_amount: e.target.value })}
+                      onChange={async (e) => setFormData({ ...formData, rent_amount: e.target.value })}
                       className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     />
                   </div>
@@ -877,7 +879,7 @@ export default function PropertiesPage() {
                   <textarea
                     rows={3}
                     value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    onChange={async (e) => setFormData({ ...formData, description: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Property description..."
                   />
@@ -888,7 +890,7 @@ export default function PropertiesPage() {
                     <input
                       type="checkbox"
                       checked={formData.furnished}
-                      onChange={(e) => setFormData({ ...formData, furnished: e.target.checked })}
+                      onChange={async (e) => setFormData({ ...formData, furnished: e.target.checked })}
                       className="w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-[var(--av-primary)]"
                     />
                     <span className="text-sm text-[var(--av-text-secondary)]">Furnished</span>
@@ -899,7 +901,7 @@ export default function PropertiesPage() {
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={async () => setShowModal(false)}
                   className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                 >
                   Cancel

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -30,6 +31,7 @@ type Contact = {
 }
 
 export default function CustomerPortal() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -114,7 +116,7 @@ export default function CustomerPortal() {
   
 
   const deleteInvitation = async (invitation: Invitation) => {
-    if (!confirm(`Delete invitation for ${invitation.email}?`)) return
+    if (!await dialogConfirm(`Delete invitation for ${invitation.email}?`)) return
 
     const { error } = await supabase.from('portal_invitations').delete().eq('id', invitation.id).eq('business_id', staff?.business_id)
     if (error) { showToast('Invitation was not deleted.', 'error'); return }
@@ -155,7 +157,7 @@ export default function CustomerPortal() {
           <p className="text-sm text-black mt-0.5">Give clients self-service access</p>
         </div>
         <button
-          onClick={() => {
+          onClick={async () => {
             resetForm()
             setShowInviteModal(true)
           }}
@@ -263,7 +265,7 @@ export default function CustomerPortal() {
                   <div className="flex items-center gap-2">
                     {invitation.status === 'pending' && (
                       <button
-                        onClick={() => resendInvitation(invitation)}
+                        onClick={async () => resendInvitation(invitation)}
                         className="p-2 hover:bg-black/[0.05] rounded-lg"
                         title="Copy invite link"
                       >
@@ -271,7 +273,7 @@ export default function CustomerPortal() {
                       </button>
                     )}
                     <button
-                      onClick={() => deleteInvitation(invitation)}
+                      onClick={async () => deleteInvitation(invitation)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                     >
                       <Trash2 size={16} />
@@ -293,7 +295,7 @@ export default function CustomerPortal() {
                 {newInvitation ? 'Invitation Created!' : 'Invite Client'}
               </h2>
               <button
-                onClick={() => {
+                onClick={async () => {
                   setShowInviteModal(false)
                   resetForm()
                 }}
@@ -323,7 +325,7 @@ export default function CustomerPortal() {
                         {newInvitation.url}
                       </code>
                       <button
-                        onClick={() => copyLink(newInvitation.token)}
+                        onClick={async () => copyLink(newInvitation.token)}
                         className="px-3 py-2 rounded-xl border border-black/10 hover:bg-black/10"
                       >
                         <Copy size={16} />
@@ -348,7 +350,7 @@ export default function CustomerPortal() {
                         {contacts.slice(0, 6).map((contact) => (
                           <button
                             key={contact.id}
-                            onClick={() => selectContact(contact)}
+                            onClick={async () => selectContact(contact)}
                             className={`px-3 py-1.5 rounded-full text-sm border transition ${
                               email === contact.email
                                 ? 'avenize-gradient text-white border-transparent'
@@ -368,7 +370,7 @@ export default function CustomerPortal() {
                       <input
                         type="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={async (e) => setEmail(e.target.value)}
                         placeholder="client@company.com"
                         className="w-full px-4 py-3 rounded-xl border border-black/10"
                       />
@@ -377,7 +379,7 @@ export default function CustomerPortal() {
                       <label className="text-sm font-medium block mb-1">Name (optional)</label>
                       <input
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={async (e) => setName(e.target.value)}
                         placeholder="Client Name"
                         className="w-full px-4 py-3 rounded-xl border border-black/10"
                       />
@@ -391,7 +393,7 @@ export default function CustomerPortal() {
                         <input
                           type="checkbox"
                           checked={canViewInvoices}
-                          onChange={(e) => setCanViewInvoices(e.target.checked)}
+                          onChange={async (e) => setCanViewInvoices(e.target.checked)}
                           className="rounded"
                         />
                         <div>
@@ -403,7 +405,7 @@ export default function CustomerPortal() {
                         <input
                           type="checkbox"
                           checked={canViewQuotes}
-                          onChange={(e) => setCanViewQuotes(e.target.checked)}
+                          onChange={async (e) => setCanViewQuotes(e.target.checked)}
                           className="rounded"
                         />
                         <div>
@@ -415,7 +417,7 @@ export default function CustomerPortal() {
                         <input
                           type="checkbox"
                           checked={canViewProjects}
-                          onChange={(e) => setCanViewProjects(e.target.checked)}
+                          onChange={async (e) => setCanViewProjects(e.target.checked)}
                           className="rounded"
                         />
                         <div>
@@ -427,7 +429,7 @@ export default function CustomerPortal() {
                         <input
                           type="checkbox"
                           checked={canSubmitTickets}
-                          onChange={(e) => setCanSubmitTickets(e.target.checked)}
+                          onChange={async (e) => setCanSubmitTickets(e.target.checked)}
                           className="rounded"
                         />
                         <div>
@@ -443,7 +445,7 @@ export default function CustomerPortal() {
 
             <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
               <button
-                onClick={() => {
+                onClick={async () => {
                   setShowInviteModal(false)
                   resetForm()
                 }}

@@ -202,14 +202,14 @@ export default function DocumentsHub() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowNewFolderModal(true)}
+            onClick={async () => setShowNewFolderModal(true)}
             className="flex items-center gap-2 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
           >
             <FolderPlus size={18} />
             New Folder
           </button>
           <button
-            onClick={() => setShowUploadModal(true)}
+            onClick={async () => setShowUploadModal(true)}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
           >
             <Upload size={18} />
@@ -222,7 +222,7 @@ export default function DocumentsHub() {
       {currentFolder && (
         <div className="flex items-center gap-2 mb-4 text-sm">
           <button
-            onClick={() => navigateToFolder(null)}
+            onClick={async () => navigateToFolder(null)}
             className="text-[var(--av-primary)] hover:underline"
           >
             All Documents
@@ -289,19 +289,19 @@ export default function DocumentsHub() {
               type="text"
               placeholder="Search documents..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={async (e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <div className="flex items-center gap-1 bg-[var(--av-surface-2)] rounded-xl p-1">
             <button
-              onClick={() => setViewMode('grid')}
+              onClick={async () => setViewMode('grid')}
               className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-white shadow-sm' : ''}`}
             >
               <Grid size={18} className={viewMode === 'grid' ? 'text-[var(--av-primary)]' : 'text-black/40'} />
             </button>
             <button
-              onClick={() => setViewMode('list')}
+              onClick={async () => setViewMode('list')}
               className={`p-2 rounded-lg transition ${viewMode === 'list' ? 'bg-white shadow-sm' : ''}`}
             >
               <List size={18} className={viewMode === 'list' ? 'text-[var(--av-primary)]' : 'text-black/40'} />
@@ -331,7 +331,7 @@ export default function DocumentsHub() {
               return (
               <div
                 key={folder.id}
-                onClick={() => navigateToFolder(folder.id)}
+                onClick={async () => navigateToFolder(folder.id)}
                 className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer group"
               >
                 <div className="flex items-start justify-between mb-2">
@@ -361,10 +361,10 @@ export default function DocumentsHub() {
                   </div>
                   <div className="flex items-center gap-1">
                     <button
-                      onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
+                      onClick={async (e) => { e.stopPropagation(); toggleStar(doc.id) }}
                       className="p-1 opacity-0 group-hover:opacity-100 transition"
                     >
-                      <Star size={16} className={doc.is_starred ? 'text-[var(--av-text)] fill-[#FBBC05]' : 'text-black/40'} />
+                      <Star size={16} className={doc.is_starred ? 'text-[var(--av-text)] fill-[var(--av-text)]' : 'text-black/40'} />
                     </button>
                     <button className="p-1 opacity-0 group-hover:opacity-100 transition">
                       <MoreVertical size={16} className="text-black/40" />
@@ -397,8 +397,8 @@ export default function DocumentsHub() {
             </thead>
             <tbody className="divide-y divide-black/5">
               {folders.map(folder => (
-                <tr key={folder.id} className="hover:bg-[var(--av-surface-2)]/50 transition cursor-pointer" onClick={() => navigateToFolder(folder.id)}>
-                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                <tr key={folder.id} className="hover:bg-[var(--av-surface-2)]/50 transition cursor-pointer" onClick={async () => navigateToFolder(folder.id)}>
+                  <td className="px-4 py-3" onClick={async (e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded" />
                   </td>
                   <td className="px-4 py-3">
@@ -425,14 +425,14 @@ export default function DocumentsHub() {
                         type="checkbox" 
                         className="rounded"
                         checked={selectedDocuments.includes(doc.id)}
-                        onChange={() => toggleSelect(doc.id)}
+                        onChange={async () => toggleSelect(doc.id)}
                       />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Icon size={20} className="text-[var(--av-primary)]" />
                         <span className="font-medium text-black">{doc.name}</span>
-                        {doc.is_starred && <Star size={14} className="text-[var(--av-text)] fill-[#FBBC05]" />}
+                        {doc.is_starred && <Star size={14} className="text-[var(--av-text)] fill-[var(--av-text)]" />}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-black/60">{formatFileSize(doc.size)}</td>
@@ -474,7 +474,7 @@ export default function DocumentsHub() {
               type="text"
               required
               value={newFolderName}
-              onChange={(e) => setNewFolderName(e.target.value)}
+              onChange={async (e) => setNewFolderName(e.target.value)}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Contracts 2025"
               autoFocus
@@ -483,7 +483,7 @@ export default function DocumentsHub() {
           <div className="flex gap-3">
             <button
               type="button"
-              onClick={() => setShowNewFolderModal(false)}
+              onClick={async () => setShowNewFolderModal(false)}
               className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
             >
               Cancel
@@ -511,7 +511,7 @@ export default function DocumentsHub() {
             <p className="text-sm text-black/60">Supports PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB</p>
           </div>
           <button
-            onClick={() => setShowUploadModal(false)}
+            onClick={async () => setShowUploadModal(false)}
             className="w-full mt-4 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
           >
             Cancel

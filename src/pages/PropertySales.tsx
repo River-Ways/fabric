@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { Plus, Edit, Trash2, TrendingUp, DollarSign, CheckCircle2, Building } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -35,6 +36,7 @@ const fmtMoney = (n: number, currency = 'NGN') =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n)
 
 export default function PropertySales() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [sales, setSales] = useState<PropertySale[]>([])
   const [properties, setProperties] = useState<PropertyOption[]>([])
@@ -149,14 +151,14 @@ export default function PropertySales() {
       fetchAll()
     } catch (error) {
       console.error('Error saving sale:', error)
-      alert('Could not save the sale. Please try again.')
+      dialogAlert('Could not save the sale. Please try again.')
     }
   }
 
   async function remove(s: PropertySale) {
-    if (!confirm(`Delete this sale record for "${s.property_title}"?`)) return
+    if (!await dialogConfirm(`Delete this sale record for "${s.property_title}"?`)) return
     const { error } = await supabase.from('property_sales').delete().eq('id', s.id)
-    if (error) { alert('Could not delete the sale.'); return }
+    if (error) { dialogAlert('Could not delete the sale.'); return }
     fetchAll()
   }
 
@@ -182,7 +184,7 @@ export default function PropertySales() {
     const agencyPct = Number(commissionForm.agency_split_pct) || 0
     const refPct = Number(commissionForm.referral_split_pct) || 0
     if (agentPct + agencyPct + refPct > 100) {
-      alert('Split percentages cannot exceed 100%.')
+      dialogAlert('Split percentages cannot exceed 100%.')
       return
     }
     try {
@@ -223,7 +225,7 @@ export default function PropertySales() {
       fetchAll()
     } catch (error) {
       console.error('Error creating commission:', error)
-      alert('Could not create the commission. Please try again.')
+      dialogAlert('Could not create the commission. Please try again.')
     }
   }
 
@@ -261,7 +263,7 @@ export default function PropertySales() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard icon={TrendingUp} label="Pipeline" value={String(stats.pipeline)} color="var(--av-primary)" />
         <StatCard icon={CheckCircle2} label="Completed" value={String(stats.completed)} color="var(--av-success)" />
-        <StatCard icon={Building} label="Total Sales" value={String(stats.total)} color="#8B5CF6" />
+        <StatCard icon={Building} label="Total Sales" value={String(stats.total)} color="var(--av-primary)" />
         <StatCard icon={DollarSign} label="Closed Volume" value={fmtMoney(stats.volume)} color="var(--av-success)" />
       </div>
 
@@ -302,14 +304,14 @@ export default function PropertySales() {
                     </td>
                     <td className="px-4 py-3 font-medium text-black">{fmtMoney(s.offer_amount, s.currency)}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: (status?.color || '#999') + '1A', color: status?.color }}>
+                      <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: (status?.color || 'var(--av-surface)') + '1A', color: status?.color }}>
                         {status?.label || s.status}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       {!s.commission_id ? (
                         <button
-                          onClick={() => openCommission(s)}
+                          onClick={async () => openCommission(s)}
                           className="text-xs font-medium text-[var(--av-primary)] hover:underline"
                         >
                           + Create
@@ -320,10 +322,10 @@ export default function PropertySales() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openEdit(s)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
+                        <button onClick={async () => openEdit(s)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
                           <Edit size={16} className="text-black/60" />
                         </button>
-                        <button onClick={() => remove(s)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Delete">
+                        <button onClick={async () => remove(s)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Delete">
                           <Trash2 size={16} className="text-[var(--av-danger)]" />
                         </button>
                       </div>
@@ -344,7 +346,7 @@ export default function PropertySales() {
             <select
               required
               value={form.property_id}
-              onChange={(e) => setForm({ ...form, property_id: e.target.value })}
+              onChange={async (e) => setForm({ ...form, property_id: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
             >
               <option value="">Select a property...</option>
@@ -357,7 +359,7 @@ export default function PropertySales() {
             <label className="block text-sm font-medium mb-1">Agent</label>
             <select
               value={form.agent_id}
-              onChange={(e) => setForm({ ...form, agent_id: e.target.value })}
+              onChange={async (e) => setForm({ ...form, agent_id: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
             >
               <option value="">Unassigned</option>
@@ -374,7 +376,7 @@ export default function PropertySales() {
                 required
                 min="0"
                 value={form.offer_amount}
-                onChange={(e) => setForm({ ...form, offer_amount: e.target.value })}
+                onChange={async (e) => setForm({ ...form, offer_amount: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
@@ -382,7 +384,7 @@ export default function PropertySales() {
               <label className="block text-sm font-medium mb-1">Status</label>
               <select
                 value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                onChange={async (e) => setForm({ ...form, status: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
               >
                 {SALE_STATUSES.map(st => (
@@ -396,7 +398,7 @@ export default function PropertySales() {
             <input
               type="date"
               value={form.sale_date}
-              onChange={(e) => setForm({ ...form, sale_date: e.target.value })}
+              onChange={async (e) => setForm({ ...form, sale_date: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
@@ -405,12 +407,12 @@ export default function PropertySales() {
             <textarea
               rows={2}
               value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              onChange={async (e) => setForm({ ...form, notes: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
+            <button type="button" onClick={async () => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">{editing ? 'Save Changes' : 'Create Sale'}</button>
           </div>
         </form>
@@ -430,7 +432,7 @@ export default function PropertySales() {
               required
               min="0"
               value={commissionForm.gross_amount}
-              onChange={(e) => setCommissionForm({ ...commissionForm, gross_amount: e.target.value })}
+              onChange={async (e) => setCommissionForm({ ...commissionForm, gross_amount: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Total commission to split"
             />
@@ -438,20 +440,20 @@ export default function PropertySales() {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1">Agency %</label>
-              <input type="number" min="0" max="100" value={commissionForm.agency_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, agency_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
+              <input type="number" min="0" max="100" value={commissionForm.agency_split_pct} onChange={async (e) => setCommissionForm({ ...commissionForm, agency_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Agent %</label>
-              <input type="number" min="0" max="100" value={commissionForm.agent_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, agent_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
+              <input type="number" min="0" max="100" value={commissionForm.agent_split_pct} onChange={async (e) => setCommissionForm({ ...commissionForm, agent_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Referral %</label>
-              <input type="number" min="0" max="100" value={commissionForm.referral_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, referral_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
+              <input type="number" min="0" max="100" value={commissionForm.referral_split_pct} onChange={async (e) => setCommissionForm({ ...commissionForm, referral_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
             </div>
           </div>
           <p className="text-xs text-black/40">Splits must total ≤ 100%. The commission starts as "Pending Approval" and must be approved by a manager before payment.</p>
           <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowCommissionModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
+            <button type="button" onClick={async () => setShowCommissionModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">Request Approval</button>
           </div>
         </form>

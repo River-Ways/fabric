@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 // Webhooks Management Page
 // Configure and manage outbound webhooks for integrations
 
@@ -69,6 +70,7 @@ const AVAILABLE_EVENTS = [
 const EVENT_CATEGORIES = ['Finance', 'CRM', 'HR', 'Tasks']
 
 export default function WebhooksPage() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const { showToast } = useToast()
 
@@ -236,7 +238,7 @@ export default function WebhooksPage() {
   }
 
   async function deleteWebhook(id: string) {
-    if (!confirm('Are you sure you want to delete this webhook?')) return
+    if (!await dialogConfirm('Are you sure you want to delete this webhook?')) return
 
     try {
       const { error } = await supabase
@@ -298,7 +300,7 @@ export default function WebhooksPage() {
           </div>
           {canManage && (
             <button
-              onClick={() => openModal()}
+              onClick={async () => openModal()}
               className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -318,7 +320,7 @@ export default function WebhooksPage() {
               <p className="text-sm text-[var(--av-primary)] mt-1">
                 Your webhook URL: <code className="bg-[var(--av-primary-soft)] px-1 py-0.5 rounded">{getWebhookUrl()}</code>
                 <button
-                  onClick={() => copyWebhookUrl(getWebhookUrl())}
+                  onClick={async () => copyWebhookUrl(getWebhookUrl())}
                   className="ml-2 text-[var(--av-primary)] hover:text-[var(--av-primary-hover)]"
                 >
                   <Copy className="w-3 h-3 inline" />
@@ -338,7 +340,7 @@ export default function WebhooksPage() {
           <div className="border-b border-[var(--av-border)]">
             <div className="flex">
               <button
-                onClick={() => setActiveTab('endpoints')}
+                onClick={async () => setActiveTab('endpoints')}
                 className={`px-6 py-3 text-sm font-medium border-b-2 ${
                   activeTab === 'endpoints'
                     ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
@@ -348,7 +350,7 @@ export default function WebhooksPage() {
                 Endpoints ({webhooks.length})
               </button>
               <button
-                onClick={() => setActiveTab('deliveries')}
+                onClick={async () => setActiveTab('deliveries')}
                 className={`px-6 py-3 text-sm font-medium border-b-2 ${
                   activeTab === 'deliveries'
                     ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
@@ -368,7 +370,7 @@ export default function WebhooksPage() {
                   type="text"
                   placeholder="Search webhooks..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={async (e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
@@ -390,7 +392,7 @@ export default function WebhooksPage() {
                 <p className="text-sm text-[var(--av-text-disabled)] mt-1">Add a webhook to send events to external systems</p>
                 {canManage && (
                   <button
-                    onClick={() => openModal()}
+                    onClick={async () => openModal()}
                     className="mt-4 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)]"
                   >
                     Add First Webhook
@@ -402,7 +404,7 @@ export default function WebhooksPage() {
                 <div key={webhook.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                   <div
                     className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
-                    onClick={() => setExpandedWebhook(expandedWebhook === webhook.id ? null : webhook.id)}
+                    onClick={async () => setExpandedWebhook(expandedWebhook === webhook.id ? null : webhook.id)}
                   >
                     <div className={`p-2 rounded-lg ${webhook.is_active ? 'bg-[var(--av-success-soft)]' : 'bg-[var(--av-surface-2)]'}`}>
                       <Webhook className={`w-5 h-5 ${webhook.is_active ? 'text-[var(--av-success)]' : 'text-[var(--av-text-disabled)]'}`} />
@@ -431,7 +433,7 @@ export default function WebhooksPage() {
                       )}
                       {canManage && (
                         <button
-                          onClick={(e) => { e.stopPropagation(); toggleWebhook(webhook) }}
+                          onClick={async (e) => { e.stopPropagation(); toggleWebhook(webhook) }}
                           className={`p-2 rounded-lg ${webhook.is_active ? 'text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)]' : 'text-[var(--av-success)] hover:bg-[var(--av-success-soft)]'}`}
                           title={webhook.is_active ? 'Pause' : 'Enable'}
                         >
@@ -477,13 +479,13 @@ export default function WebhooksPage() {
                           {canManage && (
                             <div className="flex gap-2 pt-2">
                               <button
-                                onClick={() => openModal(webhook)}
+                                onClick={async () => openModal(webhook)}
                                 className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                               >
                                 <Settings className="w-4 h-4" /> Edit
                               </button>
                               <button
-                                onClick={() => deleteWebhook(webhook.id)}
+                                onClick={async () => deleteWebhook(webhook.id)}
                                 className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
                               >
                                 <Trash2 className="w-4 h-4" /> Delete
@@ -567,7 +569,7 @@ export default function WebhooksPage() {
                   type="text"
                   required
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="e.g., Slack Notifications"
                 />
@@ -578,7 +580,7 @@ export default function WebhooksPage() {
                   type="url"
                   required
                   value={formData.url}
-                  onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+                  onChange={async (e) => setFormData({ ...formData, url: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="https://example.com/webhook"
                 />
@@ -595,7 +597,7 @@ export default function WebhooksPage() {
                           <button
                             key={event.id}
                             type="button"
-                            onClick={() => toggleEvent(event.id)}
+                            onClick={async () => toggleEvent(event.id)}
                             className={`px-2 py-1 text-xs rounded border ${
                               formData.events.includes(event.id)
                                 ? 'bg-[var(--av-primary-soft)] border-[var(--av-primary-soft)] text-[var(--av-primary)]'
@@ -614,7 +616,7 @@ export default function WebhooksPage() {
                 <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Authentication</label>
                 <select
                   value={formData.auth_type}
-                  onChange={(e) => setFormData({ ...formData, auth_type: e.target.value as any })}
+                  onChange={async (e) => setFormData({ ...formData, auth_type: e.target.value as any })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 >
                   <option value="none">None</option>
@@ -631,7 +633,7 @@ export default function WebhooksPage() {
                     <input
                       type="text"
                       value={formData.auth_header}
-                      onChange={(e) => setFormData({ ...formData, auth_header: e.target.value })}
+                      onChange={async (e) => setFormData({ ...formData, auth_header: e.target.value })}
                       className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                       placeholder="e.g., Authorization"
                     />
@@ -644,13 +646,13 @@ export default function WebhooksPage() {
                       <input
                         type={showSecrets[editingWebhook?.id || 'new'] ? 'text' : 'password'}
                         value={formData.auth_value}
-                        onChange={(e) => setFormData({ ...formData, auth_value: e.target.value })}
+                        onChange={async (e) => setFormData({ ...formData, auth_value: e.target.value })}
                         className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)] pr-10"
                         placeholder={editingWebhook ? '(unchanged)' : 'Enter secret'}
                       />
                       <button
                         type="button"
-                        onClick={() => setShowSecrets(prev => ({ ...prev, [editingWebhook?.id || 'new']: !prev[editingWebhook?.id || 'new'] }))}
+                        onClick={async () => setShowSecrets(prev => ({ ...prev, [editingWebhook?.id || 'new']: !prev[editingWebhook?.id || 'new'] }))}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-text-disabled)] hover:text-[var(--av-text-muted)]"
                       >
                         {showSecrets[editingWebhook?.id || 'new'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -659,7 +661,7 @@ export default function WebhooksPage() {
                     {formData.auth_type === 'signature' && (
                       <button
                         type="button"
-                        onClick={() => setFormData({ ...formData, auth_value: generateSecret() })}
+                        onClick={async () => setFormData({ ...formData, auth_value: generateSecret() })}
                         className="mt-2 text-xs text-[var(--av-primary)] hover:text-[var(--av-primary-hover)]"
                       >
                         Generate random secret
@@ -675,14 +677,14 @@ export default function WebhooksPage() {
                   min={0}
                   max={10}
                   value={formData.retry_count}
-                  onChange={(e) => setFormData({ ...formData, retry_count: parseInt(e.target.value) || 0 })}
+                  onChange={async (e) => setFormData({ ...formData, retry_count: parseInt(e.target.value) || 0 })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={async () => setShowModal(false)}
                   className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
                 >
                   Cancel

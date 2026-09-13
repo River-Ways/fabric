@@ -29,13 +29,13 @@ export default function PersonalizationHub() {
   return (
     <div className="fixed bottom-24 right-4 z-40 w-80 bg-white rounded-2xl shadow-2xl border border-black/[0.06] overflow-hidden animate-in slide-in-from-bottom">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[var(--av-primary, #0891B2)] to-[var(--av-primary)]/50 p-4 text-white">
+      <div className="bg-gradient-to-r from-[var(--av-primary, var(--av-primary))] to-[var(--av-primary)]/50 p-4 text-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Lightbulb size={18} />
             <span className="font-semibold">Just for You</span>
           </div>
-          <button onClick={() => setDismissed(true)} className="hover:bg-white/20 rounded p-1">
+          <button onClick={async () => setDismissed(true)} className="hover:bg-white/20 rounded p-1">
             <X size={16} />
           </button>
         </div>
@@ -56,17 +56,17 @@ export default function PersonalizationHub() {
         {/* Actions */}
         <div className="flex gap-2">
           <button
-            onClick={() => {
+            onClick={async () => {
               insights.suggestionAccepted()
               engagement('suggestion_accepted', { suggestion })
               setDismissed(true)
             }}
-            className="flex-1 py-2 rounded-lg bg-[var(--av-primary, #0891B2)] text-white text-sm font-medium"
+            className="flex-1 py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white text-sm font-medium"
           >
             Try it
           </button>
           <button
-            onClick={() => {
+            onClick={async () => {
               insights.recordFeedback('negative', suggestion)
               setActiveSuggestion((prev) => (prev + 1) % insights.suggestions.length)
             }}
@@ -82,7 +82,7 @@ export default function PersonalizationHub() {
             {insights.suggestions.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setActiveSuggestion(i)}
+                onClick={async () => setActiveSuggestion(i)}
                 className={`w-2 h-2 rounded-full transition ${
                   i === activeSuggestion ? 'bg-[var(--av-primary, #0891B2)]' : 'bg-black/20'
                 }`}
@@ -107,7 +107,7 @@ export function UserInsightsPanel() {
   return (
     <div className="space-y-6">
       {/* Engagement Score */}
-      <div className="bg-gradient-to-br from-[var(--av-primary, #0891B2)] to-[var(--av-primary)] rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-br from-[var(--av-primary, var(--av-primary))] to-[var(--av-primary)] rounded-2xl p-6 text-white">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Crown size={20} />
@@ -293,7 +293,7 @@ export function AchievementCelebration({ achievement, onDismiss }: { achievement
         
         <button
           onClick={onDismiss}
-          className="w-full py-3 rounded-xl bg-[var(--av-primary, #0891B2)] text-white font-semibold"
+          className="w-full py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-semibold"
         >
           Awesome!
         </button>

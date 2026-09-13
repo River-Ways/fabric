@@ -64,8 +64,8 @@ export default function Equipment() {
           <p className="text-sm text-black">Track assets and maintenance schedules</p>
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          onClick={async () => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white text-sm"
         >
           <Plus size={16} /> Add Equipment
         </button>
@@ -96,13 +96,13 @@ export default function Equipment() {
             type="text"
             placeholder="Equipment Name"
             value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onChange={async (e) => setForm({ ...form, name: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             required
           />
           <select
             value={form.equipment_type}
-            onChange={(e) => setForm({ ...form, equipment_type: e.target.value })}
+            onChange={async (e) => setForm({ ...form, equipment_type: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           >
             <option value="general">General</option>
@@ -116,18 +116,18 @@ export default function Equipment() {
               type="text"
               placeholder="Serial Number"
               value={form.serial_number}
-              onChange={(e) => setForm({ ...form, serial_number: e.target.value })}
+              onChange={async (e) => setForm({ ...form, serial_number: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Location"
               value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
+              onChange={async (e) => setForm({ ...form, location: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-primary))] text-white">
             Add Equipment
           </button>
         </form>

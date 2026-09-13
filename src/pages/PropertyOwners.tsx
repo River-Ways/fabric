@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, Building, User } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -17,6 +18,7 @@ interface PropertyOwner {
 }
 
 export default function PropertyOwners() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [owners, setOwners] = useState<PropertyOwner[]>([])
   const [loading, setLoading] = useState(true)
@@ -99,15 +101,15 @@ export default function PropertyOwners() {
       fetchOwners()
     } catch (error) {
       console.error('Error saving owner:', error)
-      alert('Could not save the owner. Please try again.')
+      dialogAlert('Could not save the owner. Please try again.')
     }
   }
 
   async function remove(o: PropertyOwner) {
-    if (!confirm(`Remove ${o.name}? Their properties stay on file but lose this owner link.`)) return
+    if (!await dialogConfirm(`Remove ${o.name}? Their properties stay on file but lose this owner link.`)) return
     const { error } = await supabase.from('property_owners').delete().eq('id', o.id)
     if (error) {
-      alert('Could not remove the owner.')
+      dialogAlert('Could not remove the owner.')
       return
     }
     fetchOwners()
@@ -161,7 +163,7 @@ export default function PropertyOwners() {
                 type="text"
                 placeholder="Search owners by name or email..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={async (e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
@@ -215,10 +217,10 @@ export default function PropertyOwners() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openEdit(o)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
+                        <button onClick={async () => openEdit(o)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
                           <Edit size={16} className="text-black/60" />
                         </button>
-                        <button onClick={() => remove(o)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
+                        <button onClick={async () => remove(o)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
                           <Trash2 size={16} className="text-[var(--av-danger)]" />
                         </button>
                       </div>
@@ -244,7 +246,7 @@ export default function PropertyOwners() {
               type="text"
               required
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={async (e) => setForm({ ...form, name: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Adebayo Ogundimu"
             />
@@ -254,7 +256,7 @@ export default function PropertyOwners() {
             <input
               type="email"
               value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              onChange={async (e) => setForm({ ...form, email: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="owner@email.com"
             />
@@ -265,7 +267,7 @@ export default function PropertyOwners() {
             <input
               type="tel"
               value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              onChange={async (e) => setForm({ ...form, phone: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="+234..."
             />
@@ -274,7 +276,7 @@ export default function PropertyOwners() {
             <input
               type="checkbox"
               checked={form.is_active}
-              onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+              onChange={async (e) => setForm({ ...form, is_active: e.target.checked })}
               className="rounded"
             />
             Active owner
@@ -282,7 +284,7 @@ export default function PropertyOwners() {
           <div className="flex gap-3 pt-4">
             <button
               type="button"
-              onClick={() => setShowModal(false)}
+              onClick={async () => setShowModal(false)}
               className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
             >
               Cancel

@@ -1,3 +1,4 @@
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -16,6 +17,7 @@ interface Vendor {
 }
 
 export default function Vendors() {
+  const { alert: dialogAlert, confirm: dialogConfirm, prompt: dialogPrompt } = useAvenizeDialog()
   const { staff } = useAuth()
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
@@ -89,14 +91,14 @@ export default function Vendors() {
       fetchVendors()
     } catch (error) {
       console.error('Error saving vendor:', error)
-      alert('Could not save the vendor. Please try again.')
+      dialogAlert('Could not save the vendor. Please try again.')
     }
   }
 
   async function remove(v: Vendor) {
-    if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
+    if (!await dialogConfirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
     const { error } = await supabase.from('vendors').delete().eq('id', v.id)
-    if (error) { alert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
+    if (error) { dialogAlert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
     fetchVendors()
   }
 
@@ -148,7 +150,7 @@ export default function Vendors() {
                 type="text"
                 placeholder="Search vendors..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={async (e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
@@ -162,10 +164,10 @@ export default function Vendors() {
                     <Building2 size={20} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => openEdit(v)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
+                    <button onClick={async () => openEdit(v)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
                       <Edit size={16} className="text-black/60" />
                     </button>
-                    <button onClick={() => remove(v)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
+                    <button onClick={async () => remove(v)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
                   </div>
@@ -192,37 +194,37 @@ export default function Vendors() {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Vendor Name *</label>
-            <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+            <input type="text" required value={form.name} onChange={async (e) => setForm({ ...form, name: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="e.g., ABC Supplies Ltd" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Email</label>
-              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+              <input type="email" value={form.email} onChange={async (e) => setForm({ ...form, email: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="vendor@email.com" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Phone</label>
-              <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              <input type="tel" value={form.phone} onChange={async (e) => setForm({ ...form, phone: e.target.value })}
                 className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="+234..." />
             </div>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Address</label>
-            <input type="text" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })}
+            <input type="text" value={form.address} onChange={async (e) => setForm({ ...form, address: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="Street, City" />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Payment Terms</label>
-            <input type="text" value={form.payment_terms} onChange={(e) => setForm({ ...form, payment_terms: e.target.value })}
+            <input type="text" value={form.payment_terms} onChange={async (e) => setForm({ ...form, payment_terms: e.target.value })}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="Net 30, COD, etc." />
           </div>
           <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
+            <input type="checkbox" checked={form.is_active} onChange={async (e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
             Active vendor
           </label>
           <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
+            <button type="button" onClick={async () => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">{editing ? 'Save Changes' : 'Create Vendor'}</button>
           </div>
         </form>

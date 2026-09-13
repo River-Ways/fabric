@@ -37,27 +37,27 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
         className="rounded-2xl p-5 shadow-lg"
         style={{
           background: 'var(--surface-primary, #FFFFFF)',
-          boxShadow: 'var(--elevation-3, 0 4px 8px rgba(0,0,0,.1), 0 8px 16px rgba(0,0,0,.06))',
+          boxShadow: 'var(--elevation-3, 0 4px 8px var(--av-shadow-sm), 0 8px 16px var(--av-shadow-sm))',
           border: '1px solid var(--border-light, #E8EAED)',
         }}
       >
         <div className="flex items-start gap-3">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-            style={{ background: 'var(--google-blue-light, rgba(66,133,244,0.08))' }}
+            style={{ background: 'var(--google-blue-light, var(--av-surface))' }}
           >
-            <Lightbulb size={18} style={{ color: 'var(--google-blue, #4285F4)' }} />
+            <Lightbulb size={18} style={{ color: 'var(--google-blue, var(--av-primary))' }} />
           </div>
           <div className="flex-1 min-w-0">
             <h3
               className="text-sm font-semibold"
-              style={{ color: 'var(--text-primary, #202124)' }}
+              style={{ color: 'var(--text-primary, var(--av-text))' }}
             >
               {content.title}
             </h3>
             <p
               className="mt-1 text-sm leading-relaxed"
-              style={{ color: 'var(--text-secondary, #5F6368)' }}
+              style={{ color: 'var(--text-secondary, var(--av-text))' }}
             >
               {content.body}
             </p>
@@ -65,7 +65,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
           <button
             onClick={dismiss}
             className="shrink-0 rounded-full p-1 transition hover:bg-black/5"
-            style={{ color: 'var(--text-tertiary, #9AA0A6)' }}
+            style={{ color: 'var(--text-tertiary, var(--av-text))' }}
             aria-label="Dismiss"
           >
             <X size={16} />
@@ -73,7 +73,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
         </div>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-xs" style={{ color: 'var(--text-tertiary, #9AA0A6)' }}>
+          <span className="text-xs" style={{ color: 'var(--text-tertiary, var(--av-text))' }}>
             Shows once per tool
           </span>
           {content.cta && (
