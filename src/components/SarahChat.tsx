@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { MessageCircle, X, Send, Loader2, Sparkles, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
@@ -20,22 +20,17 @@ export type SarahIntent =
 export function classifyIntent(input: string): SarahIntent {
   const q = input.trim().toLowerCase()
   if (!q) return 'unknown'
-
   if (/\b(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q)) return 'greeting'
   if (/\b(thanks|thank you|bye|goodbye|see you)\b/.test(q)) return 'thanks'
   if (/\b(help|what can you do|how do i use|how can i use)\b/.test(q)) return 'help'
-
   if (/\b(what'?s new|new features?|recent updates?|latest updates?|recent changes?)\b/.test(q)) return 'whats_new'
   if (/\b(pric(e|ing)|cost|plans?|upgrade|subscription)\b/.test(q)) return 'pricing'
   if (/\b(trial|days? left|expire|expiration)\b/.test(q)) return 'trial'
-
   if (/\b(how much value|how much have we saved|how much did we recover|what has avenize achieved|value (has|have) avenize)\b/.test(q)) return 'value_ledger'
   if (/\b(why|what caused|root cause|cause of|reason (for|why))\b/.test(q)) return 'diagnosis'
   if (/\b(what should i do|what do i do|what needs my attention|most important|what should i focus|focus on right now|next step|what next)\b/.test(q)) return 'next_action'
   if (/\b(how is my business|how am i doing|state of my business|business health|health score|my pulse)\b/.test(q)) return 'business_health'
-
   if (/\b(crm|sales|customer|customers|tasks?|inventory|meetings?|calendar|finance|invoice|invoices|payments?|cash|chat)\b/.test(q)) return 'feature_nav'
-
   return 'unknown'
 }
 
@@ -70,6 +65,11 @@ export default function SarahChat() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [historyLoaded, setHistoryLoaded] = useState(false)
+  const [position, setPosition] = useState(() => {
+    if (typeof window === 'undefined') return { x: 24, y: 24 }
+    return { x: Math.max(16, window.innerWidth - 76), y: Math.max(16, window.innerHeight - 76) }
+  })
+  const dragRef = useRef<{ offsetX: number; offsetY: number } | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -83,6 +83,33 @@ export default function SarahChat() {
     void load()
     return () => { cancelled = true }
   }, [staff?.user_id])
+
+  useEffect(() => {
+    const onResize = () => setPosition(p => ({
+      x: Math.min(Math.max(12, p.x), Math.max(12, window.innerWidth - 60)),
+      y: Math.min(Math.max(12, p.y), Math.max(12, window.innerHeight - 60)),
+    }))
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const beginDrag = (event: PointerEvent<HTMLElement>) => {
+    event.preventDefault()
+    dragRef.current = { offsetX: event.clientX - position.x, offsetY: event.clientY - position.y }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const moveDrag = (event: PointerEvent<HTMLElement>) => {
+    if (!dragRef.current) return
+    const nextX = event.clientX - dragRef.current.offsetX
+    const nextY = event.clientY - dragRef.current.offsetY
+    setPosition({
+      x: Math.min(Math.max(12, nextX), Math.max(12, window.innerWidth - 60)),
+      y: Math.min(Math.max(12, nextY), Math.max(12, window.innerHeight - 60)),
+    })
+  }
+
+  const endDrag = () => { dragRef.current = null }
 
   useEffect(() => { if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending, open])
 
@@ -121,8 +148,19 @@ export default function SarahChat() {
 
   return <>
     {open && <div className="fixed inset-0 z-[70] bg-black/10 md:bg-transparent" onClick={() => setOpen(false)} />}
-    {open && <section className="fixed z-[80] right-4 bottom-20 w-[min(420px,calc(100vw-2rem))] h-[min(680px,calc(100vh-7rem))] rounded-2xl bg-[var(--av-surface-elevated)] border border-[var(--av-border)] shadow-2xl overflow-hidden flex flex-col" role="dialog" aria-label="Sarah assistant">
-      <header className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between">
+    {open && <section
+      className="fixed z-[80] w-[min(420px,calc(100vw-24px))] h-[min(680px,calc(100vh-24px))] rounded-2xl bg-[var(--av-surface-elevated)] border border-[var(--av-border)] shadow-2xl overflow-hidden flex flex-col"
+      style={{ left: `clamp(12px, ${position.x - 180}px, calc(100vw - min(420px, 100vw - 24px) - 12px))`, top: `clamp(12px, ${position.y - 640}px, calc(100vh - min(680px, 100vh - 24px) - 12px))` }}
+      role="dialog"
+      aria-label="Sarah assistant"
+    >
+      <header
+        className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between cursor-move select-none touch-none"
+        onPointerDown={beginDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
         <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--av-gradient)' }}><Sparkles size={18} className="text-white" /></div><div><p className="font-semibold text-sm text-[var(--av-text)]">Sarah</p><p className="text-[10px] text-[var(--av-text-muted)]">Your Avenize business intelligence assistant</p></div></div>
         <button onClick={() => setOpen(false)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)] text-[var(--av-text-muted)]" aria-label="Close Sarah"><X size={18} /></button>
       </header>
@@ -134,6 +172,18 @@ export default function SarahChat() {
       </div>
       <form onSubmit={e => { e.preventDefault(); void ask(input) }} className="p-3 border-t border-[var(--av-border)] flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} maxLength={2000} placeholder="Tell Sarah what's on your mind…" className="flex-1 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm text-[var(--av-text)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" /><button type="submit" disabled={!input.trim() || sending} className="rounded-xl px-3 py-2.5 text-white disabled:opacity-40" style={{ background: 'var(--av-gradient)' }} aria-label="Send to Sarah">{sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button></form>
     </section>}
-    <button onClick={() => setOpen(v => !v)} className="fixed z-[75] right-4 bottom-4 w-12 h-12 rounded-full text-white shadow-lg flex items-center justify-center" style={{ background: 'var(--av-gradient)' }} aria-label={open ? 'Close Sarah' : 'Open Sarah'}><MessageCircle size={21} /></button>
+    <button
+      onClick={() => setOpen(v => !v)}
+      onPointerDown={beginDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      className="fixed z-[75] w-12 h-12 rounded-full text-white shadow-lg flex items-center justify-center touch-none cursor-grab active:cursor-grabbing"
+      style={{ left: position.x, top: position.y, background: 'var(--av-gradient)' }}
+      aria-label={open ? 'Close Sarah' : 'Open Sarah'}
+      title="Drag Sarah anywhere"
+    >
+      <MessageCircle size={21} />
+    </button>
   </>
 }
