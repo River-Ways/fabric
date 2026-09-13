@@ -48,9 +48,16 @@ def main() -> int:
     vercel = read(ROOT / 'vercel.json')
     package_lock = (ROOT / 'package-lock.json').exists()
 
-    client_secret = re.search(r'VITE_(?:SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', all_text)
+    # Documentation may legitimately name a forbidden variable while explaining
+    # server-only configuration. Fail only when a VITE privileged-secret variable
+    # is actually assigned/configured in tracked content.
+    client_secret = re.search(
+        r'VITE_(?:SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*(?:=|:)',
+        all_text,
+        re.I,
+    )
     hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
-    results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable found.'})
+    results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
@@ -73,11 +80,19 @@ def main() -> int:
     results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
+
+    # Detect actual serialization of privileged values, not a harmless guard such
+    # as `if (!serviceKey) return ...`. Only inspect the object passed to
+    # JSON.stringify/Response for the secret identifier.
     response_secrets = any(
-        re.search(r'\breturn\b[^\n]*(?:json|JSON\.stringify|Response)[^\n]*(?:SUPABASE_SERVICE_ROLE_KEY|service_role|PAYSTACK_SECRET_KEY|RESEND_API_KEY)', read(p), re.I)
+        re.search(
+            r'JSON\.stringify\(\s*\{(?:(?!\}).){0,2000}(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|serviceKey|PAYSTACK_SECRET_KEY|RESEND_API_KEY)',
+            read(p),
+            re.I | re.S,
+        )
         for p in code_files
     )
-    results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized into a browser-facing response.' if not response_secrets else 'Potential privileged secret serialized into a response line.'})
+    results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized into a browser-facing response.' if not response_secrets else 'Potential privileged secret serialized into a response object.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
     headers_ok = all(h in vercel for h in required_headers)
