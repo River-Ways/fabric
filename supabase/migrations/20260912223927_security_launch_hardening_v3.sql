@@ -24,27 +24,62 @@ BEGIN
   END LOOP;
 END $$;
 
-CREATE POLICY api_keys_owner_manage ON public.api_keys FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner')) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner'));
-CREATE POLICY bank_accounts_member_manage ON public.bank_accounts FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
-CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s)));
-CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')));
-CREATE POLICY business_entitlements_member_read ON public.business_entitlements FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
-CREATE POLICY business_branding_owner_manager_write ON public.business_branding FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
-CREATE POLICY business_branding_member_read ON public.business_branding FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
-CREATE POLICY payments_member_manage ON public.payments FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
-CREATE POLICY payments_member_read ON public.payments FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
-CREATE POLICY quotes_member_manage ON public.quotes FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid())) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
-CREATE POLICY requisitions_member_manage ON public.requisitions FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
-CREATE POLICY settings_member_manage ON public.settings FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager')))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager'))));
-CREATE POLICY settings_member_read ON public.settings FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager'))));
-CREATE POLICY staff_owner_admin_manage ON public.staff FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')));
-CREATE POLICY staff_member_read ON public.staff FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s) OR user_id=auth.uid());
-CREATE POLICY staff_self_update ON public.staff FOR UPDATE TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
-CREATE POLICY notifications_member_manage ON public.notifications FOR ALL TO authenticated USING (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+DO $$
+BEGIN
+  IF to_regclass('public.api_keys') IS NOT NULL THEN
+    CREATE POLICY api_keys_owner_manage ON public.api_keys FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner')) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner'));
+  END IF;
+  IF to_regclass('public.bank_accounts') IS NOT NULL THEN
+    CREATE POLICY bank_accounts_member_manage ON public.bank_accounts FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+  END IF;
+  IF to_regclass('public.bank_transactions') IS NOT NULL THEN
+    CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s)));
+  END IF;
+  IF to_regclass('public.business_entitlements') IS NOT NULL THEN
+    CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')));
+    CREATE POLICY business_entitlements_member_read ON public.business_entitlements FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
+  END IF;
+  IF to_regclass('public.business_branding') IS NOT NULL THEN
+    CREATE POLICY business_branding_owner_manager_write ON public.business_branding FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
+    CREATE POLICY business_branding_member_read ON public.business_branding FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+  END IF;
+  IF to_regclass('public.payments') IS NOT NULL THEN
+    CREATE POLICY payments_member_manage ON public.payments FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
+    CREATE POLICY payments_member_read ON public.payments FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+  END IF;
+  IF to_regclass('public.quotes') IS NOT NULL THEN
+    CREATE POLICY quotes_member_manage ON public.quotes FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid())) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
+  END IF;
+  IF to_regclass('public.requisitions') IS NOT NULL THEN
+    CREATE POLICY requisitions_member_manage ON public.requisitions FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+  END IF;
+  IF to_regclass('public.settings') IS NOT NULL THEN
+    CREATE POLICY settings_member_manage ON public.settings FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager')))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager'))));
+    CREATE POLICY settings_member_read ON public.settings FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s) AND (type IS DISTINCT FROM 'secret' OR EXISTS (SELECT 1 FROM public.get_current_staff() s2 WHERE s2.business_id=settings.business_id AND s2.role IN ('owner','manager'))));
+  END IF;
+  IF to_regclass('public.staff') IS NOT NULL THEN
+    CREATE POLICY staff_owner_admin_manage ON public.staff FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','admin')));
+    CREATE POLICY staff_member_read ON public.staff FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s) OR user_id=auth.uid());
+    CREATE POLICY staff_self_update ON public.staff FOR UPDATE TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+  END IF;
+  IF to_regclass('public.notifications') IS NOT NULL THEN
+    CREATE POLICY notifications_member_manage ON public.notifications FOR ALL TO authenticated USING (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
+  END IF;
+END $$;
 
-GRANT EXECUTE ON FUNCTION public.check_auth_rate_limit(text,text,integer,integer,integer) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_auth_failure(text,text,integer,integer,integer) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) TO authenticated;
+DO $$
+BEGIN
+  IF to_regprocedure('public.check_auth_rate_limit(text,text,integer,integer,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.check_auth_rate_limit(text,text,integer,integer,integer) TO anon, authenticated;
+  END IF;
+  IF to_regprocedure('public.record_auth_failure(text,text,integer,integer,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.record_auth_failure(text,text,integer,integer,integer) TO anon, authenticated;
+  END IF;
+  IF to_regprocedure('public.reset_auth_rate_limit(text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) TO authenticated;
+  END IF;
+END $$;
+
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM authenticated;
@@ -52,5 +87,11 @@ DO $$ BEGIN ALTER FUNCTION public.check_auth_rate_limit(text,text,integer,intege
 DO $$ BEGIN ALTER FUNCTION public.record_auth_failure(text,text,integer,integer,integer) SET search_path=public,pg_temp; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 DO $$ BEGIN ALTER FUNCTION public.reset_auth_rate_limit(text,text) SET search_path=public,pg_temp; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 DO $$ BEGIN ALTER FUNCTION public.validate_invite_token(text) SET search_path=public,pg_temp; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-REVOKE ALL ON TABLE public.auth_rate_limits FROM anon, authenticated;
-COMMENT ON TABLE public.auth_rate_limits IS 'Security control: pre-auth rate limiting; direct Data API access disabled.';
+
+DO $$
+BEGIN
+  IF to_regclass('public.auth_rate_limits') IS NOT NULL THEN
+    REVOKE ALL ON TABLE public.auth_rate_limits FROM anon, authenticated;
+    COMMENT ON TABLE public.auth_rate_limits IS 'Security control: pre-auth rate limiting; direct Data API access disabled.';
+  END IF;
+END $$;
