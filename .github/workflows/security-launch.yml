@@ -16,6 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Enforce private repository boundary
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = await github.rest.repos.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            if (repo.data.visibility !== 'private') {
+              core.setFailed(`Production security gate blocked: repository visibility is '${repo.data.visibility}', but Avenize source must remain private.`);
+            }
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
