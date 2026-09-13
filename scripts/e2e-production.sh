@@ -2,18 +2,19 @@
 # Production gate: fail closed, provision a disposable confirmed account only
 # when admin credentials are available, and clean it up on exit.
 set -u
-APP_URL="${APP_URL:-https://app.avenize.com}"
+APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; PASS=0; FAIL=0
 pass(){ PASS=$((PASS+1)); printf '%-24s PASS  %s\n' "$1" "$2"; }
 fail(){ FAIL=$((FAIL+1)); printf '%-24s FAIL  %s\n' "$1" "$2"; }
 cleanup(){ if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true; fi; }
 trap cleanup EXIT
+FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then
-  INDEX=$(curl -fsSL "$APP_URL/" 2>/dev/null || true)
+  INDEX=$(curl -fsSL "$FRONTEND_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
   if [ -n "$BUNDLE" ]; then
-    JS=$(curl -fsSL "${APP_URL}${BUNDLE}" 2>/dev/null || true)
+    JS=$(curl -fsSL "${FRONTEND_URL}${BUNDLE}" 2>/dev/null || true)
     [ -n "$BASE" ] || BASE=$(printf '%s' "$JS" | grep -oE 'https://[0-9a-z]+\.supabase\.co' | head -1)
     [ -n "$KEY" ] || KEY=$(printf '%s' "$JS" | grep -oE 'sb_(publishable|anon)_[A-Za-z0-9_-]+' | head -1)
   fi
@@ -24,7 +25,7 @@ if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then [ -n "$SERVICE_KEY" ] || fail "co
 AUTH=(-H "apikey: $KEY" -H "Content-Type: application/json")
 rpc(){ curl -sS -X POST "$BASE/rest/v1/rpc/$1" "${AUTH[@]}" -H "Authorization: Bearer $2" -d "$3"; }
 printf '\nAvenize Production Journey\n──────────────────────────\n'
-CODE=$(curl -sS -L -o /dev/null -w '%{http_code}' "$APP_URL/app"); [ "$CODE" = "200" ] && pass "frontend" "$APP_URL/app returned 200" || fail "frontend" "returned final HTTP $CODE"
+CODE=$(curl -sS -L -o /dev/null -w '%{http_code}' "$FRONTEND_URL"); [ "$CODE" = "200" ] && pass "frontend" "$FRONTEND_URL returned 200" || fail "frontend" "returned final HTTP $CODE"
 for FN in subscription-management paystack-webhook email-service campaign-send; do CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$BASE/functions/v1/$FN" -H "apikey: $KEY"); [ "$CODE" != "404" ] && pass "edge/$FN" "deployed (HTTP $CODE)" || fail "edge/$FN" "function missing"; done
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   STAMP=$(date +%s); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
