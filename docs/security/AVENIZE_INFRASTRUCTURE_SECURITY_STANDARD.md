@@ -11,11 +11,21 @@ A public DNS record or Vercel edge address is not a secret. Security must not de
 
 Every production hostname must have an owner, purpose, target, and lifecycle state. A/AAAA/CNAME/MX/TXT/NS records are reviewed before launch. CNAME targets must remain owned and resolvable. Abandoned third-party records are removed rather than left dangling.
 
-Current verified public entry points are `avenize.com`, `app.avenize.com`, and the legacy `avenize.riverwayse.com`. The latter currently resolves through Vercel DNS and must remain a redirect/legacy entry point until its retirement is explicitly completed.
+The reviewed application hostname inventory is:
+
+| Hostname | Purpose | Lifecycle | Security boundary |
+|---|---|---|---|
+| `avenize.com` | Canonical public site | Active | Public edge only |
+| `app.avenize.com` | Application entry point | Active | Public edge only |
+| `avenize.riverwayse.com` | Legacy redirect | Transitional | Public edge only; no private origin |
+
+Public A/AAAA/CNAME records for these hosts are expected to be discoverable. Discoverability is not treated as a vulnerability. A hostname is a finding only when it is unreviewed, dangling, points to a private/unexpected origin, or creates an authentication/security bypass.
 
 ## 3. Origin protection
 
 The public application domain is the supported entry point. No private origin, database, service-role endpoint, internal hostname, development runtime, or deployment environment may be embedded in browser code. Supabase browser endpoints may be public where required by the client architecture; privileged keys and direct database connection strings may never ship to the browser.
+
+If an infrastructure provider exposes a shared edge IP, that address must not be relied upon as an origin secret. Direct-origin protection must come from provider routing, authenticated application controls, database/RLS authorization, rate limiting, and appropriate edge controls.
 
 ## 4. Information disclosure
 
@@ -31,7 +41,7 @@ Robots and metadata must not advertise private infrastructure. Public AI/search 
 
 ## 7. Automated gate
 
-`Avenize Security Gates` must run browser-storage, dependency, secret-pattern, infrastructure-exposure, CodeQL, and dependency-review checks. Production deployment must depend on the exact successful security workflow SHA.
+`Avenize Security Gates` must run browser-storage, dependency, secret-pattern, infrastructure-exposure, CodeQL, and dependency checks. The infrastructure gate validates the reviewed hostname inventory, private-IP exposure, dangling CNAMEs, tracked environment/source-map artifacts, debug hosts, credentials, and required response headers. Production deployment must depend on the exact successful security workflow SHA.
 
 ## 8. Incident rule
 
