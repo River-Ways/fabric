@@ -6,7 +6,7 @@ const migrations = execFileSync('git', ['ls-files', '--', 'supabase/migrations']
   .split(/\r?\n/).filter(Boolean).sort()
 
 const buckets = new Map()
-const policies = []
+const policies = new Map()
 
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
@@ -15,46 +15,36 @@ for (const file of migrations) {
     const id = match[1] || match[2]
     buckets.set(id, match[3].toUpperCase() === 'TRUE')
   }
-
-  // UPDATE statements commonly put SET before WHERE, so explicitly resolve
-  // the known private documents bucket regardless of clause ordering.
   if (/UPDATE\s+storage\.buckets[\s\S]{0,200}SET\s+public\s*=\s*FALSE[\s\S]{0,200}WHERE\s+id\s*=\s*'documents'/i.test(text)) {
     buckets.set('documents', false)
+  }
+
+  for (const match of text.matchAll(/DROP POLICY IF EXISTS\s+"([^"]+)"\s+ON\s+storage\.objects/gi)) {
+    policies.delete(match[1])
   }
 
   const policyRegex = /CREATE POLICY\s+"([^"]+)"\s+ON\s+storage\.objects\s+FOR\s+(SELECT|INSERT|UPDATE|DELETE)[\s\S]{0,1400}?/gi
   for (const match of text.matchAll(policyRegex)) {
     const start = match.index ?? 0
-    const fragment = text.slice(start, start + 1800)
-    policies.push({ file, name: match[1], command: match[2], fragment })
+    policies.set(match[1], { file, name: match[1], command: match[2], fragment: text.slice(start, start + 1800) })
   }
 }
 
 const findings = []
 const intentionallyPublic = new Set(['avatars', 'brand-assets'])
-
 for (const [bucket, isPublic] of buckets) {
-  if (isPublic && !intentionallyPublic.has(bucket)) {
-    findings.push(`${bucket} storage bucket is public without an explicit public-asset allowlist entry`)
-  }
+  if (isPublic && !intentionallyPublic.has(bucket)) findings.push(`${bucket} storage bucket is public without an explicit public-asset allowlist entry`)
 }
+if (buckets.get('documents') !== false) findings.push('documents storage bucket must resolve to public = FALSE')
 
-if (buckets.get('documents') !== false) {
-  findings.push('documents storage bucket must resolve to public = FALSE')
-}
-
-const documentPolicies = policies.filter((policy) => /documents/i.test(policy.name + policy.fragment))
+const documentPolicies = [...policies.values()].filter((policy) => /documents/i.test(policy.name + policy.fragment))
 for (const policy of documentPolicies) {
-  if (/TO\s+(anon|public)/i.test(policy.fragment)) {
-    findings.push(`${policy.file}: documents storage policy ${policy.name} grants anonymous/public access`)
-  }
-  if (/USING\s*\(\s*bucket_id\s*=\s*'documents'\s*\)/i.test(policy.fragment) || /WITH CHECK\s*\(\s*bucket_id\s*=\s*'documents'\s*\)/i.test(policy.fragment)) {
-    findings.push(`${policy.file}: documents storage policy ${policy.name} lacks tenant-bound object-path authorization`)
-  }
+  if (/TO\s+(anon|public)/i.test(policy.fragment)) findings.push(`${policy.file}: documents storage policy ${policy.name} grants anonymous/public access`)
+  if (/USING\s*\(\s*bucket_id\s*=\s*'documents'\s*\)/i.test(policy.fragment) || /WITH CHECK\s*\(\s*bucket_id\s*=\s*'documents'\s*\)/i.test(policy.fragment)) findings.push(`${policy.file}: documents storage policy ${policy.name} lacks tenant-bound object-path authorization`)
 }
 
-const insertPolicy = documentPolicies.find((policy) => policy.command === 'INSERT' && /documents_business_insert/i.test(policy.name))
-const updatePolicy = documentPolicies.find((policy) => policy.command === 'UPDATE' && /documents_business_update/i.test(policy.name))
+const insertPolicy = [...policies.values()].find((policy) => policy.command === 'INSERT' && /documents_business_insert/i.test(policy.name))
+const updatePolicy = [...policies.values()].find((policy) => policy.command === 'UPDATE' && /documents_business_update/i.test(policy.name))
 for (const [label, policy] of [['insert', insertPolicy], ['update', updatePolicy]]) {
   if (!policy) {
     findings.push(`documents ${label} policy is missing`)
