@@ -3,10 +3,10 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
-}
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+})
 
 interface CheckResult {
   status: 'healthy' | 'degraded' | 'down' | 'unknown'
@@ -36,22 +36,15 @@ async function checkSupabase(supabaseUrl: string): Promise<CheckResult> {
 }
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-  }
+  if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
 
   const cronSecret = Deno.env.get('PLATFORM_HEALTH_CRON_SECRET')
-  const provided = req.headers.get('x-cron-secret') || new URL(req.url).searchParams.get('secret')
-  if (!cronSecret || !provided || provided !== cronSecret) {
-    return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-  }
+  const provided = req.headers.get('x-cron-secret')
+  if (!cronSecret || !provided || provided !== cronSecret) return json({ error: 'unauthorized' }, 401)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!supabaseUrl || !serviceKey) {
-    return new Response(JSON.stringify({ error: 'missing_supabase_env' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-  }
+  if (!supabaseUrl || !serviceKey) return json({ error: 'missing_supabase_env' }, 500)
 
   const supabase = createClient(supabaseUrl, serviceKey)
   const supa = await checkSupabase(supabaseUrl)
@@ -63,7 +56,5 @@ serve(async (req) => {
   })
   await Promise.resolve(supabase.rpc('evaluate_platform_alerts')).catch(() => {})
 
-  return new Response(JSON.stringify({ checked: 1, results: [{ integration: 'supabase', status: supa.status, writeError: error?.message ?? null }] }), {
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  })
+  return json({ checked: 1, results: [{ integration: 'supabase', status: supa.status, writeError: error?.message ?? null }] })
 })
