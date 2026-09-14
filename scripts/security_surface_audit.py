@@ -18,18 +18,32 @@ def tracked_sources() -> list[Path]:
 
 def main() -> int:
     failures: list[str] = []
-    browser_storage = re.compile(r"(?:localStorage|sessionStorage)\.(?:setItem|getItem)\(\s*['\"][^'\"]*(?:token|secret|password|api[_-]?key|service[_-]?role|private[_-]?key|authorization)[^'\"]*['\"]", re.I)
+    browser_storage_key = re.compile(
+        r"(?:localStorage|sessionStorage)\.(?:setItem|getItem|removeItem)\(\s*['\"][^'\"]*(?:token|secret|password|api[_-]?key|service[_-]?role|private[_-]?key|authorization|refresh)[^'\"]*['\"]",
+        re.I,
+    )
+    browser_storage_sensitive_value = re.compile(
+        r"(?:localStorage|sessionStorage)\.setItem\(\s*[^,]+,\s*(?:[^\n;]*(?:access[_-]?token|refresh[_-]?token|authorization|service[_-]?role|secret|password|private[_-]?key)[^\n;]*)\)",
+        re.I,
+    )
     privileged_vite = re.compile(r"VITE_[A-Z0-9_]*(?:SERVICE_ROLE|SECRET|PRIVATE[_-]?KEY|PASSWORD|API[_-]?KEY)", re.I)
-    dynamic_write = re.compile(r"\.(?:insert|update|upsert)\(\s*(?:body|requestBody|payload|req\.body|input|data)\b", re.I)
+    dynamic_write = re.compile(
+        r"\.(?:insert|update|upsert)\(\s*(?:body|requestBody|payload|req\.body|input|data)\b",
+        re.I,
+    )
+    spread_write = re.compile(
+        r"\.(?:insert|update|upsert)\(\s*\{(?:(?!\}\s*\)).){0,1600}\.\.\.\s*(?:body|requestBody|payload|req\.body|input|data)\b",
+        re.I | re.S,
+    )
 
     for path in tracked_sources():
         source = path.read_text(encoding="utf-8", errors="ignore")
         rel = str(path.relative_to(ROOT))
-        if browser_storage.search(source):
-            failures.append(f"sensitive browser storage key in {rel}")
+        if browser_storage_key.search(source) or browser_storage_sensitive_value.search(source):
+            failures.append(f"sensitive browser storage usage in {rel}")
         if rel.startswith("src/") and privileged_vite.search(source):
             failures.append(f"privileged VITE environment reference in {rel}")
-        if dynamic_write.search(source):
+        if dynamic_write.search(source) or spread_write.search(source):
             failures.append(f"unallowlisted request-object database write in {rel}")
 
     if failures:
