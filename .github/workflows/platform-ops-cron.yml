@@ -6,14 +6,19 @@ on:
     paths:
       - '.github/workflows/platform-ops-cron.yml'
   schedule:
-    # Health check: every 5 minutes (Supabase-only — no third-party providers).
     - cron: '*/5 * * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   health-check:
     runs-on: ubuntu-latest
     steps:
+      - name: Install Vercel CLI before secrets are exposed
+        run: npm i -g vercel
+
       - name: Hydrate production health-check environment from Vercel
         shell: bash
         env:
@@ -25,7 +30,6 @@ jobs:
           test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN secret is missing"; exit 1; }
           test -n "$VERCEL_ORG_ID" || { echo "VERCEL_ORG_ID secret is missing"; exit 1; }
           test -n "$VERCEL_PROJECT_ID" || { echo "VERCEL_PROJECT_ID secret is missing"; exit 1; }
-          npm i -g vercel
           rm -rf .vercel
           vercel link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
           vercel env pull .env.production.local --environment=production --yes --token="$VERCEL_TOKEN"
