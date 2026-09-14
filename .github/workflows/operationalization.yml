@@ -33,11 +33,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Restore generated assets before source-only hardening
-        if: github.actor != 'github-actions[bot]'
-        run: |
-          git fetch origin main --depth=1
-          git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods
         if: github.actor != 'github-actions[bot]'
         run: node scripts/operational-hardening-codemod.mjs
