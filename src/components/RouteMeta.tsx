@@ -21,9 +21,12 @@ const PUBLIC_ROUTES = new Set([
   '/cookies',
   '/contact',
   '/knowledge',
+  '/answers',
+  '/alternatives',
+  '/compare',
 ]);
 
-const PUBLIC_PREFIXES = ['/book/'];
+const PUBLIC_PREFIXES = ['/book/', '/answers/', '/alternatives/', '/compare/'];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_ROUTES.has(pathname)) return true;
