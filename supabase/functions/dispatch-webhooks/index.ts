@@ -5,6 +5,7 @@
  *
  * Security boundaries:
  * - requires a valid active webhook secret scoped to the requested business
+ * - applies an atomic database-backed business rate limit
  * - validates event/payload shape and bounds request size
  * - permits only HTTPS webhook destinations
  * - blocks private, loopback, link-local and internal hostnames/IPs
@@ -24,6 +25,7 @@ const MAX_EVENT_LENGTH = 128
 const MAX_PAYLOAD_KEYS = 100
 const MAX_RESPONSE_BYTES = 8 * 1024
 const WEBHOOK_TIMEOUT_MS = 30_000
+const WEBHOOK_REQUESTS_PER_MINUTE = 60
 
 interface DispatchRequest {
   event: string
@@ -154,6 +156,21 @@ serve(async (req) => {
       .single()
     if (verifyError || !verifyWebhook) return json({ error: 'No active webhook found for this business' }, 404)
     if (verifyWebhook.secret !== secret) return json({ error: 'Invalid secret' }, 403)
+
+    const { data: rateLimit, error: rateLimitError } = await supabase.rpc('check_edge_rate_limit', {
+      p_identifier: business_id,
+      p_action: 'dispatch_webhooks',
+      p_max_attempts: WEBHOOK_REQUESTS_PER_MINUTE,
+      p_window_seconds: 60,
+    })
+    const rateRow = Array.isArray(rateLimit) ? rateLimit[0] : rateLimit
+    if (rateLimitError || !rateRow || rateRow.allowed !== true) {
+      const retryAfter = typeof rateRow?.retry_after === 'number' ? rateRow.retry_after : 60
+      return new Response(JSON.stringify({ error: 'Webhook dispatch rate limit exceeded' }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(Math.max(1, retryAfter)) },
+      })
+    }
 
     const timestamp = new Date().toISOString()
     const webhookPayload = { event, payload, timestamp }
