@@ -21,6 +21,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const RESEND_TIMEOUT_MS = 15_000
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 }
@@ -86,17 +88,31 @@ serve(async (req) => {
     }
 
     const rendered = renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from,
-        to: [event.recipient],
-        subject: rendered.subject,
-        html: rendered.html,
-        text: rendered.text,
-      }),
-    })
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), RESEND_TIMEOUT_MS)
+    let res: Response
+    try {
+      res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from,
+          to: [event.recipient],
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+        }),
+        signal: controller.signal,
+      })
+    } catch (error) {
+      const message = error instanceof DOMException && error.name === 'AbortError'
+        ? 'Resend request timed out'
+        : 'Resend request failed'
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId)
+      return { id: eventId, status: 'failed', error: message }
+    } finally {
+      clearTimeout(timeout)
+    }
     const resBody = await res.json().catch(() => null)
 
     if (!res.ok || !resBody?.id) {
