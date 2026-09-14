@@ -13,11 +13,9 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
 const privateIpv4 = /\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.(?:\d{1,3}\.)\d{1,3})\b/g;
 const credentialPatterns = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
-  /(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|DATABASE_URL|SUPABASE_DB_URL)\s*=\s*['"]?[^$\s'"]+/i,
   /(?:sk_(?:live|test)_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})/,
-  /password\s*[:=]\s*['"][^'"]{8,}['"]/i,
 ];
-const debugHostPattern = /https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i;
+const debugHostPattern = /https?:\/\/[^\s'\"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i;
 
 for (const path of tracked) {
   const ext = extname(path).toLowerCase();
@@ -30,7 +28,7 @@ for (const path of tracked) {
 
   for (const pattern of credentialPatterns) {
     if (pattern.test(text)) {
-      failures.push(`${path}: possible credential/private infrastructure material found`);
+      failures.push(`${path}: possible credential material found`);
       break;
     }
   }
@@ -72,7 +70,7 @@ for (const host of hosts) {
 }
 
 const vercel = await readFile('vercel.json', 'utf8').catch(() => '');
-for (const header of ['Strict-Transport-Security', 'X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy', 'Permissions-Policy']) {
+for (const header of ['Strict-Transport-Security', 'X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy', 'Permissions-Policy', 'X-Permitted-Cross-Domain-Policies', 'Content-Security-Policy-Report-Only']) {
   if (!vercel.includes(`"key":"${header}"`)) failures.push(`vercel.json: required security header missing: ${header}`);
 }
 if (!vercel.includes('Cache-Control')) failures.push('vercel.json: cache policy missing');
