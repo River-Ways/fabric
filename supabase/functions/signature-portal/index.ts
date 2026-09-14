@@ -33,7 +33,7 @@ function getClients() {
 function storagePathFromUrl(value: string, bucket: string): string | null {
   try {
     const url = new URL(value)
-    const marker = `/storage/v1/object/`
+    const marker = '/storage/v1/object/'
     const index = url.pathname.indexOf(marker)
     if (index < 0) return null
     const suffix = url.pathname.slice(index + marker.length)
@@ -80,21 +80,16 @@ Deno.serve(async (req) => {
       return json({ document_url: signed.signedUrl, expires_in: SIGNED_URL_TTL_SECONDS })
     }
 
-    const contentType = req.headers.get('content-type') || ''
-    if (!contentType.toLowerCase().startsWith('multipart/form-data')) return json({ error: 'multipart/form-data required' }, 415)
+    const contentType = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+    if (!ALLOWED_TYPES.has(contentType)) return json({ error: 'Unsupported signature image type' }, 415)
     const body = await req.arrayBuffer()
+    if (body.byteLength === 0) return json({ error: 'Signature image is empty' }, 400)
     if (body.byteLength > MAX_UPLOAD_BYTES) return json({ error: 'Signature image too large' }, 413)
-    const type = contentType.match(/boundary=([^;]+)/i)?.[1]
-    if (!type) return json({ error: 'Invalid multipart request' }, 400)
 
-    // This endpoint accepts a raw image body. The browser must send the MIME
-    // type as Content-Type; server-side allowlist and size checks are applied.
-    if (!ALLOWED_TYPES.has(contentType.split(';')[0].trim().toLowerCase())) return json({ error: 'Unsupported signature image type' }, 415)
-
-    const ext = contentType.toLowerCase().includes('jpeg') ? 'jpg' : contentType.toLowerCase().includes('webp') ? 'webp' : 'png'
+    const ext = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/webp' ? 'webp' : 'png'
     const path = `signatures/${signer.id}-${crypto.randomUUID()}.${ext}`
     const { error: uploadError } = await admin.storage.from('signatures').upload(path, body, {
-      contentType: contentType.split(';')[0].trim().toLowerCase(),
+      contentType,
       cacheControl: '300',
       upsert: false,
     })
