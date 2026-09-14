@@ -16,6 +16,12 @@ for (const file of migrations) {
     buckets.set(id, match[3].toUpperCase() === 'TRUE')
   }
 
+  // UPDATE statements commonly put SET before WHERE, so explicitly resolve
+  // the known private documents bucket regardless of clause ordering.
+  if (/UPDATE\s+storage\.buckets[\s\S]{0,200}SET\s+public\s*=\s*FALSE[\s\S]{0,200}WHERE\s+id\s*=\s*'documents'/i.test(text)) {
+    buckets.set('documents', false)
+  }
+
   const policyRegex = /CREATE POLICY\s+"([^"]+)"\s+ON\s+storage\.objects\s+FOR\s+(SELECT|INSERT|UPDATE|DELETE)[\s\S]{0,1400}?/gi
   for (const match of text.matchAll(policyRegex)) {
     const start = match.index ?? 0
