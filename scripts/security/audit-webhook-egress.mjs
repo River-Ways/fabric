@@ -15,6 +15,7 @@ if (!/AbortSignal\.timeout\(WEBHOOK_TIMEOUT_MS\)/.test(dispatch)) failures.push(
 if (!/MAX_EVENT_LENGTH/.test(dispatch)) failures.push('event names must be bounded')
 if (!/MAX_RESPONSE_BYTES\s*=\s*8\s*\*\s*1024/.test(dispatch)) failures.push('captured webhook response bodies must be bounded')
 if (!/content-length/.test(dispatch) || !/getReader\(\)/.test(dispatch)) failures.push('webhook response capture must enforce a size limit')
+if (!/check_edge_rate_limit/.test(dispatch) || !/WEBHOOK_REQUESTS_PER_MINUTE\s*=\s*60/.test(dispatch)) failures.push('webhook dispatch must use the atomic database-backed rate limit')
 
 if (failures.length) {
   console.error('SECURITY: webhook egress audit failed:')
@@ -22,4 +23,4 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log('SECURITY: webhook egress audit passed — bounded input/output, HTTPS-only public destinations, DNS SSRF guards and outbound timeout enforced.')
+console.log('SECURITY: webhook egress audit passed — bounded input/output, HTTPS-only public destinations, DNS SSRF guards, rate limiting and outbound timeout enforced.')
