@@ -1,13 +1,12 @@
 # AVENIZE SECURITY ARCHITECTURE
 
-**Version:** 1.0 (2026-08-24). Subordinate to Product Constitution Article IV.
+**Version:** 1.1 (2026-09-14). Subordinate to Product Constitution Article IV.
 
 ## Defense-in-depth layers
 
 ```text
 1. Supabase Auth (email/password, OAuth, TOTP MFA via MfaGate, WebAuthn passkeys)
-2. Rate limiting (check_auth_rate_limit read-only / record_auth_failure /
-   reset_auth_rate_limit — pre-auth callable, NOT membership-gated)
+2. Rate limiting (check_auth_rate_limit / record_auth_failure / reset_auth_rate_limit)
 3. Postgres RLS via get_current_staff() — the ONLY authorization boundary
 4. SECURITY DEFINER RPCs with explicit membership guards (zz_rpc_tenant_guards_closure)
 5. Edge-function auth matrix (per-function JWT policy — see below)
@@ -36,6 +35,28 @@
   user-scoped plaintext by TOTP's nature — compensated by MFA enforcement.
 - Payment gateway secret columns are never SELECTed to the client.
 
+## Browser storage
+
+- Supabase authentication storage is explicitly excluded from the application storage
+  audit because it is managed by the auth client protocol.
+- Application-owned authentication/onboarding transient state must not use persistent
+  `localStorage`. Sensitive/transient state belongs in memory or short-lived
+  `sessionStorage` with explicit expiry.
+- Business context, recent searches, diagnostics, invitation material, and error data
+  must not become a durable cross-session cache when they can contain tenant or PII data.
+- The browser-storage audit is release-blocking and scans application source for
+  obvious credential/PII persistence patterns.
+
+## Rate limiting and timeouts
+
+- Pre-auth rate-limit checks fail CLOSED if the authoritative security RPC is missing
+  or unavailable; brute-force protection must never silently disappear.
+- Edge-function rate limits that protect shared resources use atomic database-backed
+  controls where available. In-memory limits are defense-in-depth only and are not
+  treated as a distributed security boundary.
+- Outbound provider/webhook calls require bounded timeouts and bounded request/response
+  bodies. Long-running health checks use AbortController/AbortSignal timeouts.
+
 ## Edge-function auth matrix (verified per function; enforced by deploy script)
 
 | Function | Platform JWT | Caller auth |
@@ -47,7 +68,7 @@
 | webauthn | OFF | ceremony-scoped (pre-auth by design) |
 
 `scripts/deploy_edge_functions.sh` encodes this matrix — do not hand-deploy with
-different flags.
+ different flags.
 
 ## Webhook security
 
