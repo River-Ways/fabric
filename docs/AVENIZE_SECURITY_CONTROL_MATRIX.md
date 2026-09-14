@@ -9,16 +9,16 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | Architecture | Security constitution | ENFORCED | `docs/AVENIZE_SECURITY_CONSTITUTION.md` |
 | AI | Deny-by-default AI policy | ENFORCED | `supabase/contract/ai_security_policy.json` |
 | AI | Deterministic AI policy audit | ENFORCED | `scripts/security_ai_audit.py` + CI |
-| AI | Tool firewall at runtime | ENFORCED/PARTIAL | Sarah execution now enforces identity, tenant, role, target scope, rate limit and risk policy; extend the same contract to every future privileged AI tool |
-| AI | Prompt injection isolation | OPEN | Treat user/docs/web/email/transcript content as data, not instructions |
-| AI | Sensitive-context minimization | OPEN | Define and test field-level context allowlists |
+| AI | Tool firewall at runtime | ENFORCED/PARTIAL | Sarah execution enforces identity, tenant, role, target scope and requester/business rate limits; extend the same contract to every future privileged AI tool |
+| AI | Prompt injection isolation | ENFORCED | Native Sarah blocks common instruction-override patterns before reasoning and treats the question as untrusted data |
+| AI | Sensitive-context minimization | ENFORCED | Explicit AI context allowlist and minimized copilot snapshot; no arbitrary request/body fields are forwarded |
 | AI | High-risk human approval | ENFORCED/PARTIAL | Sarah consequential actions use server-side approval records; extend approval boundary to payment/permission/delete/security operations |
 | Identity | Privileged MFA | VERIFY-LIVE | Confirm production enforcement for admin/security roles |
 | Authorization | Tenant isolation | ENFORCED | Supabase RLS + server-side authorization; live regression suite required |
 | Authorization | Mass-assignment resistance | ENFORCED/PARTIAL | Sarah mutation payloads are explicit allowlists and target IDs are tenant-scoped; audit remaining direct browser mutations and RPC payload contracts |
 | API | Authentication | ENFORCED | Existing launch audit + Supabase Auth |
 | API | Input validation | ENFORCED | Existing launch audit; expand abuse tests |
-| API | Rate limiting | ENFORCED/PARTIAL | Sarah execution now has requester velocity limiting; complete endpoint/tenant/user/IP velocity matrix and durable distributed limiting |
+| API | Rate limiting | ENFORCED/PARTIAL | Sarah now enforces both business and per-user daily requester limits; complete endpoint/IP velocity matrix and durable distributed limiting |
 | API | Bot protection | OPEN | Configure challenge/risk control on signup/auth/abuse-sensitive routes |
 | API | CORS allowlist | ENFORCED/PARTIAL | Canonical app-origin CORS applied to Sarah chat/delegate/approval/execution and shared helper; remove remaining wildcard CORS from sensitive edge functions |
 | Browser | Security headers | ENFORCED | Vercel headers + CSP Report-Only baseline |
