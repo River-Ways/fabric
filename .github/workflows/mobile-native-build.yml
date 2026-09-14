@@ -15,6 +15,9 @@ on:
       - '.github/workflows/mobile-native-build.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: avenize-mobile-build
   cancel-in-progress: true
