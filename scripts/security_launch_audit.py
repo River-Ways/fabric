@@ -48,9 +48,6 @@ def main() -> int:
     vercel = read(ROOT / 'vercel.json')
     package_lock = (ROOT / 'package-lock.json').exists()
 
-    # Documentation may legitimately name a forbidden variable while explaining
-    # server-only configuration. Fail only when a VITE privileged-secret variable
-    # is actually assigned/configured in tracked content.
     client_secret = re.search(
         r'VITE_(?:SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*(?:=|:)',
         all_text,
@@ -81,9 +78,6 @@ def main() -> int:
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
 
-    # Detect actual serialization of privileged values, not a harmless guard such
-    # as `if (!serviceKey) return ...`. Only inspect the object passed to
-    # JSON.stringify/Response for the secret identifier.
     response_secrets = any(
         re.search(
             r'JSON\.stringify\(\s*\{(?:(?!\}).){0,2000}(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|serviceKey|PAYSTACK_SECRET_KEY|RESEND_API_KEY)',
