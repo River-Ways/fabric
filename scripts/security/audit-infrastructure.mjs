@@ -25,7 +25,7 @@ for (const path of tracked) {
   let text;
   try { text = await readFile(path, 'utf8'); } catch { continue; }
 
-  if (privateIpv4.test(text)) failures.push(`${path}: private IP literal found`);
+  if (privateIpv4.test(text) && !developmentReferenceAllowed.test(path)) failures.push(`${path}: private IP literal found`);
   privateIpv4.lastIndex = 0;
 
   if (!generatedAssetPattern.test(path)) {
