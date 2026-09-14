@@ -47,6 +47,8 @@ jobs:
         run: npm run avenize:security-ai-audit
       - name: GitHub Actions privilege-boundary gate
         run: npm run avenize:security-workflow-audit
+      - name: Edge CORS gate
+        run: npm run avenize:security-cors-audit
       - name: Dependency audit
         run: npm audit --audit-level=high
       - name: Secret-pattern scan
