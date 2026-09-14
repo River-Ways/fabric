@@ -6,8 +6,6 @@
 
 export type PaymentStatus = 'pending' | 'processing' | 'success' | 'failed' | 'refunded'
 
-// The explicit payment state machine (mirrors the DB trigger
-// enforce_payment_transaction_transition in 20260822150000).
 export const PAYMENT_TRANSITIONS: Record<PaymentStatus, PaymentStatus[]> = {
   pending: ['processing', 'success', 'failed'],
   processing: ['success', 'failed'],
@@ -36,13 +34,15 @@ export function buildCheckoutMetadata(businessId: string, planCode: string, bill
 
 // --- Attribution (go/no-go item 9) ---
 // The browser-captured UTM/referrer provenance rides along on the checkout so
-// the payment_transactions ledger row carries it (metadata.attribution) and
-// attribution_revenue can connect campaign -> checkout -> revenue.
-// Advisory metadata only: never price- or access-relevant. Sanitized
+// the payment_transactions ledger row carries both acquisition and re-engagement
+// touches. Advisory metadata only: never price- or access-relevant. Sanitized
 // server-side (allowlisted keys, string-only, length-capped) because the
 // browser is an untrusted source.
 
-export const ATTRIBUTION_KEYS = ['source', 'medium', 'campaign', 'referrer', 'landingPath'] as const
+export const ATTRIBUTION_KEYS = [
+  'source', 'medium', 'campaign', 'referrer', 'landingPath',
+  'firstSource', 'firstMedium', 'firstCampaign', 'firstReferrer', 'firstLandingPath',
+] as const
 
 export type AttributionMetadata = Partial<Record<(typeof ATTRIBUTION_KEYS)[number], string>>
 
@@ -61,9 +61,6 @@ export function sanitizeAttribution(input: unknown): AttributionMetadata | null 
   return found ? out : null
 }
 
-// Paystack webhook payloads carry no dedicated event id; data.id is the
-// transaction id and is stable across retries, so the idempotency key is
-// `${event}:${data.id}` (falling back to the reference for safety).
 export function webhookEventId(event: string, data: { id?: unknown; reference?: unknown } | undefined): string {
   const id = data?.id ?? data?.reference ?? 'unknown'
   return `${event}:${String(id)}`
@@ -78,9 +75,7 @@ export function classifyPaystackEvent(event: unknown): PaystackEventClass {
 }
 
 function toHex(buffer: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
+  return Array.from(new Uint8Array(buffer)).map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 export function constantTimeEqual(a: string, b: string): boolean {
@@ -90,8 +85,6 @@ export function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
-// Paystack signs the RAW request body with HMAC-SHA512 (secret key) and sends
-// the hex digest in the x-paystack-signature header.
 export async function verifyPaystackSignature(rawBody: string, signatureHeader: string | null, secret: string): Promise<boolean> {
   if (!signatureHeader || !secret) return false
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'])
@@ -99,8 +92,6 @@ export async function verifyPaystackSignature(rawBody: string, signatureHeader: 
   return constantTimeEqual(toHex(digest), signatureHeader.toLowerCase())
 }
 
-// A verified charge only settles when the provider-confirmed amount covers
-// the ledger amount (protects against partial/tampered amounts).
 export function isAmountSufficient(providerAmountKobo: number, ledgerAmountCents: number | null): boolean {
   if (ledgerAmountCents === null || ledgerAmountCents === undefined) return false
   return providerAmountKobo >= ledgerAmountCents
