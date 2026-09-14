@@ -58,6 +58,14 @@ const BusinessContext = createContext<BusinessContextValue | null>(null)
 
 const STORAGE_KEY = (userId: string) => `avenize_active_business_${userId}`
 
+function getStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
+
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth()
   const userId = staff?.user_id ?? null
@@ -105,8 +113,8 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       const list = await loadAccessible(userId)
       if (!active) return
       setAccessible(list)
-      // Restore a previously-chosen subsidiary if still accessible.
-      const saved = localStorage.getItem(STORAGE_KEY(userId))
+      // Restore a previously-chosen subsidiary only for this browser session.
+      const saved = getStorage()?.getItem(STORAGE_KEY(userId))
       if (saved && list.some(b => b.business_id === saved)) {
         setActiveBusinessId(saved)
       } else {
@@ -121,7 +129,11 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const setActiveBusiness = (businessId: string) => {
     if (!accessible.some(b => b.business_id === businessId)) return
     setActiveBusinessId(businessId)
-    if (userId) localStorage.setItem(STORAGE_KEY(userId), businessId)
+    try {
+      if (userId) getStorage()?.setItem(STORAGE_KEY(userId), businessId)
+    } catch {
+      // Session preference is an enhancement, not an authorization dependency.
+    }
     // The experience context caches by business_id; switching subsidiaries
     // invalidates that cache so the home adapts to the new business.
     clearExperienceContextCache()
