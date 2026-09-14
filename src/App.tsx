@@ -83,6 +83,7 @@ const AskAvenize = lazy(() => import('./pages/AskAvenize'))
 const ObserverView = lazy(() => import('./pages/ObserverView'))
 const Simulation = lazy(() => import('./pages/Simulation'))
 const IntelligenceHub = lazy(() => import('./pages/IntelligenceHub'))
+const OperationalIntelligenceDesks = lazy(() => import('./pages/OperationalIntelligenceDesks'))
 const GovernanceHub = lazy(() => import('./pages/GovernanceHub'))
 const MigrationPipeline = lazy(() => import('./pages/MigrationPipeline'))
 const VendorPortal = lazy(() => import('./pages/VendorPortal'))
@@ -490,6 +491,7 @@ function AppRoutes() {
         <Route path="simulation" element={mg('intelligence', <Simulation />)} />
         <Route path="scenarios" element={mg('intelligence', <Simulation />)} />
         <Route path="intelligence" element={mg('intelligence', <IntelligenceHub />)} />
+        <Route path="intelligence/desks" element={mg('intelligence', <OperationalIntelligenceDesks />)} />
         <Route path="governance" element={mg('self_audit', <GovernanceHub />)} />
         <Route path="migration" element={mg('inventory', <MigrationPipeline />)} />
         <Route path="vendor-portal" element={mg('procurement', <VendorPortal />)} />
