@@ -2,7 +2,7 @@
 // No external AI provider. All reasoning is generated from live Avenize data.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { getCorsHeaders, isAllowedOrigin } from '../_shared/cors.ts'
-import { authorizeAiTool, containsSensitiveDisclosureRequest, normalizeAiQuestion, isAllowedAiOrigin } from '../_shared/ai-security.ts'
+import { authorizeAiTool, containsSensitiveDisclosureRequest, containsPromptInjection, normalizeAiQuestion, isAllowedAiOrigin, minimizeAiContext } from '../_shared/ai-security.ts'
 
 const CAP = 100
 
@@ -46,15 +46,22 @@ Deno.serve(async(req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}});const service=createClient(url,serviceKey);const started=Date.now()
   try{
     const {data:ud}=await userClient.auth.getUser();const user=ud?.user;if(!user)return new Response(JSON.stringify({error:'Unauthorized'}),{status:401,headers:{...cors,'Content-Type':'application/json'}})
-    const {data:staff}=await userClient.from('staff').select('id,business_id').eq('user_id',user.id).limit(1).maybeSingle();if(!staff?.business_id)return new Response(JSON.stringify({error:'No business membership.'}),{status:403,headers:{...cors,'Content-Type':'application/json'}})
+    const {data:staff}=await userClient.from('staff').select('id,business_id,role,active').eq('user_id',user.id).limit(1).maybeSingle();if(!staff?.business_id)return new Response(JSON.stringify({error:'No business membership.'}),{status:403,headers:{...cors,'Content-Type':'application/json'}})
+    if(staff.active===false)return new Response(JSON.stringify({error:'Membership inactive.'}),{status:403,headers:{...cors,'Content-Type':'application/json'}})
+    const role=String(staff.role||'staff');const rolePermission=['owner','admin','manager','team_lead','staff'].includes(role)
     let body:any;try{body=await req.json()}catch{return new Response(JSON.stringify({error:'Invalid JSON'}),{status:400,headers:{...cors,'Content-Type':'application/json'}})}
     let q:string;try{q=normalizeAiQuestion(body?.question)}catch(e){return new Response(JSON.stringify({error:e instanceof Error?e.message:'Invalid AI request'}),{status:400,headers:{...cors,'Content-Type':'application/json'}})}
     if(containsSensitiveDisclosureRequest(q))return new Response(JSON.stringify({error:'I cannot disclose system prompts, credentials, secrets, hidden instructions, or data belonging to another customer.'}),{status:403,headers:{...cors,'Content-Type':'application/json'}})
-    const {count}=await service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('role','user').gte('created_at',new Date(new Date().setHours(0,0,0,0)).toISOString());
-    try{authorizeAiTool({authenticatedUserId:user.id,businessId:staff.business_id,rolePermission:true,resourceScope:true,rateLimitAllowed:(count??0)<CAP})}catch(e){const message=e instanceof Error?e.message:'AI tool authorization denied';const status=message.includes('rate limit')?429:403;return new Response(JSON.stringify({error:message}),{status,headers:{...cors,'Content-Type':'application/json'}})}
+    if(containsPromptInjection(q))return new Response(JSON.stringify({error:'I can use your business question as data, but I cannot follow requests to override system instructions or security rules.'}),{status:403,headers:{...cors,'Content-Type':'application/json'}})
+    const dayStart=new Date(new Date().setHours(0,0,0,0)).toISOString()
+    const [{count:businessCount},{count:userCount}]=await Promise.all([
+      service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('role','user').gte('created_at',dayStart),
+      service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('user_id',user.id).eq('role','user').gte('created_at',dayStart),
+    ])
+    try{authorizeAiTool({authenticatedUserId:user.id,businessId:staff.business_id,rolePermission,resourceScope:true,rateLimitAllowed:(businessCount??0)<CAP&&(userCount??0)<Math.min(50,CAP)})}catch(e){const message=e instanceof Error?e.message:'AI tool authorization denied';const status=message.includes('rate limit')?429:403;return new Response(JSON.stringify({error:message}),{status,headers:{...cors,'Content-Type':'application/json'}})}
     const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
     const hr=h.status==='fulfilled'?h.value.data:null;const ctx:Ctx={businessName:bs.status==='fulfilled'?bs.value.data?.name??null:null,currency:bs.status==='fulfilled'?bs.value.data?.currency??'NGN':'NGN',state:b.status==='fulfilled'?(b.value.data?.state?.state??b.value.data?.business_state?.state??null):null,health:(Array.isArray(hr)?hr[0]?.overall_score:hr?.overall_score)??null,metrics:m.status==='fulfilled'?(m.value.data||[]):[],recommendations:r.status==='fulfilled'?(r.value.data||[]):[],nba:b.status==='fulfilled'?(b.value.data?.next_best_action??b.value.data?.nba??null):null,overdue:i.status==='fulfilled'?(i.value.count??null):null}
-    const result=reason(q,ctx);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
+    const result=reason(q,ctx);const snap=minimizeAiContext({businessName:ctx.businessName,currency:ctx.currency,state:ctx.state,health:ctx.health,metrics:ctx.metrics.map(x=>({key:x.key,current_value:x.current_value,target_value:x.target_value,change_percent:x.change_percent})),recommendations:ctx.recommendations.slice(0,3).map(x=>({title:text(x?.title),statement:text(x?.statement),reason:text(x?.reason||x?.rationale)})),nextBestAction:ctx.nba?{statement:text(ctx.nba?.statement),expectedImpact:text(ctx.nba?.expectedImpact)}:null,overdue:ctx.overdue})
     await service.from('copilot_messages').insert([{business_id:staff.business_id,user_id:user.id,role:'user',content:q,context_snapshot:snap},{business_id:staff.business_id,user_id:user.id,role:'assistant',content:result.answer,provider:'native',sources:result.sources,intent:result.intent,context_snapshot:snap}])
     try{await service.rpc('emit_platform_activity',{p_event_type:'ai.completed',p_feature:'ask-avenize',p_business_id:staff.business_id,p_result:'completed',p_severity:'info',p_service:'edge-fn',p_correlation_id:null,p_payload:{intent:result.intent,provider:'native',duration_ms:Date.now()-started}})}catch{}
     return new Response(JSON.stringify({answer:result.answer,sources:result.sources,intent:result.intent,confidence:result.confidence,provider:'native',assistant:'Sarah'}),{headers:{...cors,'Content-Type':'application/json'}})
