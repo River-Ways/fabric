@@ -1,15 +1,16 @@
 name: Build Mobile App (Android + iOS)
 
+# Mobile CI is read-only and runs only for reviewed main-branch changes.
+# Distribution credentials are intentionally not exposed to build steps.
 on:
   push:
     branches: [main]
     paths:
       - 'mobile/**'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'mobile/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   typecheck:
@@ -26,7 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: TypeScript type check
         run: npx tsc --noEmit
 
@@ -37,9 +38,6 @@ jobs:
     defaults:
       run:
         working-directory: mobile
-    env:
-      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-      FIREBASE_APP_ID_ANDROID: ${{ secrets.FIREBASE_APP_ID_ANDROID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,7 +50,7 @@ jobs:
           expo-version: 51.0.28
           packager: npm
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -73,15 +71,6 @@ jobs:
           name: avenize-android
           path: mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 30
-      - name: Distribute APK to Firebase App Distribution
-        if: env.FIREBASE_TOKEN != '' && env.FIREBASE_APP_ID_ANDROID != ''
-        continue-on-error: true
-        run: |
-          npx firebase-tools@latest appdistribution:distribute \
-            android/app/build/outputs/apk/release/app-release.apk \
-            --app "$FIREBASE_APP_ID_ANDROID" \
-            --token "$FIREBASE_TOKEN" \
-            --release-notes "Avenize Android build ${{ github.run_number }} (${{ github.sha }})"
 
   ios:
     name: iOS Simulator Build
@@ -102,7 +91,7 @@ jobs:
           expo-version: 51.0.28
           packager: npm
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: EAS prebuild (iOS)
         run: npx expo prebuild --platform ios --non-interactive
         env:
