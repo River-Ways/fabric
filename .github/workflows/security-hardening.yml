@@ -45,6 +45,8 @@ jobs:
         run: npm run avenize:security-audit
       - name: AI/Sarah security policy gate
         run: npm run avenize:security-ai-audit
+      - name: GitHub Actions privilege-boundary gate
+        run: npm run avenize:security-workflow-audit
       - name: Dependency audit
         run: npm audit --audit-level=high
       - name: Secret-pattern scan
