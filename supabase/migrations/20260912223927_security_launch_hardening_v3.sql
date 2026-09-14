@@ -25,7 +25,7 @@ BEGIN
     CREATE POLICY bank_accounts_member_manage ON public.bank_accounts FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
   END IF;
   IF to_regclass('public.bank_transactions') IS NOT NULL THEN
-    CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT b.business_id FROM public.get_current_staff() s));
+    CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s)));
   END IF;
   IF to_regclass('public.business_entitlements') IS NOT NULL THEN
     CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')));
