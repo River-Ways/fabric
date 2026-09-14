@@ -23,9 +23,14 @@ export default function Equipment() {
 
   useEffect(() => {
     loadEquipment()
-  }, [])
+  }, [businessId])
 
   async function loadEquipment() {
+    if (!businessId) {
+      setEquipment([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     const { data } = await supabase
       .from('equipment')
@@ -38,10 +43,25 @@ export default function Equipment() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('equipment').insert({
-      ...form,
+    if (!businessId) {
+      showToast('Your business session is not ready', 'error')
+      return
+    }
+
+    const payload = {
       business_id: businessId,
-    })
+      name: form.name.trim(),
+      equipment_type: form.equipment_type,
+      serial_number: form.serial_number.trim() || null,
+      location: form.location.trim() || null,
+    }
+
+    if (!payload.name) {
+      showToast('Equipment name is required', 'error')
+      return
+    }
+
+    const { error } = await supabase.from('equipment').insert(payload)
     if (error) {
       showToast('Failed to add equipment', 'error')
       return
@@ -71,7 +91,6 @@ export default function Equipment() {
         </button>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-4 text-white text-center">
           <CheckCircle2 size={24} className="mx-auto mb-1" />
@@ -133,7 +152,6 @@ export default function Equipment() {
         </form>
       )}
 
-      {/* Equipment List */}
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
       ) : equipment.length === 0 ? (
@@ -173,19 +191,16 @@ export default function Equipment() {
                   {item.status}
                 </span>
               </div>
-              
               {item.serial_number && (
                 <div className="text-sm text-black mb-2">
                   <span className="font-medium">S/N:</span> {item.serial_number}
                 </div>
               )}
-              
               {item.location && (
                 <div className="text-sm text-black">
                   <span className="font-medium">Location:</span> {item.location}
                 </div>
               )}
-              
               {item.warranty_expiry && (
                 <div className="flex items-center gap-2 mt-3 text-xs text-black">
                   <Calendar size={14} />
