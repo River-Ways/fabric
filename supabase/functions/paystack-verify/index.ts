@@ -23,29 +23,15 @@ Deno.serve(async (req) => {
   if (!reference) return json({ error: 'reference is required' }, 400)
   if (!secret) return json({ error: 'Payment verification unavailable' }, 503)
 
-  const { data: ledgerRows, error: ledgerError } = await admin
-    .from('payment_transactions')
-    .select('id,business_id,status,kind,plan_code,billing_cycle,amount_cents,currency,paid_at,metadata')
-    .eq('provider', 'paystack')
-    .eq('provider_reference', reference)
-    .limit(1)
+  const { data: ledgerRows, error: ledgerError } = await admin.from('payment_transactions').select('id,business_id,status,kind,plan_code,billing_cycle,amount_cents,currency,paid_at,metadata').eq('provider', 'paystack').eq('provider_reference', reference).limit(1)
   if (ledgerError) return json({ error: 'Could not read payment ledger' }, 500)
-
   const ledger = ledgerRows?.[0]
   if (!ledger) return json({ error: 'Unknown reference' }, 404)
 
-  const { data: membership } = await admin
-    .from('staff')
-    .select('id')
-    .eq('user_id', user.id)
-    .eq('business_id', ledger.business_id)
-    .eq('active', true)
-    .limit(1)
+  const { data: membership } = await admin.from('staff').select('id').eq('user_id', user.id).eq('business_id', ledger.business_id).eq('active', true).limit(1)
   if (!membership?.length) return json({ error: 'Not authorized' }, 403)
 
-  const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${secret}` },
-  })
+  const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret}` } })
   const verifyBody = await verifyRes.json().catch(() => null)
   if (!verifyRes.ok || !verifyBody?.status) return json({ error: 'Paystack verification failed' }, 502)
 
@@ -53,56 +39,28 @@ Deno.serve(async (req) => {
   const providerStatus = String(p.status || '')
   const amount = Number(p.amount || 0)
   const currency = String(p.currency || '')
-  if (amount !== Number(ledger.amount_cents) || currency !== String(ledger.currency)) {
-    return json({ error: 'Payment amount or currency mismatch', reference }, 409)
-  }
-
-  // Browser-return verification is retryable. Once the ledger is already
-  // successful, do not replay invoice/accounting mutations on every refresh.
-  if (providerStatus === 'success' && ledger.status === 'success') {
-    return json({
-      reference, status: 'success', providerStatus, kind: ledger.kind,
-      planCode: ledger.plan_code, billingCycle: ledger.billing_cycle,
-      amountCents: ledger.amount_cents, currency: ledger.currency, paidAt: ledger.paid_at,
-    })
-  }
+  if (amount !== Number(ledger.amount_cents) || currency !== String(ledger.currency)) return json({ error: 'Payment amount or currency mismatch', reference }, 409)
 
   if (providerStatus === 'success') {
     const paidAt = String(p.paid_at || new Date().toISOString())
-    const metadata = {
-      ...((ledger.metadata || {}) as Record<string, unknown>),
-      paystack_status: 'success',
-      paystack_channel: p.channel ?? null,
-      verification_source: 'browser_return',
-    }
-
+    const metadata = { ...((ledger.metadata || {}) as Record<string, unknown>), paystack_status: 'success', paystack_channel: p.channel ?? null, verification_source: 'browser_return' }
     if (ledger.status !== 'success') {
-      const { error } = await admin.from('payment_transactions').update({
-        status: 'success', verified_at: new Date().toISOString(), paid_at: paidAt, metadata, updated_at: new Date().toISOString(),
-      }).eq('id', ledger.id)
+      const { data: claimed, error } = await admin.from('payment_transactions').update({ status: 'success', verified_at: new Date().toISOString(), paid_at: paidAt, metadata, updated_at: new Date().toISOString() }).eq('id', ledger.id).eq('status', 'pending').select('id').maybeSingle()
       if (error) return json({ error: 'Could not finalize payment ledger' }, 500)
+      if (!claimed) return json({ reference, status: 'success', providerStatus, kind: ledger.kind, planCode: ledger.plan_code, billingCycle: ledger.billing_cycle, amountCents: ledger.amount_cents, currency: ledger.currency, paidAt }, 200)
+    } else {
+      return json({ reference, status: 'success', providerStatus, kind: ledger.kind, planCode: ledger.plan_code, billingCycle: ledger.billing_cycle, amountCents: ledger.amount_cents, currency: ledger.currency, paidAt: ledger.paid_at }, 200)
     }
 
-    // subscription-checkout records `subscription_checkout`; legacy checkout uses `subscription`.
-    // Both represent a paid plan activation and must settle the subscription ledger path.
     if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
       const planName = String((ledger.metadata as Record<string, unknown> | null)?.plan_name || ledger.plan_code || 'Subscription')
       const days = ledger.billing_cycle === 'yearly' ? 365 : 30
       const next = new Date(Date.now() + days * 86400000).toISOString()
-      const { data: subscription, error: subError } = await admin.from('business_subscriptions').upsert({
-        business_id: ledger.business_id, provider: 'paystack', plan_code: ledger.plan_code, plan_name: planName,
-        status: 'active', billing_cycle: ledger.billing_cycle, amount_cents: ledger.amount_cents, currency: ledger.currency,
-        next_billing_date: next, trial_ends_at: null, cancelled_at: null, last_payment_reference: reference,
-      }, { onConflict: 'business_id' }).select().single()
+      const { data: subscription, error: subError } = await admin.from('business_subscriptions').upsert({ business_id: ledger.business_id, provider: 'paystack', plan_code: ledger.plan_code, plan_name: planName, status: 'active', billing_cycle: ledger.billing_cycle, amount_cents: ledger.amount_cents, currency: ledger.currency, next_billing_date: next, trial_ends_at: null, cancelled_at: null, last_payment_reference: reference }, { onConflict: 'business_id' }).select().single()
       if (subError) return json({ error: 'Could not activate subscription' }, 500)
-
       const { data: existingPayment } = await admin.from('subscription_payments').select('id').eq('provider_payment_id', reference).maybeSingle()
       if (!existingPayment) {
-        const { error } = await admin.from('subscription_payments').insert({
-          business_id: ledger.business_id, subscription_id: subscription.id, provider: 'paystack', provider_payment_id: reference,
-          amount_cents: ledger.amount_cents, currency: ledger.currency, status: 'successful',
-          description: `${planName} plan (${ledger.billing_cycle})`, paid_at: paidAt,
-        })
+        const { error } = await admin.from('subscription_payments').insert({ business_id: ledger.business_id, subscription_id: subscription.id, provider: 'paystack', provider_payment_id: reference, amount_cents: ledger.amount_cents, currency: ledger.currency, status: 'successful', description: `${planName} plan (${ledger.billing_cycle})`, paid_at: paidAt })
         if (error && error.code !== '23505') return json({ error: 'Could not record subscription payment' }, 500)
       }
     } else {
@@ -116,28 +74,16 @@ Deno.serve(async (req) => {
           if (error) return json({ error: 'Could not update invoice' }, 500)
         }
       }
-
       const { data: existingAccounting } = await admin.from('payments').select('id').eq('business_id', ledger.business_id).eq('reference', reference).maybeSingle()
       if (!existingAccounting) {
-        const { error } = await admin.from('payments').insert({
-          business_id: ledger.business_id, date: paidAt.slice(0, 10), amount: Number(ledger.amount_cents) / 100,
-          type: 'receive', method: 'paystack', description: 'Paystack customer payment', reference, status: 'completed',
-          allocation_status: 'allocated', invoice_id: invoiceId || null, provider: 'paystack', currency: ledger.currency,
-          provider_reference: reference, payment_type: 'invoice', payment_method: 'paystack', idempotency_key: `paystack:${reference}`,
-        })
+        const { error } = await admin.from('payments').insert({ business_id: ledger.business_id, date: paidAt.slice(0, 10), amount: Number(ledger.amount_cents) / 100, type: 'receive', method: 'paystack', description: 'Paystack customer payment', reference, status: 'completed', allocation_status: 'allocated', invoice_id: invoiceId || null, provider: 'paystack', currency: ledger.currency, provider_reference: reference, payment_type: 'invoice', payment_method: 'paystack', idempotency_key: `paystack:${reference}` })
         if (error && error.code !== '23505') return json({ error: 'Could not record accounting payment' }, 500)
       }
     }
   } else if (['failed', 'abandoned', 'reversed'].includes(providerStatus)) {
-    const { error } = await admin.from('payment_transactions').update({
-      status: 'failed', metadata: { ...((ledger.metadata || {}) as Record<string, unknown>), paystack_status: providerStatus }, updated_at: new Date().toISOString(),
-    }).eq('id', ledger.id)
+    const { error } = await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...((ledger.metadata || {}) as Record<string, unknown>), paystack_status: providerStatus }, updated_at: new Date().toISOString() }).eq('id', ledger.id).eq('status', 'pending')
     if (error) return json({ error: 'Could not update payment status' }, 500)
   }
 
-  return json({
-    reference, status: providerStatus === 'success' ? 'success' : providerStatus || ledger.status,
-    providerStatus, kind: ledger.kind, planCode: ledger.plan_code, billingCycle: ledger.billing_cycle,
-    amountCents: ledger.amount_cents, currency: ledger.currency, paidAt: providerStatus === 'success' ? p.paid_at : ledger.paid_at,
-  })
+  return json({ reference, status: providerStatus === 'success' ? 'success' : providerStatus || ledger.status, providerStatus, kind: ledger.kind, planCode: ledger.plan_code, billingCycle: ledger.billing_cycle, amountCents: ledger.amount_cents, currency: ledger.currency, paidAt: providerStatus === 'success' ? p.paid_at : ledger.paid_at })
 })
