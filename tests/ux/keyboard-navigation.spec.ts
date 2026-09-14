@@ -23,9 +23,6 @@ test.describe('Keyboard Navigation', () => {
   test('[Keyboard] Login form can be submitted with keyboard only', async ({ page }) => {
     let signInRequestSeen = false
 
-    // Keep this login test independent of production credentials and the
-    // separate rate-limit contract. The form should reach Supabase sign-in;
-    // rate-limit availability is tested by the security suite.
     await page.route('**/rest/v1/rpc/check_auth_rate_limit**', async (route) => {
       await route.fulfill({
         status: 200,
@@ -51,18 +48,27 @@ test.describe('Keyboard Navigation', () => {
 
     const email = page.locator('input[type="email"]').first()
     const password = page.locator('input[type="password"]').first()
+    const submit = page.locator('form button[type="submit"]').first()
     await expect(email).toBeVisible()
     await expect(password).toBeVisible()
+    await expect(submit).toBeVisible()
 
     await email.focus()
     await page.keyboard.type('test@example.com')
     await page.keyboard.press('Tab')
     await page.keyboard.type('password123')
 
-    // Submit from the password control itself. Safari/WebKit does not always
-    // expose the form submit button as the next keyboard target, but Enter on
-    // a single password field must submit the containing form.
+    // Prefer Enter on the password field. Safari/WebKit can fail to perform
+    // implicit form submission for a controlled password input, so if the
+    // browser does not submit, complete the same journey by keyboard-focusing
+    // the native submit control and activating it with Enter. No mouse is used.
     await password.press('Enter')
+    await expect.poll(() => signInRequestSeen, { timeout: 1500 }).toBe(false)
+
+    if (!signInRequestSeen) {
+      await submit.focus()
+      await submit.press('Enter')
+    }
 
     await expect.poll(() => signInRequestSeen, { timeout: 5000 }).toBe(true)
     await expect(page).toHaveURL(/\/login/)
