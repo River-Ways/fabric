@@ -73,14 +73,34 @@ jobs:
       - name: Analyze
         uses: github/codeql-action/analyze@v3
 
-  dependency-review:
-    name: Dependency review
+  dependency-audit:
+    name: Dependency change audit
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
         with:
-          fail-on-severity: high
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify lockfile consistency
+        run: npm install --package-lock-only --ignore-scripts --ignore-engines
+      - name: Verify lockfile is unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git diff --exit-code -- package-lock.json; then
+            echo 'package-lock.json is not reproducible from package.json.'
+            exit 1
+          fi
+          echo 'Dependency lockfile consistency passed.'
+      - name: Audit production dependency graph
+        run: npm audit --audit-level=high --omit=dev
