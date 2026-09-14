@@ -26,6 +26,8 @@ export interface PaymentVerdict {
   paidAt: string | null
 }
 
+const PAYMENT_REQUEST_TIMEOUT_MS = 15_000
+
 async function callPaymentFunction<T>(functionName: string, body: Record<string, unknown>): Promise<T> {
   // Use the same explicit browser -> Edge Function request pattern as Sarah.
   // supabase.functions.invoke() adds extra client headers and was producing
@@ -35,22 +37,35 @@ async function callPaymentFunction<T>(functionName: string, body: Record<string,
   if (!session?.access_token) throw new Error('Session expired. Please sign in again.')
 
   const base = import.meta.env.VITE_SUPABASE_URL as string
-  const response = await fetch(`${base}/functions/v1/${functionName}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  })
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), PAYMENT_REQUEST_TIMEOUT_MS)
 
-  let data: any = {}
-  try { data = await response.json() } catch { /* handled below */ }
+  try {
+    const response = await fetch(`${base}/functions/v1/${functionName}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
 
-  if (!response.ok || data?.error) {
-    throw new Error(data?.error || `Payment service failed (${response.status})`)
+    let data: any = {}
+    try { data = await response.json() } catch { /* handled below */ }
+
+    if (!response.ok || data?.error) {
+      throw new Error(data?.error || `Payment service failed (${response.status})`)
+    }
+    return data as T
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('Payment service timed out. Please try again.')
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
   }
-  return data as T
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly'): Promise<CheckoutStart> {
