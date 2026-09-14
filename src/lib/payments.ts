@@ -8,7 +8,11 @@
 import { supabase } from './supabase'
 import { getStoredAttribution } from './attribution'
 import { trackPurchase as trackMetaPurchase } from './metaPixel'
-import { trackPurchase as trackGaPurchase } from './ga4'
+import {
+  trackCheckoutStarted,
+  trackPurchase as trackGaPurchase,
+  trackSubscriptionStarted,
+} from './ga4'
 
 export interface CheckoutStart {
   reference: string
@@ -69,6 +73,10 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
     attribution,
   })
   if (!data?.authorizationUrl || !data?.reference) throw new Error('Checkout did not return a payment URL')
+
+  // The checkout event is emitted only after the server accepted the checkout
+  // request and returned a real Paystack authorization URL/reference.
+  trackCheckoutStarted({ plan: planCode, billingCycle })
   return data
 }
 
@@ -84,6 +92,17 @@ export async function verifyPaymentReturn(reference: string): Promise<PaymentVer
         plan: verdict.planCode,
         billingCycle: verdict.billingCycle,
       })
+      // Subscription activation is derived from the same server-verified
+      // success verdict, so this event cannot fire for an unverified payment.
+      if (verdict.planCode) {
+        trackSubscriptionStarted({
+          transactionId: verdict.reference,
+          plan: verdict.planCode,
+          billingCycle: verdict.billingCycle,
+          value: verdict.amountCents / 100,
+          currency: verdict.currency,
+        })
+      }
     }
     return verdict
   } catch {
