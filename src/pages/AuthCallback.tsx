@@ -118,34 +118,23 @@ export default function AuthCallback() {
     }
 
     const metadata = user.user_metadata || {}
+    const businessName = metadata.business_name
+    const industry = metadata.industry ?? null
+    const fullName = metadata.full_name || metadata.name || ''
 
+    // Provider profile and email-signup metadata are already carried by the
+    // authenticated Supabase user. Do not copy identity or onboarding PII into
+    // localStorage/sessionStorage; browser storage is not an authorization boundary.
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
-      localStorage.setItem('avenize_oauth_pending', JSON.stringify({
-        fullName: metadata.full_name || metadata.name || '',
-        email: user.email || metadata.email || '',
-        avatarUrl: metadata.avatar_url,
-        provider: metadata.provider,
-      }))
       navigate('/onboarding', { replace: true })
       return
     }
-
-    let pendingBusiness: { businessName?: string; industry?: string | null; fullName?: string } | null = null
-    const storedPending = localStorage.getItem('avenize_pending_business')
-    if (storedPending) {
-      try { pendingBusiness = JSON.parse(storedPending) } catch { localStorage.removeItem('avenize_pending_business') }
-    }
-
-    const businessName = pendingBusiness?.businessName || metadata.business_name
-    const industry = pendingBusiness?.industry ?? metadata.industry ?? null
-    const fullName = pendingBusiness?.fullName || metadata.full_name || metadata.name || ''
 
     if (businessName) {
       setMessage(`Setting up ${businessName}…`)
       const result = await createBusinessAndOwner({ businessName, industry, staffName: fullName })
       if (!result.ok) {
         if (result.reason === 'already_member') {
-          localStorage.removeItem('avenize_pending_business')
           await refreshStaff()
           navigate('/app', { replace: true })
           return
@@ -157,7 +146,6 @@ export default function AuthCallback() {
         setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
         return
       }
-      localStorage.removeItem('avenize_pending_business')
       await refreshStaff()
       navigate('/app', { replace: true })
       return
