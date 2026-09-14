@@ -15,33 +15,40 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { buildCheckoutMetadata, sanitizeAttribution } from '../_shared/paymentsCore.ts'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { getCorsHeaders } from '../_shared/security.ts'
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
+const PAYSTACK_TIMEOUT_MS = 10000
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+function json(body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
+}
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = PAYSTACK_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(input, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get('Origin'))
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405, corsHeaders)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const paystackSecret = Deno.env.get('PAYSTACK_SECRET_KEY')
   const appUrl = (Deno.env.get('APP_URL') || 'https://avenize.riverwayse.com').replace(/\/$/, '')
 
-  // --- Verify the caller (their JWT), then act with the service role ---
   const authHeader = req.headers.get('Authorization') || ''
   const callerJwt = authHeader.replace(/^Bearer\s+/i, '')
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: { user }, error: authError } = await admin.auth.getUser(callerJwt)
-  if (authError || !user) return json({ error: 'Unauthorized' }, 401)
+  if (authError || !user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
   const { data: staffRows } = await admin
     .from('staff')
@@ -50,7 +57,7 @@ serve(async (req) => {
     .eq('active', true)
     .limit(1)
   const staff = staffRows?.[0]
-  if (!staff?.business_id) return json({ error: 'No business membership' }, 403)
+  if (!staff?.business_id) return json({ error: 'No business membership' }, 403, corsHeaders)
 
   const body = await req.json().catch(() => ({}))
   const action = String(body.action || '')
@@ -60,12 +67,11 @@ serve(async (req) => {
       admin.from('business_subscriptions').select('*').eq('business_id', staff.business_id).maybeSingle(),
       admin.from('payment_transactions').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false }).limit(10),
     ])
-    return json({ subscription: sub ?? null, transactions: txs ?? [] })
+    return json({ subscription: sub ?? null, transactions: txs ?? [] }, 200, corsHeaders)
   }
 
-  // Plan-changing actions require owner/admin.
   if (!['owner', 'admin'].includes(staff.role)) {
-    return json({ error: 'Only a business owner or admin can change the plan' }, 403)
+    return json({ error: 'Only a business owner or admin can change the plan' }, 403, corsHeaders)
   }
 
   if (action === 'cancel') {
@@ -73,25 +79,23 @@ serve(async (req) => {
       .from('business_subscriptions')
       .update({ cancel_at_period_end: true, updated_at: new Date().toISOString() })
       .eq('business_id', staff.business_id)
-    if (error) return json({ error: error.message }, 500)
-    return json({ ok: true, message: 'Subscription will cancel at the end of the paid period' })
+    if (error) return json({ error: error.message }, 500, corsHeaders)
+    return json({ ok: true, message: 'Subscription will cancel at the end of the paid period' }, 200, corsHeaders)
   }
 
-  if (action !== 'createCheckout') return json({ error: 'Unknown action' }, 400)
+  if (action !== 'createCheckout') return json({ error: 'Unknown action' }, 400, corsHeaders)
 
   const planCode = String(body.planCode || '')
   const billingCycle = body.billingCycle === 'yearly' ? 'yearly' : 'monthly'
-  if (!VALID_PLANS.includes(planCode)) return json({ error: 'Invalid plan' }, 400)
-  if (!paystackSecret) return json({ error: 'Payments are not configured' }, 503)
+  if (!VALID_PLANS.includes(planCode)) return json({ error: 'Invalid plan' }, 400, corsHeaders)
+  if (!paystackSecret) return json({ error: 'Payments are not configured' }, 503, corsHeaders)
 
-  // --- Server-side price. Never trust the client. ---
   const { data: priceCents, error: priceError } = await admin.rpc('plan_price_cents', {
     p_plan_code: planCode,
     p_billing_cycle: billingCycle,
   })
-  if (priceError || !priceCents) return json({ error: 'Could not determine plan price' }, 500)
+  if (priceError || !priceCents) return json({ error: 'Could not determine plan price' }, 500, corsHeaders)
 
-  // --- Idempotency: reuse a fresh pending checkout for the same plan ---
   const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { data: existing } = await admin
     .from('payment_transactions')
@@ -105,7 +109,7 @@ serve(async (req) => {
     .limit(1)
   const existingTx = existing?.[0]
   if (existingTx?.metadata?.authorization_url) {
-    return json({ reference: existingTx.provider_reference, authorizationUrl: existingTx.metadata.authorization_url, reused: true })
+    return json({ reference: existingTx.provider_reference, authorizationUrl: existingTx.metadata.authorization_url, reused: true }, 200, corsHeaders)
   }
 
   const reference = `avz_${crypto.randomUUID().replace(/-/g, '')}`
@@ -128,21 +132,28 @@ serve(async (req) => {
     status: 'pending',
     metadata,
   })
-  if (insertError) return json({ error: insertError.message }, 500)
+  if (insertError) return json({ error: insertError.message }, 500, corsHeaders)
 
-  // --- Initialize the Paystack transaction ---
-  const initRes = await fetch('https://api.paystack.co/transaction/initialize', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${paystackSecret}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: staff.email || user.email,
-      amount: priceCents, // Paystack expects the lowest currency unit (kobo)
-      currency: 'NGN',
-      reference,
-      callback_url: `${appUrl}/app/subscription?reference=${reference}`,
-      metadata,
-    }),
-  })
+  let initRes: Response
+  try {
+    initRes = await fetchWithTimeout('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${paystackSecret}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: staff.email || user.email,
+        amount: priceCents,
+        currency: 'NGN',
+        reference,
+        callback_url: `${appUrl}/app/subscription?reference=${reference}`,
+        metadata,
+      }),
+    })
+  } catch (error) {
+    const message = error instanceof DOMException && error.name === 'AbortError' ? 'Paystack initialization timed out' : 'Paystack initialization failed'
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...metadata, init_error: message } }).eq('provider', 'paystack').eq('provider_reference', reference)
+    return json({ error: message }, 504, corsHeaders)
+  }
+
   const initBody = await initRes.json().catch(() => null)
 
   if (!initRes.ok || !initBody?.status || !initBody?.data?.authorization_url) {
@@ -151,7 +162,7 @@ serve(async (req) => {
       .update({ status: 'failed', metadata: { ...metadata, init_error: initBody?.message || `HTTP ${initRes.status}` } })
       .eq('provider', 'paystack')
       .eq('provider_reference', reference)
-    return json({ error: initBody?.message || 'Paystack initialization failed' }, 502)
+    return json({ error: initBody?.message || 'Paystack initialization failed' }, 502, corsHeaders)
   }
 
   await admin
@@ -163,5 +174,5 @@ serve(async (req) => {
     .eq('provider', 'paystack')
     .eq('provider_reference', reference)
 
-  return json({ reference, authorizationUrl: initBody.data.authorization_url })
+  return json({ reference, authorizationUrl: initBody.data.authorization_url }, 200, corsHeaders)
 })
