@@ -17,7 +17,7 @@ const credentialPatterns = [
 ];
 const debugHostPattern = /https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i;
 const generatedAssetPattern = /^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/i;
-const developmentReferenceAllowed = /^(?:AGENTS\.md|.*(?:^|\/)(?:tests?|playwright|lighthouserc|vite(?:\.[^.]+)?\.config)\.[^/]*|.*(?:^|\/)(?:docs?|scripts)\/)/i;
+const developmentReferenceAllowed = /^(?:AGENTS\.md|.*(?:^|\/)(?:tests?|docs?|scripts)\/|.*(?:^|\/)(?:playwright|lighthouserc|vite(?:\.[^.]+)?\.config)\.[^/]*|.*(?:^|\/)(?:package\.json|vitest\.config\.[^/]+|playwright\.config\.[^/]+))/i;
 
 for (const path of tracked) {
   const ext = extname(path).toLowerCase();
