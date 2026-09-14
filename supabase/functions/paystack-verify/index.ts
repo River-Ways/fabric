@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
+const PAYSTACK_TIMEOUT_MS = 15_000
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
 Deno.serve(async (req) => {
@@ -31,7 +32,20 @@ Deno.serve(async (req) => {
   const { data: membership } = await admin.from('staff').select('id').eq('user_id', user.id).eq('business_id', ledger.business_id).eq('active', true).limit(1)
   if (!membership?.length) return json({ error: 'Not authorized' }, 403)
 
-  const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret}` } })
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS)
+  let verifyRes: Response
+  try {
+    verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${secret}` },
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return json({ error: 'Payment provider timed out. Please try again.' }, 504)
+    return json({ error: 'Payment provider unavailable. Please try again.' }, 502)
+  } finally {
+    clearTimeout(timeout)
+  }
   const verifyBody = await verifyRes.json().catch(() => null)
   if (!verifyRes.ok || !verifyBody?.status) return json({ error: 'Paystack verification failed' }, 502)
 
