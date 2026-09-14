@@ -37,7 +37,7 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | Data | Bulk export controls | ENFORCED/PARTIAL | `supabase/functions/data-export/index.ts` enforces membership/role/tenant scope, allowlisted entities, 5,000-record global cap, sensitive-role gates, expiry and download re-authorization; live deployment and abuse testing remain required |
 | Data | Payment amount integrity | ENFORCED/PARTIAL | Paystack initialization now derives subscription amount, VAT, currency and plan from server-side pricing; verify live checkout/ledger/subscription journey |
 | Monitoring | Security event telemetry | ENFORCED/PARTIAL | Existing platform activity/audit infrastructure; add AI execution/security events |
-| Monitoring | Automated anomaly detection | OPEN | Define account/tenant/IP/route velocity baselines and alerts |
+| Monitoring | Automated anomaly detection | ENFORCED/PARTIAL | `supabase/functions/security-anomaly-scan/index.ts` detects user/sensitive-action velocity and emits canonical audit alerts; configure Supabase Cron + Vault secrets and verify live job history |
 | Recovery | Backup isolation | VERIFY-LIVE | Verify backup credentials cannot mutate production and restore test exists |
 | Recovery | Incident containment | ENFORCED | `docs/security/AVENIZE_INCIDENT_CONTAINMENT_RUNBOOK.md`; live/provider-level credential revocation verification remains required |
 | Verification | ASVS-aligned verification | ENFORCED/PARTIAL | `docs/security/AVENIZE_ASVS_VERIFICATION_MATRIX.md`; complete live evidence for VERIFY-LIVE rows |
