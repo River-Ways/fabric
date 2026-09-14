@@ -10,10 +10,6 @@ concurrency:
   group: avenize-operationalization-${{ github.ref }}
   cancel-in-progress: true
 
-# Operationalization is a verification/codemod workflow only. It must never
-# mutate a pull-request branch with GITHUB_TOKEN: doing so can create a
-# synchronize event that GitHub intentionally places in action_required state.
-# Source changes are committed by a trusted maintainer/App workflow instead.
 permissions:
   contents: read
   pull-requests: read
@@ -54,6 +50,8 @@ jobs:
           fi
       - name: Infrastructure exposure audit
         run: node scripts/security/audit-infrastructure.mjs
+      - name: Public surface authorization audit
+        run: node scripts/security/audit-public-surface.mjs
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
