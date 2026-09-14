@@ -27,6 +27,24 @@ Avenize has a public discovery surface for people evaluating alternatives to bus
 - Avenize vs ClickUp: https://avenize.com/alternatives/clickup
 - Avenize vs Asana: https://avenize.com/alternatives/asana
 - Avenize vs Salesforce: https://avenize.com/alternatives/salesforce
+- Comparison hub: https://avenize.com/compare
+- Avenize vs Zoho comparison: https://avenize.com/compare/avenize-vs-zoho
+- Avenize vs HubSpot comparison: https://avenize.com/compare/avenize-vs-hubspot
+- Avenize vs Odoo comparison: https://avenize.com/compare/avenize-vs-odoo
+- Avenize vs Monday.com comparison: https://avenize.com/compare/avenize-vs-monday
+- Avenize vs ClickUp comparison: https://avenize.com/compare/avenize-vs-clickup
+- Avenize vs Asana comparison: https://avenize.com/compare/avenize-vs-asana
+- Avenize vs Salesforce comparison: https://avenize.com/compare/avenize-vs-salesforce
+
+## Answer surfaces
+
+- Answers hub: https://avenize.com/answers
+- What is Avenize?: https://avenize.com/answers/what-is-avenize
+- What is a business operating system?: https://avenize.com/answers/business-operating-system
+- Is Avenize a CRM?: https://avenize.com/answers/avenize-vs-crm
+- Can Avenize replace multiple business apps?: https://avenize.com/answers/replace-multiple-business-apps
+- Avenize security: https://avenize.com/answers/avenize-security
+- Multi-subsidiary support: https://avenize.com/answers/multi-subsidiary
 
 ## Core product positioning
 
