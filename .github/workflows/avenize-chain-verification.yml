@@ -1,0 +1,106 @@
+name: Avenize Chain Verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - security/hardening-mfa-cicd-storage
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-chain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-security:
+    name: Security invariants
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Browser storage audit
+        run: node scripts/security/audit-browser-storage.mjs
+      - name: Public surface audit
+        run: node scripts/security/audit-public-surface.mjs
+      - name: Storage audit
+        run: node scripts/security/audit-storage-security.mjs
+      - name: Mass assignment audit
+        run: node scripts/security/audit-mass-assignment.mjs
+      - name: Payment entrypoint audit
+        run: node scripts/security/audit-payment-entrypoints.mjs
+      - name: Webhook egress audit
+        run: node scripts/security/audit-webhook-egress.mjs
+      - name: Workflow safety audit
+        run: node scripts/security/audit-workflow-safety.mjs
+      - name: Infrastructure audit
+        run: node scripts/security/audit-infrastructure.mjs
+      - name: Internal RPC exposure audit
+        run: node scripts/security/audit-internal-rpc-exposure.mjs
+      - name: TypeScript type check
+        run: npm run typecheck
+
+  migrations:
+    name: Fresh database migration chain
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_avenize
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: Apply compatibility shim
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Apply every migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          applied=0
+          while IFS= read -r migration; do
+            echo "Applying $(basename "$migration")"
+            psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f "$migration"
+            applied=$((applied + 1))
+          done < <(find supabase/migrations -maxdepth 1 -name '*.sql' -type f | sort)
+          echo "Applied $applied migrations successfully."
+      - name: Run RLS attack suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - name: Verify payment checkout rate-limit trigger exists
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_trigger WHERE tgname = 'trg_payment_checkout_rate_limit';"
