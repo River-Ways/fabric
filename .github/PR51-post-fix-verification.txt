@@ -1,1 +1,0 @@
-PR #51 post-fix verification trigger. No application behavior change.
