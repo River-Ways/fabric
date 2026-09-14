@@ -10,6 +10,8 @@ on:
 # Security workflows never need write access to repository contents.
 permissions:
   contents: read
+  actions: read
+  security-events: read
 
 concurrency:
   group: security-${{ github.workflow }}-${{ github.ref }}
@@ -57,6 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
+      security-events: read
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@v4
