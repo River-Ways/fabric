@@ -67,17 +67,25 @@ async function persistSignupAttribution(businessId: string): Promise<void> {
   if (!attribution) return
 
   try {
-    const { error } = await supabase.from('discovery_referrals').insert({
+    const touches = [
+      { ...attribution.firstTouch, touch_type: 'first' as const },
+      { ...attribution.lastTouch, touch_type: 'last' as const },
+    ]
+
+    const rows = touches.map((touch) => ({
       business_id: businessId,
-      source: attribution.source,
-      medium: attribution.medium,
-      campaign: attribution.campaign,
-      content_url: typeof window !== 'undefined' ? window.location.origin + (attribution.landingPath || '/') : attribution.landingPath,
-      referrer: attribution.referrer,
-      landing_path: attribution.landingPath,
+      source: touch.source,
+      medium: touch.medium,
+      campaign: touch.campaign,
+      content_url: typeof window !== 'undefined' ? window.location.origin + (touch.landingPath || '/') : touch.landingPath,
+      referrer: touch.referrer,
+      landing_path: touch.landingPath,
+      touch_type: touch.touch_type,
       entity_type: 'business',
       entity_id: businessId,
-    })
+    }))
+
+    const { error } = await supabase.from('discovery_referrals').insert(rows)
     if (error) {
       console.warn('Could not persist signup attribution:', error)
       return
