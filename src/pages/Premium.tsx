@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck, Zap } from 'lucide-react'
 import { startPlanCheckout } from '../lib/payments'
@@ -15,7 +15,7 @@ const PLANS = {
 } as const
 
 type PlanCode = keyof typeof PLANS
-
+const VAT_RATE = 0.075
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value)
 
 export default function Premium() {
@@ -27,6 +27,8 @@ export default function Premium() {
   const billing = params.get('billing') === 'yearly' ? 'yearly' : 'monthly'
   const plan = PLANS[planCode] || PLANS.starter
   const amount = billing === 'yearly' ? plan.yearly : plan.monthly
+  const vat = useMemo(() => Math.round(amount * VAT_RATE), [amount])
+  const total = amount + vat
 
   useEffect(() => { trackPageView() }, [])
 
@@ -39,9 +41,8 @@ export default function Premium() {
     setError(null)
     try {
       const checkout = await startPlanCheckout(planCode, billing)
-      // Intent events only. Revenue is emitted only from server-verified success.
-      trackInitiateCheckout(amount, 'NGN')
-      trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: amount, currency: 'NGN' })
+      trackInitiateCheckout(total, 'NGN')
+      trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: total, currency: 'NGN' })
       window.location.assign(checkout.authorizationUrl)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start the secure Paystack checkout. Please try again.')
@@ -60,13 +61,13 @@ export default function Premium() {
             <div className="space-y-3 text-sm text-black/65 mb-8">
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Use the same secure Paystack checkout for every published Avenize plan.</p>
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Your plan activates only after Avenize verifies the successful transaction server-side.</p>
-              <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> No free trial is attached to this purchase.</p>
+              <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p>
             </div>
             {error && <div className="rounded-xl bg-red-50 text-red-700 p-4 text-sm mb-5">{error}</div>}
             <button onClick={startCheckout} disabled={busy} className="w-full py-3.5 rounded-xl bg-[var(--av-primary)] text-white font-semibold disabled:opacity-60 flex items-center justify-center gap-2">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Continue to Paystack <Zap size={18} /></>}</button>
             <div className="mt-5 flex items-center justify-center gap-2 text-xs text-black/45"><CheckCircle2 size={14} className="text-[var(--av-success)]" /> Secure payment verification by Avenize</div>
           </section>
-          <aside className="bg-white rounded-2xl border border-black/5 p-8 h-fit"><h2 className="font-bold text-lg text-black mb-5">Order summary</h2><div className="flex justify-between text-sm mb-3"><span className="text-black/60">{plan.name}</span><span className="text-black">{money(amount)}</span></div><div className="border-t border-black/5 pt-4 mt-4 flex justify-between"><strong className="text-black">Total due now</strong><strong className="text-xl text-black">{money(amount)}</strong></div><p className="text-xs text-black/45 mt-5">The checkout server determines the payable amount. Avenize records the transaction and activates the subscription only after successful Paystack verification.</p></aside>
+          <aside className="bg-white rounded-2xl border border-black/5 p-8 h-fit"><h2 className="font-bold text-lg text-black mb-5">Order summary</h2><div className="flex justify-between text-sm mb-3"><span className="text-black/60">{plan.name}</span><span className="text-black">{money(amount)}</span></div><div className="flex justify-between text-sm mb-3"><span className="text-black/60">VAT (7.5%)</span><span className="text-black">{money(vat)}</span></div><div className="border-t border-black/5 pt-4 mt-4 flex justify-between"><strong className="text-black">Total due now</strong><strong className="text-xl text-black">{money(total)}</strong></div><p className="text-xs text-black/45 mt-5">The checkout server remains the source of truth for the payable amount. Avenize records the transaction and activates the subscription only after successful Paystack verification.</p></aside>
         </div>
       </div>
     </div>
