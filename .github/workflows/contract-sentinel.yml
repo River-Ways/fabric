@@ -14,17 +14,18 @@ name: Contract Sentinel
 
 on:
   schedule:
-    # Nightly contract reconciliation (00:30 UTC).
     - cron: '30 0 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   sentinel:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
-      # The app the sentinel certifies. Set the APP_URL repo variable (or a
-      # secret; env vars on this job win) to change it; defaults to the
-      # production app. No credentials are required — self-calibrated.
       APP_URL: ${{ vars.APP_URL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -34,7 +35,7 @@ jobs:
       - name: Resolve app URL
         id: app
         run: |
-          A="${APP_URL:-${{ vars.APP_URL_DEFAULT }}}"
+          A="${APP_URL:-${{ vars.APP_URL_DEFAULT }}"
           [ -n "$A" ] || A="https://avenize.riverwayse.com"
           echo "app_url=$A" >> "$GITHUB_OUTPUT"
           echo "APP_URL=$A" >> "$GITHUB_ENV"
@@ -51,9 +52,6 @@ jobs:
           path: supabase/contract/verification_report.json
           if-no-files-found: ignore
 
-      # The critical money/auth journeys: returning-user no-re-onboarding,
-      # identity resolution, no-payment-does-not-grant-entitlement, payment
-      # rails. Runs even when the contract gate fails so the report is full.
       - name: Critical journeys E2E (e2e-production.sh)
         if: always()
         run: bash scripts/e2e-production.sh
@@ -62,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [sentinel]
     if: always()
+    permissions:
+      contents: read
     steps:
       - name: Eval sentinel result
         run: |
