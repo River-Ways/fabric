@@ -11,10 +11,9 @@
 //   3. After a SUCCESS:         resetAuthRateLimit   (clears past failures)
 //   4. Always:                  logSecurityEvent     (best-effort audit)
 //
-// Availability: these RPCs may be absent on deployments that have not applied
-// the migration. Every function FAILS OPEN for the check/reset paths (auth
-// must never be blocked because security telemetry is missing) and fails
-// silently for logging.
+// Availability: rate-limit enforcement fails CLOSED. A missing or unavailable
+// security RPC must never silently disable brute-force protection. Logging and
+// reset remain best-effort because they do not grant access.
 // ============================================
 
 import { supabase } from './supabase'
@@ -31,7 +30,7 @@ export interface RateLimitOptions {
   lockoutSeconds: number
 }
 
-const FAIL_OPEN: RateLimitVerdict = { allowed: true, attempts: 0, retryAfterSeconds: 0 }
+const FAIL_CLOSED: RateLimitVerdict = { allowed: false, attempts: 0, retryAfterSeconds: 60 }
 
 // PostgREST returns set-returning (TABLE) RPCs as an ARRAY of rows. Reading
 // `.allowed` off the array itself yields undefined — which a naive
@@ -49,8 +48,8 @@ export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
   }
 }
 
-function warnUnavailable(name: string, error: unknown) {
-  console.warn(`[authSecurity] ${name} unavailable (migration may not be applied):`, error)
+function warnUnavailable(name: string) {
+  console.warn(`[authSecurity] ${name} unavailable; access is fail-closed until rate limiting recovers.`)
 }
 
 export async function checkAuthRateLimit(
@@ -67,13 +66,13 @@ export async function checkAuthRateLimit(
       p_lockout_seconds: opts.lockoutSeconds,
     })
     if (error) {
-      warnUnavailable('check_auth_rate_limit', error.message)
-      return FAIL_OPEN
+      warnUnavailable('check_auth_rate_limit')
+      return FAIL_CLOSED
     }
-    return normalizeRateLimitRows(data) ?? FAIL_OPEN
-  } catch (err) {
-    warnUnavailable('check_auth_rate_limit', err)
-    return FAIL_OPEN
+    return normalizeRateLimitRows(data) ?? FAIL_CLOSED
+  } catch {
+    warnUnavailable('check_auth_rate_limit')
+    return FAIL_CLOSED
   }
 }
 
@@ -91,13 +90,13 @@ export async function recordAuthFailure(
       p_lockout_seconds: opts.lockoutSeconds,
     })
     if (error) {
-      warnUnavailable('record_auth_failure', error.message)
-      return FAIL_OPEN
+      warnUnavailable('record_auth_failure')
+      return FAIL_CLOSED
     }
-    return normalizeRateLimitRows(data) ?? FAIL_OPEN
-  } catch (err) {
-    warnUnavailable('record_auth_failure', err)
-    return FAIL_OPEN
+    return normalizeRateLimitRows(data) ?? FAIL_CLOSED
+  } catch {
+    warnUnavailable('record_auth_failure')
+    return FAIL_CLOSED
   }
 }
 
