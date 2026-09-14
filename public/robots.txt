@@ -25,6 +25,7 @@ Disallow: /owner-insights
 Disallow: /field-location
 Disallow: /builder
 Disallow: /platform-ops
+Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
 Disallow: /auth/
@@ -38,6 +39,9 @@ Disallow: /app
 Disallow: /onboarding
 Disallow: /join
 Disallow: /sign
+Disallow: /builder
+Disallow: /platform-ops
+Disallow: /riverways-admin
 Disallow: /auth/
 Disallow: /api/
 
@@ -47,6 +51,9 @@ Disallow: /app
 Disallow: /onboarding
 Disallow: /join
 Disallow: /sign
+Disallow: /builder
+Disallow: /platform-ops
+Disallow: /riverways-admin
 Disallow: /auth/
 Disallow: /api/
 
@@ -56,6 +63,9 @@ Disallow: /app
 Disallow: /onboarding
 Disallow: /join
 Disallow: /sign
+Disallow: /builder
+Disallow: /platform-ops
+Disallow: /riverways-admin
 Disallow: /auth/
 Disallow: /api/
 
@@ -65,6 +75,9 @@ Disallow: /app
 Disallow: /onboarding
 Disallow: /join
 Disallow: /sign
+Disallow: /builder
+Disallow: /platform-ops
+Disallow: /riverways-admin
 Disallow: /auth/
 Disallow: /api/
 
