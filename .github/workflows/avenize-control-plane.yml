@@ -24,15 +24,15 @@ jobs:
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
           cache: 'npm'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
       - run: npm ci
@@ -91,10 +91,6 @@ jobs:
           import os
           import re
           import urllib.request
-
-          # Supabase configuration may intentionally be runtime-only and therefore
-          # absent from the static bundle. The production project URL is authoritative
-          # for the control plane; the service-role credential is already masked in the job.
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
@@ -102,35 +98,26 @@ jobs:
               response = urllib.request.urlopen(request, timeout=20)
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
-
           html = response.read().decode('utf-8', 'replace')
           bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
           bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
-
-          # Bundle scanning is diagnostic only. It must not decide whether the live
-          # Supabase URL is available to a gate that already knows the production project.
           js = ''
           for bundle in bundles:
               try:
-                  candidate = urllib.request.urlopen(
-                      urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}),
-                      timeout=20,
-                  ).read().decode('utf-8', 'replace')
+                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
                       js = candidate
                       break
               except Exception:
                   continue
-
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
           if url_match and key_match:
               print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
           else:
               print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
-
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               out.write(f'SUPABASE_URL={production_supabase_url}\n')
           print('Authoritative production Supabase URL hydrated for the control plane.')
@@ -139,7 +126,7 @@ jobs:
         run: npm run avenize:control-plane
       - name: Upload control-plane report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92f4884f43607fa02
         with:
           name: avenize-control-plane
           path: governance/reports/control-plane.json
