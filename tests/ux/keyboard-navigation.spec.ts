@@ -48,10 +48,8 @@ test.describe('Keyboard Navigation', () => {
 
     const email = page.locator('input[type="email"]').first()
     const password = page.locator('input[type="password"]').first()
-    const submit = page.locator('form button[type="submit"]').first()
     await expect(email).toBeVisible()
     await expect(password).toBeVisible()
-    await expect(submit).toBeVisible()
 
     await email.focus()
     await page.keyboard.type('test@example.com')
@@ -59,15 +57,14 @@ test.describe('Keyboard Navigation', () => {
     await page.keyboard.type('password123')
 
     // Prefer Enter on the password field. Safari/WebKit can fail to perform
-    // implicit form submission for a controlled password input, so if the
-    // browser does not submit, complete the same journey by keyboard-focusing
-    // the native submit control and activating it with Enter. No mouse is used.
+    // implicit form submission for a controlled password input. In that case,
+    // continue through the native submit control using Tab + Enter only.
     await password.press('Enter')
     await page.waitForTimeout(500)
 
     if (!signInRequestSeen) {
-      await submit.focus()
-      await submit.press('Enter')
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
     }
 
     await expect.poll(() => signInRequestSeen, { timeout: 5000 }).toBe(true)
