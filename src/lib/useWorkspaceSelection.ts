@@ -15,8 +15,9 @@
  *
  * Degrades gracefully: if the table is missing (deployment drift) or the
  * query errors, we treat it as "no curation made" and show all authorized
- * tools — identical to pre-migration behavior. We also keep a localStorage
- * optimistic cache so toggles feel instant and survive a DB hiccup.
+ * tools — identical to pre-migration behavior. The optimistic cache is scoped
+ * to the current browser session so tenant/workspace metadata is not left in
+ * persistent browser storage.
  */
 
 import { useState, useEffect, useCallback } from 'react'
@@ -46,9 +47,17 @@ export interface WorkspaceSelectionState {
   isToolSelected: (tool: string) => boolean
 }
 
+function getStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
+
 function readCache(userId: string): { selectedTools: string[]; selectionCompleted: boolean } | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY(userId))
+    const raw = getStorage()?.getItem(STORAGE_KEY(userId))
     if (!raw) return null
     const parsed = JSON.parse(raw)
     return {
@@ -62,7 +71,7 @@ function readCache(userId: string): { selectedTools: string[]; selectionComplete
 
 function writeCache(userId: string, selectedTools: string[], selectionCompleted: boolean) {
   try {
-    localStorage.setItem(STORAGE_KEY(userId), JSON.stringify({ selectedTools, selectionCompleted }))
+    getStorage()?.setItem(STORAGE_KEY(userId), JSON.stringify({ selectedTools, selectionCompleted }))
   } catch {
     /* ignore quota errors */
   }
@@ -75,7 +84,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
   const [selectionCompleted, setSelectionCompleted] = useState(false)
   const [loading, setLoading] = useState(true)
 
-  // Load from DB (authoritative), seeded by localStorage cache for instant paint.
+  // Load from DB (authoritative), seeded by sessionStorage cache for instant paint.
   useEffect(() => {
     if (!userId) {
       setSelectedToolsState([])
