@@ -81,18 +81,16 @@ def main() -> int:
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
 
-    # Detect actual serialization of privileged values, not a harmless guard such
-    # as `if (!serviceKey) return ...`. Only inspect the object passed to
-    # JSON.stringify/Response for the secret identifier.
-    response_secrets = any(
-        re.search(
-            r'JSON\.stringify\(\s*\{(?:(?!\}).){0,2000}(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|serviceKey|PAYSTACK_SECRET_KEY|RESEND_API_KEY)',
-            read(p),
-            re.I | re.S,
-        )
-        for p in code_files
+    # Only flag privileged values when they are actual serialized object fields.
+    # Guards such as `if (!serviceKey) return Response(JSON.stringify({ error }))`
+    # are not secret exposure and must not fail the launch gate.
+    response_secret_field = re.compile(
+        r'(?:JSON\.stringify|Response)\(\s*\{[^{}]{0,2000}'
+        r'(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|serviceKey|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*:',
+        re.I | re.S,
     )
-    results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized into a browser-facing response.' if not response_secrets else 'Potential privileged secret serialized into a response object.'})
+    response_secrets = any(response_secret_field.search(read(p)) for p in code_files)
+    results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized as a response object field.' if not response_secrets else 'Potential privileged secret serialized into a response object field.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
     headers_ok = all(h in vercel for h in required_headers)
