@@ -96,22 +96,26 @@ BEGIN
 END;
 $function$;
 
-DO $$ BEGIN PERFORM cron.unschedule('avenize-refresh-metrics'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
-SELECT cron.schedule('avenize-refresh-metrics','*/15 * * * *',$job$ SELECT public.refresh_all_business_metrics(); $job$)
-WHERE NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='avenize-refresh-metrics');
+-- pg_cron is provided by Supabase in production, but the CI migration
+-- contract intentionally runs against bare postgres:15. Keep the data/KPI
+-- functions portable and only install schedules when the cron schema exists.
+DO $$
+BEGIN
+  IF to_regnamespace('cron') IS NOT NULL THEN
+    BEGIN PERFORM cron.unschedule('avenize-refresh-metrics'); EXCEPTION WHEN OTHERS THEN NULL; END;
+    PERFORM cron.schedule('avenize-refresh-metrics','*/15 * * * *',$job$ SELECT public.refresh_all_business_metrics(); $job$);
 
-DO $$ BEGIN PERFORM cron.unschedule('avenize-business-health'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
-SELECT cron.schedule('avenize-business-health','2,17,32,47 * * * *',$job$ SELECT public.compute_all_business_health(); $job$)
-WHERE NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='avenize-business-health');
+    BEGIN PERFORM cron.unschedule('avenize-business-health'); EXCEPTION WHEN OTHERS THEN NULL; END;
+    PERFORM cron.schedule('avenize-business-health','2,17,32,47 * * * *',$job$ SELECT public.compute_all_business_health(); $job$);
 
-DO $$ BEGIN PERFORM cron.unschedule('avenize-data-quality-scan'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
-SELECT cron.schedule('avenize-data-quality-scan','0 * * * *',$job$ SELECT public.scan_all_business_data_quality(); $job$)
-WHERE NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='avenize-data-quality-scan');
+    BEGIN PERFORM cron.unschedule('avenize-data-quality-scan'); EXCEPTION WHEN OTHERS THEN NULL; END;
+    PERFORM cron.schedule('avenize-data-quality-scan','0 * * * *',$job$ SELECT public.scan_all_business_data_quality(); $job$);
 
-DO $$ BEGIN PERFORM cron.unschedule('avenize-recommendation-rules'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
-SELECT cron.schedule('avenize-recommendation-rules','5 * * * *',$job$ SELECT public.run_all_recommendation_rules(); $job$)
-WHERE NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='avenize-recommendation-rules');
+    BEGIN PERFORM cron.unschedule('avenize-recommendation-rules'); EXCEPTION WHEN OTHERS THEN NULL; END;
+    PERFORM cron.schedule('avenize-recommendation-rules','5 * * * *',$job$ SELECT public.run_all_recommendation_rules(); $job$);
 
-DO $$ BEGIN PERFORM cron.unschedule('avenize-detect-customer-inactive'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
-SELECT cron.schedule('avenize-detect-customer-inactive','0 2 * * *',$job$ SELECT public.detect_customer_inactive_all(90); $job$)
-WHERE NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='avenize-detect-customer-inactive');
+    BEGIN PERFORM cron.unschedule('avenize-detect-customer-inactive'); EXCEPTION WHEN OTHERS THEN NULL; END;
+    PERFORM cron.schedule('avenize-detect-customer-inactive','0 2 * * *',$job$ SELECT public.detect_customer_inactive_all(90); $job$);
+  END IF;
+END
+$$;
