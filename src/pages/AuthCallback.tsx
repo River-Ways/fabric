@@ -23,6 +23,7 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  const inviteTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -33,6 +34,16 @@ export default function AuthCallback() {
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
       const flowId = searchParams.get('sb_flow_id')
+
+      // Invitation state is carried in the URL fragment so it is not sent in
+      // HTTP Referer headers or normal request logs. It is consumed once and
+      // removed before the rest of the callback flow continues.
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      const inviteToken = hashParams.get('invite')
+      if (inviteToken) {
+        inviteTokenRef.current = inviteToken
+        window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`)
+      }
 
       if (errorParam) {
         setError(errorDescription || errorParam)
@@ -50,8 +61,6 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
-        // Remove the one-time code immediately after a successful exchange.
-        // This prevents accidental re-exchange on refresh/back navigation.
         const cleanUrl = `${window.location.origin}${window.location.pathname}`
         window.history.replaceState({}, document.title, cleanUrl)
       } else {
@@ -80,10 +89,33 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+    const inviteToken = inviteTokenRef.current
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
       else setError('This password reset link has expired or was already used. Please request a new one.')
+      return
+    }
+
+    // An invitation callback is handled before membership routing because the
+    // user has a valid session but may not yet have a staff membership.
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation confirmation could not restore your session. Please request a new invitation.')
+        return
+      }
+      setMessage('Joining your business…')
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || '',
+      })
+      inviteTokenRef.current = null
+      if (inviteError) {
+        setError(inviteError.message || 'We could not complete the invitation. Please request a new invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
       return
     }
 
@@ -122,9 +154,6 @@ export default function AuthCallback() {
     const industry = metadata.industry ?? null
     const fullName = metadata.full_name || metadata.name || ''
 
-    // Provider profile and email-signup metadata are already carried by the
-    // authenticated Supabase user. Do not copy identity or onboarding PII into
-    // localStorage/sessionStorage; browser storage is not an authorization boundary.
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
       navigate('/onboarding', { replace: true })
       return
