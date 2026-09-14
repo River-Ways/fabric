@@ -16,7 +16,7 @@ create table if not exists public.sarah_specialist_runs (
 create index if not exists sarah_specialist_runs_business_created_idx on public.sarah_specialist_runs(business_id, created_at desc);
 alter table public.sarah_specialist_runs enable row level security;
 drop policy if exists sarah_specialist_runs_select on public.sarah_specialist_runs;
-create policy sarah_specialist_runs_select on public.sarah_specialist_runs for select using (exists (select 1 from public.staff s where s.business_id = sarah_specialist_runs.business_id and s.user_id = auth.uid() and s.is_active = true));
+create policy sarah_specialist_runs_select on public.sarah_specialist_runs for select using (exists (select 1 from public.staff s where s.business_id = sarah_specialist_runs.business_id and s.user_id = auth.uid() and s.active = true));
 revoke all on public.sarah_specialist_runs from anon;
 revoke all on public.sarah_specialist_runs from authenticated;
 grant select on public.sarah_specialist_runs to authenticated;
