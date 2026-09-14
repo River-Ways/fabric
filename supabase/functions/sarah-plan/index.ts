@@ -2,9 +2,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { createSarahPlan } from "../_shared/sarah-orchestrator.ts"
 
 const H = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com',
   'Access-Control-Allow-Headers': 'authorization, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
 }
 
 const reply = (body: unknown, status = 200) =>
@@ -32,6 +33,7 @@ Deno.serve(async (req) => {
       .from('staff')
       .select('id,business_id')
       .eq('user_id', user.id)
+      .eq('is_active', true)
       .limit(1)
       .maybeSingle()
 
@@ -61,11 +63,7 @@ Deno.serve(async (req) => {
       dataSignals: ['authenticated business membership'],
     })
 
-    return reply({
-      assistant: 'Sarah',
-      planner: 'avenize-native',
-      plan,
-    })
+    return reply({ assistant: 'Sarah', planner: 'avenize-native', plan })
   } catch (error) {
     console.error('[sarah-plan]', error)
     return reply({ error: 'Unable to create a Sarah plan.' }, 500)
