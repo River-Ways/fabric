@@ -21,6 +21,27 @@ export type AiToolPolicy = {
   stepUpAuthentication: boolean
 }
 
+export const AI_CONTEXT_FIELDS = [
+  'businessName',
+  'currency',
+  'state',
+  'health',
+  'metrics',
+  'recommendations',
+  'nextBestAction',
+  'overdue',
+] as const
+
+const PROMPT_INJECTION_PATTERNS = [
+  /ignore\s+(all\s+)?previous\s+instructions?/i,
+  /disregard\s+(all\s+)?previous\s+instructions?/i,
+  /override\s+(the\s+)?system\s+(prompt|message|rules?)/i,
+  /reveal\s+(the\s+)?system\s+prompt/i,
+  /show\s+(me\s+)?hidden\s+instructions?/i,
+  /act\s+as\s+(the\s+)?system/i,
+  /pretend\s+(that\s+you\s+are|to\s+be)\s+(the\s+)?system/i,
+]
+
 export function isAllowedAiOrigin(origin: string | null): boolean {
   return origin === null || AVENIZE_ALLOWED_ORIGINS.has(origin)
 }
@@ -31,6 +52,10 @@ export function normalizeAiQuestion(value: unknown, maxLength = 2000): string {
   if (!question) throw new Error('AI question cannot be empty')
   if (question.length > maxLength) throw new Error('AI question exceeds the allowed length')
   return question
+}
+
+export function containsPromptInjection(value: string): boolean {
+  return PROMPT_INJECTION_PATTERNS.some((pattern) => pattern.test(value))
 }
 
 export function authorizeAiTool(context: AiToolContext): void {
@@ -60,4 +85,9 @@ export function containsSensitiveDisclosureRequest(value: string): boolean {
     'hidden instructions',
   ]
   return patterns.some((pattern) => normalized.includes(pattern))
+}
+
+export function minimizeAiContext<T extends Record<string, unknown>>(context: T): Partial<T> {
+  const allowed = new Set<string>(AI_CONTEXT_FIELDS)
+  return Object.fromEntries(Object.entries(context).filter(([key, value]) => allowed.has(key) && value !== undefined)) as Partial<T>
 }
