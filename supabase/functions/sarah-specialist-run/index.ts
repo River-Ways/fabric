@@ -2,36 +2,35 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import type { SarahSpecialist } from '../_shared/sarah-specialists.ts'
+import { getCorsHeaders, isAllowedOrigin } from '../_shared/cors.ts'
 
-const H={'Access-Control-Allow-Origin':'https://app.avenize.com','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}
-const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
+const reply=(body:unknown,status=200,req?:Request)=>{const headers=req?getCorsHeaders(req):getCorsHeaders(new Request('https://avenize.com'));return new Response(JSON.stringify(body),{status,headers:{...headers,'Content-Type':'application/json','Cache-Control':'no-store'}})}
 const specialists=new Set<SarahSpecialist>(['business-intelligence','finance','sales','crm','hr','operations','marketing','meetings','customer-service','platform'])
-
 Deno.serve(async req=>{
-  if(req.method==='OPTIONS') return new Response('ok',{headers:H})
-  if(req.method!=='POST') return reply({error:'Method not allowed'},405)
+  if(!isAllowedOrigin(req)) return reply({error:'Origin not allowed'},403,req)
+  const cors=getCorsHeaders(req)
+  if(req.method==='OPTIONS') return new Response(null,{status:204,headers:cors})
+  if(req.method!=='POST') return reply({error:'Method not allowed'},405,req)
   const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY')
-  if(!url||!anon) return reply({error:'Supabase runtime is not configured.'},500)
+  if(!url||!anon) return reply({error:'Supabase runtime is not configured.'},500,req)
   const jwt=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
-  if(!jwt) return reply({error:'Unauthorized'},401)
+  if(!jwt) return reply({error:'Unauthorized'},401,req)
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
-    const {data:u}=await client.auth.getUser(); if(!u?.user) return reply({error:'Unauthorized'},401)
+    const {data:u}=await client.auth.getUser(); if(!u?.user) return reply({error:'Unauthorized'},401,req)
     const {data:staff}=await client.from('staff').select('business_id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
-    if(!staff?.business_id) return reply({error:'No active business membership.'},403)
+    if(!staff?.business_id) return reply({error:'No active business membership.'},403,req)
     const body=await req.json().catch(()=>null)
     const question=String(body?.question||'').trim()
-    if(!question) return reply({error:'Question is required.'},400)
-    if(question.length>2000) return reply({error:'Question too long.'},400)
-
+    if(!question) return reply({error:'Question is required.'},400,req)
+    if(question.length>2000) return reply({error:'Question too long.'},400,req)
     const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
     const specialist=plan.specialist
     const node=plan.nodes.find(item=>item.id==='delegate')
-    if(!node||!specialist||!specialists.has(specialist)) return reply({error:'No bounded specialist delegation was required.'},400)
-    if(node.specialist!==specialist) return reply({error:'Invalid specialist delegation boundary.'},403)
-    if(node.dependsOn.includes('act')) return reply({error:'Specialist execution cannot cross the state-change boundary.'},403)
-
+    if(!node||!specialist||!specialists.has(specialist)) return reply({error:'No bounded specialist delegation was required.'},400,req)
+    if(node.specialist!==specialist) return reply({error:'Invalid specialist delegation boundary.'},403,req)
+    if(node.dependsOn.includes('act')) return reply({error:'Specialist execution cannot cross the state-change boundary.'},403,req)
     const result=await runSarahSpecialist(client,specialist,{businessId:staff.business_id,objective:plan.delegation?.objective||question})
-    return reply({assistant:'Sarah',planner:'avenize-native',businessId:staff.business_id,question,specialist,delegation:plan.delegation,nodeId:node.id,verification:node.verification,result})
-  }catch(e){console.error('[sarah-specialist-run]',e);return reply({error:'Unable to run Sarah specialist.'},500)}
+    return reply({assistant:'Sarah',planner:'avenize-native',businessId:staff.business_id,question,specialist,delegation:plan.delegation,nodeId:node.id,verification:node.verification,result},200,req)
+  }catch(e){console.error('[sarah-specialist-run]',e);return reply({error:'Unable to run Sarah specialist.'},500,req)}
 })
