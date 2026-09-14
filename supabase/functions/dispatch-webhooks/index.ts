@@ -23,10 +23,7 @@ const REQUEST_TIMEOUT_MS = 15_000
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
-  headers: {
-    'Content-Type': 'application/json',
-    'Cache-Control': 'no-store',
-  },
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 })
 
 function isBlockedHostname(hostname: string): boolean {
@@ -68,22 +65,17 @@ async function assertSafeWebhookUrl(urlStr: string): Promise<URL> {
   if (isBlockedHostname(url.hostname)) throw new Error('Webhook destination is not allowed.')
 
   const hostname = url.hostname
-  // Literal IP destinations are checked directly; private/reserved ranges are blocked.
   const ipv4 = hostname.match(/^\d+(?:\.\d+){3}$/)?.[0]
   if (ipv4 && isPrivateIpv4(ipv4)) throw new Error('Webhook destination is not allowed.')
   if (hostname.includes(':') && isPrivateIpv6(hostname)) throw new Error('Webhook destination is not allowed.')
 
-  // Resolve hostnames before connecting. Reject any private/link-local address.
-  // This blocks common DNS-based SSRF targets such as RFC1918 and cloud metadata ranges.
   try {
     const addresses = [
       ...(await Deno.resolveDns(hostname, 'A').catch(() => [] as string[])),
       ...(await Deno.resolveDns(hostname, 'AAAA').catch(() => [] as string[])),
     ]
     if (!addresses.length) throw new Error('Webhook destination could not be resolved.')
-    if (addresses.some(ip => isPrivateIpv4(ip) || isPrivateIpv6(ip))) {
-      throw new Error('Webhook destination is not allowed.')
-    }
+    if (addresses.some(ip => isPrivateIpv4(ip) || isPrivateIpv6(ip))) throw new Error('Webhook destination is not allowed.')
   } catch (error) {
     if (error instanceof Error && error.message === 'Webhook destination is not allowed.') throw error
     throw new Error('Webhook destination could not be safely resolved.')
@@ -148,11 +140,14 @@ serve(async (req) => {
     if (secret.length < 16 || secret.length > 512) return json({ error: 'Unauthorized' }, 401)
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    // Bind the presented secret to the exact webhook endpoint. A secret for one
+    // endpoint must never authorize dispatch to every webhook in the business.
     const { data: verifyWebhook, error: verifyError } = await supabase
       .from('webhooks')
       .select('id, secret')
       .eq('business_id', businessId)
       .eq('is_active', true)
+      .eq('secret', secret)
       .limit(1)
       .maybeSingle()
 
@@ -163,6 +158,7 @@ serve(async (req) => {
     const { data: webhooks, error: webhookError } = await supabase
       .from('webhooks')
       .select('id,url,auth_type,auth_header,auth_value,last_success_at')
+      .eq('id', verifyWebhook.id)
       .eq('business_id', businessId)
       .eq('is_active', true)
       .contains('events', [event])
@@ -172,7 +168,7 @@ serve(async (req) => {
       console.error('[dispatch-webhooks] lookup failed', webhookError)
       return json({ error: 'Unable to dispatch webhooks' }, 500)
     }
-    if (!webhooks?.length) return json({ message: 'No webhooks registered for this event', dispatched: 0 })
+    if (!webhooks?.length) return json({ message: 'No webhook registered for this event', dispatched: 0 })
 
     const timestamp = new Date().toISOString()
     const webhookPayload = { event, payload: body.payload && typeof body.payload === 'object' ? body.payload : {}, timestamp }
