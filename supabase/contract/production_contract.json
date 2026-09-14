@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 535,
     "buckets": 8,
-    "edge_functions": 22
+    "edge_functions": 23
   },
   "objects": [
     {
@@ -11681,6 +11681,7 @@
     "platform-health-check",
     "portal-invitation-send",
     "resend-webhook",
+    "sarah-adjudicate",
     "sarah-approval",
     "sarah-delegate",
     "sarah-execute",
