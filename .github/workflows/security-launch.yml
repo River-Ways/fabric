@@ -10,36 +10,58 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: security-launch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   security:
     name: 20-point launch security gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm ci
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
       - name: Static 20-point audit
         run: npm run avenize:security-audit
+      - name: AI/Sarah security policy gate
+        run: npm run avenize:security-ai-audit
+      - name: GitHub Actions privilege-boundary gate
+        run: npm run avenize:security-workflow-audit
+      - name: Edge CORS gate
+        run: npm run avenize:security-cors-audit
+      - name: Browser and mass-assignment gate
+        run: npm run avenize:security-surface-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high
       - name: Secret-pattern scan
         shell: bash
         run: |
           set -euo pipefail
-          if git grep -nE '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|sk_live_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}' -- src supabase scripts ':(exclude)scripts/security_launch_audit.py' ':!package-lock.json'; then
-            echo 'Potential secret material found in tracked application source.'
+          if git grep -nE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{30,}|sk_live_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}' -- ':!package-lock.json'; then
+            echo 'Potential credential material found in tracked content.'
             exit 1
           fi
-          if git grep -nE 'VITE_(SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*=' -- src supabase; then
+          if git grep -nE 'VITE_(SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)[[:space:]]*=' -- src supabase; then
             echo 'Privileged VITE secret assignment found in application source.'
             exit 1
           fi
