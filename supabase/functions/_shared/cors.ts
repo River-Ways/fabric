@@ -8,13 +8,15 @@ const ALLOWED_ORIGINS = new Set([
 
 export function getCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('Origin')
-  const allowedOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : 'https://app.avenize.com'
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
+  const headers: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Vary': 'Origin',
   }
+  if (!origin || ALLOWED_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin || 'https://app.avenize.com'
+  }
+  return headers
 }
 
 export function isAllowedOrigin(req: Request): boolean {
