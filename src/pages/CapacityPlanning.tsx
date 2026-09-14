@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { UsersRound, Plus, AlertTriangle, CheckCircle2, Loader2, X } from 'lucide-react'
+import { UsersRound, Plus, Loader2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -31,9 +31,8 @@ export default function CapacityPlanning() {
   useEffect(() => { void load() }, [load])
   const staffMap = useMemo(() => new Map(staffList.map(s => [s.id, s.name])), [staffList]); const projectMap = useMemo(() => new Map(projects.map(p => [p.id, p.name])), [projects])
   const rows = profiles.map(p => { const allocated = allocations.filter(a => a.staff_id === p.staff_id).reduce((sum,a) => sum + Number(a.allocated_hours || 0),0); const capacity = Number(p.weekly_capacity_hours || 0) * Number(p.availability_percent || 0) / 100; return { p, allocated, capacity, utilization: capacity ? allocated / capacity * 100 : 0 } })
-  const overloaded = rows.filter(r => r.utilization > 100).length; const underused = rows.filter(r => r.utilization < 60).length
+  const overloaded = rows.filter(r => r.utilization > 100).length
   const totalCapacity = rows.reduce((s,r)=>s+r.capacity,0); const totalAllocated = rows.reduce((s,r)=>s+r.allocated,0)
-  const saveAllocation = async (profile: Profile) => { setSelected(profile); setShowModal(true) }
 
   return <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-5">
     <header className="flex flex-col md:flex-row md:items-center justify-between gap-3"><div><h1 className="text-2xl font-bold flex items-center gap-2"><UsersRound size={24}/> Capacity Planning</h1><p className="text-sm text-[var(--av-text-secondary)] mt-1">See available capacity, planned work and overload before commitments become bottlenecks.</p></div><button onClick={()=>{setSelected(null);setShowModal(true)}} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--av-primary)] text-white text-sm font-semibold"><Plus size={16}/> Configure capacity</button></header>
