@@ -28,6 +28,8 @@ const CORS_HEADERS = {
 }
 
 const RP_NAME = 'Avenize'
+const PRODUCTION_RP_ID = 'avenize.riverwayse.com'
+const PRODUCTION_ORIGIN = 'https://avenize.riverwayse.com'
 const CHALLENGE_TTL_MS = 5 * 60 * 1000
 
 function envList(name: string, fallback: string[]): string[] {
@@ -36,15 +38,11 @@ function envList(name: string, fallback: string[]): string[] {
 }
 
 function rpID(): string {
-  return Deno.env.get('WEBAUTHN_RP_ID') || 'localhost'
+  return Deno.env.get('WEBAUTHN_RP_ID') || PRODUCTION_RP_ID
 }
 
 function expectedOrigins(): string[] {
-  return envList('WEBAUTHN_ORIGINS', [
-    'http://localhost:5173',
-    'https://avenize.app',
-    'https://www.avenize.app',
-  ])
+  return envList('WEBAUTHN_ORIGINS', [PRODUCTION_ORIGIN])
 }
 
 function adminClient() {
@@ -126,7 +124,7 @@ Deno.serve(async (req: Request) => {
           transports: c.transports || [],
         })),
         authenticatorSelection: {
-          residentKey: 'preferred',      // discoverable — enables passwordless login
+          residentKey: 'preferred',
           userVerification: 'preferred',
         },
       })
@@ -182,26 +180,18 @@ Deno.serve(async (req: Request) => {
       return json({ verified: true })
     }
 
-    // ------------------------------------------------------------------
-    // AUTHENTICATION — passwordless login via discoverable credential.
-    // On success, mint a one-time magiclink token the client exchanges for
-    // a session. Rate-limited like a password login.
-    // ------------------------------------------------------------------
     if (action === 'generate-authentication-options') {
       const email = (body.email || '').toLowerCase().trim()
       if (email) {
         const { data } = await sb.rpc('check_auth_rate_limit', {
           p_identifier: email, p_action: 'passkey_login', p_max_attempts: 10, p_window_seconds: 300, p_lockout_seconds: 900,
         })
-        if (data === false) {
-          return json({ error: 'Too many attempts. Try again later.' }, 429)
-        }
+        if (data === false) return json({ error: 'Too many attempts. Try again later.' }, 429)
       }
 
       const options = await generateAuthenticationOptions({
         rpID: rpID(),
         userVerification: 'preferred',
-        // Empty allowCredentials = discoverable-credential (usernameless) login.
         allowCredentials: [],
       })
 
@@ -216,9 +206,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === 'verify-authentication') {
       const challenge = await consumeChallenge('authentication')
-      if (!challenge) {
-        return json({ error: 'Challenge expired or already used. Try again.' }, 400)
-      }
+      if (!challenge) return json({ error: 'Challenge expired or already used. Try again.' }, 400)
 
       const credentialID = body.response?.id
       const { data: cred } = await sb
@@ -257,7 +245,6 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Passkey verification failed.' }, 401)
       }
 
-      // Clone detection: the authenticator's counter must move FORWARD.
       if (authenticationInfo.newCounter <= cred.counter && cred.counter > 0) {
         await audit({ user_id: cred.user_id, credential_id: cred.credential_id, event_type: 'counter_regression_detected', detail: { stored: cred.counter, received: authenticationInfo.newCounter } })
         return json({ error: 'This passkey failed its integrity check. Use another sign-in method.' }, 401)
@@ -268,16 +255,13 @@ Deno.serve(async (req: Request) => {
         .update({ counter: authenticationInfo.newCounter, last_used_at: new Date().toISOString() })
         .eq('credential_id', cred.credential_id)
 
-      // Mint a one-time session token for the verified user.
       const { data: authUser } = await sb.auth.admin.getUserById(cred.user_id)
       if (!authUser?.user?.email) return json({ error: 'Account unavailable.' }, 500)
       const { data: link, error: linkErr } = await sb.auth.admin.generateLink({
         type: 'magiclink',
         email: authUser.user.email,
       })
-      if (linkErr || !link?.properties?.hashed_token) {
-        return json({ error: 'Could not create a session. Try password sign-in.' }, 500)
-      }
+      if (linkErr || !link?.properties?.hashed_token) return json({ error: 'Could not create a session. Try password sign-in.' }, 500)
 
       await audit({ user_id: cred.user_id, credential_id: cred.credential_id, event_type: 'authentication_verified' })
       return json({ verified: true, token_hash: link.properties.hashed_token, email: authUser.user.email })
