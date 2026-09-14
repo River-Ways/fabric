@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 jobs:
@@ -23,39 +23,32 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - name: Restore generated assets before source-only hardening
-        if: github.actor != 'github-actions[bot]'
         run: |
           git fetch origin main --depth=1
           git checkout origin/main -- public/tesseract || true
-      - name: Apply operational hardening codemods
-        if: github.actor != 'github-actions[bot]'
+      - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
       - name: Regenerate committed contract and governance artifacts
         run: |
           python3 scripts/generate_contract_manifest.py
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
-      - name: Apply safe source lint fixes
-        if: github.actor != 'github-actions[bot]'
+      - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
-      - name: Persist automated fixes
-        if: github.actor != 'github-actions[bot]'
+      - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "fix: apply automated operational hardening"
-            branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-            git fetch origin "$branch"
-            git rebase "origin/$branch"
-            git push origin "HEAD:$branch"
+            echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
+            git status --short
+            git diff --stat
+            exit 1
           fi
       - run: npm run typecheck
       - run: npm run lint
