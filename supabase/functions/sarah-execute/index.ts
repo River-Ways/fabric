@@ -33,7 +33,7 @@ Deno.serve(async req => {
 
     const { data: staff } = await db
       .from('staff')
-      .select('id,business_id')
+      .select('id,business_id,role')
       .eq('user_id', u.user.id)
       .eq('is_active', true)
       .limit(1)
@@ -100,7 +100,7 @@ Deno.serve(async req => {
     if (claimError) throw claimError
     claimedRunId = activeRunId
 
-    const result = await executeSarahNode(db, staff.business_id, u.user.id, p, nodeId, action, approvalVerified)
+    const result = await executeSarahNode(db, staff.business_id, u.user.id, staff.role || 'staff', p, nodeId, action, approvalVerified)
     const evidence = Array.isArray(result.evidence) ? result.evidence : []
     const finalStatus = result.status === 'verified' ? 'verified' : 'failed'
     const { error: completeError } = await db.rpc('complete_sarah_action', {
