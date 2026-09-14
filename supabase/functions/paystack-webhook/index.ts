@@ -1,6 +1,8 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
+const MAX_WEBHOOK_BYTES = 256 * 1024
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -27,12 +29,16 @@ serve(async (req) => {
   // Paystack webhooks are server-to-server. Do not expose browser CORS.
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
+  const contentLength = Number(req.headers.get('content-length') || 0)
+  if (Number.isFinite(contentLength) && contentLength > MAX_WEBHOOK_BYTES) return json({ error: 'Payload too large' }, 413)
+
   const url = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const secret = Deno.env.get('PAYSTACK_SECRET_KEY')
   if (!url || !serviceKey || !secret) return json({ error: 'Not configured' }, 503)
 
   const raw = await req.text()
+  if (new TextEncoder().encode(raw).byteLength > MAX_WEBHOOK_BYTES) return json({ error: 'Payload too large' }, 413)
   if (!(await signatureOk(raw, req.headers.get('x-paystack-signature'), secret))) return json({ error: 'Invalid signature' }, 401)
 
   let event: any
@@ -47,10 +53,12 @@ serve(async (req) => {
 
   const data = event?.data ?? {}
   const reference = String(data.reference || '').trim()
-  if (!reference || reference.length > 128) return json({ error: 'Invalid reference' }, 400)
+  const providerEventId = String(data.id || '').trim()
+  if (!reference || reference.length > 128 || !providerEventId || providerEventId.length > 128) return json({ error: 'Invalid webhook event' }, 400)
 
   const admin = createClient(url, serviceKey)
-  const eventId = `${eventType}:${String(data.id ?? reference)}`
+  // Paystack event IDs are the durable replay/idempotency key; do not fall back to payment reference.
+  const eventId = `paystack:${providerEventId}`
   const { error: insertError } = await admin.from('payment_webhook_events').insert({ provider: 'paystack', event_id: eventId, event_type: eventType, payload: event })
   if (insertError?.code === '23505') return json({ status: 'duplicate' })
   if (insertError) return json({ error: 'Webhook event could not be recorded' }, 500)
@@ -119,7 +127,7 @@ serve(async (req) => {
     metadata: { ...(ledger.metadata ?? {}), channel: verifiedBody?.data?.channel ?? null, provider_amount: providerAmount, provider_currency: providerCurrency },
   }).eq('id', ledger.id).eq('status', 'pending')
   if (settleError) {
-    await finish('failed', settleError.message)
+    await finish('failed', 'ledger settlement failed')
     return json({ status: 'failed' }, 500)
   }
 
@@ -147,7 +155,7 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'business_id' }).select('id').single()
     if (subscriptionError) {
-      await finish('failed', subscriptionError.message)
+      await finish('failed', 'subscription activation failed')
       return json({ status: 'failed' }, 500)
     }
 
@@ -155,7 +163,7 @@ serve(async (req) => {
     if (!existing) {
       const { error } = await admin.from('subscription_payments').insert({ business_id: ledger.business_id, subscription_id: sub.id, provider: 'paystack', provider_payment_id: reference, amount_cents: ledger.amount_cents, currency: ledger.currency, status: 'successful', description: `${names[plan] ?? plan} plan (${cycle})`, paid_at: paidAt })
       if (error && error.code !== '23505') {
-        await finish('failed', error.message)
+        await finish('failed', 'subscription payment record failed')
         return json({ status: 'failed' }, 500)
       }
     }
@@ -168,7 +176,7 @@ serve(async (req) => {
         const balance = Math.max(0, Number(invoice.total) - paid)
         const { error } = await admin.from('invoices').update({ amount_paid: paid, balance, status: balance <= 0.01 ? 'paid' : 'partially_paid', updated_at: new Date().toISOString() }).eq('id', invoiceId).eq('business_id', ledger.business_id)
         if (error) {
-          await finish('failed', error.message)
+          await finish('failed', 'invoice settlement failed')
           return json({ status: 'failed' }, 500)
         }
       }
@@ -196,7 +204,7 @@ serve(async (req) => {
       idempotency_key: `paystack:${reference}`,
     })
     if (error && error.code !== '23505') {
-      await finish('failed', error.message)
+      await finish('failed', 'accounting payment record failed')
       return json({ status: 'failed' })
     }
   }
