@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './audit-infrastructure.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
@@ -9,7 +10,6 @@ const files = execFileSync('git', ['ls-files', '--', 'src'], { encoding: 'utf8' 
 const findings = []
 const sensitiveKey = /(password|passwd|secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|private[_-]?key|otp|mfa|backup[_-]?code|authorization|cookie)/i
 const sensitiveValue = /localStorage\.(setItem|getItem)\s*\(\s*['"][^'"]*(?:email|phone|name|address|password|token|secret|key|mfa|otp)[^'"]*['"]/i
-const browserStorage = /\b(localStorage|sessionStorage|indexedDB)\b/
 
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
