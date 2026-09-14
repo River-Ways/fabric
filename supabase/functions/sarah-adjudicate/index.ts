@@ -3,7 +3,7 @@ import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import { adjudicateSarahEvidence } from '../_shared/sarah-adjudication.ts'
 
-const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
+const H={'Access-Control-Allow-Origin':'https://app.avenize.com','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
 
 Deno.serve(async req=>{
