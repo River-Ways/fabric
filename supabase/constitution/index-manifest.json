@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 562
+    "indexes": 563
   },
   "indexes": [
     {
@@ -2202,6 +2202,11 @@
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
       "index": "idx_sarah_action_runs_status",
       "table": "sarah_action_runs"
+    },
+    {
+      "defined_in": "20260914000000_sarah_specialist_runs.sql",
+      "index": "sarah_specialist_runs_business_created_idx",
+      "table": "sarah_specialist_runs"
     },
     {
       "defined_in": "038_critical_infrastructure.sql",

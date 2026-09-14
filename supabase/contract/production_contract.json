@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 503,
+    "tables": 504,
     "views": 6,
     "functions": 535,
     "buckets": 8,
@@ -3190,6 +3190,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_specialist_runs",
+      "defined_in": "20260914000000_sarah_specialist_runs.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",

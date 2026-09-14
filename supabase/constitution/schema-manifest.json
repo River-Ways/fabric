@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 503,
+    "tables": 504,
     "views": 6
   },
   "tables": [
@@ -2391,6 +2391,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "sarah_action_runs"
+    },
+    {
+      "defined_in": "20260914000000_sarah_specialist_runs.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "sarah_specialist_runs"
     },
     {
       "defined_in": "038_critical_infrastructure.sql",

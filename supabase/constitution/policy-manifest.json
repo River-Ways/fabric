@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 284
+    "policies": 285
   },
   "policies": [
     {
@@ -1172,6 +1172,11 @@
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
       "policy": "sarah_action_runs_read",
       "table": "sarah_action_runs"
+    },
+    {
+      "defined_in": "20260914000000_sarah_specialist_runs.sql",
+      "policy": "sarah_specialist_runs_select",
+      "table": "sarah_specialist_runs"
     },
     {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
