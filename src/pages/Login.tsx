@@ -9,7 +9,6 @@ import {
   type UserMfaRow,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
-import { trackLogin } from '../lib/ga4'
 import {
   checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit,
   logSecurityEvent, rateLimitMessage,
@@ -72,7 +71,6 @@ export default function Login() {
         return
       }
       setMfaVerified(mfaChallenge.user_id)
-      trackLogin('email')
       setMfaChallenge(null)
       setMfaVerifying(false)
     } catch (err) {
@@ -116,7 +114,6 @@ export default function Login() {
     try {
       const ok = await loginWithPasskey(email || undefined)
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
-      else trackLogin('passkey')
     } catch (e) {
       const msg = (e as Error)?.message || ''
       if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
@@ -153,7 +150,6 @@ export default function Login() {
         setLoading(false)
         return
       }
-      trackLogin('email')
     }
     setLoading(false)
   }
