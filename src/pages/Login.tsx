@@ -122,7 +122,7 @@ export default function Login() {
     }
   }
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
@@ -156,10 +156,8 @@ export default function Login() {
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter' || e.isComposing) return
-    const form = e.currentTarget.form
-    if (!form) return
     e.preventDefault()
-    form.requestSubmit()
+    void handleSubmit(e)
   }
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
