@@ -44,6 +44,8 @@ jobs:
         run: node scripts/security/audit-public-surface.mjs
       - name: Infrastructure exposure audit
         run: node scripts/security/audit-infrastructure.mjs
+      - name: Mass-assignment privilege audit
+        run: node scripts/security/audit-mass-assignment.mjs
       - name: Payment entrypoint integrity audit
         run: node scripts/security/audit-payment-entrypoints.mjs
       - name: Secret-pattern audit
