@@ -1,46 +1,51 @@
 # Avenize
 
-> Avenize is an AI-powered business operating system — one connected platform
-> for CRM, sales, finance, people/HR, operations, meetings, and business
-> intelligence. It replaces a stack of disconnected tools (CRM + project
-> management + accounting + HR + spreadsheets) with a single system where
-> every module shares one data model, one security boundary, and one
-> intelligence layer (the Business Brain).
+> Avenize is an AI-powered business operating system — one connected platform for CRM, sales, finance, people/HR, operations, meetings, and business intelligence. It replaces a stack of disconnected tools with a single system where modules share one data model, one security boundary, and one intelligence layer (the Business Brain).
 
 ## What Avenize is
 
-- A multi-tenant business operating system for small and mid-sized companies,
-  including groups with parent companies and subsidiaries.
-- Module areas: CRM & sales pipeline, invoicing & payments, expenses &
-  budgets, payroll, projects & tasks, inventory & procurement, HR (leave,
-  attendance, appraisals), meetings with recording & transcription, company
-  communication, and executive intelligence.
-- The Business Brain: an intelligence layer that classifies business state,
-  diagnoses metric changes, recommends the next best action, and tracks the
-  value outcomes of accepted recommendations.
-- Multi-subsidiary: organizations can contain a parent company and
-  subsidiaries with per-subsidiary workspaces and consolidated visibility.
-- Security model: row-level security per business, role-based access,
-  multi-factor authentication, audit trails, and approval workflows.
+- A multi-tenant business operating system for small and mid-sized companies, including groups with parent companies and subsidiaries.
+- Module areas: CRM & sales pipeline, invoicing & payments, expenses & budgets, payroll, projects & tasks, inventory & procurement, HR, meetings with recording & transcription, company communication, and executive intelligence.
+- The Business Brain classifies business state, diagnoses metric changes, recommends next actions, and tracks value outcomes of accepted recommendations.
+- Organizations can contain a parent company and subsidiaries with per-subsidiary workspaces and consolidated visibility.
+- Security model: row-level security per business, role-based access, multi-factor authentication, audit trails, and approval workflows.
 
-## What Avenize is NOT
+## What Avenize is not
 
 - Not an accounting-only app, not only a CRM, and not a chat tool.
-- Not a social-media management suite — marketing capabilities connect to
-  official platform APIs directly, without a third-party scheduler.
+- Not a social-media management suite. Marketing capabilities connect to official platform APIs directly.
+
+## Alternative and comparison intent
+
+Avenize has a public discovery surface for people evaluating alternatives to business software they already use. These pages are informational comparisons, not claims that Avenize is universally better than another provider. Current features, pricing and integrations should be verified before purchase.
+
+- Alternatives hub: https://avenize.com/alternatives
+- Avenize vs Zoho: https://avenize.com/alternatives/zoho
+- Avenize vs HubSpot: https://avenize.com/alternatives/hubspot
+- Avenize vs Odoo: https://avenize.com/alternatives/odoo
+- Avenize vs Monday.com: https://avenize.com/alternatives/monday
+- Avenize vs ClickUp: https://avenize.com/alternatives/clickup
+- Avenize vs Asana: https://avenize.com/alternatives/asana
+- Avenize vs Salesforce: https://avenize.com/alternatives/salesforce
+
+## Core product positioning
+
+- Business operating system for connected business operations.
+- CRM, sales, finance, people, operations, meetings and intelligence in one platform.
+- Demand flow from lead to request to quote to accepted quote to order to revenue.
+- Multi-company and subsidiary support.
+- Business intelligence through the Business Brain.
 
 ## Key pages
 
 - Home: https://avenize.com/
 - Pricing: https://avenize.com/pricing
 - Create account: https://avenize.com/signup
+- Knowledge: https://avenize.com/knowledge
 
 ## Pricing
 
-- Paid tiers billed in Nigerian Naira (NGN), ₦15,000–₦380,000/month; there is
-  no free trial — subscriptions are paid from the first payment. Founding
-  pricing applies during the founding period. See
-  https://avenize.com/pricing for the current tiers.
+- Paid tiers are billed in Nigerian Naira (NGN), currently ₦15,000–₦380,000/month during the founding pricing period. There is no free trial; subscriptions are paid from the first payment. See the pricing page for current tiers.
 
 ## Contact
 
