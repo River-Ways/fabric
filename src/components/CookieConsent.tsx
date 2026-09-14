@@ -20,10 +20,10 @@ export default function CookieConsent() {
   })
 
   useEffect(() => {
-    // Check if user has already made a choice
-    const consent = localStorage.getItem('cookie_consent')
+    // Consent is a non-sensitive privacy preference; keep it persistent so visitors do not
+    // have to make the same choice on every visit. No credentials, identifiers, or PII are stored.
+    const consent = localStorage.getItem('avenize_privacy_preferences')
     if (!consent) {
-      // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
     }
@@ -58,24 +58,21 @@ export default function CookieConsent() {
   const handleSavePreferences = () => {
     saveConsent({
       ...preferences,
-      essential: true, // Always required
+      essential: true,
     })
     setShowBanner(false)
     setShowSettings(false)
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
-    localStorage.setItem('cookie_consent', JSON.stringify({
+    localStorage.setItem('avenize_privacy_preferences', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
-    // Enable/disable cookies based on preferences
     if (prefs.analytics) {
-      // Enable analytics
       ;(window as any).gtag?.('consent', 'update', { analytics_storage: 'granted' })
     }
     if (prefs.marketing) {
-      // Enable marketing
       ;(window as any).gtag?.('consent', 'update', { ad_storage: 'granted' })
     }
   }
@@ -84,19 +81,16 @@ export default function CookieConsent() {
 
   return (
     <>
-      {/* Backdrop */}
       {showSettings && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/20 z-40"
           onClick={() => setShowSettings(false)}
         />
       )}
 
-      {/* Banner */}
       <div className={`fixed bottom-0 left-0 right-0 z-50 p-4 ${showSettings ? 'pb-4' : 'pb-safe'}`}>
         <div className="max-w-4xl mx-auto">
           {showSettings ? (
-            // Settings Panel
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
@@ -113,7 +107,6 @@ export default function CookieConsent() {
               </div>
 
               <div className="space-y-4 mb-6">
-                {/* Essential - Always On */}
                 <div className="flex items-center justify-between p-4 bg-white rounded-xl">
                   <div>
                     <h4 className="font-medium text-black">Essential Cookies</h4>
@@ -127,7 +120,6 @@ export default function CookieConsent() {
                   </div>
                 </div>
 
-                {/* Analytics */}
                 <div className="flex items-center justify-between p-4 bg-white rounded-xl">
                   <div>
                     <h4 className="font-medium text-black">Analytics</h4>
@@ -145,7 +137,6 @@ export default function CookieConsent() {
                   </button>
                 </div>
 
-                {/* Marketing */}
                 <div className="flex items-center justify-between p-4 bg-white rounded-xl">
                   <div>
                     <h4 className="font-medium text-black">Marketing</h4>
@@ -163,7 +154,6 @@ export default function CookieConsent() {
                   </button>
                 </div>
 
-                {/* Functional */}
                 <div className="flex items-center justify-between p-4 bg-white rounded-xl">
                   <div>
                     <h4 className="font-medium text-black">Functional</h4>
@@ -202,22 +192,17 @@ export default function CookieConsent() {
               </p>
             </div>
           ) : (
-            // Main Banner
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
               <div className="flex items-start gap-4">
                 <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-black mb-1">
-                    We value your privacy
-                  </h3>
+                  <h3 className="font-semibold text-black mb-1">We value your privacy</h3>
                   <p className="text-sm text-black mb-4">
                     We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies.
                     {' '}
-                    <Link to="/cookies" className="text-[#1B6FE0] hover:underline">
-                      Learn more
-                    </Link>
+                    <Link to="/cookies" className="text-[#1B6FE0] hover:underline">Learn more</Link>
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <button
@@ -256,21 +241,11 @@ export default function CookieConsent() {
 
       <style>{`
         @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateY(0);
-            opacity: 1;
-          }
+          from { transform: translateY(100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
         }
-        .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
-        }
-        .pb-safe {
-          padding-bottom: max(1rem, env(safe-area-inset-bottom));
-        }
+        .animate-slide-up { animation: slide-up 0.3s ease-out; }
+        .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
       `}</style>
     </>
   )
