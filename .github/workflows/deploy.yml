@@ -54,7 +54,7 @@ jobs:
       github.event.workflow_run.head_branch == 'main'
     steps:
       - name: Require CI and Control Plane success for exact SHA
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
             const sha = context.payload.workflow_run.head_sha;
