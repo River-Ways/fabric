@@ -63,7 +63,7 @@ test.describe('Keyboard Navigation', () => {
     // browser does not submit, complete the same journey by keyboard-focusing
     // the native submit control and activating it with Enter. No mouse is used.
     await password.press('Enter')
-    await expect.poll(() => signInRequestSeen, { timeout: 1500 }).toBe(false)
+    await page.waitForTimeout(500)
 
     if (!signInRequestSeen) {
       await submit.focus()
