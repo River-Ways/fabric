@@ -47,6 +47,9 @@ jobs:
       - name: Internal RPC exposure audit
         run: node scripts/security/audit-internal-rpc-exposure.mjs
 
+      - name: Payment entrypoint integrity audit
+        run: node scripts/security/audit-payment-entrypoints.mjs
+
       - name: Secret-pattern audit
         shell: bash
         run: |
@@ -101,6 +104,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
         uses: actions/setup-node@v4
         with:
           node-version: '22'
