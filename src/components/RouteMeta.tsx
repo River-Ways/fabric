@@ -23,7 +23,7 @@ const PUBLIC_ROUTES = new Set([
   '/knowledge',
 ]);
 
-const PUBLIC_PREFIXES = ['/book/'];
+const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/'];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_ROUTES.has(pathname)) return true;
@@ -43,7 +43,6 @@ export function RouteMeta() {
     const appUrl = `https://app.avenize.com${location.pathname}${location.search}`;
     const marketingUrl = `https://avenize.com${location.pathname}`;
 
-    // The application is never a search surface, even for public auth screens.
     const content = isAppHost
       ? 'noindex, nofollow'
       : isPublic(location.pathname)
@@ -58,17 +57,16 @@ export function RouteMeta() {
     }
     robots.setAttribute('content', content);
 
-    const canonical = isAppHost ? appUrl : marketingUrl;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');
       canonicalLink.setAttribute('rel', 'canonical');
       document.head.appendChild(canonicalLink);
     }
-    canonicalLink.setAttribute('href', canonical);
+    canonicalLink.setAttribute('href', isAppHost ? appUrl : marketingUrl);
 
-    setUrlMeta('meta[property="og:url"]', canonical, 'content');
-    setUrlMeta('meta[name="twitter:url"]', canonical, 'content');
+    setUrlMeta('meta[property="og:url"]', isAppHost ? appUrl : marketingUrl, 'content');
+    setUrlMeta('meta[name="twitter:url"]', isAppHost ? appUrl : marketingUrl, 'content');
 
     if (isAppHost) {
       document.title = 'Avenize App | Business Operating System';
