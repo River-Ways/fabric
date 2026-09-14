@@ -1,26 +1,15 @@
 /**
  * Beta Feedback Button
- * In-app bug reporting with automatic context capture
+ * In-app bug reporting with automatic context capture.
  */
-
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import {
-  Bug,
-  X,
-  Send,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  AlertTriangle,
-  Loader2,
-} from 'lucide-react'
+import { Bug, X, Send, CheckCircle2, ChevronDown, ChevronUp, AlertTriangle, Loader2 } from 'lucide-react'
 import { getCapturedErrors, clearCapturedErrors, formatErrorsForDisplay } from '../lib/errorCapture'
+import { AvenizeOverlay } from './ui'
 
-interface BetaFeedbackButtonProps {
-  className?: string
-}
+interface BetaFeedbackButtonProps { className?: string }
 
 export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButtonProps) {
   const { staff } = useAuth()
@@ -30,218 +19,108 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
-
-  // Get captured errors
   const capturedErrors = getCapturedErrors()
 
   const submitFeedback = useCallback(async () => {
-    if (!description.trim()) {
-      setSubmitError('Please describe what happened')
-      return
-    }
-
+    if (!description.trim()) { setSubmitError('Please describe what happened'); return }
     setSubmitting(true)
     setSubmitError(null)
-
     try {
-      const errorsJson = JSON.stringify(capturedErrors.slice(-10))
-      const appVersion = import.meta.env.VITE_GIT_SHA || 'unknown'
-
       const { error } = await supabase.from('beta_feedback').insert({
         business_id: staff?.business_id,
         staff_id: staff?.id,
         route: window.location.pathname,
         description: description.trim(),
         user_agent: navigator.userAgent,
-        console_errors: errorsJson,
-        app_version: appVersion,
+        console_errors: JSON.stringify(capturedErrors.slice(-10)),
+        app_version: import.meta.env.VITE_GIT_SHA || 'unknown',
       })
-
       if (error) throw error
-
-      // Feedback is persisted to beta_feedback (the ops team reads it there).
-
-      // Clear errors after successful submission
       clearCapturedErrors()
       setSubmitted(true)
       setDescription('')
-
-      // Reset after 3 seconds
-      setTimeout(() => {
-        setSubmitted(false)
-        setIsOpen(false)
-      }, 3000)
+      setTimeout(() => { setSubmitted(false); setIsOpen(false) }, 3000)
     } catch (err) {
       console.error('Failed to submit feedback:', err)
       setSubmitError('Failed to submit. Please try again.')
-    } finally {
-      setSubmitting(false)
-    }
+    } finally { setSubmitting(false) }
   }, [description, staff, capturedErrors])
 
-  // Close on escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false)
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
-
-  // Don't show for non-beta testers
-  if (!staff?.is_beta_tester) {
-    return null
-  }
+  if (!staff?.is_beta_tester) return null
 
   return (
     <>
-      {/* Floating Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className={`fixed bottom-24 right-6 z-40 flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 ${className}`}
+        className={`fixed bottom-24 right-6 z-[var(--av-layer-taskbar)] inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-3 text-white shadow-[var(--av-elevation-float)] transition-transform hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] ${className}`}
+        style={{ background: 'var(--av-primary)', borderColor: 'var(--av-primary)' }}
         title="Report a bug"
+        aria-label="Report a bug"
       >
         <Bug size={18} />
         <span className="text-sm font-medium">Feedback</span>
         {capturedErrors.length > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--av-danger-soft)]0 text-white text-xs rounded-full flex items-center justify-center">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-medium" style={{ background: 'var(--av-danger)', color: 'var(--av-surface)' }}>
             {capturedErrors.length}
           </span>
         )}
       </button>
 
-      {/* Modal */}
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-black/5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-                  <Bug size={20} className="text-[var(--av-warning)]" />
-                </div>
+      <AvenizeOverlay
+        open={isOpen}
+        onOpenChange={open => { if (!open) setIsOpen(false) }}
+        kind="modal"
+        side="center"
+        ariaLabel="Report a Bug"
+      >
+        <div className="w-full max-w-md overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b p-4" style={{ borderColor: 'var(--av-border)' }}>
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--av-radius-md)]" style={{ background: 'var(--av-warning-soft)' }}><Bug size={20} style={{ color: 'var(--av-warning)' }} /></div>
+              <div><h2 className="font-semibold" style={{ color: 'var(--av-text)' }}>Report a Bug</h2><p className="text-xs" style={{ color: 'var(--av-text-muted)' }}>Current page: {window.location.pathname}</p></div>
+            </div>
+            <button type="button" onClick={() => setIsOpen(false)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--av-radius-sm)] hover:bg-[var(--av-primary-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]" aria-label="Close"><X size={20} style={{ color: 'var(--av-text-muted)' }} /></button>
+          </div>
+
+          <div className="space-y-4 p-4">
+            {submitted ? (
+              <div className="py-8 text-center">
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full" style={{ background: 'var(--av-success-soft)' }}><CheckCircle2 size={32} style={{ color: 'var(--av-success)' }} /></div>
+                <h3 className="text-lg font-semibold" style={{ color: 'var(--av-text)' }}>Thanks for your feedback!</h3>
+                <p className="mt-1 text-sm" style={{ color: 'var(--av-text-secondary)' }}>We'll look into this issue right away.</p>
+              </div>
+            ) : (
+              <>
                 <div>
-                  <h2 className="font-semibold">Report a Bug</h2>
-                  <p className="text-xs text-black">
-                    Current page: {window.location.pathname}
-                  </p>
+                  <label className="mb-2 block text-sm font-medium" style={{ color: 'var(--av-text)' }}>What happened?</label>
+                  <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the issue you're experiencing..." className="w-full resize-none rounded-[var(--av-radius-md)] px-4 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]" style={{ background: 'var(--av-surface-2)', border: '1px solid var(--av-border)', color: 'var(--av-text)' }} rows={4} autoFocus />
                 </div>
-              </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-2 hover:bg-black/10 rounded-lg transition"
-              >
-                <X size={20} className="text-black" />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="p-4 space-y-4">
-              {submitted ? (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle2 size={32} className="text-[var(--av-success)]" />
+                {capturedErrors.length > 0 && (
+                  <div className="overflow-hidden rounded-[var(--av-radius-md)]" style={{ background: 'var(--av-danger-soft)' }}>
+                    <button type="button" onClick={() => setShowErrors(!showErrors)} className="flex min-h-[44px] w-full items-center justify-between p-3 hover:bg-[var(--av-primary-subtle)]">
+                      <span className="flex items-center gap-2 text-sm font-medium" style={{ color: 'var(--av-danger)' }}><AlertTriangle size={16} />{capturedErrors.length} console error{capturedErrors.length !== 1 ? 's' : ''} captured</span>
+                      {showErrors ? <ChevronUp size={16} style={{ color: 'var(--av-danger)' }} /> : <ChevronDown size={16} style={{ color: 'var(--av-danger)' }} />}
+                    </button>
+                    {showErrors && <div className="px-3 pb-3"><pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-[var(--av-radius-sm)] p-3 text-xs font-mono" style={{ color: 'var(--av-danger)', background: 'var(--av-surface)' }}>{formatErrorsForDisplay()}</pre></div>}
                   </div>
-                  <h3 className="font-semibold text-lg">Thanks for your feedback!</h3>
-                  <p className="text-sm text-black mt-1">
-                    We'll look into this issue right away.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Description */}
-                  <div>
-                    <label className="text-sm font-medium block mb-2">
-                      What happened?
-                    </label>
-                    <textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Describe the issue you're experiencing..."
-                      className="w-full px-4 py-3 rounded-xl border border-black/10 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
-                      rows={4}
-                      autoFocus
-                    />
-                  </div>
-
-                  {/* Captured Errors */}
-                  {capturedErrors.length > 0 && (
-                    <div className="bg-[var(--av-danger-soft)] rounded-xl overflow-hidden">
-                      <button
-                        onClick={() => setShowErrors(!showErrors)}
-                        className="w-full flex items-center justify-between p-3 hover:bg-red-100/50 transition"
-                      >
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle size={16} className="text-[var(--av-danger)]" />
-                          <span className="text-sm font-medium text-[var(--av-danger)]">
-                            {capturedErrors.length} console error
-                            {capturedErrors.length !== 1 ? 's' : ''} captured
-                          </span>
-                        </div>
-                        {showErrors ? (
-                          <ChevronUp size={16} className="text-[var(--av-danger)]" />
-                        ) : (
-                          <ChevronDown size={16} className="text-[var(--av-danger)]" />
-                        )}
-                      </button>
-                      {showErrors && (
-                        <div className="px-3 pb-3">
-                          <pre className="text-xs text-[var(--av-danger)] bg-red-100 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap font-mono">
-                            {formatErrorsForDisplay()}
-                          </pre>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* App Version */}
-                  <div className="text-xs text-black">
-                    App version: {import.meta.env.VITE_GIT_SHA || 'development'}
-                  </div>
-
-                  {/* Error Message */}
-                  {submitError && (
-                    <div className="text-sm text-[var(--av-danger)] bg-[var(--av-danger-soft)] rounded-lg px-3 py-2">
-                      {submitError}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Footer */}
-            {!submitted && (
-              <div className="px-4 py-4 border-t border-black/5 flex justify-end gap-3">
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 text-sm text-black hover:text-black transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={submitFeedback}
-                  disabled={submitting || !description.trim()}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-medium rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    <>
-                      <Send size={16} />
-                      Send Feedback
-                    </>
-                  )}
-                </button>
-              </div>
+                )}
+                <div className="text-xs" style={{ color: 'var(--av-text-muted)' }}>App version: {import.meta.env.VITE_GIT_SHA || 'development'}</div>
+                {submitError && <div className="rounded-[var(--av-radius-sm)] px-3 py-2 text-sm" style={{ color: 'var(--av-danger)', background: 'var(--av-danger-soft)' }}>{submitError}</div>}
+              </>
             )}
           </div>
+
+          {!submitted && (
+            <div className="flex justify-end gap-3 border-t p-4" style={{ borderColor: 'var(--av-border)' }}>
+              <button type="button" onClick={() => setIsOpen(false)} className="min-h-[44px] rounded-[var(--av-radius-sm)] px-4 py-2 text-sm font-medium hover:bg-[var(--av-surface-2)]">Cancel</button>
+              <button type="button" onClick={submitFeedback} disabled={submitting || !description.trim()} className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--av-radius-sm)] px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50" style={{ background: 'var(--av-primary)', color: 'var(--av-surface)' }}>
+                {submitting ? <><Loader2 size={16} className="animate-spin" />Sending...</> : <><Send size={16} />Send Feedback</>}
+              </button>
+            </div>
+          )}
         </div>
-      )}
+      </AvenizeOverlay>
     </>
   )
 }
