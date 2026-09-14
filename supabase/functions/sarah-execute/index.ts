@@ -3,9 +3,10 @@ import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
 
 const H = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com',
   'Access-Control-Allow-Headers': 'authorization, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
 }
 
 const reply = (body: unknown, status = 200) =>
@@ -22,10 +23,6 @@ Deno.serve(async req => {
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   if (!jwt) return reply({ error: 'Unauthorized' }, 401)
 
-  // Sarah execution deliberately operates behind authenticated RLS. Keep the
-  // transport client untyped here because the function is compiled independently
-  // from the browser database type surface; executeSarahNode owns its bounded
-  // operation contract and performs the final business_id scoping.
   const client = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } } })
   const db: any = client
   let claimedRunId: string | undefined
