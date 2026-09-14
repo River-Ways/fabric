@@ -7,8 +7,9 @@
  * - requires a valid active webhook secret scoped to the requested business
  * - validates event/payload shape and bounds request size
  * - permits only HTTPS webhook destinations
- * - blocks private, loopback, link-local and internal hostnames
- * - applies a hard outbound timeout
+ * - blocks private, loopback, link-local and internal hostnames/IPs
+ * - resolves DNS before egress and rejects private resolved addresses
+ * - applies a hard outbound timeout and bounds captured response data
  */
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
@@ -21,6 +22,7 @@ const corsHeaders = {
 const MAX_BODY_BYTES = 256 * 1024
 const MAX_EVENT_LENGTH = 128
 const MAX_PAYLOAD_KEYS = 100
+const MAX_RESPONSE_BYTES = 8 * 1024
 const WEBHOOK_TIMEOUT_MS = 30_000
 
 interface DispatchRequest {
@@ -30,19 +32,72 @@ interface DispatchRequest {
   secret?: string
 }
 
+function isPrivateIp(host: string): boolean {
+  const normalized = host.replace(/^\[/, '').replace(/\]$/, '').toLowerCase()
+  if (normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '0.0.0.0' || normalized === '::1') return true
+  if (normalized.startsWith('10.') || normalized.startsWith('192.168.') || normalized.startsWith('169.254.')) return true
+  if (normalized.match(/^172\.(1[6-9]|2[0-9]|3[01])\./)) return true
+  if (normalized === '::' || normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe80:')) return true
+  return false
+}
+
 function isInternalUrl(urlStr: string): boolean {
   try {
     const url = new URL(urlStr)
     if (url.protocol !== 'https:') return true
     const host = url.hostname.toLowerCase()
-    if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1') return true
-    if (host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('169.254.')) return true
-    if (host.match(/^172\.(1[6-9]|2[0-9]|3[01])\./)) return true
+    if (isPrivateIp(host)) return true
     if (host.endsWith('.local') || host.endsWith('.internal')) return true
     return false
   } catch {
     return true
   }
+}
+
+async function resolvesToPublicAddress(hostname: string): Promise<boolean> {
+  if (isPrivateIp(hostname)) return false
+  try {
+    const addresses = [
+      ...(await Deno.resolveDns(hostname, 'A').catch(() => [] as string[])),
+      ...(await Deno.resolveDns(hostname, 'AAAA').catch(() => [] as string[])),
+    ]
+    if (addresses.length === 0) return false
+    return addresses.every((address) => !isPrivateIp(address))
+  } catch {
+    return false
+  }
+}
+
+async function readResponseSnippet(response: Response): Promise<string | null> {
+  if (response.ok) return null
+  const declaredLength = Number(response.headers.get('content-length') || 0)
+  if (declaredLength > MAX_RESPONSE_BYTES) return 'Response body exceeded capture limit'
+  if (!response.body) return null
+
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (total < MAX_RESPONSE_BYTES) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value) continue
+      const remaining = MAX_RESPONSE_BYTES - total
+      const chunk = value.byteLength > remaining ? value.slice(0, remaining) : value
+      chunks.push(chunk)
+      total += chunk.byteLength
+      if (value.byteLength > remaining) break
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder().decode(bytes)
 }
 
 function buildOutboundHeaders(webhook: { auth_type: string; auth_header: string | null; auth_value: string | null }, event: string, timestamp: string): Record<string, string> {
@@ -115,8 +170,8 @@ serve(async (req) => {
     const results = await Promise.allSettled(
       webhooks.map(async (webhook: { id: string; url: string; auth_type: string; auth_header: string | null; auth_value: string | null; last_success_at: string | null }) => {
         const startTime = Date.now()
-        if (isInternalUrl(webhook.url)) {
-          await supabase.from('webhook_logs').insert({ webhook_id: webhook.id, event, status: 'failed', response_status: null, response_body: 'Blocked: only HTTPS public destinations are allowed', duration_ms: 0 })
+        if (isInternalUrl(webhook.url) || !(await resolvesToPublicAddress(new URL(webhook.url).hostname))) {
+          await supabase.from('webhook_logs').insert({ webhook_id: webhook.id, event, status: 'failed', response_status: null, response_body: 'Blocked: destination must resolve only to public HTTPS addresses', duration_ms: 0 })
           return { webhook_id: webhook.id, success: false, error: 'Blocked: non-public HTTPS URL' }
         }
         try {
@@ -128,15 +183,16 @@ serve(async (req) => {
           })
           const duration = Date.now() - startTime
           const success = response.ok
-          await supabase.from('webhook_logs').insert({ webhook_id: webhook.id, event, status: success ? 'success' : 'failed', response_status: response.status, response_body: success ? null : await response.text().catch(() => 'Unable to read response'), duration_ms: duration })
+          const responseBody = await readResponseSnippet(response)
+          await supabase.from('webhook_logs').insert({ webhook_id: webhook.id, event, status: success ? 'success' : 'failed', response_status: response.status, response_body: responseBody, duration_ms: duration })
           await supabase.from('webhooks').update({ last_triggered_at: new Date().toISOString(), last_success_at: success ? new Date().toISOString() : webhook.last_success_at, last_error: success ? null : `HTTP ${response.status}: ${response.statusText}` }).eq('id', webhook.id)
           return { webhook_id: webhook.id, success, status: response.status }
         } catch (error) {
           const duration = Date.now() - startTime
           const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-          await supabase.from('webhook_logs').insert({ webhook_id: webhook.id, event, status: 'failed', response_status: null, response_body: errorMessage, duration_ms: duration })
-          await supabase.from('webhooks').update({ last_triggered_at: new Date().toISOString(), last_error: errorMessage }).eq('id', webhook.id)
-          return { webhook_id: webhook.id, success: false, error: errorMessage }
+          await supabase.from('webhook_logs').insert({ webhook_id: webhook.id, event, status: 'failed', response_status: null, response_body: errorMessage.slice(0, MAX_RESPONSE_BYTES), duration_ms: duration })
+          await supabase.from('webhooks').update({ last_triggered_at: new Date().toISOString(), last_error: errorMessage.slice(0, MAX_RESPONSE_BYTES) }).eq('id', webhook.id)
+          return { webhook_id: webhook.id, success: false, error: 'Webhook delivery failed' }
         }
       })
     )
