@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import './audit-infrastructure.mjs'
+import './audit-workflow-safety.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
