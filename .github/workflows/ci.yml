@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '0 0 * * *'
 
+# CI is read-only. A compromised dependency/test cannot use the workflow token
+# to mutate repository contents, issues, releases, or deployments.
+permissions:
+  contents: read
+
 env:
   SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
   SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
@@ -69,7 +74,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Run Vitest
@@ -186,7 +191,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run build
@@ -203,7 +208,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Install Playwright Browsers
@@ -228,7 +233,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Install Playwright Browsers
