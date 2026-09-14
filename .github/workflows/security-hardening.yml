@@ -49,6 +49,8 @@ jobs:
         run: npm run avenize:security-workflow-audit
       - name: Edge CORS gate
         run: npm run avenize:security-cors-audit
+      - name: Browser and mass-assignment gate
+        run: npm run avenize:security-surface-audit
       - name: Dependency audit
         run: npm audit --audit-level=high
       - name: Secret-pattern scan
@@ -94,6 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
