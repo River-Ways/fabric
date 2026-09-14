@@ -6,6 +6,20 @@
 import { parseAttribution } from './discoveryIntel'
 
 const KEY = 'avenize_attribution'
+const LEGACY_ONBOARDING_KEYS = ['avenize_oauth_pending', 'avenize_pending_business'] as const
+
+// Legacy onboarding flows once placed profile/business data in browser
+// localStorage. Remove those records as soon as this shared public module is
+// loaded. Current onboarding uses authenticated Supabase user metadata, so
+// retaining these client-side copies provides no product value and creates an
+// unnecessary PII-at-rest surface.
+if (typeof window !== 'undefined') {
+  try {
+    for (const key of LEGACY_ONBOARDING_KEYS) window.localStorage.removeItem(key)
+  } catch {
+    /* storage unavailable — security cleanup is best-effort */
+  }
+}
 
 export interface StoredAttributionTouch {
   source: string | null
