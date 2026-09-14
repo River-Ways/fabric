@@ -1,16 +1,6 @@
 // subscription-management — Paystack checkout, server-controlled.
-//
-// The browser NEVER supplies a price and NEVER decides success. This function:
-//   createCheckout: verifies the caller is an owner/admin of the business,
-//     reads the price from the DB (plan_price_cents), writes a PENDING
-//     payment_transactions ledger row, initializes the Paystack transaction
-//     and returns the authorization_url. Idempotent within a 10-minute window.
-//   cancel: marks the subscription cancel_at_period_end (access kept until
-//     the paid period ends; the entitlement trigger keeps everything in sync).
-//   status: the current subscription + recent ledger rows.
-//
-// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYSTACK_SECRET_KEY,
-//      APP_URL (checkout callback base).
+// NGN is the default domestic rail. USD is available for international pricing
+// when the Avenize Paystack merchant account has USD enabled.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -19,6 +9,8 @@ import { getCorsHeaders } from '../_shared/security.ts'
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
 const PAYSTACK_TIMEOUT_MS = 10000
+
+type CheckoutCurrency = 'NGN' | 'USD'
 
 function json(body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
@@ -42,7 +34,7 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const paystackSecret = Deno.env.get('PAYSTACK_SECRET_KEY')
-  const appUrl = (Deno.env.get('APP_URL') || 'https://avenize.riverwayse.com').replace(/\/$/, '')
+  const appUrl = (Deno.env.get('APP_URL') || 'https://avenize.com').replace(/\/$/, '')
 
   const authHeader = req.headers.get('Authorization') || ''
   const callerJwt = authHeader.replace(/^Bearer\s+/i, '')
@@ -70,15 +62,10 @@ serve(async (req) => {
     return json({ subscription: sub ?? null, transactions: txs ?? [] }, 200, corsHeaders)
   }
 
-  if (!['owner', 'admin'].includes(staff.role)) {
-    return json({ error: 'Only a business owner or admin can change the plan' }, 403, corsHeaders)
-  }
+  if (!['owner', 'admin'].includes(staff.role)) return json({ error: 'Only a business owner or admin can change the plan' }, 403, corsHeaders)
 
   if (action === 'cancel') {
-    const { error } = await admin
-      .from('business_subscriptions')
-      .update({ cancel_at_period_end: true, updated_at: new Date().toISOString() })
-      .eq('business_id', staff.business_id)
+    const { error } = await admin.from('business_subscriptions').update({ cancel_at_period_end: true, updated_at: new Date().toISOString() }).eq('business_id', staff.business_id)
     if (error) return json({ error: error.message }, 500, corsHeaders)
     return json({ ok: true, message: 'Subscription will cancel at the end of the paid period' }, 200, corsHeaders)
   }
@@ -87,14 +74,15 @@ serve(async (req) => {
 
   const planCode = String(body.planCode || '')
   const billingCycle = body.billingCycle === 'yearly' ? 'yearly' : 'monthly'
+  const currency: CheckoutCurrency = String(body.currency || 'NGN').toUpperCase() === 'USD' ? 'USD' : 'NGN'
   if (!VALID_PLANS.includes(planCode)) return json({ error: 'Invalid plan' }, 400, corsHeaders)
   if (!paystackSecret) return json({ error: 'Payments are not configured' }, 503, corsHeaders)
 
-  const { data: priceCents, error: priceError } = await admin.rpc('plan_price_cents', {
-    p_plan_code: planCode,
-    p_billing_cycle: billingCycle,
-  })
-  if (priceError || !priceCents) return json({ error: 'Could not determine plan price' }, 500, corsHeaders)
+  const { data: priceCents, error: priceError } = await admin.rpc(
+    currency === 'USD' ? 'plan_price_usd_cents' : 'plan_price_cents',
+    { p_plan_code: planCode, p_billing_cycle: billingCycle },
+  )
+  if (priceError || !priceCents) return json({ error: currency === 'USD' ? 'USD international pricing is not currently enabled' : 'Could not determine plan price' }, 500, corsHeaders)
 
   const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { data: existing } = await admin
@@ -103,19 +91,20 @@ serve(async (req) => {
     .eq('business_id', staff.business_id)
     .eq('plan_code', planCode)
     .eq('billing_cycle', billingCycle)
+    .eq('currency', currency)
     .in('status', ['pending', 'processing'])
     .gte('created_at', tenMinutesAgo)
     .order('created_at', { ascending: false })
     .limit(1)
   const existingTx = existing?.[0]
-  if (existingTx?.metadata?.authorization_url) {
-    return json({ reference: existingTx.provider_reference, authorizationUrl: existingTx.metadata.authorization_url, reused: true }, 200, corsHeaders)
-  }
+  if (existingTx?.metadata?.authorization_url) return json({ reference: existingTx.provider_reference, authorizationUrl: existingTx.metadata.authorization_url, reused: true, currency }, 200, corsHeaders)
 
-  const reference = `avz_${crypto.randomUUID().replace(/-/g, '')}`
+  const reference = `avz_${currency.toLowerCase()}_${crypto.randomUUID().replace(/-/g, '')}`
   const attribution = sanitizeAttribution(body.attribution)
   const metadata = {
     ...buildCheckoutMetadata(staff.business_id, planCode, billingCycle),
+    currency,
+    pricing_region: currency === 'USD' ? 'international' : 'nigeria',
     ...(attribution ? { attribution } : {}),
   }
 
@@ -128,7 +117,7 @@ serve(async (req) => {
     plan_code: planCode,
     billing_cycle: billingCycle,
     amount_cents: priceCents,
-    currency: 'NGN',
+    currency,
     status: 'pending',
     metadata,
   })
@@ -142,7 +131,7 @@ serve(async (req) => {
       body: JSON.stringify({
         email: staff.email || user.email,
         amount: priceCents,
-        currency: 'NGN',
+        currency,
         reference,
         callback_url: `${appUrl}/app/subscription?reference=${reference}`,
         metadata,
@@ -155,24 +144,12 @@ serve(async (req) => {
   }
 
   const initBody = await initRes.json().catch(() => null)
-
   if (!initRes.ok || !initBody?.status || !initBody?.data?.authorization_url) {
-    await admin
-      .from('payment_transactions')
-      .update({ status: 'failed', metadata: { ...metadata, init_error: initBody?.message || `HTTP ${initRes.status}` } })
-      .eq('provider', 'paystack')
-      .eq('provider_reference', reference)
-    return json({ error: initBody?.message || 'Paystack initialization failed' }, 502, corsHeaders)
+    const message = initBody?.message || 'Paystack initialization failed'
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...metadata, init_error: message } }).eq('provider', 'paystack').eq('provider_reference', reference)
+    return json({ error: message }, 502, corsHeaders)
   }
 
-  await admin
-    .from('payment_transactions')
-    .update({
-      status: 'processing',
-      metadata: { ...metadata, authorization_url: initBody.data.authorization_url, access_code: initBody.data.access_code },
-    })
-    .eq('provider', 'paystack')
-    .eq('provider_reference', reference)
-
-  return json({ reference, authorizationUrl: initBody.data.authorization_url }, 200, corsHeaders)
+  await admin.from('payment_transactions').update({ status: 'processing', metadata: { ...metadata, authorization_url: initBody.data.authorization_url, access_code: initBody.data.access_code } }).eq('provider', 'paystack').eq('provider_reference', reference)
+  return json({ reference, authorizationUrl: initBody.data.authorization_url, currency }, 200, corsHeaders)
 })
