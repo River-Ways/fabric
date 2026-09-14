@@ -1,5 +1,6 @@
 name: CI
 
+# Release gate: every PR into main must execute the full production contract.
 on:
   pull_request:
     branches: [main]
