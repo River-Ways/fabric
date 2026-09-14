@@ -51,7 +51,17 @@ async function callPaymentFunction<T>(functionName: string, body: Record<string,
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly'): Promise<CheckoutStart> {
-  const attribution = getStoredAttribution()
+  const stored = getStoredAttribution()
+  const attribution = stored
+    ? {
+        ...stored.lastTouch,
+        firstSource: stored.firstTouch.source,
+        firstMedium: stored.firstTouch.medium,
+        firstCampaign: stored.firstTouch.campaign,
+        firstReferrer: stored.firstTouch.referrer,
+        firstLandingPath: stored.firstTouch.landingPath,
+      }
+    : null
   const data = await callPaymentFunction<CheckoutStart>('subscription-management', {
     action: 'createCheckout',
     planCode,
@@ -62,9 +72,6 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
   return data
 }
 
-// On return from Paystack (?reference=...), ask the server what happened.
-// Purchase events are emitted only from the server-verified success verdict;
-// redirect/click/pending states can never fabricate a conversion.
 export async function verifyPaymentReturn(reference: string): Promise<PaymentVerdict | null> {
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>('paystack-verify', { reference })
