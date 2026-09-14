@@ -8,6 +8,9 @@ import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { Truck, Loader2, Plus, UserCheck, Mail } from 'lucide-react'
 
+const PORTAL_TYPES = ['vendor', 'partner', 'contractor'] as const
+type PortalType = (typeof PORTAL_TYPES)[number]
+
 export default function VendorPortal() {
   const { staff } = useAuth()
   const { showToast } = useToast()
@@ -16,7 +19,7 @@ export default function VendorPortal() {
   const [vendors, setVendors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ name: '', email: '', contact_id: '', portal_type: 'vendor' })
+  const [form, setForm] = useState({ name: '', email: '', contact_id: '', portal_type: 'vendor' as PortalType })
 
   async function load() {
     if (!bid) return
@@ -32,19 +35,53 @@ export default function VendorPortal() {
 
   async function invite() {
     if (!bid) return
+
+    const name = form.name.trim()
+    const email = form.email.trim().toLowerCase()
+    const contactId = form.contact_id.trim()
+    const portalType = form.portal_type
+
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast('Enter a valid vendor name and email', 'error')
+      return
+    }
+    if (!PORTAL_TYPES.includes(portalType)) {
+      showToast('Invalid portal type', 'error')
+      return
+    }
+
     try {
+      // Never trust a client-supplied contact ID to establish a tenant relationship.
+      // Confirm the selected contact belongs to the authenticated staff member's business.
+      if (contactId) {
+        const { data: contact, error: contactError } = await supabase
+          .from('contacts')
+          .select('id')
+          .eq('id', contactId)
+          .eq('business_id', bid)
+          .maybeSingle()
+        if (contactError || !contact) {
+          showToast('Selected contact is not available in this business', 'error')
+          return
+        }
+      }
+
+      // Explicit write allowlist: business_id is server-derived; scope is derived from the
+      // validated contact relationship; no arbitrary form/state keys reach the database.
       const { error } = await supabase.from('portal_accounts').insert({
-        business_id: bid, portal_type: form.portal_type,
-        name: form.name, email: form.email,
-        contact_id: form.contact_id || null,
-        scope: { contact_id: form.contact_id },
+        business_id: bid,
+        portal_type: portalType,
+        name,
+        email,
+        contact_id: contactId || null,
+        scope: contactId ? { contact_id: contactId } : {},
       })
       if (error) throw error
       showToast('Vendor portal account created', 'success')
       setForm({ name: '', email: '', contact_id: '', portal_type: 'vendor' })
       setShowForm(false)
       load()
-    } catch  { showToast('Could not create account', 'error') }
+    } catch { showToast('Could not create account', 'error') }
   }
 
   if (loading) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
@@ -78,7 +115,7 @@ export default function VendorPortal() {
               <option value="">Link to contact (optional)</option>
               {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <select value={form.portal_type} onChange={e => setForm({ ...form, portal_type: e.target.value })}
+            <select value={form.portal_type} onChange={e => setForm({ ...form, portal_type: e.target.value as PortalType })}
               className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-white">
               <option value="vendor">Vendor</option>
               <option value="partner">Partner</option>
@@ -110,7 +147,7 @@ export default function VendorPortal() {
                 {a.last_login_at
                   ? <span className="text-xs text-[var(--av-text-tertiary)]">last in {new Date(a.last_login_at).toLocaleDateString()}</span>
                   : <span className="text-xs text-[var(--av-warning)] flex items-center gap-1"><UserCheck size={12} /> pending</span>}
-                <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.is_active ? 'bg-[var(--av-success)]/15 text-[var(--av-success)]' : 'bg-[var(--av-surface-2)] text-[var(--av-text-tertiary)]'}`}>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.is_active ? 'bg-[var(--av-success)]/15 text-[var(--av-success)]' : 'bg-[var(--av-surface-2)] text-[var(--av-text-tertiary)]}`}>
                   {a.is_active ? 'active' : 'inactive'}
                 </span>
               </div>
