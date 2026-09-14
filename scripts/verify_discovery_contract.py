@@ -86,7 +86,8 @@ def main() -> int:
         "Allow: /answers",
         "Allow: /compare",
         "Disallow: /app",
-        "Disallow: /admin",
+        "Disallow: /riverways-admin",
+        "Disallow: /platform-ops",
         "Disallow: /onboarding",
         "Sitemap: https://avenize.com/sitemap.xml",
     ]
