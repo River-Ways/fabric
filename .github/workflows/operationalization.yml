@@ -10,8 +10,12 @@ concurrency:
   group: avenize-operationalization-${{ github.ref }}
   cancel-in-progress: true
 
+# Operationalization is a verification/codemod workflow only. It must never
+# mutate a pull-request branch with GITHUB_TOKEN: doing so can create a
+# synchronize event that GitHub intentionally places in action_required state.
+# Source changes are committed by a trusted maintainer/App workflow instead.
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 jobs:
@@ -23,6 +27,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -44,18 +49,13 @@ jobs:
       - name: Apply safe source lint fixes
         if: github.actor != 'github-actions[bot]'
         run: npx oxlint --fix src supabase mobile scripts tests
-      - name: Persist automated fixes
-        if: github.actor != 'github-actions[bot]'
+      - name: Report generated changes without mutating the branch
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "fix: apply automated operational hardening"
-            branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-            git fetch origin "$branch"
-            git rebase "origin/$branch"
-            git push origin "HEAD:$branch"
+            echo 'Operationalization produced changes. They are intentionally not pushed by CI.'
+            git status --short
+          else
+            echo 'Operationalization produced no changes.'
           fi
       - run: npm run typecheck
       - run: npm run lint
