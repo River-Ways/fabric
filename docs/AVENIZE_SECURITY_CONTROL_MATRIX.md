@@ -34,7 +34,7 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | CI/CD | Production approval boundary | VERIFY-LIVE | Verify repository/Vercel production environment protection |
 | CI/CD | Immutable/provenance release | ENFORCED/PARTIAL | `.github/workflows/release-provenance.yml` builds an immutable release archive and attests provenance; execution evidence is still blocked by current CI runner issue |
 | Data | Private storage | ENFORCED | Existing production audit; signed access pattern |
-| Data | Bulk export controls | OPEN | Rate limit + approval + audit high-volume export operations |
+| Data | Bulk export controls | ENFORCED/PARTIAL | `supabase/functions/data-export/index.ts` enforces membership/role/tenant scope, allowlisted entities, 5,000-record global cap, sensitive-role gates, expiry and download re-authorization; live deployment and abuse testing remain required |
 | Data | Payment amount integrity | ENFORCED/PARTIAL | Paystack initialization now derives subscription amount, VAT, currency and plan from server-side pricing; verify live checkout/ledger/subscription journey |
 | Monitoring | Security event telemetry | ENFORCED/PARTIAL | Existing platform activity/audit infrastructure; add AI execution/security events |
 | Monitoring | Automated anomaly detection | OPEN | Define account/tenant/IP/route velocity baselines and alerts |
