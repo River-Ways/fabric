@@ -64,8 +64,11 @@ CREATE OR REPLACE FUNCTION create_sarah_action_run(
 DECLARE
   v_staff_id UUID;
   v_run_id UUID;
-  v_status TEXT := CASE WHEN p_approval_required THEN 'awaiting_approval' ELSE 'requested' END;
-  v_expires TIMESTAMPTZ := CASE WHEN p_approval_required THEN NOW() + INTERVAL '30 minutes' ELSE NULL END;
+  v_requires_approval BOOLEAN := COALESCE(p_approval_required, FALSE)
+    OR p_action_type = 'update_deal'
+    OR p_risk IN ('high', 'critical');
+  v_status TEXT := CASE WHEN v_requires_approval THEN 'awaiting_approval' ELSE 'requested' END;
+  v_expires TIMESTAMPTZ := CASE WHEN v_requires_approval THEN NOW() + INTERVAL '30 minutes' ELSE NULL END;
 BEGIN
   SELECT id INTO v_staff_id FROM staff
     WHERE business_id = p_business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
@@ -77,10 +80,10 @@ BEGIN
     action_payload, risk, status, approval_required, expires_at
   ) VALUES (
     p_business_id, v_staff_id, trim(p_question), p_node_id, p_action_type,
-    COALESCE(p_action_payload, '{}'::JSONB), p_risk, v_status, p_approval_required, v_expires
+    COALESCE(p_action_payload, '{}'::JSONB), p_risk, v_status, v_requires_approval, v_expires
   ) RETURNING id INTO v_run_id;
 
-  IF p_approval_required THEN
+  IF v_requires_approval THEN
     INSERT INTO sarah_action_approvals (run_id, business_id, requester_id, expires_at)
     VALUES (v_run_id, p_business_id, v_staff_id, v_expires);
   END IF;
@@ -177,5 +180,5 @@ GRANT EXECUTE ON FUNCTION claim_sarah_action(UUID,JSONB) TO authenticated;
 REVOKE ALL ON FUNCTION complete_sarah_action(UUID,TEXT,JSONB,TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION complete_sarah_action(UUID,TEXT,JSONB,TEXT) TO authenticated;
 
-COMMENT ON TABLE sarah_action_runs IS 'Server-side lifecycle for Sarah actions: request -> approval -> execution -> verification.';
+COMMENT ON TABLE sarah_action_runs IS 'Server-side lifecycle for Sarah actions: request -> approval -> execution -> verification. Approval is derived server-side for consequential actions.';
 COMMENT ON TABLE sarah_action_approvals IS 'Server-side approval records for consequential Sarah actions; never trust browser approval flags.';
