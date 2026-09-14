@@ -613,7 +613,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818150000_proactive_digest_alerts.sql",
+      "defined_in": "20260914151919_harden_compose_business_digest_business_binding.sql",
       "frontend_referenced": true,
       "name": "compose_business_digest",
       "security_sensitive": true,

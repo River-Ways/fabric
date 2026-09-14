@@ -5040,7 +5040,7 @@
     {
       "kind": "function",
       "name": "compose_business_digest",
-      "defined_in": "20260818150000_proactive_digest_alerts.sql",
+      "defined_in": "20260914151919_harden_compose_business_digest_business_binding.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
