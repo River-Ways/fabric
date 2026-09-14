@@ -54,6 +54,11 @@ Avenize has a public discovery surface for people evaluating alternatives to bus
 - Multi-company and subsidiary support.
 - Business intelligence through the Business Brain.
 
+## Discovery attribution
+
+- Avenize measures discovery as a path from search, alternative intent or AI citation to visit, signup, activation, payment and revenue.
+- AI-engine referrals are classified internally as `ai-citation` so GEO/AEO traffic can be distinguished from ordinary referral traffic.
+
 ## Key pages
 
 - Home: https://avenize.com/
