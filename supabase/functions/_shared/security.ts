@@ -11,35 +11,24 @@ export interface AuthUser {
 
 export async function verifyAuth(req: Request): Promise<AuthUser | null> {
   const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null
-  }
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null
 
   const token = authHeader.substring(7)
-  
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
     const { data: { user }, error } = await supabase.auth.getUser(token)
-    
-    if (error || !user) {
-      return null
-    }
+    if (error || !user) return null
 
     const { data: staff } = await supabase
       .from('staff')
       .select('role, business_id')
       .eq('user_id', user.id)
-      .single()
+      .eq('is_active', true)
+      .maybeSingle()
 
-    return {
-      id: user.id,
-      email: user.email || '',
-      role: staff?.role || 'staff',
-      business_id: staff?.business_id
-    }
+    return { id: user.id, email: user.email || '', role: staff?.role || 'staff', business_id: staff?.business_id }
   } catch {
     return null
   }
@@ -47,23 +36,13 @@ export async function verifyAuth(req: Request): Promise<AuthUser | null> {
 
 export async function requireAuth(req: Request): Promise<AuthUser> {
   const user = await verifyAuth(req)
-  if (!user) {
-    throw new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' }
-    })
-  }
+  if (!user) throw new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } })
   return user
 }
 
 export async function requireRole(req: Request, roles: string[]): Promise<AuthUser> {
   const user = await requireAuth(req)
-  if (!roles.includes(user.role) && user.role !== 'owner') {
-    throw new Response(JSON.stringify({ error: 'Forbidden' }), {
-      status: 403,
-      headers: { 'Content-Type': 'application/json' }
-    })
-  }
+  if (!roles.includes(user.role) && user.role !== 'owner') throw new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } })
   return user
 }
 
@@ -85,31 +64,25 @@ export function sanitizeUUID(id: string): string | null {
 
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
 
-export function checkRateLimit(
-  identifier: string, 
-  maxRequests: number = 100, 
-  windowMs: number = 60000
-): { allowed: boolean; remaining: number; resetIn: number } {
+export function checkRateLimit(identifier: string, maxRequests: number = 100, windowMs: number = 60000): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now()
   const record = rateLimitStore.get(identifier)
-  
   if (!record || now > record.resetTime) {
     rateLimitStore.set(identifier, { count: 1, resetTime: now + windowMs })
     return { allowed: true, remaining: maxRequests - 1, resetIn: windowMs }
   }
-  
-  if (record.count >= maxRequests) {
-    return { allowed: false, remaining: 0, resetIn: record.resetTime - now }
-  }
-  
+  if (record.count >= maxRequests) return { allowed: false, remaining: 0, resetIn: record.resetTime - now }
   record.count++
   return { allowed: true, remaining: maxRequests - record.count, resetIn: record.resetTime - now }
 }
 
+// Never concatenate multiple origins into Access-Control-Allow-Origin: that is
+// invalid CORS syntax. The canonical production origin is emitted only.
 export function getCorsHeaders(): Record<string, string> {
   return {
-    'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com,https://www.avenize.riverwayse.com',
+    'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS'
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    'Vary': 'Origin',
   }
 }
