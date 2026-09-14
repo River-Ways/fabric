@@ -9,21 +9,22 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | Architecture | Security constitution | ENFORCED | `docs/AVENIZE_SECURITY_CONSTITUTION.md` |
 | AI | Deny-by-default AI policy | ENFORCED | `supabase/contract/ai_security_policy.json` |
 | AI | Deterministic AI policy audit | ENFORCED | `scripts/security_ai_audit.py` + CI |
-| AI | Tool firewall at runtime | ENFORCED/PARTIAL | Sarah execution enforces identity, tenant, role, target scope and requester/business rate limits; extend the same contract to every future privileged AI tool |
-| AI | Prompt injection isolation | ENFORCED | Native Sarah blocks common instruction-override patterns before reasoning and treats the question as untrusted data |
+| AI | Tool firewall at runtime | ENFORCED/PARTIAL | Sarah execution enforces identity, tenant, role, target validation and durable requester rate limiting; extend the same contract to every future privileged AI tool |
+| AI | Prompt injection isolation | ENFORCED | Native Sarah blocks instruction-override and sensitive-disclosure requests before reasoning |
 | AI | Sensitive-context minimization | ENFORCED | Explicit AI context allowlist and minimized copilot snapshot; no arbitrary request/body fields are forwarded |
 | AI | High-risk human approval | ENFORCED/PARTIAL | Sarah consequential actions use server-side approval records; extend approval boundary to payment/permission/delete/security operations |
 | Identity | Privileged MFA | VERIFY-LIVE | Confirm production enforcement for admin/security roles |
 | Authorization | Tenant isolation | ENFORCED | Supabase RLS + server-side authorization; live regression suite required |
-| Authorization | Mass-assignment resistance | ENFORCED/PARTIAL | Sarah mutation payloads are explicit allowlists and target IDs are tenant-scoped; audit remaining direct browser mutations and RPC payload contracts |
+| Authorization | Mass-assignment resistance | ENFORCED/PARTIAL | Sarah writes use explicit action payloads; deterministic CI audit rejects direct request-object database writes; continue auditing RPC contracts |
 | API | Authentication | ENFORCED | Existing launch audit + Supabase Auth |
-| API | Input validation | ENFORCED | Existing launch audit; expand abuse tests |
-| API | Rate limiting | ENFORCED/PARTIAL | Sarah now enforces both business and per-user daily requester limits; complete endpoint/IP velocity matrix and durable distributed limiting |
+| API | Input validation | ENFORCED | Edge handlers validate bounded identifiers, strings, JSON and action fields; continue abuse tests |
+| API | Rate limiting | ENFORCED/PARTIAL | Sarah chat and execution use business/user limits plus durable auth rate limiting; complete endpoint/IP velocity matrix and distributed limiting coverage |
 | API | Bot protection | OPEN | Configure challenge/risk control on signup/auth/abuse-sensitive routes |
-| API | CORS allowlist | ENFORCED/PARTIAL | Canonical app-origin CORS applied to Sarah chat/delegate/approval/execution and shared helper; remove remaining wildcard CORS from sensitive edge functions |
+| API | CORS allowlist | ENFORCED/PARTIAL | Shared canonical-origin CORS is used by hardened browser-facing edge functions; CI fails wildcard CORS in tracked edge functions |
 | Browser | Security headers | ENFORCED | Vercel headers + CSP Report-Only baseline |
 | Browser | CSP enforcement | VERIFY-LIVE | Observe report-only violations, then move to enforced CSP after allowlist is complete |
-| Secrets | Client secret exclusion | ENFORCED | Existing launch audit + new AI audit |
+| Browser | Sensitive browser storage | ENFORCED | Deterministic CI gate rejects token/secret/password/API-key material in localStorage/sessionStorage |
+| Secrets | Client secret exclusion | ENFORCED | Launch audit + AI audit + browser secret gate |
 | Secrets | Historical secret purge/rotation | VERIFY-LIVE | Repository history and provider credentials require explicit verification |
 | Supply chain | Dependency audit | ENFORCED | `npm audit` in CI |
 | Supply chain | CodeQL | ENFORCED | Security-extended CodeQL workflow, capability-gated |
@@ -34,7 +35,8 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | CI/CD | Immutable/provenance release | OPEN | Add artifact provenance/signing and deployment evidence |
 | Data | Private storage | ENFORCED | Existing production audit; signed access pattern |
 | Data | Bulk export controls | OPEN | Rate limit + approval + audit high-volume export operations |
-| Monitoring | Security event telemetry | ENFORCED/PARTIAL | Existing platform activity/audit infrastructure; add AI tool security events |
+| Data | Payment amount integrity | ENFORCED/PARTIAL | Paystack initialization now derives subscription amount, VAT, currency and plan from server-side pricing; verify live checkout/ledger/subscription journey |
+| Monitoring | Security event telemetry | ENFORCED/PARTIAL | Existing platform activity/audit infrastructure; add AI execution/security events |
 | Monitoring | Automated anomaly detection | OPEN | Define account/tenant/IP/route velocity baselines and alerts |
 | Recovery | Backup isolation | VERIFY-LIVE | Verify backup credentials cannot mutate production and restore test exists |
 | Recovery | Incident containment | ENFORCED | `docs/security/AVENIZE_INCIDENT_CONTAINMENT_RUNBOOK.md`; live/provider-level credential revocation verification remains required |
