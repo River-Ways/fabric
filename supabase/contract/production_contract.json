@@ -4115,7 +4115,7 @@
     {
       "kind": "function",
       "name": "accept_portal_invitation",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "20260913015842_harden_public_bearer_token_boundaries.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5636,7 +5636,7 @@
     {
       "kind": "function",
       "name": "decline_signature",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20260913015842_harden_public_bearer_token_boundaries.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6684,7 +6684,7 @@
     {
       "kind": "function",
       "name": "get_portal_invitation",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "20260913015842_harden_public_bearer_token_boundaries.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7577,7 +7577,7 @@
     {
       "kind": "function",
       "name": "mark_signature_viewed",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20260913015842_harden_public_bearer_token_boundaries.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9960,7 +9960,7 @@
     {
       "kind": "function",
       "name": "verify_portal_session",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "20260913015842_harden_public_bearer_token_boundaries.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
