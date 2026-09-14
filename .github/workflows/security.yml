@@ -47,6 +47,9 @@ jobs:
       - name: Internal RPC exposure audit
         run: node scripts/security/audit-internal-rpc-exposure.mjs
 
+      - name: Infrastructure exposure audit
+        run: node scripts/security/audit-infrastructure.mjs
+
       - name: Payment entrypoint integrity audit
         run: node scripts/security/audit-payment-entrypoints.mjs
 
