@@ -19,6 +19,7 @@
     "sarah-execute",
     "sarah-plan",
     "sarah-specialist-run",
+    "signature-portal",
     "subscription-checkout",
     "subscription-management",
     "webauthn"
@@ -32,6 +33,8 @@
     "sarah-approval",
     "sarah-execute",
     "sarah-plan",
+    "sarah-specialist-run",
+    "signature-portal",
     "webauthn"
   ]
 }
