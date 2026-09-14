@@ -69,7 +69,7 @@ export default function Signup() {
       const after = await recordAuthFailure(identifier, 'signup', limits); const message = signUpError.message || ''; const existingAccount = /already registered|already exists|user already|email.*registered/i.test(message)
       setError(existingAccount ? 'An account already exists with this email. Please sign in instead.' : after.allowed ? message : rateLimitMessage(after, 'signup')); setLoading(false); return
     }
-    if (!authData.session) { localStorage.setItem('avenize_pending_business', JSON.stringify({ businessName, industry, fullName, email: email.trim() })); setStep('success'); setLoading(false); return }
+    if (!authData.session) { setStep('success'); setLoading(false); return }
     void resetAuthRateLimit(identifier, 'signup'); await createBusiness()
   }
 
@@ -79,7 +79,7 @@ export default function Signup() {
       if (result.reason === 'already_member') { await refreshStaff(); navigate('/app', { replace: true }); return }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
-    localStorage.removeItem('avenize_pending_business'); const resolved = await refreshStaff(); if (resolved?.business_id) { navigate('/app', { replace: true }); return }; navigate('/app', { replace: true })
+    const resolved = await refreshStaff(); if (resolved?.business_id) { navigate('/app', { replace: true }); return }; navigate('/app', { replace: true })
   }
 
   const handleResendEmail = async () => {
