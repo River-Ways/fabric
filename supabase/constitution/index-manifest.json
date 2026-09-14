@@ -2204,7 +2204,7 @@
       "table": "sarah_action_runs"
     },
     {
-      "defined_in": "20260914000000_sarah_specialist_runs.sql",
+      "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "index": "sarah_specialist_runs_business_created_idx",
       "table": "sarah_specialist_runs"
     },
