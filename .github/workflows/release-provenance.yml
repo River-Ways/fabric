@@ -1,0 +1,44 @@
+name: Avenize Release Provenance
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  provenance:
+    name: Build and attest release artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Build production artifact
+        run: npm run build
+      - name: Package immutable artifact
+        run: tar -czf avenize-release.tar.gz dist
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-release
+          path: avenize-release.tar.gz
+          if-no-files-found: error
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: avenize-release.tar.gz
