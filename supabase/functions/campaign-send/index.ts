@@ -22,23 +22,40 @@ serve(async (req) => {
   if (!token) return json({ error: 'Unauthorized' }, 401, cors)
 
   const admin = createClient(url, serviceKey)
-  const userClient = createClient(url, serviceKey, { global: { headers: { Authorization: auth } } })
-  const { data: userData, error: userError } = await userClient.auth.getUser()
+  const { data: userData, error: userError } = await admin.auth.getUser(token)
   if (userError || !userData.user) return json({ error: 'Unauthorized' }, 401, cors)
 
-  const { data: staffRows, error: staffError } = await admin.from('staff').select('id,business_id,is_active,active').eq('user_id', userData.user.id).limit(1)
+  const { data: staffRows, error: staffError } = await admin
+    .from('staff')
+    .select('id,business_id,role,is_active,active')
+    .eq('user_id', userData.user.id)
+    .limit(1)
   if (staffError) return json({ error: 'Unable to resolve membership' }, 500, cors)
   const staff = staffRows?.[0]
   if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, cors)
 
+  // Bulk outbound communication is a high-impact mutation: owner/admin only.
+  if (!['owner', 'admin'].includes(String(staff.role || '').toLowerCase())) return json({ error: 'Campaign sending requires an owner or admin role' }, 403, cors)
+
+  const { data: velocity, error: velocityError } = await admin.rpc('check_auth_rate_limit', {
+    p_identifier: `campaign-send:${userData.user.id}`,
+    p_action: 'campaign_send',
+    p_max_attempts: 10,
+    p_window_seconds: 3600,
+    p_lockout_seconds: 3600,
+  })
+  if (velocityError) return json({ error: 'Campaign sending is temporarily unavailable' }, 503, cors)
+  const verdict = Array.isArray(velocity) ? velocity[0] : velocity
+  if (!verdict?.allowed) return json({ error: 'Too many campaign sends. Please try again later.' }, 429, cors)
+
   const body = await req.json().catch(() => ({}))
   const campaignId = String(body.campaignId || '').trim()
-  if (!campaignId) return json({ error: 'campaignId is required' }, 400, cors)
+  if (!campaignId || campaignId.length > 128) return json({ error: 'campaignId is required' }, 400, cors)
 
   const { data: campaign, error: campaignError } = await admin.from('email_campaigns').select('*').eq('id', campaignId).eq('business_id', staff.business_id).maybeSingle()
   if (campaignError) return json({ error: 'Failed to load campaign' }, 500, cors)
   if (!campaign) return json({ error: 'Campaign not found' }, 404, cors)
-  if (!['draft', 'scheduled'].includes(campaign.status)) return json({ error: `Campaign cannot be sent from ${campaign.status} status` }, 409, cors)
+  if (!['draft', 'scheduled'].includes(campaign.status)) return json({ error: 'Campaign cannot be sent in its current state' }, 409, cors)
 
   const { data: contacts, error: contactsError } = await admin.from('email_contacts').select('id,email,first_name,last_name,status').eq('business_id', staff.business_id).eq('status', 'active').not('email', 'is', null)
   if (contactsError) return json({ error: 'Failed to load recipients' }, 500, cors)
@@ -57,7 +74,12 @@ serve(async (req) => {
     sent++
   }
 
-  const { error: processError } = await fetch(`${url}/functions/v1/email-service`, { method: 'POST', headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'process', limit: Math.min(sent, 100) }) }).then(async r => r.ok ? { error: null } : { error: await r.text() }).catch(error => ({ error: String(error) }))
+  const { error: processError } = await fetch(`${url}/functions/v1/email-service`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'process', limit: Math.min(sent, 100) }),
+    signal: AbortSignal.timeout(10_000),
+  }).then(async r => r.ok ? { error: null } : { error: 'email processing failed' }).catch(() => ({ error: 'email processing failed' }))
   const finalStatus = sent > 0 && !processError ? 'sent' : sent > 0 ? 'sending' : 'cancelled'
   await admin.from('email_campaigns').update({ status: finalStatus, sent_count: sent, sent_at: finalStatus === 'sent' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq('id', campaign.id).eq('business_id', staff.business_id)
   return json({ campaignId: campaign.id, sent, failed: errors.length, status: finalStatus, errors: errors.slice(0, 10) }, 200, cors)
