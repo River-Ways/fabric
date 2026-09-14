@@ -4,9 +4,20 @@ export type PresenceAction =
 
 const KEY = 'avenize:presence-queue:v1'
 
+// Presence actions can contain operational/customer context. Keep the offline
+// queue scoped to the current browser session rather than persistent storage.
+function getStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
+
 function readQueue(): PresenceAction[] {
   try {
-    const raw = localStorage.getItem(KEY)
+    const storage = getStorage()
+    const raw = storage?.getItem(KEY)
     return raw ? JSON.parse(raw) : []
   } catch {
     return []
@@ -14,7 +25,11 @@ function readQueue(): PresenceAction[] {
 }
 
 function writeQueue(queue: PresenceAction[]) {
-  localStorage.setItem(KEY, JSON.stringify(queue))
+  try {
+    getStorage()?.setItem(KEY, JSON.stringify(queue))
+  } catch {
+    // Offline queuing is best-effort; callers still receive the action.
+  }
 }
 
 export function enqueuePresenceAction(action: Omit<PresenceAction, 'id' | 'createdAt'> & Partial<Pick<PresenceAction, 'id' | 'createdAt'>>) {
@@ -40,7 +55,11 @@ export function removePresenceAction(id: string) {
 }
 
 export function clearPresenceQueue() {
-  localStorage.removeItem(KEY)
+  try {
+    getStorage()?.removeItem(KEY)
+  } catch {
+    // Best-effort cleanup.
+  }
 }
 
 export function presenceNetworkState() {
