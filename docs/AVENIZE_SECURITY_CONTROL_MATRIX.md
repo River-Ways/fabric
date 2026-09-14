@@ -2,32 +2,34 @@
 
 Target: **A3 — AI-resistant, high-assurance SaaS**.
 
-Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exists but production configuration/runtime evidence is still required; `OPEN` = implementation required.
+Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exists but production configuration/runtime evidence is still required; `OPEN` = implementation required; `ENFORCED/PARTIAL` = the protected surface is enforced but coverage remains to be expanded.
 
 | Domain | Control | Status | Evidence / next action |
 |---|---|---|---|
 | Architecture | Security constitution | ENFORCED | `docs/AVENIZE_SECURITY_CONSTITUTION.md` |
 | AI | Deny-by-default AI policy | ENFORCED | `supabase/contract/ai_security_policy.json` |
 | AI | Deterministic AI policy audit | ENFORCED | `scripts/security_ai_audit.py` + CI |
-| AI | Tool firewall at runtime | OPEN | Must wrap every privileged Sarah tool with identity/tenant/role/resource/risk checks |
+| AI | Tool firewall at runtime | ENFORCED/PARTIAL | Sarah execution now enforces identity, tenant, role, target scope, rate limit and risk policy; extend the same contract to every future privileged AI tool |
 | AI | Prompt injection isolation | OPEN | Treat user/docs/web/email/transcript content as data, not instructions |
 | AI | Sensitive-context minimization | OPEN | Define and test field-level context allowlists |
-| AI | High-risk human approval | OPEN | Enforce server-side for payment/permission/delete/security actions |
+| AI | High-risk human approval | ENFORCED/PARTIAL | Sarah consequential actions use server-side approval records; extend approval boundary to payment/permission/delete/security operations |
 | Identity | Privileged MFA | VERIFY-LIVE | Confirm production enforcement for admin/security roles |
 | Authorization | Tenant isolation | ENFORCED | Supabase RLS + server-side authorization; live regression suite required |
-| Authorization | Mass-assignment resistance | OPEN | Audit mutation payload allowlists and privileged fields |
+| Authorization | Mass-assignment resistance | ENFORCED/PARTIAL | Sarah mutation payloads are explicit allowlists and target IDs are tenant-scoped; audit remaining direct browser mutations and RPC payload contracts |
 | API | Authentication | ENFORCED | Existing launch audit + Supabase Auth |
 | API | Input validation | ENFORCED | Existing launch audit; expand abuse tests |
-| API | Rate limiting | ENFORCED/PARTIAL | Existing auth/AI limits; complete endpoint/tenant/user velocity matrix |
+| API | Rate limiting | ENFORCED/PARTIAL | Sarah execution now has requester velocity limiting; complete endpoint/tenant/user/IP velocity matrix and durable distributed limiting |
 | API | Bot protection | OPEN | Configure challenge/risk control on signup/auth/abuse-sensitive routes |
+| API | CORS allowlist | ENFORCED/PARTIAL | Canonical app-origin CORS applied to Sarah chat/delegate/approval/execution and shared helper; remove remaining wildcard CORS from sensitive edge functions |
 | Browser | Security headers | ENFORCED | Vercel headers + CSP Report-Only baseline |
 | Browser | CSP enforcement | VERIFY-LIVE | Observe report-only violations, then move to enforced CSP after allowlist is complete |
 | Secrets | Client secret exclusion | ENFORCED | Existing launch audit + new AI audit |
 | Secrets | Historical secret purge/rotation | VERIFY-LIVE | Repository history and provider credentials require explicit verification |
 | Supply chain | Dependency audit | ENFORCED | `npm audit` in CI |
-| Supply chain | CodeQL | ENFORCED | Security-extended CodeQL workflow |
-| Supply chain | PR dependency review | ENFORCED | GitHub dependency-review workflow |
-| CI/CD | Least-privilege workflow permissions | ENFORCED | Security workflow explicitly scopes permissions |
+| Supply chain | CodeQL | ENFORCED | Security-extended CodeQL workflow, capability-gated |
+| Supply chain | PR dependency review | ENFORCED | GitHub dependency-review workflow, capability-gated |
+| CI/CD | Least-privilege workflow permissions | ENFORCED | Security workflow explicitly scopes permissions; CI is read-only |
+| CI/CD | PR secret isolation | ENFORCED | GitHub deploy workflow no longer deploys from pull_request events with Vercel credentials |
 | CI/CD | Production approval boundary | VERIFY-LIVE | Verify repository/Vercel production environment protection |
 | CI/CD | Immutable/provenance release | OPEN | Add artifact provenance/signing and deployment evidence |
 | Data | Private storage | ENFORCED | Existing production audit; signed access pattern |
@@ -41,4 +43,4 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 
 ## Release rule
 
-No row marked `OPEN` may be described as complete. `VERIFY-LIVE` requires evidence from the actual deployed environment, not repository inference.
+No row marked `OPEN` may be described as complete. `VERIFY-LIVE` requires evidence from the actual deployed environment, not repository inference. `ENFORCED/PARTIAL` means the implemented boundary is real but coverage is not yet complete.
