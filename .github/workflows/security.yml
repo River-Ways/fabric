@@ -48,6 +48,8 @@ jobs:
         run: node scripts/security/audit-mass-assignment.mjs
       - name: Payment entrypoint integrity audit
         run: node scripts/security/audit-payment-entrypoints.mjs
+      - name: Webhook egress security audit
+        run: node scripts/security/audit-webhook-egress.mjs
       - name: Secret-pattern audit
         shell: bash
         run: |
