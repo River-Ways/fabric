@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { HeartHandshake, Plus, Search, CalendarClock, CheckCircle2, AlertTriangle, X, Loader2 } from 'lucide-react'
+import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
