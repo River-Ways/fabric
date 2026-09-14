@@ -48,16 +48,8 @@ jobs:
             echo "Vercel deployment credentials are unavailable; relying on dedicated GitHub production credentials."
             exit 0
           fi
-          npm i -g vercel
-          rm -rf .vercel
-          if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel credentials are configured but could not authenticate. Continuing with GitHub/Supabase production credentials."
-            exit 0
-          fi
-          if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel environment pull failed. Continuing with GitHub/Supabase production credentials."
-            exit 0
-          fi
+          npx --no-install vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}" || { echo "::warning::Vercel authentication failed."; exit 0; }
+          npx --no-install vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}" || { echo "::warning::Vercel environment pull failed."; exit 0; }
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -66,17 +58,12 @@ jobs:
           values = {}
           for raw in path.read_text(encoding='utf-8').splitlines():
               line = raw.strip()
-              if not line or line.startswith('#') or '=' not in line:
-                  continue
-              key, value = line.split('=', 1)
-              key = key.strip()
-              if key not in wanted:
-                  continue
+              if not line or line.startswith('#') or '=' not in line: continue
+              key, value = line.split('=', 1); key = key.strip()
+              if key not in wanted: continue
               value = value.strip()
-              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-                  value = value[1:-1]
-              if value:
-                  values[key] = value
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"": value = value[1:-1]
+              if value: values[key] = value
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               for key, value in values.items():
                   print(f'::add-mask::{value}')
@@ -91,10 +78,6 @@ jobs:
           import os
           import re
           import urllib.request
-
-          # Supabase configuration may intentionally be runtime-only and therefore
-          # absent from the static bundle. The production project URL is authoritative
-          # for the control plane; the service-role credential is already masked in the job.
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
@@ -102,37 +85,22 @@ jobs:
               response = urllib.request.urlopen(request, timeout=20)
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
-
           html = response.read().decode('utf-8', 'replace')
           bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
           bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
-          if not bundles:
-              raise SystemExit('No production JavaScript bundle found at APP_URL')
-
-          # Bundle scanning is diagnostic only. It must not decide whether the live
-          # Supabase URL is available to a gate that already knows the production project.
+          if not bundles: raise SystemExit('No production JavaScript bundle found at APP_URL')
           js = ''
           for bundle in bundles:
               try:
-                  candidate = urllib.request.urlopen(
-                      urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}),
-                      timeout=20,
-                  ).read().decode('utf-8', 'replace')
+                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
-                      js = candidate
-                      break
-              except Exception:
-                  continue
-
+                      js = candidate; break
+              except Exception: continue
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
-          if url_match and key_match:
-              print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
-          else:
-              print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
-
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              out.write(f'SUPABASE_URL={production_supabase_url}\n')
+          if url_match and key_match: print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
+          else: print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out: out.write(f'SUPABASE_URL={production_supabase_url}\n')
           print('Authoritative production Supabase URL hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
