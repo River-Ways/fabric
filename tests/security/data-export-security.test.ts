@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 
 const page = readFileSync('src/pages/DataExport.tsx', 'utf8')
 const edge = readFileSync('supabase/functions/data-export/index.ts', 'utf8')
+const vendors = readFileSync('src/pages/Vendors.tsx', 'utf8')
+const services = readFileSync('src/pages/Services.tsx', 'utf8')
 
 describe('bulk export security boundary', () => {
   it('keeps direct business-table reads out of the browser export page', () => {
@@ -35,5 +37,22 @@ describe('bulk export security boundary', () => {
     expect(edge).toContain('if (exportRecord.user_id !== user.id && !admin)')
     expect(edge).toContain('eq("id", exportId).eq("business_id", staff.business_id)')
     expect(edge).toContain('Export expired')
+  })
+})
+
+describe('tenant-scoped mutation boundaries', () => {
+  it('locks vendor mutations to the active business and avoids browser dialogs', () => {
+    expect(vendors).toContain(".update(payload).eq('id', editing.id).eq('business_id', staff.business_id)")
+    expect(vendors).toContain(".delete().eq('id', v.id).eq('business_id', staff.business_id)")
+    expect(vendors).toContain("insert({ business_id: staff.business_id, ...payload })")
+    expect(vendors).not.toMatch(/alert\(|confirm\(/)
+  })
+
+  it('locks service mutations to the active business and avoids browser dialogs', () => {
+    expect(services).toContain(".update(payload).eq('id', editing.id).eq('business_id', staff.business_id)")
+    expect(services).toContain(".update({ is_active: !s.is_active }).eq('id', s.id).eq('business_id', staff.business_id)")
+    expect(services).toContain(".delete().eq('id', s.id).eq('business_id', staff.business_id)")
+    expect(services).toContain("insert({ business_id: staff.business_id, ...payload })")
+    expect(services).not.toMatch(/alert\(|confirm\(/)
   })
 })
