@@ -12,8 +12,8 @@ GRANT INSERT (name, code, parent_id, head_id, color, description) ON TABLE publi
 -- Teams
 REVOKE UPDATE (id, business_id, is_active) ON TABLE public.teams FROM anon, authenticated;
 REVOKE INSERT (id, business_id, is_active) ON TABLE public.teams FROM anon, authenticated;
-GRANT UPDATE (name, code, department_id, lead_id, color) ON TABLE public.teams TO authenticated;
-GRANT INSERT (name, code, department_id, lead_id, color) ON TABLE public.teams TO authenticated;
+GRANT UPDATE (name, code, department_id, lead_id, color, description) ON TABLE public.teams TO authenticated;
+GRANT INSERT (name, code, department_id, lead_id, color, description) ON TABLE public.teams TO authenticated;
 
 -- Announcements: tenant, authorship, lifecycle and analytics fields are not
 -- client-controlled, even if a caller attempts to mass-assign them.
