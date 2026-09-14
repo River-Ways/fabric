@@ -10,7 +10,11 @@ export function getCorsHeaders(req: Request): Record<string, string> {
     'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Vary': 'Origin',
   }
-  if (origin && ALLOWED_ORIGINS.has(origin)) headers['Access-Control-Allow-Origin'] = origin
+  // The current response helpers are also used outside the request handler.
+  // Emit the canonical production origin only; never reflect an arbitrary Origin.
+  if (origin === 'https://avenize.riverwayse.com') {
+    headers['Access-Control-Allow-Origin'] = origin
+  }
   return headers
 }
 
