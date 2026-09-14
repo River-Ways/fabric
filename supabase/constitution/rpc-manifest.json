@@ -144,7 +144,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260824150000_attribution_revenue.sql",
+      "defined_in": "20260914153000_attribution_revenue_touch_rollup.sql",
       "frontend_referenced": true,
       "name": "attribution_revenue",
       "security_sensitive": true,

@@ -4302,7 +4302,7 @@
     {
       "kind": "function",
       "name": "attribution_revenue",
-      "defined_in": "20260824150000_attribution_revenue.sql",
+      "defined_in": "20260914153000_attribution_revenue_touch_rollup.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
