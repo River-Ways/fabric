@@ -35,14 +35,13 @@ export default function AuthCallback() {
       const code = searchParams.get('code')
       const flowId = searchParams.get('sb_flow_id')
 
-      // Invitation state is carried in the URL fragment so it is not sent in
-      // HTTP Referer headers or normal request logs. It is consumed once and
-      // removed before the rest of the callback flow continues.
+      // Prefer a fragment for new invitation links. Accept the legacy query
+      // parameter once for existing links, then immediately remove it.
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-      const inviteToken = hashParams.get('invite')
+      const inviteToken = hashParams.get('invite') || searchParams.get('token')
       if (inviteToken) {
         inviteTokenRef.current = inviteToken
-        window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`)
+        window.history.replaceState({}, document.title, `${window.location.pathname}${code || flowId ? window.location.search : ''}`)
       }
 
       if (errorParam) {
@@ -52,10 +51,7 @@ export default function AuthCallback() {
 
       if (code) {
         setMessage('Completing secure sign in…')
-        const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(
-          code,
-          flowId ? { flowId } : undefined,
-        )
+        const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined)
         if (exchangeError) {
           setError(exchangeError.message || 'We could not complete sign in. Please return to Avenize and try again.')
           return
@@ -97,8 +93,6 @@ export default function AuthCallback() {
       return
     }
 
-    // An invitation callback is handled before membership routing because the
-    // user has a valid session but may not yet have a staff membership.
     if (inviteToken) {
       if (!activeSession) {
         setError('This invitation confirmation could not restore your session. Please request a new invitation.')
