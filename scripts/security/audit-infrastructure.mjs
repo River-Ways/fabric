@@ -13,11 +13,11 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
 const privateIpv4 = /\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.(?:\d{1,3}\.)\d{1,3})\b/g;
 const credentialPatterns = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
-  /(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|DATABASE_URL|SUPABASE_DB_URL)\s*=\s*['\"]?[^$\s'\"]+/i,
+  /(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|DATABASE_URL|SUPABASE_DB_URL)\s*=\s*['"]?[^$\s'"]+/i,
   /(?:sk_(?:live|test)_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})/,
-  /password\s*[:=]\s*['\"][^'\"]{8,}['\"]/i,
+  /password\s*[:=]\s*['"][^'"]{8,}['"]/i,
 ];
-const debugHostPattern = /https?:\/\/[^\s'\"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i;
+const debugHostPattern = /https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i;
 
 for (const path of tracked) {
   const ext = extname(path).toLowerCase();
