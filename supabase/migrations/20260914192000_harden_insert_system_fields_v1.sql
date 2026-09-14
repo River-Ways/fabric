@@ -29,7 +29,6 @@ end;
 $$;
 
 revoke all on function public.enforce_operational_insert_boundary() from public;
-grant execute on function public.enforce_operational_insert_boundary() to authenticated;
 
 drop trigger if exists issues_operational_insert_boundary on public.issues;
 create trigger issues_operational_insert_boundary
