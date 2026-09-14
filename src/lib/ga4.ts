@@ -54,6 +54,32 @@ export function trackCheckoutStarted(input: {
   })
 }
 
+export function trackTrialStarted(input?: {
+  plan?: string | null
+  billingCycle?: 'monthly' | 'yearly' | null
+}): void {
+  emit('trial_started', {
+    plan: input?.plan ?? undefined,
+    billing_cycle: input?.billingCycle ?? undefined,
+  })
+}
+
+export function trackSubscriptionStarted(input: {
+  transactionId: string
+  plan?: string | null
+  billingCycle?: 'monthly' | 'yearly' | null
+  value?: number | null
+  currency?: string | null
+}): void {
+  emit('subscription_started', {
+    transaction_id: input.transactionId,
+    value: input.value ?? undefined,
+    currency: input.currency ?? undefined,
+    items: input.plan ? [{ item_id: input.plan, item_name: input.plan, item_category: 'subscription', quantity: 1 }] : undefined,
+    billing_cycle: input.billingCycle ?? undefined,
+  })
+}
+
 /** Emit purchase only after server verification has returned success. */
 export function trackPurchase(input: {
   transactionId: string
