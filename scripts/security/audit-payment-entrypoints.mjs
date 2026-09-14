@@ -7,6 +7,7 @@ const canonical = readFileSync('supabase/functions/subscription-management/index
 const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8')
 const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8')
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
+const checkoutRateLimit = readFileSync('supabase/migrations/20260914195000_harden_payment_checkout_rate_limit.sql', 'utf8')
 
 const failures = []
 if (!/RETIRED[\s\S]*subscription-checkout/i.test(paystackLegacy) || !/status:\s*410/.test(paystackLegacy)) failures.push('paystack-initialize must remain a retired 410 endpoint')
@@ -20,6 +21,7 @@ if (!/\.eq\(['"]status['"],['"]pending['"]\)/.test(verify) || !/\.select\(['"]id
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 if (!/AbortController/.test(email) || !/signal:\s*controller\.signal/.test(email)) failures.push('email-service Resend delivery must have a hard request timeout')
+if (!/enforce_subscription_checkout_rate_limit/.test(checkoutRateLimit) || !/pg_advisory_xact_lock/.test(checkoutRateLimit) || !/subscription_checkout/.test(checkoutRateLimit)) failures.push('subscription checkout ledger must have a serialized database rate-limit guard')
 
 if (failures.length) {
   console.error('SECURITY: payment entrypoint audit failed:')
@@ -27,4 +29,4 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log('SECURITY: payment entrypoint audit passed — canonical checkout is owner/admin-only, server-priced and ledger-backed; settlement paths are replay/race guarded; legacy routes are retired; provider calls are timeout-bounded.')
+console.log('SECURITY: payment entrypoint audit passed — canonical checkout is owner/admin-only, server-priced and ledger-backed; settlement paths are replay/race guarded; checkout creation is DB-rate-limited; legacy routes are retired; provider calls are timeout-bounded.')
