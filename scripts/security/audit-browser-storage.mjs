@@ -11,6 +11,7 @@ const files = execFileSync('git', ['ls-files', '--', 'src'], { encoding: 'utf8' 
 const findings = []
 const sensitiveKey = /(password|passwd|secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|private[_-]?key|otp|mfa|backup[_-]?code|authorization|cookie)/i
 const sensitiveValue = /localStorage\.(setItem|getItem)\s*\(\s*['"][^'"]*(?:email|phone|name|address|password|token|secret|key|mfa|otp)[^'"]*['"]/i
+const forbiddenLegacyKeys = /avenize_(?:pending_business|oauth_pending|pending_invite)/
 
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
@@ -23,14 +24,17 @@ for (const file of files) {
     if (sensitiveValue.test(line)) {
       findings.push(`${file}:${lineNo}: likely PII persisted in localStorage`)
     }
+    if (forbiddenLegacyKeys.test(line) && /setItem|set\(/.test(line)) {
+      findings.push(`${file}:${lineNo}: legacy onboarding/invite state must not be written to browser storage`)
+    }
   })
 }
 
 if (findings.length) {
   console.error('SECURITY: insecure browser-storage findings detected:')
   for (const finding of findings) console.error(`- ${finding}`)
-  console.error('\nMove sensitive/transient data to memory or a server-controlled mechanism. Do not persist credentials or sensitive PII in application browser storage.')
+  console.error('\nMove sensitive/transient data to memory or a server-controlled mechanism. Do not persist credentials, invitation tokens or sensitive PII in application browser storage.')
   process.exit(1)
 }
 
-console.log('SECURITY: browser-storage audit passed — no obvious sensitive storage patterns found.')
+console.log('SECURITY: browser-storage audit passed — no obvious sensitive storage patterns or legacy invite-token writes found.')
