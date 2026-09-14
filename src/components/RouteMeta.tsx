@@ -1,33 +1,17 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/**
- * RouteMeta keeps the marketing domain indexable while the application host
- * remains a private product surface. The SPA serves one index.html for every
- * route, so metadata must be corrected at runtime after the host/path is known.
- */
-
+/** Runtime robots/canonical boundary for the SPA. */
 const PUBLIC_ROUTES = new Set([
-  '/',
-  '/v1',
-  '/pricing',
-  '/signup',
-  '/login',
-  '/book',
-  '/leads',
-  '/lead',
-  '/privacy',
-  '/terms',
-  '/cookies',
-  '/contact',
-  '/knowledge',
+  '/', '/v1', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
+  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/alternatives', '/answers', '/compare',
 ]);
-
-const PUBLIC_PREFIXES = ['/book/'];
+const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/'];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_ROUTES.has(pathname)) return true;
-  return PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
+  return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 function setUrlMeta(selector: string, url: string, attribute: 'href' | 'content') {
@@ -42,8 +26,6 @@ export function RouteMeta() {
     const isAppHost = window.location.hostname === 'app.avenize.com';
     const appUrl = `https://app.avenize.com${location.pathname}${location.search}`;
     const marketingUrl = `https://avenize.com${location.pathname}`;
-
-    // The application is never a search surface, even for public auth screens.
     const content = isAppHost
       ? 'noindex, nofollow'
       : isPublic(location.pathname)
@@ -66,10 +48,8 @@ export function RouteMeta() {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute('href', canonical);
-
     setUrlMeta('meta[property="og:url"]', canonical, 'content');
     setUrlMeta('meta[name="twitter:url"]', canonical, 'content');
-
     if (isAppHost) {
       document.title = 'Avenize App | Business Operating System';
       setUrlMeta('meta[name="googlebot"]', 'noindex, nofollow', 'content');

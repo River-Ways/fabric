@@ -1,23 +1,17 @@
-# Avenize — robots.txt
-# Discovery Intelligence layer, Phase B3: the public/private search boundary.
-#
-# PUBLIC (indexable, AI-crawlable): the marketing/content surface —
-# landing, pricing, public booking, public lead-capture.
-# PRIVATE (never crawled/indexed): the application, onboarding, signing
-# flows, invites, operator surfaces, and anything under /app.
-# Customer business data (CRM, finance, meetings, Business Brain context)
-# lives behind auth AND is excluded here as defense-in-depth.
-
+# Avenize public/private crawler boundary
 User-agent: *
-Allow: /$
+Allow: /
 Allow: /pricing
 Allow: /book
-Allow: /leads
-Allow: /lead
+Allow: /alternatives
+Allow: /alternatives/
+Allow: /answers
+Allow: /answers/
+Allow: /compare
+Allow: /compare/
+Allow: /knowledge
 Allow: /login
 Allow: /signup
-
-# Private application + flows — never index, never AI-crawl.
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
@@ -27,43 +21,42 @@ Disallow: /owner-insights
 Disallow: /field-location
 Disallow: /builder
 Disallow: /platform-ops
+Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
 Disallow: /auth/
 Disallow: /api/
 
-# Explicit AI crawlers: welcome on the public surface (GEO — we WANT Avenize
-# cited correctly), bound by the same private boundary.
 User-agent: GPTBot
-Allow: /$
-Allow: /pricing
+Allow: /
 Disallow: /app
-Disallow: /sign
-Disallow: /join
 Disallow: /onboarding
+Disallow: /join
+Disallow: /sign
+Disallow: /riverways-admin
 
 User-agent: ClaudeBot
-Allow: /$
-Allow: /pricing
+Allow: /
 Disallow: /app
-Disallow: /sign
-Disallow: /join
 Disallow: /onboarding
+Disallow: /join
+Disallow: /sign
+Disallow: /riverways-admin
 
 User-agent: PerplexityBot
-Allow: /$
-Allow: /pricing
+Allow: /
 Disallow: /app
-Disallow: /sign
-Disallow: /join
 Disallow: /onboarding
+Disallow: /join
+Disallow: /sign
+Disallow: /riverways-admin
 
 User-agent: Google-Extended
-Allow: /$
-Allow: /pricing
+Allow: /
 Disallow: /app
-Disallow: /sign
-Disallow: /join
 Disallow: /onboarding
+Disallow: /join
+Disallow: /sign
+Disallow: /riverways-admin
 
 Sitemap: https://avenize.com/sitemap.xml
