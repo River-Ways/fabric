@@ -42,12 +42,19 @@
     <meta name="twitter:description" content="Unify every business process into one platform. CRM, Projects, Finance, HR - all connected." />
     <meta name="twitter:image" content="https://avenize.com/og-image.png" />
     <meta name="twitter:image:alt" content="Avenize Platform" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Avenize?","acceptedAnswer":{"@type":"Answer","text":"Avenize is the Business Operating System—a unified platform connecting CRM, projects, finance, HR, and AI tools. Everything works together in one beautifully designed system."}},{"@type":"Question","name":"How does Avenize save time?","acceptedAnswer":{"@type":"Answer","text":"By eliminating app-switching and data duplication. Teams work from one source of truth — CRM, projects, finance, HR and operations all share the same data, with workflow automation built in."}},{"@type":"Question","name":"Is my data secure?","acceptedAnswer":{"@type":"Answer","text":"Every business's data is isolated with row-level security on every table, encrypted in transit and at rest, with optional two-factor authentication and single sign-on."}},{"@type":"Question","name":"How much does Avenize cost?","acceptedAnswer":{"@type":"Answer","text":"Plans start at ₦15,000/month (Starter) up to ₦380,000/month (Scale) with multi-subsidiary support and dedicated support."}}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://avenize.com/#organization","name":"Avenize","url":"https://avenize.com/","logo":"https://avenize.com/logo.png","description":"The Business Operating System - a unified platform for CRM, projects, finance, HR and business automation."}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://avenize.com/","description":"The Business Operating System - unified CRM, project management, finance, HR and business automation.","offers":{"@type":"AggregateOffer","lowPrice":"15000","highPrice":"380000","priceCurrency":"NGN"}}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://avenize.com/#website","url":"https://avenize.com/","name":"Avenize","description":"The Business Operating System","publisher":{"@id":"https://avenize.com/#organization"}}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","description":"Business Operating System for teams","url":"https://avenize.com/","areaServed":"Worldwide","serviceType":"Business Software"}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Avenize","description":"The Business Operating System — plans from solo starter to multi-subsidiary scale","brand":{"@type":"Brand","name":"Avenize"},"offers":{"@type":"AggregateOffer","lowPrice":"15000","highPrice":"380000","priceCurrency":"NGN","offerCount":"5","availability":"https://schema.org/InStock"}}</script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[
+        {"@type":"Organization","@id":"https://avenize.com/#organization","name":"Avenize","url":"https://avenize.com/","logo":"https://avenize.com/logo.png","description":"The Business Operating System - a unified platform for CRM, projects, finance, HR and business automation."},
+        {"@type":"WebSite","@id":"https://avenize.com/#website","url":"https://avenize.com/","name":"Avenize","description":"The Business Operating System","publisher":{"@id":"https://avenize.com/#organization"}},
+        {"@type":"SoftwareApplication","@id":"https://avenize.com/#software","name":"Avenize","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://avenize.com/","description":"The Business Operating System - unified CRM, project management, finance, HR and business automation.","offers":{"@type":"AggregateOffer","lowPrice":"15000","highPrice":"380000","priceCurrency":"NGN"}},
+        {"@type":"FAQPage","@id":"https://avenize.com/#faq","mainEntity":[
+          {"@type":"Question","name":"What is Avenize?","acceptedAnswer":{"@type":"Answer","text":"Avenize is a business operating system that connects CRM, sales, finance, HR, projects, operations, meetings and business intelligence in one platform."}},
+          {"@type":"Question","name":"How does Avenize save time?","acceptedAnswer":{"@type":"Answer","text":"Avenize is designed to reduce app switching and duplicated records by connecting business workflows through one shared data model."}},
+          {"@type":"Question","name":"Is my data secure?","acceptedAnswer":{"@type":"Answer","text":"Avenize uses business-level row-level security, role-based access, multi-factor authentication, audit trails and approval workflows, with encryption in transit and at rest."}},
+          {"@type":"Question","name":"How much does Avenize cost?","acceptedAnswer":{"@type":"Answer","text":"The public founding-period pricing context currently starts at ₦15,000/month and reaches ₦380,000/month. The pricing page is authoritative for current tiers and prices."}}
+        ]}
+      ]}
+    </script>
     <meta name="theme-color" content="#155BB4" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -73,10 +80,6 @@
       window._removeLoadingScreen = function() { var el = document.querySelector('.loading-screen'); if (el) el.style.display = 'none'; };
       setTimeout(window._removeLoadingScreen, 8000);
       if (document.readyState !== 'loading') window._removeLoadingScreen();
-
-      // Recover automatically from a stale SPA shell. A previous deployment can
-      // leave an old HTML shell pointing at hashed bundles that no longer exist.
-      // Clear the service-worker/cache layer once, then reload the current shell.
       window.addEventListener('unhandledrejection', function (event) {
         var reason = event && event.reason;
         var message = reason && reason.message ? String(reason.message) : String(reason || '');
