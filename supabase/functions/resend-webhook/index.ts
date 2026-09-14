@@ -1,15 +1,9 @@
 // resend-webhook — delivery events from Resend (svix-signed).
 // Updates the email_events ledger by provider_message_id. Status only moves FORWARD.
-// Signature is the authentication — no JWT.
+// Signature is the authentication — no browser CORS is exposed.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type, svix-id, svix-timestamp, svix-signature',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
 
 const EMAIL_STATUS_RANK: Record<string, number> = {
   queued: 0,
@@ -25,12 +19,8 @@ const EMAIL_STATUS_RANK: Record<string, number> = {
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   })
-}
-
-function preflight(): Response {
-  return new Response(null, { status: 204, headers: corsHeaders })
 }
 
 function mapResendEventType(type: unknown): string | null {
@@ -65,50 +55,35 @@ async function verifySvixSignature(
   if (Math.abs(Math.floor(Date.now() / 1000) - ts) > toleranceSeconds) return false
 
   const encodedSecret = secret.startsWith('whsec_') ? secret.slice(6) : secret
-  const binary = atob(encodedSecret)
+  let binary: string
+  try {
+    binary = atob(encodedSecret)
+  } catch {
+    return false
+  }
   const secretBytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) secretBytes[i] = binary.charCodeAt(i)
 
-  const key = await crypto.subtle.importKey(
-    'raw',
-    secretBytes,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const digest = await crypto.subtle.sign(
-    'HMAC',
-    key,
-    new TextEncoder().encode(`${svixId}.${svixTimestamp}.${rawBody}`),
-  )
-
+  const key = await crypto.subtle.importKey('raw', secretBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${svixId}.${svixTimestamp}.${rawBody}`))
   let binaryDigest = ''
   for (const byte of new Uint8Array(digest)) binaryDigest += String.fromCharCode(byte)
   const expected = btoa(binaryDigest)
 
-  return svixSignature
-    .split(' ')
-    .filter((part) => part.startsWith('v1,'))
-    .some((part) => constantTimeEqual(part.slice(3), expected))
+  return svixSignature.split(' ').filter((part) => part.startsWith('v1,')).some((part) => constantTimeEqual(part.slice(3), expected))
 }
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') return preflight()
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET')
+  if (!supabaseUrl || !serviceKey) return json({ error: 'Server configuration incomplete' }, 500)
   if (!webhookSecret) return json({ error: 'Not configured' }, 503)
 
   const rawBody = await req.text()
-  const valid = await verifySvixSignature(
-    rawBody,
-    webhookSecret,
-    req.headers.get('svix-id'),
-    req.headers.get('svix-timestamp'),
-    req.headers.get('svix-signature'),
-  )
+  const valid = await verifySvixSignature(rawBody, webhookSecret, req.headers.get('svix-id'), req.headers.get('svix-timestamp'), req.headers.get('svix-signature'))
   if (!valid) return json({ error: 'Invalid signature' }, 401)
 
   let event: any
@@ -123,17 +98,19 @@ serve(async (req) => {
   if (!nextStatus || !messageId) return json({ status: 'ignored' })
 
   const admin = createClient(supabaseUrl, serviceKey)
-  const { data: rows } = await admin
+  const { data: rows, error: lookupError } = await admin
     .from('email_events')
     .select('id, status')
     .eq('provider_message_id', String(messageId))
     .limit(1)
+  if (lookupError) return json({ error: 'Ledger lookup failed' }, 500)
 
   const row = rows?.[0]
   if (!row) return json({ status: 'ignored', reason: 'unknown message' })
 
   if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[row.status] ?? 0)) {
-    await admin.from('email_events').update({ status: nextStatus }).eq('id', row.id)
+    const { error } = await admin.from('email_events').update({ status: nextStatus }).eq('id', row.id).eq('provider_message_id', String(messageId))
+    if (error) return json({ error: 'Ledger update failed' }, 500)
   }
 
   return json({ status: 'processed' })
