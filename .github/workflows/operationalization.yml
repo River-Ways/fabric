@@ -50,8 +50,16 @@ jobs:
           fi
       - name: Infrastructure exposure audit
         run: node scripts/security/audit-infrastructure.mjs
+      - name: Storage isolation audit
+        run: node scripts/security/audit-storage-security.mjs
       - name: Public surface authorization audit
         run: node scripts/security/audit-public-surface.mjs
+      - name: Mass-assignment privilege audit
+        run: node scripts/security/audit-mass-assignment.mjs
+      - name: Payment entrypoint integrity audit
+        run: node scripts/security/audit-payment-entrypoints.mjs
+      - name: Webhook egress security audit
+        run: node scripts/security/audit-webhook-egress.mjs
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
