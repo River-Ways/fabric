@@ -25,7 +25,7 @@ type QueryResult<T> = { data: T[] | null; error: { message: string } | null }
 
 const now = () => new Date().toISOString()
 const ids = (rows: Array<{ id?: string }> | null) => (rows ?? []).map(r => r.id).filter(Boolean) as string[]
-const money = (rows: Array<{ total?: number | string | null; amount?: number | string | null }>) => rows.reduce((sum, row) => sum + Number(row.total ?? row.amount ?? 0), 0)
+const money = (rows: Array<{ total?: number | string | null; amount?: number | string | null; value?: number | string | null }>) => rows.reduce((sum, row) => sum + Number(row.total ?? row.amount ?? row.value ?? 0), 0)
 
 async function read<T>(client: SupabaseClient, table: string, businessId: string, columns: string, limit = 100): Promise<QueryResult<T>> {
   return await client.from(table).select(columns).eq('business_id', businessId).order('created_at', { ascending: false }).limit(limit) as QueryResult<T>
