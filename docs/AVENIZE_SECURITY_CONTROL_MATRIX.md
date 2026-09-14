@@ -32,7 +32,7 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | CI/CD | Least-privilege workflow permissions | ENFORCED | Security workflow explicitly scopes permissions; CI is read-only |
 | CI/CD | PR secret isolation | ENFORCED | GitHub deploy workflow no longer deploys from pull_request events with Vercel credentials |
 | CI/CD | Production approval boundary | VERIFY-LIVE | Verify repository/Vercel production environment protection |
-| CI/CD | Immutable/provenance release | OPEN | Add artifact provenance/signing and deployment evidence |
+| CI/CD | Immutable/provenance release | ENFORCED/PARTIAL | `.github/workflows/release-provenance.yml` builds an immutable release archive and attests provenance; execution evidence is still blocked by current CI runner issue |
 | Data | Private storage | ENFORCED | Existing production audit; signed access pattern |
 | Data | Bulk export controls | OPEN | Rate limit + approval + audit high-volume export operations |
 | Data | Payment amount integrity | ENFORCED/PARTIAL | Paystack initialization now derives subscription amount, VAT, currency and plan from server-side pricing; verify live checkout/ledger/subscription journey |
