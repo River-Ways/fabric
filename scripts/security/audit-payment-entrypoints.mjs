@@ -4,26 +4,19 @@ import { readFileSync } from 'node:fs'
 const paystackLegacy = readFileSync('supabase/functions/paystack-initialize/index.ts', 'utf8')
 const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
 const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
+const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8')
+const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8')
 
 const failures = []
-if (!/RETIRED[\s\S]*subscription-checkout/i.test(paystackLegacy) || !/status:\s*410/.test(paystackLegacy)) {
-  failures.push('paystack-initialize must remain a retired 410 endpoint')
-}
-if (!/RETIRED[\s\S]*subscription-management/i.test(subscriptionLegacy) || !/status:\s*410/.test(subscriptionLegacy)) {
-  failures.push('subscription-checkout must remain a retired 410 endpoint')
-}
-if (!/plan_price_cents/.test(canonical) || !/VALID_PLANS/.test(canonical)) {
-  failures.push('subscription-management must validate plan codes and derive pricing server-side')
-}
-if (!/\['owner',\s*'admin'\]/.test(canonical)) {
-  failures.push('subscription-management plan changes must remain owner/admin-only')
-}
-if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) {
-  failures.push('subscription-management must not trust client-supplied payment amounts')
-}
-if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) {
-  failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
-}
+if (!/RETIRED[\s\S]*subscription-checkout/i.test(paystackLegacy) || !/status:\s*410/.test(paystackLegacy)) failures.push('paystack-initialize must remain a retired 410 endpoint')
+if (!/RETIRED[\s\S]*subscription-management/i.test(subscriptionLegacy) || !/status:\s*410/.test(subscriptionLegacy)) failures.push('subscription-checkout must remain a retired 410 endpoint')
+if (!/plan_price_cents/.test(canonical) || !/VALID_PLANS/.test(canonical)) failures.push('subscription-management must validate plan codes and derive pricing server-side')
+if (!/\['owner',\s*'admin'\]/.test(canonical)) failures.push('subscription-management plan changes must remain owner/admin-only')
+if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) failures.push('subscription-management must not trust client-supplied payment amounts')
+if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
+if (!/\.eq\(['"]status['"],['"]pending['"]\)/.test(webhook) || !/\.select\(['"]id['"]\)/.test(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
+if (!/\.eq\(['"]status['"],['"]pending['"]\)/.test(verify) || !/\.select\(['"]id['"]\)/.test(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 
 if (failures.length) {
   console.error('SECURITY: payment entrypoint audit failed:')
@@ -31,4 +24,4 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log('SECURITY: payment entrypoint audit passed — canonical checkout is owner/admin-only, server-priced and ledger-backed; legacy routes are retired.')
+console.log('SECURITY: payment entrypoint audit passed — canonical checkout is owner/admin-only, server-priced and ledger-backed; settlement paths are replay/race guarded; legacy routes are retired.')
