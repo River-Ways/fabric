@@ -16,9 +16,17 @@ BEGIN
   END LOOP;
 END $$;
 
+DO $$
+DECLARE p text;
+BEGIN
+  FOREACH p IN ARRAY ARRAY['api_keys_owner_manage','bank_accounts_member_manage','bank_transactions_member_manage','business_entitlements_member_manage','business_entitlements_member_read','business_branding_owner_manager_write','business_branding_member_read','payments_member_manage','payments_member_read','quotes_member_manage','requisitions_member_manage','settings_member_manage','settings_member_read','staff_owner_admin_manage','staff_member_read','staff_self_update','notifications_member_manage'] LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',p,CASE WHEN p LIKE 'api_keys%' THEN 'api_keys' WHEN p LIKE 'bank_accounts%' THEN 'bank_accounts' WHEN p LIKE 'bank_transactions%' THEN 'bank_transactions' WHEN p LIKE 'business_entitlements%' THEN 'business_entitlements' WHEN p LIKE 'business_branding%' THEN 'business_branding' WHEN p LIKE 'payments%' THEN 'payments' WHEN p LIKE 'quotes%' THEN 'quotes' WHEN p LIKE 'requisitions%' THEN 'requisitions' WHEN p LIKE 'settings%' THEN 'settings' WHEN p LIKE 'staff%' THEN 'staff' ELSE 'notifications' END);
+  END LOOP;
+END $$;
+
 CREATE POLICY api_keys_owner_manage ON public.api_keys FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner')) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role='owner'));
 CREATE POLICY bank_accounts_member_manage ON public.bank_accounts FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
-CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT b.business_id FROM public.get_current_staff() s));
+CREATE POLICY bank_transactions_member_manage ON public.bank_transactions FOR ALL TO authenticated USING (bank_account_id IN (SELECT b.id FROM public.bank_accounts b WHERE b.business_id IN (SELECT s.business_id FROM public.get_current_staff() s))) WITH CHECK (bank_account_id IN (SELECT s.business_id FROM public.get_current_staff() s));
 CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')));
 CREATE POLICY business_entitlements_member_read ON public.business_entitlements FOR SELECT TO authenticated USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
 CREATE POLICY business_branding_owner_manager_write ON public.business_branding FOR ALL TO authenticated USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager'))) WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
