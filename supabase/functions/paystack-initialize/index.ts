@@ -1,4 +1,17 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"}
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json"}})
-Deno.serve(async(req)=>{if(req.method==='OPTIONS')return new Response(null,{status:204,headers:corsHeaders});if(req.method!=='POST')return json({error:'POST only'},405);const url=Deno.env.get('SUPABASE_URL')!,serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,secret=Deno.env.get('PAYSTACK_SECRET_KEY');if(!secret)return json({error:'Payment initialization unavailable'},503);const auth=req.headers.get('Authorization')||'';const admin=createClient(url,serviceKey);const token=auth.replace(/^Bearer\s+/i,'');const {data:{user},error:authError}=await admin.auth.getUser(token);if(authError||!user)return json({error:'Unauthorized'},401);try{const body=await req.json();let {invoice_id,business_id,amount_kobo,email,currency='NGN',plan_code=null,billing_cycle=null,plan_name=null}=body;const kind=invoice_id?'invoice':'subscription';if(invoice_id){const {data:invoice,error:e}=await admin.from('invoices').select('id,business_id,total,currency,client_email,status').eq('id',invoice_id).single();if(e||!invoice)return json({error:'Invoice not found'},404);if(invoice.status==='paid')return json({error:'Invoice already paid'},409);business_id=invoice.business_id;email=invoice.client_email;currency=invoice.currency||currency;amount_kobo=Math.round(Number(invoice.total)*100)}if(!business_id||!amount_kobo||!email)return json({error:'business_id, amount_kobo and email are required'},400);const {data:membership}=await admin.from('staff').select('id').eq('user_id',user.id).eq('business_id',business_id).eq('active',true).limit(1);if(!membership?.length)return json({error:'Not authorized for this business'},403);const reference=`avz_${crypto.randomUUID().replace(/-/g,'')}`;const paystackRes=await fetch('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:`Bearer ${secret}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:amount_kobo,currency,reference,callback_url:Deno.env.get('PAYSTACK_CALLBACK_URL')||undefined,metadata:{business_id,invoice_id:invoice_id??null,kind,plan_code,billing_cycle,plan_name,source:'avenize'}})});const paystack=await paystackRes.json().catch(()=>null);if(!paystackRes.ok||!paystack?.status)return json({error:'Paystack initialize failed'},502);const {error:ledgerError}=await admin.from('payment_transactions').insert({business_id,user_id:user.id,provider:'paystack',provider_reference:reference,kind,plan_code,billing_cycle,amount_cents:Number(amount_kobo),currency,status:'pending',metadata:{invoice_id:invoice_id??null,plan_name,source:'avenize'}});if(ledgerError)return json({error:'Failed to record pending payment'},500);return json({success:true,authorization_url:paystack.data.authorization_url,access_code:paystack.data.access_code,reference})}catch(err){console.error(err);return json({error:'Unexpected payment initialization error'},500)}})
+// RETIRED: subscription-checkout is the canonical subscription payment entrypoint.
+// This legacy function is intentionally non-functional so an old deployed route
+// cannot accept client-controlled payment amounts or plan metadata.
+const headers = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  return new Response(JSON.stringify({ error: 'Payment initialization endpoint retired; use subscription-checkout.' }), {
+    status: 410,
+    headers,
+  })
+})
