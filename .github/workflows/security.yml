@@ -44,6 +44,9 @@ jobs:
       - name: Browser storage and workflow safety audit
         run: node scripts/security/audit-browser-storage.mjs
 
+      - name: Internal RPC exposure audit
+        run: node scripts/security/audit-internal-rpc-exposure.mjs
+
       - name: Secret-pattern audit
         shell: bash
         run: |
