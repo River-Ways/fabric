@@ -86,30 +86,58 @@ export function sanitizeUUID(id: string): string | null {
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
 
 export function checkRateLimit(
-  identifier: string, 
-  maxRequests: number = 100, 
+  identifier: string,
+  maxRequests: number = 100,
   windowMs: number = 60000
 ): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now()
   const record = rateLimitStore.get(identifier)
-  
-  if (!record || now > record.resetTime) {
+
+  if (!record || now >= record.resetTime) {
     rateLimitStore.set(identifier, { count: 1, resetTime: now + windowMs })
-    return { allowed: true, remaining: maxRequests - 1, resetIn: windowMs }
+    return { allowed: true, remaining: Math.max(0, maxRequests - 1), resetIn: windowMs }
   }
-  
+
   if (record.count >= maxRequests) {
-    return { allowed: false, remaining: 0, resetIn: record.resetTime - now }
+    return { allowed: false, remaining: 0, resetIn: Math.max(0, record.resetTime - now) }
   }
-  
+
   record.count++
-  return { allowed: true, remaining: maxRequests - record.count, resetIn: record.resetTime - now }
+  return { allowed: true, remaining: Math.max(0, maxRequests - record.count), resetIn: Math.max(0, record.resetTime - now) }
 }
 
-export function getCorsHeaders(): Record<string, string> {
-  return {
-    'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com,https://www.avenize.riverwayse.com',
+export function getCorsHeaders(req?: Request): Record<string, string> {
+  const configured = (Deno.env.get('AVENIZE_ALLOWED_ORIGINS') || '')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean)
+  const allowed = new Set(configured.length ? configured : [
+    'https://avenize.riverwayse.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ])
+  const origin = req?.headers.get('Origin')
+  const headers: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS'
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    Vary: 'Origin',
   }
+  if (origin && allowed.has(origin)) headers['Access-Control-Allow-Origin'] = origin
+  if (!origin) headers['Access-Control-Allow-Origin'] = 'https://avenize.riverwayse.com'
+  return headers
+}
+
+export function isCorsOriginAllowed(req: Request): boolean {
+  const origin = req.headers.get('Origin')
+  if (!origin) return true
+  const configured = (Deno.env.get('AVENIZE_ALLOWED_ORIGINS') || '')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean)
+  const allowed = configured.length ? configured : [
+    'https://avenize.riverwayse.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ]
+  return allowed.includes(origin)
 }
