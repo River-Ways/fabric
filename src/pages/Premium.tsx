@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck, Zap } from 'lucide-react'
 import { startPlanCheckout } from '../lib/payments'
 import { trackInitiateCheckout, trackPageView } from '../lib/metaPixel'
+import { trackCheckoutStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 
 const PLANS = {
@@ -27,7 +28,6 @@ export default function Premium() {
   const plan = PLANS[planCode] || PLANS.starter
   const amount = billing === 'yearly' ? plan.yearly : plan.monthly
 
-  // Public marketing surface: page view for the ads funnel.
   useEffect(() => { trackPageView() }, [])
 
   const startCheckout = async () => {
@@ -39,8 +39,9 @@ export default function Premium() {
     setError(null)
     try {
       const checkout = await startPlanCheckout(planCode, billing)
-      // Intent event only — Purchase fires solely on server-verified payment.
+      // Intent events only. Revenue is emitted only from server-verified success.
       trackInitiateCheckout(amount, 'NGN')
+      trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: amount, currency: 'NGN' })
       window.location.assign(checkout.authorizationUrl)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start the secure Paystack checkout. Please try again.')
