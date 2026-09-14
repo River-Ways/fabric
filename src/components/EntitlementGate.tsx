@@ -1,149 +1,72 @@
 /**
  * EntitlementGate Component
- * Wraps features that require specific plan/feature entitlements
+ * Wraps features that require specific plan/feature entitlements.
  */
-
 import { ReactNode } from 'react'
 import { useEntitlement, FeatureKey, FEATURES } from '../lib/useEntitlement'
 import { Lock, Crown, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { AvenizeOverlay } from './ui'
 
-interface EntitlementGateProps {
-  feature: FeatureKey
-  children: ReactNode
-  fallback?: ReactNode
-  showUpgradePrompt?: boolean
-  modal?: boolean
-}
+interface EntitlementGateProps { feature: FeatureKey; children: ReactNode; fallback?: ReactNode; showUpgradePrompt?: boolean; modal?: boolean }
 
-export default function EntitlementGate({
-  feature,
-  children,
-  fallback,
-  showUpgradePrompt = true,
-  modal = false,
-}: EntitlementGateProps) {
+export default function EntitlementGate({ feature, children, fallback, showUpgradePrompt = true, modal = false }: EntitlementGateProps) {
   const { hasAccess, loading, plan } = useEntitlement(feature)
   const navigate = useNavigate()
   const featureInfo = FEATURES[feature]
 
-  if (loading) {
-    return null // Or skeleton
-  }
-
-  if (hasAccess) {
-    return <>{children}</>
-  }
-
-  if (fallback) {
-    return <>{fallback}</>
-  }
-
-  if (!showUpgradePrompt) {
-    return null
-  }
+  if (loading) return null
+  if (hasAccess) return <>{children}</>
+  if (fallback) return <>{fallback}</>
+  if (!showUpgradePrompt) return null
 
   const UpgradePrompt = () => (
-    <div className={`flex flex-col items-center justify-center text-center p-6 rounded-xl border-2 border-dashed border-black bg-white ${
-      modal ? 'w-full max-w-md mx-auto' : ''
-    }`}>
-      <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-4">
-        <Lock size={24} className="text-[var(--av-warning)]" />
-      </div>
-      <h3 className="text-lg font-semibold text-black mb-2">
-        {featureInfo?.label} requires a higher plan
-      </h3>
-      <p className="text-sm text-black mb-6 max-w-xs">
-        Your current {plan} plan doesn't include this feature. Upgrade to unlock it.
-      </p>
+    <div className={`flex flex-col items-center justify-center rounded-[var(--av-radius-md)] border-2 border-dashed p-6 text-center ${modal ? 'w-full max-w-md mx-auto' : ''}`} style={{ borderColor: 'var(--av-border-strong)', background: 'var(--av-surface)' }}>
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full" style={{ background: 'var(--av-warning-soft)' }}><Lock size={24} style={{ color: 'var(--av-warning)' }} /></div>
+      <h3 className="mb-2 text-lg font-semibold" style={{ color: 'var(--av-text)' }}>{featureInfo?.label} requires a higher plan</h3>
+      <p className="mb-6 max-w-xs text-sm" style={{ color: 'var(--av-text-secondary)' }}>Your current {plan} plan doesn't include this feature. Upgrade to unlock it.</p>
       <div className="flex gap-3">
-        <button
-          onClick={() => navigate('/app/settings')}
-          className="px-4 py-2 text-sm border border-black rounded-lg hover:bg-white"
-        >
-          Maybe Later
-        </button>
-        <button
-          onClick={() => navigate('/app/subscription')}
-          className="flex items-center gap-2 px-4 py-2 text-sm bg-gradient-to-r to-[#4285F4] to-[#8B5CF6]/50 text-white rounded-lg hover:shadow-lg transition"
-        >
-          <Crown size={16} />
-          Upgrade Plan
-        </button>
+        <button type="button" onClick={() => navigate('/app/settings')} className="min-h-[44px] rounded-[var(--av-radius-sm)] border px-4 py-2 text-sm hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]" style={{ borderColor: 'var(--av-border)', color: 'var(--av-text)' }}>Maybe Later</button>
+        <button type="button" onClick={() => navigate('/app/subscription')} className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--av-radius-sm)] px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]" style={{ background: 'var(--av-primary)', color: 'var(--av-surface)' }}><Crown size={16} />Upgrade Plan</button>
       </div>
     </div>
   )
 
   if (modal) {
     return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-2xl p-6 w-full max-w-md relative">
-          <button
-            onClick={() => navigate('/app/settings')}
-            className="absolute top-4 right-4 p-1 hover:bg-white rounded"
-          >
-            <X size={20} className="text-black" />
-          </button>
+      <AvenizeOverlay open onOpenChange={open => { if (!open) navigate('/app/settings') }} kind="modal" side="center" ariaLabel={`${featureInfo?.label ?? 'Feature'} upgrade`}>
+        <div className="relative w-full max-w-md p-6">
+          <button type="button" onClick={() => navigate('/app/settings')} className="absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--av-radius-sm)] hover:bg-[var(--av-primary-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]" aria-label="Close upgrade prompt"><X size={20} style={{ color: 'var(--av-text-muted)' }} /></button>
           <UpgradePrompt />
         </div>
-      </div>
+      </AvenizeOverlay>
     )
   }
 
   return <UpgradePrompt />
 }
 
-// Inline upgrade badge for buttons
-interface UpgradeBadgeProps {
-  plan: string
-  children: ReactNode
-}
-
+interface UpgradeBadgeProps { plan: string; children: ReactNode }
 export function UpgradeBadge({ plan, children }: UpgradeBadgeProps) {
-  
-  
   return (
-    <div className="relative group inline-block">
+    <div className="group relative inline-block">
       {children}
-      <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-        <div className="bg-black text-white text-xs px-2 py-1 rounded whitespace-nowrap">
-          Requires {plan} plan
-        </div>
-      </div>
+      <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--av-radius-sm)] bg-[var(--av-primary)] px-2 py-1 text-xs text-[var(--av-surface)] opacity-0 transition-opacity group-hover:opacity-100">Requires {plan} plan</div>
     </div>
   )
 }
 
-// Banner for pages that require specific features
-interface FeatureBannerProps {
-  feature: FeatureKey
-  requiredPlan?: string
-}
-
+interface FeatureBannerProps { feature: FeatureKey; requiredPlan?: string }
 export function FeatureBanner({ feature, requiredPlan }: FeatureBannerProps) {
-  const { hasAccess, } = useEntitlement(feature)
+  const { hasAccess } = useEntitlement(feature)
   const navigate = useNavigate()
-  
   if (hasAccess) return null
-  
   const planLabel = requiredPlan || 'Professional'
-  
   return (
-    <div className="bg-[var(--av-warning-soft)] border-b border-[var(--av-warning)]/30 p-4">
-      <div className="max-w-6xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Lock size={18} className="text-[var(--av-warning)]" />
-          <span className="text-sm text-amber-800">
-            <strong>{FEATURES[feature]?.label}</strong> is available on {planLabel}+ plans
-          </span>
-        </div>
-        <button
-          onClick={() => navigate('/app/subscription')}
-          className="flex items-center gap-1.5 text-sm font-medium text-[var(--av-warning)] hover:text-amber-800"
-        >
-          <Crown size={14} />
-          Upgrade
-        </button>
+    <div className="border-b p-4" style={{ background: 'var(--av-warning-soft)', borderColor: 'var(--av-warning)' }}>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <div className="flex items-center gap-3"><Lock size={18} style={{ color: 'var(--av-warning)' }} /><span className="text-sm" style={{ color: 'var(--av-text)' }}><strong>{FEATURES[feature]?.label}</strong> is available on {planLabel}+ plans</span></div>
+        <button type="button" onClick={() => navigate('/app/subscription')} className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]" style={{ color: 'var(--av-warning)' }}><Crown size={14} />Upgrade</button>
       </div>
     </div>
   )
