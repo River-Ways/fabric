@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Apply operational hardening codemods
         if: github.actor != 'github-actions[bot]'
         run: node scripts/operational-hardening-codemod.mjs
@@ -52,6 +52,8 @@ jobs:
           else
             echo 'Operationalization produced no changes.'
           fi
+      - name: Infrastructure exposure audit
+        run: node scripts/security/audit-infrastructure.mjs
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
