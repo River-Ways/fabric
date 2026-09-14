@@ -1,21 +1,28 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
 
-const legacy = readFileSync('supabase/functions/paystack-initialize/index.ts', 'utf8')
-const canonical = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
+const paystackLegacy = readFileSync('supabase/functions/paystack-initialize/index.ts', 'utf8')
+const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
+const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
 
 const failures = []
-if (!/RETIRED[\s\S]*subscription-checkout/i.test(legacy) || !/status:\s*410/.test(legacy)) {
+if (!/RETIRED[\s\S]*subscription-checkout/i.test(paystackLegacy) || !/status:\s*410/.test(paystackLegacy)) {
   failures.push('paystack-initialize must remain a retired 410 endpoint')
 }
-if (/amount_kobo\s*[,}]/.test(canonical) || /body\.amount_kobo/.test(canonical)) {
-  failures.push('subscription-checkout must not trust a client-supplied subscription amount')
+if (!/RETIRED[\s\S]*subscription-management/i.test(subscriptionLegacy) || !/status:\s*410/.test(subscriptionLegacy)) {
+  failures.push('subscription-checkout must remain a retired 410 endpoint')
 }
-if (!/pricing_tiers/.test(canonical) || !/FALLBACK/.test(canonical)) {
-  failures.push('subscription-checkout must derive pricing from the canonical server-side pricing source')
+if (!/plan_price_cents/.test(canonical) || !/VALID_PLANS/.test(canonical)) {
+  failures.push('subscription-management must validate plan codes and derive pricing server-side')
 }
-if (!/VAT_RATE/.test(canonical) || !/baseAmountKobo/.test(canonical)) {
-  failures.push('subscription-checkout must calculate the payable amount server-side')
+if (!/\['owner',\s*'admin'\]/.test(canonical)) {
+  failures.push('subscription-management plan changes must remain owner/admin-only')
+}
+if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) {
+  failures.push('subscription-management must not trust client-supplied payment amounts')
+}
+if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) {
+  failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
 }
 
 if (failures.length) {
@@ -24,4 +31,4 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log('SECURITY: payment entrypoint audit passed — canonical pricing is server-side and legacy initializer is retired.')
+console.log('SECURITY: payment entrypoint audit passed — canonical checkout is owner/admin-only, server-priced and ledger-backed; legacy routes are retired.')
