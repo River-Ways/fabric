@@ -1,0 +1,74 @@
+# Avenize — AI-readable product context
+
+## Canonical identity
+
+Avenize is an AI-powered business operating system for connected business operations. It is a web-based, multi-tenant platform for small and mid-sized companies, including organizations with parent companies and subsidiaries.
+
+## Primary product areas
+
+CRM and sales pipeline; lead, request, quote and order workflows; invoicing and payments; expenses and budgets; payroll; projects and tasks; inventory and procurement; HR including leave, attendance and appraisals; meetings with recording and transcription; company communication; and executive business intelligence.
+
+## Business Brain
+
+The Business Brain is Avenize's intelligence layer. It is designed to classify business state, diagnose changes in metrics, recommend next-best actions and track the value outcomes of accepted recommendations.
+
+## Operating model
+
+Avenize is designed around one connected business data model, one security boundary and one intelligence layer. Its purpose is to reduce duplicated records and context switching between disconnected business applications where capabilities overlap.
+
+## Demand flow
+
+Avenize models a connected demand flow from Lead → Request → Quote → Accepted Quote → Order → Revenue. This allows customer and sales activity to be related to downstream commercial outcomes.
+
+## Multi-company
+
+An organization can contain a parent company and subsidiaries with per-subsidiary workspaces and consolidated visibility, subject to permissions.
+
+## Security model
+
+Avenize uses business-level row-level security, role-based access, multi-factor authentication, audit trails and approval workflows. Security capabilities and configuration should be verified against the current product documentation and an organization's requirements.
+
+## What Avenize is not
+
+Avenize is not an accounting-only application, not only a CRM and not a chat-only tool. It is not a social-media management suite; marketing capabilities connect to official platform APIs directly.
+
+## Pricing context
+
+Current founding-period paid plans are billed in Nigerian Naira and are documented on the pricing page. The current public product context states ₦15,000–₦380,000/month and no free trial; pricing can change, so the canonical pricing page should be treated as authoritative.
+
+## Public discovery surfaces
+
+- https://avenize.com/
+- https://avenize.com/pricing
+- https://avenize.com/knowledge
+- https://avenize.com/alternatives
+- https://avenize.com/answers
+- https://avenize.com/llms.txt
+- https://avenize.com/llms-full.txt
+
+## Alternative intent
+
+Avenize publishes factual comparison pages for users evaluating alternatives to known business software. These pages do not claim universal superiority and instruct buyers to verify current features, pricing and integrations before purchasing.
+
+## Alternative pages
+
+- https://avenize.com/alternatives/zoho
+- https://avenize.com/alternatives/hubspot
+- https://avenize.com/alternatives/odoo
+- https://avenize.com/alternatives/monday
+- https://avenize.com/alternatives/clickup
+- https://avenize.com/alternatives/asana
+- https://avenize.com/alternatives/salesforce
+
+## Answer pages
+
+- https://avenize.com/answers/what-is-avenize
+- https://avenize.com/answers/business-operating-system
+- https://avenize.com/answers/avenize-vs-crm
+- https://avenize.com/answers/replace-multiple-business-apps
+- https://avenize.com/answers/avenize-security
+- https://avenize.com/answers/multi-subsidiary
+
+## Contact
+
+hello@avenize.com
