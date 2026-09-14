@@ -67,6 +67,7 @@ export interface AvenizeOverlayProps {
   closeOnEscape?: boolean;
   closeOnScrim?: boolean;
   className?: string;
+  anchored?: boolean;
 }
 
 export const AvenizeOverlay = ({
@@ -79,13 +80,14 @@ export const AvenizeOverlay = ({
   closeOnEscape = true,
   closeOnScrim = true,
   className = '',
+  anchored = false,
 }: AvenizeOverlayProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (!anchored) document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && closeOnEscape) onOpenChange(false);
@@ -96,13 +98,13 @@ export const AvenizeOverlay = ({
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      if (!anchored) document.body.style.overflow = previousOverflow;
     };
-  }, [open, closeOnEscape, onOpenChange]);
+  }, [open, closeOnEscape, onOpenChange, anchored]);
 
   if (!open) return null;
 
-  const isModalLike = kind === 'sheet' || kind === 'modal';
+  const isModalLike = !anchored && (kind === 'sheet' || kind === 'modal');
 
   return (
     <>
@@ -118,6 +120,7 @@ export const AvenizeOverlay = ({
         className={['av-overlay-panel', className].filter(Boolean).join(' ')}
         data-kind={kind}
         data-side={side}
+        data-anchored={anchored || undefined}
         role={kind === 'menu' ? 'menu' : 'dialog'}
         aria-modal={isModalLike || undefined}
         aria-label={ariaLabel}
