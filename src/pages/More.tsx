@@ -1,13 +1,15 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Home, Users2, FolderKanban, Contact, Boxes, BarChart3, Settings as SettingsIcon,
   Share2, CheckSquare, Award, DollarSign, MessageSquare, Book, Zap, Headphones, Mail,
   Calculator, Lock, Building2, Briefcase, Percent, Clock, Receipt, TrendingUp, Landmark,
   Calendar, LineChart, GitBranch, Scale, Target, FileText, Banknote,
   Truck, Wrench, FlaskConical, CreditCard, Network, Palette, Shield, CalendarDays,
-  Megaphone, Building, UserRound, Crown,
+  Megaphone, Building, UserRound, Crown, HeartHandshake, Gauge,
 } from 'lucide-react'
 import { useSubscription } from '../lib/useSubscription'
+import CustomerSuccess from './CustomerSuccess'
+import CapacityPlanning from './CapacityPlanning'
 
 type MoreItem = { to: string; label: string; icon: typeof Home; desc: string; feature: string | null }
 type MoreSection = { title: string; items: MoreItem[] }
@@ -34,6 +36,7 @@ const SECTIONS: MoreSection[] = [
       { to: '/app/social', label: 'Social Media', icon: Share2, desc: 'Posts & branding', feature: 'social' },
       { to: '/app/campaigns', label: 'Email Campaigns', icon: Mail, desc: 'Email marketing', feature: 'campaigns' },
       { to: '/app/sales-performance', label: 'Sales Performance', icon: Target, desc: 'Targets & commissions', feature: null },
+      { to: '/app/more?surface=customer-success', label: 'Customer Success', icon: HeartHandshake, desc: 'Retention, health & renewals', feature: null },
     ],
   },
   {
@@ -77,6 +80,7 @@ const SECTIONS: MoreSection[] = [
       { to: '/app/lab', label: 'Lab / QC', icon: FlaskConical, desc: 'Samples & tests', feature: null },
       { to: '/app/booking', label: 'Resource Booking', icon: Calendar, desc: 'Book rooms & gear', feature: null },
       { to: '/app/vendor-portal', label: 'Vendor Portal', icon: Truck, desc: 'Supplier self-service', feature: null },
+      { to: '/app/more?surface=capacity-planning', label: 'Capacity Planning', icon: Gauge, desc: 'People, hours & workload', feature: null },
     ],
   },
   {
@@ -125,6 +129,10 @@ const SECTIONS: MoreSection[] = [
 
 export default function More() {
   const { plan, hasFeature } = useSubscription()
+  const [params] = useSearchParams()
+  const surface = params.get('surface')
+  if (surface === 'customer-success') return <CustomerSuccess />
+  if (surface === 'capacity-planning') return <CapacityPlanning />
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -152,35 +160,15 @@ export default function More() {
                 const isLocked = item.feature && !hasFeature(item.feature as any)
                 const Icon = item.icon
                 return isLocked ? (
-                  <div
-                    key={item.to}
-                    className="bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 opacity-60"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]">
-                        <Icon size={18} strokeWidth={2} />
-                      </div>
-                      <Lock size={14} className="text-[var(--av-text-muted)]" />
-                    </div>
-                    <div>
-                      <span className="text-sm font-medium text-[var(--av-text)]">{item.label}</span>
-                      <p className="text-xs text-[var(--av-text-muted)]">{item.desc}</p>
-                    </div>
+                  <div key={item.to} className="bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 opacity-60">
+                    <div className="flex items-start justify-between"><div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]"><Icon size={18} strokeWidth={2} /></div><Lock size={14} className="text-[var(--av-text-muted)]" /></div>
+                    <div><span className="text-sm font-medium text-[var(--av-text)]">{item.label}</span><p className="text-xs text-[var(--av-text-muted)]">{item.desc}</p></div>
                     <Link to="/upgrade" className="text-xs text-[var(--av-primary)] font-medium">Upgrade to unlock →</Link>
                   </div>
                 ) : (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 hover:border-[var(--av-border-strong)] hover:shadow-[var(--av-shadow-sm)] transition"
-                  >
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
-                      <Icon size={18} strokeWidth={2} />
-                    </div>
-                    <div>
-                      <span className="text-sm font-medium text-[var(--av-text)]">{item.label}</span>
-                      <p className="text-xs text-[var(--av-text-muted)]">{item.desc}</p>
-                    </div>
+                  <Link key={item.to} to={item.to} className="bg-[var(--av-surface)] rounded-[var(--av-radius-lg)] border border-[var(--av-border)] p-4 flex flex-col gap-2 hover:border-[var(--av-border-strong)] hover:shadow-[var(--av-shadow-sm)] transition">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-primary-soft)] text-[var(--av-primary)]"><Icon size={18} strokeWidth={2} /></div>
+                    <div><span className="text-sm font-medium text-[var(--av-text)]">{item.label}</span><p className="text-xs text-[var(--av-text-muted)]">{item.desc}</p></div>
                   </Link>
                 )
               })}
@@ -191,10 +179,7 @@ export default function More() {
 
       <div className="mt-8 rounded-[var(--av-radius-xl)] bg-gradient-to-r from-[#4285F4] to-[#8B5CF6] p-6 text-white flex items-center gap-4">
         <Crown size={28} />
-        <div className="flex-1">
-          <p className="font-semibold">Get more from Avenize</p>
-          <p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p>
-        </div>
+        <div className="flex-1"><p className="font-semibold">Get more from Avenize</p><p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p></div>
         <Link to="/upgrade" className="bg-white text-[var(--av-primary)] text-sm font-medium px-4 py-2 rounded-lg hover:bg-white/90 transition">Upgrade</Link>
       </div>
     </div>
