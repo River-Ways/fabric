@@ -31,6 +31,10 @@ export interface PaymentVerdict {
   paidAt: string | null
 }
 
+// A return page can verify the same reference more than once (refresh,
+// navigation, or a duplicate callback). Keep analytics idempotent per tab.
+const trackedSuccessfulPayments = new Set<string>()
+
 async function callPaymentFunction<T>(functionName: string, body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session?.access_token) throw new Error('Session expired. Please sign in again.')
@@ -84,24 +88,29 @@ export async function verifyPaymentReturn(reference: string): Promise<PaymentVer
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>('paystack-verify', { reference })
     if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency) {
-      trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
-      trackGaPurchase({
-        transactionId: verdict.reference,
-        value: verdict.amountCents / 100,
-        currency: verdict.currency,
-        plan: verdict.planCode,
-        billingCycle: verdict.billingCycle,
-      })
-      // Subscription activation is derived from the same server-verified
-      // success verdict, so this event cannot fire for an unverified payment.
-      if (verdict.planCode) {
-        trackSubscriptionStarted({
+      // The server remains the source of truth; this set only prevents the
+      // browser from reporting the same verified transaction repeatedly.
+      if (!trackedSuccessfulPayments.has(verdict.reference)) {
+        trackedSuccessfulPayments.add(verdict.reference)
+        trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
+        trackGaPurchase({
           transactionId: verdict.reference,
-          plan: verdict.planCode,
-          billingCycle: verdict.billingCycle,
           value: verdict.amountCents / 100,
           currency: verdict.currency,
+          plan: verdict.planCode,
+          billingCycle: verdict.billingCycle,
         })
+        // Subscription activation is derived from the same server-verified
+        // success verdict, so this event cannot fire for an unverified payment.
+        if (verdict.planCode) {
+          trackSubscriptionStarted({
+            transactionId: verdict.reference,
+            plan: verdict.planCode,
+            billingCycle: verdict.billingCycle,
+            value: verdict.amountCents / 100,
+            currency: verdict.currency,
+          })
+        }
       }
     }
     return verdict
