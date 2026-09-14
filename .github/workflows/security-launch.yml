@@ -16,14 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@1e60f620b9541dca9f6e6b4f1e9f7a1b8f1a7b3a
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69e4f2f1a7e0d4f2f4f5a7f1e9a3d5c6b7e
         with:
           python-version: '3.12'
       - run: npm ci
