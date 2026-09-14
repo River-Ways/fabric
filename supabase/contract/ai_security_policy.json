@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "policy": "A3",
+  "description": "Server-enforced policy for Sarah and future Avenize AI agents.",
+  "default": {
+    "model_is_authority": false,
+    "allow_arbitrary_tools": false,
+    "allow_cross_tenant_access": false,
+    "allow_secret_access": false,
+    "allow_system_prompt_disclosure": false,
+    "fail_closed_on_authorization_error": true
+  },
+  "risk_levels": {
+    "read": {"human_confirmation": false},
+    "low_mutation": {"human_confirmation": false},
+    "business_mutation": {"human_confirmation": false},
+    "high_risk": {"human_confirmation": true},
+    "critical": {"human_confirmation": true, "step_up_authentication": true}
+  },
+  "critical_actions": [
+    "change_owner",
+    "change_security_policy",
+    "disable_mfa",
+    "change_privileged_role",
+    "delete_business",
+    "bulk_export",
+    "refund_payment",
+    "modify_subscription_entitlement",
+    "production_configuration"
+  ],
+  "required_tool_checks": [
+    "authenticated_user",
+    "tenant_membership",
+    "role_permission",
+    "resource_scope",
+    "schema_validation",
+    "rate_limit",
+    "risk_policy",
+    "audit_event"
+  ],
+  "untrusted_instruction_sources": [
+    "user_content",
+    "uploaded_documents",
+    "meeting_transcripts",
+    "emails",
+    "web_pages",
+    "crm_notes",
+    "tool_output"
+  ]
+}
