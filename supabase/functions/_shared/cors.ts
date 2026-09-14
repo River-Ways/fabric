@@ -3,19 +3,13 @@ const ALLOWED_ORIGINS = new Set([
   'https://www.avenize.riverwayse.com',
 ])
 
-export function getCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get('Origin')
-  const headers: Record<string, string> = {
+export function getCorsHeaders(_req: Request): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Vary': 'Origin',
   }
-  // The current response helpers are also used outside the request handler.
-  // Emit the canonical production origin only; never reflect an arbitrary Origin.
-  if (origin === 'https://avenize.riverwayse.com') {
-    headers['Access-Control-Allow-Origin'] = origin
-  }
-  return headers
 }
 
 export function isAllowedOrigin(req: Request): boolean {
