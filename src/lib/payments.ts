@@ -7,7 +7,8 @@
 
 import { supabase } from './supabase'
 import { getStoredAttribution } from './attribution'
-import { trackPurchase } from './metaPixel'
+import { trackPurchase as trackMetaPurchase } from './metaPixel'
+import { trackPurchase as trackGaPurchase } from './ga4'
 
 export interface CheckoutStart {
   reference: string
@@ -27,10 +28,6 @@ export interface PaymentVerdict {
 }
 
 async function callPaymentFunction<T>(functionName: string, body: Record<string, unknown>): Promise<T> {
-  // Use the same explicit browser -> Edge Function request pattern as Sarah.
-  // supabase.functions.invoke() adds extra client headers and was producing
-  // repeated OPTIONS requests without a following POST in production. The
-  // payment function only needs the user's bearer token for authentication.
   const { data: { session } } = await supabase.auth.getSession()
   if (!session?.access_token) throw new Error('Session expired. Please sign in again.')
 
@@ -54,10 +51,6 @@ async function callPaymentFunction<T>(functionName: string, body: Record<string,
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly'): Promise<CheckoutStart> {
-  // Attach the stored UTM/referrer provenance so the ledger row carries the
-  // campaign that produced the payment (attribution -> revenue chain). The
-  // server sanitizes it; it is advisory metadata, never price- or access-
-  // relevant.
   const attribution = getStoredAttribution()
   const data = await callPaymentFunction<CheckoutStart>('subscription-management', {
     action: 'createCheckout',
@@ -70,13 +63,20 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
 }
 
 // On return from Paystack (?reference=...), ask the server what happened.
-// A Purchase event is emitted only from the server-verified success verdict;
+// Purchase events are emitted only from the server-verified success verdict;
 // redirect/click/pending states can never fabricate a conversion.
 export async function verifyPaymentReturn(reference: string): Promise<PaymentVerdict | null> {
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>('paystack-verify', { reference })
     if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency) {
-      trackPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
+      trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
+      trackGaPurchase({
+        transactionId: verdict.reference,
+        value: verdict.amountCents / 100,
+        currency: verdict.currency,
+        plan: verdict.planCode,
+        billingCycle: verdict.billingCycle,
+      })
     }
     return verdict
   } catch {
