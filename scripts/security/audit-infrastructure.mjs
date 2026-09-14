@@ -47,12 +47,18 @@ for (const path of tracked) {
   if (/\.map$/i.test(path)) failures.push(`${path}: source map is tracked`);
 }
 
+// Public DNS names and their edge-provider records are discoverable by design.
+// The gate therefore checks that every declared public hostname is intentional,
+// resolves, and does not expose a private/link-local address. It does not fail
+// merely because a CNAME/A record is publicly observable.
 const hosts = (process.env.AVENIZE_PUBLIC_HOSTS || 'avenize.com,app.avenize.com,avenize.riverwayse.com')
   .split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
 
 for (const host of hosts) {
+  let resolved = false;
   try {
     const addresses = await dns.resolve4(host);
+    resolved = addresses.length > 0;
     for (const address of addresses) {
       if (/^(10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[0-1])\.)/.test(address)) {
         failures.push(`${host}: resolves to private/link-local address ${address}`);
@@ -63,10 +69,24 @@ for (const host of hosts) {
   }
 
   try {
+    const addresses6 = await dns.resolve6(host);
+    resolved ||= addresses6.length > 0;
+    for (const address of addresses6) {
+      if (/^(fc|fd|fe80:)/i.test(address)) {
+        failures.push(`${host}: resolves to private/link-local IPv6 address ${address}`);
+      }
+    }
+  } catch (error) {
+    if (!['ENODATA', 'ENOTFOUND'].includes(error.code)) warnings.push(`${host}: AAAA lookup unavailable (${error.code || error.message})`);
+  }
+
+  try {
     const cname = await dns.resolveCname(host);
     for (const target of cname) {
+      const normalized = target.replace(/\.$/, '');
       try {
-        await dns.resolve4(target.replace(/\.$/, ''));
+        const targetAddresses = await dns.resolve4(normalized);
+        if (targetAddresses.length) resolved = true;
       } catch (error) {
         failures.push(`${host}: CNAME target ${target} does not resolve (${error.code || error.message})`);
       }
@@ -74,6 +94,8 @@ for (const host of hosts) {
   } catch (error) {
     if (!['ENODATA', 'ENOTFOUND'].includes(error.code)) warnings.push(`${host}: CNAME lookup unavailable (${error.code || error.message})`);
   }
+
+  if (!resolved) warnings.push(`${host}: no public A/AAAA resolution observed`);
 }
 
 const vercel = await readFile('vercel.json', 'utf8').catch(() => '');
@@ -82,11 +104,11 @@ for (const header of ['Strict-Transport-Security', 'X-Content-Type-Options', 'X-
 }
 if (!vercel.includes('Cache-Control')) failures.push('vercel.json: cache policy missing');
 
-console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} public hosts checked.`);
+console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} declared public hosts checked.`);
 for (const warning of warnings) console.warn(`WARN: ${warning}`);
 if (failures.length) {
   console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   process.exit(1);
 }
-console.log('PASS: no private IPs, tracked credentials, unauthorized runtime debug hosts, source maps, environment files, dangling CNAMEs, or missing baseline headers detected.');
+console.log('PASS: no private IPs, tracked credentials, unauthorized runtime debug hosts, source maps, environment files, private DNS answers, dangling CNAMEs, or missing baseline headers detected. Public DNS/edge records remain intentionally discoverable and are not treated as secrets.');
