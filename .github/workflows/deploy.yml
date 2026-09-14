@@ -1,11 +1,10 @@
 name: Deploy to Vercel
 
 on:
-  pull_request:
-    branches: [main]
   workflow_run:
     workflows: ["Avenize Control Plane"]
     types: [completed]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,43 +14,17 @@ jobs:
   deploy-preview:
     name: Deploy Preview
     runs-on: ubuntu-latest
-    # Previews are opt-in now. Add the `preview` label to a PR when a
-    # deployable preview is actually needed. This prevents every PR push from
-    # creating another retained Vercel deployment.
-    if: >-
-      github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'preview')
+    # Preview deployment is intentionally disabled from pull_request events.
+    # A PR must never receive production Vercel credentials merely by changing
+    # workflow code. Preview deployments should be created by the Vercel/Git
+    # integration or a trusted manual workflow after review.
+    if: false
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - name: Install dependencies
-        run: npm ci
-      - name: Build
-        run: |
-          echo "Build: $(date -u +%Y%m%d%H%M%S) $GITHUB_SHA" > src/build-info.txt
-          npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_GIT_SHA: ${{ github.sha }}
-      - name: Deploy to Vercel Preview
-        run: |
-          npm i -g vercel
-          vercel --yes --token=${{ secrets.VERCEL_TOKEN }} --archive=tgz
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      - run: echo "Preview deployment disabled in GitHub Actions for security."
 
   deploy-production:
     name: Deploy Production
     runs-on: ubuntu-latest
-    # Only a successful Control Plane run caused by a push to main may deploy.
-    # Scheduled/hourly control-plane health checks must never create a new
-    # production deployment for the same SHA.
     if: >-
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == 'Avenize Control Plane' &&
@@ -73,16 +46,12 @@ jobs:
             });
             const status = Object.fromEntries(required.map(name => [name, null]));
             for (const run of runs) {
-              if (required.includes(run.name) && status[run.name] === null) {
-                status[run.name] = run.conclusion;
-              }
+              if (required.includes(run.name) && status[run.name] === null) status[run.name] = run.conclusion;
             }
             const missing = required.filter(name => status[name] !== 'success');
             core.info(`Gate SHA: ${sha}`);
             core.info(`Gate results: ${JSON.stringify(status)}`);
-            if (missing.length) {
-              core.setFailed(`Production deployment blocked for ${sha}: ${missing.join(', ')} did not pass.`);
-            }
+            if (missing.length) core.setFailed(`Production deployment blocked for ${sha}: ${missing.join(', ')} did not pass.`);
 
       - name: Checkout the exact approved commit
         uses: actions/checkout@v4
@@ -127,23 +96,15 @@ jobs:
           import os
           from pathlib import Path
           path = Path('.env.production.local')
-          wanted = {
-              'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_URL',
-              'SUPABASE_KEY', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
-              'E2E_EMAIL', 'E2E_PASSWORD', 'APP_URL',
-          }
+          wanted = {'VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','SUPABASE_URL','SUPABASE_KEY','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY','E2E_EMAIL','E2E_PASSWORD','APP_URL'}
           values = {}
           for raw in path.read_text(encoding='utf-8').splitlines():
               line = raw.strip()
-              if not line or line.startswith('#') or '=' not in line:
-                  continue
-              key, value = line.split('=', 1)
-              key = key.strip()
-              if key not in wanted:
-                  continue
+              if not line or line.startswith('#') or '=' not in line: continue
+              key, value = line.split('=', 1); key = key.strip()
+              if key not in wanted: continue
               value = value.strip()
-              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-                  value = value[1:-1]
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"": value = value[1:-1]
               values[key] = value
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               for key, value in values.items():
