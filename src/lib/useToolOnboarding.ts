@@ -4,22 +4,35 @@ const STORAGE_KEY = 'avenize_tool_onboarding'
 
 type SeenTools = Record<string, boolean>
 
+function getStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
+
 function getSeen(): SeenTools {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+    const storage = getStorage()
+    return JSON.parse(storage?.getItem(STORAGE_KEY) || '{}')
   } catch {
     return {}
   }
 }
 
 function saveSeen(seen: SeenTools) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seen))
+  try {
+    getStorage()?.setItem(STORAGE_KEY, JSON.stringify(seen))
+  } catch {
+    // Onboarding state is a UX enhancement, never an authorization dependency.
+  }
 }
 
 /**
  * Tracks whether a user has seen the onboarding popup for a given tool.
  * First visit returns `true` (should show); subsequent visits return `false`.
- * Call `markSeen(toolKey)` to dismiss and persist.
+ * Call `markSeen(toolKey)` to dismiss and persist for the current browser session.
  */
 export function useToolOnboarding(toolKey: string) {
   const [shouldShow, setShouldShow] = useState(false)
