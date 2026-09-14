@@ -1,17 +1,5 @@
 name: Contract Sentinel
 
-# The permanent Contract Integrity gate. Runs the production contract + the
-# critical money/auth E2E journeys against LIVE Avenize on a schedule (and on
-# demand) WITHOUT any secrets — both scripts self-calibrate the Supabase
-# host + publishable key from the deployed frontend bundle (RLS is the
-# boundary; no service-role key is ever used).
-#
-# A failing workflow here is the honest, automated answer to "is Avenize ready
-# to take a paying client?" — the Contract Constitution's definition of done.
-#
-# Override the checked app via a repo variable APP_URL (add at
-# Settings > Secrets and variables > Actions > Variables).
-
 on:
   schedule:
     - cron: '30 0 * * *'
@@ -35,7 +23,7 @@ jobs:
       - name: Resolve app URL
         id: app
         run: |
-          A="${APP_URL:-${{ vars.APP_URL_DEFAULT }}"
+          A="${APP_URL:-${{ vars.APP_URL_DEFAULT }}}"
           [ -n "$A" ] || A="https://avenize.riverwayse.com"
           echo "app_url=$A" >> "$GITHUB_OUTPUT"
           echo "APP_URL=$A" >> "$GITHUB_ENV"
