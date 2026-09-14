@@ -12,8 +12,6 @@ const STATUS_FLOW = {
   completed: 'reported',
 } as const
 
-type SampleStatus = keyof typeof STATUS_FLOW | 'reported'
-
 export default function LabQC() {
   const { staff } = useAuth()
   const businessId = staff?.business_id
