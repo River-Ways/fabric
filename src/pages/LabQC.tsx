@@ -6,6 +6,14 @@ import {
   FlaskConical, Plus, Loader2, CheckCircle2, Clock, Beaker
 } from 'lucide-react'
 
+const STATUS_FLOW = {
+  received: 'testing',
+  testing: 'completed',
+  completed: 'reported',
+} as const
+
+type SampleStatus = keyof typeof STATUS_FLOW | 'reported'
+
 export default function LabQC() {
   const { staff } = useAuth()
   const businessId = staff?.business_id
@@ -22,9 +30,14 @@ export default function LabQC() {
 
   useEffect(() => {
     loadSamples()
-  }, [])
+  }, [businessId])
 
   async function loadSamples() {
+    if (!businessId) {
+      setSamples([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     const { data } = await supabase
       .from('lab_samples')
@@ -37,15 +50,28 @@ export default function LabQC() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await supabase.from('lab_samples').insert({
-      ...form,
+    if (!businessId) {
+      showToast('Your business session is not ready. Please try again.', 'error')
+      return
+    }
+
+    const { error } = await supabase.from('lab_samples').insert({
       business_id: businessId,
+      sample_id: form.sample_id.trim(),
+      sample_type: form.sample_type.trim() || null,
+      client_name: form.client_name.trim() || null,
       status: 'received',
     })
+
+    if (error) {
+      showToast(error.message || 'Could not register sample.', 'error')
+      return
+    }
+
     showToast('Sample registered!', 'success')
     setShowForm(false)
     setForm({ sample_id: '', sample_type: '', client_name: '' })
-    loadSamples()
+    await loadSamples()
   }
 
   const pendingCount = samples.filter(s => s.status === 'received' || s.status === 'testing').length
@@ -67,7 +93,6 @@ export default function LabQC() {
         </button>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl p-4 text-white text-center">
           <Clock size={24} className="mx-auto mb-1" />
@@ -118,7 +143,6 @@ export default function LabQC() {
         </form>
       )}
 
-      {/* Samples List */}
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
       ) : samples.length === 0 ? (
@@ -166,15 +190,25 @@ export default function LabQC() {
                 <span className="text-xs text-black">
                   Registered: {new Date(sample.created_at).toLocaleDateString()}
                 </span>
-                <button 
+                <button
+                  disabled={!STATUS_FLOW[sample.status as keyof typeof STATUS_FLOW]}
                   onClick={async () => {
-                    const nextStatus = sample.status === 'received' ? 'testing' : 
-                                      sample.status === 'testing' ? 'completed' : 'reported'
-                    await supabase.from('lab_samples').update({ status: nextStatus }).eq('id', sample.id)
+                    const nextStatus = STATUS_FLOW[sample.status as keyof typeof STATUS_FLOW]
+                    if (!nextStatus) return
+                    const { error } = await supabase
+                      .from('lab_samples')
+                      .update({ status: nextStatus })
+                      .eq('id', sample.id)
+                      .eq('business_id', businessId)
+                      .eq('status', sample.status)
+                    if (error) {
+                      showToast(error.message || 'Could not update sample status.', 'error')
+                      return
+                    }
                     showToast(`Status updated to ${nextStatus}`, 'success')
-                    loadSamples()
+                    await loadSamples()
                   }}
-                  className="text-xs text-[var(--av-primary, #4285F4)] hover:underline"
+                  className="text-xs text-[var(--av-primary, #4285F4)] hover:underline disabled:opacity-40"
                 >
                   Update Status →
                 </button>
