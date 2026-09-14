@@ -82,11 +82,11 @@ export async function runSarahSpecialist(client: SupabaseClient, specialist: Sar
       }
       case 'hr': {
         const [staff,leave]=await Promise.all([
-          read<{id:string;is_active:boolean|null;department:string|null}>(client,'staff',businessId,'id,is_active,department,created_at',100),
+          read<{id:string;active:boolean|null;department:string|null}>(client,'staff',businessId,'id,active,department,created_at',100),
           client.from('leave_requests').select('id,staff_id,status,start_date,end_date,created_at').eq('business_id',businessId).order('created_at',{ascending:false}).limit(100) as Promise<QueryResult<{id:string;staff_id:string;status:string|null;start_date:string|null;end_date:string|null}>>,
         ])
         const evidence:SarahEvidence[]=[]
-        if(!staff.error)evidence.push({source:'staff',metric:'active staff in returned records',value:(staff.data??[]).filter(r=>r.is_active!==false).length,observedAt:now(),recordIds:ids(staff.data),confidence:'high'})
+        if(!staff.error)evidence.push({source:'staff',metric:'active staff in returned records',value:(staff.data??[]).filter(r=>r.active!==false).length,observedAt:now(),recordIds:ids(staff.data),confidence:'high'})
         if(!leave.error)evidence.push({source:'leave_requests',metric:'recent leave request count',value:leave.data?.length??0,observedAt:now(),recordIds:ids(leave.data),confidence:'high'})
         const limitations=[staff,leave].filter(r=>r.error).map(r=>r.error!.message)
         return {specialist,objective,findings:[`HR read completed for workforce and leave signals.`],evidence,limitations,verified:evidence.length>0&&limitations.length===0}
