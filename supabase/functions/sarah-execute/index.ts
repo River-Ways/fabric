@@ -3,7 +3,7 @@ import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
 
 const H = {
-  'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com',
+  'Access-Control-Allow-Origin': 'https://app.avenize.com',
   'Access-Control-Allow-Headers': 'authorization, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Vary': 'Origin',
