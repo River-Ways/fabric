@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCanonicalAuthRedirect } from './productionDomain'
+import { trackSignUp } from './ga4'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -42,11 +43,17 @@ supabase.auth.signInWithOAuth = (credentials) =>
   })
 
 const originalSignUp = supabase.auth.signUp.bind(supabase.auth)
-supabase.auth.signUp = (credentials) =>
-  originalSignUp({
+supabase.auth.signUp = async (credentials) => {
+  const result = await originalSignUp({
     ...credentials,
     options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
   })
+  if (!result.error && result.data.user) {
+    const method = credentials.options?.data?.provider || 'email'
+    trackSignUp(typeof method === 'string' ? method : 'email')
+  }
+  return result
+}
 
 const originalResend = supabase.auth.resend.bind(supabase.auth)
 supabase.auth.resend = (credentials) => {
