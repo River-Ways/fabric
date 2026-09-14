@@ -33,7 +33,7 @@ jobs:
       github.event.workflow_run.head_branch == 'main'
     steps:
       - name: Require CI and Control Plane success for exact SHA
-        uses: actions/github-script@v7
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
           script: |
             const sha = context.payload.workflow_run.head_sha;
@@ -54,12 +54,12 @@ jobs:
             if (missing.length) core.setFailed(`Production deployment blocked for ${sha}: ${missing.join(', ')} did not pass.`);
 
       - name: Checkout the exact approved commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -78,8 +78,7 @@ jobs:
 
       - name: Deploy to Vercel
         run: |
-          npm i -g vercel
-          vercel --prod --yes --token=${{ secrets.VERCEL_TOKEN }} --archive=tgz
+          npx --no-install vercel --prod --yes --token=${{ secrets.VERCEL_TOKEN }} --archive=tgz
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -88,10 +87,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm i -g vercel
           rm -rf .vercel
-          vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"
-          vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"
+          npx --no-install vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"
+          npx --no-install vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -136,7 +134,7 @@ jobs:
 
       - name: Upload verification report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: production-contract-report
           path: |
@@ -147,8 +145,7 @@ jobs:
       - name: Mandatory Vercel rollback on post-deploy gate failure
         if: failure()
         run: |
-          npm i -g vercel
-          vercel rollback --yes --token="${{ secrets.VERCEL_TOKEN }}"
+          npx --no-install vercel rollback --yes --token="${{ secrets.VERCEL_TOKEN }}"
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
