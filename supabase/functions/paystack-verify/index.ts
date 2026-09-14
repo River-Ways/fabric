@@ -57,6 +57,16 @@ Deno.serve(async (req) => {
     return json({ error: 'Payment amount or currency mismatch', reference }, 409)
   }
 
+  // Browser-return verification is retryable. Once the ledger is already
+  // successful, do not replay invoice/accounting mutations on every refresh.
+  if (providerStatus === 'success' && ledger.status === 'success') {
+    return json({
+      reference, status: 'success', providerStatus, kind: ledger.kind,
+      planCode: ledger.plan_code, billingCycle: ledger.billing_cycle,
+      amountCents: ledger.amount_cents, currency: ledger.currency, paidAt: ledger.paid_at,
+    })
+  }
+
   if (providerStatus === 'success') {
     const paidAt = String(p.paid_at || new Date().toISOString())
     const metadata = {
