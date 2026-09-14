@@ -7,7 +7,7 @@
 //     and returns the authorization_url. Idempotent within a 10-minute window.
 //   cancel: marks the subscription cancel_at_period_end (access kept until
 //     the paid period ends; the entitlement trigger keeps everything in sync).
-//   status: the current subscription + recent ledger rows.
+//   status: the current subscription + safe, non-secret recent ledger fields.
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYSTACK_SECRET_KEY,
 //      APP_URL (checkout callback base).
@@ -32,10 +32,11 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const paystackSecret = Deno.env.get('PAYSTACK_SECRET_KEY')
   const appUrl = (Deno.env.get('APP_URL') || 'https://avenize.riverwayse.com').replace(/\/$/, '')
+  if (!supabaseUrl || !serviceKey) return json({ error: 'Payments are not configured' }, 503)
 
   // --- Verify the caller (their JWT), then act with the service role ---
   const authHeader = req.headers.get('Authorization') || ''
@@ -59,7 +60,11 @@ serve(async (req) => {
   if (action === 'status') {
     const [{ data: sub }, { data: txs }] = await Promise.all([
       admin.from('business_subscriptions').select('*').eq('business_id', staff.business_id).maybeSingle(),
-      admin.from('payment_transactions').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false }).limit(10),
+      admin.from('payment_transactions')
+        .select('id,provider,provider_reference,kind,plan_code,billing_cycle,amount_cents,currency,status,paid_at,verified_at,created_at,updated_at')
+        .eq('business_id', staff.business_id)
+        .order('created_at', { ascending: false })
+        .limit(10),
     ])
     return json({ subscription: sub ?? null, transactions: txs ?? [] })
   }
@@ -74,7 +79,7 @@ serve(async (req) => {
       .from('business_subscriptions')
       .update({ cancel_at_period_end: true, updated_at: new Date().toISOString() })
       .eq('business_id', staff.business_id)
-    if (error) return json({ error: error.message }, 500)
+    if (error) return json({ error: 'Could not update subscription' }, 500)
     return json({ ok: true, message: 'Subscription will cancel at the end of the paid period' })
   }
 
@@ -129,7 +134,7 @@ serve(async (req) => {
     status: 'pending',
     metadata,
   })
-  if (insertError) return json({ error: insertError.message }, 500)
+  if (insertError) return json({ error: 'Could not create payment checkout' }, 500)
 
   // --- Initialize the Paystack transaction with a hard network deadline. ---
   const controller = new AbortController()
@@ -150,18 +155,11 @@ serve(async (req) => {
       signal: controller.signal,
     })
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      await admin.from('payment_transactions').update({
-        status: 'failed',
-        metadata: { ...metadata, init_error: 'Paystack request timed out' },
-      }).eq('provider', 'paystack').eq('provider_reference', reference)
-      return json({ error: 'Payment provider timed out. Please try again.' }, 504)
-    }
-    await admin.from('payment_transactions').update({
-      status: 'failed',
-      metadata: { ...metadata, init_error: error instanceof Error ? error.message : 'Paystack request failed' },
-    }).eq('provider', 'paystack').eq('provider_reference', reference)
-    return json({ error: 'Payment provider unavailable. Please try again.' }, 502)
+    const initError = error instanceof DOMException && error.name === 'AbortError'
+      ? 'Paystack request timed out'
+      : 'Paystack request failed'
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...metadata, init_error: initError } }).eq('provider', 'paystack').eq('provider_reference', reference)
+    return json({ error: error instanceof DOMException && error.name === 'AbortError' ? 'Payment provider timed out. Please try again.' : 'Payment provider unavailable. Please try again.' }, error instanceof DOMException && error.name === 'AbortError' ? 504 : 502)
   } finally {
     clearTimeout(timeout)
   }
@@ -174,7 +172,7 @@ serve(async (req) => {
       .update({ status: 'failed', metadata: { ...metadata, init_error: initBody?.message || `HTTP ${initRes.status}` } })
       .eq('provider', 'paystack')
       .eq('provider_reference', reference)
-    return json({ error: initBody?.message || 'Paystack initialization failed' }, 502)
+    return json({ error: 'Paystack initialization failed' }, 502)
   }
 
   await admin
