@@ -69,7 +69,6 @@ export default function Vendors() {
     e.preventDefault()
     if (!staff?.business_id) return
     const payload = {
-      business_id: staff.business_id,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -79,10 +78,14 @@ export default function Vendors() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id)
+        const { error } = await supabase
+          .from('vendors')
+          .update(payload)
+          .eq('id', editing.id)
+          .eq('business_id', staff.business_id)
         if (error) throw error
       } else {
-        const { error } = await supabase.from('vendors').insert(payload)
+        const { error } = await supabase.from('vendors').insert({ business_id: staff.business_id, ...payload })
         if (error) throw error
       }
       setShowModal(false)
@@ -95,7 +98,12 @@ export default function Vendors() {
 
   async function remove(v: Vendor) {
     if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
-    const { error } = await supabase.from('vendors').delete().eq('id', v.id)
+    if (!staff?.business_id) return
+    const { error } = await supabase
+      .from('vendors')
+      .delete()
+      .eq('id', v.id)
+      .eq('business_id', staff.business_id)
     if (error) { alert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
     fetchVendors()
   }
