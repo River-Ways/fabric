@@ -17,6 +17,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- Serialize concurrent checkout inserts for the same business so the
+  -- count-and-reject decision cannot be bypassed by a burst of parallel calls.
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.business_id::text, 91731));
+
   SELECT count(*)
     INTO v_recent
   FROM public.payment_transactions
