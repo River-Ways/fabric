@@ -1,5 +1,5 @@
 # Avenize — robots.txt
-# Public discovery surface: marketing, knowledge and alternative/comparison content.
+# Public discovery surface: marketing, knowledge, answer, alternative and comparison content.
 # Private application/customer data remains excluded as defense-in-depth.
 
 User-agent: *
@@ -11,6 +11,7 @@ Allow: /lead
 Allow: /login
 Allow: /signup
 Allow: /knowledge
+Allow: /answers
 Allow: /alternatives
 Allow: /compare
 
