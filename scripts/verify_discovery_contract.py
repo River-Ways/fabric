@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Verify Avenize public SEO/AEO/GEO discovery contract."""
+from pathlib import Path
+from urllib.parse import urlparse
+import re, sys
+ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'public'; ORIGIN='https://avenize.com'
+PREFIXES=('/alternatives','/answers','/compare')
+def fail(msg): print(f'DISCOVERY CONTRACT FAIL: {msg}', file=sys.stderr); raise SystemExit(1)
+def read(path):
+    if not path.is_file(): fail(f'missing required file: {path.relative_to(ROOT)}')
+    return path.read_text(encoding='utf-8')
+def expected(pathname): return ROOT/'index.html' if pathname=='/' else PUBLIC/pathname.strip('/')/'index.html'
+def verify_page(url):
+    p=urlparse(url); path=p.path.rstrip('/') or '/'
+    if not path.startswith(PREFIXES): return
+    c=read(expected(path))
+    canonical=re.search(r'<link rel="canonical" href="([^"]+)"',c)
+    if not canonical or canonical.group(1).rstrip('/') != url.rstrip('/'): fail(f'canonical mismatch: {path}')
+    if not re.search(r'<meta[^>]+name="robots"[^>]+content="index,\s*follow',c): fail(f'not indexable: {path}')
+    for token in ('application/ld+json','og:title','og:description','og:url'):
+        if token not in c: fail(f'{path} missing {token}')
+def main():
+    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); vercel=read(ROOT/'vercel.json')
+    if ORIGIN not in vercel: fail('canonical origin mismatch')
+    if '"rewrites"' not in vercel or '"destination":"/index.html"' not in vercel: fail('SPA fallback missing')
+    locs=re.findall(r'<loc>([^<]+)</loc>',sitemap)
+    if not locs: fail('sitemap empty')
+    if len(locs)!=len(set(locs)): fail('sitemap duplicate URLs')
+    for u in locs:
+        p=urlparse(u)
+        if f'{p.scheme}://{p.netloc}'!=ORIGIN: fail(f'non-canonical sitemap origin: {u}')
+        if p.query or p.fragment: fail(f'sitemap query/fragment: {u}')
+        verify_page(u)
+    for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
+    for rule in ('Allow: /alternatives','Allow: /answers','Allow: /compare','Disallow: /app','Disallow: /riverways-admin','Disallow: /platform-ops','Disallow: /onboarding','Sitemap: https://avenize.com/sitemap.xml'):
+        if rule not in robots: fail(f'robots missing: {rule}')
+    for token in ('Avenize','/alternatives','/answers','/compare','ai-citation'):
+        if token not in llms: fail(f'llms missing: {token}')
+    for token in ('Business Brain','multi-subsidiary','/alternatives/','/answers/','/compare/'):
+        if token not in full: fail(f'llms-full missing: {token}')
+    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs')
+if __name__=='__main__': main()
