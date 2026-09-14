@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,9 +27,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Static 20-point audit
         run: npm run avenize:security-audit
+      - name: Infrastructure exposure audit
+        run: node scripts/security/audit-infrastructure.mjs
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high
       - name: Secret-pattern scan
