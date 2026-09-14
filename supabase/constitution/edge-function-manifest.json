@@ -30,6 +30,7 @@
     "dispatch-webhooks",
     "execute-automation",
     "portal-invitation-send",
+    "sarah-adjudicate",
     "sarah-approval",
     "sarah-execute",
     "sarah-plan",
