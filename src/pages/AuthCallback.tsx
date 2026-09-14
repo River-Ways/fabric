@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
+import { trackLogin } from '../lib/ga4'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -107,6 +108,10 @@ export default function AuthCallback() {
     }
 
     if (membership === 'member' || membership === 'deactivated') {
+      if (exchangedSession) {
+        const provider = exchangedSession.user.user_metadata?.provider
+        if (provider === 'google' || provider === 'github') trackLogin(provider)
+      }
       navigate('/app', { replace: true })
       return
     }
@@ -120,6 +125,7 @@ export default function AuthCallback() {
     const metadata = user.user_metadata || {}
 
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
+      if (metadata.provider === 'google' || metadata.provider === 'github') trackLogin(metadata.provider)
       localStorage.setItem('avenize_oauth_pending', JSON.stringify({
         fullName: metadata.full_name || metadata.name || '',
         email: user.email || metadata.email || '',
@@ -180,7 +186,10 @@ export default function AuthCallback() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)]">
-      <div className="text-center"><div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center mx-auto mb-4"><span className="text-white font-bold text-2xl">A</span></div><div className="w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin mx-auto" /><p className="text-sm text-[var(--av-text)] mt-4">{message || 'Completing sign in…'}</p></div>
+      <div className="text-center">
+        <div className="w-10 h-10 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-sm text-[var(--av-text-secondary)]">{message || 'Securing your session…'}</p>
+      </div>
     </div>
   )
 }
