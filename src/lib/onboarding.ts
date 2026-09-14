@@ -11,6 +11,7 @@
 
 import { supabase } from './supabase'
 import { getStoredAttribution, clearStoredAttribution } from './attribution'
+import { trackOnboardingComplete } from './ga4'
 
 export type BusinessCreationResult =
   | { ok: true; businessId: string }
@@ -120,5 +121,6 @@ export async function createBusinessAndOwner(input: BusinessCreationInput): Prom
   }
 
   await persistSignupAttribution(businessId)
+  trackOnboardingComplete()
   return { ok: true, businessId }
 }
