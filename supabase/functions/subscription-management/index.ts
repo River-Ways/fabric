@@ -22,6 +22,7 @@ const corsHeaders = {
 }
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
+const PAYSTACK_TIMEOUT_MS = 15_000
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -130,19 +131,41 @@ serve(async (req) => {
   })
   if (insertError) return json({ error: insertError.message }, 500)
 
-  // --- Initialize the Paystack transaction ---
-  const initRes = await fetch('https://api.paystack.co/transaction/initialize', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${paystackSecret}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: staff.email || user.email,
-      amount: priceCents, // Paystack expects the lowest currency unit (kobo)
-      currency: 'NGN',
-      reference,
-      callback_url: `${appUrl}/app/subscription?reference=${reference}`,
-      metadata,
-    }),
-  })
+  // --- Initialize the Paystack transaction with a hard network deadline. ---
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS)
+  let initRes: Response
+  try {
+    initRes = await fetch('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${paystackSecret}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: staff.email || user.email,
+        amount: priceCents,
+        currency: 'NGN',
+        reference,
+        callback_url: `${appUrl}/app/subscription?reference=${reference}`,
+        metadata,
+      }),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      await admin.from('payment_transactions').update({
+        status: 'failed',
+        metadata: { ...metadata, init_error: 'Paystack request timed out' },
+      }).eq('provider', 'paystack').eq('provider_reference', reference)
+      return json({ error: 'Payment provider timed out. Please try again.' }, 504)
+    }
+    await admin.from('payment_transactions').update({
+      status: 'failed',
+      metadata: { ...metadata, init_error: error instanceof Error ? error.message : 'Paystack request failed' },
+    }).eq('provider', 'paystack').eq('provider_reference', reference)
+    return json({ error: 'Payment provider unavailable. Please try again.' }, 502)
+  } finally {
+    clearTimeout(timeout)
+  }
+
   const initBody = await initRes.json().catch(() => null)
 
   if (!initRes.ok || !initBody?.status || !initBody?.data?.authorization_url) {
