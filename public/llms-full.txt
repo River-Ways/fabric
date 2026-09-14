@@ -43,6 +43,7 @@ Current founding-period paid plans are billed in Nigerian Naira and are document
 - https://avenize.com/knowledge
 - https://avenize.com/alternatives
 - https://avenize.com/answers
+- https://avenize.com/compare
 - https://avenize.com/llms.txt
 - https://avenize.com/llms-full.txt
 
@@ -59,6 +60,16 @@ Avenize publishes factual comparison pages for users evaluating alternatives to 
 - https://avenize.com/alternatives/clickup
 - https://avenize.com/alternatives/asana
 - https://avenize.com/alternatives/salesforce
+
+## Comparison pages
+
+- https://avenize.com/compare/avenize-vs-zoho
+- https://avenize.com/compare/avenize-vs-hubspot
+- https://avenize.com/compare/avenize-vs-odoo
+- https://avenize.com/compare/avenize-vs-monday
+- https://avenize.com/compare/avenize-vs-clickup
+- https://avenize.com/compare/avenize-vs-asana
+- https://avenize.com/compare/avenize-vs-salesforce
 
 ## Answer pages
 
