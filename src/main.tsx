@@ -10,6 +10,7 @@ import './components/SarahChat'
 import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
+import { installBrowserStorageSecurity } from './lib/browserSecurity'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
 
@@ -21,6 +22,10 @@ if (typeof document !== 'undefined') {
     document.documentElement.dataset.avenizeSurface = 'app'
   }
 }
+
+// Security compatibility layer: application-owned transient onboarding state
+// is moved out of persistent localStorage before the React tree mounts.
+installBrowserStorageSecurity()
 
 initErrorCapture()
 initSentry()
