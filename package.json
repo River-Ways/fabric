@@ -27,6 +27,7 @@
     "avenize:security-ai-audit": "python3 scripts/security_ai_audit.py",
     "avenize:security-workflow-audit": "python3 scripts/security_workflow_audit.py",
     "avenize:security-cors-audit": "python3 scripts/security_cors_audit.py",
+    "avenize:security-surface-audit": "python3 scripts/security_surface_audit.py",
     "avenize:governance": "python3 scripts/governance/avenize_governance.py",
     "avenize:governance:check": "python3 scripts/governance/avenize_governance.py check",
     "avenize:governance:drift": "python3 scripts/governance/avenize_governance.py drift",
@@ -64,7 +65,6 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.1",
     "@axe-core/playwright": "^4.12.1",
-    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
