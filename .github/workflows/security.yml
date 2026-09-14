@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 # Security workflows never need write access to repository contents.
 permissions:
@@ -39,7 +40,7 @@ jobs:
       - name: Dependency audit
         run: npm audit --audit-level=high --omit=dev
 
-      - name: Browser storage security audit
+      - name: Browser storage and workflow safety audit
         run: node scripts/security/audit-browser-storage.mjs
 
       - name: Secret-pattern audit
