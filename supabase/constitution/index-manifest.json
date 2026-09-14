@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 561
+    "indexes": 562
   },
   "indexes": [
     {
@@ -856,6 +856,11 @@
     {
       "defined_in": "20260819090000_discovery_intelligence.sql",
       "index": "discovery_referrals_business_idx",
+      "table": "discovery_referrals"
+    },
+    {
+      "defined_in": "20260914150000_attribution_touch_types.sql",
+      "index": "discovery_referrals_business_touch_idx",
       "table": "discovery_referrals"
     },
     {
