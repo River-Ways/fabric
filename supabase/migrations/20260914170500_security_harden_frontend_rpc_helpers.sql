@@ -48,6 +48,9 @@ RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE v_business_id UUID; v_role TEXT;
 BEGIN
+  IF p_stage IS NULL OR p_stage NOT IN ('detected','classified','contained','escalated','recovered','verified','reported','learned') THEN
+    RAISE EXCEPTION 'Invalid incident stage';
+  END IF;
   SELECT business_id INTO v_business_id FROM public.incidents WHERE id = p_incident_id;
   IF v_business_id IS NULL THEN RAISE EXCEPTION 'Incident not found'; END IF;
   SELECT role INTO v_role FROM public.staff WHERE user_id = auth.uid() AND business_id = v_business_id AND active = TRUE LIMIT 1;
@@ -61,6 +64,9 @@ RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE v_business_id UUID; v_role TEXT;
 BEGIN
+  IF p_stage IS NULL OR p_stage NOT IN ('import','map','clean','dedup','validate','reconcile','migrate','verify','activate','done','failed') THEN
+    RAISE EXCEPTION 'Invalid migration stage';
+  END IF;
   SELECT business_id INTO v_business_id FROM public.migration_jobs WHERE id = p_job_id;
   IF v_business_id IS NULL THEN RAISE EXCEPTION 'Migration job not found'; END IF;
   SELECT role INTO v_role FROM public.staff WHERE user_id = auth.uid() AND business_id = v_business_id AND active = TRUE LIMIT 1;
@@ -77,6 +83,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE v_business_id UUID; v_role TEXT;
 BEGIN
+  IF p_decision IS NULL OR p_decision NOT IN ('approved','rejected') THEN RAISE EXCEPTION 'Invalid timesheet decision'; END IF;
   SELECT business_id INTO v_business_id FROM public.timesheets WHERE id = p_timesheet_id;
   IF v_business_id IS NULL THEN RAISE EXCEPTION 'Timesheet not found'; END IF;
   SELECT role INTO v_role FROM public.staff
