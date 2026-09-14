@@ -37,8 +37,8 @@ Status vocabulary: `ENFORCED` = code/CI control exists; `VERIFY-LIVE` = code exi
 | Monitoring | Security event telemetry | ENFORCED/PARTIAL | Existing platform activity/audit infrastructure; add AI tool security events |
 | Monitoring | Automated anomaly detection | OPEN | Define account/tenant/IP/route velocity baselines and alerts |
 | Recovery | Backup isolation | VERIFY-LIVE | Verify backup credentials cannot mutate production and restore test exists |
-| Recovery | Incident containment | OPEN | Document independent credential revocation and emergency lockdown path |
-| Verification | ASVS-aligned verification | OPEN | Build Avenize subset from OWASP ASVS 5.0 and map each requirement to evidence |
+| Recovery | Incident containment | ENFORCED | `docs/security/AVENIZE_INCIDENT_CONTAINMENT_RUNBOOK.md`; live/provider-level credential revocation verification remains required |
+| Verification | ASVS-aligned verification | ENFORCED/PARTIAL | `docs/security/AVENIZE_ASVS_VERIFICATION_MATRIX.md`; complete live evidence for VERIFY-LIVE rows |
 | Verification | External penetration test | OPEN | Required before claiming high-assurance security externally |
 
 ## Release rule
