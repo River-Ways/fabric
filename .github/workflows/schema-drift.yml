@@ -18,6 +18,9 @@ on:
       - 'scripts/design_constitution_baseline.json'
       - 'scripts/check_pricing_constitution.py'
 
+permissions:
+  contents: read
+
 jobs:
   schema-drift:
     runs-on: ubuntu-latest
