@@ -16,11 +16,13 @@ const corsHeaders = {
 const SIGNED_URL_TTL_SECONDS = 300
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
+const TOKEN_REQUESTS_PER_MINUTE = 30
+const IP_REQUESTS_PER_MINUTE = 120
 
-const json = (body: unknown, status = 200) =>
+const json = (body: unknown, status = 200, extraHeaders: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, ...extraHeaders, 'Content-Type': 'application/json' },
   })
 
 function getClients() {
@@ -28,6 +30,28 @@ function getClients() {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!url || !key) throw new Error('Signing portal unavailable')
   return createClient(url, key)
+}
+
+function getClientAddress(req: Request): string {
+  const direct = req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip')
+  if (direct) return direct.trim().slice(0, 128)
+  const forwarded = req.headers.get('x-forwarded-for') || ''
+  return (forwarded.split(',')[0] || 'unknown').trim().slice(0, 128)
+}
+
+async function enforceRateLimit(admin: ReturnType<typeof getClients>, identifier: string, action: string, max: number) {
+  const { data, error } = await admin.rpc('check_edge_rate_limit', {
+    p_identifier: identifier,
+    p_action: action,
+    p_max_attempts: max,
+    p_window_seconds: 60,
+  })
+  const row = Array.isArray(data) ? data[0] : data
+  if (error || !row || row.allowed !== true) {
+    const retryAfter = Math.max(1, Number(row?.retry_after || 60))
+    return { allowed: false, retryAfter }
+  }
+  return { allowed: true, retryAfter: 0 }
 }
 
 function storagePathFromUrl(value: string, bucket: string): string | null {
@@ -62,6 +86,11 @@ Deno.serve(async (req) => {
     const url = new URL(req.url)
     const token = url.searchParams.get('token')?.trim() || ''
     if (!token || token.length > 256) return json({ error: 'Invalid signing token' }, 400)
+
+    const ipLimit = await enforceRateLimit(admin, `ip:${getClientAddress(req)}`, 'signature_portal_ip', IP_REQUESTS_PER_MINUTE)
+    if (!ipLimit.allowed) return json({ error: 'Too many signing requests' }, 429, { 'Retry-After': String(ipLimit.retryAfter) })
+    const tokenLimit = await enforceRateLimit(admin, `token:${token}`, 'signature_portal_token', TOKEN_REQUESTS_PER_MINUTE)
+    if (!tokenLimit.allowed) return json({ error: 'Too many requests for this signing link' }, 429, { 'Retry-After': String(tokenLimit.retryAfter) })
 
     const requestData = await loadRequest(admin, token)
     if (!requestData) return json({ error: 'Signing request not found' }, 404)
