@@ -1,55 +1,41 @@
 # AVENIZE DISCOVERY ARCHITECTURE (SEO / GEO / AEO / AIO)
 
-**Version:** 1.0 (2026-08-24). Operational detail: root
-`DISCOVERY_INTELLIGENCE_ARCHITECTURE.md`; enforcement: RouteMeta + CI gates.
+**Version:** 1.1 (2026-09-14). Enforcement: RouteMeta + sitemap/robots + CI discovery contract.
 
 ## The public/private boundary (the foundational rule)
 
-- **Public surface:** `/`, `/pricing`, `/signup`, `/book`, `/quote/:token` (token),
-  `/sign/:token` (token). Nothing else is public.
-- **Enforcement, two layers:** `public/robots.txt` (explicit Allow/Disallow +
-  per-AI-crawler groups: GPTBot/ClaudeBot/PerplexityBot/Google-Extended share the
-  same boundary) + `src/components/RouteMeta.tsx` (runtime robots meta for
-  JS-rendering crawlers — the SPA serves one index.html with index,follow, so the
-  private boundary must be re-asserted at runtime). Boundary contract locked by
-  `tests/frontend/lib/routeMeta.test.ts`.
-- **Never exposed:** any tenant data, `/app/*`, `/builder`, `/platform-ops`,
-  `/riverways-admin`, onboarding/join flows.
+- **Public discovery surface:** `/`, `/pricing`, `/book`, `/knowledge`, `/alternatives/*`, `/compare/*`, `/answers/*`.
+- **Account entry surfaces:** `/signup` and `/login` are navigational entry points and redirect to the application host; they are not content hubs.
+- **Enforcement, three layers:** `public/robots.txt` (crawler boundary + per-AI-crawler groups), `src/components/RouteMeta.tsx` (runtime public/private robots boundary), and `scripts/verify_discovery_contract.py` (source-level sitemap/canonical/static-page contract).
+- **Never exposed for discovery:** tenant data, `/app/*`, admin/operator surfaces, onboarding/join flows, token-bearing routes, API/auth internals.
 
 ## Technical SEO
 
-- `public/sitemap.xml`: public routes only.
-- Real assets: og-image.png (1200×630) + logo.png (both were 404s before — verify
-  referenced assets exist when adding meta).
-- Canonical URLs + metadata in `index.html`; theme-color matches the unified primary.
-- Structured data tells the truth: no fabricated aggregateRating, no fake SOC-2 or
-  savings claims, schema pricing matches the real NGN tiers (Google policy compliance
-  is a constitutional anti-fabrication issue, not just SEO).
+- `public/sitemap.xml` lists canonical public discovery URLs only.
+- Discovery comparison/answer/alternative pages are static HTML under `public/` so their titles, descriptions, canonical URLs and structured data exist without requiring SPA JavaScript execution.
+- `vercel.json` keeps the SPA fallback while the discovery contract verifies that every sitemap-listed discovery URL has a corresponding static HTML page and matching canonical URL.
+- Canonical origin is `https://avenize.com`; legacy `avenize.riverwayse.com` and `www.avenize.com` are redirected there by the Vercel configuration.
+- Structured data must describe only verified product facts. No fabricated ratings, customer counts, benchmarks, certifications or savings claims.
 
 ## GEO / AEO / AIO
 
-- `public/llms.txt`: the machine-readable entity-truth file (what Avenize is, in
-  language AI engines can cite).
-- Discovery Intelligence layer (migration 20260819090000): discovery_targets,
-  observations, brand_truths (+category-aware severity), content_opportunities
-  (quality gate: no publish without originality + evidence + human review),
-  discovery_content, discovery_referrals. RPCs: seed_discovery_defaults,
-  discovery_overview, discovery_query_leaderboard, discovery_brand_truth_report,
-  discovery_roi, record_discovery_referral.
-- Page: `/app/discovery` (Reach group; executives + marketing function; RLS+RPCs are
-  the boundary).
+- `public/llms.txt`: concise machine-readable entity truth.
+- `public/llms-full.txt`: expanded product, operating-model, security, comparison and discovery context for AI systems.
+- Public answer pages target explicit questions rather than generic keyword stuffing.
+- Alternative and comparison pages are transparent evaluation surfaces; they must not make unsupported superiority claims.
+- AI crawler groups may access public discovery content but must not be granted access to private application routes.
 
 ## Attribution (discovery → revenue)
 
-- `src/lib/attribution.ts`: UTM/referrer capture on Landing/Pricing/Signup;
-  Onboarding records the referral linked to the new business — the first hop of the
-  discovery → visit → signup → business → subscription revenue chain.
+- `src/lib/attribution.ts`: UTM/referrer capture on Landing/Pricing/Signup; onboarding records the referral linked to the new business.
 - AI engines in referrers classify as `ai-citation`.
+- The acquisition chain is measured as: **discovery intent → visit → signup → activation → payment → revenue**.
 
 ## Rules
 
-1. Marketing copy about the product must match the product (no "SOC 2", no invented
-   customer counts, no invented benchmarks).
-2. New public route → add to sitemap + robots allow-list + RouteMeta public set +
-   boundary tests, in the same change.
-3. Never expose private tenant information for discoverability.
+1. Marketing copy about the product must match the product.
+2. New public discovery route → add to static page set, sitemap, robots allow-list, RouteMeta public set and boundary tests in the same change.
+3. Every discovery page must have one canonical URL on `https://avenize.com`.
+4. Never expose private tenant information for discoverability.
+5. External directory profiles (AlternativeTo, G2, Capterra, GetApp, Software Advice, SaaSHub, TrustRadius, PeerSpot, SourceForge, Product Hunt, etc.) are acquisition channels, not substitutes for first-party crawlable truth.
+6. No production deployment is implied by discovery CI; merge and deploy remain separate release decisions.
