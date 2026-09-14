@@ -30,6 +30,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Static 20-point audit
         run: npm run avenize:security-audit
+      - name: Public surface authorization audit
+        run: node scripts/security/audit-public-surface.mjs
       - name: Infrastructure exposure audit
         run: node scripts/security/audit-infrastructure.mjs
       - name: Dependency vulnerability audit
