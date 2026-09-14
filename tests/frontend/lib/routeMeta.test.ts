@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 /**
  * RouteMeta public/private discovery boundary (Discovery Intelligence B3).
- * Locks the contract: marketing/legal surfaces indexable, app shell +
+ * Locks the contract: marketing/legal/discovery surfaces indexable, app shell +
  * token-bearing + operator surfaces noindex. Must stay aligned with
  * public/robots.txt and public/sitemap.xml.
  */
@@ -11,15 +11,26 @@ import { describe, it, expect } from 'vitest';
 // kept in lockstep so the boundary is test-covered without a DOM).
 const PUBLIC_ROUTES = new Set([
   '/', '/v1', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/privacy', '/terms', '/cookies', '/contact', '/knowledge', '/answers',
+  '/alternatives', '/compare',
 ]);
-const PUBLIC_PREFIXES = ['/book/'];
+const PUBLIC_PREFIXES = ['/book/', '/answers/', '/alternatives/', '/compare/'];
 const isPublic = (pathname: string): boolean =>
   PUBLIC_ROUTES.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 
 describe('RouteMeta public/private boundary', () => {
   it('marketing + signup/login + legal/help routes are indexable', () => {
     for (const p of ['/', '/v1', '/pricing', '/signup', '/login', '/privacy', '/terms', '/cookies', '/contact', '/knowledge']) {
+      expect(isPublic(p)).toBe(true);
+    }
+  });
+
+  it('alternative, answer and comparison discovery routes are indexable', () => {
+    for (const p of [
+      '/alternatives', '/alternatives/zoho', '/alternatives/hubspot',
+      '/answers', '/answers/what-is-avenize', '/answers/business-operating-system',
+      '/compare', '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',
+    ]) {
       expect(isPublic(p)).toBe(true);
     }
   });

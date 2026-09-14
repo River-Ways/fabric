@@ -57,6 +57,8 @@ jobs:
             git rebase "origin/$branch"
             git push origin "HEAD:$branch"
           fi
+      - name: Verify public discovery contract
+        run: python3 scripts/verify_discovery_contract.py
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
