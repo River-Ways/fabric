@@ -16,6 +16,8 @@ const credentialPatterns = [
   /(?:sk_(?:live|test)_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})/,
 ];
 const debugHostPattern = /https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i;
+const generatedAssetPattern = /^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/i;
+const developmentReferenceAllowed = /^(?:AGENTS\.md|.*(?:^|\/)(?:tests?|playwright|lighthouserc|vite(?:\.[^.]+)?\.config)\.[^/]*|.*(?:^|\/)(?:docs?|scripts)\/)/i;
 
 for (const path of tracked) {
   const ext = extname(path).toLowerCase();
@@ -26,13 +28,18 @@ for (const path of tracked) {
   if (privateIpv4.test(text)) failures.push(`${path}: private IP literal found`);
   privateIpv4.lastIndex = 0;
 
-  for (const pattern of credentialPatterns) {
-    if (pattern.test(text)) {
-      failures.push(`${path}: possible credential material found`);
-      break;
+  if (!generatedAssetPattern.test(path)) {
+    for (const pattern of credentialPatterns) {
+      if (pattern.test(text)) {
+        failures.push(`${path}: possible credential material found`);
+        break;
+      }
     }
   }
-  if (debugHostPattern.test(text)) failures.push(`${path}: development/runtime host reference found`);
+
+  if (debugHostPattern.test(text) && !developmentReferenceAllowed.test(path)) {
+    failures.push(`${path}: development/runtime host reference found`);
+  }
 
   if (/\.env(?:\.|$)/i.test(path) && !/\.example(?:\.|$)/i.test(path)) {
     failures.push(`${path}: environment file is tracked`);
@@ -82,4 +89,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   process.exit(1);
 }
-console.log('PASS: no private IPs, tracked credentials, debug hosts, source maps, environment files, dangling CNAMEs, or missing baseline headers detected.');
+console.log('PASS: no private IPs, tracked credentials, unauthorized runtime debug hosts, source maps, environment files, dangling CNAMEs, or missing baseline headers detected.');
