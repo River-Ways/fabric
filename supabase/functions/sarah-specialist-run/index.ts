@@ -29,7 +29,10 @@ Deno.serve(async req=>{
     const node=plan.nodes.find(item=>item.id==='delegate')
     if(!node||!specialist||!specialists.has(specialist)) return reply({error:'No bounded specialist delegation was required.'},400)
     if(node.type!=='delegate'||node.specialist!==specialist) return reply({error:'Invalid specialist delegation boundary.'},403)
-    if(node.dependsOn.includes('act')||node.executionMode==='state_change') return reply({error:'Specialist execution cannot cross the state-change boundary.'},403)
+    // SarahPlanNode intentionally has no executionMode field. The delegation
+    // boundary is expressed by its dependency graph: a specialist node must
+    // never depend on the state-changing `act` node.
+    if(node.dependsOn.includes('act')) return reply({error:'Specialist execution cannot cross the state-change boundary.'},403)
 
     const result=await runSarahSpecialist(client,specialist,{businessId:staff.business_id,objective:plan.delegation?.objective||question})
     return reply({assistant:'Sarah',planner:'avenize-native',businessId:staff.business_id,question,specialist,delegation:plan.delegation,nodeId:node.id,verification:node.verification,result})
