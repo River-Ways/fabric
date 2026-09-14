@@ -15,19 +15,28 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { renderEmail } from '../_shared/emailRender.ts'
+import { getCorsHeaders } from '../_shared/security.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const RESEND_TIMEOUT_MS = 10000
+
+function json(body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
 }
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = RESEND_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(input, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get('Origin'))
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405, corsHeaders)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -35,12 +44,11 @@ serve(async (req) => {
   const defaultFrom = Deno.env.get('EMAIL_FROM') || 'Avenize <notifications@avenize.app>'
   const cronSecret = Deno.env.get('EMAIL_SERVICE_CRON_SECRET')
 
-  // --- Authorization: service key, cron secret, or nothing else ---
   const authHeader = req.headers.get('Authorization') || ''
   const bearer = authHeader.replace(/^Bearer\s+/i, '')
   const isService = bearer === serviceKey
   const isCron = cronSecret && req.headers.get('x-cron-secret') === cronSecret
-  if (!isService && !isCron) return json({ error: 'Unauthorized' }, 401)
+  if (!isService && !isCron) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
   const admin = createClient(supabaseUrl, serviceKey)
   const body = await req.json().catch(() => ({}))
@@ -64,7 +72,6 @@ serve(async (req) => {
       return { id: eventId, status: 'failed', error: 'unknown template' }
     }
 
-    // Business sending domain wins when verified.
     let from = defaultFrom
     if (event.business_id) {
       const { data: domains } = await admin
@@ -86,17 +93,25 @@ serve(async (req) => {
     }
 
     const rendered = renderEmail(template, { ...(event.payload ?? {}), subject: event.subject })
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from,
-        to: [event.recipient],
-        subject: rendered.subject,
-        html: rendered.html,
-        text: rendered.text,
-      }),
-    })
+    let res: Response
+    try {
+      res = await fetchWithTimeout('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from,
+          to: [event.recipient],
+          subject: rendered.subject,
+          html: rendered.html,
+          text: rendered.text,
+        }),
+      })
+    } catch (error) {
+      const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out' : 'Resend delivery failed'
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId)
+      return { id: eventId, status: 'failed', error: message }
+    }
+
     const resBody = await res.json().catch(() => null)
 
     if (!res.ok || !resBody?.id) {
@@ -114,8 +129,8 @@ serve(async (req) => {
 
   if (action === 'send') {
     const emailEventId = String(body.emailEventId || '')
-    if (!emailEventId) return json({ error: 'emailEventId is required' }, 400)
-    return json(await sendOne(emailEventId))
+    if (!emailEventId) return json({ error: 'emailEventId is required' }, 400, corsHeaders)
+    return json(await sendOne(emailEventId), 200, corsHeaders)
   }
 
   if (action === 'process') {
@@ -127,11 +142,9 @@ serve(async (req) => {
       .order('created_at', { ascending: true })
       .limit(limit)
     const results = []
-    for (const row of queued ?? []) {
-      results.push(await sendOne(row.id))
-    }
-    return json({ processed: results.length, results })
+    for (const row of queued ?? []) results.push(await sendOne(row.id))
+    return json({ processed: results.length, results }, 200, corsHeaders)
   }
 
-  return json({ error: 'Unknown action' }, 400)
+  return json({ error: 'Unknown action' }, 400, corsHeaders)
 })
