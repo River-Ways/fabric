@@ -2,7 +2,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const PAYSTACK_TIMEOUT_MS = 15_000
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+const VERIFY_REQUESTS_PER_MINUTE = 10
+const VERIFY_REFERENCE_PER_MINUTE = 5
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, ...extra, 'Content-Type': 'application/json' } })
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders })
@@ -19,10 +21,18 @@ Deno.serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(token)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
+  const userLimit = await admin.rpc('check_edge_rate_limit', { p_identifier: `user:${user.id}`, p_action: 'paystack_verify', p_max_attempts: VERIFY_REQUESTS_PER_MINUTE, p_window_seconds: 60 })
+  const userRow = Array.isArray(userLimit.data) ? userLimit.data[0] : userLimit.data
+  if (userLimit.error || !userRow || userRow.allowed !== true) return json({ error: 'Too many payment verification attempts' }, 429, { 'Retry-After': String(Math.max(1, Number(userRow?.retry_after || 60))) })
+
   const body = await req.json().catch(() => ({}))
-  const reference = String(body.reference || '')
-  if (!reference) return json({ error: 'reference is required' }, 400)
+  const reference = String(body.reference || '').trim()
+  if (!reference || reference.length > 128) return json({ error: 'reference is required' }, 400)
   if (!secret) return json({ error: 'Payment verification unavailable' }, 503)
+
+  const refLimit = await admin.rpc('check_edge_rate_limit', { p_identifier: `reference:${reference}`, p_action: 'paystack_verify_reference', p_max_attempts: VERIFY_REFERENCE_PER_MINUTE, p_window_seconds: 60 })
+  const refRow = Array.isArray(refLimit.data) ? refLimit.data[0] : refLimit.data
+  if (refLimit.error || !refRow || refRow.allowed !== true) return json({ error: 'Too many verification attempts for this payment' }, 429, { 'Retry-After': String(Math.max(1, Number(refRow?.retry_after || 60))) })
 
   const { data: ledgerRows, error: ledgerError } = await admin.from('payment_transactions').select('id,business_id,status,kind,plan_code,billing_cycle,amount_cents,currency,paid_at,metadata').eq('provider', 'paystack').eq('provider_reference', reference).limit(1)
   if (ledgerError) return json({ error: 'Could not read payment ledger' }, 500)
@@ -36,19 +46,14 @@ Deno.serve(async (req) => {
   const timeout = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS)
   let verifyRes: Response
   try {
-    verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-      headers: { Authorization: `Bearer ${secret}` },
-      signal: controller.signal,
-    })
+    verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret}` }, signal: controller.signal })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') return json({ error: 'Payment provider timed out. Please try again.' }, 504)
     return json({ error: 'Payment provider unavailable. Please try again.' }, 502)
-  } finally {
-    clearTimeout(timeout)
-  }
+  } finally { clearTimeout(timeout) }
+
   const verifyBody = await verifyRes.json().catch(() => null)
   if (!verifyRes.ok || !verifyBody?.status) return json({ error: 'Paystack verification failed' }, 502)
-
   const p = verifyBody.data || {}
   const providerStatus = String(p.status || '')
   const amount = Number(p.amount || 0)
