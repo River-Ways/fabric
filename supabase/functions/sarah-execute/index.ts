@@ -2,25 +2,49 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
 
-const H = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://avenize.riverwayse.com',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+])
+
+const allowedOrigins = () => new Set(
+  (Deno.env.get('AVENIZE_ALLOWED_ORIGINS') || '')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean),
+)
+
+const cors = (req: Request): Record<string, string> => {
+  const origin = req.headers.get('Origin')
+  const configured = allowedOrigins()
+  const isAllowed = origin ? (configured.size ? configured.has(origin) : DEFAULT_ALLOWED_ORIGINS.has(origin)) : false
+  return {
+    ...(isAllowed && origin ? { 'Access-Control-Allow-Origin': origin } : {}),
+    'Access-Control-Allow-Headers': 'authorization, content-type, x-client-info, apikey',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
 
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...H, 'Content-Type': 'application/json' } })
+const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
 
 Deno.serve(async req => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: H })
-  if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405)
+  const H = cors(req)
+  if (req.method === 'OPTIONS') {
+    if (req.headers.get('Origin') && !H['Access-Control-Allow-Origin']) return new Response('Forbidden origin', { status: 403, headers: H })
+    return new Response('ok', { headers: H })
+  }
+  if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405, H)
+  if (req.headers.get('Origin') && !H['Access-Control-Allow-Origin']) return reply({ error: 'Forbidden origin' }, 403, H)
 
   const url = Deno.env.get('SUPABASE_URL')
   const anon = Deno.env.get('SUPABASE_ANON_KEY')
-  if (!url || !anon) return reply({ error: 'Supabase runtime is not configured.' }, 500)
+  if (!url || !anon) return reply({ error: 'Supabase runtime is not configured.' }, 500, H)
 
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
-  if (!jwt) return reply({ error: 'Unauthorized' }, 401)
+  if (!jwt) return reply({ error: 'Unauthorized' }, 401, H)
 
   // Sarah execution deliberately operates behind authenticated RLS. Keep the
   // transport client untyped here because the function is compiled independently
@@ -32,7 +56,7 @@ Deno.serve(async req => {
 
   try {
     const { data: u } = await db.auth.getUser()
-    if (!u?.user) return reply({ error: 'Unauthorized' }, 401)
+    if (!u?.user) return reply({ error: 'Unauthorized' }, 401, H)
 
     const { data: staff } = await db
       .from('staff')
@@ -42,7 +66,7 @@ Deno.serve(async req => {
       .limit(1)
       .maybeSingle()
 
-    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403)
+    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, H)
 
     const b = await req.json().catch(() => null)
     const question = String(b?.question || '').trim()
@@ -50,8 +74,8 @@ Deno.serve(async req => {
     const runId = b?.run_id ? String(b.run_id) : undefined
     const action = b?.action as SarahExecutionAction | undefined
 
-    if (!question || !nodeId || !action) return reply({ error: 'question, node_id and action are required.' }, 400)
-    if (question.length > 2000) return reply({ error: 'Question too long.' }, 400)
+    if (!question || !nodeId || !action) return reply({ error: 'question, node_id and action are required.' }, 400, H)
+    if (question.length > 2000) return reply({ error: 'Question too long.' }, 400, H)
 
     const p = createSarahPlan({
       businessId: staff.business_id,
@@ -62,7 +86,7 @@ Deno.serve(async req => {
       dataSignals: ['authenticated business membership'],
     })
     const node = p.nodes.find(n => n.id === nodeId)
-    if (!node) return reply({ error: 'Sarah plan node not found.' }, 400)
+    if (!node) return reply({ error: 'Sarah plan node not found.' }, 400, H)
 
     const actionRisk = action.type === 'update_deal' ? 'medium' : node.risk
     const approvalRequired = node.requiresApproval || action.type === 'update_deal'
@@ -78,7 +102,7 @@ Deno.serve(async req => {
           evidence: [],
           error: 'Authorized approval is required before this action can execute.',
         },
-      }, 200)
+      }, 200, H)
     }
 
     const activeRunId = runId || await (async () => {
@@ -95,7 +119,6 @@ Deno.serve(async req => {
       return String(newRun)
     })()
 
-    const approvalVerified = Boolean(runId && approvalRequired)
     const { error: claimError } = await db.rpc('claim_sarah_action', {
       p_run_id: activeRunId,
       p_action_payload: action,
@@ -103,6 +126,10 @@ Deno.serve(async req => {
     if (claimError) throw claimError
     claimedRunId = activeRunId
 
+    // claim_sarah_action is the authoritative approval/run binding check. Never
+    // infer approval merely from client-supplied fields; only a successfully
+    // claimed run may authorize a consequential node.
+    const approvalVerified = approvalRequired
     const result = await executeSarahNode(db, staff.business_id, u.user.id, p, nodeId, action, approvalVerified)
     const evidence = Array.isArray(result.evidence) ? result.evidence : []
     const finalStatus = result.status === 'verified' ? 'verified' : 'failed'
@@ -114,7 +141,7 @@ Deno.serve(async req => {
     })
     if (completeError) throw completeError
 
-    return reply({ assistant: 'Sarah', planner: 'avenize-native', plan: p, result: { ...result, runId: activeRunId } })
+    return reply({ assistant: 'Sarah', planner: 'avenize-native', plan: p, result: { ...result, runId: activeRunId } }, 200, H)
   } catch (e) {
     if (claimedRunId) {
       await db.rpc('complete_sarah_action', {
@@ -125,6 +152,6 @@ Deno.serve(async req => {
       }).catch(() => {})
     }
     console.error('[sarah-execute]', e)
-    return reply({ error: e instanceof Error ? e.message : 'Unable to execute the Sarah plan.' }, 400)
+    return reply({ error: e instanceof Error ? e.message : 'Unable to execute the Sarah plan.' }, 400, H)
   }
 })
