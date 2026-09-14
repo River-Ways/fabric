@@ -24,18 +24,20 @@ jobs:
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'npm'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
         with:
           deno-version: v2.x
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Hydrate production verification credentials from Vercel
         shell: bash
         env:
@@ -48,13 +50,12 @@ jobs:
             echo "Vercel deployment credentials are unavailable; relying on dedicated GitHub production credentials."
             exit 0
           fi
-          npm i -g vercel
           rm -rf .vercel
-          if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
+          if ! npx --no-install vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
             echo "::warning::Vercel credentials are configured but could not authenticate. Continuing with GitHub/Supabase production credentials."
             exit 0
           fi
-          if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
+          if ! npx --no-install vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
             echo "::warning::Vercel environment pull failed. Continuing with GitHub/Supabase production credentials."
             exit 0
           fi
@@ -92,9 +93,6 @@ jobs:
           import re
           import urllib.request
 
-          # Supabase configuration may intentionally be runtime-only and therefore
-          # absent from the static bundle. The production project URL is authoritative
-          # for the control plane; the service-role credential is already masked in the job.
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
@@ -109,8 +107,6 @@ jobs:
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
 
-          # Bundle scanning is diagnostic only. It must not decide whether the live
-          # Supabase URL is available to a gate that already knows the production project.
           js = ''
           for bundle in bundles:
               try:
@@ -139,7 +135,7 @@ jobs:
         run: npm run avenize:control-plane
       - name: Upload control-plane report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: avenize-control-plane
           path: governance/reports/control-plane.json
