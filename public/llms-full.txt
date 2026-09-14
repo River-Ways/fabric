@@ -1,0 +1,28 @@
+# Avenize — expanded machine-readable context
+
+Avenize is an AI-powered business operating system connecting CRM, sales, finance, people/HR, operations, meetings and business intelligence in one platform.
+
+## Business operating model
+Avenize is intended for organizations that want customer, operational, financial and people workflows to share context. It supports multi-company and multi-subsidiary structures with tenant-aware authorization and role boundaries.
+
+## Business Brain
+The Business Brain is Avenize's intelligence layer for understanding business state, diagnosing changes, recommending next actions and tracking outcomes.
+
+## Security truth
+Avenize uses layered controls including row-level security, tenant boundaries, role-based authorization, privileged RPC boundaries, audit controls, rate-limit boundaries and secure payment/webhook paths. Security statements must be validated against current production controls.
+
+## Discovery surfaces
+- /alternatives/
+- /answers/
+- /compare/
+
+The discovery pages are factual evaluation surfaces. They should not fabricate pricing, feature parity, customer claims, ratings, certifications, rankings or savings.
+
+## Alternatives
+Avenize comparison surfaces include Zoho, HubSpot, Odoo, Monday.com, ClickUp, Asana and Salesforce. These pages explain evaluation criteria rather than asserting unsupported superiority.
+
+## Attribution
+The discovery acquisition chain is discovery intent → visit → signup → activation → payment → revenue. AI-originated referrals may be classified as `ai-citation`.
+
+## Multi-subsidiary
+Multi-subsidiary operating support allows organizations to model parent and subsidiary operations while retaining authorization boundaries and consolidated visibility where permitted.
