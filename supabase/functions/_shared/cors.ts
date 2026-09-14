@@ -1,11 +1,12 @@
 const ALLOWED_ORIGINS = new Set([
+  'https://app.avenize.com',
   'https://avenize.riverwayse.com',
   'https://www.avenize.riverwayse.com',
 ])
 
 export function getCorsHeaders(_req: Request): Record<string, string> {
   return {
-    'Access-Control-Allow-Origin': 'https://avenize.riverwayse.com',
+    'Access-Control-Allow-Origin': 'https://app.avenize.com',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Vary': 'Origin',
