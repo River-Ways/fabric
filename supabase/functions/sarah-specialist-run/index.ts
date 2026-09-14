@@ -3,7 +3,7 @@ import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import type { SarahSpecialist } from '../_shared/sarah-specialists.ts'
 
-const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
+const H={'Access-Control-Allow-Origin':'https://app.avenize.com','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
 const specialists=new Set<SarahSpecialist>(['business-intelligence','finance','sales','crm','hr','operations','marketing','meetings','customer-service','platform'])
 
@@ -28,10 +28,6 @@ Deno.serve(async req=>{
     const specialist=plan.specialist
     const node=plan.nodes.find(item=>item.id==='delegate')
     if(!node||!specialist||!specialists.has(specialist)) return reply({error:'No bounded specialist delegation was required.'},400)
-    // The delegation lookup is explicitly by the canonical `delegate` node id,
-    // and the node's specialist must match Sarah's routed specialist. The plan
-    // graph itself is the execution boundary; a specialist may never depend on
-    // the state-changing `act` node.
     if(node.specialist!==specialist) return reply({error:'Invalid specialist delegation boundary.'},403)
     if(node.dependsOn.includes('act')) return reply({error:'Specialist execution cannot cross the state-change boundary.'},403)
 
