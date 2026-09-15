@@ -13,13 +13,8 @@ create table if not exists public.business_os_event_contracts (
 );
 
 alter table public.business_os_event_contracts enable row level security;
-
 drop policy if exists "authenticated can read Business OS event contracts" on public.business_os_event_contracts;
-create policy "authenticated can read Business OS event contracts"
-  on public.business_os_event_contracts
-  for select to authenticated
-  using (true);
-
+create policy "authenticated can read Business OS event contracts" on public.business_os_event_contracts for select to authenticated using (true);
 grant select on public.business_os_event_contracts to authenticated;
 
 insert into public.business_os_event_contracts (event_type, description, source_kind, emitted_by)
@@ -36,57 +31,28 @@ values
   ('CampaignConverted','Campaign attribution converts to a business outcome','canonical',array['campaign handler']),
   ('ContractExpiring','Contract reaches configured expiry horizon','canonical',array['contract handler']),
   ('PayrollDue','Payroll becomes due for processing','canonical',array['payroll handler']),
-  ('TaskOverdue','Task passes its due date without completion','canonical',array['task handler'])
-on conflict (event_type) do update set
-  description = excluded.description,
-  source_kind = excluded.source_kind,
-  emitted_by = excluded.emitted_by,
-  enabled = true,
-  updated_at = now();
+  ('TaskOverdue','Task passes its due date without completion','canonical',array['task handler']),
+  ('CustomerInactive','Customer enters an inactive/risk state','canonical',array['customer success handler'])
+on conflict (event_type) do update set description=excluded.description,source_kind=excluded.source_kind,emitted_by=excluded.emitted_by,enabled=true,updated_at=now();
 
-comment on table public.business_os_event_contracts is
-  'Canonical event contract catalogue. Do not infer event capability from rows in business_events, which is an occurrence log.';
+comment on table public.business_os_event_contracts is 'Canonical event contract catalogue. Do not infer event capability from rows in business_events, which is an occurrence log.';
 
-create or replace view public.business_os_journey_contract_status
-with (security_invoker = true)
-as
+drop view if exists public.business_os_journey_contract_status;
+create view public.business_os_journey_contract_status with (security_invoker = true) as
 select
-  jc.journey_key,
-  jc.name,
-  jc.entry_component,
-  jc.verification_level,
-  jc.enabled,
-  coalesce((select count(*) from unnest(jc.required_tables) t(target)
-    where to_regclass('public.' || target) is not null),0)::int as tables_present,
-  coalesce(cardinality(jc.required_tables),0)::int as tables_required,
-  coalesce((select count(*) from unnest(jc.required_functions) f(target)
-    where exists (
-      select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-      where n.nspname='public' and p.proname=split_part(target,'(',1)
-    )),0)::int as functions_present,
-  coalesce(cardinality(jc.required_functions),0)::int as functions_required,
-  coalesce((select count(*) from unnest(jc.required_events) e(event_type)
-    where exists (
-      select 1 from public.business_os_event_contracts ec
-      where ec.event_type=e.event_type and ec.enabled)),0)::int as events_present,
-  coalesce(cardinality(jc.required_events),0)::int as events_required,
-  coalesce((select count(*) from unnest(jc.required_routes)),0)::int as routes_required,
-  coalesce((select count(*) from unnest(jc.required_effects)),0)::int as effects_required,
-  (
-    coalesce((select count(*) from unnest(jc.required_tables) t(target)
-      where to_regclass('public.' || target) is not null),0) = coalesce(cardinality(jc.required_tables),0)
-    and coalesce((select count(*) from unnest(jc.required_functions) f(target)
-      where exists (
-        select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-        where n.nspname='public' and p.proname=split_part(target,'(',1)
-      )),0) = coalesce(cardinality(jc.required_functions),0)
-    and coalesce((select count(*) from unnest(jc.required_events) e(event_type)
-      where exists (
-        select 1 from public.business_os_event_contracts ec
-        where ec.event_type=e.event_type and ec.enabled)),0) = coalesce(cardinality(jc.required_events),0)
-  ) as structural_contract_complete,
-  now() as checked_at
+  jc.journey_key,jc.name,jc.entry_component,jc.verification_level,jc.enabled,
+  coalesce((select count(*) from unnest(jc.required_tables) t(target) where to_regclass('public.'||target) is not null),0)::int tables_present,
+  coalesce(cardinality(jc.required_tables),0)::int tables_required,
+  coalesce((select count(*) from unnest(jc.required_functions) f(target) where exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=split_part(target,'(',1))),0)::int functions_present,
+  coalesce(cardinality(jc.required_functions),0)::int functions_required,
+  coalesce((select count(*) from unnest(jc.required_events) e(event_type) where exists (select 1 from public.business_os_event_contracts ec where ec.event_type=e.event_type and ec.enabled)),0)::int events_present,
+  coalesce(cardinality(jc.required_events),0)::int events_required,
+  coalesce(cardinality(jc.required_routes),0)::int routes_required,
+  coalesce(cardinality(jc.required_effects),0)::int effects_required,
+  (coalesce((select count(*) from unnest(jc.required_tables) t(target) where to_regclass('public.'||target) is not null),0)=coalesce(cardinality(jc.required_tables),0)
+   and coalesce((select count(*) from unnest(jc.required_functions) f(target) where exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=split_part(target,'(',1))),0)=coalesce(cardinality(jc.required_functions),0)
+   and coalesce((select count(*) from unnest(jc.required_events) e(event_type) where exists (select 1 from public.business_os_event_contracts ec where ec.event_type=e.event_type and ec.enabled)),0)=coalesce(cardinality(jc.required_events),0)) as structural_contract_complete,
+  now() checked_at
 from public.business_os_journey_contracts jc;
 
-comment on view public.business_os_journey_contract_status is
-  'Structural Business OS journey status. Event presence is checked against the canonical event contract catalogue, not event occurrence history.';
+comment on view public.business_os_journey_contract_status is 'Structural Business OS journey status. Event presence is checked against the canonical event contract catalogue, not historical event occurrences.';
