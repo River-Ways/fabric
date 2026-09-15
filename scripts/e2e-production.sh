@@ -4,8 +4,15 @@
 set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
-EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; PASS=0; FAIL=0
-cleanup(){ if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true; fi; }
+EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+cleanup(){
+  if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
+    curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  fi
+  if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
+    curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  fi
+}
 trap cleanup EXIT
 pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
 fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
@@ -29,10 +36,12 @@ printf '\nAvenize Production Journey\n──────────────
 CODE=$(curl -sS -L -o /dev/null -w '%{http_code}' "$FRONTEND_URL"); [ "$CODE" = "200" ] && pass "frontend" "$FRONTEND_URL returned 200" || fail "frontend" "returned final HTTP $CODE"
 for FN in subscription-management paystack-webhook email-service campaign-send; do CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$BASE/functions/v1/$FN" -H "apikey: $KEY"); [ "$CODE" != "404" ] && pass "edge/$FN" "deployed (HTTP $CODE)" || fail "edge/$FN" "function missing"; done
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
-  STAMP=$(date +%s); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
+  STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
   CREATED=$(curl -sS -X POST "$BASE/auth/v1/admin/users" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Content-Type: application/json" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"email_confirm\":true,\"user_metadata\":{\"source\":\"production_e2e\"}}")
   DISPOSABLE_USER=$(printf '%s' "$CREATED" | python3 -c "import sys,json; print(json.load(sys.stdin).get('id') or '')" 2>/dev/null || true)
   [ -n "$DISPOSABLE_USER" ] && pass "auth/provision" "disposable confirmed E2E user created" || fail "auth/provision" "Admin API could not create disposable user"
+else
+  EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 fi
 LOGIN=$(curl -sS -X POST "$BASE/auth/v1/token?grant_type=password" "${AUTH[@]}" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
 TOKEN=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token') or '')" 2>/dev/null || true)
@@ -51,9 +60,6 @@ if [ -n "$TOKEN" ]; then
       FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY")
       if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi
     done
-
-    # Authenticated client-critical CRUD journey. Rows are created in the disposable
-    # business and disappear with the disposable user/business cleanup path.
     CONTACT=$(rest POST "contacts" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"full_name\":\"E2E Contact\",\"email\":\"e2e-${STAMP}@example.com\"}")
     CONTACT_ID=$(printf '%s' "$CONTACT" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
     [ -n "$CONTACT_ID" ] && pass "crm/contact" "contact create persists through RLS" || fail "crm/contact" "contact create failed"
@@ -63,7 +69,7 @@ if [ -n "$TOKEN" ]; then
     TASK=$(rest POST "tasks" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"title\":\"E2E Task\",\"status\":\"todo\",\"priority\":\"medium\",\"created_by\":\"$USER_ID\"}")
     TASK_ID=$(printf '%s' "$TASK" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
     [ -n "$TASK_ID" ] && pass "tasks/create" "task create persists through RLS" || fail "tasks/create" "task create failed"
-    EVENT=$(rest POST "events" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"organizer_id\":\"$USER_ID\",\"title\":\"E2E Event\",\"event_type\":\"event\",\"start_time\":\"${STAMP}Z\",\"all_day\":false}")
+    EVENT=$(rest POST "events" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"organizer_id\":\"$USER_ID\",\"title\":\"E2E Event\",\"event_type\":\"event\",\"start_time\":\"$EVENT_TIME\",\"all_day\":false}")
     EVENT_ID=$(printf '%s' "$EVENT" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
     [ -n "$EVENT_ID" ] && pass "calendar/create" "calendar event persists through RLS" || fail "calendar/create" "calendar event create failed"
   fi
