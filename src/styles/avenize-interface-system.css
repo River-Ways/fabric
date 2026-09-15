@@ -40,6 +40,29 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 .av-backdrop > aside > div:first-child { min-height: 64px; }
 .av-backdrop > aside > div:first-child img[alt="Logo"] { max-width: 132px; max-height: 32px; }
 .av-backdrop > aside nav { scrollbar-width: thin; scrollbar-color: var(--av-border-strong) transparent; }
+
+/* The taskbar is a card system: each navigation group is an intentional
+ * surface with its own hierarchy, not a flat collection of sidebar links. */
+.av-backdrop > aside nav > div {
+  background: var(--av-surface-elevated);
+  border: 1px solid color-mix(in srgb, var(--av-border) 76%, transparent);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-sm);
+  padding: 4px;
+  margin: 0 0 6px;
+  transition: border-color var(--av-motion-fast) var(--av-ease-standard), box-shadow var(--av-motion-fast) var(--av-ease-standard), background-color var(--av-motion-fast) var(--av-ease-standard);
+}
+.av-backdrop > aside nav > div:hover {
+  border-color: color-mix(in srgb, var(--av-border-strong) 72%, transparent);
+}
+.av-backdrop > aside nav > div:has(a[aria-current="page"]) {
+  border-color: color-mix(in srgb, var(--av-primary) 18%, var(--av-border));
+}
+.av-backdrop > aside nav > div.pt-2 {
+  padding-top: 4px !important;
+  border-top: 1px solid color-mix(in srgb, var(--av-border) 76%, transparent) !important;
+}
+.av-backdrop > aside nav > div > button { min-height: 36px; }
 .av-backdrop > aside nav a, .av-backdrop > aside nav button { min-height: 40px; border-radius: var(--av-radius-md) !important; }
 .av-backdrop > aside nav a[aria-current="page"], .av-backdrop > aside nav a.active {
   background: var(--av-primary) !important;
@@ -53,6 +76,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 .av-backdrop > aside nav a:not([aria-current="page"]):active, .av-backdrop > aside nav button:active { background: var(--av-surface-3) !important; }
 .av-backdrop > aside nav > div > button { color: var(--av-text-muted); letter-spacing: .055em; }
 .av-backdrop > aside nav > div > button:hover { color: var(--av-text) !important; }
+.av-backdrop > aside nav > div > div { padding-bottom: 2px; }
 .av-backdrop > aside > div:nth-last-child(2) a[href="/pricing"] {
   min-height: 42px;
   border: 1px solid var(--av-primary) !important;
