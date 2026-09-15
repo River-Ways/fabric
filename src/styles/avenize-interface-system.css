@@ -1,54 +1,165 @@
-/* Canonical Avenize interface system */
+/* Canonical Avenize interface system
+ *
+ * Composition rule:
+ * - shadcn primitives remain the component foundation.
+ * - Avenize tokens own colour, surfaces, elevation, interaction and motion.
+ * - Shell owns navigation semantics; this layer owns its visual contract.
+ */
 
 button:not([data-radix-collection-item]), a[role="button"] {
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--av-motion-fast), color var(--av-motion-fast), border-color var(--av-motion-fast), box-shadow var(--av-motion-fast), transform var(--av-motion-fast);
+  transition: background-color var(--av-motion-fast) var(--av-ease-standard),
+    color var(--av-motion-fast) var(--av-ease-standard),
+    border-color var(--av-motion-fast) var(--av-ease-standard),
+    box-shadow var(--av-motion-fast) var(--av-ease-standard),
+    transform var(--av-motion-fast) var(--av-ease-standard),
+    opacity var(--av-motion-fast) var(--av-ease-standard);
 }
 button:not([disabled]):active, a[role="button"]:active { transform: translateY(1px); }
-
-.av-card-base, .card, .card-stat {
-  border-color: color-mix(in srgb, var(--av-border) 72%, transparent);
-  transition: border-color var(--av-motion-normal), box-shadow var(--av-motion-normal), transform var(--av-motion-normal);
+button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--av-text);
+  outline-offset: 2px;
 }
-.av-card-base[data-variant="interactive"]:hover { border-color: var(--av-border-strong); box-shadow: var(--av-shadow-md); }
+
+/* ---------------- Cards ---------------- */
+.av-card-base, .card, .card-stat {
+  background: var(--av-surface-elevated);
+  border: 1px solid color-mix(in srgb, var(--av-border) 82%, transparent);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-sm);
+  transition: border-color var(--av-motion-normal) var(--av-ease-standard),
+    box-shadow var(--av-motion-normal) var(--av-ease-standard),
+    transform var(--av-motion-normal) var(--av-ease-standard),
+    background-color var(--av-motion-normal) var(--av-ease-standard);
+}
+.av-card-base[data-variant="flat"] { box-shadow: none; }
+.av-card-base[data-variant="elevated"] { box-shadow: var(--av-shadow-sm); }
+.av-card-base[data-variant="featured"] { border-color: var(--av-border-strong); box-shadow: var(--av-shadow-md); }
+.av-card-base[data-variant="interactive"] { cursor: pointer; }
+.av-card-base[data-variant="interactive"]:hover { border-color: var(--av-border-strong); box-shadow: var(--av-shadow-md); transform: translateY(-1px); }
+.av-card-base[data-variant="interactive"]:active { transform: translateY(0); }
 .av-card-base[data-selected="true"] { border-color: var(--av-primary); box-shadow: 0 0 0 1px var(--av-primary), var(--av-shadow-sm); }
+.av-card-base[data-disabled="true"] { cursor: not-allowed; opacity: .55; box-shadow: none; }
+.av-card-header { color: var(--av-text); }
+.av-card-content { color: var(--av-text-secondary); }
+.av-card-footer { color: var(--av-text-secondary); }
 
-/* Canonical Avenize logo/mark treatment. Uploaded business logos remain supported. */
-.avenize-brand-mark { display:block; flex:0 0 auto; color:var(--av-primary); transition:color var(--av-motion-fast),opacity var(--av-motion-fast),transform var(--av-motion-fast); }
-.avenize-brand-mark:hover { opacity:.88; }
-.av-backdrop > aside img[alt="Logo"], .av-backdrop > header img[alt="Logo"] { display:block; max-width:132px; max-height:32px; width:auto; object-fit:contain; object-position:left center; }
+/* ---------------- Brand / logo ---------------- */
+.avenize-brand-mark {
+  display: block;
+  flex: 0 0 auto;
+  color: var(--av-primary);
+  transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard);
+}
+.avenize-brand-mark:hover { opacity: .88; }
+.av-backdrop > aside img[alt="Logo"],
+.av-backdrop > header img[alt="Logo"] {
+  display: block;
+  max-width: 132px;
+  max-height: 32px;
+  width: auto;
+  object-fit: contain;
+  object-position: left center;
+}
 
-/* Existing Shell owns the taskbar, position and persistence; this layer owns its chrome. */
-.av-backdrop > aside { border-color:var(--av-glass-border)!important; background:var(--av-glass-bg-strong)!important; box-shadow:1px 0 0 rgba(17,17,17,.03),var(--av-shadow-sm); transition:background-color var(--av-motion-normal),border-color var(--av-motion-normal),box-shadow var(--av-motion-normal); }
-.av-backdrop > aside nav a, .av-backdrop > aside nav button { min-height:40px; }
-.av-backdrop > aside nav a[aria-current="page"], .av-backdrop > aside nav a.active { background:var(--av-primary)!important; color:var(--av-surface)!important; }
-.av-backdrop > aside nav a:not([aria-current="page"]):hover, .av-backdrop > aside nav button:hover { background:var(--av-surface-2); color:var(--av-text); }
-.av-backdrop > aside > div:first-child + div button, .av-backdrop > aside > div:last-of-type a { min-height:40px; }
-.av-backdrop > header:not(.md\\:hidden) { border-color:var(--av-glass-border); box-shadow:0 1px 0 rgba(17,17,17,.02); }
+/* ---------------- Desktop taskbar / shell ---------------- */
+.av-backdrop > aside {
+  border-color: var(--av-glass-border) !important;
+  background: var(--av-glass-bg-strong) !important;
+  box-shadow: 1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm);
+  transition: background-color var(--av-motion-normal) var(--av-ease-standard),
+    border-color var(--av-motion-normal) var(--av-ease-standard),
+    box-shadow var(--av-motion-normal) var(--av-ease-standard),
+    transform var(--av-motion-structural) var(--av-ease-standard);
+}
+.av-backdrop > aside nav a,
+.av-backdrop > aside nav button { min-height: 40px; }
+.av-backdrop > aside nav a[aria-current="page"],
+.av-backdrop > aside nav a.active {
+  background: var(--av-primary) !important;
+  color: var(--av-surface) !important;
+  box-shadow: var(--av-shadow-sm);
+}
+.av-backdrop > aside nav a[aria-current="page"] svg,
+.av-backdrop > aside nav a.active svg { color: var(--av-surface) !important; }
+.av-backdrop > aside nav a:not([aria-current="page"]):hover,
+.av-backdrop > aside nav button:hover {
+  background: var(--av-surface-2);
+  color: var(--av-text);
+}
+.av-backdrop > aside nav a:not([aria-current="page"]):active,
+.av-backdrop > aside nav button:active { background: var(--av-surface-3); }
+.av-backdrop > aside > div:first-child + div button,
+.av-backdrop > aside > div:last-of-type a { min-height: 40px; }
+.av-backdrop > aside button[aria-label^="Move taskbar"] {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid transparent;
+}
+.av-backdrop > aside button[aria-label^="Move taskbar"]:hover {
+  border-color: var(--av-border);
+  background: var(--av-surface-2);
+}
+.av-backdrop > aside a[href="/pricing"] {
+  min-height: 42px;
+  border: 1px solid var(--av-primary);
+  box-shadow: var(--av-shadow-sm);
+}
 
-/* Functional motion: short, purposeful transitions only. */
-.av-overlay-scrim { animation:av-scrim-in var(--av-motion-fast) var(--av-ease-enter) both; }
-.av-overlay-panel { animation:av-overlay-in var(--av-motion-normal) var(--av-ease-enter) both; transform-origin:center; }
-.av-overlay-panel[data-side="right"] { transform-origin:right center; }
-.av-overlay-panel[data-side="left"] { transform-origin:left center; }
-.av-overlay-panel[data-side="bottom"] { transform-origin:center bottom; }
-@keyframes av-scrim-in { from{opacity:0} to{opacity:1} }
-@keyframes av-overlay-in { from{opacity:0;transform:translateY(4px) scale(.99)} to{opacity:1;transform:translateY(0) scale(1)} }
+/* Right-positioned taskbar gets mirrored chrome without changing layout semantics. */
+.av-backdrop > aside.right-0 { box-shadow: -1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm); }
 
-.av-motion-enter { animation:av-content-in var(--av-motion-normal) var(--av-ease-enter) both; }
-.av-motion-emphasis { animation:av-content-in var(--av-motion-emphasis) var(--av-ease-enter) both; }
-.av-motion-pop { animation:av-pop-in var(--av-motion-fast) var(--av-ease-enter) both; }
-@keyframes av-content-in { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
-@keyframes av-pop-in { from{opacity:0;transform:scale(.98)} to{opacity:1;transform:scale(1)} }
+/* Desktop shell header: the taskbar already owns the 240px rail, so the header/content reflow around it. */
+.av-backdrop > header.hidden {
+  border-color: var(--av-glass-border) !important;
+  box-shadow: 0 1px 0 rgba(17,17,17,.02);
+}
+.av-backdrop > header.hidden button:first-child {
+  border-color: var(--av-border);
+  background: var(--av-surface-2);
+  color: var(--av-text-muted);
+}
+.av-backdrop > header.hidden button:first-child:hover {
+  background: var(--av-surface);
+  border-color: var(--av-border-strong);
+  color: var(--av-text-secondary);
+}
 
-/* No perpetual decorative pulse. */
-.animate-ping { animation:none!important; }
+/* ---------------- Mobile navigation ---------------- */
+.av-backdrop > nav.md\\:hidden {
+  min-height: calc(60px + env(safe-area-inset-bottom));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: var(--av-glass-bg-strong) !important;
+  border-color: var(--av-glass-border) !important;
+  box-shadow: 0 -6px 20px rgba(17,17,17,.04);
+}
+.av-backdrop > nav.md\\:hidden a {
+  min-width: 44px;
+  min-height: 44px;
+}
+.av-backdrop > nav.md\\:hidden a[aria-current="page"] {
+  background: var(--av-surface-2);
+  color: var(--av-text);
+}
 
-/* Mobile taskbar/navigation. */
-.av-backdrop > nav.md\\:hidden { min-height:calc(60px + env(safe-area-inset-bottom)); padding-bottom:max(8px,env(safe-area-inset-bottom)); background:var(--av-glass-bg-strong)!important; border-color:var(--av-glass-border)!important; box-shadow:0 -6px 20px rgba(17,17,17,.04); }
-.av-backdrop > nav.md\\:hidden a { min-width:44px; min-height:44px; }
+/* ---------------- Functional motion ---------------- */
+.av-overlay-scrim { animation: av-scrim-in var(--av-motion-fast) var(--av-ease-enter) both; }
+.av-overlay-panel { animation: av-overlay-in var(--av-motion-normal) var(--av-ease-enter) both; transform-origin: center; }
+.av-overlay-panel[data-side="right"] { transform-origin: right center; }
+.av-overlay-panel[data-side="left"] { transform-origin: left center; }
+.av-overlay-panel[data-side="bottom"] { transform-origin: center bottom; }
+@keyframes av-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes av-overlay-in { from { opacity: 0; transform: translateY(4px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.av-motion-enter { animation: av-content-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-motion-emphasis { animation: av-content-in var(--av-motion-emphasis) var(--av-ease-enter) both; }
+.av-motion-pop { animation: av-pop-in var(--av-motion-fast) var(--av-ease-enter) both; }
+@keyframes av-content-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes av-pop-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
 
-@media (prefers-reduced-motion:reduce) {
-  .av-card-base,button,a,.avenize-brand-mark,.av-backdrop > aside { transition-duration:1ms!important; }
-  .av-overlay-scrim,.av-overlay-panel,.av-motion-enter,.av-motion-emphasis,.av-motion-pop { animation:none!important; }
+/* No perpetual decorative pulse. State indicators should communicate truth, not decoration. */
+.animate-ping { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .av-card-base, button, a, .avenize-brand-mark, .av-backdrop > aside { transition-duration: 1ms !important; }
+  .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; }
 }
