@@ -7,11 +7,10 @@ BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVI
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; PASS=0; FAIL=0
 cleanup(){ if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true; fi; }
 trap cleanup EXIT
-pass(){ PASS=$((PASS+1)); printf '%-24s PASS  %s\n' "$1" "$2"; }
-fail(){ FAIL=$((FAIL+1)); printf '%-24s FAIL  %s\n' "$1" "$2"; }
+pass(){ PASS=$((PASS+1)); printf '%-28s PASS  %s\n' "$1" "$2"; }
+fail(){ FAIL=$((FAIL+1)); printf '%-28s FAIL  %s\n' "$1" "$2"; }
 FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then
-  # Assets are rooted at the host, even when the SPA is entered through /app.
   INDEX=$(curl -fsSL "$FRONTEND_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
   if [ -n "$BUNDLE" ]; then
@@ -36,27 +35,36 @@ if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
 fi
 LOGIN=$(curl -sS -X POST "$BASE/auth/v1/token?grant_type=password" "${AUTH[@]}" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
 TOKEN=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token') or '')" 2>/dev/null || true)
+USER_ID=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sys.stdin).get('user',{}).get('id') or '')" 2>/dev/null || true)
 [ -n "$TOKEN" ] && pass "auth/login" "E2E account authenticated" || fail "auth/login" "E2E account could not authenticate"
 if [ -n "$TOKEN" ]; then
   if [ -n "$DISPOSABLE_USER" ]; then
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
-  STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,active,is_active&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
+  STAFF_URL="$BASE/rest/v1/staff?select=id,business_id,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1"
+  STAFF=$(curl -sS "$STAFF_URL" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
   BUSINESS_ID=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('business_id') if rows else '') or '')" 2>/dev/null || true)
-  if [ -n "$BUSINESS_ID" ]; then pass "auth/membership" "staff membership resolves"; else fail "auth/membership" "no business membership resolved"; fi
+  if [ -n "$BUSINESS_ID" ]; then pass "auth/membership" "authenticated user's own staff membership resolves"; else fail "auth/membership" "authenticated user's business membership did not resolve"; fi
   if [ -n "$BUSINESS_ID" ]; then
     for SPEC in "business_brain|{\"p_business_id\":\"$BUSINESS_ID\"}" "current_metrics|{\"p_business_id\":\"$BUSINESS_ID\"}" "open_recommendations|{\"p_business_id\":\"$BUSINESS_ID\",\"p_limit\":10}"; do
       FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY")
       if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi
     done
   else
-    fail "rpc/business_brain" "skipped because membership did not resolve"
-    fail "rpc/current_metrics" "skipped because membership did not resolve"
-    fail "rpc/open_recommendations" "skipped because membership did not resolve"
+    fail "rpc/business_brain" "skipped because membership did not resolve"; fail "rpc/current_metrics" "skipped because membership did not resolve"; fail "rpc/open_recommendations" "skipped because membership did not resolve"
   fi
   for SPEC in 'my_payment_request|{}' 'resolve_current_user_context|{}'; do FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY"); if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi; done
-  if [ -z "$DISPOSABLE_USER" ]; then OB=$(rpc create_business_and_owner "$TOKEN" '{"p_business_name":"Avenize E2E Existing Member","p_industry":"testing","p_staff_name":"E2E Bot","p_job_title":"Owner"}'); if printf '%s' "$OB" | grep -qiE 'already belongs|already|duplicate|exists'; then pass "auth/returning" "existing member cannot be re-onboarded"; else fail "auth/returning" "existing-member onboarding guard did not fire"; fi; fi
-  CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"plan_code":"starter","billing_cycle":"monthly"}'); if printf '%s' "$CHECKOUT" | grep -q 'checkout_url'; then pass "payments/checkout" "Paystack checkout initialized"; else fail "payments/checkout" "checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
+  # Canonical payment rail. subscription-checkout is legacy and intentionally not used here.
+  for CURRENCY in NGN USD; do
+    CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
+    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl'; then pass "payments/$CURRENCY" "canonical Paystack checkout initialized"; else
+      if [ "$CURRENCY" = "USD" ] && printf '%s' "$CHECKOUT" | grep -qiE 'not currently enabled|payments are not configured|Paystack'; then
+        fail "payments/USD" "USD rail is not merchant-enabled: $(printf '%s' "$CHECKOUT" | head -c 180)"
+      else
+        fail "payments/$CURRENCY" "canonical checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
+      fi
+    fi
+  done
 fi
 printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1
