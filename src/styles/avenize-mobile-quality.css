@@ -1,6 +1,6 @@
 /* ============================================================================
    AVENIZE MOBILE QUALITY — first-class phone layout
-   Prevent desktop geometry from leaking into the mobile experience.
+   The mobile experience is a designed layout, not a collapsed desktop page.
    ============================================================================ */
 
 html,
@@ -8,13 +8,15 @@ body,
 #root {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow-x: hidden;
 }
 
 img,
 svg,
 video,
-canvas {
+canvas,
+iframe {
   max-width: 100%;
 }
 
@@ -27,97 +29,241 @@ textarea {
 }
 
 @media (max-width: 767px) {
-  body {
-    min-width: 0;
+  :root {
+    --av-mobile-gutter: 16px;
+    --av-mobile-card-radius: 18px;
+    --av-mobile-bottom-nav: 72px;
   }
 
-  /* The mobile shell owns the viewport; pages must not recreate a desktop frame. */
-  main {
+  body {
     min-width: 0;
-    width: 100%;
-    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* ------------------------------------------------------------------------
+     APP SHELL — no desktop geometry may leak into the phone viewport.
+     ------------------------------------------------------------------------ */
+  main {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
     overflow-x: clip;
+    box-sizing: border-box;
   }
 
   main > * {
-    min-width: 0;
-    max-width: 100%;
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 
-  /* Keep the mobile header and bottom navigation visually separated from content. */
-  header.md\:hidden {
+  header.md\\:hidden {
     min-height: 56px;
+    width: 100%;
+    box-sizing: border-box;
     padding-top: max(10px, env(safe-area-inset-top));
   }
 
-  nav.md\:hidden {
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-    background: rgba(255,255,255,.96) !important;
+  header.md\\:hidden > * {
+    min-width: 0;
+  }
+
+  nav.md\\:hidden {
+    min-height: var(--av-mobile-bottom-nav);
+    box-sizing: border-box;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.97) !important;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     box-shadow: 0 -8px 24px rgba(0,0,0,.07);
   }
 
-  /* Cards and command-centre surfaces must shrink rather than force horizontal scroll. */
+  nav.md\\:hidden > * {
+    min-width: 0;
+  }
+
+  /* Content must never sit underneath the fixed mobile navigation. */
+  main.pb-28 {
+    padding-bottom: calc(var(--av-mobile-bottom-nav) + 24px) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     GRID + FLEX — common Tailwind desktop layouts become single-column phone
+     layouts unless a component explicitly opts out.
+     ------------------------------------------------------------------------ */
+  [class*="grid-cols-2"],
+  [class*="grid-cols-3"],
+  [class*="grid-cols-4"],
+  [class*="grid-cols-5"],
+  [class*="grid-cols-6"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .grid,
+  .flex {
+    min-width: 0;
+  }
+
+  .grid > *,
+  .flex > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Preserve intentional horizontal controls/rails. */
+  .overflow-x-auto,
+  [data-horizontal-scroll="true"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ------------------------------------------------------------------------
+     TYPOGRAPHY — prevent headings/metrics from creating horizontal overflow.
+     ------------------------------------------------------------------------ */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  label,
+  [data-slot="card-title"],
+  [data-slot="card-description"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  /* Do not break icons or compact controls character-by-character. */
+  button,
+  [role="button"],
+  svg {
+    flex-shrink: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+     SURFACES — cards must breathe without becoming oversized desktop slabs.
+     ------------------------------------------------------------------------ */
   [data-slot="card"],
   .av-card,
   .av-glass-card {
-    min-width: 0;
-    max-width: 100%;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
   }
 
   [data-slot="card-header"],
   [data-slot="card-content"],
   [data-slot="card-footer"] {
     min-width: 0;
-  }
-
-  /* Long business names, metrics and status labels are allowed to wrap. */
-  h1,
-  h2,
-  h3,
-  h4,
-  p,
-  span,
-  label {
-    overflow-wrap: anywhere;
-  }
-
-  /* Dense data tables stay usable instead of distorting the entire viewport. */
-  .overflow-x-auto {
     max-width: 100%;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
   }
 
+  /* ------------------------------------------------------------------------
+     TABLES / DATA — keep the page stable; the table itself may scroll.
+     ------------------------------------------------------------------------ */
   table {
     max-width: none;
   }
 
-  /* Dialogs/drawers cannot exceed the phone viewport. */
-  [role="dialog"] {
+  [role="table"] {
+    min-width: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+     DIALOGS / DRAWERS — never render wider/taller than the phone viewport.
+     ------------------------------------------------------------------------ */
+  [role="dialog"],
+  [data-radix-dialog-content],
+  [data-radix-sheet-content] {
+    box-sizing: border-box;
     max-width: calc(100vw - 24px) !important;
     max-height: calc(100dvh - 24px) !important;
   }
 
-  /* Homepage work-session control: stack information and action cleanly. */
+  /* ------------------------------------------------------------------------
+     BUTTONS / FORM CONTROLS — comfortable touch targets without overflow.
+     ------------------------------------------------------------------------ */
+  button,
+  [role="button"] {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* ------------------------------------------------------------------------
+     HOMEPAGE WORK SESSION — check-in/check-out is one clean phone action.
+     ------------------------------------------------------------------------ */
   .attendance-quick-action {
     width: 100%;
     min-width: 0;
+    box-sizing: border-box;
   }
 
-  .attendance-quick-action .min-w-\[190px\] {
+  .attendance-quick-action .min-w-\\[190px\\] {
     min-width: 0 !important;
+    width: 100%;
   }
 
   .attendance-quick-action button {
+    width: 100%;
     min-height: 48px;
   }
 
-  /* Landing feature panels: desktop's editorial split becomes a deliberate phone story. */
+  .attendance-lifecycle {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+
+  .attendance-lifecycle-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+
+  /* ------------------------------------------------------------------------
+     COMMAND CENTRE / DECISION PATH — each state owns the phone width.
+     ------------------------------------------------------------------------ */
+  section[aria-label$="command center"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div,
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div:nth-child(2) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* ------------------------------------------------------------------------
+     LANDING FEATURES — deliberate phone composition rather than squeezed
+     desktop panels.
+     ------------------------------------------------------------------------ */
   #product {
     padding-top: 4.5rem !important;
     padding-bottom: 4.5rem !important;
+    overflow: hidden;
+  }
+
+  #product > div {
+    min-width: 0;
+    max-width: 100%;
   }
 
   #product > div > .mb-12 {
@@ -146,7 +292,9 @@ textarea {
 
   #product .feature-row {
     min-height: 0 !important;
-    grid-template-columns: 1fr !important;
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 8px !important;
     margin: 12px 0 0 !important;
     padding: 8px !important;
@@ -154,6 +302,7 @@ textarea {
   }
 
   #product .feature-copy {
+    min-width: 0;
     padding: 2rem 1.25rem 1.25rem !important;
   }
 
@@ -166,11 +315,18 @@ textarea {
   }
 
   #product .feature-visual {
-    min-height: 330px !important;
+    min-width: 0;
+    min-height: 300px !important;
+  }
+
+  #product .feature-visual > div,
+  #product .feature-visual > div > div:last-child {
+    min-width: 0;
+    max-width: 100%;
   }
 
   #product .feature-visual > div > div:last-child {
-    min-height: 330px;
+    min-height: 300px;
     border-radius: 18px !important;
     padding: 1rem !important;
     overflow: hidden;
@@ -186,25 +342,33 @@ textarea {
     top: 14px;
   }
 
-  /* Decision path is vertical on phone and each state owns its full width. */
-  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 {
-    width: 100%;
-    min-width: 0;
+  /* ------------------------------------------------------------------------
+     SMALL PHONES — tighten spacing rather than allowing visual distortion.
+     ------------------------------------------------------------------------ */
+  @media (max-width: 390px) {
+    #product > div > .mb-12 h2::before {
+      font-size: 2.45rem;
+    }
+
+    #product .feature-copy {
+      padding: 1.5rem 1rem 1rem !important;
+    }
+
+    #product .feature-copy h3 {
+      font-size: 2rem !important;
+    }
+
+    #product .feature-visual,
+    #product .feature-visual > div > div:last-child {
+      min-height: 260px !important;
+    }
   }
 
-  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  /* Avoid accidental fixed-width flex children across the app. */
+  /* No accidental desktop fixed-width flex children. */
   .flex > .shrink-0 {
     max-width: 100%;
   }
 
-  /* Keep touch targets comfortably tappable without making rows oversized. */
-  button,
-  [role="button"],
   a {
     -webkit-tap-highlight-color: transparent;
   }
