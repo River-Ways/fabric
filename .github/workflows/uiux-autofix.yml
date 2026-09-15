@@ -1,0 +1,51 @@
+name: Avenize UI/UX Autofix
+on:
+  push:
+    branches: [fix/uiux-production-polish]
+permissions:
+  contents: write
+jobs:
+  migrate-and-verify:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(ui): apply') }}"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Apply dialog migration
+        run: python3 scripts/migrate_design_dialogs.py
+      - name: Wire dialog provider into app shell
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/App.tsx')
+          s=p.read_text()
+          if "AvenizeDialogProvider" not in s:
+              s=s.replace("import { ToastProvider } from './components/Toast'", "import { ToastProvider } from './components/Toast'\nimport { AvenizeDialogProvider } from './components/AvenizeDialog'")
+              s=s.replace("    <ToastProvider>\n      <GamificationProvider>", "    <ToastProvider>\n      <AvenizeDialogProvider>\n        <GamificationProvider>")
+              s=s.replace("      </GamificationProvider>\n    </ToastProvider>", "        </GamificationProvider>\n      </AvenizeDialogProvider>\n    </ToastProvider>")
+              p.write_text(s)
+          PY
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+      - name: Commit verified UI/UX migration
+        run: |
+          if git diff --quiet; then
+            echo 'No migration changes required'
+            exit 0
+          fi
+          git config user.name 'Avenize UI Automation'
+          git config user.email 'actions@users.noreply.github.com'
+          git add src scripts .github/workflows/uiux-autofix.yml
+          git commit -m 'chore(ui): apply verified UX dialog migration'
+          git push origin HEAD:${GITHUB_REF_NAME}
