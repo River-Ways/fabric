@@ -4,13 +4,6 @@
 # Fails (exit 1) if any expected production object is missing or a required
 # live subsystem probe fails. A Vercel build/deploy alone is never a production
 # readiness signal.
-#
-# Required env:
-#   SUPABASE_URL   e.g. https://<ref>.supabase.co
-#   SUPABASE_KEY   publishable key (service role key gives deeper checks)
-# Optional env:
-#   SUPABASE_SERVICE_ROLE_KEY  service role key for authoritative checks
-#   APP_URL        e.g. https://avenize.riverwayse.com
 set -u
 
 BASE="${SUPABASE_URL:-${VITE_SUPABASE_URL:-}}"; BASE="${BASE%/}"
@@ -20,8 +13,8 @@ PASS=0
 FAIL=0
 
 line()  { printf '%s\n' "$*"; }
-pass()  { PASS=$((PASS+1)); line "$(printf '%-16s PASS  %s' "$1" "$2")"; }
-fail()  { FAIL=$((FAIL+1)); line "$(printf '%-16s FAIL  %s' "$1" "$2")"; }
+pass()  { PASS=$((PASS+1)); line "$(printf '%-18s PASS  %s' "$1" "$2")"; }
+fail()  { FAIL=$((FAIL+1)); line "$(printf '%-18s FAIL  %s' "$1" "$2")"; }
 
 # Self-calibration: recover only the public Supabase URL/key from the deployed
 # frontend when explicit values are not supplied. Never discover a service role.
@@ -65,43 +58,53 @@ else
   fail "Database/RPC" "contract broken — see supabase/contract/verification_report.json"
 fi
 
+# --- Operational Intelligence: live case lifecycle used by the desk UI.
+for table in operational_intelligence_cases operational_intelligence_case_actions; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/rest/v1/$table?select=*&limit=0" -H "apikey: $KEY" || true)
+  case "$code" in
+    200) pass "Ops intelligence" "table $table reachable" ;;
+    *) fail "Ops intelligence" "table $table unreachable (HTTP ${code:-none})" ;;
+  esac
+done
+for rpc in transition_operational_intelligence_case set_operational_intelligence_case_owner handler_operational_intelligence_event; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/$rpc" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+  case "$code" in
+    200|201|400|401|403|409|422) pass "Ops intelligence" "rpc $rpc reachable (HTTP $code)" ;;
+    *) fail "Ops intelligence" "rpc $rpc unreachable (HTTP ${code:-none})" ;;
+  esac
+done
+
 # --- Payments: every required RPC must return a valid PostgREST response.
-# 400 is acceptable for an empty test payload (it proves the RPC exists);
-# 404/schema-cache misses and transport failures are not.
-payment_rpc_fail=0
-for rpc in request_plan_payment plan_price_cents my_payment_request; do
+for rpc in request_plan_payment plan_price_cents plan_price_usd_cents my_payment_request; do
   code=$(curl -s -o /tmp/avenize-pay-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/$rpc" \
     -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
   case "$code" in
     200|201|400|409|422) pass "Payments" "rpc $rpc reachable (HTTP $code)" ;;
-    *) fail "Payments" "rpc $rpc unreachable (HTTP ${code:-none})"; payment_rpc_fail=1 ;;
+    *) fail "Payments" "rpc $rpc unreachable (HTTP ${code:-none})" ;;
   esac
 done
 
-missing_pay=0
 for fn in subscription-management paystack-webhook paystack-verify; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
   case "$code" in
     200|204|400|401|403|405) pass "Payments" "edge function $fn reachable (HTTP $code)" ;;
-    *) fail "Payments" "edge function $fn unreachable (HTTP ${code:-none})"; missing_pay=1 ;;
+    *) fail "Payments" "edge function $fn unreachable (HTTP ${code:-none})" ;;
   esac
 done
 
 # --- Email ---
-mail_rpc_fail=0
 code=$(curl -s -o /tmp/avenize-mail-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/queue_email" \
   -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
 case "$code" in
   200|201|400|409|422) pass "Email" "rpc queue_email reachable (HTTP $code)" ;;
-  *) fail "Email" "rpc queue_email unreachable (HTTP ${code:-none})"; mail_rpc_fail=1 ;;
+  *) fail "Email" "rpc queue_email unreachable (HTTP ${code:-none})" ;;
 esac
 
-missing_mail=0
 for fn in email-service resend-webhook; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
   case "$code" in
     200|204|400|401|403|405) pass "Email" "edge function $fn reachable (HTTP $code)" ;;
-    *) fail "Email" "edge function $fn unreachable (HTTP ${code:-none})"; missing_mail=1 ;;
+    *) fail "Email" "edge function $fn unreachable (HTTP ${code:-none})" ;;
   esac
 done
 
