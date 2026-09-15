@@ -2,13 +2,13 @@
 # Production gate: fail closed, provision a disposable confirmed account only
 # when admin credentials are available, and clean it up on exit.
 set -u
-APP_URL="${APP_URL:-https://avenize.riverwayse.com/app}"
+APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; PASS=0; FAIL=0
 cleanup(){ if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true; fi; }
 trap cleanup EXIT
-pass(){ PASS=$((PASS+1)); printf '%-28s PASS  %s\n' "$1" "$2"; }
-fail(){ FAIL=$((FAIL+1)); printf '%-28s FAIL  %s\n' "$1" "$2"; }
+pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
+fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
 FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
 if [ -z "$BASE" ] || [ -z "$KEY" ]; then
   INDEX=$(curl -fsSL "$FRONTEND_URL/" 2>/dev/null || true)
@@ -24,6 +24,7 @@ if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then [ -n "$SERVICE_KEY" ] || fail "co
 [ "$FAIL" -eq 0 ] || { printf '\nRESULT: E2E NOT READY\n'; exit 1; }
 AUTH=(-H "apikey: $KEY" -H "Content-Type: application/json")
 rpc(){ curl -sS -X POST "$BASE/rest/v1/rpc/$1" "${AUTH[@]}" -H "Authorization: Bearer $2" -d "$3"; }
+rest(){ curl -sS -X "$1" "$BASE/rest/v1/$2" "${AUTH[@]}" -H "Authorization: Bearer $3" -H "Prefer: return=representation" -d "${4:-}"; }
 printf '\nAvenize Production Journey\n──────────────────────────\n'
 CODE=$(curl -sS -L -o /dev/null -w '%{http_code}' "$FRONTEND_URL"); [ "$CODE" = "200" ] && pass "frontend" "$FRONTEND_URL returned 200" || fail "frontend" "returned final HTTP $CODE"
 for FN in subscription-management paystack-webhook email-service campaign-send; do CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$BASE/functions/v1/$FN" -H "apikey: $KEY"); [ "$CODE" != "404" ] && pass "edge/$FN" "deployed (HTTP $CODE)" || fail "edge/$FN" "function missing"; done
@@ -42,8 +43,7 @@ if [ -n "$TOKEN" ]; then
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
-  STAFF_URL="$BASE/rest/v1/staff?select=id,business_id,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1"
-  STAFF=$(curl -sS "$STAFF_URL" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
+  STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
   BUSINESS_ID=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('business_id') if rows else '') or '')" 2>/dev/null || true)
   if [ -n "$BUSINESS_ID" ]; then pass "auth/membership" "authenticated user's own staff membership resolves"; else fail "auth/membership" "authenticated user's business membership did not resolve"; fi
   if [ -n "$BUSINESS_ID" ]; then
@@ -51,20 +51,26 @@ if [ -n "$TOKEN" ]; then
       FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY")
       if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi
     done
-  else
-    fail "rpc/business_brain" "skipped because membership did not resolve"; fail "rpc/current_metrics" "skipped because membership did not resolve"; fail "rpc/open_recommendations" "skipped because membership did not resolve"
+
+    # Authenticated client-critical CRUD journey. Rows are created in the disposable
+    # business and disappear with the disposable user/business cleanup path.
+    CONTACT=$(rest POST "contacts" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"full_name\":\"E2E Contact\",\"email\":\"e2e-${STAMP}@example.com\"}")
+    CONTACT_ID=$(printf '%s' "$CONTACT" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
+    [ -n "$CONTACT_ID" ] && pass "crm/contact" "contact create persists through RLS" || fail "crm/contact" "contact create failed"
+    DEAL=$(rest POST "deals" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"title\":\"E2E Deal\",\"contact_name\":\"E2E Contact\",\"contact_id\":\"$CONTACT_ID\",\"stage\":\"active\",\"value\":100000,\"probability\":50}")
+    DEAL_ID=$(printf '%s' "$DEAL" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
+    [ -n "$DEAL_ID" ] && pass "crm/deal" "deal create persists through RLS" || fail "crm/deal" "deal create failed"
+    TASK=$(rest POST "tasks" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"title\":\"E2E Task\",\"status\":\"todo\",\"priority\":\"medium\",\"created_by\":\"$USER_ID\"}")
+    TASK_ID=$(printf '%s' "$TASK" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
+    [ -n "$TASK_ID" ] && pass "tasks/create" "task create persists through RLS" || fail "tasks/create" "task create failed"
+    EVENT=$(rest POST "events" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"organizer_id\":\"$USER_ID\",\"title\":\"E2E Event\",\"event_type\":\"event\",\"start_time\":\"${STAMP}Z\",\"all_day\":false}")
+    EVENT_ID=$(printf '%s' "$EVENT" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
+    [ -n "$EVENT_ID" ] && pass "calendar/create" "calendar event persists through RLS" || fail "calendar/create" "calendar event create failed"
   fi
   for SPEC in 'my_payment_request|{}' 'resolve_current_user_context|{}'; do FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY"); if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi; done
-  # Canonical payment rail. subscription-checkout is legacy and intentionally not used here.
   for CURRENCY in NGN USD; do
     CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
-    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl'; then pass "payments/$CURRENCY" "canonical Paystack checkout initialized"; else
-      if [ "$CURRENCY" = "USD" ] && printf '%s' "$CHECKOUT" | grep -qiE 'not currently enabled|payments are not configured|Paystack'; then
-        fail "payments/USD" "USD rail is not merchant-enabled: $(printf '%s' "$CHECKOUT" | head -c 180)"
-      else
-        fail "payments/$CURRENCY" "canonical checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
-      fi
-    fi
+    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl'; then pass "payments/$CURRENCY" "canonical Paystack checkout initialized"; else fail "payments/$CURRENCY" "canonical checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
   done
 fi
 printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1
