@@ -1,21 +1,4 @@
-/* Product-wide SaaS interaction rules. These are intentionally conservative so
-   existing domain-specific screens retain their structure while sharing one
-   behavioral baseline. */
-main input:not([type="checkbox"]):not([type="radio"]),
-main textarea,
-main select { min-height: 42px; border-color: var(--av-line) !important; border-radius: 10px; background: #fff; color: var(--av-ink); }
-main input::placeholder, main textarea::placeholder { color: var(--av-ink-3); }
-main button:not([aria-hidden="true"]), main a { -webkit-tap-highlight-color: transparent; }
-main button { min-height: 40px; }
-main table { border-collapse: separate; border-spacing: 0; }
-main table thead th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--av-ink-3); font-weight: 650; }
-main table tbody tr { border-color: var(--av-line); }
-main [role="dialog"] { border-radius: 18px; }
-main [role="dialog"] button { min-height: 40px; }
-main [role="tablist"] { gap: 3px; }
-main [role="tab"] { min-height: 38px; border-radius: 9px; }
+@import './avenize-redesigned-shell.css';
 
-@media (max-width: 640px) {
-  main input:not([type="checkbox"]):not([type="radio"]), main textarea, main select { min-height: 44px; width: 100%; max-width: 100%; }
-  main button { min-height: 44px; }
-}
+/* Product-wide SaaS interaction rules. These are intentionally conservative so existing domain-specific screens retain their structure while sharing one behavioral baseline. */
+main input:not([type="checkbox"]):not([type="radio"]),main textarea,main select{min-height:42px;border-color:var(--av-line)!important;border-radius:10px;background:#fff;color:var(--av-ink)}main input::placeholder,main textarea::placeholder{color:var(--av-ink-3)}main button:not([aria-hidden="true"]),main a{-webkit-tap-highlight-color:transparent}main button{min-height:40px}main table{border-collapse:separate;border-spacing:0}main table thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--av-ink-3);font-weight:650}main table tbody tr{border-color:var(--av-line)}main [role="dialog"]{border-radius:18px}main [role="dialog"] button{min-height:40px}main [role="tablist"]{gap:3px}main [role="tab"]{min-height:38px;border-radius:9px}@media(max-width:640px){main input:not([type="checkbox"]):not([type="radio"]),main textarea,main select{min-height:44px;width:100%;max-width:100%}main button{min-height:44px}}
