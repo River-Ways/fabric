@@ -16,8 +16,6 @@ line()  { printf '%s\n' "$*"; }
 pass()  { PASS=$((PASS+1)); line "$(printf '%-18s PASS  %s' "$1" "$2")"; }
 fail()  { FAIL=$((FAIL+1)); line "$(printf '%-18s FAIL  %s' "$1" "$2")"; }
 
-# Self-calibration: recover only the public Supabase URL/key from the deployed
-# frontend when explicit values are not supplied. Never discover a service role.
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
   INDEX=$(curl -fs "$APP_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
@@ -25,102 +23,57 @@ if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
     JS=$(curl -fs "${APP_URL}${BUNDLE}" 2>/dev/null || true)
     SB_URL=$(printf '%s' "$JS" | grep -oE 'https://[0-9a-z]+\.supabase\.co' | head -1)
     SB_KEY=$(printf '%s' "$JS" | grep -oE 'sb_(publishable|anon)_[A-Za-z0-9_\-]+' | head -1)
-    if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-      BASE="$SB_URL"; KEY="$SB_KEY"
-      line "self-calibrated Supabase URL+publishable key from $APP_URL"
-    fi
+    if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then BASE="$SB_URL"; KEY="$SB_KEY"; line "self-calibrated Supabase URL+publishable key from $APP_URL"; fi
   fi
 fi
 
-if [ -z "$BASE" ] || [ -z "$KEY" ]; then
-  line "ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)"
-  exit 2
-fi
+if [ -z "$BASE" ] || [ -z "$KEY" ]; then line "ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)"; exit 2; fi
+export SUPABASE_URL="$BASE"; export SUPABASE_KEY="$KEY"
 
-export SUPABASE_URL="$BASE"
-export SUPABASE_KEY="$KEY"
+line ""; line "Avenize Production Contract"; line "────────────────────────────"; line ""
 
-line ""
-line "Avenize Production Contract"
-line "────────────────────────────"
-line ""
-
-# --- Auth ---
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" "$BASE/auth/v1/health" || true)
 [ "$code" = "200" ] && pass "Auth" "health endpoint reachable" || fail "Auth" "health endpoint HTTP $code"
 
-# --- Database / RPC contracts / RLS-surface / Storage ---
 if python3 scripts/verify_production_contract.py --frontend-only > /tmp/avenize-contract-check.txt 2>&1; then
-  pass "Database" "all frontend-referenced tables/views present"
-  pass "RPC contracts" "all frontend-referenced RPCs present, signatures match"
+  pass "Database" "all frontend-referenced tables/views present"; pass "RPC contracts" "all frontend-referenced RPCs present, signatures match"
 else
-  cat /tmp/avenize-contract-check.txt | head -60
-  fail "Database/RPC" "contract broken — see supabase/contract/verification_report.json"
+  cat /tmp/avenize-contract-check.txt | head -60; fail "Database/RPC" "contract broken — see supabase/contract/verification_report.json"
 fi
 
-# --- Operational Intelligence: live case lifecycle used by the desk UI.
+# --- Operational Intelligence ---
 for table in operational_intelligence_cases operational_intelligence_case_actions; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/rest/v1/$table?select=*&limit=0" -H "apikey: $KEY" || true)
-  case "$code" in
-    200) pass "Ops intelligence" "table $table reachable" ;;
-    *) fail "Ops intelligence" "table $table unreachable (HTTP ${code:-none})" ;;
-  esac
+  [ "$code" = "200" ] && pass "Ops intelligence" "table $table reachable" || fail "Ops intelligence" "table $table unreachable (HTTP ${code:-none})"
 done
-for rpc in transition_operational_intelligence_case set_operational_intelligence_case_owner handler_operational_intelligence_event; do
+for rpc in transition_operational_intelligence_case set_operational_intelligence_case_owner; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/$rpc" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
-  case "$code" in
-    200|201|400|401|403|409|422) pass "Ops intelligence" "rpc $rpc reachable (HTTP $code)" ;;
-    *) fail "Ops intelligence" "rpc $rpc unreachable (HTTP ${code:-none})" ;;
-  esac
+  case "$code" in 200|201|400|401|403|409|422) pass "Ops intelligence" "rpc $rpc reachable (HTTP $code)" ;; *) fail "Ops intelligence" "rpc $rpc unreachable (HTTP ${code:-none})" ;; esac
 done
+# This is an internal SECURITY DEFINER event handler. A client must not be able to execute it.
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/handler_operational_intelligence_event" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{"p_event_id":null}' || true)
+case "$code" in 401|403|404) pass "Ops intelligence" "internal event handler is not client-callable (HTTP $code)" ;; *) fail "Ops intelligence" "internal event handler is unexpectedly callable (HTTP ${code:-none})" ;; esac
 
-# --- Payments: every required RPC must return a valid PostgREST response.
+# --- Payments ---
 for rpc in request_plan_payment plan_price_cents plan_price_usd_cents my_payment_request; do
-  code=$(curl -s -o /tmp/avenize-pay-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/$rpc" \
-    -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
-  case "$code" in
-    200|201|400|409|422) pass "Payments" "rpc $rpc reachable (HTTP $code)" ;;
-    *) fail "Payments" "rpc $rpc unreachable (HTTP ${code:-none})" ;;
-  esac
+  code=$(curl -s -o /tmp/avenize-pay-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/$rpc" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+  case "$code" in 200|201|400|409|422) pass "Payments" "rpc $rpc reachable (HTTP $code)" ;; *) fail "Payments" "rpc $rpc unreachable (HTTP ${code:-none})" ;; esac
 done
-
 for fn in subscription-management paystack-webhook paystack-verify; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
-  case "$code" in
-    200|204|400|401|403|405) pass "Payments" "edge function $fn reachable (HTTP $code)" ;;
-    *) fail "Payments" "edge function $fn unreachable (HTTP ${code:-none})" ;;
-  esac
+  case "$code" in 200|204|400|401|403|405) pass "Payments" "edge function $fn reachable (HTTP $code)" ;; *) fail "Payments" "edge function $fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
 # --- Email ---
-code=$(curl -s -o /tmp/avenize-mail-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/queue_email" \
-  -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
-case "$code" in
-  200|201|400|409|422) pass "Email" "rpc queue_email reachable (HTTP $code)" ;;
-  *) fail "Email" "rpc queue_email unreachable (HTTP ${code:-none})" ;;
-esac
-
+code=$(curl -s -o /tmp/avenize-mail-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/queue_email" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+case "$code" in 200|201|400|409|422) pass "Email" "rpc queue_email reachable (HTTP $code)" ;; *) fail "Email" "rpc queue_email unreachable (HTTP ${code:-none})" ;; esac
 for fn in email-service resend-webhook; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
-  case "$code" in
-    200|204|400|401|403|405) pass "Email" "edge function $fn reachable (HTTP $code)" ;;
-    *) fail "Email" "edge function $fn unreachable (HTTP ${code:-none})" ;;
-  esac
+  case "$code" in 200|204|400|401|403|405) pass "Email" "edge function $fn reachable (HTTP $code)" ;; *) fail "Email" "edge function $fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
-# --- Frontend ---
 body=$(curl -s --max-time 20 "$APP_URL" || true)
-if printf '%s' "$body" | grep -q '/assets/index-'; then
-  pass "Frontend" "$APP_URL serves the SPA shell"
-else
-  fail "Frontend" "$APP_URL did not return the SPA shell"
-fi
+if printf '%s' "$body" | grep -q '/assets/index-'; then pass "Frontend" "$APP_URL serves the SPA shell"; else fail "Frontend" "$APP_URL did not return the SPA shell"; fi
 
 line ""
-if [ "$FAIL" = "0" ]; then
-  line "RESULT: PRODUCTION READY"
-  exit 0
-else
-  line "RESULT: NOT READY ($FAIL failing checks)"
-  exit 1
-fi
+if [ "$FAIL" = "0" ]; then line "RESULT: PRODUCTION READY"; exit 0; else line "RESULT: NOT READY ($FAIL failing checks)"; exit 1; fi
