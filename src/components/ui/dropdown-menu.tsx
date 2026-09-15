@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type DetailsHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export function DropdownMenu({ children }: { children: ReactNode }) { return <details className="relative inline-block">{children}</details> }
