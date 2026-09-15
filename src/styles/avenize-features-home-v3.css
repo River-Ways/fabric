@@ -1,23 +1,76 @@
-/* AVENIZE FEATURES — OWNER CONTROL ROOM v3 */
-#product .av-features-v3{display:grid;gap:18px;margin-top:18px}
-#product .av-feature-v3{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);min-height:620px;border:1px solid #d4d4d8;border-radius:32px;background:#fff;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.08)}
-#product .av-feature-v3:nth-child(even){grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr)}
-#product .av-feature-v3:nth-child(even) .av-feature-v3-copy{order:2}
-#product .av-feature-v3-copy{padding:clamp(28px,5vw,68px);display:flex;flex-direction:column;justify-content:center}
-#product .av-feature-v3-kicker{font:900 9px/1.2 system-ui;letter-spacing:.18em;color:#71717a;text-transform:uppercase;margin-bottom:26px}
-#product .av-feature-v3-num{font:900 clamp(4rem,9vw,8rem)/.8 system-ui;letter-spacing:-.08em;color:#e4e4e7;margin-bottom:18px}
-#product .av-feature-v3 h3{font:800 clamp(2.5rem,5vw,5.2rem)/.88 system-ui;letter-spacing:-.065em;color:#111;margin:0 0 20px}
-#product .av-feature-v3 p{font:500 16px/1.7 system-ui;color:#52525b;max-width:520px;margin:0 0 26px}
-#product .av-feature-v3-list{border-top:1px solid #e4e4e7}
-#product .av-feature-v3-list div{padding:12px 0;border-bottom:1px solid #e4e4e7;font:650 13px/1.45 system-ui;color:#27272a}
-#product .av-feature-v3-list b{display:inline-flex;width:22px;height:22px;border-radius:5px;background:#111;color:#fff;align-items:center;justify-content:center;margin-right:10px;font-size:10px}
-#product .av-feature-v3-screen{margin:10px;padding:clamp(20px,3vw,38px);border-radius:24px;background:#111;color:#fff;position:relative;display:flex;align-items:center;overflow:hidden}
-#product .av-feature-v3-screen:before{content:'AVENIZE  /  LIVE BUSINESS STATE';position:absolute;top:22px;left:24px;font:900 8px system-ui;letter-spacing:.16em;color:#777}
-#product .av-feature-v3-screen:after{content:'DECISION READY';position:absolute;top:22px;right:24px;font:900 8px system-ui;letter-spacing:.14em;color:#aaa}
-#product .av-feature-v3-metric{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;padding-top:40px}
-#product .av-feature-v3-tile{padding:18px;border:1px solid #292929;border-radius:14px;background:#191919}
-#product .av-feature-v3-tile small{display:block;color:#777;font:900 8px system-ui;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
-#product .av-feature-v3-tile strong{display:block;color:#fff;font:800 clamp(1.5rem,3vw,3rem)/1 system-ui;letter-spacing:-.05em}
-#product .av-feature-v3-tile span{display:block;color:#aaa;font:600 11px system-ui;margin-top:8px}
-@media(max-width:800px){#product .av-feature-v3,#product .av-feature-v3:nth-child(even){grid-template-columns:1fr;min-height:0}#product .av-feature-v3:nth-child(even) .av-feature-v3-copy{order:initial}#product .av-feature-v3-copy{padding:28px 22px}#product .av-feature-v3-screen{min-height:360px;margin:7px}.av-feature-v3-metric{grid-template-columns:1fr 1fr}}
-@media(prefers-reduced-motion:reduce){#product .av-feature-v3{transition:none}}
+/* AVENIZE FEATURES — OWNER-FIRST BUSINESS CONTROL ROOM v3
+ * Applied to the existing Landing.tsx feature structure so the canonical
+ * owner-first experience is actually rendered, without duplicating markup.
+ */
+#product{position:relative;overflow:hidden;background:#f4f4f5}
+#product:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 82% 14%,rgba(0,0,0,.055),transparent 32%),radial-gradient(circle at 8% 72%,rgba(0,0,0,.035),transparent 28%)}
+#product>.max-w-7xl{position:relative;z-index:1}
+
+/* Owner-first section header */
+#product>.max-w-7xl>div:first-child{max-width:900px;margin-left:auto;margin-right:auto;text-align:left}
+#product>.max-w-7xl>div:first-child>div:first-child{background:#111!important;border-color:#111!important;color:#fff!important;border-radius:999px!important;padding:9px 13px!important;font-size:9px!important;letter-spacing:.16em!important}
+#product>.max-w-7xl>div:first-child h2{font-size:clamp(3rem,7vw,6.7rem)!important;line-height:.86!important;letter-spacing:-.07em!important;color:#111!important;max-width:850px;margin-bottom:22px!important}
+#product>.max-w-7xl>div:first-child h2:after{content:"";display:block;width:82px;height:4px;background:#111;margin-top:25px;border-radius:99px}
+#product>.max-w-7xl>div:first-child p{font-size:17px!important;line-height:1.65!important;max-width:720px!important;color:#52525b!important}
+
+/* The existing feature rows become the canonical large control panels. */
+#product .feature-row{position:relative;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:0!important;min-height:620px;margin:18px 0 0!important;padding:0!important;border:1px solid #d4d4d8!important;border-radius:32px!important;background:#fff!important;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.08)!important}
+#product .feature-row:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#111;z-index:3}
+#product .feature-row:nth-of-type(even){grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr)}
+#product .feature-row:nth-of-type(even) .feature-copy{order:2}
+#product .feature-row:nth-of-type(even) .feature-visual{order:1}
+
+#product .feature-copy{padding:clamp(30px,5vw,68px)!important;display:flex;flex-direction:column;justify-content:center}
+#product .feature-copy>div:first-child{align-self:flex-start;background:#111!important;color:#fff!important;border-color:#111!important;border-radius:999px!important;padding:9px 13px!important;font:900 9px/1.2 system-ui!important;letter-spacing:.15em!important}
+#product .feature-copy>div:nth-child(2){margin:0 0 22px!important;padding:0!important;border:0!important;background:transparent!important}
+#product .feature-copy>div:nth-child(2):before{content:"THE BUSINESS SIGNAL";display:block;margin:27px 0 12px;font:900 9px/1 system-ui;color:#71717a;letter-spacing:.18em}
+#product .feature-copy>div:nth-child(2) p{font:800 clamp(1.55rem,2.8vw,2.45rem)/1.02 system-ui!important;letter-spacing:-.045em;color:#111!important}
+#product .feature-copy h3{font:800 clamp(2.5rem,5vw,5.2rem)/.88 system-ui!important;letter-spacing:-.065em!important;color:#111!important;margin:0 0 20px!important}
+#product .feature-copy>p{font:500 16px/1.7 system-ui!important;color:#52525b!important;max-width:520px;margin:0 0 26px!important}
+#product .feature-copy ul{border-top:1px solid #e4e4e7;padding-top:0!important}
+#product .feature-copy li{padding:12px 0;border-bottom:1px solid #e4e4e7;font:650 13px/1.45 system-ui!important;color:#27272a!important}
+#product .feature-copy li>span{width:22px;height:22px;border-radius:5px;background:#111;color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-top:0!important}
+#product .feature-copy li>span svg{width:11px;height:11px}
+
+/* Visual side: serious operating-system screen, not a generic card. */
+#product .feature-visual{position:relative;padding:10px!important;background:#111;display:flex;align-items:stretch;min-width:0}
+#product .feature-visual:before{content:"AVENIZE  /  LIVE BUSINESS STATE";position:absolute;top:28px;left:34px;z-index:4;font:900 8px/1 system-ui;color:#777;letter-spacing:.16em}
+#product .feature-visual:after{content:"DECISION READY";position:absolute;top:28px;right:34px;z-index:4;font:900 8px/1 system-ui;color:#aaa;letter-spacing:.14em}
+#product .feature-visual>div{width:100%;display:flex;align-items:center}
+#product .feature-visual>div>div.absolute{display:none}
+#product .feature-visual>div>div.relative{width:100%;padding:38px 18px 18px!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+#product .feature-visual .space-y-2,#product .feature-visual .space-y-3,#product .feature-visual .space-y-4{display:flex;flex-direction:column;gap:10px!important}
+#product .feature-visual .space-y-2>div{border-radius:14px!important;padding:17px 18px!important;font:650 12px/1.3 system-ui!important;border:1px solid #292929!important;background:#191919!important;color:#fff!important;box-shadow:none!important;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+#product .feature-visual .space-y-2>div:first-child{border-left:3px solid #fff!important}
+#product .feature-visual .space-y-2>div:nth-child(4){background:#202020!important}
+#product .feature-visual .space-y-3>div,#product .feature-visual .space-y-4>div{border-radius:14px!important;background:#191919!important;border-color:#292929!important;box-shadow:none!important}
+#product .feature-visual .space-y-3>div:hover,#product .feature-visual .space-y-2>div:hover,#product .feature-visual .space-y-4>div:hover{transform:translateX(4px);border-color:#555!important}
+#product .feature-visual p{color:#d4d4d8!important}
+#product .feature-visual span{font-family:system-ui!important}
+#product .feature-visual button,#product .feature-visual [class*="bg-[var(--av-primary)]"]{border-radius:9px!important;font-weight:800!important;letter-spacing:.01em}
+
+/* Chat/communication visual becomes an operational event feed. */
+#product .feature-visual .space-y-4>div{padding:16px!important}
+#product .feature-visual .space-y-4>div>div:first-child{width:38px!important;height:38px!important;border-radius:10px!important;background:#242424!important;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+@media(max-width:900px){
+  #product .feature-row,#product .feature-row:nth-of-type(even){grid-template-columns:1fr;min-height:0}
+  #product .feature-row:nth-of-type(even) .feature-copy{order:1}
+  #product .feature-row:nth-of-type(even) .feature-visual{order:2}
+  #product .feature-copy{padding:32px 24px!important}
+  #product .feature-copy h3{font-size:clamp(2.5rem,10vw,4.2rem)!important}
+  #product .feature-visual{min-height:390px}
+}
+@media(max-width:560px){
+  #product{padding-top:56px!important;padding-bottom:56px!important}
+  #product>.max-w-7xl{padding-left:16px!important;padding-right:16px!important}
+  #product>.max-w-7xl>div:first-child h2{font-size:clamp(2.8rem,14vw,4.4rem)!important}
+  #product .feature-row{border-radius:24px!important;margin-top:12px!important}
+  #product .feature-copy{padding:26px 20px!important}
+  #product .feature-copy>div:nth-child(2):before{margin-top:20px}
+  #product .feature-visual{min-height:340px;padding:7px!important}
+  #product .feature-visual:before{left:20px;top:22px}
+  #product .feature-visual:after{right:20px;top:22px}
+  #product .feature-visual>div>div.relative{padding:35px 8px 8px!important}
+}
+@media(prefers-reduced-motion:reduce){#product .feature-visual *{transition:none!important}}
