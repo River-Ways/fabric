@@ -3,6 +3,9 @@
    Brand guide compliant: https://avenize.com/brand
    ============================================ */
 
+@import './avenize-surfaces.css';
+@import './avenize-feedback.css';
+
 :root {
   --av-primary: #111111;
   --av-primary-hover: #000000;
@@ -90,11 +93,7 @@
   border-radius: var(--av-radius-xl);
   box-shadow: var(--av-shadow-float);
 }
-.av-backdrop {
-  background-color: var(--av-home-bg);
-  background-image: var(--av-atmosphere);
-  background-attachment: fixed;
-}
+.av-backdrop { background-color: var(--av-home-bg); background-image: var(--av-atmosphere); background-attachment: fixed; }
 .av-text { color: var(--av-text); }
 .av-text-secondary { color: var(--av-text-secondary); }
 .av-text-muted { color: var(--av-text-muted); }
@@ -105,8 +104,6 @@
 .av-warning { color: var(--av-warning); }
 .av-danger { color: var(--av-danger); }
 
-/* Black-first application chrome. Company branding may override the token
-   layer, but the Avenize default never falls back to blue or white-on-white. */
 :root {
   --av-chrome-bg: #0B0B0B;
   --av-chrome-surface: #141414;
@@ -116,6 +113,5 @@
   --av-chrome-border: rgba(255,255,255,.10);
 }
 
-/* Defensive contrast for legacy utility classes still present in older pages. */
 .text-blue-500, .text-blue-600, .text-indigo-500, .text-violet-500 { color: var(--av-text) !important; }
 .bg-blue-50, .bg-indigo-50, .bg-violet-50 { background-color: var(--av-surface-2) !important; }
