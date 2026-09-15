@@ -1,10 +1,10 @@
-import type { RegionalSettings, SupportedLocale } from './localization'
+import type { RegionalSettings } from './localization'
 
 export type RegionalBusinessProfile = RegionalSettings & {
   organizationId: string
   subsidiaryId: string
   countryName: string
-  supportedLocales: SupportedLocale[]
+  supportedLocales: string[]
   fiscalYearStartMonth: number
   taxName?: string
   taxRate?: number
