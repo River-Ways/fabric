@@ -1,0 +1,305 @@
+/* ============================================================================
+   AVENIZE FEATURES HOME — BUSINESS CONTROL ROOM
+   The public features story should feel like a serious operating system,
+   not a catalogue of SaaS cards.
+   ============================================================================ */
+
+#product {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 8% 14%, rgba(17,17,17,.055), transparent 28%),
+    radial-gradient(circle at 92% 54%, rgba(82,82,91,.045), transparent 30%),
+    #f7f7f8 !important;
+  padding-top: clamp(5rem, 9vw, 9rem) !important;
+  padding-bottom: clamp(5rem, 9vw, 9rem) !important;
+}
+
+#product > div {
+  position: relative;
+  z-index: 1;
+}
+
+#product > div > .mb-12,
+#product > div > .md\\:mb-16 {
+  max-width: 920px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Replace generic "solution" language with a stronger operating-system story. */
+#product .mb-12 > div:first-child {
+  background: #111 !important;
+  border: 0 !important;
+  color: #fff !important;
+  padding: 7px 11px !important;
+  border-radius: 7px !important;
+  letter-spacing: .14em !important;
+}
+
+#product .mb-12 h2 {
+  font-size: clamp(2.65rem, 5vw, 5.25rem) !important;
+  line-height: .98 !important;
+  letter-spacing: -.055em !important;
+  max-width: 880px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#product .mb-12 p {
+  max-width: 680px;
+  color: #52525b !important;
+  font-size: clamp(1rem, 1.6vw, 1.2rem) !important;
+  line-height: 1.7 !important;
+}
+
+/* Every feature becomes a business capability panel. */
+#product .feature-row {
+  position: relative;
+  border-top: 0 !important;
+  margin-top: 2rem;
+  padding: clamp(1rem, 2vw, 2rem) !important;
+  min-height: 620px;
+  display: grid;
+  align-items: stretch;
+  gap: clamp(1.5rem, 4vw, 5rem) !important;
+  border: 1px solid #dedee3 !important;
+  border-radius: 28px !important;
+  background: rgba(255,255,255,.9) !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.055), 0 2px 8px rgba(0,0,0,.035) !important;
+  overflow: hidden;
+}
+
+#product .feature-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: #111;
+  opacity: .9;
+}
+
+#product .feature-row:nth-of-type(2)::before { background: #845400; }
+#product .feature-row:nth-of-type(3)::before { background: #157342; }
+
+#product .feature-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 3.5rem) !important;
+}
+
+#product .feature-copy > div:first-child {
+  width: fit-content;
+  border-radius: 999px !important;
+  padding: 7px 11px !important;
+  background: #111 !important;
+  color: #fff !important;
+  letter-spacing: .12em !important;
+  font-size: 10px !important;
+}
+
+/* Problem becomes a business signal, not a red warning card. */
+#product .feature-copy > div:nth-child(2) {
+  margin-top: 2.25rem;
+  margin-bottom: 1.25rem !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  position: relative;
+}
+
+#product .feature-copy > div:nth-child(2)::before {
+  content: 'BUSINESS SIGNAL';
+  display: block;
+  margin-bottom: 8px;
+  color: #a1a1aa;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+#product .feature-copy > div:nth-child(2) p {
+  color: #52525b !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  font-weight: 600 !important;
+}
+
+#product .feature-copy h3 {
+  font-size: clamp(2rem, 3.4vw, 3.55rem) !important;
+  line-height: 1.02 !important;
+  letter-spacing: -.045em !important;
+  max-width: 600px;
+  margin-bottom: 1.25rem !important;
+}
+
+#product .feature-copy > p {
+  color: #52525b !important;
+  max-width: 560px;
+  font-size: 16px !important;
+  line-height: 1.7 !important;
+}
+
+#product .feature-copy ul {
+  margin-top: .75rem;
+  max-width: 600px;
+}
+
+#product .feature-copy li {
+  padding: 10px 0;
+  border-top: 1px solid #ececf0;
+  color: #27272a !important;
+  line-height: 1.5;
+}
+
+#product .feature-copy li:last-child { border-bottom: 1px solid #ececf0; }
+
+#product .feature-copy li > span {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #111;
+  color: #fff !important;
+  margin-top: 0 !important;
+}
+
+/* Visual becomes a framed operating screen rather than a floating mockup. */
+#product .feature-visual {
+  min-height: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0 !important;
+}
+
+#product .feature-visual > div {
+  width: 100%;
+  display: flex;
+}
+
+#product .feature-visual > div > div:first-child { display: none; }
+
+#product .feature-visual > div > div:last-child {
+  width: 100%;
+  min-height: 100%;
+  border-radius: 21px !important;
+  padding: clamp(1rem, 2vw, 2rem) !important;
+  background: #101010 !important;
+  border: 1px solid #2d2d2d !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 45px rgba(0,0,0,.16) !important;
+  display: flex;
+  align-items: center;
+}
+
+#product .feature-visual > div > div:last-child::before {
+  content: 'AVENIZE  /  BUSINESS CONTROL';
+  position: absolute;
+  margin-top: -330px;
+  margin-left: 4px;
+  color: #71717a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+/* Pipeline: make progression feel like revenue moving through a business. */
+#product .feature-visual .space-y-2 > div {
+  min-height: 49px;
+  border-radius: 10px !important;
+  padding: 0 14px !important;
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: none !important;
+  font-family: var(--av-font-sans) !important;
+  letter-spacing: -.01em;
+}
+
+#product .feature-visual .space-y-2 > div:nth-child(4) {
+  min-height: 62px;
+  box-shadow: 0 10px 25px rgba(0,0,0,.2) !important;
+}
+
+/* Alerts: establish a control-room hierarchy. */
+#product .feature-visual .space-y-3 > div {
+  border-radius: 13px !important;
+  padding: 18px !important;
+  box-shadow: none !important;
+  border-color: rgba(255,255,255,.1) !important;
+}
+
+#product .feature-visual .space-y-3 > div::after {
+  content: 'ACTION REQUIRED';
+  float: right;
+  margin-top: -2px;
+  color: #71717a;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+/* Communication visual: business events should look like an operational feed. */
+#product .feature-visual .space-y-4 > div {
+  padding: 14px !important;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 12px;
+  background: #191919;
+}
+
+/* Alternate composition for the middle capability. */
+#product .feature-row:nth-of-type(3) .feature-copy { order: 2; }
+#product .feature-row:nth-of-type(3) .feature-visual { order: 1; }
+
+/* Add a strong capability index to the panel edge. */
+#product .feature-row::after {
+  content: '01';
+  position: absolute;
+  right: 24px;
+  top: 20px;
+  color: #e4e4e7;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+#product .feature-row:nth-of-type(3)::after { content: '02'; }
+#product .feature-row:nth-of-type(4)::after { content: '03'; }
+
+@media (max-width: 1023px) {
+  #product .feature-row {
+    min-height: auto;
+  }
+  #product .feature-row:nth-of-type(3) .feature-copy,
+  #product .feature-row:nth-of-type(3) .feature-visual {
+    order: initial;
+  }
+  #product .feature-visual { min-height: 420px; }
+  #product .feature-visual > div > div:last-child { min-height: 420px; }
+  #product .feature-visual > div > div:last-child::before { margin-top: -360px; }
+}
+
+@media (max-width: 640px) {
+  #product { padding-left: 0; padding-right: 0; }
+  #product .feature-row {
+    border-radius: 20px !important;
+    margin-top: 1rem;
+    padding: .65rem !important;
+  }
+  #product .feature-copy { padding: 1.1rem !important; }
+  #product .feature-copy > div:nth-child(2) { margin-top: 1.5rem; }
+  #product .feature-copy h3 { font-size: 2.15rem !important; }
+  #product .feature-visual { min-height: 350px; }
+  #product .feature-visual > div > div:last-child { min-height: 350px; border-radius: 16px !important; }
+  #product .feature-visual > div > div:last-child::before { margin-top: -292px; }
+  #product .feature-row::after { right: 16px; top: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #product .feature-row,
+  #product .feature-copy,
+  #product .feature-visual { transition: none !important; }
+}
