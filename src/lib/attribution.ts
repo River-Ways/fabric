@@ -8,11 +8,6 @@ import { parseAttribution } from './discoveryIntel'
 const KEY = 'avenize_attribution'
 const LEGACY_ONBOARDING_KEYS = ['avenize_oauth_pending', 'avenize_pending_business'] as const
 
-// Legacy onboarding flows once placed profile/business data in browser
-// localStorage. Remove those records as soon as this shared public module is
-// loaded. Current onboarding uses authenticated Supabase user metadata, so
-// retaining these client-side copies provides no product value and creates an
-// unnecessary PII-at-rest surface.
 if (typeof window !== 'undefined') {
   try {
     for (const key of LEGACY_ONBOARDING_KEYS) window.localStorage.removeItem(key)
@@ -33,6 +28,24 @@ export interface StoredAttributionTouch {
 export interface StoredAttribution {
   firstTouch: StoredAttributionTouch
   lastTouch: StoredAttributionTouch
+  // Backward-compatible aliases for consumers that read the latest touch flat.
+  source: string | null
+  medium: string | null
+  campaign: string | null
+  landingPath: string | null
+  referrer: string | null
+}
+
+function withLatestAliases(firstTouch: StoredAttributionTouch, lastTouch: StoredAttributionTouch): StoredAttribution {
+  return {
+    firstTouch,
+    lastTouch,
+    source: lastTouch.source,
+    medium: lastTouch.medium,
+    campaign: lastTouch.campaign,
+    landingPath: lastTouch.landingPath,
+    referrer: lastTouch.referrer,
+  }
 }
 
 function captureTouch(): StoredAttributionTouch | null {
@@ -49,9 +62,9 @@ export function captureAttribution(): void {
     if (!touch) return
 
     const existing = getStoredAttribution()
-    const stored: StoredAttribution = existing
-      ? { firstTouch: existing.firstTouch, lastTouch: touch }
-      : { firstTouch: touch, lastTouch: touch }
+    const stored = existing
+      ? withLatestAliases(existing.firstTouch, touch)
+      : withLatestAliases(touch, touch)
     localStorage.setItem(KEY, JSON.stringify(stored))
   } catch {
     /* storage unavailable — attribution is advisory */
@@ -63,8 +76,11 @@ export function getStoredAttribution(): StoredAttribution | null {
     const raw = localStorage.getItem(KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StoredAttribution> & StoredAttributionTouch
-    // Backward compatibility with the pre first/last-touch shape.
-    if (parsed.firstTouch && parsed.lastTouch) return parsed as StoredAttribution
+    if (parsed.firstTouch && parsed.lastTouch) {
+      const lastTouch = parsed.lastTouch
+      return withLatestAliases(parsed.firstTouch, lastTouch)
+    }
+
     const legacy: StoredAttributionTouch = {
       source: parsed.source ?? null,
       medium: parsed.medium ?? null,
@@ -73,7 +89,7 @@ export function getStoredAttribution(): StoredAttribution | null {
       referrer: parsed.referrer ?? null,
       capturedAt: parsed.capturedAt ?? new Date().toISOString(),
     }
-    return { firstTouch: legacy, lastTouch: legacy }
+    return withLatestAliases(legacy, legacy)
   } catch {
     return null
   }
