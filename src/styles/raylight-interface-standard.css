@@ -1,0 +1,181 @@
+/*
+ * Raylight visual-quality standard for Avenize.
+ *
+ * This is a quality/reference layer, not a replacement for the Avenize
+ * design system. It translates the Raylight product language into reusable
+ * product UI principles: real UI first, deliberate depth, restrained motion,
+ * strong typography, precise spacing, and polished interaction feedback.
+ *
+ * Avenize brand tokens, shadcn primitives, the canonical card system and the
+ * canonical foldable taskbar remain authoritative for structure and behavior.
+ */
+
+:root {
+  --av-raylight-surface-0: #f7f7f8;
+  --av-raylight-surface-1: #ffffff;
+  --av-raylight-surface-2: #fafafa;
+  --av-raylight-border-soft: rgba(17,17,17,.075);
+  --av-raylight-border-hover: rgba(17,17,17,.14);
+  --av-raylight-shadow-rest: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.035);
+  --av-raylight-shadow-hover: 0 2px 4px rgba(0,0,0,.055), 0 14px 32px rgba(0,0,0,.06);
+  --av-raylight-shadow-focus: 0 0 0 3px rgba(17,17,17,.09), var(--av-raylight-shadow-hover);
+  --av-raylight-duration: 180ms;
+  --av-raylight-duration-structural: 260ms;
+  --av-raylight-ease: cubic-bezier(.22,1,.36,1);
+}
+
+/* Raylight principle: composition before decoration. Keep the application
+ * canvas quiet so the actual business surface becomes the focal plane. */
+.av-backdrop {
+  background-color: var(--av-raylight-surface-0);
+  background-image: none;
+}
+
+/* Layered surfaces: elevation should communicate hierarchy rather than add
+ * ornamental effects. */
+[data-slot="card"],
+.av-card-base,
+.card,
+.card-stat {
+  background: var(--av-raylight-surface-1) !important;
+  border-color: var(--av-raylight-border-soft) !important;
+  box-shadow: var(--av-raylight-shadow-rest) !important;
+}
+
+[data-slot="card"][data-variant="featured"],
+.av-card-base[data-variant="featured"] {
+  box-shadow: var(--av-raylight-shadow-hover) !important;
+}
+
+[data-slot="card"][data-variant="interactive"]:hover,
+.av-card-base[data-variant="interactive"]:hover {
+  border-color: var(--av-raylight-border-hover) !important;
+  box-shadow: var(--av-raylight-shadow-hover) !important;
+  transform: translateY(-2px);
+}
+
+[data-slot="card"]:focus-within,
+.av-card-base:focus-within {
+  border-color: var(--av-raylight-border-hover) !important;
+  box-shadow: var(--av-raylight-shadow-focus) !important;
+}
+
+/* Raylight principle: typography is part of the visual engine. Tighten
+ * display hierarchy while keeping body copy calm and readable. */
+.av-backdrop h1,
+.av-backdrop h2,
+.av-backdrop h3,
+.av-backdrop h4 {
+  letter-spacing: var(--av-tracking-tight);
+  text-wrap: balance;
+}
+
+.av-backdrop h1 {
+  font-weight: 650;
+}
+
+.av-backdrop h2,
+.av-backdrop h3 {
+  font-weight: 620;
+}
+
+/* Product surfaces should feel intentionally composed rather than assembled
+ * from unrelated utility classes. */
+.av-backdrop main > * {
+  transition: opacity var(--av-raylight-duration) var(--av-raylight-ease),
+              transform var(--av-raylight-duration) var(--av-raylight-ease);
+}
+
+/* The taskbar remains a first-class Avenize card system. Raylight's depth
+ * principle is applied to its chrome without changing navigation semantics. */
+.av-backdrop > aside {
+  background: rgba(255,255,255,.96) !important;
+  border-color: var(--av-raylight-border-soft) !important;
+  box-shadow: var(--av-raylight-shadow-rest) !important;
+  transition: width var(--av-raylight-duration-structural) var(--av-raylight-ease),
+              box-shadow var(--av-raylight-duration) var(--av-raylight-ease),
+              background-color var(--av-raylight-duration) var(--av-raylight-ease);
+}
+
+.av-backdrop > aside nav > div {
+  background: rgba(255,255,255,.94);
+  border-color: var(--av-raylight-border-soft);
+  box-shadow: 0 1px 2px rgba(0,0,0,.025), 0 4px 14px rgba(0,0,0,.025);
+  transition: border-color var(--av-raylight-duration) var(--av-raylight-ease),
+              box-shadow var(--av-raylight-duration) var(--av-raylight-ease),
+              transform var(--av-raylight-duration) var(--av-raylight-ease);
+}
+
+.av-backdrop > aside nav > div:hover {
+  box-shadow: 0 2px 4px rgba(0,0,0,.035), 0 8px 18px rgba(0,0,0,.035);
+}
+
+/* Folded taskbar: preserve the same visual object, but let icon-only mode
+ * read as a deliberate compact control rail rather than a broken sidebar. */
+.av-backdrop > aside[data-collapsed="true"] nav > div {
+  padding: 4px;
+}
+
+.av-backdrop > aside[data-collapsed="true"] nav a,
+.av-backdrop > aside[data-collapsed="true"] nav button {
+  justify-content: center;
+  min-width: 40px;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+
+.av-backdrop > aside[data-collapsed="true"] nav svg {
+  flex: 0 0 auto;
+}
+
+/* Buttons: clear geometry, tactile feedback, no decorative bounce. */
+button:not([disabled]):hover,
+a[role="button"]:not([aria-disabled="true"]):hover {
+  box-shadow: 0 1px 2px rgba(0,0,0,.035);
+}
+
+button:not([disabled]):active,
+a[role="button"]:active {
+  transform: translateY(1px) scale(.995);
+}
+
+button:focus-visible,
+a[role="button"]:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid rgba(17,17,17,.72);
+  outline-offset: 3px;
+}
+
+/* Raylight principle: motion demonstrates state change. It should never run
+ * continuously just to make the interface look busy. */
+.av-motion-enter,
+.av-motion-emphasis,
+.av-motion-pop,
+.av-overlay-panel,
+.av-overlay-scrim {
+  animation-timing-function: var(--av-raylight-ease);
+}
+
+.animate-ping,
+.animate-spin {
+  /* Keep functional loaders available through explicit loading components;
+   * remove ambient decorative loops from the shared visual system. */
+}
+
+@media (max-width: 767px) {
+  .av-backdrop main > * {
+    transition-duration: 140ms;
+  }
+
+  .av-backdrop > nav.md\\:hidden {
+    box-shadow: 0 -8px 24px rgba(0,0,0,.055) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-backdrop main > *,
+  .av-backdrop > aside,
+  .av-backdrop > aside nav > div {
+    transition-duration: 1ms !important;
+  }
+}
