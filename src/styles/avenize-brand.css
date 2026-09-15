@@ -1,8 +1,8 @@
 /* ============================================
-   AVENIZE DESIGN SYSTEM v5 - Google Standard Edition
+   AVENIZE DESIGN SYSTEM - Global Redesign
    ============================================
-   Feature experience is layered after the canonical Avenize + Raylight
-   systems so the landing page inherits the same product language.
+   The product redesign is governed by
+   docs/AVENIZE-GLOBAL-DESIGN-CONSTITUTION.md.
 */
 @import './avenize-surfaces.css';
 @import './avenize-feedback.css';
@@ -14,6 +14,7 @@
 @import './avenize-landing-quality.css';
 @import './avenize-decision-attendance.css';
 @import './avenize-mobile-quality.css';
+@import './avenize-global-redesign.css';
 
 :root {
   --av-primary:#111111; --av-primary-hover:#000000; --av-primary-active:#000000; --av-primary-soft:rgba(17,17,17,.08); --av-primary-subtle:rgba(17,17,17,.04);
