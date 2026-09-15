@@ -1,29 +1,29 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
-  /* Strong accessible fallbacks. BrandingContext overrides these at runtime. */
-  --av-primary: #0B57A4;
-  --av-primary-hover: #084A8C;
-  --av-primary-active: #063B70;
-  --av-primary-soft: rgba(11, 87, 164, 0.10);
-  --av-primary-subtle: rgba(11, 87, 164, 0.055);
-  --av-text: #111827;
-  --av-text-secondary: #344054;
-  --av-text-muted: #667085;
-  --av-text-disabled: #98A2B3;
-  --av-border: #D0D5DD;
-  --av-border-strong: #B8C0CC;
-  --av-surface-2: #F7F9FC;
-  --av-surface-3: #EEF2F7;
-  --av-home-bg: #F5F8FC;
-  --av-gradient: linear-gradient(135deg, var(--av-primary) 0%, var(--av-accent, #155BB4) 100%);
-  --av-shadow-float: 0 8px 28px rgba(16, 24, 40, 0.08), 0 2px 7px rgba(16, 24, 40, 0.05);
+  /* Canonical product palette: neutral, high-contrast, customer-brand accents remain available through --av-primary. */
+  --av-primary: #111111;
+  --av-primary-hover: #000000;
+  --av-primary-active: #000000;
+  --av-primary-soft: rgba(17,17,17,.08);
+  --av-primary-subtle: rgba(17,17,17,.04);
+  --av-text: #111111;
+  --av-text-secondary: #3F3F46;
+  --av-text-muted: #71717A;
+  --av-text-disabled: #A1A1AA;
+  --av-border: #E4E4E7;
+  --av-border-strong: #D4D4D8;
+  --av-surface: #FFFFFF;
+  --av-surface-2: #F5F5F5;
+  --av-surface-3: #EAEAEA;
+  --av-home-bg: #F5F5F5;
+  --av-gradient: linear-gradient(135deg,#111111 0%,#27272A 100%);
+  --av-shadow-float: 0 8px 30px rgba(0,0,0,.07),0 2px 8px rgba(0,0,0,.04);
 }
 
 [data-avenize-surface="app"] body,
-[data-avenize-surface="app"] #root { color: var(--av-text); }
+[data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
 
-/* Remove the washed-out Tailwind gray hierarchy inside the product while
-   retaining customer-selected brand colors for interactive accents. */
+/* Normalize legacy utility colours into the canonical neutral hierarchy. */
 [data-avenize-surface="app"] .text-gray-300,
 [data-avenize-surface="app"] .text-gray-400,
 [data-avenize-surface="app"] .text-slate-300,
@@ -32,7 +32,7 @@
 [data-avenize-surface="app"] .text-zinc-400 { color: var(--av-text-muted) !important; }
 [data-avenize-surface="app"] .text-gray-500,
 [data-avenize-surface="app"] .text-slate-500,
-[data-avenize-surface="app"] .text-zinc-500 { color: var(--av-text-secondary) !important; }
+[data-avenize-surface="app"] .text-zinc-500,
 [data-avenize-surface="app"] .text-gray-600,
 [data-avenize-surface="app"] .text-slate-600,
 [data-avenize-surface="app"] .text-zinc-600 { color: var(--av-text-secondary) !important; }
@@ -52,37 +52,30 @@
 [data-avenize-surface="app"] h3,
 [data-avenize-surface="app"] h4 { color: var(--av-text); letter-spacing: -0.018em; }
 
-[data-avenize-surface="app"] .avenize-brand-mark {
-  color: var(--av-primary);
-  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--av-primary) 16%, transparent));
-}
-
+/* Canonical button language: compact, deliberate, neutral, shadcn-compatible. */
+[data-avenize-surface="app"] button,
+[data-avenize-surface="app"] [role="button"] { -webkit-tap-highlight-color: transparent; }
 [data-avenize-surface="app"] .btn-filled,
 [data-avenize-surface="app"] .btn-primary,
 [data-avenize-surface="app"] button.bg-blue-600,
 [data-avenize-surface="app"] a.bg-blue-600 {
   background-color: var(--av-primary);
+  color: #fff;
+  border-color: transparent;
 }
 [data-avenize-surface="app"] .btn-filled:hover,
 [data-avenize-surface="app"] .btn-primary:hover,
 [data-avenize-surface="app"] button.bg-blue-600:hover,
-[data-avenize-surface="app"] a.bg-blue-600:hover {
-  background-color: var(--av-primary-hover, var(--av-primary));
-}
+[data-avenize-surface="app"] a.bg-blue-600:hover { background-color: var(--av-primary-hover); }
 
-[data-avenize-surface="app"] ::selection {
-  background: var(--av-primary-soft);
-  color: var(--av-text);
-}
-
-/* Consistent focus treatment for keyboard and touch accessibility. */
 [data-avenize-surface="app"] :is(button, a, input, select, textarea):focus-visible {
   outline: 2px solid var(--av-primary);
   outline-offset: 2px;
 }
 
-/* Customer branding controls the product accent, but never compromises text
-   contrast. Keep body copy on semantic text tokens rather than brand colors. */
+[data-avenize-surface="app"] ::selection { background: var(--av-primary-soft); color: var(--av-text); }
+
+/* Customer branding may provide an accent without changing the core product surface language. */
 [data-avenize-surface="app"] .text-primary,
 [data-avenize-surface="app"] .text-brand,
 [data-avenize-surface="app"] .text-avenize-primary { color: var(--av-primary) !important; }
