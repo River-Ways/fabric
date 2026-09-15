@@ -1,29 +1,12 @@
-/**
- * Subscription / Billing Page
- * Shows current plan, subscription details, payment history, invoices
- */
-
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CreditCard, Calendar, Clock, Check, X, Download, RefreshCw, AlertTriangle, ChevronRight, Star, Zap, Users, Loader2, ArrowUpCircle, Sparkles } from 'lucide-react'
+import { ArrowUpCircle, Calendar, Check, ChevronRight, Clock, CreditCard, Download, Loader2, RefreshCw, Users, X } from 'lucide-react'
 import { useSubscriptionData } from '../lib/useSubscriptionData'
 import { useAuth } from '../lib/AuthContext'
-import { fetchPlanRecommendation, type PlanRecommendation } from '../lib/businessOS'
 import { verifyPaymentReturn, type PaymentVerdict } from '../lib/payments'
 
-const STATUS_CONFIG: Record<string, { color: string; bg: string; label: string }> = {
-  active: { color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]', label: 'Active' },
-  trialing: { color: 'text-[var(--av-primary)]', bg: 'bg-[var(--av-primary-soft)]', label: 'Trial' },
-  cancelled: { color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]', label: 'Cancelled' },
-  expired: { color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]', label: 'Expired' },
-  past_due: { color: 'text-[var(--av-warning)]', bg: 'bg-amber-100', label: 'Past Due' },
-  paused: { color: 'text-[var(--av-text-muted)]', bg: 'bg-[var(--av-surface-2)]', label: 'Paused' },
-  successful: { color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]', label: 'Paid' },
-  pending: { color: 'text-[var(--av-warning)]', bg: 'bg-amber-100', label: 'Pending' },
-  failed: { color: 'text-[var(--av-danger)]', bg: 'bg-[var(--av-danger-soft)]', label: 'Failed' },
-  refunded: { color: 'text-purple-600', bg: 'bg-purple-100', label: 'Refunded' },
-  paid: { color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]', label: 'Paid' },
-  void: { color: 'text-[var(--av-text-muted)]', bg: 'bg-[var(--av-surface-2)]', label: 'Void' },
+const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
+  active: { label: 'Active', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, trialing: { label: 'Trial', className: 'text-[var(--av-primary)] bg-[var(--av-primary-soft)]' }, cancelled: { label: 'Cancelled', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, expired: { label: 'Expired', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, past_due: { label: 'Past Due', className: 'text-[var(--av-warning)] bg-amber-100' }, paused: { label: 'Paused', className: 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]' }, successful: { label: 'Paid', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, pending: { label: 'Pending', className: 'text-[var(--av-warning)] bg-amber-100' }, failed: { label: 'Failed', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, refunded: { label: 'Refunded', className: 'text-purple-600 bg-purple-100' }, paid: { label: 'Paid', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, void: { label: 'Void', className: 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]' },
 }
 
 export default function Subscription() {
@@ -34,12 +17,9 @@ export default function Subscription() {
   const [cancelling, setCancelling] = useState(false)
   const [cancelMessage, setCancelMessage] = useState('')
   const [processingPlan, setProcessingPlan] = useState<string | null>(null)
-  const [recommendation, setRecommendation] = useState<PlanRecommendation | null>(null)
   const [params, setParams] = useSearchParams()
   const [paymentVerdict, setPaymentVerdict] = useState<PaymentVerdict | null>(null)
 
-  // Paystack return is finalized by the server-backed payments wrapper.
-  // Revenue/Pixel/GA purchase attribution is emitted there exactly once.
   useEffect(() => {
     const reference = params.get('reference')
     if (!reference) return
@@ -50,44 +30,36 @@ export default function Subscription() {
       setPaymentVerdict(verdict)
       params.delete('reference')
       setParams(params, { replace: true })
-      if (verdict && verdict.status !== 'success') {
-        setTimeout(async () => {
-          if (cancelled) return
-          const later = await verifyPaymentReturn(reference)
-          if (!cancelled && later) setPaymentVerdict(later)
-          void refresh()
-        }, 4000)
-      }
       void refresh()
+      if (verdict && verdict.status !== 'success') setTimeout(async () => { if (cancelled) return; const later = await verifyPaymentReturn(reference); if (!cancelled && later) setPaymentVerdict(later); void refresh() }, 4000)
     }
     void check()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    if (!staff?.business_id) return
-    if (subscription && subscription.plan && subscription.plan !== 'free') return
-    fetchPlanRecommendation(staff.business_id).then(setRecommendation)
-  }, [staff?.business_id, subscription?.plan])
-
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const formatDate = (value: string | null) => value ? new Date(value).toLocaleDateString('en-NG', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
+  const formatCurrency = (amount: number, currency = 'NGN') => new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency, minimumFractionDigits: 0 }).format(amount)
+  const startUpgrade = (planCode: string) => { setProcessingPlan(planCode); window.location.href = `/upgrade?plan=${encodeURIComponent(planCode)}&billing=${billingCycle}` }
   const handleCancel = async () => { setCancelling(true); const result = await cancelSubscription(true); setCancelMessage(result.message); setTimeout(() => { setShowCancelModal(false); setCancelMessage(''); setCancelling(false) }, 2000) }
-  const handleUpgrade = async (planCode: string) => { setProcessingPlan(planCode); window.location.href = `/upgrade?plan=${encodeURIComponent(planCode)}&billing=${billingCycle}` }
-  const formatDate = (dateStr: string | null) => !dateStr ? '—' : new Date(dateStr).toLocaleDateString('en-NG', { year: 'numeric', month: 'long', day: 'numeric' })
-  const formatCurrency = (amount: number, currency = 'NGN') => new Intl.NumberFormat('en-NG', { style: 'currency', currency, minimumFractionDigits: 0 }).format(amount)
 
   if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[var(--av-primary)]" /></div>
+  return <div className="pb-20 space-y-6">
+    <div className="flex items-center justify-between gap-4"><div className="flex items-center gap-3"><div className="w-11 h-11 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center"><CreditCard className="w-5 h-5 text-[var(--av-primary)]" /></div><div><h1 className="text-2xl font-bold">Subscription & Billing</h1><p className="text-sm text-[var(--av-text-muted)]">Manage your plan and payment history</p></div></div><button onClick={refresh} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Refresh"><RefreshCw className="w-5 h-5" /></button></div>
+    {error && <div className="rounded-xl bg-[var(--av-danger-soft)] p-4 text-sm text-[var(--av-danger)]">{error}</div>}
+    {paymentVerdict && <div className={`rounded-xl p-4 flex items-center gap-3 ${paymentVerdict.status === 'success' ? 'bg-[var(--av-success-soft)]' : paymentVerdict.status === 'failed' ? 'bg-[var(--av-danger-soft)]' : 'bg-[var(--av-primary-soft)]'}`}>{paymentVerdict.status === 'success' ? <Check className="w-5 h-5 text-[var(--av-success)]" /> : paymentVerdict.status === 'failed' ? <X className="w-5 h-5 text-[var(--av-danger)]" /> : <Loader2 className="w-5 h-5 animate-spin text-[var(--av-primary)]" />}<p className="text-sm">{paymentVerdict.status === 'success' ? 'Payment verified. Your plan is now active.' : paymentVerdict.status === 'failed' ? 'Payment was not completed. Your plan has not changed.' : 'Confirming your payment with Paystack…'}</p><button className="ml-auto text-xs text-[var(--av-text-muted)]" onClick={() => setPaymentVerdict(null)}>Dismiss</button></div>}
 
-  return (
-    <div className="pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3"><div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-accent)] flex items-center justify-center"><CreditCard className="w-6 h-6 text-white" /></div><div><h1 className="text-2xl font-bold text-[var(--av-text)]">Subscription & Billing</h1><p className="text-sm text-[var(--av-text)]">Manage your plan and payment history</p></div></div>
-        <button onClick={refresh} className="p-2 hover:bg-[var(--av-surface-3)] rounded-lg transition" title="Refresh"><RefreshCw className="w-5 h-5 text-[var(--av-text)]" /></button>
-      </div>
-      {error && <div className="mb-6 p-4 bg-[var(--av-danger-soft)] border border-[var(--av-danger-soft)] rounded-xl flex items-center gap-3"><AlertTriangle className="w-5 h-5 text-[var(--av-danger)] shrink-0" /><p className="text-sm text-[var(--av-danger)]">{error}</p></div>}
-      {/* Existing billing UI continues below unchanged. */}
-      <div className="sr-only" aria-live="polite">{paymentVerdict?.status === 'success' ? 'Payment verified successfully.' : paymentVerdict?.status === 'failed' ? 'Payment was not successful.' : ''}</div>
-    </div>
-  )
+    <section className="rounded-2xl border border-[var(--av-border-strong)]/[0.08] bg-[var(--av-surface-elevated)] p-6"><div className="flex items-center justify-between gap-4 mb-5"><h2 className="text-lg font-semibold">Current Plan</h2>{subscription?.status && <span className={`px-3 py-1 rounded-full text-xs font-medium ${STATUS_CONFIG[subscription.status]?.className || 'bg-[var(--av-surface-2)]'}`}>{STATUS_CONFIG[subscription.status]?.label || subscription.status}</span>}</div>{subscription ? <div className="space-y-5"><div className="flex flex-wrap items-baseline gap-3"><span className="text-3xl font-bold">{subscription.plan_name || 'Free'}</span><span className="text-lg text-[var(--av-text-muted)]">{formatCurrency(subscription.amount, subscription.currency)}/{subscription.billing_cycle === 'yearly' ? 'year' : 'month'}</span></div><div className="grid sm:grid-cols-3 gap-4 border-t border-[var(--av-border-strong)]/[0.06] pt-5"><div className="flex gap-3"><Calendar className="w-5 h-5 text-[var(--av-text-muted)]" /><div><p className="text-xs text-[var(--av-text-muted)]">Start Date</p><p className="text-sm font-medium">{formatDate(subscription.start_date)}</p></div></div><div className="flex gap-3"><Clock className="w-5 h-5 text-[var(--av-text-muted)]" /><div><p className="text-xs text-[var(--av-text-muted)]">Next Billing</p><p className="text-sm font-medium">{formatDate(subscription.next_billing_date)}</p></div></div><div className="flex gap-3"><Users className="w-5 h-5 text-[var(--av-text-muted)]" /><div><p className="text-xs text-[var(--av-text-muted)]">Seats</p><p className="text-sm font-medium">{subscription.seats_included}</p></div></div></div>{isAdmin && subscription.status === 'active' && <button onClick={() => setShowCancelModal(true)} className="text-sm text-[var(--av-danger)]">Cancel subscription</button>}</div> : <div className="py-6 text-center"><h3 className="font-semibold text-lg">Free Plan</h3><p className="text-sm text-[var(--av-text-muted)] mt-1 mb-4">Upgrade to unlock the full Avenize operating system.</p><Link to="/upgrade" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--av-primary)] text-white font-medium"><ArrowUpCircle className="w-4 h-4" /> Upgrade Now</Link></div>}</section>
+
+    {(!subscription || subscription.plan === 'free') && availablePlans.length > 0 && <section className="rounded-2xl border border-[var(--av-border-strong)]/[0.08] bg-[var(--av-surface-elevated)] p-6"><div className="flex flex-wrap items-center justify-between gap-4 mb-5"><h2 className="text-lg font-semibold">Available Plans</h2><div className="flex rounded-xl bg-[var(--av-surface-2)] p-1"><button onClick={() => setBillingCycle('monthly')} className={`px-4 py-2 rounded-lg text-sm ${billingCycle === 'monthly' ? 'bg-[var(--av-surface)] shadow-sm font-medium' : ''}`}>Monthly</button><button onClick={() => setBillingCycle('yearly')} className={`px-4 py-2 rounded-lg text-sm ${billingCycle === 'yearly' ? 'bg-[var(--av-surface)] shadow-sm font-medium' : ''}`}>Yearly</button></div></div><div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">{availablePlans.map((plan) => <div key={plan.code} className="rounded-xl border border-[var(--av-border-strong)]/[0.08] p-4"><h3 className="font-semibold">{plan.name}</h3><div className="mt-2 mb-4"><span className="text-2xl font-bold">{formatCurrency(billingCycle === 'monthly' ? plan.monthly_price : plan.yearly_monthly_equivalent)}</span><span className="text-sm text-[var(--av-text-muted)]">/mo</span></div><button onClick={() => startUpgrade(plan.code)} disabled={processingPlan === plan.code} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-2.5 text-sm font-medium disabled:opacity-50">{processingPlan === plan.code ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Subscribe'}</button></div>)}</div></section>}
+
+    {payments.length > 0 && <section className="rounded-2xl border border-[var(--av-border-strong)]/[0.08] bg-[var(--av-surface-elevated)] overflow-hidden"><div className="p-6 border-b border-[var(--av-border-strong)]/[0.06] flex justify-between"><h2 className="font-semibold text-lg">Payment History</h2><span className="text-sm text-[var(--av-text-muted)]">{payments.length} transactions</span></div>{payments.slice(0, 10).map((payment) => <div key={payment.id} className="p-4 flex items-center justify-between gap-4 border-b border-[var(--av-border-strong)]/[0.05] last:border-0"><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-4 h-4 text-[var(--av-success)]" /></div><div><p className="font-medium text-sm">{payment.description}</p><p className="text-xs text-[var(--av-text-muted)]">{formatDate(payment.paid_at)}</p></div></div><div className="text-right"><p className="font-medium text-sm">{formatCurrency(payment.amount, payment.currency)}</p><span className={`text-xs px-2 py-0.5 rounded ${STATUS_CONFIG[payment.status]?.className || 'bg-[var(--av-surface-2)]'}`}>{STATUS_CONFIG[payment.status]?.label || payment.status}</span></div></div>)}</section>}
+
+    {invoices.length > 0 && <section className="rounded-2xl border border-[var(--av-border-strong)]/[0.08] bg-[var(--av-surface-elevated)] overflow-hidden"><div className="p-6 border-b border-[var(--av-border-strong)]/[0.06]"><h2 className="font-semibold text-lg">Invoices</h2></div>{invoices.map((invoice) => <div key={invoice.id} className="p-4 flex items-center justify-between gap-4 border-b border-[var(--av-border-strong)]/[0.05] last:border-0"><div><p className="font-medium">{invoice.invoice_number}</p><p className="text-xs text-[var(--av-text-muted)]">Due {formatDate(invoice.due_date)}</p></div><div className="flex items-center gap-3"><span className="font-medium">{formatCurrency(invoice.amount, invoice.currency)}</span>{invoice.pdf_url && <a href={invoice.pdf_url} target="_blank" rel="noopener noreferrer" title="Download invoice"><Download className="w-5 h-5" /></a>}<ChevronRight className="w-4 h-4 text-[var(--av-text-muted)]" /></div></div>)}</section>}
+
+    <Link to="/app/payments" className="rounded-2xl border border-[var(--av-border-strong)]/[0.08] bg-[var(--av-surface-elevated)] p-4 flex items-center justify-between"><div><p className="font-medium">Payment Methods</p><p className="text-sm text-[var(--av-text-muted)]">Manage your saved payment methods</p></div><ChevronRight className="w-5 h-5" /></Link>
+
+    {showCancelModal && <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="w-full max-w-md rounded-2xl bg-[var(--av-surface-elevated)] shadow-2xl p-6"><h2 className="text-lg font-bold">Cancel Subscription</h2>{cancelMessage ? <div className="py-8 text-center"><Check className="w-10 h-10 mx-auto text-[var(--av-success)] mb-3" /><p>{cancelMessage}</p></div> : <><p className="text-sm text-[var(--av-text-muted)] my-5">Your access will remain active through the paid period.</p><div className="flex gap-3"><button onClick={() => setShowCancelModal(false)} className="flex-1 rounded-xl border py-3">Keep Subscription</button><button onClick={handleCancel} disabled={cancelling} className="flex-1 rounded-xl bg-[var(--av-danger)] text-white py-3 disabled:opacity-50">{cancelling ? 'Cancelling…' : 'Cancel Subscription'}</button></div></>}</div></div>}
+  </div>
 }
