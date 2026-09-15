@@ -1,0 +1,23 @@
+/* AVENIZE FEATURES — OWNER CONTROL ROOM v3 */
+#product .av-features-v3{display:grid;gap:18px;margin-top:18px}
+#product .av-feature-v3{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);min-height:620px;border:1px solid #d4d4d8;border-radius:32px;background:#fff;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.08)}
+#product .av-feature-v3:nth-child(even){grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr)}
+#product .av-feature-v3:nth-child(even) .av-feature-v3-copy{order:2}
+#product .av-feature-v3-copy{padding:clamp(28px,5vw,68px);display:flex;flex-direction:column;justify-content:center}
+#product .av-feature-v3-kicker{font:900 9px/1.2 system-ui;letter-spacing:.18em;color:#71717a;text-transform:uppercase;margin-bottom:26px}
+#product .av-feature-v3-num{font:900 clamp(4rem,9vw,8rem)/.8 system-ui;letter-spacing:-.08em;color:#e4e4e7;margin-bottom:18px}
+#product .av-feature-v3 h3{font:800 clamp(2.5rem,5vw,5.2rem)/.88 system-ui;letter-spacing:-.065em;color:#111;margin:0 0 20px}
+#product .av-feature-v3 p{font:500 16px/1.7 system-ui;color:#52525b;max-width:520px;margin:0 0 26px}
+#product .av-feature-v3-list{border-top:1px solid #e4e4e7}
+#product .av-feature-v3-list div{padding:12px 0;border-bottom:1px solid #e4e4e7;font:650 13px/1.45 system-ui;color:#27272a}
+#product .av-feature-v3-list b{display:inline-flex;width:22px;height:22px;border-radius:5px;background:#111;color:#fff;align-items:center;justify-content:center;margin-right:10px;font-size:10px}
+#product .av-feature-v3-screen{margin:10px;padding:clamp(20px,3vw,38px);border-radius:24px;background:#111;color:#fff;position:relative;display:flex;align-items:center;overflow:hidden}
+#product .av-feature-v3-screen:before{content:'AVENIZE  /  LIVE BUSINESS STATE';position:absolute;top:22px;left:24px;font:900 8px system-ui;letter-spacing:.16em;color:#777}
+#product .av-feature-v3-screen:after{content:'DECISION READY';position:absolute;top:22px;right:24px;font:900 8px system-ui;letter-spacing:.14em;color:#aaa}
+#product .av-feature-v3-metric{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;padding-top:40px}
+#product .av-feature-v3-tile{padding:18px;border:1px solid #292929;border-radius:14px;background:#191919}
+#product .av-feature-v3-tile small{display:block;color:#777;font:900 8px system-ui;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+#product .av-feature-v3-tile strong{display:block;color:#fff;font:800 clamp(1.5rem,3vw,3rem)/1 system-ui;letter-spacing:-.05em}
+#product .av-feature-v3-tile span{display:block;color:#aaa;font:600 11px system-ui;margin-top:8px}
+@media(max-width:800px){#product .av-feature-v3,#product .av-feature-v3:nth-child(even){grid-template-columns:1fr;min-height:0}#product .av-feature-v3:nth-child(even) .av-feature-v3-copy{order:initial}#product .av-feature-v3-copy{padding:28px 22px}#product .av-feature-v3-screen{min-height:360px;margin:7px}.av-feature-v3-metric{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){#product .av-feature-v3{transition:none}}
