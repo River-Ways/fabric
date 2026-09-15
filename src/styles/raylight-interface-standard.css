@@ -3,7 +3,7 @@
  *
  * Avenize owns the information architecture and component contracts.
  * Raylight governs the visible quality bar: spatial hierarchy, depth,
- * surface separation, tactile interaction and purposeful motion.
+ * surface separation, tactile interaction, icon language and purposeful motion.
  */
 :root {
   --av-raylight-surface-0:#f5f5f6;
@@ -20,46 +20,26 @@
   --av-raylight-ease:cubic-bezier(.22,1,.36,1);
 }
 
-/* Canvas: clearly separated from the white business surfaces. */
 .av-backdrop {
   background-color:var(--av-raylight-surface-0) !important;
   background-image:radial-gradient(ellipse 900px 420px at 50% -80px,rgba(255,255,255,.98),transparent 72%) !important;
   background-attachment:fixed;
 }
 
-/* Canonical business surfaces: depth comes from tonal separation, border and shadow. */
 [data-slot="card"],.av-card-base,.card,.card-stat {
   background:var(--av-raylight-surface-1) !important;
   border:1px solid var(--av-raylight-border-soft) !important;
   box-shadow:var(--av-raylight-shadow-rest) !important;
   transform:translateZ(0);
 }
+[data-slot="card"][data-variant="featured"],.av-card-base[data-variant="featured"] {box-shadow:var(--av-raylight-shadow-hover) !important}
+[data-slot="card"][data-variant="interactive"],.av-card-base[data-variant="interactive"] {transition:border-color var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease)}
+[data-slot="card"][data-variant="interactive"]:hover,.av-card-base[data-variant="interactive"]:hover {border-color:var(--av-raylight-border-hover) !important;box-shadow:var(--av-raylight-shadow-hover) !important;transform:translate3d(0,-3px,0)}
+[data-slot="card"]:focus-within,.av-card-base:focus-within {border-color:var(--av-raylight-border-hover) !important;box-shadow:var(--av-raylight-shadow-focus) !important}
 
-[data-slot="card"][data-variant="featured"],.av-card-base[data-variant="featured"] {
-  box-shadow:var(--av-raylight-shadow-hover) !important;
-}
-
-[data-slot="card"][data-variant="interactive"],.av-card-base[data-variant="interactive"] {
-  transition:border-color var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease);
-}
-[data-slot="card"][data-variant="interactive"]:hover,.av-card-base[data-variant="interactive"]:hover {
-  border-color:var(--av-raylight-border-hover) !important;
-  box-shadow:var(--av-raylight-shadow-hover) !important;
-  transform:translate3d(0,-3px,0);
-}
-[data-slot="card"]:focus-within,.av-card-base:focus-within {
-  border-color:var(--av-raylight-border-hover) !important;
-  box-shadow:var(--av-raylight-shadow-focus) !important;
-}
-
-/* Typography: stronger hierarchy without oversized marketing typography. */
-.av-backdrop h1,.av-backdrop h2,.av-backdrop h3,.av-backdrop h4 {
-  letter-spacing:var(--av-tracking-tight);
-  text-wrap:balance;
-}
+.av-backdrop h1,.av-backdrop h2,.av-backdrop h3,.av-backdrop h4 {letter-spacing:var(--av-tracking-tight);text-wrap:balance}
 .av-backdrop h1{font-weight:650}.av-backdrop h2,.av-backdrop h3{font-weight:620}
 
-/* Structural chrome. */
 .av-backdrop > header {
   background:rgba(255,255,255,.88) !important;
   box-shadow:0 1px 0 rgba(17,17,17,.045),0 8px 26px rgba(0,0,0,.045);
@@ -67,16 +47,13 @@
   transition:left var(--av-raylight-duration-structural) var(--av-raylight-ease),right var(--av-raylight-duration-structural) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease);
 }
 
-/* Taskbar remains a first-class Avenize card system. Make that hierarchy visible. */
 .av-backdrop > aside {
   background:rgba(255,255,255,.965) !important;
   border-color:var(--av-raylight-border-soft) !important;
   box-shadow:var(--av-raylight-shadow-chrome) !important;
   transition:width var(--av-raylight-duration-structural) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease);
 }
-.av-backdrop > aside > div:first-child {
-  background:rgba(255,255,255,.72);
-}
+.av-backdrop > aside > div:first-child {background:rgba(255,255,255,.72)}
 .av-backdrop > aside nav > div {
   background:rgba(255,255,255,.98) !important;
   border:1px solid var(--av-raylight-border-soft) !important;
@@ -86,45 +63,51 @@
   margin:3px 0;
   transition:border-color var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease);
 }
-.av-backdrop > aside nav > div:hover {
-  border-color:var(--av-raylight-border-hover) !important;
-  box-shadow:0 2px 5px rgba(0,0,0,.04),0 9px 22px rgba(0,0,0,.045) !important;
-  transform:translateY(-1px);
+.av-backdrop > aside nav > div:hover {border-color:var(--av-raylight-border-hover) !important;box-shadow:0 2px 5px rgba(0,0,0,.04),0 9px 22px rgba(0,0,0,.045) !important;transform:translateY(-1px)}
+.av-backdrop > aside nav a,.av-backdrop > aside nav button {min-height:38px;transition:background-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease)}
+.av-backdrop > aside nav a[aria-current="page"] {box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 1px 2px rgba(0,0,0,.035)}
+
+/* Icon language: deliberate icon tiles, consistent optical weight and active-state depth. */
+.av-backdrop > aside nav svg {
+  width:18px !important;
+  height:18px !important;
+  min-width:18px;
+  min-height:18px;
+  stroke-width:1.9 !important;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:0 0 auto;
+  transition:transform var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease),filter var(--av-raylight-duration) var(--av-raylight-ease);
 }
-.av-backdrop > aside nav a,.av-backdrop > aside nav button {
-  min-height:38px;
-  transition:background-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease);
+.av-backdrop > aside nav > div > button > svg {
+  width:30px !important;
+  height:30px !important;
+  padding:7px;
+  border-radius:10px;
+  background:var(--av-surface-muted);
+  color:var(--av-text-secondary);
+  box-shadow:inset 0 0 0 1px rgba(17,17,17,.045),0 1px 1px rgba(0,0,0,.025);
 }
-.av-backdrop > aside nav a[aria-current="page"] {
-  box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 1px 2px rgba(0,0,0,.035);
-}
+.av-backdrop > aside nav > div > button:hover > svg {background:#fff;color:var(--av-text);box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 2px 5px rgba(0,0,0,.05);transform:translateY(-1px)}
+.av-backdrop > aside nav > div > button.text-\[var\(--av-text\)\] > svg {background:var(--av-primary);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.av-backdrop > aside nav a svg {color:var(--av-text-muted)}
+.av-backdrop > aside nav a:hover svg {color:var(--av-text);transform:scale(1.04)}
+.av-backdrop > aside nav a[aria-current="page"] svg {color:var(--av-primary);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));transform:scale(1.04)}
+.av-backdrop > aside nav a[aria-current="page"] {box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 1px 2px rgba(0,0,0,.035)}
 
 /* Folded taskbar is a compact rail, not a generic collapsed sidebar. */
-.av-backdrop > aside.w-16 {
-  width:4rem !important;
-}
-.av-backdrop > aside.w-16 nav > div {
-  padding:3px;
-  margin:3px 0;
-  border-radius:13px;
-}
-.av-backdrop > aside.w-16 nav a,.av-backdrop > aside.w-16 nav button {
-  justify-content:center;
-  min-width:40px;
-  padding-left:8px !important;
-  padding-right:8px !important;
-}
-.av-backdrop > aside.w-16 nav svg{flex:0 0 auto}
+.av-backdrop > aside.w-16 {width:4rem !important}
+.av-backdrop > aside.w-16 nav > div {padding:3px;margin:3px 0;border-radius:13px}
+.av-backdrop > aside.w-16 nav a,.av-backdrop > aside.w-16 nav button {justify-content:center;min-width:40px;padding-left:8px !important;padding-right:8px !important}
+.av-backdrop > aside.w-16 nav > div > button > svg {width:32px !important;height:32px !important;padding:8px;border-radius:11px}
+.av-backdrop > aside.w-16 nav a svg {width:28px !important;height:28px !important;padding:5px;border-radius:9px;background:var(--av-surface-muted);box-shadow:inset 0 0 0 1px rgba(17,17,17,.045)}
+.av-backdrop > aside.w-16 nav a[aria-current="page"] svg {background:var(--av-primary);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12)}
 
-/* Control language: tactile, immediate and restrained. */
-button:not([disabled]),a[role="button"]:not([aria-disabled="true"]) {
-  transition:transform var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease),border-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease);
-}
+button:not([disabled]),a[role="button"]:not([aria-disabled="true"]) {transition:transform var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease),border-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease)}
 button:not([disabled]):hover,a[role="button"]:not([aria-disabled="true"]):hover {box-shadow:0 2px 5px rgba(0,0,0,.045)}
 button:not([disabled]):active,a[role="button"]:active {transform:translateY(1px) scale(.995)}
 button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visible {outline:2px solid rgba(17,17,17,.72);outline-offset:3px}
 
-/* Purposeful motion only. */
 .av-motion-enter,.av-motion-emphasis,.av-motion-pop,.av-overlay-panel,.av-overlay-scrim {animation-timing-function:var(--av-raylight-ease)}
 
 @media (max-width:767px) {
