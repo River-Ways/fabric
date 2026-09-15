@@ -1,37 +1,18 @@
-import { Capacitor } from '@capacitor/core'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { getCanonicalAuthRedirect } from './productionDomain'
-import { trackSignUp } from './ga4'
+import { createClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { trackSignUp } from './analytics'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
-if (!isSupabaseConfigured) {
-  // eslint-disable-next-line no-console
-  console.error(
-    '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. ' +
-      'The app will not connect. Copy .env.example to .env and fill it in.'
-  )
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+export function getCanonicalAuthRedirect(path = '/auth/callback') {
+  const origin = window.location.origin
+  return `${origin}${path}`
 }
 
-export const supabase: SupabaseClient = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-anon-key',
-  {
-    auth: {
-      flowType: 'pkce',
-      detectSessionInUrl: false,
-      persistSession: true,
-      autoRefreshToken: true,
-    },
-    realtime: { params: { eventsPerSecond: 10 } },
-    global: { headers: { 'X-Client-Info': 'avenize' } },
-  }
-)
-
-export function getAvenizeAuthRedirect(): string {
-  if (Capacitor.isNativePlatform()) return 'com.avenize.app://auth/callback'
+export function getAvenizeAuthRedirect() {
   return getCanonicalAuthRedirect('/auth/callback')
 }
 
@@ -49,7 +30,8 @@ supabase.auth.signUp = async (credentials) => {
     options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
   })
   if (!result.error && result.data.user) {
-    const method = credentials.options?.data?.provider || 'email'
+    const metadata = credentials.options?.data as Record<string, unknown> | undefined
+    const method = metadata?.provider
     trackSignUp(typeof method === 'string' ? method : 'email')
   }
   return result
@@ -63,9 +45,8 @@ supabase.auth.resend = (credentials) => {
   const emailCredentials = credentials as Extract<Parameters<typeof originalResend>[0], { type: 'signup' | 'email_change' }>
   return originalResend({
     ...emailCredentials,
-    options: {
-      ...emailCredentials.options,
-      emailRedirectTo: getAvenizeAuthRedirect(),
-    },
-  } as Parameters<typeof originalResend>[0])
+    options: { ...emailCredentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
+  })
 }
+
+export type { SupabaseClient }
