@@ -34,9 +34,9 @@ export const DialogContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEl
     }
     document.addEventListener('keydown', onKeyDown)
     return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = bodyOverflow; previous?.focus?.() }
-  }, [ctx])
+  }, [ctx?.onOpenChange])
   return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) ctx?.onOpenChange(false) }}>
-    <div ref={setRef} id={id} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} tabIndex={-1} className={cn('relative my-[5vh] w-full max-w-lg overflow-auto rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-6 text-[var(--av-text)] shadow-2xl outline-none', className)} onMouseDown={(event) => event.stopPropagation()} {...props}>
+    <div ref={setRef} id={id} role="dialog" aria-modal="true" aria-labelledby="avenize-dialog-title" aria-describedby="avenize-dialog-description" tabIndex={-1} className={cn('relative my-[5vh] w-full max-w-lg overflow-auto rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-6 text-[var(--av-text)] shadow-2xl outline-none', className)} onMouseDown={(event) => event.stopPropagation()} {...props}>
       {children}
       <button type="button" aria-label="Close dialog" onClick={() => ctx?.onOpenChange(false)} className="absolute right-4 top-4 rounded-md p-1 text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-muted)] hover:text-[var(--av-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"><X className="h-4 w-4" /></button>
     </div>
