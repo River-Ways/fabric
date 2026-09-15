@@ -1,1 +1,0 @@
-/* Implementation note: foldable taskbar belongs in Shell.tsx; this marker intentionally triggers review of the Shell contract. */
