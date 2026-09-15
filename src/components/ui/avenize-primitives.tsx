@@ -1,13 +1,7 @@
 import React, { forwardRef, useEffect, useRef } from 'react'
 
 export type AvenizeCardVariant = 'flat' | 'elevated' | 'featured' | 'interactive'
-
-export interface AvenizeCardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: AvenizeCardVariant
-  selected?: boolean
-  disabled?: boolean
-  interactive?: boolean
-}
+export interface AvenizeCardProps extends React.HTMLAttributes<HTMLDivElement> { variant?:AvenizeCardVariant; selected?:boolean; disabled?:boolean; interactive?:boolean }
 
 export const AvenizeCard = forwardRef<HTMLDivElement, AvenizeCardProps>(({ variant='flat', selected=false, disabled=false, interactive=false, className='', onClick, onKeyDown, role, tabIndex, ...props }, ref) => {
   const isInteractive = interactive || Boolean(onClick)
@@ -28,6 +22,8 @@ const FOCUSABLE_SELECTOR = ['a[href]','area[href]','button:not([disabled])','inp
 export const AvenizeOverlay = ({ open, onOpenChange, children, kind='modal', side=kind==='modal' ? 'center' : 'right', ariaLabel, closeOnEscape=true, closeOnScrim=true, className='', anchored=false }: AvenizeOverlayProps) => {
   const panelRef = useRef<HTMLDivElement>(null)
   const previousActiveElementRef = useRef<HTMLElement | null>(null)
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
 
   useEffect(() => {
     if (!open) return
@@ -42,7 +38,7 @@ export const AvenizeOverlay = ({ open, onOpenChange, children, kind='modal', sid
       ;(firstFocusable ?? panel)?.focus()
     }
     const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && closeOnEscape) { event.preventDefault(); onOpenChange(false); return }
+      if (event.key === 'Escape' && closeOnEscape) { event.preventDefault(); onOpenChangeRef.current(false); return }
       if (event.key !== 'Tab' || !panel || kind === 'popover' || kind === 'menu') return
       const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
       if (focusable.length === 0) { event.preventDefault(); panel.focus(); return }
@@ -58,14 +54,15 @@ export const AvenizeOverlay = ({ open, onOpenChange, children, kind='modal', sid
       window.clearTimeout(timer)
       document.removeEventListener('keydown', handler)
       if (modalLike) document.body.style.overflow = previousOverflow
-      window.setTimeout(() => previousActiveElementRef.current?.focus(), 0)
+      const previous = previousActiveElementRef.current
+      if (previous?.isConnected) previous.focus()
     }
-  }, [open, closeOnEscape, onOpenChange, anchored, kind])
+  }, [open, closeOnEscape, anchored, kind])
 
   if (!open) return null
   const modalLike = !anchored && (kind === 'sheet' || kind === 'modal')
   return <>
-    {modalLike && <div className="av-overlay-scrim" aria-hidden="true" onMouseDown={() => closeOnScrim && onOpenChange(false)} />}
+    {modalLike && <div className="av-overlay-scrim" aria-hidden="true" onMouseDown={() => closeOnScrim && onOpenChangeRef.current(false)} />}
     <div ref={panelRef} className={['av-overlay-panel', className].filter(Boolean).join(' ')} data-kind={kind} data-side={side} data-anchored={anchored || undefined} role={kind === 'menu' ? 'menu' : kind === 'popover' ? 'region' : 'dialog'} aria-modal={modalLike || undefined} aria-label={ariaLabel} tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}>{children}</div>
   </>
 }
