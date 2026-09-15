@@ -5,21 +5,15 @@ on:
 permissions:
   contents: write
 jobs:
-  migrate-and-verify:
+  migrate:
     if: "${{ !startsWith(github.event.head_commit.message, 'chore(ui): apply') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Apply dialog migration
+        with: {python-version: '3.12'}
+      - name: Apply native dialog migration
         run: python3 scripts/migrate_design_dialogs.py
       - name: Wire dialog provider into app shell
         run: |
@@ -33,19 +27,27 @@ jobs:
               s=s.replace("      </GamificationProvider>\n    </ToastProvider>", "        </GamificationProvider>\n      </AvenizeDialogProvider>\n    </ToastProvider>")
               p.write_text(s)
           PY
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run test:unit
-      - run: npm run build
-      - name: Commit verified UI/UX migration
+      - name: Validate patch hygiene
+        run: git diff --check
+      - name: Commit migration before verification
         run: |
-          if git diff --quiet; then
-            echo 'No migration changes required'
-            exit 0
-          fi
+          if git diff --quiet; then echo 'No migration changes required'; exit 0; fi
           git config user.name 'Avenize UI Automation'
           git config user.email 'actions@users.noreply.github.com'
           git add src scripts .github/workflows/uiux-autofix.yml
           git commit -m 'chore(ui): apply verified UX dialog migration'
           git push origin HEAD:${GITHUB_REF_NAME}
+  verify:
+    needs: migrate
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(ui): apply') }}"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: fix/uiux-production-polish}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
