@@ -7,7 +7,7 @@
 
 :root {
   --av-primary:#111111; --av-primary-hover:#000000; --av-primary-active:#000000; --av-primary-soft:rgba(17,17,17,.08); --av-primary-subtle:rgba(17,17,17,.04);
-  --av-surface:#FFFFFF; --av-surface-2:#F5F5F5; --av-surface-3:#EAEAEA; --av-surface-elevated:#FFFFFF;
+  --av-surface:#FFFFFF; --av-surface-2:#F5F5F5; --av-surface-3:#EAEAEA; --av-surface-muted:#F7F7F8; --av-surface-elevated:#FFFFFF;
   --av-text:#111111; --av-text-secondary:#3F3F46; --av-text-muted:#71717A; --av-text-disabled:#A1A1AA;
   --av-border:#E4E4E7; --av-border-strong:#D4D4D8;
   --av-success:#157342; --av-success-soft:rgba(21,115,66,.08); --av-warning:#845400; --av-warning-soft:rgba(132,84,0,.08); --av-danger:#B3261E; --av-danger-soft:rgba(179,38,30,.08); --av-info:#3F3F46; --av-info-soft:rgba(63,63,70,.08);
