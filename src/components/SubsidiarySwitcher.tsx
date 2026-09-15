@@ -21,7 +21,7 @@ export function SubsidiarySwitcher() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <div className="relative">
-        <PopoverTrigger asChild={false} className="inline-flex">
+        <PopoverTrigger asChild className="inline-flex">
           <Button variant="outline" size="sm" aria-label="Switch subsidiary" className="max-w-[220px] gap-2 bg-[var(--av-glass-bg-strong)]">
             <Building2 className="h-4 w-4 text-[var(--av-primary)]" />
             <span className="truncate">{active?.name ?? 'Select business'}</span>
@@ -32,12 +32,7 @@ export function SubsidiarySwitcher() {
           <p className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--av-text-muted)]">Your businesses</p>
           <div className="max-h-64 overflow-y-auto">
             {accessibleBusinesses.map(b => (
-              <Button
-                key={b.business_id}
-                variant="ghost"
-                className="h-auto w-full justify-start gap-2 px-3 py-2 text-left"
-                onClick={() => { setActiveBusiness(b.business_id); setOpen(false) }}
-              >
+              <Button key={b.business_id} variant="ghost" className="h-auto w-full justify-start gap-2 px-3 py-2 text-left" onClick={() => { setActiveBusiness(b.business_id); setOpen(false) }}>
                 <Building2 className={`h-4 w-4 ${b.business_id === activeBusinessId ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{b.name ?? 'Untitled'}</span>
@@ -101,9 +96,7 @@ function CreateSubsidiaryDialog({ open, onClose, onCreated }: { open: boolean; o
               <Label>Type</Label>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
                 {(['subsidiary', 'branch', 'business_unit'] as const).map(t => (
-                  <Button key={t} type="button" size="sm" variant={entityType === t ? 'default' : 'outline'} onClick={() => setEntityType(t)} className="capitalize">
-                    {t.replace('_', ' ')}
-                  </Button>
+                  <Button key={t} type="button" size="sm" variant={entityType === t ? 'default' : 'outline'} onClick={() => setEntityType(t)} className="capitalize">{t.replace('_', ' ')}</Button>
                 ))}
               </div>
             </div>
