@@ -10,12 +10,12 @@
 #   SUPABASE_KEY   publishable key (service role key gives deeper checks)
 # Optional env:
 #   SUPABASE_SERVICE_ROLE_KEY  service role key for authoritative checks
-#   APP_URL        e.g. https://app.avenize.com
+#   APP_URL        e.g. https://avenize.riverwayse.com
 set -u
 
 BASE="${SUPABASE_URL:-${VITE_SUPABASE_URL:-}}"; BASE="${BASE%/}"
 KEY="${SUPABASE_SERVICE_ROLE_KEY:-${SUPABASE_KEY:-${SUPABASE_ANON_KEY:-${VITE_SUPABASE_ANON_KEY:-}}}}"
-APP_URL="${APP_URL:-https://app.avenize.com}"
+APP_URL="${APP_URL:-https://avenize.riverwayse.com}"
 PASS=0
 FAIL=0
 
