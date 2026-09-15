@@ -80,9 +80,6 @@ SELECT
         SELECT 1 FROM public.business_events e
         WHERE e.event_type = sc.target
       )
-      WHEN 'workflow' THEN EXISTS (
-        SELECT 1 FROM public.workflows w WHERE w.key = sc.target
-      )
       ELSE true
     END
   )) AS satisfied_contracts,
@@ -98,9 +95,6 @@ SELECT
         SELECT 1 FROM public.business_events e
         WHERE e.event_type = sc.target
       )
-      WHEN 'workflow' THEN EXISTS (
-        SELECT 1 FROM public.workflows w WHERE w.key = sc.target
-      )
       ELSE true
     END
   )) AS contract_complete
@@ -110,5 +104,5 @@ LEFT JOIN public.business_os_subcomponent_contracts sc ON sc.subcomponent_id = s
 GROUP BY c.domain_key, c.component_key, c.name, s.subcomponent_key, s.name, s.required, s.verification_level;
 
 COMMENT ON TABLE public.business_os_subcomponents IS 'Executable semantic subcomponent registry mapped to Avenize canonical domain systems.';
-COMMENT ON TABLE public.business_os_subcomponent_contracts IS 'Machine-checkable contracts for tables, functions, events, workflows and journey dependencies.';
+COMMENT ON TABLE public.business_os_subcomponent_contracts IS 'Machine-checkable contracts for tables, functions, events and journey dependencies.';
 COMMENT ON VIEW public.business_os_subcomponent_contract_status IS 'Read-only semantic contract status; existence checks are not a substitute for real journey verification.';
