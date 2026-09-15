@@ -14,7 +14,7 @@ permissions:
 jobs:
   deploy-preview:
     name: Deploy Preview
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: >-
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'preview')
@@ -45,7 +45,7 @@ jobs:
 
   deploy-production:
     name: Deploy Production
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: >-
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == 'Avenize Control Plane' &&
@@ -71,27 +71,22 @@ jobs:
                 status[run.name] = run.conclusion;
               }
             }
-            const missing = required.filter(name => status[name] !== 'success');
             core.info(`Gate SHA: ${sha}`);
             core.info(`Gate results: ${JSON.stringify(status)}`);
-            if (missing.length) {
-              core.setFailed(`Production deployment blocked for ${sha}: ${missing.join(', ')} did not pass.`);
-            }
+            const missing = required.filter(name => status[name] !== 'success');
+            if (missing.length) core.setFailed(`Production deployment blocked for ${sha}: ${missing.join(', ')} did not pass.`);
 
       - name: Checkout the exact approved commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
           cache: 'npm'
-
       - name: Install dependencies
         run: npm ci
-
       - name: Build
         run: |
           echo "Build: $(date -u +%Y%m%d%H%M%S) $GITHUB_SHA" > src/build-info.txt
@@ -100,7 +95,6 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_GIT_SHA: ${{ github.event.workflow_run.head_sha }}
-
       - name: Deploy to Vercel
         run: |
           npm i -g vercel
@@ -108,7 +102,6 @@ jobs:
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
       - name: Hydrate production verification environment from Vercel
         shell: bash
         run: |
@@ -121,49 +114,33 @@ jobs:
           import os
           from pathlib import Path
           path = Path('.env.production.local')
-          wanted = {
-              'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_URL',
-              'SUPABASE_KEY', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
-              'E2E_EMAIL', 'E2E_PASSWORD', 'APP_URL',
-          }
+          wanted = {'VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','SUPABASE_URL','SUPABASE_KEY','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY','E2E_EMAIL','E2E_PASSWORD','APP_URL'}
           values = {}
           for raw in path.read_text(encoding='utf-8').splitlines():
               line = raw.strip()
-              if not line or line.startswith('#') or '=' not in line:
-                  continue
-              key, value = line.split('=', 1)
-              key = key.strip()
-              if key not in wanted:
-                  continue
-              value = value.strip()
-              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-                  value = value[1:-1]
+              if not line or line.startswith('#') or '=' not in line: continue
+              key, value = line.split('=', 1); key = key.strip(); value = value.strip()
+              if key not in wanted: continue
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"": value = value[1:-1]
               values[key] = value
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               for key, value in values.items():
-                  if value:
-                      print(f'::add-mask::{value}')
-                      out.write(f'{key}={value}\n')
-          print('Production verification environment hydrated from Vercel configuration.')
+                  if value: print(f'::add-mask::{value}'); out.write(f'{key}={value}\n')
           PY
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
       - name: Production contract verification
         run: bash scripts/verify-production.sh
-
       - name: Production E2E journey test
         if: always()
         run: bash scripts/e2e-production.sh
-
       - name: Unified live certification
         if: always()
         run: python3 scripts/governance/production_certification.py
         env:
           REQUIRE_LIVE: '1'
-
       - name: Upload verification report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92f4884f43607fa02
@@ -173,7 +150,6 @@ jobs:
             supabase/contract/verification_report.json
             governance/reports/production-certification.json
           if-no-files-found: warn
-
       - name: Mandatory Vercel rollback on post-deploy gate failure
         if: failure()
         run: |
