@@ -39,9 +39,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
   border-color: color-mix(in srgb, var(--av-border) 82%, transparent) !important;
   box-shadow: var(--av-shadow-sm) !important;
 }
-[class~="border-gray-200"], [class~="border-gray-100"], [class~="border-zinc-200"], [class~="border-slate-200"] {
-  border-color: var(--av-border) !important;
-}
+[class~="border-gray-200"], [class~="border-gray-100"], [class~="border-zinc-200"], [class~="border-slate-200"] { border-color: var(--av-border) !important; }
 [class~="text-gray-900"], [class~="text-gray-800"], [class~="text-zinc-900"], [class~="text-slate-900"] { color: var(--av-text) !important; }
 [class~="text-gray-700"], [class~="text-gray-600"], [class~="text-zinc-700"], [class~="text-slate-700"] { color: var(--av-text-secondary) !important; }
 [class~="text-gray-500"], [class~="text-gray-400"], [class~="text-zinc-500"], [class~="text-slate-500"] { color: var(--av-text-muted) !important; }
@@ -56,6 +54,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
   box-shadow: 1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm) !important;
   transition: width var(--av-motion-structural) var(--av-ease-standard), background-color var(--av-motion-normal) var(--av-ease-standard), border-color var(--av-motion-normal) var(--av-ease-standard), box-shadow var(--av-motion-normal) var(--av-ease-standard), transform var(--av-motion-structural) var(--av-ease-standard);
 }
+.av-backdrop > aside.w-16 { width: 4rem !important; }
 .av-backdrop > aside[data-collapsed="true"] { width: 4rem !important; }
 .av-backdrop > aside[data-collapsed="false"] { width: 15rem !important; }
 .av-backdrop > aside > div:first-child { min-height: 64px; }
@@ -73,58 +72,27 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
   margin: 0 0 6px;
   transition: border-color var(--av-motion-fast) var(--av-ease-standard), box-shadow var(--av-motion-fast) var(--av-ease-standard), background-color var(--av-motion-fast) var(--av-ease-standard);
 }
-.av-backdrop > aside nav > div:hover {
-  border-color: color-mix(in srgb, var(--av-border-strong) 72%, transparent);
-}
-.av-backdrop > aside nav > div:has(a[aria-current="page"]) {
-  border-color: color-mix(in srgb, var(--av-primary) 18%, var(--av-border));
-}
-.av-backdrop > aside nav > div.pt-2 {
-  padding-top: 4px !important;
-  border-top: 1px solid color-mix(in srgb, var(--av-border) 76%, transparent) !important;
-}
+.av-backdrop > aside nav > div:hover { border-color: color-mix(in srgb, var(--av-border-strong) 72%, transparent); }
+.av-backdrop > aside nav > div:has(a[aria-current="page"]) { border-color: color-mix(in srgb, var(--av-primary) 18%, var(--av-border)); }
+.av-backdrop > aside nav > div.pt-2 { padding-top: 4px !important; border-top: 1px solid color-mix(in srgb, var(--av-border) 76%, transparent) !important; }
 .av-backdrop > aside nav > div > button { min-height: 36px; }
 .av-backdrop > aside nav a, .av-backdrop > aside nav button { min-height: 40px; border-radius: var(--av-radius-md) !important; }
-.av-backdrop > aside nav a[aria-current="page"], .av-backdrop > aside nav a.active {
-  background: var(--av-primary) !important;
-  color: var(--av-surface) !important;
-  border-color: transparent !important;
-  box-shadow: var(--av-shadow-sm) !important;
-  font-weight: 600 !important;
-}
+.av-backdrop > aside nav a[aria-current="page"], .av-backdrop > aside nav a.active { background: var(--av-primary) !important; color: var(--av-surface) !important; border-color: transparent !important; box-shadow: var(--av-shadow-sm) !important; font-weight: 600 !important; }
 .av-backdrop > aside nav a[aria-current="page"] svg, .av-backdrop > aside nav a.active svg { color: var(--av-surface) !important; }
 .av-backdrop > aside nav a:not([aria-current="page"]):hover, .av-backdrop > aside nav button:hover { background: var(--av-surface-2) !important; color: var(--av-text) !important; }
 .av-backdrop > aside nav a:not([aria-current="page"]):active, .av-backdrop > aside nav button:active { background: var(--av-surface-3) !important; }
 .av-backdrop > aside nav > div > button { color: var(--av-text-muted); letter-spacing: .055em; }
 .av-backdrop > aside nav > div > button:hover { color: var(--av-text) !important; }
 .av-backdrop > aside nav > div > div { padding-bottom: 2px; }
-.av-backdrop > aside > div:nth-last-child(2) a[href="/pricing"] {
-  min-height: 42px;
-  border: 1px solid var(--av-primary) !important;
-  background: var(--av-primary) !important;
-  color: #fff !important;
-  box-shadow: var(--av-shadow-sm) !important;
-}
-.av-backdrop > aside button[aria-label^="Move taskbar"] {
-  min-width: 36px !important; min-height: 36px !important; padding: 8px !important;
-  border: 1px solid var(--av-border) !important; background: var(--av-surface) !important;
-}
+.av-backdrop > aside > div:nth-last-child(2) a[href="/pricing"] { min-height: 42px; border: 1px solid var(--av-primary) !important; background: var(--av-primary) !important; color: #fff !important; box-shadow: var(--av-shadow-sm) !important; }
+.av-backdrop > aside button[aria-label^="Move taskbar"] { min-width: 36px !important; min-height: 36px !important; padding: 8px !important; border: 1px solid var(--av-border) !important; background: var(--av-surface) !important; }
 .av-backdrop > aside button[aria-label^="Move taskbar"]:hover { background: var(--av-surface-2) !important; border-color: var(--av-border-strong) !important; }
-.av-backdrop > aside button[aria-label^="Collapse taskbar"], .av-backdrop > aside button[aria-label^="Expand taskbar"] {
-  min-width: 36px !important; min-height: 36px !important; padding: 8px !important;
-  border: 1px solid var(--av-border) !important; background: var(--av-surface) !important;
-}
+.av-backdrop > aside button[aria-label^="Collapse taskbar"], .av-backdrop > aside button[aria-label^="Expand taskbar"] { min-width: 36px !important; min-height: 36px !important; padding: 8px !important; border: 1px solid var(--av-border) !important; background: var(--av-surface) !important; }
 .av-backdrop > aside button[aria-label^="Collapse taskbar"]:hover, .av-backdrop > aside button[aria-label^="Expand taskbar"]:hover { background: var(--av-surface-2) !important; border-color: var(--av-border-strong) !important; }
 .av-backdrop > aside.right-0 { box-shadow: -1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm) !important; }
 
 /* ---------------- Mobile taskbar ---------------- */
-.av-backdrop > nav.md\\:hidden {
-  min-height: calc(64px + env(safe-area-inset-bottom));
-  padding: 8px 8px max(8px, env(safe-area-inset-bottom));
-  background: var(--av-glass-bg-strong) !important;
-  border-color: var(--av-glass-border) !important;
-  box-shadow: 0 -6px 20px rgba(17,17,17,.06) !important;
-}
+.av-backdrop > nav.md\\:hidden { min-height: calc(64px + env(safe-area-inset-bottom)); padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--av-glass-bg-strong) !important; border-color: var(--av-glass-border) !important; box-shadow: 0 -6px 20px rgba(17,17,17,.06) !important; }
 .av-backdrop > nav.md\\:hidden a { min-width: 44px; min-height: 44px; border-radius: var(--av-radius-md); }
 .av-backdrop > nav.md\\:hidden a[aria-current="page"] { background: var(--av-primary) !important; color: var(--av-surface) !important; }
 
@@ -148,7 +116,4 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 @keyframes av-pop-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
 .animate-ping { animation: none !important; }
 
-@media (prefers-reduced-motion: reduce) {
-  .av-card-base, [data-slot="card"], button, a, .avenize-brand-mark, .av-backdrop > aside { transition-duration: 1ms !important; }
-  .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { .av-card-base, [data-slot="card"], button, a, .avenize-brand-mark, .av-backdrop > aside { transition-duration: 1ms !important; } .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; } }
