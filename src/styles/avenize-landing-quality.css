@@ -1,0 +1,53 @@
+/* AVENIZE LANDING QUALITY PASS — interaction and brand normalization */
+
+/* The landing page must never become visually empty while GSAP is waiting for a
+   scroll trigger. Structural content owns visibility; motion is enhancement. */
+.animate-on-scroll,
+.problem-card,
+.snap-card,
+.feature-row,
+.feature-copy,
+.feature-visual {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Remove decorative pulse/entrance motion from the marketing surface. */
+.animate-ping,
+.animate-marquee {
+  animation: none !important;
+}
+
+/* Canonical Avenize mark treatment for the existing landing navbar markup. */
+nav a[href="/"] > div:first-child {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: #111 !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 4px 12px rgba(0,0,0,.22) !important;
+}
+
+nav a[href="/"] > div:first-child span {
+  font-weight: 850 !important;
+  letter-spacing: -.04em !important;
+}
+
+/* Make the marketing navigation feel like Avenize chrome, not a generic template. */
+nav.fixed.top-0 {
+  background: rgba(11,11,11,.94) !important;
+  border-bottom-color: rgba(255,255,255,.12) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.16) !important;
+}
+
+/* Feature panels are intentionally tactile, but interaction remains quiet. */
+#product .feature-row,
+#product .feature-visual > div > div:last-child {
+  will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}
