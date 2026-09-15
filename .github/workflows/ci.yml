@@ -9,7 +9,7 @@ on:
     - cron: '0 0 * * *'
 
 # CI is read-only. A compromised dependency/test cannot use the workflow token
-to mutate repository contents, issues, releases, or deployments.
+# to mutate repository contents, issues, releases, or deployments.
 permissions:
   contents: read
 
