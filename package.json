@@ -36,7 +36,8 @@
     "avenize:governance:order": "python3 scripts/governance/ordered_migrations.py",
     "avenize:governance:edge-inventory": "python3 scripts/governance/edge_inventory_probe.py",
     "avenize:governance:edge-plan": "python3 scripts/governance/edge_function_deploy_plan.py",
-    "avenize:governance:schema": "python3 scripts/governance/verify_governance_schema.py"
+    "avenize:governance:schema": "python3 scripts/governance/verify_governance_schema.py",
+    "avenize:governance:standalone": "python3 scripts/governance/check_standalone_features.py"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
