@@ -48,7 +48,7 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://avenize.com/#website","url":"https://avenize.com/","name":"Avenize","description":"The Business Operating System","publisher":{"@id":"https://avenize.com/#organization"}}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","description":"Business Operating System for teams","url":"https://avenize.com/","areaServed":"Worldwide","serviceType":"Business Software"}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Avenize","description":"The Business Operating System — plans from solo starter to multi-subsidiary scale","brand":{"@type":"Brand","name":"Avenize"},"offers":{"@type":"AggregateOffer","lowPrice":"15000","highPrice":"380000","priceCurrency":"NGN","offerCount":"5","availability":"https://schema.org/InStock"}}</script>
-    <meta name="theme-color" content="#155BB4" />
+    <meta name="theme-color" content="#111111" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Avenize" />
@@ -60,23 +60,13 @@
     <style>
       body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #ffffff; }
       #root { min-height: 100vh; }
-      .loading-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #ffffff; z-index: 9999; }
-      .loading-spinner { width: 40px; height: 40px; border: 3px solid #E8E8E8; border-top-color: #4285F4; border-radius: 50%; animation: spin 0.8s linear infinite; }
-      @keyframes spin { to { transform: rotate(360deg); } }
-      #avenize-download-link { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: inline-flex; align-items: center; padding: 11px 15px; border-radius: 999px; background: #155BB4; color: #fff; text-decoration: none; font: 600 14px/1 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 10px 28px rgba(21,91,180,.24); }
+      #avenize-download-link { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: inline-flex; align-items: center; padding: 11px 15px; border-radius: 999px; background: #111111; color: #fff; text-decoration: none; font: 600 14px/1 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
       @media (max-width: 640px) { #avenize-download-link { right: 14px; bottom: 14px; } }
     </style>
   </head>
   <body>
-    <div id="root"><div class="loading-screen"><div class="loading-spinner"></div></div></div>
+    <div id="root"></div>
     <script>
-      window._removeLoadingScreen = function() { var el = document.querySelector('.loading-screen'); if (el) el.style.display = 'none'; };
-      setTimeout(window._removeLoadingScreen, 8000);
-      if (document.readyState !== 'loading') window._removeLoadingScreen();
-
-      // Recover automatically from a stale SPA shell. A previous deployment can
-      // leave an old HTML shell pointing at hashed bundles that no longer exist.
-      // Clear the service-worker/cache layer once, then reload the current shell.
       window.addEventListener('unhandledrejection', function (event) {
         var reason = event && event.reason;
         var message = reason && reason.message ? String(reason.message) : String(reason || '');
