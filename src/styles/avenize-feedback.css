@@ -1,0 +1,1 @@
+.av-feedback-region{position:fixed;right:16px;bottom:16px;z-index:var(--av-layer-critical);display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 32px));pointer-events:none}.av-feedback-region>*{pointer-events:auto}@media(max-width:767px){.av-feedback-region{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:none}}
