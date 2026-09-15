@@ -1,0 +1,79 @@
+/* Canonical Avenize interface system
+ *
+ * This layer is intentionally compositional: shadcn primitives remain the
+ * implementation source of truth, while the Avenize interaction systems
+ * provide the product-wide visual contract for controls, cards and chrome.
+ */
+
+/* Button system — restrained, neutral, tactile, and consistent. */
+button:not([data-radix-collection-item]),
+a[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Card system — elevation communicates hierarchy; borders stay quiet. */
+.av-card-base,
+.card,
+.card-stat {
+  border-color: color-mix(in srgb, var(--av-border) 72%, transparent);
+}
+
+/* Application taskbar/chrome — the existing Shell owns navigation and
+   persistence; this layer makes its presentation use the canonical system. */
+.av-backdrop > aside {
+  border-color: var(--av-glass-border) !important;
+  background: var(--av-glass-bg-strong) !important;
+  box-shadow: 1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm);
+}
+
+.av-backdrop > aside nav a,
+.av-backdrop > aside nav button {
+  min-height: 40px;
+}
+
+.av-backdrop > aside nav a[aria-current="page"],
+.av-backdrop > aside nav a.active {
+  background: var(--av-primary) !important;
+  color: var(--av-surface) !important;
+}
+
+.av-backdrop > aside nav a:not([aria-current="page"]):hover,
+.av-backdrop > aside nav button:hover {
+  background: var(--av-surface-2);
+  color: var(--av-text);
+}
+
+/* Primary shell actions inherit the canonical button geometry. */
+.av-backdrop > aside > div:first-child + div button,
+.av-backdrop > aside > div:last-of-type a {
+  min-height: 40px;
+}
+
+/* Header chrome stays quiet so product content remains the visual focus. */
+.av-backdrop > header:not(.md\\:hidden) {
+  border-color: var(--av-glass-border);
+  box-shadow: 0 1px 0 rgba(17,17,17,.02);
+}
+
+/* Mobile taskbar/navigation: touch-safe and visually equivalent to desktop. */
+.av-backdrop > nav.md\\:hidden {
+  min-height: calc(60px + env(safe-area-inset-bottom));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: var(--av-glass-bg-strong) !important;
+  border-color: var(--av-glass-border) !important;
+  box-shadow: 0 -6px 20px rgba(17,17,17,.04);
+}
+
+.av-backdrop > nav.md\\:hidden a {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Motion follows the same restrained system and respects accessibility. */
+@media (prefers-reduced-motion: reduce) {
+  .av-card-base,
+  button,
+  a {
+    transition-duration: 1ms !important;
+  }
+}
