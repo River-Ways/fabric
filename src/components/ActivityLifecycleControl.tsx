@@ -59,6 +59,7 @@ export default function ActivityLifecycleControl({
 
   if (!lifecycleId) return null
 
+  const canClose = allowClose && lifecycleType !== 'attendance'
   return <div className={`flex ${compact ? 'items-center gap-2' : 'flex-col sm:flex-row sm:items-center gap-3'} rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3`}>
     <div className="flex items-center gap-2 text-xs text-[var(--av-text)]/60 mr-auto">
       {state === 'paused' ? <Coffee size={14} /> : <Play size={14} />}
@@ -66,7 +67,7 @@ export default function ActivityLifecycleControl({
     </div>
     <div className="flex items-center gap-2">
       {state === 'active' ? <MotionButton onClick={() => void run('pause')} disabled={busy} className="px-3 py-2 rounded-lg border border-[var(--av-border)] text-xs font-medium"><Pause size={13} className="inline mr-1"/>Break</MotionButton> : <MotionButton onClick={() => void run('resume')} disabled={busy} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-xs font-medium"><Play size={13} className="inline mr-1"/>Resume</MotionButton>}
-      {allowClose && <MotionButton onClick={() => void run('close')} disabled={busy} className="px-3 py-2 rounded-lg bg-black text-white text-xs font-medium"><Square size={12} className="inline mr-1"/>Close</MotionButton>}
+      {canClose && <MotionButton onClick={() => void run('close')} disabled={busy} className="px-3 py-2 rounded-lg bg-black text-white text-xs font-medium"><Square size={12} className="inline mr-1"/>Close</MotionButton>}
       {busy && <RefreshCw size={14} className="animate-spin text-[var(--av-text)]/50" />}
     </div>
   </div>
