@@ -34,6 +34,25 @@ export type BusinessLocalizationContext = {
   measurement_system: string
 }
 
+export type BusinessRegionalContext = BusinessLocalizationContext & {
+  user_language: string
+  user_timezone: string
+  features: Array<{
+    feature_key: string
+    availability: 'enabled' | 'restricted' | 'unavailable' | string
+    reason: string | null
+    metadata: Record<string, unknown>
+  }>
+  policies: Array<{
+    policy_key: string
+    policy_version: string
+    status: string
+    required: boolean
+    content_reference: string | null
+    effective_at: string | null
+  }>
+}
+
 export const DEFAULT_REGIONAL_SETTINGS: RegionalSettings = {
   locale: 'en',
   countryCode: 'NG',
@@ -66,6 +85,12 @@ export async function resolveBusinessLocalization(businessId: string) {
   return data as BusinessLocalizationContext
 }
 
+export async function getBusinessRegionalContext(businessId: string) {
+  const { data, error } = await supabase.rpc('get_business_regional_context', { p_business_id: businessId })
+  if (error) throw error
+  return data as BusinessRegionalContext
+}
+
 export async function setBusinessCountry(
   businessId: string,
   countryCode: string,
@@ -78,6 +103,26 @@ export async function setBusinessCountry(
   })
   if (error) throw error
   return data as BusinessLocalizationContext
+}
+
+export async function setUserLocalization(input: {
+  language?: string
+  timezone?: string
+  locale?: string
+  countryCode?: string
+  countryConfirmed?: boolean
+  countrySource?: 'user_selected' | 'ip' | 'browser' | 'system'
+}) {
+  const { data, error } = await supabase.rpc('set_user_localization', {
+    p_language: input.language ?? null,
+    p_timezone: input.timezone ?? null,
+    p_locale: input.locale ?? null,
+    p_country_code: input.countryCode ?? null,
+    p_country_confirmed: input.countryConfirmed ?? false,
+    p_country_source: input.countrySource ?? 'user_selected',
+  })
+  if (error) throw error
+  return data as BusinessRegionalContext
 }
 
 export async function getContextPricing(businessId: string, billingCycle: 'monthly' | 'yearly' = 'monthly') {
