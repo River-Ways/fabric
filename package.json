@@ -18,6 +18,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:ux": "playwright test tests/ux",
+    "test:ui-contract": "node scripts/check_ui_contract.mjs",
     "mobile:sync": "npx cap sync",
     "mobile:android": "npx cap open android",
     "mobile:ios": "npx cap open ios",
@@ -63,12 +64,12 @@
     "@capacitor/cli": "^8.5.1",
     "@axe-core/playwright": "^4.12.1",
     "@playwright/test": "^1.63.0",
-    "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
     "@vitest/coverage-v8": "^4.1.10",
@@ -76,10 +77,8 @@
     "lhci": "^4.1.2",
     "msw": "^2.15.0",
     "oxlint": "^1.75.0",
-    "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vercel": "^58.9.0",
-    "vite": "^8.2.0",
     "vitest": "^4.1.10"
   }
 }
