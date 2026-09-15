@@ -7,11 +7,11 @@ type Size = 'sm' | 'default' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
   default: 'bg-[var(--av-primary)] text-white shadow-sm hover:bg-[var(--av-primary-hover)] active:bg-[var(--av-primary-active)]',
-  secondary: 'bg-[var(--av-surface-2)] text-[var(--av-text)] shadow-sm hover:bg-[var(--av-surface-3)]',
-  outline: 'border border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)] shadow-sm hover:bg-[var(--av-surface-2)] hover:border-[var(--av-border-strong)]',
-  ghost: 'bg-transparent text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]',
+  secondary: 'bg-[var(--av-surface-2)] text-[var(--av-text)] shadow-none hover:bg-[var(--av-surface-3)]',
+  outline: 'border border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)] shadow-none hover:bg-[var(--av-surface-2)] hover:border-[var(--av-border-strong)]',
+  ghost: 'bg-transparent text-[var(--av-text-secondary)] shadow-none hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]',
   destructive: 'bg-[var(--av-danger)] text-white shadow-sm hover:opacity-90 active:opacity-95',
-  link: 'bg-transparent text-[var(--av-primary)] underline-offset-4 hover:underline',
+  link: 'bg-transparent text-[var(--av-primary)] shadow-none underline-offset-4 hover:underline',
 }
 
 const sizes: Record<Size, string> = {
@@ -26,8 +26,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
     <button
       ref={ref}
       type={type}
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors outline-none',
+        'av-button inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors outline-none',
         'focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--av-surface)]',
         'disabled:pointer-events-none disabled:opacity-50',
         'aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-[var(--av-danger)]',
