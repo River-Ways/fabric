@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ArrowRight, Brain, CheckCircle2, CircleDot, Clock3, Compass, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { BusinessBrain, BusinessHealth, Recommendation, ValueLedger } from '../lib/businessOS'
 import type { BusinessFunction, FunctionHomeConfig } from '../lib/functionHome'
 import { Badge } from '@/components/ui/badge'
@@ -69,15 +69,6 @@ const CONTEXTS: Record<BusinessFunction, Context[]> = {
   ],
 }
 
-/**
- * Refined Avenize UI standard:
- * - Saturday's useful information hierarchy and decision-first language.
- * - shadcn-owned primitives for cards, tabs and badges.
- * - Avenize tokens remain the visual identity; shadcn supplies interaction structure.
- * - No decorative entrance animation: state changes stay calm and predictable.
- * - Responsive-first: horizontal context navigation, stacked cards, accessible targets.
- * - Empty/unavailable states are explicit and never presented as fabricated metrics.
- */
 export default function BusinessCommandCenter({ brain, health, recommendations, ledger: _ledger, actions, functionLabel, seniorityLabel, businessFunction, homeConfig }: Props) {
   const contexts = CONTEXTS[businessFunction] ?? CONTEXTS.general
   const [context, setContext] = useState(contexts[0])
@@ -96,8 +87,15 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   const stateLabel = health?.overall_score == null ? 'building the picture' : health.overall_score >= 80 ? 'healthy' : health.overall_score >= 60 ? 'needs attention' : 'at risk'
   const stateVariant = health?.overall_score == null || health.overall_score >= 80 ? 'secondary' : 'destructive'
   const objectiveText = brain ? `${functionLabel} intelligence is connected to the next decision.` : `${functionLabel} intelligence is being assembled from your business data.`
-
+  const reviewText = recommendations.length > 0 ? 'Review the evidence and recommendation before committing to the next move.' : 'Review the available business evidence before committing to the next move.'
+  const nextMove = actions[0]?.title || recommendations[0]?.statement || homeConfig.primaryCta.label
   const linkClass = 'inline-flex h-8 items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
+
+  const decisionSteps = [
+    { label: 'Current state', value: stateLabel },
+    { label: 'Review', value: reviewText },
+    { label: 'Next move', value: nextMove },
+  ]
 
   return (
     <section className="mb-8" aria-label={`${functionLabel} command center`}>
@@ -111,7 +109,6 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
             </div>
             <div className="flex shrink-0 items-center gap-2 text-xs text-[var(--av-text-muted)]" aria-label={`Business state: ${stateLabel}`}><CircleDot size={13} aria-hidden="true" /><span>Your live state</span><Badge variant={stateVariant}>{stateLabel}</Badge></div>
           </div>
-
           <Tabs value={context.label} onValueChange={value => { const next = contexts.find(item => item.label === value); if (next) setContext(next) }}>
             <TabsList className="max-w-full overflow-x-auto">
               {contexts.map(item => <TabsTrigger key={item.label} value={item.label}>{item.label}</TabsTrigger>)}
@@ -126,7 +123,6 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
               <div className="flex min-w-0 items-center gap-2"><Brain size={17} aria-hidden="true" className="shrink-0 text-[var(--av-primary)]" /><h3 className="font-semibold text-[var(--av-text)]">Your Avenize work</h3></div>
               <Link to="/app/ask" className={linkClass}>Ask Sarah <ArrowRight size={12} aria-hidden="true" /></Link>
             </div>
-
             {work.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--av-border)] p-5"><div className="flex items-start gap-3"><Sparkles size={17} className="mt-0.5 shrink-0 text-[var(--av-primary)]" aria-hidden="true" /><div><p className="text-sm font-medium text-[var(--av-text)]">No active work is being claimed.</p><p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]">When Avenize has verified work or an item needing your attention, it will appear here.</p></div></div></div>
             ) : (
@@ -145,11 +141,11 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
           <CardContent className="p-5 sm:p-7">
             <div className="mb-4 flex items-center justify-between gap-4"><div className="flex items-center gap-2"><Compass size={17} aria-hidden="true" className="text-[var(--av-primary)]" /><h3 className="font-semibold text-[var(--av-text)]">Decision path</h3></div><Link to={homeConfig.primaryCta.to} className={linkClass}>{homeConfig.primaryCta.label} <ArrowRight size={12} aria-hidden="true" /></Link></div>
             <div className="space-y-0">
-              {[['Current state', stateLabel], ['Your evidence', recommendations.length ? `${recommendations.length} live recommendation${recommendations.length === 1 ? '' : 's'}` : 'No recommendation recorded'], ['Next move', actions[0]?.title || recommendations[0]?.statement || homeConfig.primaryCta.label]].map(([label, value], index) => (
-                <div key={label} className="relative flex gap-3 pb-5 last:pb-0">
-                  {index < 2 && <span className="absolute left-[7px] top-5 h-full w-px bg-[var(--av-border)]" aria-hidden="true" />}
-                  <span className="relative z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[var(--av-border)] bg-[var(--av-surface)]" aria-hidden="true" />
-                  <div className="min-w-0"><p className="text-xs text-[var(--av-text-muted)]">{label}</p><p className="mt-0.5 text-sm font-medium capitalize text-[var(--av-text)]">{value}</p></div>
+              {decisionSteps.map((step, index) => (
+                <div key={step.label} className="relative flex gap-3 pb-5 last:pb-0">
+                  {index < decisionSteps.length - 1 && <span className="absolute left-[7px] top-5 h-full w-px bg-[var(--av-border)]" aria-hidden="true" />}
+                  <span className={`relative z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${step.label === 'Review' ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/10' : 'border-[var(--av-border)] bg-[var(--av-surface)]'}`} aria-hidden="true" />
+                  <div className="min-w-0"><p className={`text-xs ${step.label === 'Review' ? 'font-semibold text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}>{step.label}</p><p className="mt-0.5 text-sm font-medium text-[var(--av-text)]">{step.value}</p></div>
                 </div>
               ))}
             </div>
