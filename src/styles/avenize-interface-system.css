@@ -29,6 +29,25 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 [data-slot="card-content"], .av-card-content { color: var(--av-text-secondary); }
 [data-slot="card-footer"], .av-card-footer { color: var(--av-text-secondary); }
 
+/* Legacy page cards are normalized at the shared style boundary. This keeps
+ * older screens on the approved visual language without rewriting business
+ * logic or creating a second component system. */
+[class~="rounded-xl"][class~="border"][class~="bg-white"],
+[class~="rounded-lg"][class~="border"][class~="bg-white"],
+[class~="rounded-2xl"][class~="border"][class~="bg-white"] {
+  background: var(--av-surface-elevated) !important;
+  border-color: color-mix(in srgb, var(--av-border) 82%, transparent) !important;
+  box-shadow: var(--av-shadow-sm) !important;
+}
+[class~="border-gray-200"], [class~="border-gray-100"], [class~="border-zinc-200"], [class~="border-slate-200"] {
+  border-color: var(--av-border) !important;
+}
+[class~="text-gray-900"], [class~="text-gray-800"], [class~="text-zinc-900"], [class~="text-slate-900"] { color: var(--av-text) !important; }
+[class~="text-gray-700"], [class~="text-gray-600"], [class~="text-zinc-700"], [class~="text-slate-700"] { color: var(--av-text-secondary) !important; }
+[class~="text-gray-500"], [class~="text-gray-400"], [class~="text-zinc-500"], [class~="text-slate-500"] { color: var(--av-text-muted) !important; }
+[class~="bg-gray-50"], [class~="bg-gray-100"], [class~="bg-zinc-50"], [class~="bg-zinc-100"], [class~="bg-slate-50"], [class~="bg-slate-100"] { background: var(--av-surface-2) !important; }
+[class~="shadow-sm"] { box-shadow: var(--av-shadow-sm) !important; }
+
 /* ---------------- Canonical desktop taskbar ---------------- */
 .av-backdrop > aside {
   width: 15rem !important;
