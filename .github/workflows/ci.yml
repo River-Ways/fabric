@@ -9,7 +9,7 @@ on:
     - cron: '0 0 * * *'
 
 # CI is read-only. A compromised dependency/test cannot use the workflow token
-# to mutate repository contents, issues, releases, or deployments.
+to mutate repository contents, issues, releases, or deployments.
 permissions:
   contents: read
 
@@ -67,6 +67,20 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_design_constitution.py
         name: Enforce Avenize Design Constitution
+
+  ui-contract:
+    name: UI Contract
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npm run test:ui-contract
+        name: Protect Saturday-approved taskbar interface
 
   unit-tests:
     name: Unit Tests
@@ -187,7 +201,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-24.04
-    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, edge-functions, ux-tests]
+    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -204,7 +218,7 @@ jobs:
   e2e-tests:
     name: E2E Tests (Playwright)
     runs-on: ubuntu-24.04
-    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, edge-functions, build]
+    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, edge-functions, build]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -229,7 +243,7 @@ jobs:
     name: Nightly E2E (Full Suite)
     runs-on: ubuntu-24.04
     if: github.event_name == 'schedule'
-    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, edge-functions, build]
+    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, edge-functions, build]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
