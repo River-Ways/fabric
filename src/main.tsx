@@ -12,6 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
+import RegionalContextRuntime from './components/RegionalContextRuntime'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -87,6 +88,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <GlobalOrganismRuntime />
       <PremiumMotion />
+      <RegionalContextRuntime />
       <AppRoot />
     </BrowserRouter>
   </StrictMode>,
