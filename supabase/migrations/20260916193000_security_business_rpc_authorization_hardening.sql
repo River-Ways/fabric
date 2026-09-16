@@ -45,18 +45,21 @@ END $$;
 
 -- These analytics are SQL-language read paths. Run them as the caller so RLS remains the
 -- final tenant boundary instead of exposing tables through SECURITY DEFINER execution.
-ALTER FUNCTION public.onboarding_funnel(uuid) SECURITY INVOKER;
-ALTER FUNCTION public.copilot_daily_usage(uuid) SECURITY INVOKER;
-ALTER FUNCTION public.ignored_automations(uuid) SECURITY INVOKER;
-ALTER FUNCTION public.said_vs_used(uuid) SECURITY INVOKER;
-ALTER FUNCTION public.feature_activation(uuid) SECURITY INVOKER;
-ALTER FUNCTION public.quick_turnoff(uuid) SECURITY INVOKER;
-ALTER FUNCTION public.workflow_funnel(uuid) SECURITY INVOKER;
+DO $$
+DECLARE fn text;
+BEGIN
+  FOREACH fn IN ARRAY ARRAY['onboarding_funnel(uuid)','copilot_daily_usage(uuid)','ignored_automations(uuid)','said_vs_used(uuid)','feature_activation(uuid)','quick_turnoff(uuid)','workflow_funnel(uuid)'] LOOP
+    IF to_regprocedure('public.'||fn) IS NOT NULL THEN
+      EXECUTE 'ALTER FUNCTION public.'||fn||' SECURITY INVOKER';
+    END IF;
+  END LOOP;
+END $$;
 
 DO $$
 DECLARE oid_ oid; d text; pos integer;
 BEGIN
-  SELECT p.oid INTO oid_ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.oid='public.get_context_pricing(uuid,text)'::regprocedure;
+  oid_ := to_regprocedure('public.get_context_pricing(uuid,text)');
+  IF oid_ IS NULL THEN RETURN; END IF;
   SELECT pg_get_functiondef(oid_) INTO d;
   pos := strpos(lower(d),'begin');
   IF pos > 0 AND d NOT ILIKE '%assert_business_access%' THEN
