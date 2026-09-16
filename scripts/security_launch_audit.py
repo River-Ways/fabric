@@ -48,9 +48,6 @@ def main() -> int:
     vercel = read(ROOT / 'vercel.json')
     package_lock = (ROOT / 'package-lock.json').exists()
 
-    # Documentation may legitimately name a forbidden variable while explaining
-    # server-only configuration. Fail only when a VITE privileged-secret variable
-    # is actually assigned/configured in tracked content.
     client_secret = re.search(
         r'VITE_(?:SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*(?:=|:)',
         all_text,
@@ -81,9 +78,6 @@ def main() -> int:
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
 
-    # Only flag privileged values when they are actual serialized object fields.
-    # Guards such as `if (!serviceKey) return Response(JSON.stringify({ error }))`
-    # are not secret exposure and must not fail the launch gate.
     response_secret_field = re.compile(
         r'(?:JSON\.stringify|Response)\(\s*\{[^{}]{0,2000}'
         r'(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|serviceKey|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*:',
@@ -94,7 +88,8 @@ def main() -> int:
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
     headers_ok = all(h in vercel for h in required_headers)
-    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Vercel production response headers include HSTS, MIME sniffing, framing, referrer, isolation and permissions controls.'})
+    csp_enforced = bool(re.search(r'"key"\s*:\s*"Content-Security-Policy"', vercel)) and not bool(re.search(r'Content-Security-Policy-Report-Only', vercel))
+    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok and csp_enforced else 'FAIL','evidence':'Vercel production response headers include HSTS, MIME sniffing, framing, referrer, isolation, permissions and an enforced Content-Security-Policy.' if headers_ok and csp_enforced else 'Required security headers or enforced Content-Security-Policy are missing.'})
     results.append({'id':19,'name':'Force HTTPS','status':'PASS' if 'Strict-Transport-Security' in vercel and 'https://' in vercel else 'FAIL','evidence':'Production is HTTPS-only in configuration and HSTS is enforced.'})
     results.append({'id':20,'name':'Scan dependencies','status':'PASS' if package_lock else 'FAIL','evidence':'package-lock.json is present; CI/control-plane runs npm audit against the locked dependency graph.'})
 
