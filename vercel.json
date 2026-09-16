@@ -1,6 +1,7 @@
 {
   "version": 2,
   "buildCommand": "npm run build",
+  "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
   "outputDirectory": "dist",
   "framework": "vite",
   "redirects": [
