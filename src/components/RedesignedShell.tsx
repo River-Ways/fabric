@@ -4,7 +4,6 @@ import { Activity, ArrowLeftRight, BarChart3, CalendarDays, CheckSquare, Chevron
 import { useAuth } from '../lib/AuthContext'
 import { useBranding } from '../lib/BrandingContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
-import { useAccessibleModules } from '../lib/useModuleAccess'
 import { AvenizeMark } from './AvenizeMark'
 import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
@@ -21,7 +20,7 @@ const GROUPS: Group[] = [
 const MOBILE = [{to:'/app',label:'Today',icon:Home,end:true},{to:'/app/tasks',label:'Work',icon:CheckSquare},{to:'/app/capture',label:'Capture',icon:Sparkles},{to:'/app/ask',label:'Sarah',icon:Sparkles},{to:'/app/more',label:'More',icon:LayoutGrid}]
 
 export default function RedesignedShell() {
-  const { staff, signOut } = useAuth(); const { branding } = useBranding(); const { isPrivileged, isToolAuthorized, isToolActive } = useExperienceContext(); useAccessibleModules()
+  const { staff, signOut } = useAuth(); const { branding } = useBranding(); const { isPrivileged, isToolAuthorized, isToolActive } = useExperienceContext()
   const location = useLocation(); const navigate = useNavigate(); const [collapsed,setCollapsed]=useState(false); const [right,setRight]=useState(false); const [menuOpen,setMenuOpen]=useState(false); const [open,setOpen]=useState<Record<string,boolean>>({today:true,work:true,business:true,create:true})
   useEffect(()=>{setCollapsed(window.localStorage.getItem('avenize-sidebar-collapsed')==='true');setRight(window.localStorage.getItem('avenize-sidebar-position')==='right')},[])
   const toggleCollapsed=()=>setCollapsed(v=>{const n=!v;window.localStorage.setItem('avenize-sidebar-collapsed',String(n));return n}); const toggleRight=()=>setRight(v=>{const n=!v;window.localStorage.setItem('avenize-sidebar-position',String(n));return n})
