@@ -36,9 +36,7 @@ const withVat = (minor: number) => Math.round(minor * 1.075)
 function Card({ tier, regionalPlan, yearly }: { tier: PricingTier; regionalPlan?: RegionalPlan; yearly: boolean }) {
   const navigate = useNavigate()
   const currency = regionalPlan?.currency_code ?? 'USD'
-  const localMinor = regionalPlan?.amount_minor ?? (currency === 'NGN'
-    ? (yearly ? tier.yearly_cents : tier.monthly_cents)
-    : (yearly ? tier.usd_yearly_cents : tier.usd_monthly_cents))
+  const localMinor = regionalPlan?.amount_minor ?? (currency === 'NGN' ? (yearly ? tier.yearly_cents : tier.monthly_cents) : (yearly ? tier.usd_yearly_cents : tier.usd_monthly_cents))
   const monthly = yearly ? Math.round(localMinor / 12) : localMinor
   const annual = yearly ? localMinor : Math.round(localMinor * 12)
   const monthlyGross = currency === 'NGN' && !(regionalPlan?.tax_inclusive ?? false) ? withVat(monthly) : monthly
@@ -71,14 +69,16 @@ export default function Pricing() {
     Promise.all([
       supabase.rpc('get_public_country_options'),
       supabase.rpc('get_pricing_tiers'),
-    ]).then(([countryResult, tierResult]) => {
+      fetch('/api/region', { headers: { accept: 'application/json' } }).then(async response => response.ok ? await response.json() : null).catch(() => null),
+    ]).then(([countryResult, tierResult, regionResult]) => {
       if (!active) return
       if (!countryResult.error && Array.isArray(countryResult.data)) {
         const options = countryResult.data as CountryOption[]
         setCountries(options)
         if (!country || !options.some(item => item.country_code === country)) {
+          const edgeCountry = typeof regionResult?.country_code === 'string' ? regionResult.country_code : ''
           const browserCountry = (navigator.language.split('-')[1] || '').toUpperCase()
-          const detected = options.find(item => item.country_code === browserCountry)?.country_code ?? 'NG'
+          const detected = options.find(item => item.country_code === edgeCountry)?.country_code ?? options.find(item => item.country_code === browserCountry)?.country_code ?? 'NG'
           setCountry(detected)
           localStorage.setItem('avenize_pricing_country', detected)
         }
