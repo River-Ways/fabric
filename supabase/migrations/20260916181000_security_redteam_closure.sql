@@ -43,11 +43,13 @@ CREATE OR REPLACE FUNCTION public.log_security_event(p_event_type text,p_user_id
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
 DECLARE v_user_id uuid := auth.uid(); v_email text; v_caller_role text := current_setting('request.jwt.claim.role',true);
 BEGIN
-  IF v_caller_role IS DISTINCT FROM 'service_role' AND current_user <> 'postgres' THEN
+  IF v_caller_role = 'service_role' THEN
+    v_user_id := COALESCE(p_user_id,v_user_id);
+  ELSE
     IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
     IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM v_user_id THEN RAISE EXCEPTION 'Cannot log an event for another user' USING ERRCODE='42501'; END IF;
     IF p_business_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.staff cs WHERE cs.user_id=v_user_id AND cs.business_id=p_business_id AND COALESCE(cs.is_active,cs.active,true)) THEN RAISE EXCEPTION 'Business access denied' USING ERRCODE='42501'; END IF;
-  ELSE v_user_id := COALESCE(p_user_id,v_user_id); END IF;
+  END IF;
   SELECT u.email INTO v_email FROM auth.users u WHERE u.id=v_user_id;
   INSERT INTO public.security_audit_log(event_type,user_id,email,ip_address,user_agent,business_id,metadata,success) VALUES(p_event_type,v_user_id,COALESCE(v_email,p_email),p_ip_address,p_user_agent,p_business_id,COALESCE(p_metadata,'{}'::jsonb),p_success);
 END; $function$;
@@ -58,7 +60,7 @@ BEGIN
   FOR r IN SELECT oid FROM pg_proc WHERE oid IN ('public.verify_business_os_journeys(uuid)'::regprocedure,'public.verify_business_os_downstream_effects(uuid)'::regprocedure,'public.verify_business_os_transaction_chains(uuid)'::regprocedure) LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
     IF position('platform admin required' in d)=0 THEN
-      d := regexp_replace(d,'BEGIN[[:space:]]*',E'BEGIN\n  IF current_user <> ''postgres'' AND current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',1);
+      d := regexp_replace(d,'BEGIN[[:space:]]*',E'BEGIN\n  IF current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',1);
       EXECUTE d;
     END IF;
   END LOOP;
@@ -71,12 +73,12 @@ BEGIN
   EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
   EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
   EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO authenticated, service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO authenticated, service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO authenticated, service_role';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
 END $$;
 
 DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;
