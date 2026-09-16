@@ -160,4 +160,16 @@ create trigger avenize_field_visit_lifecycle_sync
 after insert or update of status,scheduled_at,arrived_at,completed_at,outcome on public.field_visits
 for each row execute function public.sync_field_visit_event_instance();
 
+-- Trigger-only helpers must never be callable as a public SQL API.
+revoke all on function public.sync_attendance_event_instance() from public,anon,authenticated;
+revoke all on function public.sync_field_visit_event_instance() from public,anon,authenticated;
+
+-- The Action Center consumes lifecycle and presence changes in real time.
+do $$
+begin
+  begin alter publication supabase_realtime add table public.business_event_instances; exception when duplicate_object then null; when undefined_object then null; end;
+  begin alter publication supabase_realtime add table public.business_event_transitions; exception when duplicate_object then null; when undefined_object then null; end;
+  begin alter publication supabase_realtime add table public.attendance_breaks; exception when duplicate_object then null; when undefined_object then null; end;
+end $$;
+
 notify pgrst,'reload schema';
