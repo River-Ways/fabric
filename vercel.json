@@ -21,6 +21,16 @@
     {"source":"/assets/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},
     {"source":"/sw.js","headers":[{"key":"Cache-Control","value":"public, max-age=0, must-revalidate"},{"key":"Service-Worker-Allowed","value":"/"}]},
     {"source":"/manifest.json","headers":[{"key":"Cache-Control","value":"public, max-age=86400"},{"key":"Content-Type","value":"application/manifest+json"}]},
-    {"source":"/(.*)","headers":[{"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"Cross-Origin-Opener-Policy","value":"same-origin-allow-popups"},{"key":"Cross-Origin-Resource-Policy","value":"same-site"},{"key":"Permissions-Policy","value":"camera=(self), microphone=(self), geolocation=(), payment=(self)"},{"key":"X-Permitted-Cross-Domain-Policies","value":"none"},{"key":"Content-Security-Policy-Report-Only","value":"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"}]}
+    {"source":"/(.*)","headers":[
+      {"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},
+      {"key":"X-Content-Type-Options","value":"nosniff"},
+      {"key":"X-Frame-Options","value":"DENY"},
+      {"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},
+      {"key":"Cross-Origin-Opener-Policy","value":"same-origin-allow-popups"},
+      {"key":"Cross-Origin-Resource-Policy","value":"same-site"},
+      {"key":"Permissions-Policy","value":"camera=(self), microphone=(self), geolocation=(), payment=(self)"},
+      {"key":"X-Permitted-Cross-Domain-Policies","value":"none"},
+      {"key":"Content-Security-Policy","value":"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://paystack.com https://*.paystack.com; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net 'sha256-JQIadAHsrXP3nMLVcp4yWp9FmO8c0HmhyJu53y3sDec=' 'sha256-AUA3rzVamAxAylS7f7eA/ApxITDOlBFJUir6zGBik3U=' 'sha256-5ZWNoUjK8rVRe84BICH1Ryq+hKB+XY/pEpuzaY2uQtc='; style-src 'self' 'sha256-3JtaT2LGy3x6JZko5KZo7zLbIN96A+hEpXMGWAXjYvM='; connect-src 'self' https://kgsgqvatyleetyquffya.supabase.co wss://kgsgqvatyleetyquffya.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://*.sentry.io https://*.ingest.sentry.io https://www.facebook.com https://graph.facebook.com; img-src 'self' data: blob: https://www.google-analytics.com https://www.facebook.com https://connect.facebook.net https://*.sentry.io; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' https://paystack.com https://*.paystack.com; upgrade-insecure-requests"}
+    ]}
   ]
 }
