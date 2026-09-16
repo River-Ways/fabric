@@ -23,6 +23,30 @@ BEGIN
   END LOOP;
 END $$;
 
+DO $$
+DECLARE r record; d text;
+BEGIN
+  FOR r IN
+    SELECT oid FROM pg_proc
+    WHERE oid IN (
+      'public.verify_business_os_journeys(uuid)'::regprocedure,
+      'public.verify_business_os_downstream_effects(uuid)'::regprocedure,
+      'public.verify_business_os_transaction_chains(uuid)'::regprocedure
+    )
+  LOOP
+    SELECT pg_get_functiondef(r.oid) INTO d;
+    IF position('platform admin required' in d) = 0 THEN
+      d := regexp_replace(
+        d,
+        'BEGIN[[:space:]]*',
+        E'BEGIN\n  IF current_user <> ''postgres'' AND current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',
+        1
+      );
+      EXECUTE d;
+    END IF;
+  END LOOP;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.ensure_business_default_accounts(p_business_id uuid,p_currency text DEFAULT 'NGN')
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET search_path TO 'public','extensions','pg_temp'
