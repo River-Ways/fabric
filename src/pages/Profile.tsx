@@ -1,4 +1,5 @@
-import { useState, useEffect, type FormEvent, useRef } from 'react'
+import { useAvenizeDialog } from '../components/AvenizeDialog'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -6,25 +7,22 @@ import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { TOOLS } from '../lib/useToolAccess'
 import { roleLabel } from '../lib/roleHomeConfig'
 import { deriveFunction, functionLabel, deriveSeniority, seniorityLabel } from '../lib/functionHome'
-import { Camera, Loader2, Trash2, AlertTriangle, Briefcase, Check, X } from 'lucide-react'
+import { AlertTriangle, Briefcase, Camera, Check, Loader2, Shield, Trash2, X } from 'lucide-react'
 
 export default function Profile() {
+  const { confirm: dialogConfirm } = useAvenizeDialog()
   const navigate = useNavigate()
-  const { staff, refreshStaff, signOut } = useAuth()
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const { staff, refreshStaff } = useAuth()
   const { selectedTools, toggleTool, selectionCompleted } = useWorkspaceSelection()
-
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [activeTab, setActiveTab] = useState<'profile' | 'tools' | 'security'>('profile')
-  
-  // Profile state
+
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [jobTitle, setJobTitle] = useState('')
   const [department, setDepartment] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
-  // Personal / humanizing fields — feed HR, People, and the Company Wall
-  // (birthdays). date_of_birth already exists on the staff table.
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [pronouns, setPronouns] = useState('')
   const [bio, setBio] = useState('')
@@ -33,726 +31,231 @@ export default function Profile() {
   const [emergencyContact, setEmergencyContact] = useState('')
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
-  const [profileError, setProfileError] = useState<string | null>(null)
-  const [profileSuccess, setProfileSuccess] = useState(false)
 
-  // Security state
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [showNewPassword, setShowNewPassword] = useState(false)
   const [securityLoading, setSecurityLoading] = useState(false)
-  const [securityError, setSecurityError] = useState<string | null>(null)
-  const [securitySuccess, setSecuritySuccess] = useState(false)
 
-  // Delete account state
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deletingAccount, setDeletingAccount] = useState(false)
+  const [deleteStatus, setDeleteStatus] = useState<string | null>(null)
 
   useEffect(() => {
-    if (staff) {
-      setFullName(staff.full_name || staff.name || '')
-      setEmail(staff.user?.email || '')
-      setPhone(staff.phone || '')
-      setJobTitle(staff.job_title || '')
-      setDepartment(staff.department || '')
-      setAvatarUrl(staff.avatar_url || null)
-      setDateOfBirth(staff.date_of_birth || '')
-      setPronouns(staff.pronouns || '')
-      setBio(staff.bio || '')
-      setHobbies(staff.hobbies || '')
-      setLocation(staff.location || '')
-      setEmergencyContact(staff.emergency_contact || '')
-    }
+    if (!staff) return
+    setFullName(staff.full_name || staff.name || '')
+    setEmail(staff.user?.email || '')
+    setPhone(staff.phone || '')
+    setJobTitle(staff.job_title || '')
+    setDepartment(staff.department || '')
+    setAvatarUrl(staff.avatar_url || null)
+    setDateOfBirth(staff.date_of_birth || '')
+    setPronouns(staff.pronouns || '')
+    setBio(staff.bio || '')
+    setHobbies(staff.hobbies || '')
+    setLocation(staff.location || '')
+    setEmergencyContact(staff.emergency_contact || '')
   }, [staff])
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  useEffect(() => {
+    if (!staff?.user_id) return
+    void supabase
+      .from('account_deletion_requests')
+      .select('status')
+      .eq('user_id', staff.user_id)
+      .order('requested_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => setDeleteStatus((data?.status as string | undefined) || null))
+  }, [staff?.user_id])
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
     if (!file || !staff?.user_id) return
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Avatar must be 2MB or smaller.')
+      return
+    }
 
     setUploadingAvatar(true)
-    setProfileError(null)
+    setError('')
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const fileName = `${staff.user_id}-${Date.now()}.${extension}`
 
-    const fileExt = file.name.split('.').pop()
-    const fileName = `${staff.user_id}-${Date.now()}.${fileExt}`
-
-    const { error: uploadError } = await supabase.storage
-      .from('avatars')
-      .upload(fileName, file, {
-        cacheControl: '3600',
-        upsert: true,
-      })
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, {
+      cacheControl: '3600',
+      upsert: true,
+    })
 
     if (uploadError) {
-      console.error('Avatar upload error:', uploadError)
-      setProfileError('Failed to upload avatar')
+      setError('Failed to upload avatar.')
       setUploadingAvatar(false)
       return
     }
 
-    const { data: { publicUrl } } = supabase.storage
-      .from('avatars')
-      .getPublicUrl(fileName)
-
-    const { error: updateError } = await supabase
-      .from('staff')
-      .update({ avatar_url: publicUrl })
-      .eq('id', staff.id)
-
+    const { data: publicData } = supabase.storage.from('avatars').getPublicUrl(fileName)
+    const { error: updateError } = await supabase.from('staff').update({ avatar_url: publicData.publicUrl }).eq('id', staff.id)
     if (updateError) {
-      console.error('Failed to update avatar URL:', updateError)
-      setProfileError('Failed to save avatar')
+      setError('Failed to save avatar.')
     } else {
-      setAvatarUrl(publicUrl)
+      setAvatarUrl(publicData.publicUrl)
       await refreshStaff()
+      setMessage('Profile photo updated.')
     }
-
     setUploadingAvatar(false)
   }
 
-  const handleProfileSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    setProfileLoading(true)
-    setProfileError(null)
-    setProfileSuccess(false)
-
+  const handleProfileSubmit = async (event: FormEvent) => {
+    event.preventDefault()
     if (!staff?.id) return
+    setProfileLoading(true)
+    setError('')
+    setMessage('')
 
-    const { error: updateError } = await supabase
-      .from('staff')
-      .update({
-        full_name: fullName,
-        phone,
-        job_title: jobTitle || null,
-        department: department || null,
-        date_of_birth: dateOfBirth || null,
-        pronouns: pronouns || null,
-        bio: bio || null,
-        hobbies: hobbies || null,
-        location: location || null,
-        emergency_contact: emergencyContact || null,
-      })
-      .eq('id', staff.id)
+    const { error: updateError } = await supabase.from('staff').update({
+      full_name: fullName,
+      phone,
+      job_title: jobTitle || null,
+      department: department || null,
+      date_of_birth: dateOfBirth || null,
+      pronouns: pronouns || null,
+      bio: bio || null,
+      hobbies: hobbies || null,
+      location: location || null,
+      emergency_contact: emergencyContact || null,
+    }).eq('id', staff.id)
 
-    if (updateError) {
-      setProfileError(updateError.message)
-      setProfileLoading(false)
-      return
+    if (updateError) setError(updateError.message)
+    else {
+      const { error: authError } = await supabase.auth.updateUser({ data: { full_name: fullName } })
+      if (authError) console.error('Auth update error:', authError)
+      await refreshStaff()
+      setMessage('Profile updated successfully.')
     }
-
-    const { error: authError } = await supabase.auth.updateUser({
-      data: { full_name: fullName },
-    })
-
-    if (authError) {
-      console.error('Auth update error:', authError)
-    }
-
-    await refreshStaff()
-    setProfileSuccess(true)
     setProfileLoading(false)
-    setTimeout(() => setProfileSuccess(false), 3000)
   }
 
-  const handlePasswordChange = async (e: FormEvent) => {
-    e.preventDefault()
-    setSecurityError(null)
-
+  const handlePasswordChange = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    setMessage('')
     if (newPassword.length < 8) {
-      setSecurityError('Password must be at least 8 characters')
+      setError('Password must be at least 8 characters.')
       return
     }
-
     if (newPassword !== confirmPassword) {
-      setSecurityError('Passwords do not match')
+      setError('Passwords do not match.')
       return
     }
 
     setSecurityLoading(true)
-
-    // Re-authenticate user before changing password
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password: currentPassword,
-    })
-
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: currentPassword })
     if (signInError) {
-      setSecurityError('Current password is incorrect')
+      setError('Current password is incorrect.')
       setSecurityLoading(false)
       return
     }
-
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    })
-
-    if (error) {
-      setSecurityError(error.message)
-    } else {
-      setSecuritySuccess(true)
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+    if (updateError) setError(updateError.message)
+    else {
+      setMessage('Password updated successfully.')
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
-      setTimeout(() => setSecuritySuccess(false), 3000)
     }
-
     setSecurityLoading(false)
   }
 
   const handleDeleteAccount = async () => {
-    if (deleteConfirmText !== 'DELETE') return
-
-    if (!confirm('This will permanently delete your account and all associated data. This action cannot be undone.')) {
-      return
-    }
+    if (deleteConfirmText !== 'DELETE' || deletingAccount) return
+    const confirmed = await dialogConfirm('Request deletion of this Avenize account? Personal account data will be processed for deletion subject to lawful retention, legal holds and organization-owned records.')
+    if (!confirmed) return
 
     setDeletingAccount(true)
+    setError('')
+    setMessage('')
+    const { data, error: deletionError } = await supabase.rpc('request_account_deletion', {
+      p_reason: 'User initiated in-app account deletion request',
+    })
 
-    try {
-      // Delete staff record first
-      if (staff?.id) {
-        await supabase.from('staff').delete().eq('id', staff.id)
-      }
-
-      // Delete auth user
-      const { error } = await supabase.auth.admin.deleteUser(staff?.user_id || '')
-      
-      if (error) {
-        console.error('Failed to delete user:', error)
-        setProfileError('Failed to delete account. Please contact support.')
-        setDeletingAccount(false)
-        return
-      }
-
-      await signOut()
-      navigate('/')
-    } catch (err) {
-      console.error('Delete account error:', err)
-      setProfileError('Failed to delete account. Please contact support.')
-      setDeletingAccount(false)
+    if (deletionError) {
+      console.error('Account deletion request error:', deletionError)
+      setError('We could not submit the deletion request. Please try again or contact support.')
+    } else {
+      const status = (data?.status as string | undefined) || 'requested'
+      setDeleteStatus(status)
+      setShowDeleteConfirm(false)
+      setDeleteConfirmText('')
+      setMessage('Deletion request received. Avenize will process your personal account data according to the retention policy.')
     }
+    setDeletingAccount(false)
   }
+
+  const role = staff?.active_role ?? staff?.role ?? 'staff'
+  const fn = deriveFunction(staff?.job_title, staff?.department, selectedTools)
+  const seniority = deriveSeniority(role)
+  const curated = selectionCompleted && selectedTools.length > 0
+  const toolIsVisible = (key: string) => !curated || selectedTools.includes(key)
 
   return (
     <div className="pb-20">
       <div className="flex items-center gap-3 mb-6">
-        <button 
-          onClick={() => navigate('/app/settings')}
-          className="text-black hover:text-black"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <h1 className="text-xl font-medium text-black">Account Settings</h1>
+        <button onClick={() => navigate('/app/settings')} className="text-sm text-black/60 hover:text-black" aria-label="Back to settings">← Back</button>
+        <div><h1 className="text-xl font-semibold">Account Settings</h1><p className="text-sm text-black/50">Profile, access and privacy controls</p></div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
-        <button
-          onClick={() => setActiveTab('profile')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            activeTab === 'profile'
-              ? 'bg-[var(--av-primary)] text-white'
-              : 'text-black hover:text-black'
-          }`}
-        >
-          Profile
-        </button>
-        <button
-          onClick={() => setActiveTab('tools')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            activeTab === 'tools'
-              ? 'bg-[var(--av-primary)] text-white'
-              : 'text-black hover:text-black'
-          }`}
-        >
-          Role & Tools
-        </button>
-        <button
-          onClick={() => setActiveTab('security')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            activeTab === 'security'
-              ? 'bg-[var(--av-primary)] text-white'
-              : 'text-black hover:text-black'
-          }`}
-        >
-          Security
-        </button>
+      {(message || error) && <div className={`mb-5 rounded-xl p-3 text-sm ${error ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' : 'bg-[var(--av-success-soft)] text-[var(--av-success)]'}`}>{error || message}</div>}
+
+      <div className="flex flex-wrap gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
+        {([['profile', 'Profile'], ['tools', 'Role & Tools'], ['security', 'Security & Privacy']] as const).map(([key, label]) => (
+          <button key={key} type="button" onClick={() => setActiveTab(key)} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === key ? 'bg-[var(--av-primary)] text-white' : 'text-black/60 hover:bg-black/[0.03]'}`}>{label}</button>
+        ))}
       </div>
 
-      {activeTab === 'profile' && (
-        <>
-          {/* Avatar Section */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
-            <div className="flex items-center gap-6">
-              <div className="relative">
-                {avatarUrl ? (
-                  <img 
-                    src={avatarUrl} 
-                    alt={fullName}
-                    className="w-24 h-24 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-24 h-24 rounded-full avenize-gradient flex items-center justify-center text-white text-3xl font-bold">
-                    {fullName?.charAt(0) || '?'}
-                  </div>
-                )}
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingAvatar}
-                  className="absolute bottom-0 right-0 w-8 h-8 bg-white rounded-full shadow-sm flex items-center justify-center hover:bg-black/10 transition"
-                >
-                  {uploadingAvatar ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-black" />
-                  ) : (
-                    <Camera className="w-4 h-4 text-black" />
-                  )}
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarUpload}
-                  className="hidden"
-                />
-              </div>
-              <div>
-                <h3 className="font-semibold text-lg">{fullName || 'Your Name'}</h3>
-                <p className="text-sm text-black">{email}</p>
-                <p className="text-xs text-black mt-1">JPG, PNG or GIF. Max 2MB.</p>
-              </div>
+      {activeTab === 'profile' && <>
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <div className="relative shrink-0">
+              {avatarUrl ? <img src={avatarUrl} alt={fullName || 'Profile photo'} className="w-24 h-24 rounded-full object-cover" /> : <div className="w-24 h-24 rounded-full avenize-gradient flex items-center justify-center text-white text-3xl font-bold">{fullName?.charAt(0) || '?'}</div>}
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploadingAvatar} className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white shadow flex items-center justify-center" aria-label="Change profile photo">{uploadingAvatar ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}</button>
+              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={handleAvatarUpload} className="hidden" />
             </div>
-          </div>
-
-          {/* Profile Form */}
-          <form onSubmit={handleProfileSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-6 space-y-5">
-            {profileError && (
-              <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
-                {profileError}
-              </div>
-            )}
-
-            {profileSuccess && (
-              <div className="bg-[var(--av-success-soft)] border border-[var(--av-success)]/30 text-[var(--av-success)] rounded-lg px-4 py-3 text-sm">
-                Profile updated successfully!
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Full Name
-              </label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="Your full name"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                disabled
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm bg-black/[0.02] text-black cursor-not-allowed"
-              />
-              <p className="text-xs text-black mt-1">Email cannot be changed here</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="+234..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Job Title
-              </label>
-              <input
-                type="text"
-                value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="e.g. Sales Manager"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Department
-              </label>
-              <input
-                type="text"
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="e.g. Sales, Operations, Finance"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-sm font-medium text-black/70 mb-1.5">
-                  Date of Birth
-                </label>
-                <input
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                />
-                <p className="text-xs text-black mt-1">Shown on the Company Wall for birthdays.</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-black/70 mb-1.5">
-                  Pronouns
-                </label>
-                <input
-                  type="text"
-                  value={pronouns}
-                  onChange={(e) => setPronouns(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                  placeholder="e.g. she/her, he/him, they/them"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Location
-              </label>
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="e.g. Lagos, Nigeria"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                About You
-              </label>
-              <textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                rows={3}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30 resize-none"
-                placeholder="A short intro — who you are and what you do at the company."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Hobbies & Interests
-              </label>
-              <input
-                type="text"
-                value={hobbies}
-                onChange={(e) => setHobbies(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="e.g. Football, reading, travel"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Emergency Contact
-              </label>
-              <input
-                type="text"
-                value={emergencyContact}
-                onChange={(e) => setEmergencyContact(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="Name and phone number"
-              />
-              <p className="text-xs text-black mt-1">Visible to HR / admins only.</p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={profileLoading}
-              className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
-            >
-              {profileLoading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
-                </span>
-              ) : (
-                'Save Changes'
-              )}
-            </button>
-          </form>
-
-          {/* OAuth Account Info */}
-          {staff?.user?.app_metadata?.provider && (
-            <div className="mt-6 bg-black/[0.02] rounded-xl p-4">
-              <p className="text-xs text-black">
-                Signed up with: <span className="capitalize font-medium">{staff.user.app_metadata.provider}</span>
-              </p>
-            </div>
-          )}
-        </>
-      )}
-
-      {activeTab === 'tools' && staff && (
-        <RoleAndToolsSection
-          staff={staff}
-          selectedTools={selectedTools}
-          toggleTool={toggleTool}
-          selectionCompleted={selectionCompleted}
-        />
-      )}
-
-      {activeTab === 'security' && (
-        <>
-          {/* Change Password */}
-          <form onSubmit={handlePasswordChange} className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6 space-y-5">
-            <h3 className="font-semibold">Change Password</h3>
-            
-            {securityError && (
-              <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
-                {securityError}
-              </div>
-            )}
-
-            {securitySuccess && (
-              <div className="bg-[var(--av-success-soft)] border border-[var(--av-success)]/30 text-[var(--av-success)] rounded-lg px-4 py-3 text-sm">
-                Password updated successfully!
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Current Password
-              </label>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="Enter current password"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                New Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showNewPassword ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                  placeholder="Min. 8 characters"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
-                >
-                  {showNewPassword ? '🙈' : '👁'}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-black/70 mb-1.5">
-                Confirm New Password
-              </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
-                placeholder="Re-enter new password"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={securityLoading || !currentPassword || !newPassword || !confirmPassword}
-              className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
-            >
-              {securityLoading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Updating...
-                </span>
-              ) : (
-                'Update Password'
-              )}
-            </button>
-          </form>
-
-          {/* Delete Account */}
-          <div className="bg-white rounded-2xl border border-[var(--av-danger)]/30 p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-lg bg-[var(--av-danger-soft)] flex items-center justify-center">
-                <Trash2 className="w-5 h-5 text-[var(--av-danger)]" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-[var(--av-danger)]">Delete Account</h3>
-                <p className="text-sm text-black/60 mt-1">
-                  Permanently delete your account and all associated data. This action cannot be undone.
-                </p>
-                {!showDeleteConfirm ? (
-                  <button
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium hover:bg-[var(--av-danger-soft)] transition"
-                  >
-                    Delete Account
-                  </button>
-                ) : (
-                  <div className="mt-4 space-y-3">
-                    <div className="p-3 bg-[var(--av-danger-soft)] rounded-lg">
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-[var(--av-danger)] mt-0.5" />
-                        <p className="text-xs text-[var(--av-danger)]">
-                          Type <strong>DELETE</strong> to confirm. This will remove all your data permanently.
-                        </p>
-                      </div>
-                    </div>
-                    <input
-                      type="text"
-                      value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      placeholder="Type DELETE to confirm"
-                      className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          setShowDeleteConfirm(false)
-                          setDeleteConfirmText('')
-                        }}
-                        className="flex-1 py-2 rounded-lg border border-black/10 text-sm font-medium hover:bg-black/10"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleDeleteAccount}
-                        disabled={deleteConfirmText !== 'DELETE' || deletingAccount}
-                        className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {deletingAccount ? 'Deleting...' : 'Delete Forever'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-// ── Role & Tools section — surfaces the user's role, derived function, and
-// the tools they use vs. have hidden. Lets the user adjust their workspace
-// (the same toggle as WorkspaceSettings, surfaced here as a personal pref).
-function RoleAndToolsSection({
-  staff, selectedTools, toggleTool, selectionCompleted,
-}: {
-  staff: any
-  selectedTools: string[]
-  toggleTool: (tool: string) => Promise<void>
-  selectionCompleted: boolean
-}) {
-  const role = staff.active_role ?? staff.role ?? 'staff'
-  const fn = deriveFunction(staff.job_title, staff.department, selectedTools)
-  const sen = deriveSeniority(role)
-  const curated = selectionCompleted && selectedTools.length > 0
-
-  // A tool is "used" (kept visible) when the user hasn't curated, OR curated
-  // and kept it. "Hidden" = curated and removed it.
-  const isUsed = (key: string) => !curated || selectedTools.includes(key)
-
-  return (
-    <div className="space-y-6">
-      {/* Role + function summary */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary-soft, rgba(66,133,244,0.1))' }}>
-            <Briefcase size={22} style={{ color: 'var(--av-primary)' }} />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-lg" style={{ color: 'var(--av-text)' }}>Your role</h3>
-            <p className="text-sm mt-1" style={{ color: 'var(--av-text-secondary)' }}>
-              {roleLabel(role)}{seniorityLabel(sen) ? ` · ${seniorityLabel(sen)}` : ''} — {functionLabel(fn)} window
-            </p>
-            <p className="text-xs mt-2" style={{ color: 'var(--av-text-muted)' }}>
-              {staff.job_title || 'No job title set'}{staff.department ? ` · ${staff.department}` : ''}
-            </p>
-            <p className="text-[11px] mt-3 leading-relaxed" style={{ color: 'var(--av-text-muted)' }}>
-              Your home adapts to this role. Update your job title or department above to change which function Avenize emphasizes.
-            </p>
+            <div><h2 className="font-semibold text-lg">{fullName || 'Your name'}</h2><p className="text-sm text-black/60">{email}</p><p className="text-xs text-black/40 mt-1">JPG, PNG, GIF or WebP · max 2MB</p></div>
           </div>
         </div>
-      </div>
 
-      {/* Tools you use / have hidden */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-        <div className="flex items-center justify-between mb-1">
-          <h3 className="font-semibold text-lg" style={{ color: 'var(--av-text)' }}>Your tools</h3>
-          <span className="text-xs px-2 py-1 rounded-md" style={{ background: 'var(--av-surface-2, #F1F3F4)', color: 'var(--av-text-secondary)' }}>
-            {curated ? `${selectedTools.length} shown` : 'All shown (not curated)'}
-          </span>
-        </div>
-        <p className="text-sm mb-4" style={{ color: 'var(--av-text-secondary)' }}>
-          {curated
-            ? "Tools you keep visible vs. ones you've hidden from your workspace."
-            : "You're seeing every tool you're authorized for. Turn one off to declutter your workspace."}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {TOOLS.map(tool => {
-            const used = isUsed(tool.key)
-            return (
-              <button
-                key={tool.key}
-                onClick={() => toggleTool(tool.key)}
-                className="flex items-center gap-3 p-3 rounded-xl text-left transition"
-                style={used
-                  ? { background: 'var(--av-surface-2, #F1F3F4)', border: '1px solid var(--av-border, #E8EAED)' }
-                  : { background: 'transparent', border: '1px solid var(--av-border, #E8EAED)', opacity: 0.6 }}
-              >
-                <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center" style={{ background: used ? 'var(--av-success, #34A853)' : 'var(--av-text-disabled, #DADCE0)' }}>
-                  {used ? <Check size={13} className="text-white" /> : <X size={13} className="text-white" />}
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium" style={{ color: 'var(--av-text)' }}>{tool.label}</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--av-text-muted)' }}>{tool.description}</span>
-                </span>
-                <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: used ? 'var(--av-success, #34A853)' : 'var(--av-text-muted)' }}>
-                  {used ? 'Using' : 'Hidden'}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <p className="text-[11px] mt-4" style={{ color: 'var(--av-text-muted)' }}>
-          Hiding a tool removes it from your sidebar and dashboard — it doesn't revoke access. You can still reach any tool by URL.
-        </p>
-      </div>
+        <form onSubmit={handleProfileSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-6 space-y-5">
+          <div className="grid sm:grid-cols-2 gap-5">
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Full name</span><input required value={fullName} onChange={event => setFullName(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Email</span><input type="email" value={email} disabled className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm bg-black/[0.03]" /><span className="block text-xs text-black/40 mt-1">Email cannot be changed here.</span></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Phone</span><input type="tel" value={phone} onChange={event => setPhone(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="+234..." /></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Job title</span><input value={jobTitle} onChange={event => setJobTitle(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales Manager" /></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Department</span><input value={department} onChange={event => setDepartment(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales, Operations, Finance" /></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Location</span><input value={location} onChange={event => setLocation(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Lagos, Nigeria" /></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Used for Company Wall birthdays when enabled.</span></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Pronouns</span><input value={pronouns} onChange={event => setPronouns(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. she/her" /></label>
+          </div>
+          <label className="block"><span className="block text-sm font-medium mb-1.5">About you</span><textarea value={bio} onChange={event => setBio(event.target.value)} rows={4} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm resize-none" placeholder="A short introduction." /></label>
+          <div className="grid sm:grid-cols-2 gap-5">
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Hobbies & interests</span><input value={hobbies} onChange={event => setHobbies(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} onChange={event => setEmergencyContact(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Visible to authorized HR/admin users.</span></label>
+          </div>
+          <button disabled={profileLoading} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{profileLoading ? 'Saving…' : 'Save changes'}</button>
+        </form>
+      </>}
+
+      {activeTab === 'tools' && staff && <div className="space-y-6">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-6"><div className="flex items-start gap-4"><div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary-soft, var(--av-surface))' }}><Briefcase className="w-5 h-5" style={{ color: 'var(--av-primary)' }} /></div><div><h2 className="font-semibold">Your role</h2><p className="text-sm text-black/60 mt-1">{roleLabel(role)}{seniorityLabel(seniority) ? ` · ${seniorityLabel(seniority)}` : ''} — {functionLabel(fn)} window</p><p className="text-xs text-black/40 mt-2">{staff.job_title || 'No job title set'}{staff.department ? ` · ${staff.department}` : ''}</p></div></div></div>
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-6"><div className="flex items-center justify-between gap-4 mb-1"><h2 className="font-semibold">Your tools</h2><span className="text-xs text-black/50">{curated ? `${selectedTools.length} shown` : 'All authorized tools shown'}</span></div><p className="text-sm text-black/50 mb-4">Hide tools you do not use without changing what you are authorized to access.</p><div className="grid sm:grid-cols-2 gap-2">{TOOLS.map(tool => { const used = toolIsVisible(tool.key); return <button key={tool.key} type="button" onClick={() => void toggleTool(tool.key)} className="flex items-center gap-3 p-3 rounded-xl text-left border border-black/[0.06] hover:bg-black/[0.02]"><span className={`w-6 h-6 rounded-full flex items-center justify-center ${used ? 'bg-[var(--av-success)]' : 'bg-black/20'}`}>{used ? <Check size={13} className="text-white" /> : <X size={13} className="text-white" />}</span><span className="min-w-0"><span className="block text-sm font-medium">{tool.label}</span><span className="block text-xs text-black/50 truncate">{tool.description}</span></span></button> })}</div></div>
+      </div>}
+
+      {activeTab === 'security' && <div className="space-y-6">
+        <form onSubmit={handlePasswordChange} className="bg-white rounded-2xl border border-black/[0.06] p-6 space-y-4"><div className="flex items-center gap-3"><Shield className="w-5 h-5" /><h2 className="font-semibold">Password</h2></div><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} placeholder="Current password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="New password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><input type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Confirm new password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><button disabled={securityLoading} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{securityLoading ? 'Updating…' : 'Update password'}</button></form>
+        <div className="bg-white rounded-2xl border border-[var(--av-danger)]/30 p-6"><div className="flex items-start gap-4"><Trash2 className="w-5 h-5 text-[var(--av-danger)] mt-1" /><div className="flex-1"><h2 className="font-semibold text-[var(--av-danger)]">Delete account</h2><p className="text-sm text-black/60 mt-1">Request deletion of your personal Avenize account data. Organization-owned records are handled under retention and legal-hold rules.</p>{deleteStatus ? <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">Deletion request status: <strong>{deleteStatus}</strong></div> : !showDeleteConfirm ? <button type="button" onClick={() => setShowDeleteConfirm(true)} className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium">Request account deletion</button> : <div className="mt-4 space-y-3"><div className="rounded-lg bg-[var(--av-danger-soft)] p-3 text-xs flex gap-2"><AlertTriangle size={15} className="shrink-0" /><span>Type <strong>DELETE</strong> to confirm. The request is submitted to Avenize's privacy control plane; it does not directly delete organization-owned business records.</span></div><input value={deleteConfirmText} onChange={event => setDeleteConfirmText(event.target.value)} placeholder="Type DELETE" className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-3 text-sm" /><div className="flex gap-2"><button type="button" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText('') }} className="flex-1 py-2 rounded-lg border border-black/10 text-sm">Cancel</button><button type="button" onClick={() => void handleDeleteAccount()} disabled={deleteConfirmText !== 'DELETE' || deletingAccount} className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm disabled:opacity-50">{deletingAccount ? 'Submitting…' : 'Confirm deletion'}</button></div></div>}</div></div></div>
+      </div>}
     </div>
   )
 }
