@@ -45,6 +45,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Verify Cloudflare production configuration
+        run: node scripts/verify-cloudflare-production.mjs
+
       - name: Cloudflare deployment
         run: npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc
         env:
