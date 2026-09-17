@@ -19,6 +19,32 @@ function redirect(request: Request, hostname: string, pathname: string, status =
   return Response.redirect(url.toString(), status)
 }
 
+async function serve(request: Request, env: Env): Promise<Response> {
+  const response = await env.ASSETS.fetch(request)
+  const url = new URL(request.url)
+  const headers = new Headers(response.headers)
+
+  headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
+  headers.set('X-Content-Type-Options', 'nosniff')
+  headers.set('X-Frame-Options', 'DENY')
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+  headers.set('X-Permitted-Cross-Domain-Policies', 'none')
+
+  if (url.hostname === 'app.avenize.com') {
+    headers.set('X-Robots-Tag', 'noindex, nofollow')
+    headers.set('Cache-Control', 'private, no-cache, no-store, must-revalidate')
+  } else if (url.pathname.startsWith('/assets/')) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -35,6 +61,6 @@ export default {
       return redirect(request, 'avenize.com', url.pathname, 301)
     }
 
-    return env.ASSETS.fetch(request)
+    return serve(request, env)
   },
 } satisfies ExportedHandler<Env>
