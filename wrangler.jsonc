@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "avenize",
+  "compatibility_date": "2026-09-17",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "avenize.com", "custom_domain": true },
+    { "pattern": "app.avenize.com", "custom_domain": true }
+  ]
+}
