@@ -16,7 +16,7 @@ export function Skeleton({
   const baseStyles: React.CSSProperties = {
     width: width ? (typeof width === 'number' ? `${width}px` : width) : '100%',
     height: height ? (typeof height === 'number' ? `${height}px` : height) : '1em',
-    backgroundColor: 'var(--av-surface-muted, #f8f9fa)',
+    backgroundColor: 'var(--av-surface-muted)',
   }
 
   const variantStyles: Record<SkeletonProps['variant'], React.CSSProperties> = {
@@ -41,7 +41,7 @@ export function Skeleton({
         <div
           className="skeleton-wave pointer-events-none absolute inset-0"
           style={{
-            background: 'linear-gradient(90deg, transparent, var(--av-surface, #ffffff), transparent)',
+            background: 'linear-gradient(90deg, transparent, var(--av-surface), transparent)',
           }}
         />
       )}
@@ -75,7 +75,7 @@ export function CardSkeleton() {
   return (
     <div
       className="rounded-xl p-4 space-y-3"
-      style={{ backgroundColor: 'var(--av-surface, #ffffff)' }}
+      style={{ backgroundColor: 'var(--av-surface)' }}
       aria-hidden="true"
     >
       <Skeleton height={16} width="30%" />
@@ -93,14 +93,14 @@ export function ListSkeleton({ items = 5 }: { items?: number }) {
   return (
     <div
       className="rounded-xl overflow-hidden"
-      style={{ backgroundColor: 'var(--av-surface, #ffffff)' }}
+      style={{ backgroundColor: 'var(--av-surface)' }}
       aria-hidden="true"
     >
       {Array.from({ length: items }).map((_, i) => (
         <div
           key={i}
           className="px-4 py-3 flex items-center gap-3"
-          style={{ borderTop: i > 0 ? '1px solid var(--av-border, #e8eaed)' : undefined }}
+          style={{ borderTop: i > 0 ? '1px solid var(--av-border)' : undefined }}
         >
           <Skeleton variant="circular" width={40} height={40} />
           <div className="flex-1">
@@ -118,10 +118,10 @@ export function TableSkeleton({ rows = 5, columns = 4 }: { rows?: number; column
   return (
     <div
       className="rounded-xl overflow-hidden"
-      style={{ border: '1px solid var(--av-border, #e8eaed)' }}
+      style={{ border: '1px solid var(--av-border)' }}
       aria-hidden="true"
     >
-      <div className="flex gap-4 p-3" style={{ backgroundColor: 'var(--av-surface-muted, #f8f9fa)' }}>
+      <div className="flex gap-4 p-3" style={{ backgroundColor: 'var(--av-surface-muted)' }}>
         {Array.from({ length: columns }).map((_, i) => (
           <Skeleton key={i} height={16} className="flex-1" />
         ))}
@@ -130,7 +130,7 @@ export function TableSkeleton({ rows = 5, columns = 4 }: { rows?: number; column
         <div
           key={rowIndex}
           className="flex gap-4 p-3"
-          style={{ borderTop: rowIndex > 0 ? '1px solid var(--av-border, #e8eaed)' : undefined }}
+          style={{ borderTop: rowIndex > 0 ? '1px solid var(--av-border)' : undefined }}
         >
           {Array.from({ length: columns }).map((_, colIndex) => (
             <Skeleton key={colIndex} height={14} className="flex-1" />
