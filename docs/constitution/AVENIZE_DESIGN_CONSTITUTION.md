@@ -1,69 +1,151 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 1.0 (2026-08-24)
-**Relationship:** This file is the *constitutional layer* (principles + hard rules +
-enforcement). Operational detail (full token list, component inventory, rationale) lives
-in the root `AVENIZE-DESIGN-CONSTITUTION.md` and `src/styles/avenize-tokens.css`. If the
-two disagree, this file wins. Subordinate to `AVENIZE_PRODUCT_CONSTITUTION.md`.
+**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+
+The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
 ---
 
-## D1 — Token-Only Styling (HARD RULE, CI-ENFORCED)
+## D1 — Human-first brand expression
 
-1. Every color comes from `--av-*` CSS custom properties (or the BRAND token object that
-   wraps them). Hardcoded hex in components is drift. The single source of truth is
-   `src/styles/avenize-brand.css` + `avenize-tokens.css` — one token change re-themes
-   the app (precedent: primary unification `#4285F4` → `#155BB4`; 65 files inherited).
-2. Cards use elevation tokens, not borders. Radius from the 8/12/16/24px scale.
-   Spacing on the 4px grid. Motion 100–300ms `cubic-bezier(0.2, 0, 0, 1)` — no
-   bounce/spring. Gradients only on marketing surfaces, never in `/app/*` chrome.
-3. **Enforcement:** `scripts/check_design_constitution.py` +
-   `scripts/design_constitution_baseline.json` run as CI gates (`design-constitution`
-   job in ci.yml + schema-drift.yml). The gate FAILS on any new violating file or any
-   per-file growth. The baseline only burns down; `--write-baseline` regenerates only
-   after a deliberate reviewed change.
-4. Verified state (2026-08-24): hex 1076 (baseline 1214), slop 101 (baseline 119) —
-   burning down, gate PASS.
+1. Avenize is **The Avenue for Business**.
+2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
+3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
+4. The desired user feeling is: **I understand my business.**
 
-## D2 — Anti-Slop (No Generic AI Aesthetics)
+## D2 — Neutral-first visual system (HARD RULE)
 
-1. Forbidden: purple-gradient heroes, three equal feature cards, generic glassmorphism,
-   fake product previews built from styled divs, AI copywriting clichés
-   ("Elevate", "Seamless", "Game-changer"), `animate-bounce` decoration.
-2. Required: Lucide icons (standardized stroke), skeleton loaders over spinners,
-   realistic content (no "John Doe"), token-based colors, Google Sans Flex typography.
-3. Taste dials for Avenize workspace UI: VARIANCE 5–6, MOTION 3–4, DENSITY 2–3.
+1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
+2. Semantic colours are reserved for meaningful state: success, attention, error and information.
+3. Purple/violet is not the Avenize brand identity or AI treatment.
+4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
+5. Radius uses the 8 / 12 / 16 / 24px scale.
+6. Spacing uses the 4px grid.
 
-## D3 — One Component = One Implementation
+## D3 — Typography (HARD RULE)
 
-1. Reuse the canonical component inventory (EmptyState, Evidence/ClaimTag, GlassCard,
-   RepresentationEngine, the toast system) before creating anything new.
-2. Duplicate component pairs are constitutional debt (precedent: EmptyState vs
-   EmptyStates plural — consolidated toward the canonical gamified EmptyState).
+1. **Geist is the single Avenize typeface.**
+2. System fallbacks are permitted for resilience.
+3. A second display family is not part of the Avenize identity.
+4. Google Sans is not an Avenize runtime font.
+5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
 
-## D4 — Honest, Gamified Empty States
+## D4 — Object-first design
 
-1. Every empty state is either (a) a true-empty *first-step* surface — milestone badge
-   ("Your first deal"), coaching hint, concrete tip, single CTA; or (b) a filter-empty
-   plain "no results" state. Never a dead-end "No X yet" notice.
-2. Absence of work is framed as achievement ("Inbox zero"), never as a void.
-3. Loading ≠ empty ≠ error: the three states are visually distinct everywhere.
+1. The primary visual unit is the business object, not a generic dashboard widget.
+2. Important objects make identity, status, relationship, context and next action understandable.
+3. Business relationships should be visible through natural sequencing and continuity.
+4. Example: **Lead → Request → Quote → Accepted → Order → Revenue**.
 
-## D5 — Accessibility Is A Release Gate (WCAG 2.2 AA)
+## D5 — Human language
 
-1. Contrast ≥ 4.5:1 for small text — computed against the ACTUAL rendered background
-   (soft tints lower contrast vs pure white; measure, don't guess).
-2. Keyboard navigable; visible focus; every icon-only button has an aria-label; dialogs
-   trap focus; notifications are announced; `prefers-reduced-motion` respected.
-3. Landmarks: one `<main>` per page. Forms have associated labels.
-4. Accessibility failure in a critical workflow (auth, onboarding, checkout, meetings)
-   blocks release. Local Lighthouse accessibility = 100 is the standing bar.
+Use plain language before technical language.
 
-## D6 — Consistency Across Surfaces
+Prefer:
 
-1. Public site → onboarding → app → mobile share ONE visual language (same primary,
-   same surfaces, same radii). A "jarring jump" between surfaces is a defect class.
-2. Native blocking `alert()` / browser confirms are forbidden in product UI — use the
-   toast system / modal components.
-3. The app shell is one organism: atmospheric backdrop, glass chrome, premium cards
-   (`.av-card` / `.av-glass-card`) — no per-page visual dialects.
+- Know what changed.
+- See what's happening.
+- What needs your attention?
+- Let work move forward.
+- Ask Avenize.
+
+Avoid generic AI-SaaS phrases and technology-forward copy when an outcome can be stated plainly.
+
+## D6 — Four-state experience contract
+
+Every asynchronous journey distinguishes:
+
+**Loading → Success → Error → Empty**
+
+- Loading uses skeletons for content, small spinners only for immediate actions, progress bars for measurable multi-step work, and progressive construction for complex views.
+- Success confirms the completed action and exposes the resulting object or next step.
+- Error explains the problem and gives a recovery action.
+- Empty explains the state and provides a useful first action.
+
+These states must not collapse into a single generic “loading” or “no data” treatment.
+
+## D7 — Motion
+
+Motion communicates direction, continuity, state, progress or completion.
+
+- 100ms immediate feedback
+- 200ms normal interaction
+- 280ms structural transition
+- 360ms emphasis
+- Default easing: `cubic-bezier(0.2, 0, 0, 1)`
+
+No bounce, flashing, ornamental particle systems or decorative motion.
+
+`prefers-reduced-motion` is mandatory.
+
+## D8 — One visual language across surfaces
+
+Marketing, pre-signup onboarding, app, Sarah, mobile and documents share the same brand foundation.
+
+The marketing website may be more expressive, but it must still look like the product it introduces.
+
+## D9 — Photography and generated assets
+
+Prefer real people, real businesses and natural working environments.
+
+Generated imagery may support production but must not make the finished product feel synthetic or AI-themed.
+
+## D10 — Canonical component law
+
+Reuse the canonical Avenize components before creating new visual primitives.
+
+Existing canonical systems include Shell, Modal/Dialog, EmptyState, Skeleton, ErrorBoundary/Toast, RepresentationEngine, BusinessHomeCards, Evidence/ClaimTag, ApprovalRouter/Reversal, MeetingComponents/VideoRoom, CommandPalette, AskAvenize and AICapture.
+
+New canonical components require a documented reason and an inventory update.
+
+## D11 — Accessibility release gate
+
+WCAG 2.2 AA minimum:
+
+- 4.5:1 small-text contrast against the actual rendered background;
+- visible focus states;
+- accessible icon-only controls;
+- associated form labels;
+- keyboard navigation;
+- one main landmark per page;
+- reduced-motion support.
+
+Critical accessibility defects in auth, onboarding, checkout, meetings or core business workflows block release.
+
+## D12 — Responsive design
+
+Every surface is designed mobile-first and remains usable on mobile, tablet and desktop. Desktop complexity must not simply be squeezed into a smaller viewport.
+
+## D13 — Token-only styling (HARD RULE, CI-ENFORCED)
+
+Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
+
+The existing drift gate remains active, but enforcement now also verifies the brand typeface and core brand identity.
+
+## D14 — Brand constitution enforcement
+
+`scripts/check_brand_constitution.py` is a mandatory CI gate alongside `scripts/check_design_constitution.py`.
+
+The gate verifies:
+
+- the canonical font is Geist;
+- Google Sans is not used in runtime brand styles;
+- the canonical line **The Avenue for Business** is present in public metadata;
+- core identity styles remain neutral-first;
+- prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
+- the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
+
+## D15 — Final acceptance test
+
+A new screen must answer yes to all of the following:
+
+1. Does it feel like **The Avenue for Business**?
+2. Does it feel human rather than AI-styled?
+3. Is its purpose immediately clear?
+4. Are business objects and relationships understandable?
+5. Is the next action obvious?
+6. Are all four journey states handled?
+7. Is motion purposeful?
+8. Does it use canonical components and tokens?
+9. Does it work across breakpoints?
+10. Is it accessible?
