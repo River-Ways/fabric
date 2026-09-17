@@ -1,7 +1,7 @@
 import { Component, ReactNode } from 'react'
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
-import { qcLogger, issueReporter } from '../lib/quality-control'
+import { issueReporter, qcLogger } from '../lib/quality-control'
 import { captureException } from '../lib/sentry'
+import { ErrorState } from './AsyncState'
 
 interface Props {
   children: ReactNode
@@ -26,10 +26,8 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   async componentDidCatch(error: Error, errorInfo: any) {
-    // Generate error ID for tracking
     const errorId = crypto.randomUUID()
-    
-    // Log to QC system
+
     qcLogger.error('React Error Boundary caught an error', {
       errorId,
       name: error.name,
@@ -38,7 +36,6 @@ export default class ErrorBoundary extends Component<Props, State> {
       componentStack: errorInfo?.componentStack,
     })
 
-    // Report to issue tracker
     await issueReporter.reportBug(
       `UI Error: ${error.message.slice(0, 100)}`,
       `${error.name}: ${error.message}\n\nStack:\n${error.stack || 'No stack trace'}`,
@@ -67,50 +64,23 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) {
-        return this.props.fallback
-      }
+      if (this.props.fallback) return this.props.fallback
+
+      const reference = this.state.errorId ? `Reference: ${this.state.errorId}.` : ''
 
       return (
         <div className="min-h-[var(--av-layout-400px)] flex items-center justify-center p-8">
-          <div className="text-center max-w-md">
-            <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle size={32} className="text-[var(--av-danger)]" />
-            </div>
-            <h2 className="text-xl font-bold text-black mb-2">Something went wrong</h2>
-            <p className="text-black mb-6">
-              We encountered an unexpected error. This has been logged automatically.
-            </p>
+          <div className="w-full max-w-md">
+            <ErrorState
+              message={`We encountered an unexpected error. It has been logged automatically.${reference ? ` ${reference}` : ''}`}
+              onRetry={this.handleRetry}
+              retryLabel="Try again"
+            />
 
-            {this.state.errorId && (
-              <div className="mb-4 p-3 bg-black/10 rounded-lg">
-                <p className="text-xs text-black">Reference ID</p>
-                <p className="font-mono text-sm text-black/70">{this.state.errorId}</p>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <button
-                onClick={this.handleRetry}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--av-primary)] text-white rounded-lg font-medium hover:bg-[var(--av-primary-hover)] transition"
-              >
-                <RefreshCw size={18} />
-                Try Again
-              </button>
-              <button
-                onClick={() => window.location.href = '/app'}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white text-black rounded-lg font-medium hover:bg-white transition"
-              >
-                <Home size={18} />
-                Go to Dashboard
-              </button>
-            </div>
-
-            {/* Show detailed error in dev mode */}
             {import.meta.env.DEV && this.state.error && (
-              <details className="mt-6 p-4 bg-[var(--av-danger-soft)] rounded-lg text-left">
+              <details className="mt-2 p-4 bg-[var(--av-danger-soft)] rounded-lg text-left">
                 <summary className="text-xs font-medium text-[var(--av-danger)] cursor-pointer">
-                  Technical Details
+                  Technical details
                 </summary>
                 <pre className="mt-2 p-2 bg-white rounded text-xs text-[var(--av-danger)] overflow-x-auto max-h-40">
                   {this.state.error.message}
