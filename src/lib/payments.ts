@@ -4,7 +4,7 @@
 import { supabase } from './supabase'
 import { getStoredAttribution } from './attribution'
 import { trackPurchase as trackMetaPurchase } from './metaPixel'
-import { trackCheckoutStarted, trackPurchase as trackGaPurchase, trackSubscriptionStarted } from './ga4'
+import { trackPurchase as trackGaPurchase, trackSubscriptionStarted } from './ga4'
 
 export type CheckoutCurrency = 'NGN' | 'USD'
 
@@ -57,7 +57,6 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
     action: 'createCheckout', planCode, billingCycle, currency, attribution,
   })
   if (!data?.authorizationUrl || !data?.reference) throw new Error('Checkout did not return a payment URL')
-  trackCheckoutStarted({ plan: planCode, billingCycle })
   return data
 }
 
