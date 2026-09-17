@@ -1,0 +1,23 @@
+name: R2 OCR Asset Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/pages/Receipts.tsx'
+      - 'scripts/verify_r2_ocr_assets.sh'
+      - 'vercel.json'
+      - '.github/workflows/r2-ocr-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  r2-ocr-assets:
+    name: Verify Cloudflare R2 OCR assets
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify all production R2 OCR assets and CORS
+        run: bash scripts/verify_r2_ocr_assets.sh
