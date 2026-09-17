@@ -1,388 +1,281 @@
 # AVENIZE
-## Brand Guidelines v2.0
-### The Business Operating System
+## Brand Guidelines v3.0
+### The Avenue for Business
 
-*Inspired by Google's clean UI/UX principles*
+> Business should have a clear way forward.
+
+**Governing identity:** `AVENIZE-BRAND-CONSTITUTION.md`
 
 ---
 
 ## 01. Brand Foundation
 
-### Brand Name
+### Brand name
 **Avenize**
 
-### Pronunciation
-`AV-en-ize`
+### Meaning
+Avenize is built from the idea of an **avenue**: a clear route, a place where things connect, and a way forward.
 
-### Brand Essence
-Business should feel effortless.
+### Primary brand line
+**The Avenue for Business.**
 
-Avenize exists to eliminate fragmentation in business. Instead of switching between dozens of disconnected applications, businesses operate from one intelligent platform.
+### Brand essence
+**Clarity in motion.**
 
-Avenize isn't another CRM. It isn't another ERP. It is the operating system of modern business.
+### Brand promise
+**A clearer way to run your business.**
 
-### Mission
-To unify every business process into one beautifully designed intelligent platform.
+### Descriptive category
+**Business Operating System**
 
-### Vision
-To become the world's most intuitive Business Operating System.
-
-### Brand Promise
-Everything works together.
+The category explains the product. The avenue idea defines the brand.
 
 ---
 
-## 02. Positioning
+## 02. Brand personality
 
-### We are NOT
-- ❌ ERP
-- ❌ CRM
-- ❌ Project Management
-- ❌ HR Software
-- ❌ AI Assistant
+Avenize is:
 
-### We ARE
-**The Business Operating System**
+**Human · Clear · Calm · Capable · Thoughtful · Confident · Warm · Precise · Progressive**
 
-One platform. Every team. Every workflow. Every decision.
+Avenize is never:
+
+**Robotic · Noisy · Corporate · Aggressive · Futuristic for decoration · Overly playful · Technical when plain language works · Salesy · AI-theatrical**
 
 ---
 
-## 03. Brand Personality
+## 03. Brand idea
 
-### Imagine if these brands had a child
-- Apple
-- Notion
-- Linear
-- Stripe
-- Arc Browser
+Businesses have many moving parts.
 
-### Human Traits
-**Always:**
-- Calm
-- Intelligent
-- Confident
-- Elegant
-- Thoughtful
-- Premium
-- Invisible
-- Fast
+Avenize gives those parts one clear avenue:
 
-**Never:**
-- Corporate
-- Busy
-- Complex
-- Aggressive
-- Playful
-- Cheap
-- Colorful
-- Salesy
+**See → Understand → Decide → Act → Move Forward**
+
+The avenue metaphor is expressed through connection, continuity, direction and progress. Do not turn it into literal road illustrations.
 
 ---
 
-## 04. Brand Philosophy
+## 04. Human over AI
 
-Business software became complicated because every problem created another app.
+Avenize can use advanced AI, automation and intelligence internally without looking like an AI product.
 
-Avenize removes the apps. Everything belongs together.
+Avoid:
 
-Like the nervous system in the human body. Like the operating system in a computer.
+- purple AI gradients
+- glowing AI blobs
+- robot imagery
+- holographic interfaces
+- excessive glass
+- chat-first product layouts
+- synthetic “AI magic” language
 
-**Invisible. Powerful. Connected.**
+The interface should make the user feel:
 
----
-
-## 05. Logo Philosophy
-
-The symbol represents:
-- Connection
-- Flow
-- Intelligence
-- Systems
-- Unity
-- Continuous movement
-
-The logo is intentionally abstract. It is not the letter A. It becomes recognizable because of repeated exposure.
-
-Exactly like Apple, Nike, Stripe, Notion.
+> **I understand my business.**
 
 ---
 
-## 06. Logo Rules
+## 05. Logo
 
-### Primary
-Solid Black — `#111111`
+The logo communicates:
 
-### Reverse
-White — `#FFFFFF`
+**Connection · Direction · Flow · Continuity · Movement**
 
-### Signature Version
-**Only used for:**
-- App icon
-- Splash screen
-- Marketing
-- Hero sections
+The symbol does not need to depict an avenue literally or depend on the letter A.
 
-**Never for official documents.**
+### Primary use
+Avenize Black on light surfaces.
 
----
+### Reverse use
+White on dark surfaces.
 
-## 07. Color System
-
-### Primary Colors (Google-Inspired)
-| Color | Hex |
-|-------|-----|
-| Google Blue | `#4285F4` |
-| Primary Hover | `#3367D6` |
-| Primary Soft | `rgba(66, 133, 244, 0.08)` |
-
-### Surface System (Google Style)
-| Surface | Hex | Usage |
-|---------|-----|-------|
-| Surface | `#FFFFFF` | Cards, inputs |
-| Surface 2 | `#F8F9FA` | Page background |
-| Surface 3 | `#F1F3F4` | Tertiary surfaces |
-
-### Text Hierarchy (Google Standard)
-| Text | Hex |
-|------|-----|
-| Primary | `#202124` |
-| Secondary | `#5F6368` |
-| Muted | `#9AA0A6` |
-| Disabled | `#DADCE0` |
-
-### Avenize Signature Gradient
-Google Blue to Violet — representing intelligence flowing through business.
-
-```
-#4285F4 → #6366F1 → #8B5CF6
-Google Blue → Indigo → Violet
-```
-
-### Workspace Colors
-| Workspace | Hex |
-|-----------|-----|
-| Sales | `#4285F4` |
-| Finance | `#34A853` |
-| Projects | `#FBBC05` |
-| HR | `#8B5CF6` |
-| Communication | `#EC4899` |
-| AI | `#06B6D4` |
-| Automation | `#F97316` |
-| Analytics | `#6366F1` |
-
-Each workspace has its own accent while preserving a unified experience.
-
-### Semantic Colors (Google Style)
-| State | Hex |
-|-------|-----|
-| Success | `#34A853` |
-| Warning | `#FBBC05` |
-| Error | `#EA4335` |
-| Info | `#4285F4` |
+### Motion
+Where animated, the logo may express separation → connection → direction. Keep this restrained and purposeful.
 
 ---
 
-## 08. Typography
+## 06. Colour
 
-### Primary Font
+### Core identity
+
+| Token | Value |
+|---|---|
+| Avenize Black | `#111111` |
+| Avenize White | `#FFFFFF` |
+| Avenize Mist | `#F5F5F5` |
+| Avenize Stone | `#E7E7E7` |
+| Avenize Slate | `#71717A` |
+
+### Semantic colours
+
+| Meaning | Use |
+|---|---|
+| Green | healthy / complete / success |
+| Amber | attention / pending / caution |
+| Red | problem / risk / failure |
+| Blue | information / contextual communication |
+
+Semantic colours must communicate meaning. They are not decorative workspace identities.
+
+### Prohibited
+The old blue-to-violet signature gradient is retired as an Avenize identity treatment.
+
+---
+
+## 07. Typography
+
+### Primary typeface
 **Geist**
 
-### Alternative
-- Inter
-- SF Pro
+Geist is the only Avenize brand typeface across marketing, product UI, onboarding, Sarah, documents and campaigns.
 
-**Never mix font families.**
+System fallbacks are allowed for resilience.
 
-### Scale
-| Element | Size |
-|---------|------|
-| Large Headlines | 72, 64, 56, 48 |
-| Body | 18, 16, 14 |
-| Buttons | 16 Medium |
+### Weight
 
----
+- 400 body
+- 500 controls and emphasis
+- 600 headings
+- 700 rare display metrics or emphasis
 
-## 09. Spacing
-
-Everything breathes. Use generous whitespace. Never overcrowd interfaces.
-
-- Large margins
-- Large cards
-- Rounded corners
+Large headlines should breathe. Avoid overly compressed editorial styling.
 
 ---
 
-## 10. Corner Radius
+## 08. Photography
 
-| Element | Radius |
-|---------|--------|
-| Small | 8px |
-| Medium | 16px |
-| Cards | 24px |
-| Hero | 32px |
+Show real people in real business contexts:
 
----
+- founders
+- operators
+- teams
+- customers
+- work in progress
+- natural light
+- natural expressions
+- real environments
 
-## 11. Shadows
-
-**Very subtle.**
-```
-0 10px 30px 5%
-```
-
-**Never heavy. Never obvious.**
+Avoid obvious AI-generated people, handshake stock photography, staged executive clichés and artificial perfection.
 
 ---
 
-## 12. Icons
+## 09. Product language
 
-- Outlined
-- Rounded
-- Simple
-- No illustration
+Avenize is built around business objects:
 
-**Prefer Lucide icons for consistency.**
+**People · Customers · Leads · Requests · Quotes · Orders · Payments · Revenue · Tasks · Meetings · Projects · Documents**
+
+Each important object should communicate its identity, status, relationship, context and next action.
 
 ---
 
-## 13. Photography
+## 10. The Avenue in product UX
 
-### Show
-- People collaborating
-- Creative workspaces
-- Natural light
-- Architectural spaces
-- Minimal desks
-- Technology in use
+Business objects move through understandable relationships.
+
+Example:
+
+**Lead → Request → Quote → Accepted → Order → Revenue**
+
+The interface should make it easy to understand where something is, where it came from, where it is going and what happens next.
+
+---
+
+## 11. Motion
+
+Motion represents:
+
+**Arrival · Connection · Direction · Progress · Continuity · Completion · Change**
+
+Product motion is subtle and fast.
+
+Marketing motion can be more expressive, especially for storytelling, but never becomes visual noise.
+
+---
+
+## 12. Voice
+
+Avenize is confident without sounding corporate.
+
+### Prefer
+
+**Know what changed.**
+
+**See what's happening.**
+
+**What needs your attention?**
+
+**Let work move forward.**
+
+**Ask Avenize.**
 
 ### Avoid
-- Stock business handshakes
-- Fake smiles
-- Overly staged meetings
-- Blue-suited executives
+
+**AI-powered business intelligence platform.**
+
+**Seamless transformation.**
+
+**Unleash your potential.**
+
+**The future of AI-powered business.**
 
 ---
 
-## 14. Illustration
+## 13. Marketing
 
-- Minimal
-- Geometric
-- Abstract
-- No cartoons
+The marketing site follows:
 
----
+**Complexity → Connection → Understanding → Direction → Progress**
 
-## 15. Motion
+The website should demonstrate Avenize through real people, real situations and real product interactions.
 
-Everything should feel alive.
-
-- **Animation duration:** 250–300 ms
-- **Ease:** in-out
-- **Never:** bounce or flashy effects
+The site may be cinematic. It must remain human.
 
 ---
 
-## 16. Voice
+## 14. Product design
 
-- **Confident** — Not arrogant
-- **Intelligent** — Not technical
-- **Human** — Not robotic
-- **Simple** — Not simplistic
+The product should feel like a calm workspace, not a control room.
 
----
+Prefer:
 
-## 17. Writing Style
+- strong hierarchy
+- generous whitespace
+- simple cards
+- meaningful objects
+- clear next actions
+- subtle elevation
+- restrained colour
+- purposeful motion
 
-| Instead of | Say |
-|------------|-----|
-| Enterprise Resource Planning Platform | Your business. One platform. |
-| AI Powered Workflow Automation | Let work happen. |
-| Business Intelligence Dashboard | See everything. |
+Avoid:
 
----
-
-## 18. Product Principles
-
-- One click fewer
-- One screen fewer
-- One decision fewer
-
-Every feature must reduce complexity.
+- generic KPI grids
+- excessive glassmorphism
+- card nesting
+- icon soup
+- decorative animation
+- isolated giant numbers
 
 ---
 
-## 19. UX Principles
+## 15. One identity everywhere
 
-Users should never wonder "What do I do next?"
+The same identity governs:
 
-Every screen has:
-- One primary action
-- One purpose
-- One focus
+**avenize.com → pre-signup → app.avenize.com → Sarah → mobile → documents → campaigns**
 
----
-
-## 20. Design Language
-
-### Inspired by
-Apple, Google, Linear, Notion, Arc Browser, Raycast
-
-### Google Material Design 3 Principles
-- **Elevation over borders** — Cards use shadows, not borders
-- **8dp grid system** — Consistent spacing throughout
-- **Clean surfaces** — White/light backgrounds with subtle shadows
-- **Purposeful motion** — 200ms transitions with ease-out curves
-- **Minimalist approach** — Less is more everywhere
-
-### Not inspired by
-Salesforce, SAP, Oracle, Zoho
+The surface may change. The brand does not.
 
 ---
 
-## 21. Brand Taglines
+## 16. Final rule
 
-### Primary
-**Everything. Together.**
+Whenever a design decision is uncertain, choose the option that makes Avenize feel more:
 
-### Alternatives
-- Business, Unified.
-- Run Everything.
-- Where Business Works.
-- One Business. One System.
+**Human. Clear. Calm. Capable. Connected.**
 
----
+Avenize does not compete by looking more technological.
 
-## 22. The Avenize Manifesto
-
-Businesses weren't meant to live across dozens of disconnected tools.
-
-Sales shouldn't feel separate from projects. Finance shouldn't feel separate from people. AI shouldn't live in another tab.
-
-**Everything belongs together.**
-- Every workflow
-- Every conversation
-- Every document
-- Every decision
-
-Connected by one intelligent operating system. Beautifully designed. Effortlessly simple. Built for the future of business.
-
----
-
-## Creative Director's Recommendation
-
-If your ambition is to build a company that sits alongside Notion, Linear, Figma, and Stripe, the brand should be treated as a long-term asset, not just a logo.
-
-I recommend expanding this into a 100+ page brand system similar to those used by Apple, Airbnb, and Stripe. It should include:
-- Logo construction grids
-- Optical corrections
-- Iconography
-- Illustration rules
-- UI components
-- Motion principles
-- Photography direction
-- Marketing layouts
-- Social media templates
-- Complete design system
-
-That document would become the single source of truth for everyone who designs, markets, or builds Avenize.
+**Avenize wins attention by making business feel easier to understand.**
