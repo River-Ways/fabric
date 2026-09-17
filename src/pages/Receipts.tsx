@@ -83,12 +83,16 @@ export default function Receipts() {
 
       setProcessingStep('Reading the receipt…')
       const { createWorker } = await import('tesseract.js')
-      // Fully self-hosted: worker script, wasm core, and language data are
-      // vendored under /public/tesseract — no CDN fetch at runtime.
+      // Self-hosted on our own Cloudflare R2 bucket (assets.avenize.com) —
+      // still no third-party CDN fetch at runtime, just moved off the Vercel
+      // build output so every deployment stops repackaging ~15MB of OCR
+      // engine files. See vercel.json CSP connect-src/worker-src for the
+      // matching allowlist entry.
+      const TESSERACT_ASSET_BASE = 'https://assets.avenize.com/tesseract'
       const worker = await createWorker('eng', 1, {
-        workerPath: '/tesseract/worker.min.js',
-        corePath: '/tesseract',
-        langPath: '/tesseract/lang',
+        workerPath: `${TESSERACT_ASSET_BASE}/worker.min.js`,
+        corePath: TESSERACT_ASSET_BASE,
+        langPath: `${TESSERACT_ASSET_BASE}/lang`,
         gzip: true,
       })
       try {

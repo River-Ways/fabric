@@ -33,3 +33,6 @@ supabase/contract/verification_report.json
 __pycache__/
 governance/reports/
 supabase/.temp/
+
+# Tesseract OCR assets now served from Cloudflare R2 (assets.avenize.com/tesseract)
+public/tesseract/
