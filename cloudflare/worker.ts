@@ -5,11 +5,24 @@ export interface Env {
 const APP_HOST = 'app.avenize.com'
 const MARKETING_HOSTS = new Set(['avenize.com', 'www.avenize.com'])
 const LEGACY_HOST = 'avenize.riverwayse.com'
+const APP_PATHS = new Set([
+  '/app',
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/update-password',
+  '/onboarding',
+  '/auth/callback',
+])
 
 function redirect(url: URL, destination: string, status = 308): Response {
   const target = new URL(destination)
   target.search = url.search
   return Response.redirect(target.toString(), status)
+}
+
+function isAppPath(pathname: string): boolean {
+  return [...APP_PATHS].some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
 
 function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
@@ -45,16 +58,20 @@ export default {
     const url = new URL(request.url)
     const host = url.hostname.toLowerCase()
 
-    if (host === LEGACY_HOST || host === 'www.avenize.com') {
+    if (host === LEGACY_HOST) {
       return redirect(url, `https://avenize.com${url.pathname}`)
     }
 
-    if (MARKETING_HOSTS.has(host) && url.pathname.startsWith('/app')) {
-      return Response.redirect(`https://${APP_HOST}${url.pathname}${url.search}`, 308)
+    if (host === 'www.avenize.com') {
+      return redirect(url, `https://avenize.com${url.pathname}`)
+    }
+
+    if (host === 'avenize.com' && isAppPath(url.pathname)) {
+      return redirect(url, `https://${APP_HOST}${url.pathname}`)
     }
 
     if (host === APP_HOST && url.pathname === '/') {
-      return Response.redirect(`https://${APP_HOST}/app${url.search}`, 307)
+      return redirect(url, `https://${APP_HOST}/app`, 307)
     }
 
     const response = await env.ASSETS.fetch(request)
