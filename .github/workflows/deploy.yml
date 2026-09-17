@@ -1,8 +1,6 @@
 name: Deploy to Vercel
 
 on:
-  pull_request:
-    branches: [main]
   workflow_run:
     workflows: ["Avenize Control Plane"]
     types: [completed]
@@ -11,43 +9,15 @@ permissions:
   contents: read
   actions: read
 
+# Vercel is a controlled production release destination.
+# Feature/PR branches are verified by GitHub CI and do not create Vercel
+# preview deployments. This keeps deployment storage bounded and preserves
+# the seven-day deployment-reduction operating model.
 jobs:
-  deploy-preview:
-    name: Deploy Preview
-    runs-on: ubuntu-24.04
-    if: >-
-      github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'preview')
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - name: Install dependencies
-        run: npm ci
-      - name: Build
-        run: |
-          echo "Build: $(date -u +%Y%m%d%H%M%S) $GITHUB_SHA" > src/build-info.txt
-          npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_GIT_SHA: ${{ github.sha }}
-      - name: Deploy to Vercel Preview
-        run: |
-          npm i -g vercel
-          vercel --yes --token=${{ secrets.VERCEL_TOKEN }} --archive=tgz
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
   deploy-production:
     name: Deploy Production
     runs-on: ubuntu-24.04
     if: >-
-      github.event_name == 'workflow_run' &&
       github.event.workflow_run.name == 'Avenize Control Plane' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' &&
