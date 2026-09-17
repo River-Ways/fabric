@@ -102,6 +102,42 @@ const INDUSTRIES = [
   { id: 'other', name: 'Other', emoji: '📋' },
 ]
 
+type PreSignupContext = {
+  industry?: string | null
+  teamSize?: string | null
+  firstWin?: string | null
+  capturedAt?: string | null
+}
+
+function readPreSignupContext(): PreSignupContext | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('avenize_pre_signup')
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as PreSignupContext
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function teamSizeLabel(value?: string | null): string | null {
+  if (!value) return null
+  return value === '1-5' ? '1–5 people' : value === '6-15' ? '6–15 people' : value === '16-30' ? '16–30 people' : value === '31-75' ? '31–75 people' : value === '76+' ? '76+ people' : value
+}
+
+function firstWinLabel(value?: string | null): string | null {
+  if (!value) return null
+  const labels: Record<string, string> = {
+    visibility: 'Know what is happening',
+    sales: 'Capture and convert demand',
+    operations: 'Keep work moving',
+    finance: 'See money clearly',
+    people: 'Organize the team',
+  }
+  return labels[value] ?? value
+}
+
 export default function Onboarding() {
   const navigate = useNavigate()
   const { session, refreshStaff, signOut } = useAuth()
@@ -118,6 +154,14 @@ export default function Onboarding() {
   // whether an already-onboarded user sees the wizard.
 
   // Form data
+  const preSignupContext = readPreSignupContext()
+  const metadataIndustry = session?.user.user_metadata?.industry as string | undefined
+  const metadataTeamSize = session?.user.user_metadata?.team_size as string | undefined
+  const metadataFirstWin = session?.user.user_metadata?.first_win as string | undefined
+  const initialIndustry = metadataIndustry || preSignupContext?.industry || ''
+  const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
+  const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
+
   const [businessName, setBusinessName] = useState('')
   const [fullName, setFullName] = useState(() => {
     // OAuth signups: AuthCallback stashes the provider profile so the wizard
@@ -134,12 +178,14 @@ export default function Onboarding() {
     }
   })
   const [jobTitle, setJobTitle] = useState('')
-  const [industry, setIndustry] = useState('')
+  const [industry, setIndustry] = useState(initialIndustry)
+  const [teamSize] = useState(initialTeamSize)
+  const [firstWin] = useState(initialFirstWin)
   const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
-  const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>([])
+  const [selectedTools, setSelectedToolsState] = useState<ToolKey[]>(() => INDUSTRY_DEFAULT_TOOLS[initialIndustry] || [])
 
   const handleNext = async () => {
     if (step === 0 && !businessName.trim()) {
@@ -161,9 +207,8 @@ export default function Onboarding() {
 
     setError(null)
 
-    // When the user picks an industry (step 3) and advances, seed the tool
-    // selection with sensible defaults for that industry so the next step
-    // (tools, step 4) starts from a relevant baseline, not an empty list.
+    // When the user picks an industry (step 3) and advances, refresh the
+    // selection with sensible defaults only if no explicit tools were selected.
     if (step === 3 && industry && selectedTools.length === 0) {
       setSelectedToolsState(INDUSTRY_DEFAULT_TOOLS[industry] || INDUSTRY_DEFAULT_TOOLS.other)
     }
@@ -192,6 +237,18 @@ export default function Onboarding() {
     setError(null)
 
     try {
+      // Keep the final onboarding choices authoritative while preserving the
+      // discovery context that arrived before signup. user_metadata is not used
+      // for authorization; this is only product personalization/provenance.
+      await supabase.auth.updateUser({
+        data: {
+          industry: industry || null,
+          team_size: teamSize,
+          first_win: firstWin,
+          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+        },
+      })
+
       // The SECURITY DEFINER RPC is the single authoritative onboarding path
       // (migration 074 blocks direct business/staff inserts). The canonical
       // contract — signature, drift fallback, result shape — is owned by
@@ -228,7 +285,7 @@ export default function Onboarding() {
         feature: 'onboarding',
         businessId,
         result: 'completed',
-        payload: { industry },
+        payload: { industry, teamSize, firstWin },
       })
 
       if (selectedColor) {
@@ -274,6 +331,8 @@ export default function Onboarding() {
           steps_reached: step,
           duration_seconds: Math.round((Date.now() - startedAtRef.current) / 1000),
           industry,
+          team_size: teamSize,
+          first_win: firstWin,
         },
       })
 
@@ -292,6 +351,10 @@ export default function Onboarding() {
           entityId: businessId,
         }).finally(() => clearStoredAttribution())
       }
+
+      // Clear the pre-signup context only after onboarding succeeds so it can
+      // safely act as a fallback across auth/callback transitions.
+      try { localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
 
       // Wait for AuthContext to resolve the new membership, then enter the
       // app via the router (no full-page reload). Without the refresh,
@@ -318,13 +381,16 @@ export default function Onboarding() {
           </div>
           <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to Avenize</h1>
           <p className="text-sm mt-1" style={{ color: BRAND.textSecondary }}>Let&apos;s set up your business</p>
-          {/* Value-prop callback to the landing page (P1.9 #5): the public site
-              promises "your whole business, connected — see what matters to you."
-              Echo it here so onboarding doesn't feel like a generic setup wizard
-              detached from the promise that brought the user in. */}
           <p className="text-xs mt-3 leading-relaxed" style={{ color: BRAND.textMuted }}>
             Your whole business, connected. We&apos;ll set up what matters to you — you can change anything later.
           </p>
+          {teamSize || firstWin ? (
+            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: BRAND.border, background: BRAND.primarySoft }}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: BRAND.primary }}>Your starting point</p>
+              {teamSize && <p className="text-xs mt-2" style={{ color: BRAND.textSecondary }}>Team: <strong style={{ color: BRAND.text }}>{teamSizeLabel(teamSize)}</strong></p>}
+              {firstWin && <p className="text-xs mt-1" style={{ color: BRAND.textSecondary }}>First win: <strong style={{ color: BRAND.text }}>{firstWinLabel(firstWin)}</strong></p>}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex-1 px-8">
@@ -453,7 +519,6 @@ export default function Onboarding() {
                     }`}
                     style={{ backgroundColor: color.hex }}
                   >
-                    {/* Preview Card */}
                     <div 
                       className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm"
                       style={{ 
@@ -464,13 +529,9 @@ export default function Onboarding() {
                     >
                       A
                     </div>
-                    
-                    {/* Color Name - Always dark text for visibility */}
                     <span className="block text-sm font-semibold text-center text-[#202124]">
                       {color.name}
                     </span>
-                    
-                    {/* Selected Checkmark */}
                     {selectedColor?.id === color.id && (
                       <div className="absolute -top-2 -right-2 w-6 h-6 bg-[#155BB4] rounded-full flex items-center justify-center shadow-md">
                         <Check size={14} className="text-white" />
@@ -493,6 +554,7 @@ export default function Onboarding() {
               <div>
                 <h2 className="text-2xl font-bold text-[#202124]">What industry are you in?</h2>
                 <p className="text-[#5F6368] mt-2">This helps us customize Avenize for you.</p>
+                {initialIndustry && <p className="text-xs font-medium text-[#155BB4] mt-2">We started with your answer from the quick setup. Change it anytime.</p>}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {INDUSTRIES.map((ind) => (
@@ -575,6 +637,16 @@ export default function Onboarding() {
                   {businessName} is ready. Let's build something great.
                 </p>
               </div>
+              {(teamSize || firstWin || industry) && (
+                <div className="bg-white rounded-xl p-4 text-left border" style={{ borderColor: BRAND.border }}>
+                  <p className="text-sm font-medium text-[#202124] mb-3">Your setup is tuned for:</p>
+                  <div className="space-y-2 text-sm text-[#5F6368]">
+                    {industry && <p>Industry: <strong className="text-[#202124]">{INDUSTRIES.find((item) => item.id === industry)?.name ?? industry}</strong></p>}
+                    {teamSize && <p>Team: <strong className="text-[#202124]">{teamSizeLabel(teamSize)}</strong></p>}
+                    {firstWin && <p>First win: <strong className="text-[#202124]">{firstWinLabel(firstWin)}</strong></p>}
+                  </div>
+                </div>
+              )}
               <div className="bg-white rounded-xl p-4 text-left">
                 <p className="text-sm font-medium text-[#202124] mb-2">What you get with Avenize:</p>
                 <ul className="space-y-2 text-sm text-[#202124]">
