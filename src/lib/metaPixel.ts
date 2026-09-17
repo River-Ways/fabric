@@ -5,15 +5,11 @@
  * synchronous no-op and the fbevents.js script is never injected — production
  * behaves exactly as if the pixel did not exist until marketing configures it.
  *
- * The funnel this feeds:
- *   PageView (public surfaces)
- *     -> ViewContent (pricing)
- *     -> InitiateCheckout (checkout start — intent only)
- *     -> Purchase (ONLY on server-verified payment success via paystack-verify)
+ * Public funnel:
+ *   PageView -> ViewContent -> StartOnboarding -> PreSignupComplete
+ *     -> InitiateCheckout -> Purchase
  *
- * The Purchase event MUST NEVER fire on a button click or a Paystack redirect
- * return alone — only when the server has verified the payment. A purchase
- * fired on click would fabricate revenue in the ads manager.
+ * Purchase is ONLY emitted after server-verified payment success.
  *
  * Privacy boundary: tracking is for the public marketing funnel. Internal
  * /app workspace pages never fire the pixel.
@@ -39,7 +35,6 @@ function pixelId(): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined
 }
 
-/** True when a pixel id is configured (tests + call-site gating). */
 export function isMetaPixelEnabled(): boolean {
   return pixelId() !== undefined
 }
@@ -67,10 +62,8 @@ function inject(): void {
 
 function ensureInit(): boolean {
   const id = pixelId()
-  if (!id) return false
+  if (!id || typeof window === 'undefined') return false
   if (initDone) return true
-  if (typeof window === 'undefined') return false
-  // Standard Meta bootstrap stub: calls queue until fbevents.js loads.
   if (typeof window.fbq !== 'function') {
     const fbq = ((...args: unknown[]) => {
       enqueue(args)
@@ -92,26 +85,32 @@ function track(event: string, params?: Record<string, unknown>): void {
   window.fbq!('track', event, params)
 }
 
-/** PageView for public marketing surfaces only. */
 export function trackPageView(): void {
   track('PageView')
 }
 
-/** Pricing page viewed. */
 export function trackViewContent(contentName: string): void {
   track('ViewContent', { content_name: contentName })
 }
 
-/** Checkout started (intent — the user is heading to Paystack). */
+/** Custom event emitted when a visitor enters the pre-signup experience. */
+export function trackStartOnboarding(): void {
+  track('StartOnboarding')
+}
+
+/** Custom event emitted when a visitor completes the pre-signup questions. */
+export function trackPreSignupComplete(industry?: string | null, teamSize?: string | null, firstWin?: string | null): void {
+  track('PreSignupComplete', {
+    industry: industry ?? undefined,
+    team_size: teamSize ?? undefined,
+    first_win: firstWin ?? undefined,
+  })
+}
+
 export function trackInitiateCheckout(value: number, currency: string): void {
   track('InitiateCheckout', { value, currency })
 }
 
-/**
- * Purchase — call ONLY with a server-verified successful payment verdict.
- * `dedupeKey` (the Paystack reference) guarantees the event fires once even
- * when the verification poll re-checks the same reference.
- */
 export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
   if (typeof window !== 'undefined') {
     try {
