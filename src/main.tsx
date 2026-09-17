@@ -12,6 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
+import MarketingLaunchBridge from './components/MarketingLaunchBridge'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -34,51 +35,21 @@ const recoverRuntimeState = async () => {
   const key = 'avenize-runtime-recovery'
   if (sessionStorage.getItem(key) === '1') return
   sessionStorage.setItem(key, '1')
-
-  try {
-    const registrations = await navigator.serviceWorker?.getRegistrations()
-    await Promise.all((registrations ?? []).map((registration) => registration.unregister()))
-  } catch {
-    // Best-effort recovery only.
-  }
-
-  try {
-    const cacheNames = await caches.keys()
-    await Promise.all(cacheNames.map((name) => caches.delete(name)))
-  } catch {
-    // Best-effort recovery only.
-  }
-
+  try { const registrations = await navigator.serviceWorker?.getRegistrations(); await Promise.all((registrations ?? []).map((registration) => registration.unregister())) } catch { /* best effort */ }
+  try { const cacheNames = await caches.keys(); await Promise.all(cacheNames.map((name) => caches.delete(name))) } catch { /* best effort */ }
   window.location.reload()
 }
 
-window.addEventListener('error', (event) => {
-  if (recoverableRuntimeError(event.error) || recoverableRuntimeError(event.message)) {
-    void recoverRuntimeState()
-  }
-})
+window.addEventListener('error', (event) => { if (recoverableRuntimeError(event.error) || recoverableRuntimeError(event.message)) void recoverRuntimeState() })
+window.addEventListener('unhandledrejection', (event) => { if (recoverableRuntimeError(event.reason)) { event.preventDefault(); void recoverRuntimeState() } })
 
-window.addEventListener('unhandledrejection', (event) => {
-  if (recoverableRuntimeError(event.reason)) {
-    event.preventDefault()
-    void recoverRuntimeState()
-  }
-})
-
-// Native OAuth returns to the Capacitor deep-link scheme. Bring the returned
-// PKCE code back onto the web callback route so the existing Supabase callback
-// exchange remains the single source of truth on iOS and Android.
 if (Capacitor.isNativePlatform()) {
   void App.addListener('appUrlOpen', ({ url }: { url: string }) => {
     try {
       const parsed = new URL(url)
-      if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') {
-        return
-      }
+      if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
       window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
-    } catch {
-      // Ignore unrelated or malformed native URLs.
-    }
+    } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 }
 
@@ -87,6 +58,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <GlobalOrganismRuntime />
       <PremiumMotion />
+      <MarketingLaunchBridge />
       <AppRoot />
     </BrowserRouter>
   </StrictMode>,
