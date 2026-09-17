@@ -1,6 +1,6 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
-  /* Canonical product palette: neutral, high-contrast, customer-brand accents remain available through --av-primary. */
+  /* Canonical product palette: neutral-first, semantic colour only. */
   --av-primary: #111111;
   --av-primary-hover: #000000;
   --av-primary-active: #000000;
@@ -10,14 +10,30 @@
   --av-text-secondary: #3F3F46;
   --av-text-muted: #71717A;
   --av-text-disabled: #A1A1AA;
-  --av-border: #E4E4E7;
+  --av-border: #E7E7E7;
   --av-border-strong: #D4D4D8;
   --av-surface: #FFFFFF;
   --av-surface-2: #F5F5F5;
-  --av-surface-3: #EAEAEA;
+  --av-surface-3: #E7E7E7;
   --av-home-bg: #F5F5F5;
-  --av-gradient: linear-gradient(135deg,#111111 0%,#27272A 100%);
-  --av-shadow-float: 0 8px 30px rgba(0,0,0,.07),0 2px 8px rgba(0,0,0,.04);
+  --av-gradient: none;
+  --av-glass-bg: #FFFFFF;
+  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-blur: 0px;
+  --av-atmosphere: none;
+  --av-font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --av-font-numeric: var(--av-font-sans);
+  --avenize-gradient-start: #111111;
+  --avenize-gradient-mid: #111111;
+  --avenize-gradient-end: #111111;
+  --avenize-sales: #111111;
+  --avenize-finance: #157342;
+  --avenize-projects: #845400;
+  --avenize-hr: #52525B;
+  --avenize-communication: #71717A;
+  --avenize-ai: #3F3F46;
+  --avenize-automation: #52525B;
+  --avenize-analytics: #71717A;
 }
 
 [data-avenize-surface="app"] body,
@@ -52,7 +68,7 @@
 [data-avenize-surface="app"] h3,
 [data-avenize-surface="app"] h4 { color: var(--av-text); letter-spacing: -0.018em; }
 
-/* Canonical button language: compact, deliberate, neutral, shadcn-compatible. */
+/* Canonical button language: compact, deliberate, neutral. */
 [data-avenize-surface="app"] button,
 [data-avenize-surface="app"] [role="button"] { -webkit-tap-highlight-color: transparent; }
 [data-avenize-surface="app"] .btn-filled,
