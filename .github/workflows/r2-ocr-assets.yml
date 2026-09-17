@@ -20,4 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify all production R2 OCR assets and CORS
-        run: bash scripts/verify_r2_ocr_assets.sh
+        id: verify
+        continue-on-error: true
+        run: bash scripts/verify_r2_ocr_assets.sh > r2-ocr-asset-report.txt 2>&1
+      - name: Upload R2 OCR verification report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92f4884f43607fa02
+        with:
+          name: r2-ocr-asset-report
+          path: r2-ocr-asset-report.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Enforce R2 OCR asset gate
+        if: steps.verify.outcome == 'failure'
+        run: |
+          cat r2-ocr-asset-report.txt
+          exit 1
