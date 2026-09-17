@@ -1,11 +1,9 @@
 {
-  "version": 2,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
-    "deploymentEnabled": {
-      "main": false,
-      "release/*": false,
-      "hotfix/*": false,
-      "*": false
-    }
+    "deploymentEnabled": false
+  },
+  "github": {
+    "autoAlias": false
   }
 }
