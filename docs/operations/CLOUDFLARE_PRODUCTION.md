@@ -13,6 +13,8 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
+The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
@@ -32,7 +34,7 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 
 - `https://avenize.com/` returns the marketing page.
 - `https://app.avenize.com/` redirects to `/app` and is `noindex`.
-- Marketing `/signup` opens the pre-signup flow and then reaches `/signup`.
+- Marketing `/signup`, `/login`, `/onboarding` and other application paths canonicalize to the app host; the browser-level `/signup` interaction can still open the pre-signup flow before the app transition.
 - Pricing/CTA events remain gated by the configured Meta Pixel ID.
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
 - No production route depends on Vercel.
