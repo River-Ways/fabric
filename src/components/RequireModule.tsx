@@ -4,10 +4,11 @@
 // nav item is filtered out. This is the P0 fix: client-only hiding is not
 // a gate; the route layer must enforce too.
 
-import { Loader2, Lock, Wrench, Crown, ArrowLeft } from 'lucide-react'
+import { Lock, Wrench, Crown, ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useModuleAccess, type ModuleKey } from '../lib/useModuleAccess'
 import { useAuth } from '../lib/AuthContext'
+import { LoadingState } from './AsyncState'
 
 export default function RequireModule({
   module,
@@ -23,11 +24,7 @@ export default function RequireModule({
   if (!staff) return null // RequireAuth (parent) handles auth.
 
   if (loading) {
-    return (
-      <div className="p-10 flex justify-center">
-        <Loader2 className="animate-spin text-[var(--av-primary)]" />
-      </div>
-    )
+    return <LoadingState variant="page" label="Checking access" />
   }
 
   if (can_access) return <>{children}</>
