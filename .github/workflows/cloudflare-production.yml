@@ -30,8 +30,14 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Refresh lockfile for the approved manifest
+        run: npm install --package-lock-only --ignore-scripts
+
       - name: Install
         run: npm ci
+
+      - name: Brand Constitution
+        run: python3 scripts/check_brand_constitution.py
 
       - name: Typecheck
         run: npm run typecheck
