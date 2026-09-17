@@ -1,8 +1,10 @@
+import { calculateTaxFromPolicy, resolveTaxPolicy } from './taxJurisdiction'
+
 export type InvoiceLine = {
   description: string
   quantity: number
   unitAmountMinor: number
-  taxRate: number
+  taxRate?: number | null
 }
 
 export type RegionalInvoice = {
@@ -23,9 +25,16 @@ export type InvoiceTotals = {
 
 export function calculateRegionalInvoiceTotals(invoice: RegionalInvoice): InvoiceTotals {
   const subtotalMinor = invoice.lines.reduce((sum, line) => sum + line.quantity * line.unitAmountMinor, 0)
-  const taxMinor = invoice.taxIncluded
-    ? 0
-    : invoice.lines.reduce((sum, line) => sum + Math.round(line.quantity * line.unitAmountMinor * (line.taxRate / 100)), 0)
+  if (invoice.taxIncluded) return { subtotalMinor, taxMinor: 0, totalMinor: subtotalMinor }
+
+  const policy = resolveTaxPolicy(invoice.customerCountryCode)
+  const taxMinor = invoice.lines.reduce((sum, line) => {
+    const rate = line.taxRate
+    if (rate !== undefined && rate !== null) return sum + Math.round(line.quantity * line.unitAmountMinor * (rate / 100))
+    const calculated = calculateTaxFromPolicy(line.quantity * line.unitAmountMinor, policy)
+    if (calculated === null) throw new Error(`Tax calculation requires a billing provider for ${policy.countryCode}`)
+    return sum + calculated
+  }, 0)
 
   return {
     subtotalMinor,

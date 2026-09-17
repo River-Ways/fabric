@@ -1,0 +1,26 @@
+name: Avenize Store Readiness
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'scripts/store-readiness.mjs'
+      - '.github/workflows/store-readiness.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: avenize-store-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/store-readiness.mjs

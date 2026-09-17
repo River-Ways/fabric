@@ -17,6 +17,26 @@ const FEATURES = [
   { icon: Shield, textKey: 'signupFeatureSecurity', text: 'Explainable permissions and audited actions' },
 ]
 
+type PreSignupContext = {
+  industry?: string | null
+  teamSize?: string | null
+  firstWin?: string | null
+  capturedAt?: string | null
+}
+
+function readPreSignupContext(): PreSignupContext | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('avenize_pre_signup')
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as PreSignupContext
+    if (!parsed || typeof parsed !== 'object') return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
 export default function Signup() {
   const navigate = useNavigate()
   const { session, membership, refreshStaff } = useAuth()
@@ -32,7 +52,8 @@ export default function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
-  const [industry, setIndustry] = useState('')
+  const [preSignupContext] = useState<PreSignupContext | null>(() => readPreSignupContext())
+  const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -64,11 +85,26 @@ export default function Signup() {
     const identifier = email.trim().toLowerCase(); const limits = { maxAttempts: 5, windowSeconds: 3600, lockoutSeconds: 3600 }
     const verdict = await checkAuthRateLimit(identifier, 'signup', limits)
     if (!verdict.allowed) { setError(rateLimitMessage(verdict, 'signup')); setLoading(false); return }
-    const { data: authData, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName, business_name: businessName, industry }, emailRedirectTo: `${window.location.origin}/auth/callback` } })
+    const { data: authData, error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          business_name: businessName,
+          industry,
+          team_size: preSignupContext?.teamSize ?? null,
+          first_win: preSignupContext?.firstWin ?? null,
+          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+        },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    })
     if (signUpError) {
       const after = await recordAuthFailure(identifier, 'signup', limits); const message = signUpError.message || ''; const existingAccount = /already registered|already exists|user already|email.*registered/i.test(message)
       setError(existingAccount ? 'An account already exists with this email. Please sign in instead.' : after.allowed ? message : rateLimitMessage(after, 'signup')); setLoading(false); return
     }
+    try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
     void resetAuthRateLimit(identifier, 'signup'); await createBusiness()
   }
@@ -94,7 +130,7 @@ export default function Signup() {
   return (
     <div className="min-h-screen flex">
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 via-[var(--av-primary)] to-[var(--av-accent)] p-12 flex-col justify-between relative overflow-hidden"><div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full -translate-y-1/2 translate-x-1/2" /><div className="absolute bottom-0 left-0 w-64 h-64 bg-white rounded-full translate-y-1/2 -translate-x-1/2" /><div className="relative z-10 flex items-center gap-3"><div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center"><span className="text-white font-bold text-2xl">A</span></div><span className="text-2xl font-bold text-white">Avenize</span></div><div className="relative z-10 space-y-8"><div className="space-y-4"><h1 className="text-4xl font-bold text-white leading-tight">{tr('signupHeadline', 'More capable than an ERP. Capture, convert and fulfil demand in one system.')}</h1><p className="text-xl text-white/80">{tr('signupSubheadline', 'Your business runs as one connected system. Your people see only what they need to act on.')}</p></div><div className="space-y-4">{FEATURES.map((feature, i) => <div key={i} className="flex items-center gap-4 text-white/90"><div className="w-10 h-10 rounded-lg bg-white backdrop-blur flex items-center justify-center flex-shrink-0"><feature.icon size={20} /></div><span className="text-lg">{tr(feature.textKey, feature.text)}</span></div>)}</div><div className="pt-8 border-t border-white/10"><p className="text-white/60 text-sm mb-3">{tr('signupTrustedBy', 'Trusted by 2,500+ Nigerian businesses')}</p><div className="flex -space-x-3">{['bg-blue-400', 'bg-green-400', 'bg-yellow-400', 'bg-pink-400', 'bg-purple-400'].map((color, i) => <div key={i} className={`w-10 h-10 rounded-full ${color} border-2 border-white/20`} />)}<div className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/20 flex items-center justify-center"><span className="text-white text-xs font-medium">+2k</span></div></div></div></div><div className="relative z-10 text-white/80 text-sm">© 2026 Avenize. {tr('builtForNigeria', 'Built for Nigerian businesses.')}</div></div>
-      <div className="flex-1 flex items-center justify-center p-8 bg-white/50"><div className="w-full max-w-md space-y-8"><div className="lg:hidden text-center"><div className="inline-flex items-center gap-2 mb-4"><div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-[var(--av-accent)] flex items-center justify-center"><span className="text-white font-bold text-xl">A</span></div><span className="text-xl font-bold text-black">Avenize</span></div></div><div className="text-center lg:text-left"><h2 className="text-2xl font-bold text-black">{tr('signupFormTitle', 'Set up your business')}</h2><p className="text-black mt-1">{tr('signupFormSubtitle', 'Create your workspace and invite your team')}</p></div><div className="space-y-3"><button onClick={() => handleOAuthSignIn('google')} className="w-full flex items-center justify-center gap-3 rounded-xl bg-white py-3 px-4 text-sm font-medium text-black hover:bg-black/5 transition shadow-sm">Continue with Google</button><button onClick={() => handleOAuthSignIn('github')} className="w-full flex items-center justify-center gap-3 rounded-xl bg-white py-3 px-4 text-sm font-medium text-black hover:bg-black/5 transition shadow-sm">Continue with GitHub</button></div><div className="relative"><div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--av-border)]" /></div><div className="relative flex justify-center"><span className="bg-white px-4 text-sm text-black">{tr('or', 'or')}</span></div></div>
+      <div className="flex-1 flex items-center justify-center p-8 bg-white/50"><div className="w-full max-w-md space-y-8"><div className="lg:hidden text-center"><div className="inline-flex items-center gap-2 mb-4"><div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-[var(--av-accent)] flex items-center justify-center"><span className="text-white font-bold text-xl">A</span></div><span className="text-xl font-bold text-black">Avenize</span></div></div><div className="text-center lg:text-left"><h2 className="text-2xl font-bold text-black">{tr('signupFormTitle', 'Set up your business')}</h2><p className="text-black mt-1">{tr('signupFormSubtitle', 'Create your workspace and invite your team')}</p>{preSignupContext && <p className="mt-2 text-xs font-medium text-[var(--av-primary)]">Your starting point is saved — we’ll use it to shape your setup.</p>}</div><div className="space-y-3"><button onClick={() => handleOAuthSignIn('google')} className="w-full flex items-center justify-center gap-3 rounded-xl bg-white py-3 px-4 text-sm font-medium text-black hover:bg-black/5 transition shadow-sm">Continue with Google</button><button onClick={() => handleOAuthSignIn('github')} className="w-full flex items-center justify-center gap-3 rounded-xl bg-white py-3 px-4 text-sm font-medium text-black hover:bg-black/5 transition shadow-sm">Continue with GitHub</button></div><div className="relative"><div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--av-border)]" /></div><div className="relative flex justify-center"><span className="bg-white px-4 text-sm text-black">{tr('or', 'or')}</span></div></div>
         <form onSubmit={handleSubmit} className="space-y-5">{error && <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">{error}{/already registered|already exists|user already|email.*registered/i.test(error) && <> <Link to="/login" className="font-semibold underline">Sign in</Link></>}</div>}<div className="space-y-4">
           <div><label className="block text-sm font-medium text-black mb-1.5">{tr('businessName', 'Business Name')} <span className="text-[var(--av-danger)]">*</span></label><input required placeholder={tr('businessNamePlaceholder', 'Acme Nigeria Ltd')} value={businessName} onChange={e => setBusinessName(e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 focus:border-[var(--av-primary)] transition" /></div>
           <div><label htmlFor="industry" className="block text-sm font-medium text-black mb-1.5">{tr('industry', 'Industry')} <span className="text-black font-normal">({tr('optional', 'optional')})</span></label><select id="industry" name="industry" aria-label={tr('industry', 'Industry')} value={industry} onChange={e => setIndustry(e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 focus:border-[var(--av-primary)] transition bg-white"><option value="">{tr('selectIndustry', 'Select an industry')}</option><option value="construction">{tr('industryConstruction', 'Construction')}</option><option value="real_estate">{tr('industryRealEstate', 'Real Estate')}</option><option value="manufacturing">{tr('industryManufacturing', 'Manufacturing')}</option><option value="retail">{tr('industryRetail', 'Retail')}</option><option value="services">{tr('industryServices', 'Professional Services')}</option><option value="other">{tr('other', 'Other')}</option></select></div>

@@ -14,6 +14,44 @@ import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin } from '../lib/ga4'
 
+type PreSignupContext = {
+  industry?: string | null
+  teamSize?: string | null
+  firstWin?: string | null
+  capturedAt?: string | null
+}
+
+function readPreSignupContext(): PreSignupContext | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('avenize_pre_signup')
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as PreSignupContext
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+async function hydratePreSignupContext(): Promise<void> {
+  const context = readPreSignupContext()
+  if (!context) return
+
+  const { error } = await supabase.auth.updateUser({
+    data: {
+      industry: context.industry ?? null,
+      team_size: context.teamSize ?? null,
+      first_win: context.firstWin ?? null,
+      pre_signup_captured_at: context.capturedAt ?? null,
+    },
+  })
+
+  // Keep the local copy until onboarding completes. That gives Onboarding a
+  // reliable fallback when AuthContext has not yet observed the updated user
+  // metadata returned by updateUser().
+  if (error) console.warn('Could not persist pre-signup context for OAuth user:', error)
+}
+
 export default function AuthCallback() {
   const navigate = useNavigate()
   const { session, membership, refreshStaff } = useAuth()
@@ -125,6 +163,7 @@ export default function AuthCallback() {
     const metadata = user.user_metadata || {}
 
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
+      await hydratePreSignupContext()
       if (metadata.provider === 'google' || metadata.provider === 'github') trackLogin(metadata.provider)
       navigate('/onboarding', { replace: true })
       return
