@@ -4,6 +4,14 @@
   "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
   "outputDirectory": "dist",
   "framework": "vite",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "release/*": true,
+      "hotfix/*": true,
+      "*": false
+    }
+  },
   "redirects": [
     {"source":"/(.*)","has":[{"type":"host","value":"avenize.riverwayse.com"}],"destination":"https://avenize.com/$1","permanent":true},
     {"source":"/(.*)","has":[{"type":"host","value":"www.avenize.com"}],"destination":"https://avenize.com/$1","permanent":true},
