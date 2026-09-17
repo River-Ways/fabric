@@ -38,3 +38,7 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - Pricing/CTA events remain gated by the configured Meta Pixel ID.
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
 - No production route depends on Vercel.
+
+## Current cutover state
+
+Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
