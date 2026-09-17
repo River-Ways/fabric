@@ -52,6 +52,7 @@ jobs:
 
       - name: Start preview server
         run: |
+          mkdir -p artifacts/perf
           nohup npm run preview -- --host 127.0.0.1 > /tmp/avenize-preview.log 2>&1 &
           echo $! > /tmp/avenize-preview.pid
           for i in $(seq 1 30); do
