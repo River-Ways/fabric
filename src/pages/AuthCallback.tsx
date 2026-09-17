@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
-import { trackLogin } from '../lib/ga4'
+import { trackLogin, trackSignUp } from '../lib/ga4'
 
 type PreSignupContext = {
   industry?: string | null
@@ -164,7 +164,10 @@ export default function AuthCallback() {
 
     if (metadata?.provider === 'google' || metadata?.provider === 'github' || metadata?.avatar_url) {
       await hydratePreSignupContext()
-      if (metadata.provider === 'google' || metadata.provider === 'github') trackLogin(metadata.provider)
+      if (metadata.provider === 'google' || metadata.provider === 'github') {
+        trackSignUp(metadata.provider)
+        trackLogin(metadata.provider)
+      }
       navigate('/onboarding', { replace: true })
       return
     }
