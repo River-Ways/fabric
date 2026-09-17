@@ -10,21 +10,23 @@
 
 ## Worker
 
-`wrangler.jsonc` deploys the static Vite build from `dist` through `cloudflare/worker.ts`.
+`wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. The Worker `avenize-web` must be deployed with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub secrets available to the production environment.
-3. Route the apex and `app` host to the Worker. Keep the marketing and application hostnames distinct at the application layer.
+2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
 
 ## Release process
 
 Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`.
-The operator must type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
+The operator must run it from `main` and type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
+
+Cloudflare Workers Builds is **not** the current production trigger. Do not enable automatic Git-based production deploys unless the release-control policy is intentionally changed.
 
 ## Smoke checks after cutover
 
