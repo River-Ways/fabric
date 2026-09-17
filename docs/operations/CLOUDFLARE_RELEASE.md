@@ -1,6 +1,6 @@
 # Avenize Cloudflare Production Release
 
-Avenize production web traffic is served from Cloudflare. Vercel production deployments are disabled in `vercel.json`.
+Avenize production web traffic is served from Cloudflare. Vercel Git production deployments are disabled in `vercel.json`.
 
 ## Production hosts
 
@@ -10,21 +10,24 @@ Avenize production web traffic is served from Cloudflare. Vercel production depl
 
 ## Worker configuration
 
-`wrangler.jsonc` is the source of truth for the `avenize` Worker. It serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and attaches Custom Domains for the marketing and app hostnames.
+`wrangler.jsonc` is the source of truth for the `avenize` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and attaches Custom Domains for the marketing and app hostnames.
 
-Cloudflare recommends Custom Domains when the Worker is the application origin. The repository therefore does not recreate the old Vercel host routing in the production path.
+Cloudflare Custom Domains are the production origin for the Worker. The repository therefore does not recreate the old Vercel host routing in the production path.
 
-## Cloudflare Workers Builds
+## Controlled production deployment
 
-Preferred production CI/CD is Cloudflare Workers Builds connected to the GitHub repository.
+Production promotion is intentionally manual through `.github/workflows/cloudflare-production.yml`.
 
-- Repository: `akinsify00511-cpu/fabric`
-- Production branch: `main`
+- Source branch: `main`
+- Confirmation input: `PROMOTE`
+- Node: 24
 - Build command: `npm run build`
-- Deploy command: `npx wrangler@4.133.0 deploy`
-- Root directory: repository root
+- Configuration verifier: `node scripts/verify-cloudflare-production.mjs`
+- Deploy command: `npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc`
 
-The Cloudflare build environment must contain all required Vite build-time variables, including the browser-safe Supabase URL/key and any configured public analytics identifiers.
+The Cloudflare API token and account ID are stored only as GitHub production-environment secrets. Routine branch activity must not become production traffic.
+
+Cloudflare Workers Builds automatic Git deployment is deliberately not enabled for this release path.
 
 ## Release gate
 
@@ -38,27 +41,26 @@ A release is eligible for production only after:
 6. native store static checks pass except explicitly documented console-side items;
 7. Supabase production contract certification passes;
 8. payment/email checks pass;
-9. real production E2E passes.
+9. real production E2E passes;
+10. Cloudflare Worker, DNS, Custom Domain and R2 smoke checks pass.
 
 Do not deploy a branch as a substitute for the approved release SHA.
 
-## Domain migration
+## Domain verification
 
-When activating the Worker Custom Domains in Cloudflare, ensure the zone is already active and remove conflicting CNAME records first. Cloudflare can create the Custom Domain DNS records and certificates automatically.
-
-After activation, verify:
+After activating the Worker Custom Domains in Cloudflare, verify:
 
 ```text
-avenize.com/
-avenize.com/signup
-app.avenize.com/
-app.avenize.com/login
-app.avenize.com/app
-assets.avenize.com/tesseract/worker.min.js
+https://avenize.com/
+https://avenize.com/signup
+https://app.avenize.com/
+https://app.avenize.com/login
+https://app.avenize.com/app
+https://assets.avenize.com/tesseract/worker.min.js
 ```
 
-The expected application root behavior is `app.avenize.com/` → `/app`.
+Expected routing includes `app.avenize.com/` → `/app`, marketing authentication routes → `app.avenize.com`, and legacy host redirects → `avenize.com`.
 
 ## Vercel
 
-Vercel remains available only as a disabled legacy connection. It is not a production serving or deployment target for Avenize.
+Vercel remains available only as a disabled legacy connection. It is not a production serving or automatic deployment target for Avenize.
