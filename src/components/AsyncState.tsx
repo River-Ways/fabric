@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { AlertCircle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react'
-import { Skeleton, PageSkeleton } from './Skeleton'
+import { AlertCircle, CheckCircle2, Inbox, Loader2, RefreshCw } from 'lucide-react'
+import { Skeleton, PageSkeleton, ListSkeleton } from './Skeleton'
 
 export type AvenizeAsyncStatus = 'loading' | 'success' | 'empty' | 'error'
 
@@ -37,7 +37,7 @@ export function LoadingState({
   label = 'Loading',
   skeleton,
 }: {
-  variant?: 'page' | 'section' | 'inline'
+  variant?: 'page' | 'section' | 'inline' | 'list'
   label?: string
   skeleton?: ReactNode
 }) {
@@ -57,7 +57,7 @@ export function LoadingState({
   return (
     <div aria-busy="true" aria-live="polite">
       <span className="sr-only">{label}…</span>
-      {variant === 'page' ? <PageSkeleton /> : <SectionSkeleton />}
+      {variant === 'page' ? <PageSkeleton /> : variant === 'list' ? <ListSkeleton /> : <SectionSkeleton />}
     </div>
   )
 }
@@ -93,7 +93,7 @@ export function EmptyState({
         className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4"
         style={{ backgroundColor: 'var(--av-primary-soft)' }}
       >
-        <CheckCircle2 size={26} className="text-[var(--av-primary)]" aria-hidden="true" />
+        <Inbox size={26} className="text-[var(--av-primary)]" aria-hidden="true" />
       </div>
       <h3 className="text-lg font-semibold mb-2" style={{ color: 'var(--av-text)' }}>{title}</h3>
       <p className="max-w-sm mb-5 text-sm" style={{ color: 'var(--av-text-secondary)' }}>{description}</p>
@@ -199,6 +199,8 @@ export function AsyncState({
   hasData,
   children,
   loadingView,
+  emptyView,
+  errorView,
   emptyTitle = 'Nothing here yet',
   emptyDescription = 'There is no data to show yet. Add something to get started.',
   onEmpty,
@@ -213,6 +215,8 @@ export function AsyncState({
   hasData: boolean
   children: ReactNode
   loadingView?: ReactNode
+  emptyView?: ReactNode
+  errorView?: ReactNode
   emptyTitle?: string
   emptyDescription?: string
   onEmpty?: () => void
@@ -228,9 +232,9 @@ export function AsyncState({
     case 'loading':
       return <LoadingState variant={section ? 'section' : 'page'} skeleton={loadingView} />
     case 'error':
-      return <ErrorState message={getErrorMessage(error, errorFallback)} onRetry={onRetry} retryLabel={errorRetryLabel} />
+      return errorView ?? <ErrorState message={getErrorMessage(error, errorFallback)} onRetry={onRetry} retryLabel={errorRetryLabel} />
     case 'empty':
-      return <EmptyState title={emptyTitle} description={emptyDescription} action={onEmpty ? { label: emptyActionLabel, onClick: onEmpty } : undefined} />
+      return emptyView ?? <EmptyState title={emptyTitle} description={emptyDescription} action={onEmpty ? { label: emptyActionLabel, onClick: onEmpty } : undefined} />
     case 'success':
       return <>{children}</>
   }
