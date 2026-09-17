@@ -39,7 +39,7 @@ export function Skeleton({
     >
       {animation === 'wave' && (
         <div
-          className="pointer-events-none absolute inset-0 animate-[skeleton-wave_1.5s_ease-in-out_infinite]"
+          className="skeleton-wave pointer-events-none absolute inset-0"
           style={{
             background: 'linear-gradient(90deg, transparent, var(--av-surface, #ffffff), transparent)',
           }}
@@ -47,12 +47,13 @@ export function Skeleton({
       )}
       {animation === 'wave' && (
         <style>{`
+          .skeleton-wave { animation: skeleton-wave 1.5s ease-in-out infinite; }
           @keyframes skeleton-wave {
             0% { transform: translateX(-100%); }
             100% { transform: translateX(100%); }
           }
           @media (prefers-reduced-motion: reduce) {
-            .animate-\\[skeleton-wave_1\\.5s_ease-in-out_infinite\\] { animation: none !important; }
+            .skeleton-wave { animation: none !important; }
           }
         `}</style>
       )}
@@ -60,9 +61,9 @@ export function Skeleton({
   )
 }
 
-export function SkeletonText({ lines = 3 }: { lines?: number; spacing?: number }) {
+export function SkeletonText({ lines = 3, spacing }: { lines?: number; spacing?: number }) {
   return (
-    <div className="space-y-2">
+    <div className={spacing ? undefined : 'space-y-2'} style={spacing ? { display: 'grid', rowGap: spacing } : undefined}>
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton key={i} height={16} width={i === lines - 1 ? '60%' : '100%'} />
       ))}
