@@ -1,0 +1,82 @@
+name: Avenize Launch Performance
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - 'vite.config.ts'
+      - 'vite.flamegraph.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/marketing-smoke.mjs'
+      - '.github/workflows/launch-performance.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: avenize-launch-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install profiling-only visualizer
+        run: npm install --no-save rollup-plugin-visualizer@7.0.1
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+
+      - name: Build flamegraph
+        run: npx vite build --config vite.flamegraph.config.mjs
+
+      - name: Start preview server
+        run: |
+          nohup npm run preview -- --host 127.0.0.1 > /tmp/avenize-preview.log 2>&1 &
+          echo $! > /tmp/avenize-preview.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/avenize-preview.log
+          exit 1
+
+      - name: Marketing smoke test
+        env:
+          MARKETING_URL: http://127.0.0.1:4173/
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
+
+      - name: Lighthouse smoke
+        run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
+
+      - name: Upload performance artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-launch-performance
+          path: |
+            artifacts/perf/**
+            .lighthouseci/**
+            /tmp/avenize-preview.log
+          if-no-files-found: warn
+          retention-days: 14
