@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Users, X } from 'lucide-react'
+import { trackPreSignupComplete, trackStartOnboarding } from '../lib/metaPixel'
 
 const PEOPLE = [
   {
@@ -28,36 +29,17 @@ const STEPS = [
   {
     eyebrow: 'First, your business',
     title: 'What kind of business are you running?',
-    options: [
-      ['services', 'Services & consulting'],
-      ['construction', 'Construction & field work'],
-      ['real_estate', 'Real estate & property'],
-      ['retail', 'Retail & commerce'],
-      ['manufacturing', 'Manufacturing'],
-      ['other', 'Something else'],
-    ],
+    options: [['services', 'Services & consulting'], ['construction', 'Construction & field work'], ['real_estate', 'Real estate & property'], ['retail', 'Retail & commerce'], ['manufacturing', 'Manufacturing'], ['other', 'Something else']],
   },
   {
     eyebrow: 'Then, your team',
     title: 'How many people need to work in Avenize?',
-    options: [
-      ['1-5', '1–5 people'],
-      ['6-15', '6–15 people'],
-      ['16-30', '16–30 people'],
-      ['31-75', '31–75 people'],
-      ['76+', '76+ people'],
-    ],
+    options: [['1-5', '1–5 people'], ['6-15', '6–15 people'], ['16-30', '16–30 people'], ['31-75', '31–75 people'], ['76+', '76+ people']],
   },
   {
     eyebrow: 'Finally, your first win',
     title: 'What should feel under control first?',
-    options: [
-      ['visibility', 'Know what is happening'],
-      ['sales', 'Capture and convert demand'],
-      ['operations', 'Keep work moving'],
-      ['finance', 'See money clearly'],
-      ['people', 'Organize the team'],
-    ],
+    options: [['visibility', 'Know what is happening'], ['sales', 'Capture and convert demand'], ['operations', 'Keep work moving'], ['finance', 'See money clearly'], ['people', 'Organize the team']],
   },
 ] as const
 
@@ -102,6 +84,7 @@ function QuickStartModal({ onClose }: { onClose: () => void }) {
   const finish = () => {
     const payload = { industry: answers[0] ?? null, teamSize: answers[1] ?? null, firstWin: answers[2] ?? null, capturedAt: new Date().toISOString() }
     try { localStorage.setItem('avenize_pre_signup', JSON.stringify(payload)) } catch { /* continue without storage */ }
+    trackPreSignupComplete(payload.industry, payload.teamSize, payload.firstWin)
     navigate('/signup?from=marketing-onboarding')
     onClose()
   }
@@ -125,13 +108,13 @@ function QuickStartModal({ onClose }: { onClose: () => void }) {
 }
 
 function waitForMarketingMain(onFound: (main: HTMLElement) => void) {
-  const start = performance.now()
+  const startedAt = performance.now()
   let frame = 0
   const attempt = () => {
     if (!isMarketingSurface()) return
     const main = document.querySelector('main')
     if (main) { onFound(main); return }
-    if (performance.now() - start > 4000) return
+    if (performance.now() - startedAt > 4000) return
     frame = requestAnimationFrame(attempt)
   }
   attempt()
@@ -164,7 +147,9 @@ export default function MarketingLaunchBridge() {
       if (!(anchor instanceof HTMLAnchorElement)) return
       const url = new URL(anchor.href, window.location.origin)
       if (url.origin !== window.location.origin || url.pathname !== '/signup') return
-      event.preventDefault(); setOpen(true)
+      event.preventDefault()
+      trackStartOnboarding()
+      setOpen(true)
     }
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)
