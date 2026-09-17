@@ -1,10 +1,12 @@
 // Requests — the demand inbox. Every customer request across all leads.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type LeadRequest } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
+import { AsyncState } from '../components/AsyncState'
+import { ListSkeleton } from '../components/Skeleton'
 import { ClipboardList, MapPin, Wallet } from 'lucide-react'
 
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const
@@ -14,16 +16,50 @@ export default function Requests() {
   const { showToast } = useToast()
   const [requests, setRequests] = useState<LeadRequest[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
   const [filter, setFilter] = useState<string>('all')
 
-  useEffect(() => {
-    if (!staff?.business_id) return
+  const loadRequests = useCallback(async () => {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      setRequests([])
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
-    fetchRequests(staff.business_id).then((r) => { setRequests(r); setLoading(false) })
+    setError(null)
+    try {
+      const result = await fetchRequests(businessId)
+      setRequests(result ?? [])
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error('We could not load requests right now.'))
+    } finally {
+      setLoading(false)
+    }
   }, [staff?.business_id])
+
+  useEffect(() => {
+    void loadRequests()
+  }, [loadRequests])
 
   const shown = filter === 'all' ? requests : requests.filter((r) => r.status === filter)
   const openCount = requests.filter((r) => !['fulfilled', 'rejected', 'abandoned'].includes(r.status)).length
+  const isFilteredEmpty = requests.length > 0 && shown.length === 0
+
+  const emptyView = (
+    <EmptyState
+      gamified={!isFilteredEmpty}
+      milestone={!isFilteredEmpty ? 'Your first customer request' : undefined}
+      title={isFilteredEmpty ? `No ${filter} requests` : 'No requests yet'}
+      description={isFilteredEmpty
+        ? 'Nothing matches this filter yet. Try another view to see the requests already in your pipeline.'
+        : "Every sale starts with a request. Open a lead and use the action centre to capture what your customer needs."}
+      tip={!isFilteredEmpty
+        ? 'Requests carry requirements, quantity, location and budget — they flow into quotes and orders automatically.'
+        : undefined}
+    />
+  )
 
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)]">
@@ -42,8 +78,9 @@ export default function Requests() {
           {FILTERS.map((f) => (
             <button
               key={f}
+              type="button"
               onClick={() => setFilter(f)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
+              className={`rounded-full px-3 py-1 text-xs font-medium transition active:scale-[0.98] ${
                 filter === f ? 'bg-[var(--av-primary)] text-white' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] border border-[var(--av-border)]'
               }`}
             >
@@ -52,17 +89,15 @@ export default function Requests() {
           ))}
         </div>
 
-        {loading ? (
-          <p className="text-sm text-[var(--av-text-muted)]">Loading requests…</p>
-        ) : shown.length === 0 ? (
-          <EmptyState
-            gamified
-            milestone="Your first customer request"
-            title="No requests yet"
-            description="Every sale starts with a request. Open a lead and use the action centre to capture what your customer needs."
-            tip="Requests carry requirements, quantity, location and budget — they flow into quotes and orders automatically."
-          />
-        ) : (
+        <AsyncState
+          loading={loading}
+          error={error}
+          hasData={shown.length > 0}
+          loadingView={<ListSkeleton items={5} />}
+          emptyView={emptyView}
+          onRetry={loadRequests}
+          errorFallback="We could not load your requests right now."
+        >
           <div className="space-y-2">
             {shown.map((r) => {
               const st = REQUEST_STATUS[r.status]
@@ -94,12 +129,13 @@ export default function Requests() {
                       {(['reviewing', 'qualified', 'rejected', 'abandoned'] as const).filter((s) => s !== r.status).map((s) => (
                         <button
                           key={s}
+                          type="button"
                           onClick={async () => {
                             const ok = await transitionDemand('request', r.id, s)
                             showToast(ok ? `Moved to ${s}` : 'Transition failed', ok ? 'success' : 'error')
-                            if (ok && staff?.business_id) fetchRequests(staff.business_id).then(setRequests)
+                            if (ok) void loadRequests()
                           }}
-                          className="rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]"
+                          className="rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)] active:scale-[0.98]"
                         >
                           → {s}
                         </button>
@@ -110,9 +146,9 @@ export default function Requests() {
               )
             })}
           </div>
-        )}
+        </AsyncState>
 
-        {requests.length === 0 && !loading && (
+        {requests.length === 0 && !loading && !error && (
           <div className="mt-4 flex items-center gap-2 text-xs text-[var(--av-text-muted)]">
             <ClipboardList className="h-3.5 w-3.5" /> Create requests from any lead's action centre.
           </div>
