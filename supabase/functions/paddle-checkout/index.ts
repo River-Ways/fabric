@@ -93,7 +93,7 @@ serve(async (req) => {
         collection_mode: 'automatic',
         enable_checkout: true,
         custom_data: customData,
-        checkout: { url: `${appUrl}/app/subscription?provider=paddle` },
+        checkout: { url: `${appUrl}/app/subscription?provider=paddle&reference=${encodeURIComponent(reference)}` },
       }),
     })
   } catch {
