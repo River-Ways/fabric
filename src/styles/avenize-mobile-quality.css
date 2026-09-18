@@ -58,6 +58,16 @@ textarea {
     max-width: 100% !important;
   }
 
+  /* Page roots often carry their own desktop px-6/px-8 wrapper. The shell already
+     owns the phone gutter, so remove only that duplicate root padding on mobile. */
+  main > .px-6,
+  main > .px-8,
+  main > [class*="px-6"],
+  main > [class*="px-8"] {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
   header.md\\:hidden {
     min-height: 56px;
     width: 100%;
