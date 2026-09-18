@@ -131,7 +131,7 @@ function Navbar() {
 
 function HeroSection() {
   return (
-    <section className="pt-32 pb-20 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#FBFCFE' }}>
+    <section className="av-public-hero av-public-section pt-32 pb-20 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#FBFCFE' }}>
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-[1.05fr_.95fr] gap-12 items-center">
           <div>
@@ -191,7 +191,7 @@ function HeroSection() {
 
 function StoriesSection() {
   return (
-    <section id="stories" className="py-24 px-4 sm:px-6 bg-white">
+    <section id="stories" className="av-public-section av-public-divider py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-3xl mb-14">
           <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>See yourself in Avenize</p>
@@ -219,7 +219,7 @@ function StoriesSection() {
 
 function ExperienceSection() {
   return (
-    <section id="experience" className="py-24 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}>
+    <section id="experience" className="av-public-section av-public-divider py-24 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}>
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-14 items-center">
           <div>
@@ -294,7 +294,7 @@ function RepresentationSection() {
 
 function CapabilitiesSection() {
   return (
-    <section id="capabilities" className="py-24 px-4 sm:px-6 bg-white">
+    <section id="capabilities" className="av-public-section av-public-divider py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-3xl mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>One connected business</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Everything has a place. Nothing has to feel separate.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Run the parts of your business that matter today, while keeping the connections that matter tomorrow.</p></div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{CAPABILITIES.map(c => { const Icon = c.icon; return <div key={c.label} className="p-5 rounded-2xl border hover:shadow-md transition" style={{ borderColor: BRAND.border, backgroundColor: '#FCFDFE' }}><div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: BRAND.primarySoft }}><Icon size={19} style={{ color: BRAND.primary }} /></div><p className="font-semibold mb-1">{c.label}</p><p className="text-sm leading-relaxed" style={{ color: BRAND.textSecondary }}>{c.desc}</p></div> })}</div>
@@ -305,7 +305,7 @@ function CapabilitiesSection() {
 
 function PricingSection() {
   return (
-    <section id="pricing" className="py-24 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}>
+    <section id="pricing" className="av-public-section av-public-divider py-24 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}>
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Choose your starting point</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Start where you are. Grow when you are ready.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Six paths for six stages of organizational complexity. The right plan should feel like a natural next step, not a forced jump.</p></div>
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">{PRICING.map((p) => <div key={p.name} className="relative rounded-3xl bg-white p-6 border flex flex-col" style={{ borderColor: p.popular ? BRAND.primary : BRAND.border, borderWidth: p.popular ? 2 : 1, boxShadow: p.popular ? '0 20px 50px rgba(21,91,180,.12)' : 'var(--av-shadow-sm)' }}>{p.popular && <span className="absolute -top-3 left-6 px-3 py-1 rounded-full text-xs font-semibold text-white" style={{ backgroundColor: BRAND.primary }}>Most chosen</span>}<p className="text-sm font-semibold" style={{ color: BRAND.primary }}>{p.name}</p><p className="text-3xl font-bold mt-3" style={{ color: BRAND.text }}>{p.price}{p.price !== 'Custom' && <span className="text-sm font-normal" style={{ color: BRAND.textSecondary }}>/month</span>}</p><p className="text-sm leading-relaxed mt-3 min-h-[42px]" style={{ color: BRAND.textSecondary }}>{p.desc}</p><div className="h-px my-5" style={{ backgroundColor: BRAND.border }} /> <ul className="space-y-3 flex-1 mb-7">{p.features.map(f => <li key={f} className="flex gap-2 text-sm"><Check size={16} className="shrink-0 mt-0.5" style={{ color: BRAND.success }} />{f}</li>)}</ul><Link to={p.cta === 'Talk to us' ? '/contact' : '/signup'} className="w-full text-center py-3 rounded-xl font-semibold text-sm transition" style={{ backgroundColor: p.popular ? BRAND.primary : '#F3F6FA', color: p.popular ? 'white' : BRAND.text }}>{p.cta}</Link></div>)}</div>
@@ -335,5 +335,5 @@ export default function LandingEnhanced() {
   // B14 attribution: capture UTM/referrer provenance on the public surface so
   // a later signup can be connected back to its discovery source.
   captureAttribution()
-  return <div className="min-h-screen bg-white"><Navbar /><main><HeroSection /><StoriesSection /><ExperienceSection /><OrganizationSection /><RepresentationSection /><CapabilitiesSection /><PricingSection /><FAQSection /><FinalCTA /></main><Footer /><SarahChat /></div>
+  return <div className="avenize-public-shell min-h-screen bg-white"><Navbar /><main><HeroSection /><StoriesSection /><ExperienceSection /><OrganizationSection /><RepresentationSection /><CapabilitiesSection /><PricingSection /><FAQSection /><FinalCTA /></main><Footer /><SarahChat /></div>
 }
