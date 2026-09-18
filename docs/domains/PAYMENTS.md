@@ -26,10 +26,12 @@ HMAC-authenticated (no platform JWT); ledger writes only via the webhook path.
 **Database:** 20260822150000 (ledger), 20260821170000 (subscription→entitlement
 sync), 20260822125000 (manual rail), 20260818200000 (pricing_tiers).
 
-**APIs/edge fns:** subscription-management (createCheckout/cancel), paystack-webhook
-(HMAC-SHA512 → idempotency → provider RE-VERIFY → settle → upsert subscription →
-queue receipt), paystack-verify. Shared logic: _shared/paymentsCore.ts (state machine,
-HMAC, constant-time compare, amount-sufficiency) — the SAME module vitest tests.
+**APIs/edge fns:** subscription-management (Paystack createCheckout/cancel),
+paystack-webhook (HMAC-SHA512 → idempotency → provider re-verify → settle),
+paystack-verify, paddle-checkout (server-created Paddle transaction with fixed
+catalog price), paddle-webhook (Paddle-Signature HMAC-SHA256 → idempotency → settle
+→ subscription/entitlement sync). Paddle API keys and webhook secrets remain
+server-only; Paddle.js uses only the public client token.
 
 **Events:** checkout.started/failed, subscription.cancel (platform bus);
 payment.success/failed triggers queue receipt/failed emails.
