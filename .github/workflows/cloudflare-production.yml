@@ -21,7 +21,7 @@ concurrency:
 jobs:
   promote:
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm == 'PROMOTE') }}
-    runs-on: ubuntu-22.04
+    runs-on: windows-latest
     environment: production
     steps:
       - name: Checkout approved main release
