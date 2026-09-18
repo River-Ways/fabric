@@ -7,13 +7,24 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - **Business-owner** — what the business owner/admin controls + sees (gating, analytics, configuration, permissions)
 - **Builder** — what the platform operator needs (deployment, cross-business intelligence, infra, the production bar)
 
+**Current closure state — 2026-09-18**
+
+- Repository PR queue: **0 open**
+- Repository issue queue: **0 open**
+- Production web release path: **Cloudflare Workers**; obsolete Vercel production workflow removed
+- Vercel Git deployment guard: **fail-closed**
+- Production Supabase: **ACTIVE_HEALTHY**; 384 recorded migrations, latest `20260917000006`, 509 public tables with RLS enabled
+- Production Edge Functions: active production function set verified through Supabase
+- Public DNS: `avenize.com`, `app.avenize.com`, and `assets.avenize.com` resolve through Cloudflare
+- Remaining evidence that cannot be executed from this environment: authenticated live HTTP/E2E/payment browser journey and real ad-platform measurement confirmation
+
 **Status legend:**
 - ✅ Done — implemented + verified (tsc/build/tests/CI green)
 - 🟡 Partial — implemented but incomplete, unverified in production, or a known gap remains
 - 🔴 Blocked — needs work that is out of scope, needs the live DB, or needs sourced external data
 - ⬜ Not started — in the PRD but no implementation
 
-> **Deploy caveat (applies to every DB-backed item):** migrations `080`–`20260101000012` must be applied to the live Supabase (project `kgsgqvatyleetyquffya`) before any DB-backed feature is effective. The frontend degrades gracefully (best-effort, non-blocking §24) until then. Items marked ✅ are verified in the codebase + CI, NOT necessarily on the live DB.
+> **Historical note:** the original deploy caveat below describes an earlier pre-production state. The current live project has a synchronized migration history; use the current closure state above and the production runbooks for any new changes. The frontend degrades gracefully (best-effort, non-blocking §24) until then. Items marked ✅ are verified in the codebase + CI, NOT necessarily on the live DB.
 
 ---
 
