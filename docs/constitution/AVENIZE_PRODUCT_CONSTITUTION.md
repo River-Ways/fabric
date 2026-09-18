@@ -115,8 +115,7 @@ PRODUCT CONSTITUTION (this file)
 2. Every migration must apply cleanly AND idempotently (twice) against bare postgres:15.
 3. Critical workflows are tested against realistic infrastructure (real Postgres with
    membership fixtures), not exclusively mocks.
-4. The production smoke gate (`scripts/verify-production.sh`) is the definition of a
-   successful deploy: a Vercel build alone is never "production".
+4. The production smoke gates are the definition of a successful deploy: a build alone is never "production".
 
 ## Article IX — Personalization Constitution
 
