@@ -372,7 +372,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen flex" style={{ background: BRAND.surface }}>
+    <div className="av-product-surface min-h-screen flex" style={{ background: BRAND.surface }}>
       {/* Progress Sidebar */}
       <div className="hidden md:flex w-80 bg-white border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
