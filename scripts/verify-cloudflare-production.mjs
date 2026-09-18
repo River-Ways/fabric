@@ -35,7 +35,8 @@ requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Cloudflare production workflow is manual', workflow, /workflow_dispatch:/)
 requireText('Cloudflare production promotion is main-only', workflow, /github\.ref == 'refs\/heads\/main'/)
 requireText('Cloudflare deployment is pinned', workflow, /wrangler@4\.133\.0 deploy/)
-requireText('Vercel Git deployments disabled', vercel, /"main":\s*false/)
+requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
+requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
