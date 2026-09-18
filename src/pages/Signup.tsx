@@ -6,6 +6,7 @@ import { Check, Brain, MessageSquare, Shield, Network } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
+import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage } from '../lib/authSecurity'
@@ -57,7 +58,7 @@ export default function Signup() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => { captureAttribution(); trackPageView() }, [])
+  useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
   useEffect(() => {
     if (loading || step !== 'form' || error || !session) return

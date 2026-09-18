@@ -13,6 +13,7 @@ import { useLocation } from 'react-router-dom'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
+import { trackWorkspaceActivated } from './ga4'
 
 const Table = 'usage_events' as const
 
@@ -46,6 +47,7 @@ const ROUTE_MODULE: Record<string, string> = {
 }
 
 let sessionId: string | null = null
+const activationTracked = new Set<string>()
 
 /**
  * Emit a structured usage event (#14 self-instrumentation). Use for the
@@ -90,6 +92,11 @@ export function useUsageTracking() {
       .sort((a, b) => b.length - a.length)[0]
     const moduleKey = match ? ROUTE_MODULE[match] : null
     if (!moduleKey) return
+
+    if (!activationTracked.has(staff.business_id)) {
+      activationTracked.add(staff.business_id)
+      trackWorkspaceActivated(moduleKey)
+    }
 
     if (!sessionId) sessionId = crypto.randomUUID()
     if (!isSchemaAvailable(Table)) return

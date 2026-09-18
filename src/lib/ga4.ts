@@ -28,6 +28,10 @@ export function isGa4Available(): boolean {
   return typeof window !== 'undefined' && typeof window.gtag === 'function'
 }
 
+export function trackSignupStarted(): void {
+  emit('signup_started')
+}
+
 export function trackSignUp(method: string = 'email'): void {
   emit('sign_up', { method })
 }
@@ -36,8 +40,17 @@ export function trackLogin(method: string = 'email'): void {
   emit('login', { method })
 }
 
+export function trackBusinessCreated(): void {
+  emit('business_created')
+}
+
 export function trackOnboardingComplete(): void {
   emit('onboarding_complete')
+}
+
+/** Activation = first meaningful authenticated workspace module visit. */
+export function trackWorkspaceActivated(moduleKey: string): void {
+  emit('workspace_activated', { module: moduleKey })
 }
 
 export function trackCheckoutStarted(input: {
