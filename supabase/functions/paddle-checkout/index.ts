@@ -1,0 +1,126 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { buildCheckoutMetadata, sanitizeAttribution } from '../_shared/paymentsCore.ts'
+import { getCorsHeaders } from '../_shared/security.ts'
+
+const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
+const PADDLE_API_VERSION = '1'
+
+type BillingCycle = 'monthly' | 'yearly'
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
+
+function priceEnvKey(plan: string, billing: BillingCycle) {
+  return `PADDLE_PRICE_${plan.toUpperCase()}_${billing.toUpperCase()}`
+}
+
+serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get('Origin'))
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405, corsHeaders)
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const apiKey = Deno.env.get('PADDLE_API_KEY')
+  const environment = (Deno.env.get('PADDLE_ENVIRONMENT') || 'sandbox').toLowerCase()
+  const baseUrl = environment === 'sandbox' ? 'https://sandbox-api.paddle.com' : 'https://api.paddle.com'
+  const appUrl = (Deno.env.get('APP_URL') || 'https://app.avenize.com').replace(/\/$/, '')
+
+  if (!apiKey) return json({ error: 'Paddle is not configured' }, 503, corsHeaders)
+
+  const callerJwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
+  const admin = createClient(supabaseUrl, serviceKey)
+  const { data: { user }, error: authError } = await admin.auth.getUser(callerJwt)
+  if (authError || !user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+
+  const { data: staffRows } = await admin
+    .from('staff')
+    .select('id,role,business_id,email')
+    .eq('user_id', user.id)
+    .eq('active', true)
+    .limit(1)
+  const staff = staffRows?.[0]
+  if (!staff?.business_id) return json({ error: 'No business membership' }, 403, corsHeaders)
+  if (!['owner', 'admin'].includes(staff.role)) return json({ error: 'Only a business owner or admin can change the plan' }, 403, corsHeaders)
+
+  const body = await req.json().catch(() => ({}))
+  const planCode = String(body.planCode || '')
+  const billingCycle: BillingCycle = body.billingCycle === 'yearly' ? 'yearly' : 'monthly'
+  if (!VALID_PLANS.includes(planCode)) return json({ error: 'Invalid plan' }, 400, corsHeaders)
+
+  const priceId = Deno.env.get(priceEnvKey(planCode, billingCycle))
+  if (!priceId) return json({ error: `Paddle price is not configured for ${planCode} ${billingCycle}` }, 503, corsHeaders)
+
+  const reference = `avz_paddle_${crypto.randomUUID().replace(/-/g, '')}`
+  const attribution = sanitizeAttribution(body.attribution)
+  const customData = {
+    ...buildCheckoutMetadata(staff.business_id, planCode, billingCycle),
+    provider: 'paddle',
+    internal_reference: reference,
+    user_id: user.id,
+    currency: 'USD',
+    pricing_region: 'international',
+    ...(attribution ? { attribution } : {}),
+  }
+
+  const { error: insertError } = await admin.from('payment_transactions').insert({
+    business_id: staff.business_id,
+    user_id: user.id,
+    provider: 'paddle',
+    provider_reference: reference,
+    kind: 'subscription_checkout',
+    plan_code: planCode,
+    billing_cycle: billingCycle,
+    amount_cents: null,
+    currency: 'USD',
+    status: 'pending',
+    metadata: { ...customData, paddle_price_id: priceId, environment },
+  })
+  if (insertError) return json({ error: insertError.message }, 500, corsHeaders)
+
+  let paddleResponse: Response
+  try {
+    paddleResponse = await fetch(`${baseUrl}/transactions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Paddle-Version': PADDLE_API_VERSION,
+      },
+      body: JSON.stringify({
+        items: [{ price_id: priceId, quantity: 1 }],
+        collection_mode: 'automatic',
+        enable_checkout: true,
+        custom_data: customData,
+        checkout: { url: `${appUrl}/app/subscription?provider=paddle` },
+      }),
+    })
+  } catch {
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...customData, paddle_price_id: priceId, init_error: 'Paddle request failed' } })
+      .eq('provider', 'paddle').eq('provider_reference', reference)
+    return json({ error: 'Paddle initialization failed' }, 502, corsHeaders)
+  }
+
+  const paddleBody = await paddleResponse.json().catch(() => null)
+  const transaction = paddleBody?.data
+  if (!paddleResponse.ok || !transaction?.id) {
+    const message = paddleBody?.error?.detail || paddleBody?.error?.message || 'Paddle transaction creation failed'
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...customData, paddle_price_id: priceId, init_error: message } })
+      .eq('provider', 'paddle').eq('provider_reference', reference)
+    return json({ error: message }, 502, corsHeaders)
+  }
+
+  await admin.from('payment_transactions').update({
+    provider_reference: transaction.id,
+    metadata: { ...customData, paddle_price_id: priceId, checkout_url: transaction.checkout?.url || null },
+    status: 'processing',
+  }).eq('provider', 'paddle').eq('provider_reference', reference)
+
+  return json({
+    transactionId: transaction.id,
+    checkoutUrl: transaction.checkout?.url || null,
+    reference,
+    currency: 'USD',
+  }, 200, corsHeaders)
+})
