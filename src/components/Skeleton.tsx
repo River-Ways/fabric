@@ -1,12 +1,13 @@
-// GOOGLE STANDARD BRAND COLORS
+/**
+ * Avenize skeleton primitives.
+ * Loading communicates structure and state without adding brand-specific
+ * gradients or decorative effects.
+ */
+
 const BRAND = {
-  primary: 'var(--av-primary)',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textMuted: '#9AA0A6',
-  border: '#E8EAED',
+  surface: 'var(--av-surface-2)',
+  surfaceElevated: 'var(--av-surface)',
+  border: 'var(--av-border)',
 }
 
 interface SkeletonProps {
@@ -24,13 +25,14 @@ export function Skeleton({
   variant = 'text',
   animation = 'wave',
 }: SkeletonProps) {
+  const effectiveAnimation = animation === 'wave' ? 'pulse' : animation
   const baseStyles: React.CSSProperties = {
     width: width ? (typeof width === 'number' ? `${width}px` : width) : '100%',
     height: height ? (typeof height === 'number' ? `${height}px` : height) : '1em',
     backgroundColor: BRAND.surface,
   }
 
-  const variantStyles: Record<string, React.CSSProperties> = {
+  const variantStyles: Record<SkeletonProps['variant'], React.CSSProperties> = {
     text: { borderRadius: '0.25rem' },
     circular: { borderRadius: '50%' },
     rectangular: { borderRadius: '0' },
@@ -39,40 +41,19 @@ export function Skeleton({
 
   return (
     <div
-      className={`${className} ${animation === 'pulse' ? 'animate-pulse' : ''}`}
+      className={`${className} ${effectiveAnimation === 'pulse' ? 'animate-pulse' : ''}`.trim()}
       style={{
         ...baseStyles,
         ...variantStyles[variant],
-        position: animation === 'wave' ? 'relative' : undefined,
-        overflow: animation === 'wave' ? 'hidden' : undefined,
       }}
-    >
-      {animation === 'wave' && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: `linear-gradient(90deg, transparent, ${BRAND.surfaceElevated}, transparent)`,
-            animation: 'skeleton-wave 1.5s ease-in-out infinite',
-          }}
-        />
-      )}
-      <style>{`
-        @keyframes skeleton-wave {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-      `}</style>
-    </div>
+      aria-hidden="true"
+    />
   )
 }
 
 export function SkeletonText({ lines = 3 }: { lines?: number; spacing?: number }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" aria-hidden="true">
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton
           key={i}
@@ -89,6 +70,7 @@ export function CardSkeleton() {
     <div
       className="rounded-xl p-4 space-y-3"
       style={{ backgroundColor: BRAND.surfaceElevated }}
+      aria-hidden="true"
     >
       <Skeleton height={16} width="30%" />
       <Skeleton height={32} width="50%" />
@@ -106,6 +88,7 @@ export function ListSkeleton({ items = 5 }: { items?: number }) {
     <div
       className="rounded-xl overflow-hidden"
       style={{ backgroundColor: BRAND.surfaceElevated }}
+      aria-hidden="true"
     >
       {Array.from({ length: items }).map((_, i) => (
         <div
@@ -130,6 +113,7 @@ export function TableSkeleton({ rows = 5, columns = 4 }: { rows?: number; column
     <div
       className="rounded-xl overflow-hidden"
       style={{ border: `1px solid ${BRAND.border}` }}
+      aria-hidden="true"
     >
       <div className="flex gap-4 p-3" style={{ backgroundColor: BRAND.surface }}>
         {Array.from({ length: columns }).map((_, i) => (
@@ -155,7 +139,7 @@ export function TableSkeleton({ rows = 5, columns = 4 }: { rows?: number; column
 
 export function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-hidden="true">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (
           <Skeleton key={i} height={100} variant="rounded" />
@@ -171,7 +155,7 @@ export function DashboardSkeleton() {
 
 export function PageSkeleton() {
   return (
-    <div>
+    <div aria-hidden="true">
       <Skeleton height={32} width="40%" className="mb-6" />
       <DashboardSkeleton />
     </div>
@@ -180,19 +164,13 @@ export function PageSkeleton() {
 
 export function FormSkeleton() {
   return (
-    <div className="space-y-4">
-      <div>
-        <Skeleton height={14} width="25%" className="mb-2" />
-        <Skeleton height={44} variant="rounded" />
-      </div>
-      <div>
-        <Skeleton height={14} width="25%" className="mb-2" />
-        <Skeleton height={44} variant="rounded" />
-      </div>
-      <div>
-        <Skeleton height={14} width="25%" className="mb-2" />
-        <Skeleton height={44} variant="rounded" />
-      </div>
+    <div className="space-y-4" aria-hidden="true">
+      {[1, 2, 3].map((i) => (
+        <div key={i}>
+          <Skeleton height={14} width="25%" className="mb-2" />
+          <Skeleton height={44} variant="rounded" />
+        </div>
+      ))}
       <Skeleton height={44} width={120} variant="rounded" className="mt-6" />
     </div>
   )
