@@ -1,4 +1,4 @@
-// Client wrapper for the Paystack payment rail.
+// Client wrapper for Avenize payment rails.
 // The browser never supplies a price and never decides payment success.
 
 import { supabase } from './supabase'
@@ -10,7 +10,8 @@ export type CheckoutCurrency = 'NGN' | 'USD'
 
 export interface CheckoutStart {
   reference: string
-  authorizationUrl: string
+  authorizationUrl?: string
+  transactionId?: string
   reused?: boolean
   currency?: CheckoutCurrency
 }
@@ -43,20 +44,33 @@ async function callPaymentFunction<T>(functionName: string, body: Record<string,
   return data as T
 }
 
-export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
+function attributionPayload() {
   const stored = getStoredAttribution()
-  const attribution = stored ? {
+  if (!stored) return null
+  return {
     ...stored.lastTouch,
     firstSource: stored.firstTouch.source,
     firstMedium: stored.firstTouch.medium,
     firstCampaign: stored.firstTouch.campaign,
     firstReferrer: stored.firstTouch.referrer,
     firstLandingPath: stored.firstTouch.landingPath,
-  } : null
-  const data = await callPaymentFunction<CheckoutStart>('subscription-management', {
-    action: 'createCheckout', planCode, billingCycle, currency, attribution,
+  }
+}
+
+export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
+  const functionName = currency === 'USD' ? 'paddle-checkout' : 'subscription-management'
+  const data = await callPaymentFunction<CheckoutStart>(functionName, {
+    action: 'createCheckout',
+    planCode,
+    billingCycle,
+    currency,
+    attribution: attributionPayload(),
   })
-  if (!data?.authorizationUrl || !data?.reference) throw new Error('Checkout did not return a payment URL')
+  if (currency === 'USD') {
+    if (!data?.transactionId || !data?.reference) throw new Error('Paddle checkout did not return a transaction')
+  } else if (!data?.authorizationUrl || !data?.reference) {
+    throw new Error('Paystack checkout did not return a payment URL')
+  }
   return data
 }
 
