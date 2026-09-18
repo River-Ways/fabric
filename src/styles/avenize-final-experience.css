@@ -1,0 +1,113 @@
+/* Avenize Final Experience Layer
+ * Closeout layer for the approved human, calm, object-first product direction.
+ * This file is intentionally additive: business behavior stays untouched while
+ * legacy visual treatments are neutralised at the shared surface level.
+ */
+
+:root {
+  --av-ui-page: var(--av-home-bg);
+  --av-ui-surface: var(--av-surface);
+  --av-ui-surface-muted: var(--av-surface-2);
+  --av-ui-border: var(--av-border);
+  --av-ui-radius: var(--av-radius-lg);
+  --av-ui-control-radius: var(--av-radius-md);
+  --av-ui-shadow: var(--av-shadow-sm);
+  --av-ui-shadow-hover: var(--av-shadow-md);
+  --av-ui-motion: 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-avenize-surface="app"] {
+  background: var(--av-ui-page);
+}
+
+[data-avenize-surface="app"] .av-backdrop {
+  background: var(--av-ui-page) !important;
+  background-image: none !important;
+}
+
+[data-avenize-surface="app"] aside,
+[data-avenize-surface="app"] header,
+[data-avenize-surface="app"] nav {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--av-ui-surface) !important;
+  border-color: var(--av-ui-border) !important;
+}
+
+[data-avenize-surface="app"] .glass-card,
+[data-avenize-surface="app"] .av-glass-card,
+[data-avenize-surface="app"] .card,
+[data-avenize-surface="app"] .card-stat,
+[data-avenize-surface="app"] .tile-launcher {
+  background: var(--av-ui-surface) !important;
+  background-image: none !important;
+  border-color: var(--av-ui-border) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--av-ui-shadow) !important;
+  border-radius: var(--av-ui-radius);
+  transition: box-shadow var(--av-ui-motion), border-color var(--av-ui-motion), transform var(--av-ui-motion);
+}
+
+[data-avenize-surface="app"] .card-interactive:hover,
+[data-avenize-surface="app"] .tile-launcher:hover,
+[data-avenize-surface="app"] .card-stat:hover {
+  transform: none;
+  box-shadow: var(--av-ui-shadow-hover) !important;
+}
+
+[data-avenize-surface="app"] .card-hero {
+  background: var(--av-text) !important;
+  background-image: none !important;
+}
+
+[data-avenize-surface="app"] .card-hero::before {
+  display: none !important;
+}
+
+[data-avenize-surface="app"] .avenize-gradient,
+[data-avenize-surface="app"] [style*="var(--av-gradient)"] {
+  background: var(--av-primary) !important;
+}
+
+[data-avenize-surface="app"] .avenize-gradient-text {
+  background: none !important;
+  color: var(--av-text) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+[data-avenize-surface="app"] .pill {
+  background: var(--av-ui-surface-muted);
+  border: 1px solid var(--av-ui-border);
+}
+
+[data-avenize-surface="app"] button,
+[data-avenize-surface="app"] [role="button"] {
+  transition: background-color var(--av-ui-motion), color var(--av-ui-motion), border-color var(--av-ui-motion), box-shadow var(--av-ui-motion);
+}
+
+[data-avenize-surface="app"] :focus-visible {
+  outline: 2px solid var(--av-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] main {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  [data-avenize-surface="app"] nav {
+    box-shadow: 0 -1px 0 var(--av-ui-border), 0 -4px 18px rgba(17, 17, 17, 0.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-avenize-surface="app"] *,
+  [data-avenize-surface="app"] *::before,
+  [data-avenize-surface="app"] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

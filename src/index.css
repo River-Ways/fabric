@@ -1,23 +1,7 @@
-/* Avenize Design System v5 - Google Standard Edition */
-/* Primary font: Google Sans Flex (Open Font License) — self-hosted, no CDN */
+/* Avenize Design System v6 — canonical Geist runtime */
+/* Canonical runtime font: Geist — loaded by main.tsx */
 @import "tailwindcss";
 @import "./styles/avenize-brand.css";
-
-/* Self-hosted variable fonts (latin subset, wght 400-700 axis) */
-@font-face {
-  font-family: 'Google Sans Flex';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/google-sans-flex-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/inter-latin.woff2') format('woff2');
-}
 
 /* ============================================
    GOOGLE STANDARD COMPATIBILITY LAYER
@@ -45,7 +29,7 @@
 }
 
 body {
-  font-family: 'Google Sans Flex', 'Google Sans Text', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--av-font-sans, 'Geist Variable', 'Geist', system-ui, sans-serif);
   background-color: var(--av-surface);
   color: var(--av-text);
   font-size: 14px;
