@@ -209,7 +209,7 @@ export default function Shell() {
   const handleSearch = () => { const isMac = navigator.platform.includes('Mac'); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: isMac, ctrlKey: !isMac, bubbles: true })) }
 
   return (
-    <div className="min-h-screen av-backdrop">
+    <div className="min-h-screen av-backdrop" data-avenize-surface="app">
       <aside className={`hidden md:flex ${sidebarCollapsed ? 'w-16' : 'w-60'} shrink-0 border flex-col fixed inset-y-0 z-30 ${sidebarPosition === 'right' ? 'right-0 border-l border-r-0' : 'left-0 border-r border-l-0'}`} style={{ background: 'rgba(255,255,255,0.80)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderColor: 'var(--av-glass-border)', transition: 'width 180ms ease' }}>
         <div className={`${sidebarCollapsed ? 'px-2 justify-center' : 'px-4'} py-3.5 flex items-center gap-2 border-b border-[var(--av-border)]`}>
           {sidebarCollapsed ? <AvenizeMark size={24} /> : <>{branding.logo_url ? <img src={branding.logo_url} alt="Logo" className="h-7 w-auto object-contain rounded-lg" style={{ maxHeight: '28px' }} /> : <AvenizeMark size={24} />}<div className="min-w-0 flex-1"><p className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</p><p className="text-[11px] text-[var(--av-text-muted)] truncate capitalize">{staff?.role || 'workspace'}</p></div></>}

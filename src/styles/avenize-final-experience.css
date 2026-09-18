@@ -92,13 +92,53 @@
 }
 
 @media (max-width: 767px) {
+  /* Shell already owns the mobile page rhythm; use one 16px gutter, not
+     Shell p-4 + another 16px layer. */
   [data-avenize-surface="app"] main {
     padding-left: 16px !important;
     padding-right: 16px !important;
   }
 
-  [data-avenize-surface="app"] nav {
-    box-shadow: 0 -1px 0 var(--av-ui-border), 0 -4px 18px rgba(17, 17, 17, 0.04);
+  [data-avenize-surface="app"] header.md\\:hidden {
+    min-height: 56px;
+    padding: 8px 16px !important;
+    background: var(--av-ui-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  [data-avenize-surface="app"] nav.md\\:hidden {
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom)) !important;
+    background: var(--av-ui-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 -1px 0 var(--av-ui-border) !important;
+  }
+
+  [data-avenize-surface="app"] nav.md\\:hidden > div {
+    width: 100%;
+    gap: 4px;
+  }
+
+  [data-avenize-surface="app"] nav.md\\:hidden a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding: 5px 6px !important;
+    border-radius: 12px;
+    justify-content: center;
+  }
+
+  [data-avenize-surface="app"] nav.md\\:hidden a[aria-current="page"] {
+    background: var(--av-primary-soft) !important;
+    color: var(--av-primary) !important;
+  }
+
+  @media (max-width: 390px) {
+    [data-avenize-surface="app"] header.md\\:hidden > div:last-child > :first-child {
+      display: none;
+    }
   }
 }
 
