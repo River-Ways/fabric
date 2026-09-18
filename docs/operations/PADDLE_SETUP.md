@@ -49,7 +49,7 @@ Paddle signatures are verified from the raw request body using the destination s
 
 ## Checkout contract
 
-`/pricing?currency=USD` → `/upgrade` → authenticated `paddle-checkout` → server-created Paddle transaction → Paddle.js overlay → Paddle webhook → `payment_transactions` → `business_subscriptions` → entitlement trigger.
+`/pricing?currency=USD` → `/upgrade` → authenticated `paddle-checkout` → server-created Paddle transaction → Paddle.js overlay → return to `/app/subscription?provider=paddle&reference=...` → `paddle-verify` reads the server ledger/provider state → Paddle webhook → `payment_transactions` → `business_subscriptions` → entitlement trigger.
 
 The browser never supplies the payable amount and never grants access.
 
@@ -58,3 +58,7 @@ The browser never supplies the payable amount and never grants access.
 Use a separate Paddle sandbox account, sandbox API key, sandbox client token, sandbox price IDs, and sandbox notification destination. Set `PADDLE_ENVIRONMENT=sandbox` and `VITE_PADDLE_ENVIRONMENT=sandbox` only for testing.
 
 Do not mix sandbox and live credentials or catalog IDs.
+
+## Return verification
+
+`paddle-verify` is an authenticated browser-return status endpoint. It never grants entitlement from the browser. The Paddle webhook remains authoritative for settlement and subscription activation; the return endpoint only reports `success`, `processing`, or `failed` from the server ledger and provider transaction state.
