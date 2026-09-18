@@ -40,7 +40,7 @@ Everything. Together. A unified platform for modern business management.
 - Vite + React + TypeScript
 - Tailwind CSS v4
 - Supabase (Postgres + Row-Level Security, Auth)
-- Vercel deployment
+- Cloudflare Workers + Static Assets production deployment
 
 ## Setup
 
@@ -55,7 +55,7 @@ See [DEPLOY.md](DEPLOY.md) for detailed instructions.
 
 Quick deploy:
 ```bash
-vercel --prod
+npm run deploy:cloudflare
 ```
 
 ## Pages
@@ -85,7 +85,7 @@ vercel --prod
 
 ## Database
 
-**19 migration files** with **60+ tables** covering all modules.
+Authoritative Supabase migration chain with production verification and RLS coverage.
 
 ## License
 
