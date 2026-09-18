@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   promote:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm == 'PROMOTE' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm == 'PROMOTE') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
