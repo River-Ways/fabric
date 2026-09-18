@@ -160,7 +160,7 @@ export default function Login() {
     void handleSubmit(e)
   }
 
-  const handleOAuthSignIn = async (provider: 'google' | 'github') => {
+  const handleOAuthSignIn = async (provider: 'google' | 'github' | 'apple') => {
     setOauthLoading(provider)
     setError(null)
     const { error } = await supabase.auth.signInWithOAuth({
@@ -196,6 +196,7 @@ export default function Login() {
         ) : (
           <>
             <div className="space-y-3 mb-6">
+              <button type="button" onClick={() => handleOAuthSignIn('apple')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: '#000', color: '#fff', minHeight: '48px' }}>{oauthLoading === 'apple' ? 'Signing in…' : ' Continue with Apple'}</button>
               <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
                 {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <div className="w-5 h-5 rounded-full flex items-center justify-center" style={{ backgroundColor: BRAND.primary }}><span className="text-white text-xs font-bold">A</span></div>}
                 Continue with Google
