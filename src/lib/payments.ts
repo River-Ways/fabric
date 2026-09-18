@@ -74,9 +74,9 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
   return data
 }
 
-export async function verifyPaymentReturn(reference: string): Promise<PaymentVerdict | null> {
+export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
   try {
-    const verdict = await callPaymentFunction<PaymentVerdict>('paystack-verify', { reference })
+    const verdict = await callPaymentFunction<PaymentVerdict>(provider === 'paddle' ? 'paddle-verify' : 'paystack-verify', { reference })
     if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency && !trackedSuccessfulPayments.has(verdict.reference)) {
       trackedSuccessfulPayments.add(verdict.reference)
       trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
