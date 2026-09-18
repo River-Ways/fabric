@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "policy": "avenize-native-first",
+  "purpose": "Development and operations MCP registry. MCPs are operator/build integrations, not runtime product dependencies.",
+  "servers": [
+    {
+      "id": "github",
+      "purpose": "source, PRs, issues, commits",
+      "phase": "build"
+    },
+    {
+      "id": "supabase",
+      "purpose": "schema, migrations, RLS, functions, logs",
+      "phase": "build-operate"
+    },
+    {
+      "id": "cloudflare",
+      "purpose": "DNS, Workers, Pages, R2, production delivery",
+      "phase": "operate"
+    },
+    {
+      "id": "vercel",
+      "purpose": "preview, QA, deployment inspection only",
+      "phase": "build-qa"
+    },
+    {
+      "id": "playwright",
+      "purpose": "browser journeys and UI verification",
+      "phase": "qa"
+    },
+    {
+      "id": "agent-browser",
+      "purpose": "interactive browser verification",
+      "phase": "qa"
+    },
+    {
+      "id": "context7",
+      "purpose": "current library and framework documentation",
+      "phase": "build"
+    },
+    {
+      "id": "figma",
+      "purpose": "approved visual reference and design inspection",
+      "phase": "design"
+    },
+    {
+      "id": "canva",
+      "purpose": "approved marketing asset workflows",
+      "phase": "marketing"
+    },
+    {
+      "id": "paystack",
+      "purpose": "payment integration inspection and verification",
+      "phase": "payments"
+    },
+    {
+      "id": "paddle",
+      "purpose": "international billing integration inspection",
+      "phase": "payments"
+    }
+  ],
+  "runtimeBoundary": {
+    "allowed": [
+      "read governed application data through authenticated server paths",
+      "inspect build and deployment state",
+      "run bounded QA"
+    ],
+    "forbidden": [
+      "direct service-role access from model context",
+      "bypassing RLS",
+      "unbounded production writes",
+      "making an MCP provider a required runtime dependency"
+    ]
+  }
+}
