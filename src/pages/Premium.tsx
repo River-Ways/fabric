@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck, Zap } from 'lucide-react'
 import { startPlanCheckout, type CheckoutCurrency } from '../lib/payments'
+import { openPaddleCheckout } from '../lib/paddle'
 import { trackInitiateCheckout, trackPageView } from '../lib/metaPixel'
 import { trackCheckoutStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
@@ -50,12 +51,19 @@ export default function Premium() {
       const checkout = await startPlanCheckout(planCode, billing, currency)
       trackInitiateCheckout(total, currency)
       trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: total, currency })
-      window.location.assign(checkout.authorizationUrl)
+      if (currency === 'USD') {
+        await openPaddleCheckout(checkout.transactionId!)
+        setBusy(false)
+      } else {
+        window.location.assign(checkout.authorizationUrl!)
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start the secure Paystack checkout. Please try again.')
+      setError(err instanceof Error ? err.message : `Could not start the secure ${currency === 'USD' ? 'Paddle' : 'Paystack'} checkout. Please try again.`)
       setBusy(false)
     }
   }
+
+  const provider = currency === 'USD' ? 'Paddle' : 'Paystack'
 
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)] p-6">
@@ -63,18 +71,18 @@ export default function Premium() {
         <Link to={`/pricing?currency=${currency}`} className="inline-flex items-center gap-2 text-sm text-black/60 hover:text-black mb-8"><ArrowLeft size={16} /> Back to plans</Link>
         <div className="grid lg:grid-cols-[1fr_420px] gap-6">
           <section className="bg-white rounded-2xl border border-black/5 p-8">
-            <div className="flex items-center gap-3 mb-6"><div className="w-11 h-11 rounded-xl bg-[var(--av-primary)]/10 text-[var(--av-primary)] flex items-center justify-center"><CreditCard size={22} /></div><div><p className="text-sm text-black/50">Secure checkout</p><h1 className="text-2xl font-bold text-black">Pay with Paystack</h1></div></div>
+            <div className="flex items-center gap-3 mb-6"><div className="w-11 h-11 rounded-xl bg-[var(--av-primary)]/10 text-[var(--av-primary)] flex items-center justify-center"><CreditCard size={22} /></div><div><p className="text-sm text-black/50">Secure checkout</p><h1 className="text-2xl font-bold text-black">Pay with {provider}</h1></div></div>
             <div className="rounded-xl bg-black/[0.03] p-5 mb-6"><p className="text-sm text-black/50 mb-1">Selected plan · {currency === 'USD' ? 'International' : 'Nigeria'}</p><div className="flex items-center justify-between"><strong className="text-xl text-black">{plan.name}</strong><span className="font-semibold text-black">{money(amount)}</span></div><p className="text-sm text-black/50 mt-1">Billed {billing}</p></div>
             <div className="space-y-3 text-sm text-black/65 mb-8">
-              <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Server-controlled Paystack checkout with the plan price fixed on the server.</p>
+              <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Server-controlled {provider} checkout with the plan price fixed on the server.</p>
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Your plan activates only after Avenize verifies the successful transaction server-side.</p>
-              {currency === 'NGN' ? <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p> : <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> USD pricing is for international customers; no Nigerian VAT is added to this checkout total.</p>}
+              {currency === 'NGN' ? <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p> : <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Paddle handles international tax calculation at checkout where applicable.</p>}
             </div>
             {error && <div className="rounded-xl bg-red-50 text-red-700 p-4 text-sm mb-5">{error}</div>}
-            <button onClick={startCheckout} disabled={busy} className="w-full py-3.5 rounded-xl bg-[var(--av-primary)] text-white font-semibold disabled:opacity-60 flex items-center justify-center gap-2">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Continue to Paystack <Zap size={18} /></>}</button>
+            <button onClick={startCheckout} disabled={busy} className="w-full py-3.5 rounded-xl bg-[var(--av-primary)] text-white font-semibold disabled:opacity-60 flex items-center justify-center gap-2">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Continue to {provider} <Zap size={18} /></>}</button>
             <div className="mt-5 flex items-center justify-center gap-2 text-xs text-black/45"><CheckCircle2 size={14} className="text-[var(--av-success)]" /> Secure payment verification by Avenize</div>
           </section>
-          <aside className="bg-white rounded-2xl border border-black/5 p-8 h-fit"><h2 className="font-bold text-lg text-black mb-5">Order summary</h2><div className="flex justify-between text-sm mb-3"><span className="text-black/60">{plan.name}</span><span className="text-black">{money(amount)}</span></div>{currency === 'NGN' && <div className="flex justify-between text-sm mb-3"><span className="text-black/60">VAT (7.5%)</span><span className="text-black">{money(vat)}</span></div>}<div className="border-t border-black/5 pt-4 mt-4 flex justify-between"><strong className="text-black">Total due now</strong><strong className="text-xl text-black">{money(total)}</strong></div><p className="text-xs text-black/45 mt-5">The checkout server remains the source of truth for the payable amount. Avenize records the transaction and activates the subscription only after successful Paystack verification.</p></aside>
+          <aside className="bg-white rounded-2xl border border-black/5 p-8 h-fit"><h2 className="font-bold text-lg text-black mb-5">Order summary</h2><div className="flex justify-between text-sm mb-3"><span className="text-black/60">{plan.name}</span><span className="text-black">{money(amount)}</span></div>{currency === 'NGN' && <div className="flex justify-between text-sm mb-3"><span className="text-black/60">VAT (7.5%)</span><span className="text-black">{money(vat)}</span></div>}<div className="border-t border-black/5 pt-4 mt-4 flex justify-between"><strong className="text-black">Total due now</strong><strong className="text-xl text-black">{currency === 'USD' ? 'Calculated at Paddle checkout' : money(total)}</strong></div><p className="text-xs text-black/45 mt-5">The checkout server remains the source of truth for the payable amount. Avenize records the transaction and activates the subscription only after successful provider verification.</p></aside>
         </div>
       </div>
     </div>
