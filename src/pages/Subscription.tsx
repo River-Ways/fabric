@@ -22,16 +22,17 @@ export default function Subscription() {
 
   useEffect(() => {
     const reference = params.get('reference')
+    const provider = params.get('provider') === 'paddle' ? 'paddle' : 'paystack'
     if (!reference) return
     let cancelled = false
     const check = async () => {
-      const verdict = await verifyPaymentReturn(reference)
+      const verdict = await verifyPaymentReturn(reference, provider)
       if (cancelled) return
       setPaymentVerdict(verdict)
       params.delete('reference')
       setParams(params, { replace: true })
       void refresh()
-      if (verdict && verdict.status !== 'success') setTimeout(async () => { if (cancelled) return; const later = await verifyPaymentReturn(reference); if (!cancelled && later) setPaymentVerdict(later); void refresh() }, 4000)
+      if (verdict && verdict.status !== 'success') setTimeout(async () => { if (cancelled) return; const later = await verifyPaymentReturn(reference, provider); if (!cancelled && later) setPaymentVerdict(later); void refresh() }, 4000)
     }
     void check()
     return () => { cancelled = true }
