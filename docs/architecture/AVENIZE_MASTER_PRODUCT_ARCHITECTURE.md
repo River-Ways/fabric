@@ -21,7 +21,7 @@ Supabase project kgsgqvatyleetyquffya
    ├── 12 Edge Functions (Deno) + _shared modules
    ├── Storage buckets (private; signed URLs only)
    └── Auth (email/password + OAuth + TOTP MFA + WebAuthn passkeys)
-Vercel — SPA hosting + deploy pipeline (deploy.yml)
+Cloudflare Workers — SPA hosting, Static Assets and production edge delivery
 Paystack — payments (server-side checkout + HMAC webhook; browser never decides success)
 Resend — transactional email (queued ledger + webhook-advanced delivery status)
 Sentry — runtime error reporting (lazy-loaded, DSN-gated, tree-shaken when unset)
@@ -29,7 +29,7 @@ Sentry — runtime error reporting (lazy-loaded, DSN-gated, tree-shaken when uns
 
 Delegation philosophy (standing decision, Session 51): Avenize owns intelligence,
 business logic, orchestration, and monitoring; commodity infrastructure is delegated
-to proven providers (Supabase, Vercel, Paystack, Resend). No other external
+to proven providers (Cloudflare Workers/R2, Supabase, Paystack, Resend). No other external
 dependency is added casually (see docs/domains/INTEGRATIONS.md).
 
 ## 2. Authoritative Boundaries
@@ -84,7 +84,7 @@ The product is one organism: a Brain coordinating a body of modules.
   pruned rules auto-resolve; security-sensitive drift raises SECURITY_REPAIR_REQUIRED.
 - `scripts/verify-production.sh` + `verify_production_contract.py` are the production
   smoke gate — the FINAL step of deploy.yml. A deploy is successful when the contract
-  check passes, not when Vercel builds.
+  check passes, not when a hosting build completes.
 - Type-alias normalization lives in THREE places (SQL normalizer, generator, live
   comparator) with word-boundary matching — keep them in sync when editing one.
 
@@ -101,7 +101,7 @@ The product is one organism: a Brain coordinating a body of modules.
 CI (ci.yml): typecheck → unit tests → schema-drift → contract-manifest (deterministic
 diff) → migration-test (bare postgres:15 full-chain apply + idempotency) →
 edge-functions (deno check, `--node-modules-dir=none`) → design-constitution → build.
-deploy.yml: Vercel deploy → verify-production.sh smoke gate (self-calibrates the
+`.github/workflows/cloudflare-production.yml`: main push or explicit PROMOTE → verify-production.sh + Cloudflare route gate (self-calibrates the
 publishable URL+key from the deployed bundle; never requires a service-role key).
 
 **Standing deploy gate (user-credential-gated):** live DB migration apply
