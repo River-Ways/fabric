@@ -9,7 +9,7 @@ webhooks, sync, conflict resolution, disconnect, and failure behavior.
 | Provider | Purpose | Auth | Secrets location | Webhook | Failure behavior |
 |---|---|---|---|---|---|
 | Supabase | Postgres/Auth/Storage/Edge | publishable (browser) + service-role (edge only) | env vars | — | app degrades honestly; SW offline fallback |
-| Vercel | hosting/deploy | CI secrets | GitHub secrets | deploy hooks | rollback via redeploy |
+| Cloudflare Workers/R2 | production web delivery + OCR assets | scoped API token | GitHub production environment | controlled main release | fail closed; next approved release is rollback path |
 | Paystack | payments | secret key server-side | edge secret PAYSTACK_SECRET_KEY | HMAC-SHA512 + re-verify | ledger untouched; manual rail fallback |
 | Resend | transactional email | API key server-side | RESEND_API_KEY + EMAIL_FROM | svix-verified, forward-only | queue retains; drain on recovery |
 | Termii | SMS (paging + OTP) | API key server-side | settings (owner/manager RLS) / edge | — | send via edge fn only |
