@@ -339,3 +339,41 @@ button, a, input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Phase 7 — visual QA hardening: legacy decorative accents resolve to semantic Avenize roles. */
+.av-app-shell .bg-violet-500,
+.av-app-shell .bg-violet-600,
+.av-app-shell .bg-purple-500,
+.av-app-shell .bg-purple-600,
+.av-app-shell .bg-indigo-500,
+.av-app-shell .bg-indigo-600 {
+  background-color: var(--av-primary) !important;
+}
+.av-app-shell .text-violet-500,
+.av-app-shell .text-violet-600,
+.av-app-shell .text-violet-700,
+.av-app-shell .text-purple-500,
+.av-app-shell .text-purple-600,
+.av-app-shell .text-purple-700,
+.av-app-shell .text-indigo-500,
+.av-app-shell .text-indigo-600,
+.av-app-shell .text-indigo-700 {
+  color: var(--av-primary) !important;
+}
+.av-app-shell .bg-violet-50,
+.av-app-shell .bg-violet-100,
+.av-app-shell .bg-purple-50,
+.av-app-shell .bg-purple-100,
+.av-app-shell .bg-indigo-50,
+.av-app-shell .bg-indigo-100 {
+  background-color: var(--av-primary-soft) !important;
+}
+.av-app-shell .from-violet-500,
+.av-app-shell .to-violet-500,
+.av-app-shell .from-purple-500,
+.av-app-shell .to-purple-500,
+.av-app-shell .from-indigo-500,
+.av-app-shell .to-indigo-500 {
+  --tw-gradient-from: var(--av-primary) !important;
+  --tw-gradient-to: rgba(21,91,180,0) !important;
+}
