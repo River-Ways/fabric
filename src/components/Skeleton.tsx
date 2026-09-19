@@ -32,7 +32,7 @@ export function Skeleton({
     backgroundColor: BRAND.surface,
   }
 
-  const variantStyles: Record<NonNullable<SkeletonProps['variant']>, React.CSSProperties> = {
+  const variantStyles = {
     text: { borderRadius: '0.25rem' },
     circular: { borderRadius: '50%' },
     rectangular: { borderRadius: '0' },
