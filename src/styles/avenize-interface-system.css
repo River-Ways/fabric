@@ -92,9 +92,9 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 .av-backdrop > aside.right-0 { box-shadow: -1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm) !important; }
 
 /* ---------------- Mobile taskbar ---------------- */
-.av-backdrop > nav.md\\:hidden { min-height: calc(64px + env(safe-area-inset-bottom)); padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--av-glass-bg-strong) !important; border-color: var(--av-glass-border) !important; box-shadow: 0 -6px 20px rgba(17,17,17,.06) !important; }
-.av-backdrop > nav.md\\:hidden a { min-width: 44px; min-height: 44px; border-radius: var(--av-radius-md); }
-.av-backdrop > nav.md\\:hidden a[aria-current="page"] { background: var(--av-primary) !important; color: var(--av-surface) !important; }
+.av-backdrop > nav.md\:hidden { min-height: calc(64px + env(safe-area-inset-bottom)); padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--av-glass-bg-strong) !important; border-color: var(--av-glass-border) !important; box-shadow: 0 -6px 20px rgba(17,17,17,.06) !important; }
+.av-backdrop > nav.md\:hidden a { min-width: 44px; min-height: 44px; border-radius: var(--av-radius-md); }
+.av-backdrop > nav.md\:hidden a[aria-current="page"] { background: var(--av-primary) !important; color: var(--av-surface) !important; }
 
 /* ---------------- Logo contract ---------------- */
 .avenize-brand-mark { display: block; flex: 0 0 auto; color: var(--av-primary); transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard); }

@@ -62,7 +62,7 @@
   box-shadow: 0 18px 55px rgba(32,33,36,.09), 0 2px 8px rgba(32,33,36,.04) !important;
 }
 .av-public-section .rounded-3xl,
-.av-public-section .rounded-[2rem] {
+.av-public-section .rounded-\[2rem\] {
   border-radius: var(--av-public-radius);
 }
 

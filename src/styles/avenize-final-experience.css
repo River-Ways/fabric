@@ -99,7 +99,7 @@
     padding-right: 16px !important;
   }
 
-  [data-avenize-surface="app"] .av-shell-header.md\\:hidden {
+  [data-avenize-surface="app"] .av-shell-header.md\:hidden {
     min-height: 56px;
     padding: 8px 16px !important;
     background: var(--av-ui-surface) !important;
@@ -107,7 +107,7 @@
     -webkit-backdrop-filter: none !important;
   }
 
-  [data-avenize-surface="app"] .av-shell-nav.md\\:hidden {
+  [data-avenize-surface="app"] .av-shell-nav.md\:hidden {
     min-height: calc(64px + env(safe-area-inset-bottom));
     padding: 6px 8px max(8px, env(safe-area-inset-bottom)) !important;
     background: var(--av-ui-surface) !important;
@@ -116,12 +116,12 @@
     box-shadow: 0 -1px 0 var(--av-ui-border) !important;
   }
 
-  [data-avenize-surface="app"] .av-shell-nav.md\\:hidden > div {
+  [data-avenize-surface="app"] .av-shell-nav.md\:hidden > div {
     width: 100%;
     gap: 4px;
   }
 
-  [data-avenize-surface="app"] .av-shell-nav.md\\:hidden a {
+  [data-avenize-surface="app"] .av-shell-nav.md\:hidden a {
     flex: 1 1 0;
     min-width: 0;
     min-height: 48px;
@@ -130,13 +130,13 @@
     justify-content: center;
   }
 
-  [data-avenize-surface="app"] .av-shell-nav.md\\:hidden a[aria-current="page"] {
+  [data-avenize-surface="app"] .av-shell-nav.md\:hidden a[aria-current="page"] {
     background: var(--av-primary-soft) !important;
     color: var(--av-primary) !important;
   }
 
   @media (max-width: 390px) {
-    [data-avenize-surface="app"] .av-shell-header.md\\:hidden > div:last-child > :first-child {
+    [data-avenize-surface="app"] .av-shell-header.md\:hidden > div:last-child > :first-child {
       display: none;
     }
   }

@@ -68,18 +68,18 @@ textarea {
     padding-right: 0 !important;
   }
 
-  header.md\\:hidden {
+  header.md\:hidden {
     min-height: 56px;
     width: 100%;
     box-sizing: border-box;
     padding-top: max(10px, env(safe-area-inset-top));
   }
 
-  header.md\\:hidden > * {
+  header.md\:hidden > * {
     min-width: 0;
   }
 
-  nav.md\\:hidden {
+  nav.md\:hidden {
     min-height: var(--av-mobile-bottom-nav);
     box-sizing: border-box;
     padding: 8px 8px max(8px, env(safe-area-inset-bottom));
@@ -89,7 +89,7 @@ textarea {
     box-shadow: 0 -8px 24px rgba(0,0,0,.07);
   }
 
-  nav.md\\:hidden > * {
+  nav.md\:hidden > * {
     min-width: 0;
   }
 
@@ -212,7 +212,7 @@ textarea {
     box-sizing: border-box;
   }
 
-  .attendance-quick-action .min-w-\\[190px\\] {
+  .attendance-quick-action .min-w-\[190px\] {
     min-width: 0 !important;
     width: 100%;
   }

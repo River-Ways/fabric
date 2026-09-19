@@ -22,23 +22,31 @@ export default function SarahScreen() {
     setBusy(true)
     try {
       const result = await parseIntent(text, staff.business_id)
+      if (!result) {
+        setMessages((current) => [...current, { id: `${Date.now()}-n`, role: 'sarah', text: "I couldn't reach the business intelligence service just now. Nothing was changed." }])
+        return
+      }
       const confidence = Number(result?.confidence ?? 0)
       const event = result?.event_type || result?.intent || 'business update'
       const entities = Array.isArray(result?.entities) ? result.entities : []
-      const entityText = entities.map((e: any) => e.name || e.type).filter(Boolean).slice(0, 2).join(' and ')
+      const entityText = entities.map((e: any) => e.value || e.field || e.name).filter(Boolean).slice(0, 2).join(' and ')
       const reply = confidence > 0
-        ? `I understand this as ${event}${entityText ? ` involving ${entityText}` : ''}. ${result?.requires_confirmation ? 'I would want your confirmation before changing records.' : 'I can use this as a business event.'}`
+        ? `I understand this as ${event}${entityText ? ` involving ${entityText}` : ''}. ${result?.needs_confirmation ? 'I would want your confirmation before changing records.' : 'I can use this as a business event.'}`
         : "I’m not confident enough to change anything from that yet. Try telling me what happened, who or what it affected, and what you want done."
       setMessages((current) => [...current, { id: `${Date.now()}-s`, role: 'sarah', text: reply }])
-      if (confidence >= 0.85 && !result?.requires_confirmation) {
-        await raiseEvent({
+      if (confidence >= 0.85 && !result?.needs_confirmation) {
+        const raised = await raiseEvent({
           business_id: staff.business_id,
           event_type: result?.event_type || 'SarahCapture',
-          entity_type: entities[0]?.type || 'unknown',
+          entity_type: entities[0]?.field || 'unknown',
           entity_id: entities[0]?.id,
           payload: { text, understood: result, source: 'mobile-sarah' },
           source: 'mobile-sarah',
         })
+        // Never imply a record changed when the backend refused the write.
+        if (!raised) {
+          setMessages((current) => [...current, { id: `${Date.now()}-w`, role: 'sarah', text: "I couldn't record that event, so nothing in your records changed." }])
+        }
       }
     } catch {
       setMessages((current) => [...current, { id: `${Date.now()}-e`, role: 'sarah', text: "I couldn't reach the business intelligence service just now. Nothing was changed." }])
