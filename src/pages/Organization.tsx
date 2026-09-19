@@ -1,3 +1,4 @@
+import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -270,16 +271,9 @@ export default function OrganizationPage() {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-black">
-            <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
-            Loading...
-          </div>
+          <AvenizeState kind="loading" title="Loading organization" description="Getting your people and structure ready." />
         ) : departments.length === 0 ? (
-          <div className="p-12 text-center text-black">
-            <Building2 size={48} className="mx-auto mb-4 text-black/50" />
-            <p className="font-medium mb-2">No departments yet</p>
-            <p className="text-sm">Create your first department to get started</p>
-          </div>
+          <AvenizeState kind="first-use" title="No departments yet" description="Create your first department to start shaping the organization." action={isAdmin ? { label: 'Add Department', onClick: () => { setEditingItem(null); setShowModal('dept') } } : undefined} />
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {departments.map(dept => (

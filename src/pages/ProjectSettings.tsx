@@ -1,3 +1,4 @@
+import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -240,12 +241,9 @@ export default function ProjectSettings() {
 
         {/* Job Types List */}
         {loading ? (
-          <div className="p-8 text-center text-black">Loading...</div>
+          <AvenizeState kind="loading" title="Loading job types" description="Getting your project categories ready." compact />
         ) : jobTypes.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-black mb-2">No job types configured</p>
-            <p className="text-sm text-black">Add job types to categorize your projects</p>
-          </div>
+          <AvenizeState kind="first-use" title="No job types configured" description="Add job types to categorize your projects." action={{ label: 'Add Type', onClick: () => setShowNewForm(true) }} compact />
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {jobTypes.map((jt) => (
