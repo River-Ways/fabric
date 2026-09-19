@@ -1,4 +1,3 @@
-import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -10,7 +9,6 @@ import { deriveFunction, functionLabel, deriveSeniority, seniorityLabel } from '
 import { AlertTriangle, Briefcase, Camera, Check, Loader2, Shield, Trash2, X } from 'lucide-react'
 
 export default function Profile() {
-  const { confirm: dialogConfirm } = useAvenizeDialog()
   const navigate = useNavigate()
   const { staff, refreshStaff } = useAuth()
   const { selectedTools, toggleTool, selectionCompleted } = useWorkspaceSelection()
@@ -171,9 +169,6 @@ export default function Profile() {
 
   const handleDeleteAccount = async () => {
     if (deleteConfirmText !== 'DELETE' || deletingAccount) return
-    const confirmed = await dialogConfirm('Request deletion of this Avenize account? Personal account data will be processed for deletion subject to lawful retention, legal holds and organization-owned records.')
-    if (!confirmed) return
-
     setDeletingAccount(true)
     setError('')
     setMessage('')
