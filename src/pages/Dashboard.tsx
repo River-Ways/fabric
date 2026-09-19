@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AvenizeState } from '../components/AvenizeState'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -353,43 +354,24 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-10 w-72 rounded bg-[var(--av-surface-2)]" />
-        <div className="h-40 rounded-2xl bg-[var(--av-surface-2)]" />
-        <div className="h-64 rounded-2xl bg-[var(--av-surface-2)]" />
+      <div className="mx-auto max-w-7xl">
+        <AvenizeState kind="loading" title="Preparing your business view" description="Bringing together the information that matters to you." />
       </div>
     )
   }
 
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
-
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <AvenizeState
+          kind="error"
+          title="Your business view is unavailable"
+          description={loadError}
+          action={{ label: 'Try again', onClick: () => window.location.reload() }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 pb-20">
@@ -612,7 +594,15 @@ export default function Dashboard() {
                 <span className="text-xs text-[var(--av-text-muted)]">{t.due_date ? new Date(t.due_date).toLocaleDateString() : 'No date'}</span>
               </Link>
             ))}
-            {filteredTasks.length === 0 && <p className="py-8 text-center text-sm text-[var(--av-text-muted)]">Nothing here yet.</p>}
+            {filteredTasks.length === 0 && (
+              <AvenizeState
+                kind={query ? 'no-results' : 'first-use'}
+                title={query ? 'No matching tasks' : 'No tasks yet'}
+                description={query ? 'Try a different search term.' : 'Create a task when there is work you want to keep moving.'}
+                compact
+                action={!query ? { label: 'Create task', href: '/app/tasks' } : undefined}
+              />
+            )}
           </div>
         </Card>
 
