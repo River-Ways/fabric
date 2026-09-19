@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import AvenizeState from '../components/AvenizeState'
 
 interface ExpenseCategory {
   id: string
@@ -35,6 +36,7 @@ export default function ExpenseClaimsPage() {
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [tab, setTab] = useState<'my' | 'approvals'>('my')
   const [filter, setFilter] = useState<string>('all')
@@ -46,6 +48,7 @@ export default function ExpenseClaimsPage() {
   async function loadData() {
     if (!staff?.business_id) return
     setLoading(true)
+    setError(null)
 
     try {
       // Load categories
@@ -84,6 +87,7 @@ export default function ExpenseClaimsPage() {
       setCategories(cats || [])
     } catch (e) {
       console.error('Failed to load expenses:', e)
+      setError('Expense data could not be loaded. Your existing claims have not been changed.')
     } finally {
       setLoading(false)
     }
@@ -234,17 +238,20 @@ export default function ExpenseClaimsPage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-            {loading ? (
-              <div className="p-12 text-center text-black">
-                <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
-                Loading...
-              </div>
+            {error ? (
+              <AvenizeState kind="error" title="Expenses are unavailable" description={error}>
+                <button type="button" onClick={() => void loadData()} className="avenize-state__action">Try again</button>
+              </AvenizeState>
+            ) : loading ? (
+              <AvenizeState kind="loading" title="Preparing your expenses" description="Loading your claims and approvals." />
             ) : filteredClaims.length === 0 ? (
-              <div className="p-12 text-center text-black">
-                <Receipt size={48} className="mx-auto mb-4 text-black/50" />
-                <p className="font-medium mb-2">No expenses found</p>
-                <p className="text-sm">Submit your first expense claim</p>
-              </div>
+              <AvenizeState
+                kind={filter === 'all' ? 'first-use' : 'no-results'}
+                title={filter === 'all' ? 'No expenses yet' : 'No matching expenses'}
+                description={filter === 'all' ? 'Submit your first expense claim to start tracking business spending.' : 'Try another status filter.'}
+              >
+                {filter === 'all' && <button type="button" onClick={() => setShowModal(true)} className="avenize-state__action">New expense</button>}
+              </AvenizeState>
             ) : (
               <div className="divide-y divide-black/[0.06]">
                 {filteredClaims.map(claim => {
@@ -300,11 +307,7 @@ export default function ExpenseClaimsPage() {
           </div>
 
           {pendingApprovals.length === 0 ? (
-            <div className="p-12 text-center text-black">
-              <CheckCircle size={48} className="mx-auto mb-4 text-[var(--av-success)]" />
-              <p className="font-medium mb-2">All caught up!</p>
-              <p className="text-sm">No pending expense claims</p>
-            </div>
+            <AvenizeState kind="empty" title="All caught up" description="There are no pending expense claims waiting for approval." />
           ) : (
             <div className="divide-y divide-black/[0.06]">
               {pendingApprovals.map(claim => (
