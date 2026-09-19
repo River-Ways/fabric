@@ -1,0 +1,17 @@
+meta {
+  name: Onboarding
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/onboarding
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns a successful response", function() {
+    expect(res.status).to.be.below(400);
+  });
+}
