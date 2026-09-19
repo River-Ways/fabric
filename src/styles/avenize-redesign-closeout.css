@@ -265,3 +265,27 @@
 .av-business-home button:hover {
   transform: translateY(-1px);
 }
+
+/* Phase 4 — business objects + relationship continuity. */
+[data-avenize-object="card"] {
+  position: relative;
+}
+[data-avenize-object="card"] a {
+  text-underline-offset: 3px;
+}
+.av-business-home [role="tablist"] {
+  border-color: var(--av-design-line);
+}
+.av-business-home [role="tab"][data-state="active"] {
+  color: var(--av-design-primary);
+  box-shadow: inset 0 -2px 0 var(--av-design-primary);
+}
+.av-business-home .rounded-xl.border-dashed {
+  background: #fbfcfe;
+}
+.av-business-home .group {
+  border-color: var(--av-design-line);
+}
+.av-business-home .group:hover {
+  border-color: rgba(21,91,180,.24);
+}
