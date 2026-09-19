@@ -461,27 +461,6 @@ export default function ProjectsNigeria() {
             <button type="button" onClick={() => setShowNewJob(true)} className="avenize-state__action">Create project</button>
           )}
         </AvenizeState>
-      ) : false ? (
-        <div className="text-center py-12">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center mx-auto mb-4">
-            <Wrench size={24} className="text-[var(--av-primary, #4285F4)]" />
-          </div>
-          <h3 className="font-semibold mb-2">No jobs found</h3>
-          <p className="text-sm text-black mb-4">
-            {searchQuery || typeFilter !== 'all' || stageFilter !== 'all'
-              ? 'Try adjusting your filters'
-              : 'Create your first job to get started'}
-          </p>
-          {!searchQuery && typeFilter === 'all' && stageFilter === 'all' && (
-            <button
-              onClick={() => setShowNewJob(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium"
-            >
-              <Plus size={16} />
-              Create Job
-            </button>
-          )}
-        </div>
       ) : (
         <div className="space-y-3">
           {filteredJobs.map((job) => (
