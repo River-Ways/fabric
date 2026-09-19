@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Avenize brand: monochrome Geist edition. These were referenced by
+         AppTheme but never defined, so the theme silently failed to resolve. -->
+    <color name="colorPrimary">#111111</color>
+    <color name="colorPrimaryDark">#000000</color>
+    <color name="colorAccent">#27272A</color>
+</resources>
