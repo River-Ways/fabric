@@ -1,3 +1,4 @@
+import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { CreditCard, DollarSign, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -112,16 +113,9 @@ export default function PaymentSettingsPage() {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-black">
-            <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
-            Loading...
-          </div>
+          <AvenizeState kind="loading" title="Loading payments" description="Getting your latest payment activity." />
         ) : payments.length === 0 ? (
-          <div className="p-12 text-center text-black">
-            <DollarSign size={48} className="mx-auto mb-4 text-black/50" />
-            <p className="font-medium mb-2">No payments yet</p>
-            <p className="text-sm">Record your first payment against an invoice in Finance.</p>
-          </div>
+          <AvenizeState kind="first-use" title="No payments yet" description="Record your first payment against an invoice in Finance." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
