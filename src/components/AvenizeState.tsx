@@ -133,3 +133,5 @@ export function StateSkeleton({ children }: { children: ReactNode }) {
     </div>
   )
 }
+
+export default AvenizeState
