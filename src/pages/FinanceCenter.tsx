@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import AvenizeState from '../components/AvenizeState'
 import {
   Building2, CreditCard, FileText, Plus, Loader2,
   TrendingUp, TrendingDown, ArrowRight, Receipt, Banknote, CheckCircle2
@@ -101,8 +102,8 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
-  if (loadError) return <div className="p-6 rounded-2xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{loadError}</div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing finance" description="Bringing together the numbers that matter to your business." />
+  if (loadError) return <AvenizeState kind="error" title="Finance is unavailable" description={loadError} action={{ label: 'Try again', onClick: loadStats }} />
 
   return (
     <div>
