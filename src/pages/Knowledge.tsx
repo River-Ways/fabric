@@ -1,3 +1,4 @@
+import { AvenizeState } from '../components/AvenizeState'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -373,11 +374,9 @@ export default function Knowledge() {
             </button>
           </div>
           {loading ? (
-            <div className="px-3 py-4 text-xs text-black text-center">Loading...</div>
+            <AvenizeState kind="loading" title="Loading pages" description="Getting your knowledge workspace ready." compact />
           ) : pages.length === 0 ? (
-            <div className="px-3 py-4 text-xs text-black text-center">
-              No pages yet.<br />Create your first page!
-            </div>
+            <AvenizeState kind="first-use" title="No pages yet" description="Create your first page to start building your team's knowledge base." action={{ label: 'Create page', onClick: () => setShowNewPage(true) }} compact />
           ) : (
             renderPageTree(pages)
           )}
@@ -391,7 +390,7 @@ export default function Knowledge() {
           <div className="flex-1 overflow-y-auto p-6">
             <h2 className="text-sm font-medium text-black mb-4">Search results for "{searchQuery}"</h2>
             {searchResults.length === 0 ? (
-              <p className="text-sm text-black">No pages found</p>
+              <AvenizeState kind="no-results" title="No pages found" description="Try a different search term." compact />
             ) : (
               <div className="space-y-2">
                 {searchResults.map((page) => (
