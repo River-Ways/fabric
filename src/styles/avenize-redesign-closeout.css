@@ -304,3 +304,38 @@
 [data-avenize-sarah="true"] button:hover:not(:disabled) {
   transform: translateY(-1px);
 }
+
+/* Phase 6 — mobile + motion: semantic movement, no decorative noise. */
+html {
+  scroll-behavior: smooth;
+}
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 767px) {
+  .av-business-home > div {
+    padding-top: 18px !important;
+    padding-bottom: 92px !important;
+  }
+  .av-business-home .grid {
+    gap: 12px;
+  }
+  .av-business-home [data-avenize-object="card"] {
+    border-radius: 16px;
+  }
+  [data-avenize-surface="app"] .fixed {
+    max-width: 100vw;
+  }
+  [data-avenize-surface="app"] table {
+    min-width: 640px;
+  }
+  [data-avenize-surface="app"] .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+  [data-avenize-sarah="true"] {
+    touch-action: manipulation;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
