@@ -16,18 +16,17 @@ Cloudflare Custom Domains are the production origin for the Worker. The reposito
 
 ## Controlled production deployment
 
-Production promotion is intentionally manual through `.github/workflows/cloudflare-production.yml`.
+Production promotion uses Cloudflare Workers Builds from the approved `main` branch.
 
 - Source branch: `main`
-- Confirmation input: `PROMOTE`
-- Node: 24
+- Node: 24.18 (pinned by `.nvmrc`)
 - Build command: `npm run build`
-- Configuration verifier: `node scripts/verify-cloudflare-production.mjs`
-- Deploy command: `npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc`
+- Deploy command: `npx wrangler@4.133.0 deploy --config wrangler.jsonc`
+- Wrangler version is pinned by `package.json`
 
-The Cloudflare API token and account ID are stored only as GitHub production-environment secrets. Routine branch activity must not become production traffic.
+Cloudflare Workers Builds owns the production build/deploy credential and GitHub integration. GitHub Actions is not the production deploy mechanism.
 
-Cloudflare Workers Builds automatic Git deployment is deliberately not enabled for this release path.
+Do not add a second production deployment workflow. Production should have one authoritative Cloudflare Workers Builds trigger.
 
 ## Release gate
 
