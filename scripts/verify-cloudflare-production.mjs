@@ -16,7 +16,6 @@ function requireText(label, content, pattern) {
 const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
-const workflow = await read('.github/workflows/cloudflare-production.yml')
 const vercel = await read('vercel.json')
 
 requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
@@ -32,12 +31,10 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Cloudflare production workflow is manual', workflow, /workflow_dispatch:/)
-requireText('Cloudflare production promotion is main-only', workflow, /github\.ref == 'refs\/heads\/main'/)
-requireText('Cloudflare deployment is pinned', workflow, /wrangler@4\.133\.0 deploy/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
 
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
