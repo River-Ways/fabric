@@ -8,6 +8,7 @@ import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } from '../lib/crm'
 import { useToast } from '../components/Toast'
 import DemandActionCentre from '../components/DemandActionCentre'
+import AvenizeState from '../components/AvenizeState'
 import { fetchDemandFunnel, type DemandFunnel } from '../lib/demand'
 import { 
   Search, Phone, Mail, Building2, 
@@ -88,6 +89,7 @@ export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([])
   const [staffMembers, setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -113,11 +115,13 @@ export default function LeadsPage() {
     if (!staff?.business_id) return
     try {
       setLoading(true)
+      setLoadError(null)
       const { data, error } = await supabase.from('leads').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false })
       if (error) throw error
       setLeads(data || [])
     } catch (error) {
       console.error('Error fetching leads:', error)
+      setLoadError(error instanceof Error ? error.message : 'We could not load your leads.')
       showToast('Failed to load leads', 'error')
     } finally { setLoading(false) }
   }
@@ -302,10 +306,12 @@ export default function LeadsPage() {
         </div>
 
         <div className="space-y-4">
-          {loading ? (
-            <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-8 text-center"><div className="animate-spin w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full mx-auto"></div><p className="text-[var(--av-text-muted)] mt-2">Loading leads...</p></div>
+          {loadError ? (
+            <AvenizeState kind="error" title="Your leads are unavailable" description={loadError} action={{ label: 'Try again', onClick: fetchLeads }} />
+          ) : loading ? (
+            <AvenizeState kind="loading" title="Preparing your leads" description="Bringing your sales opportunities into view." />
           ) : filteredLeads.length === 0 ? (
-            <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-8 text-center"><Users className="w-12 h-12 text-[var(--av-text-disabled)] mx-auto" /><p className="text-[var(--av-text-muted)] mt-2">No leads found</p><p className="text-sm text-[var(--av-text-disabled)]">Try adjusting your filters</p></div>
+            <AvenizeState kind={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'no-results' : 'first-use'} title={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'No matching leads' : 'No leads yet'} description={searchQuery || statusFilter !== 'all' || sourceFilter !== 'all' ? 'Try changing your search or filters.' : 'Import or capture your first lead to start the pipeline.'} />
           ) : filteredLeads.map(lead => {
             const isExpanded = expandedLeads.has(lead.id)
             const statusConfig = STATUS_CONFIG[lead.status]
