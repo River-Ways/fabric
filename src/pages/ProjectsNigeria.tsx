@@ -13,6 +13,7 @@ import {
   Phone, Trash2, Settings
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import AvenizeState from '../components/AvenizeState'
 
 // Nigerian Construction Pipeline
 type PipelineStage = 
@@ -129,6 +130,7 @@ export default function ProjectsNigeria() {
   
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<string | 'all'>('all')
   const [jobTypes, setJobTypes] = useState<{ id: string; label: string; color: string }[]>([])
@@ -208,6 +210,7 @@ export default function ProjectsNigeria() {
     if (!staff?.business_id) return
     
     setLoading(true)
+    setError(null)
     try {
       const { data, error } = await supabase
         .from('jobs')
@@ -219,6 +222,7 @@ export default function ProjectsNigeria() {
       setJobs((data as Job[]) ?? [])
     } catch (err) {
       console.error('Failed to load jobs:', err)
+      setError('Projects could not be loaded. Your existing project data has not been changed.')
       showToast('Failed to load jobs', 'error')
     } finally {
       setLoading(false)
@@ -441,16 +445,23 @@ export default function ProjectsNigeria() {
       </div>
 
       {/* Jobs List */}
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-xl border border-black/[0.06] p-4 animate-pulse">
-              <div className="h-5 bg-black/10 rounded w-1/3 mb-2" />
-              <div className="h-4 bg-black/10 rounded w-1/2" />
-            </div>
-          ))}
-        </div>
+      {error ? (
+        <AvenizeState kind="error" title="Projects are unavailable" description={error}>
+          <button type="button" onClick={() => void loadJobs()} className="avenize-state__action">Try again</button>
+        </AvenizeState>
+      ) : loading ? (
+        <AvenizeState kind="loading" title="Preparing your projects" description="Loading your project pipeline." />
       ) : filteredJobs.length === 0 ? (
+        <AvenizeState
+          kind={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'no-results' : 'first-use'}
+          title={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'No matching projects' : 'No projects yet'}
+          description={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Create your first project to start tracking delivery, value and deadlines.'}
+        >
+          {!searchQuery && typeFilter === 'all' && stageFilter === 'all' && (
+            <button type="button" onClick={() => setShowNewJob(true)} className="avenize-state__action">Create project</button>
+          )}
+        </AvenizeState>
+      ) : false ? (
         <div className="text-center py-12">
           <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center mx-auto mb-4">
             <Wrench size={24} className="text-[var(--av-primary, #4285F4)]" />
