@@ -8,6 +8,7 @@ import { canCreate, canDelete } from '../lib/permissions'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
 import CRMIntelligenceSurface from '../components/CRMIntelligenceSurface'
+import AvenizeState from '../components/AvenizeState'
 
 type Deal = {
   id: string
@@ -68,6 +69,7 @@ export default function CRM() {
   const [deals, setDeals] = useState<Deal[]>([])
   const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null)
   const [showAddDeal, setShowAddDeal] = useState(false)
   const [showAddContact, setShowAddContact] = useState(false)
@@ -83,6 +85,7 @@ export default function CRM() {
   const loadData = async () => {
     if (!bid) return
     setLoading(true)
+    setLoadError(null)
     try {
       const [dealsResult, contactsResult] = await Promise.all([
         supabase.from('deals').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
@@ -92,6 +95,7 @@ export default function CRM() {
       if (contactsResult.data) setContacts(contactsResult.data)
     } catch (error) {
       console.error('Error loading CRM data:', error)
+      setLoadError(error instanceof Error ? error.message : 'We could not load your CRM data.')
       showToast('Failed to load data', 'error')
     } finally {
       setLoading(false)
@@ -210,16 +214,8 @@ export default function CRM() {
     conversionRate: deals.filter(d => d.stage !== 'lost').length > 0 ? Math.round((deals.filter(d => d.stage === 'won').length / deals.filter(d => d.stage !== 'lost').length) * 100) : 0
   }
 
-  if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-white rounded w-32"></div>
-          <div className="grid grid-cols-5 gap-3">{[1,2,3,4,5].map(i => <div key={i} className="h-20 bg-white rounded-xl"></div>)}</div>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <AvenizeState kind="loading" title="Preparing your CRM" description="Bringing your pipeline and contacts into one clear view." />
+  if (loadError) return <AvenizeState kind="error" title="Your CRM is unavailable" description={loadError} action={{ label: 'Try again', onClick: loadData }} />
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -254,7 +250,7 @@ export default function CRM() {
       </div>
 
       {viewMode === 'deals' && <div className="space-y-3">
-        {filteredDeals.length === 0 ? <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}><div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ backgroundColor: 'var(--av-primary-soft)' }}><Users size={28} style={{ color: 'var(--av-primary)' }} /></div><div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3" style={{ backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }}><Sparkles size={12} /> Your first deal</div><h3 className="font-semibold mb-2" style={{ color: 'var(--av-text)' }}>No deals yet</h3><p className="text-sm mb-1" style={{ color: 'var(--av-text-secondary)' }}>Create your first deal to start tracking</p><p className="text-sm mb-4 max-w-sm mx-auto" style={{ color: 'var(--av-text-muted)' }}>Every sale starts here — your pipeline grows as you add opportunities.</p>{canCreateDeal ? <button onClick={() => setShowAddDeal(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-medium" style={{ backgroundColor: 'var(--av-primary)' }}><Plus size={16} /> Add Deal</button> : null}</div> : filteredDeals.map(deal => { const stage = STAGES.find(s => s.key === deal.stage); return <div key={deal.id} className="rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }} onClick={() => setEditingDeal(deal)}><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-4 flex-1 min-w-0"><Avatar name={deal.contact_name} size={44} style="adventurer" /><div className="flex-1 min-w-0"><div className="flex items-center gap-2 mb-1"><h3 className="font-semibold truncate" style={{ color: 'var(--av-text)' }}>{deal.title}</h3><span className={`px-2 py-0.5 rounded text-xs font-medium ${stage?.color} ${stage?.textColor}`}>{stage?.label}</span></div><p className="text-sm" style={{ color: 'var(--av-text-secondary)' }}>{deal.contact_name}</p>{deal.notes && <p className="text-sm mt-1 line-clamp-1" style={{ color: 'var(--av-text-muted)' }}>{deal.notes}</p>}</div></div><div className="text-right shrink-0"><div className="font-bold text-lg" style={{ color: 'var(--av-text)' }}>₦{(deal.value || 0).toLocaleString()}</div><div className="text-xs text-black">{deal.probability || 50}% likely</div></div></div></div> })}
+        {filteredDeals.length === 0 ? <AvenizeState kind={searchQuery || mineOnly ? 'no-results' : 'first-use'} title={searchQuery || mineOnly ? 'No matching deals' : 'No deals yet'} description={searchQuery || mineOnly ? 'Try a different search or view all deals.' : 'Create your first deal to start tracking opportunities.'} action={!searchQuery && !mineOnly && canCreateDeal ? { label: 'Add deal', onClick: () => setShowAddDeal(true) } : undefined} /> : null /* style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}><div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ backgroundColor: 'var(--av-primary-soft)' }}><Users size={28} style={{ color: 'var(--av-primary)' }} /></div><div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3" style={{ backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }}><Sparkles size={12} /> Your first deal</div><h3 className="font-semibold mb-2" style={{ color: 'var(--av-text)' }}>No deals yet</h3><p className="text-sm mb-1" style={{ color: 'var(--av-text-secondary)' }}>Create your first deal to start tracking</p><p className="text-sm mb-4 max-w-sm mx-auto" style={{ color: 'var(--av-text-muted)' }}>Every sale starts here — your pipeline grows as you add opportunities.</p>{canCreateDeal ? <button onClick={() => setShowAddDeal(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-medium" style={{ backgroundColor: 'var(--av-primary)' }}><Plus size={16} /> Add Deal</button> : null}</div> : filteredDeals.map(deal => { const stage = STAGES.find(s => s.key === deal.stage); return <div key={deal.id} className="rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }} onClick={() => setEditingDeal(deal)}><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-4 flex-1 min-w-0"><Avatar name={deal.contact_name} size={44} style="adventurer" /><div className="flex-1 min-w-0"><div className="flex items-center gap-2 mb-1"><h3 className="font-semibold truncate" style={{ color: 'var(--av-text)' }}>{deal.title}</h3><span className={`px-2 py-0.5 rounded text-xs font-medium ${stage?.color} ${stage?.textColor}`}>{stage?.label}</span></div><p className="text-sm" style={{ color: 'var(--av-text-secondary)' }}>{deal.contact_name}</p>{deal.notes && <p className="text-sm mt-1 line-clamp-1" style={{ color: 'var(--av-text-muted)' }}>{deal.notes}</p>}</div></div><div className="text-right shrink-0"><div className="font-bold text-lg" style={{ color: 'var(--av-text)' }}>₦{(deal.value || 0).toLocaleString()}</div><div className="text-xs text-black">{deal.probability || 50}% likely</div></div></div></div> })}
       </div>}
 
       {viewMode === 'contacts' && <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}>{filteredContacts.length === 0 ? <div className="p-12 text-center"><div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ backgroundColor: 'var(--av-primary-soft)' }}><Users size={28} style={{ color: 'var(--av-primary)' }} /></div><div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3" style={{ backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }}><Sparkles size={12} /> Your first contact</div><h3 className="font-semibold mb-2" style={{ color: 'var(--av-text)' }}>No contacts yet</h3><p className="text-sm mb-1" style={{ color: 'var(--av-text-secondary)' }}>Add your first contact to get started</p><p className="text-sm mb-4 max-w-sm mx-auto" style={{ color: 'var(--av-text-muted)' }}>Contacts are the people behind every deal, invoice, and conversation.</p><button onClick={() => setShowAddContact(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-medium" style={{ backgroundColor: 'var(--av-primary)' }}><Plus size={16} /> Add Contact</button></div> : <table className="w-full"><thead><tr className="border-b" style={{ borderColor: 'var(--av-border)' }}><th className="text-left px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Contact</th><th className="text-left px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Company</th><th className="text-left px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Phone</th><th className="text-right px-6 py-4 text-sm font-medium" style={{ color: 'var(--av-text-secondary)' }}>Added</th></tr></thead><tbody>{filteredContacts.map(contact => <tr key={contact.id} className="border-b transition-colors hover:bg-[var(--av-surface)] cursor-pointer" style={{ borderColor: 'var(--av-border)' }}><td className="px-6 py-4"><div className="flex items-center gap-3"><Avatar name={contact.full_name} size={40} style="adventurer" /><div><div className="font-medium text-sm" style={{ color: 'var(--av-text)' }}>{contact.full_name}</div><div className="text-xs" style={{ color: 'var(--av-text-secondary)' }}>{contact.email}</div></div></div></td><td className="px-6 py-4 text-sm" style={{ color: 'var(--av-text-secondary)' }}>{contact.company || '-'}</td><td className="px-6 py-4 text-sm" style={{ color: 'var(--av-text-secondary)' }}>{contact.phone || '-'}</td><td className="px-6 py-4 text-right text-sm" style={{ color: 'var(--av-text-muted)' }}>{new Date(contact.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>}</div>}
