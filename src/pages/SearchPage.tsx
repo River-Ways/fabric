@@ -354,9 +354,9 @@ export default function SearchPage() {
       ) : query.trim() ? (
         <AvenizeState kind="no-results" title="No results found" description="Try different keywords or check your filters.">
           {query.length < 3 && (
-            <p className="text-sm text-black mt-2">Tip: Try using more characters for fuzzy matching</p>
+            <p className="mt-2 text-xs" style={{ color: 'var(--av-text-muted)' }}>Try using more characters for a broader match.</p>
           )}
-        </div>
+        </AvenizeState>
       ) : (
         <div className="space-y-8">
           {/* Saved Searches */}
