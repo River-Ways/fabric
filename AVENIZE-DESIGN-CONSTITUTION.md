@@ -1,293 +1,671 @@
-# AVENIZE DESIGN CONSTITUTION
+# AVENIZE UX/UI CONSTITUTION
 
-**Status:** Governing design law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 4.0  
+**Effective:** 2026-09-19  
+**Status:** Governing product experience law
 
-This document governs visual and experiential implementation across the Avenize product. Brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`; product design must express that identity.
+This constitution extends and supersedes the product UX portions of the prior design constitution. It governs Avenize web, mobile web, Capacitor mobile, onboarding, CRM, Projects, Finance, HR, Knowledge, meetings, quotes/orders, dashboards, Sarah, settings and shared components.
 
-## A1 — Brand expression
+## 0 — THE NORTH STAR
 
-Avenize is **The Avenue for Business**: a clear, connected way through the complexity of running a business.
+> **Make the complexity invisible.**
 
-The product must feel:
+Avenize is a sophisticated Business OS that must feel remarkably simple to the person using it.
 
-**human · clear · calm · capable · thoughtful · confident · warm · precise**
+Avenize must feel:
 
-The app is not an AI-themed interface. AI may power capabilities, but the visible experience must remain human and understandable.
+**human · simple · calm · clear · capable · thoughtful · empathetic · premium · intelligent · alive**
 
-## A2 — Visual foundation
+Avenize is not an AI-themed interface, an enterprise control panel, or a collection of dashboard widgets.
 
-1. **Neutral-first:** primary surfaces use Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
-2. **Semantic colour only:** green, amber, red, and blue communicate meaningful state. They are not decorative workspace branding.
-3. **Typography:** Geist is the single Avenize typeface. System fallbacks are permitted for resilience; a second display family is not.
-4. **Spacing:** 4px grid. Use the existing Avenize spacing tokens; avoid arbitrary layout values.
-5. **Radius:** 8 / 12 / 16 / 24px scale. Do not stack rounded containers unnecessarily.
-6. **Elevation:** subtle shadows for information surfaces. Hairline borders remain for controls, tables, and dividers when needed.
-7. **Icons:** Lucide, consistent stroke and size scale; icons must communicate meaning or wayfinding.
+Every experience should answer:
 
-## A3 — Object-first interface
+1. **Where am I?**
+2. **What matters now?**
+3. **What can I do next?**
 
-The basic product unit is the **business object**, not a generic dashboard widget.
+## 1 — HUMAN FIRST
 
-Examples: Person, Customer, Lead, Request, Quote, Order, Payment, Revenue, Task, Meeting, Project, Document.
+The interface speaks to people, not databases.
 
-Important objects should make five things clear when relevant:
+Use plain, specific language. Prefer:
+- "Your quote is waiting for approval."
+- "3 customers need your attention."
+- "We couldn't save your changes. Try again."
+
+Avoid raw status codes, internal identifiers, database terminology, blame, hype and AI clichés.
+
+Errors explain. Loading reassures. Empty states teach. Success confirms.
+
+## 2 — EMPATHY IS FUNCTIONALITY
+
+Every important interaction must communicate:
+- what happened;
+- whether it worked;
+- what is happening now;
+- what happens next;
+- how to recover if it failed;
+- whether the user can undo or safely leave.
+
+Avenize must reduce uncertainty, not transfer it to the user.
+
+## 3 — THE COMPLETE STATE SYSTEM
+
+No feature is UX-complete until its meaningful states are handled.
+
+Required state vocabulary:
+- loading;
+- skeleton;
+- first-use/onboarding;
+- populated;
+- refreshing;
+- saving/processing;
+- success;
+- error;
+- partial/degraded;
+- offline/reconnecting;
+- permission denied;
+- not found;
+- disabled/unavailable;
+- destructive confirmation;
+- undo/recovery;
+- searching;
+- no search results;
+- filtering;
+- no filter results.
+
+### Loading
+Use skeletons for known content structure, small spinners only for immediate control actions, and progress indicators for measurable multi-step work.
+
+### Skeleton
+Skeletons mirror the actual content hierarchy. They must not create misleading layout or visual noise.
+
+### Empty
+Explain why the space is empty and provide the useful first action.
+
+### First-use
+Teach the user what the feature is for and give them a concrete first step. Do not confuse first-use with a failure.
+
+### Refreshing
+Retain useful existing content while newer information is retrieved whenever safe.
+
+### Saving/processing
+Acknowledge the user's action immediately and make the operation state visible.
+
+### Success
+Confirm completion and reveal the resulting object or next action. Never use theatrical celebration for ordinary business work.
+
+### Error
+Explain what happened, what it means, and how to recover. Never expose raw stack traces or provider/database errors to ordinary users.
+
+### Partial/degraded
+Show the parts that still work. Do not blank an entire screen because one dependency failed.
+
+### Offline
+Never silently lose work. Preserve drafts where possible, explain connection status and provide retry/recovery.
+
+### Permission
+Explain the user's access boundary in plain language and, where appropriate, how access can be requested.
+
+### Not found
+Explain that the object or destination is unavailable and provide a useful way back.
+
+### Search/filter empty
+Distinguish "nothing exists" from "nothing matches the current query."
+
+## 4 — INFORMATION ARCHITECTURE
+
+Navigation must preserve context.
+
+Required:
+- clear active location;
+- predictable back behavior;
+- meaningful breadcrumbs where useful;
+- deep links that preserve context;
+- browser history that behaves naturally;
+- no dead ends;
+- no unexplained route changes;
+- company/workspace context always visible where it affects data.
+
+A user should never have to remember where a business object lives.
+
+## 5 — SEARCH AND COMMAND
+
+Search is a core product capability.
+
+Support appropriate combinations of:
+- global search;
+- contextual search;
+- recent searches;
+- suggestions;
+- object search;
+- filtering;
+- command actions;
+- keyboard shortcuts for power users.
+
+Search must explain no-result states and should help users recover.
+
+Power-user shortcuts are optional accelerators, never mandatory.
+
+## 6 — BUSINESS OBJECTS FIRST
+
+The basic product unit is a business object, not a generic widget.
+
+Examples:
+**Person · Customer · Lead · Request · Quote · Order · Payment · Revenue · Task · Meeting · Project · Employee · Document**
+
+Important objects should expose, where relevant:
 
 **identity → status → relationship → context → next action**
 
-Cards are containers for these objects. They are not decorative tiles.
-
-## A4 — Business avenue / relationship principle
-
-Avenize should expose how business objects connect and move.
+Avenize must make relationships understandable.
 
 Example:
-
 **Lead → Request → Quote → Accepted → Order → Revenue**
 
-The interface should help the user answer:
+Users should not mentally reconstruct relationships that Avenize already knows.
 
-- Where is this now?
-- Where did it come from?
-- Where is it going?
-- What happens next?
+## 7 — HOME AND DASHBOARDS
 
-Relationships are visualised with clear sequencing and continuity rather than technical diagrams.
-
-## A5 — Human language
-
-Use plain language before technical language.
-
-Prefer:
-
-- **Know what changed.**
-- **See what's happening.**
-- **What needs your attention?**
-- **Let work move forward.**
-- **Ask Avenize.**
-
-Avoid generic AI-SaaS language such as:
-
-- AI-powered
-- Seamless
-- Game-changing
-- Elevate
-- Unleash
-- AI magic
-- Autonomous intelligence
-
-The interface describes what happened and what the user can do next.
-
-## A6 — Home experience
-
-The home surface is an orientation space, not a uniform KPI grid.
+The home surface is an orientation space, not a KPI wall.
 
 Preferred sequence:
-
 **orientation → attention → understanding → action**
 
-Example:
+Every metric should answer "So what?"
 
-> Good morning.
->
-> Here's what needs your attention.
+Prefer:
+**metric → context → change → implication → action**
 
-Then show a small number of meaningful business signals and relationships.
+Avoid giant isolated numbers, decorative charts and dashboard-card accumulation.
 
-Role personalisation may change emphasis, but not the underlying visual language or authorization model.
+## 8 — DATA-DENSE UX
 
-## A7 — Intelligence presentation
+Desktop may be information-dense. Mobile must prioritize.
 
-Intelligence must be understandable without announcing AI.
+Tables and dense views must define:
+- sorting;
+- filtering;
+- selection;
+- bulk actions;
+- column behavior;
+- pagination/infinite loading where appropriate;
+- responsive transformation;
+- empty/loading/error states;
+- export where applicable.
 
-Use the causal sequence:
+On mobile, dense tables should become useful cards/lists or intentionally scrollable data surfaces. Never allow critical controls to become unusable.
 
-**DATA → SIGNAL → INSIGHT → WHY → RISK / OPPORTUNITY → RECOMMENDATION → ACTION → OUTCOME**
+## 9 — FORMS AND INPUT
 
-Every meaningful metric should have enough context to support a decision.
+Forms must minimize cognitive work.
 
-Avoid walls of giant numbers, isolated analytics, or decorative “intelligence” panels.
+Use:
+- clear labels;
+- sensible defaults;
+- autocomplete where useful;
+- inline validation;
+- progressive disclosure;
+- meaningful grouping;
+- input formatting;
+- dependent fields;
+- correct mobile keyboards;
+- draft preservation;
+- autosave where appropriate.
 
-## A8 — Sarah
+The user should know whether their work is saved.
 
-Sarah is part of Avenize, not a separate application.
+## 10 — AUTOSAVE, DRAFTS AND RECOVERY
 
-Sarah uses the same typography, tokens, cards, controls, motion, focus states, accessibility rules, and brand language as the rest of the product.
+When a workflow can be interrupted, Avenize should preserve work where safe.
 
-Sarah should sound like a thoughtful colleague:
+Handle:
+- autosave;
+- draft status;
+- unsaved changes;
+- accidental navigation;
+- refresh;
+- interrupted sessions;
+- reconnect;
+- retry;
+- undo;
+- restore.
 
-> I noticed something you may want to look at.
+Prefer recovery over confirmation dialogs.
 
-not:
+## 11 — DESTRUCTIVE ACTIONS
 
-> AI anomaly detected.
+Use the least disruptive safe recovery mechanism.
 
-## A9 — Four-state experience contract
+Preference:
+1. undo;
+2. reversible archive/cancel;
+3. clear confirmation for significant consequences;
+4. exceptional confirmation patterns for irreversible actions.
 
-Every asynchronous user journey must distinguish:
+Do not use giant confirmation dialogs for routine reversible actions.
 
-### Loading
+## 12 — MOBILE-FIRST
 
-Use the most informative appropriate loader:
+Mobile is a first-class experience, not compressed desktop.
 
-- skeleton screens for content loading;
-- small spinners only for immediate control actions;
-- progress bars for measurable multi-step processes;
-- progressive construction for complex generated views.
+Use:
+- touch-sized controls;
+- bottom navigation where appropriate;
+- bottom sheets for contextual tasks;
+- safe-area support;
+- keyboard avoidance;
+- sticky actions only when they do not obstruct content;
+- touch feedback;
+- mobile-native capture/share patterns;
+- appropriate swipe/drag interactions;
+- predictable scrolling.
 
-### Success
+Desktop and mobile may differ structurally while preserving the same mental model.
 
-Confirm the action and reveal the resulting object or next step. Success should be obvious without being theatrical.
+## 13 — RESPONSIVE CONTINUITY
 
-### Error
+A task started on desktop should remain understandable on mobile and vice versa.
 
-Explain what happened, give useful context, and provide a clear recovery action.
+Responsive behavior must preserve:
+- business context;
+- object identity;
+- state;
+- terminology;
+- primary actions;
+- navigation mental model.
 
-### Empty
+## 14 — DESIGN SYSTEM
 
-Explain why the space is empty and show the useful first action. Empty, loading, and error are never interchangeable.
+All product UI uses the Avenize design system.
 
-## A10 — Motion
+Canonical foundations:
+- Avenize tokens;
+- Geist typography;
+- semantic color;
+- 4px spacing grid;
+- controlled radius scale;
+- restrained elevation;
+- canonical controls;
+- canonical states;
+- canonical navigation.
 
-Motion exists to explain **direction, continuity, state, or progress**.
+Use existing shared components before creating new primitives.
 
-Product motion defaults:
+shadcn-style composable primitives may be used where they fit the existing architecture; do not introduce a second competing component language.
 
-- 100ms — immediate feedback
-- 200ms — normal interaction
-- 280ms — structural transition
-- 360ms — emphasis
+## 15 — TOKEN LAW
 
-Default easing: `cubic-bezier(0.2, 0, 0, 1)`.
+Runtime product colors, spacing, radii, typography and motion values must resolve through Avenize tokens.
 
-No bounce, spring, flashing, ornamental particle systems, or motion without semantic purpose.
+No arbitrary visual values should be introduced when an existing token exists.
 
-Respect `prefers-reduced-motion`.
+Design corrections must be centrally enforceable.
 
-### Motion roles
+## 16 — SURFACE AND VISUAL LANGUAGE
 
-**Motion / CSS:** product interaction and state transitions.
+Avenize is neutral-first and human.
 
-**GSAP:** marketing storytelling, scroll choreography, product demonstrations, and brand motion.
+Prefer:
+- restrained neutral surfaces;
+- clear hierarchy;
+- purposeful borders;
+- subtle elevation;
+- real business imagery where imagery helps;
+- object-focused cards;
+- generous but efficient whitespace.
 
-**Anime.js:** specialised lightweight sequences only where materially useful.
+Avoid:
+- purple/violet AI gradients;
+- excessive glass;
+- glowing blobs;
+- futuristic holographic UI;
+- excessive pills;
+- card-within-card nesting;
+- decorative metric walls;
+- noisy icon decoration.
 
-These tools are implementation tools, not competing visual languages.
+## 17 — TYPOGRAPHY
 
-## A11 — Marketing and product continuity
+Geist is the canonical Avenize product typeface.
 
-`avenize.com` and `app.avenize.com` share:
+Typography must establish hierarchy through:
+- size;
+- weight;
+- line-height;
+- tracking;
+- measure;
+- tabular figures for dense numeric data where appropriate.
 
-- typography
-- colour foundation
-- photography direction
-- card/object language
-- voice
-- motion principles
-- logo behaviour
+Use sentence case. Avoid unnecessary all-caps UI.
 
-The marketing site may be more expressive, but it must still look like the product it introduces.
-
-## A12 — Photography and imagery
-
-Prefer real people, real businesses, and natural working environments.
-
-Avoid obvious AI-generated people, staged executive clichés, handshake stock photography, and decorative abstract AI imagery.
-
-Generated assets may support production, but the final brand should feel human.
-
-## A13 — Anti-AI-slop rules
-
-Never ship as Avenize identity:
-
-1. Purple or violet AI gradients.
-2. Decorative glowing blobs or orbs without meaning.
-3. Excessive glassmorphism.
-4. Generic three-card SaaS feature grids as the primary storytelling device.
-5. Card-within-card-within-card nesting.
-6. Futuristic holographic UI.
-7. Robot / AI mascot visual language.
-8. Excessive icon decoration.
-9. Decorative animation without semantic purpose.
-10. Giant metrics without a decision or context.
-11. Generic AI copy clichés.
-12. Multiple competing primary button treatments.
-
-## A14 — Canonical components
-
-Extend canonical components before creating new visual primitives.
-
-The existing shared systems remain the implementation base for:
-
-- Shell / navigation
-- Button / input / dialog
-- EmptyState
-- Skeleton
-- ErrorBoundary / Toast
-- RepresentationEngine
-- BusinessHomeCards
-- Evidence / ClaimTag
-- ApprovalRouter / Reversal
-- MeetingComponents / VideoRoom
-- CommandPalette
-- AskAvenize / AICapture
-
-A new canonical component requires a documented reason and an update to the component inventory.
-
-## A15 — Accessibility
+## 18 — ACCESSIBILITY
 
 WCAG 2.2 AA is the baseline.
 
 Required:
-
-- 4.5:1 minimum small-text contrast;
-- visible keyboard focus;
+- keyboard navigation;
+- visible focus;
+- semantic HTML;
+- accessible labels;
 - accessible icon-only controls;
-- labelled form controls;
-- keyboard navigability;
-- one main landmark per page;
-- reduced-motion support.
+- meaningful status announcements;
+- appropriate contrast;
+- reduced-motion support;
+- screen-reader-compatible structure;
+- touch accessibility;
+- accessible charts/data where applicable.
 
-Accessibility failures in auth, onboarding, checkout, meetings, or other critical workflows are release blockers.
+Critical workflow accessibility failures are release blockers.
 
-## A16 — Responsive behaviour
+## 19 — MOTION
 
-Mobile-first is mandatory.
+Motion explains:
+**direction · continuity · state · progress · cause and effect**
 
-Every surface must remain usable on mobile, tablet, and desktop without simply collapsing desktop complexity into a smaller viewport.
+Motion must not exist merely to impress.
 
-## A17 — Token enforcement
+Preferred:
+- opacity;
+- short translation;
+- layout continuity;
+- contextual expansion;
+- progressive reveal;
+- restrained scale.
 
-Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
+Default product timing:
+- 100ms immediate feedback;
+- 200ms normal interaction;
+- 280ms structural transition;
+- 360ms emphasis.
 
-The design system is intentionally centralised so a brand correction can be applied without creating page-specific themes.
+Respect `prefers-reduced-motion`.
 
-## A18 — Brand enforcement gate
+No perpetual movement, flashing, ornamental particles or gratuitous bounce.
 
-`AVENIZE-BRAND-CONSTITUTION.md` is enforced alongside this design constitution.
+## 20 — CREATIVE INTERACTION
 
-The CI gate verifies:
+Creative techniques may be used for:
+- onboarding;
+- meaningful success;
+- product storytelling;
+- important transitions;
+- marketing;
+- empty states.
 
-- Geist is the canonical runtime typeface;
-- Google Sans is absent from runtime brand styles;
-- the canonical brand line is present in public metadata;
-- prohibited AI identity treatments are absent from core brand styles;
-- Vercel Git deployments remain disabled on the Cloudflare-controlled release path.
+Creativity must follow clarity.
 
-## A19 — Final quality test
+> **Delight follows clarity. Never the reverse.**
 
-A new screen is acceptable only when all answers are yes:
+React Bits, Magic UI, 21st.dev, Rive, Lottie, GSAP or other resources are references/tools, not visual authorities. They must never override Avenize's design language.
 
-1. Does it feel like **The Avenue for Business**?
-2. Does it feel human rather than AI-styled?
-3. Is the primary purpose immediately clear?
-4. Are business objects and relationships understandable?
-5. Is the primary action obvious?
-6. Is motion purposeful?
-7. Are loading / success / error / empty states handled?
-8. Does it use canonical components and tokens?
-9. Does it work across mobile / tablet / desktop?
-10. Is it accessible?
+## 21 — NOTIFICATION AND ATTENTION
 
-**The goal is not to add visual sophistication. The goal is to make business complexity feel simple.**
+Notifications must respect attention.
+
+Every notification must have a reason to interrupt or appear.
+
+Distinguish:
+- informational;
+- reminder;
+- action required;
+- approval;
+- warning;
+- security;
+- financial;
+- system.
+
+Avoid notification spam. Important events should be actionable.
+
+## 22 — PERMISSIONS AND MULTI-COMPANY CONTEXT
+
+Avenize supports complex organization relationships.
+
+The interface must make clear:
+- organization;
+- company/subsidiary;
+- workspace;
+- current context;
+- permissions;
+- data boundaries.
+
+Users must not accidentally operate on the wrong company.
+
+Permission failures must be understandable without exposing security internals.
+
+## 23 — DATA TRUST
+
+Business users need to know:
+- when information was updated;
+- who changed it when relevant;
+- whether an operation completed;
+- whether information may be stale;
+- where an important figure came from;
+- whether an automation or integration acted.
+
+Use activity history, provenance and audit surfaces where the workflow requires them.
+
+## 24 — AUTOMATION
+
+Automation must not feel like invisible magic.
+
+For consequential automation, show:
+- what will happen;
+- when;
+- under what condition;
+- who authorized it where relevant;
+- whether it succeeded;
+- what failed;
+- how to pause/recover.
+
+## 25 — SARAH
+
+Sarah is part of Avenize, not a separate visual product.
+
+Sarah must use:
+- Avenize typography;
+- tokens;
+- controls;
+- object cards;
+- motion;
+- accessibility;
+- product language.
+
+Sarah should act as a thoughtful colleague.
+
+For consequential actions:
+**show → explain → preview → confirm → execute → report outcome**
+
+Sarah responses should prefer actionable business objects over walls of prose.
+
+AI suggestions must be distinguishable from completed actions.
+
+## 26 — GLOBAL UX
+
+Avenize is designed for global businesses.
+
+Handle:
+- currencies;
+- currency symbols;
+- decimal/number formatting;
+- dates;
+- time zones;
+- international phone numbers;
+- addresses;
+- fiscal periods;
+- longer translated text;
+- RTL readiness.
+
+Do not assume Nigerian formatting is universal.
+
+## 27 — PRIVACY AND SECURITY UX
+
+Privacy and security should be understandable.
+
+Handle clearly:
+- session changes;
+- sensitive actions;
+- security settings;
+- device/session management;
+- personal data;
+- employee/customer data;
+- recordings/transcripts;
+- AI processing;
+- exports;
+- deletion.
+
+Do not create fear through unnecessary security theatre.
+
+## 28 — PERFORMANCE AS UX
+
+A beautiful interface that feels slow has failed.
+
+Prefer:
+- immediate feedback;
+- progressive loading;
+- skeletons;
+- optimistic updates when safe;
+- preserved context;
+- stable layout;
+- prefetching where useful;
+- minimal dependencies;
+- efficient rendering.
+
+Do not add a library when CSS, native browser capability or an existing Avenize primitive is sufficient.
+
+## 29 — HELP AND LEARNING
+
+Teach users in context.
+
+Use:
+- contextual help;
+- progressive disclosure;
+- concise explanations;
+- useful tooltips;
+- setup guidance;
+- contextual Sarah assistance.
+
+Do not force users through long tutorials to learn ordinary workflows.
+
+## 30 — PERSONALIZATION
+
+Allow useful personalization without fragmenting the product:
+- saved views;
+- filters;
+- searches;
+- pinned items;
+- dashboard arrangement where appropriate;
+- notification preferences;
+- density/preferences where justified.
+
+Personalization must not change core interaction rules.
+
+## 31 — PRODUCT/MARKETING CONTINUITY
+
+`avenize.com` and `app.avenize.com` must feel like one product.
+
+They share:
+- language;
+- typography;
+- color foundation;
+- object language;
+- imagery direction;
+- brand voice;
+- motion principles.
+
+Marketing may be more expressive, but must not promise an experience the product does not deliver.
+
+## 32 — UX OBSERVABILITY
+
+Measure where the product makes people work too hard.
+
+Where instrumentation exists, use it to identify:
+- onboarding abandonment;
+- repeated failed actions;
+- validation failures;
+- search failures;
+- dead ends;
+- feature abandonment;
+- slow paths;
+- error clusters.
+
+UX data is for improving the product, not for adding noise to the interface.
+
+## 33 — REMOVE BEFORE ADD
+
+Before adding:
+- a card;
+- a button;
+- a metric;
+- a filter;
+- a menu;
+- an animation;
+- a setting;
+- a dependency;
+
+ask:
+
+> **Can we remove something instead?**
+
+Avenize should become simpler as it becomes more powerful.
+
+## 34 — RESEARCH LAW
+
+Use real shipped products and real flows for research.
+
+Primary references:
+- Mobbin;
+- SaaSFrame;
+- SaaSUI;
+- Figma Community.
+
+Implementation references:
+- shadcn/ui;
+- Motion.
+
+Selective creative references:
+- React Bits;
+- Magic UI;
+- 21st.dev;
+- Rive;
+- LottieFiles;
+- Godly.
+
+Never copy a product. Extract:
+**principle → pattern → Avenize implementation**
+
+## 35 — QUALITY GATE
+
+A feature is not UX-complete until:
+
+- primary purpose is immediately clear;
+- context is obvious;
+- primary action is obvious;
+- business relationships are understandable;
+- all meaningful states are handled;
+- mobile behavior is intentionally designed;
+- accessibility is handled;
+- tokens/canonical components are used;
+- motion is purposeful;
+- errors are recoverable;
+- data-saving behavior is clear;
+- performance is acceptable;
+- unnecessary complexity has been removed.
+
+## 36 — FINAL LAW
+
+> **Avenize should feel like a calm, intelligent person helping you run your business.**
+
+The system may be sophisticated.
+
+The user experience must remain simple.
+
+**Human first.  
+Clarity first.  
+Business context first.  
+Mobile first.  
+Empathy always.  
+Motion with purpose.  
+Intelligence without noise.  
+Power without complexity.  
+Simplicity without weakness.**
