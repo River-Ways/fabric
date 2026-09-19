@@ -19,15 +19,11 @@ interface PricingTier {
   is_popular: boolean
 }
 
-const FALLBACK: PricingTier[] = [
-  { plan_code: 'starter', display_name: 'Starter', tagline: 'One person running a simple operation', features: ['Core CRM & deals', 'Invoicing with VAT & WHT', 'Tasks & basic approvals', 'Up to 5 team members'], monthly_cents: 1500000, yearly_cents: 15000000, usd_monthly_cents: 1900, usd_yearly_cents: 19000, is_founding_price: true, founding_label: '2026 Founding Pricing', is_popular: false },
-  { plan_code: 'team', display_name: 'Team', tagline: 'A small team working together', features: ['Everything in Starter', 'AI-assisted capture', 'Department groups', 'Up to 15 seats'], monthly_cents: 4800000, yearly_cents: 48000000, usd_monthly_cents: 5900, usd_yearly_cents: 59000, is_founding_price: true, founding_label: '2026 Founding Pricing', is_popular: false },
-  { plan_code: 'business', display_name: 'Business', tagline: 'Multiple teams and departments', features: ['Everything in Team', 'Multi-location inventory', 'Approval workflows', 'Up to 30 seats'], monthly_cents: 11200000, yearly_cents: 112000000, usd_monthly_cents: 14900, usd_yearly_cents: 149000, is_founding_price: true, founding_label: '2026 Founding Pricing', is_popular: true },
-  { plan_code: 'pro', display_name: 'Pro', tagline: 'A growing, complex organization', features: ['Everything in Business', 'Committees & OKRs', 'Advanced intelligence & risk', 'Up to 60 seats'], monthly_cents: 18600000, yearly_cents: 186000000, usd_monthly_cents: 29900, usd_yearly_cents: 299000, is_founding_price: true, founding_label: '2026 Founding Pricing', is_popular: false },
-  { plan_code: 'scale', display_name: 'Scale', tagline: 'Large or multi-subsidiary operations', features: ['Everything in Pro', 'SSO & custom roles', 'Multi-subsidiary & audit trail', 'Dedicated support'], monthly_cents: 38000000, yearly_cents: 380000000, usd_monthly_cents: 69900, usd_yearly_cents: 699000, is_founding_price: true, founding_label: '2026 Founding Pricing', is_popular: false },
-]
+const money = (cents: number, currency: 'NGN' | 'USD') =>
+  new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', {
+    style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0,
+  }).format(Math.round(cents / 100))
 
-const money = (cents: number, currency: 'NGN' | 'USD') => new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(cents / 100))
 const withVat = (cents: number) => Math.round(cents * 1.075)
 
 function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; currency: 'NGN' | 'USD' }) {
@@ -42,7 +38,7 @@ function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; 
     {tier.is_popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-medium text-white bg-[var(--av-primary)]">Most popular</span>}
     <h3 className="font-bold text-lg text-black">{tier.display_name}</h3><p className="text-xs text-black/50 mb-4">{tier.tagline}</p>
     <div className="mb-1"><span className="text-3xl font-bold text-black">{money(monthly, currency)}</span><span className="text-sm text-black/55">/month</span></div>
-    {currency === 'NGN' ? <p className="text-xs text-black/55 mb-3">+ 7.5% VAT · checkout total {money(monthlyGross, currency)}/month equivalent</p> : <p className="text-xs text-black/55 mb-3">International USD pricing · no Nigerian VAT added</p>}
+    {currency === 'NGN' ? <p className="text-xs text-black/55 mb-3">+ 7.5% VAT · checkout total {money(monthlyGross, currency)}/month equivalent</p> : <p className="text-xs text-black/55 mb-3">International USD pricing · strategic market price</p>}
     {yearly && <p className="text-xs text-[var(--av-success)] mb-3">Billed yearly · {money(annual, currency)}{currency === 'NGN' ? ' + VAT' : ''}</p>}
     {tier.is_founding_price && tier.founding_label && <div className="flex gap-1.5 items-center mb-4 text-xs text-[var(--av-primary)]"><Lock size={11}/> {tier.founding_label} — price locked while subscribed</div>}
     <ul className="space-y-2 mb-6">{tier.features.map((f, i) => <li key={i} className="flex gap-2 text-sm text-black/65"><Check size={14} className="mt-0.5 text-[var(--av-success)] shrink-0"/>{f}</li>)}</ul>
@@ -52,12 +48,23 @@ function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; 
 
 export default function Pricing() {
   const [params, setParams] = useSearchParams()
-  const [tiers, setTiers] = useState(FALLBACK)
+  const [tiers, setTiers] = useState<PricingTier[]>([])
+  const [loading, setLoading] = useState(true)
   const [yearly, setYearly] = useState(true)
   const [open, setOpen] = useState<number | null>(null)
   const currency: 'NGN' | 'USD' = params.get('currency') === 'USD' ? 'USD' : 'NGN'
 
-  useEffect(() => { captureAttribution(); trackPageView(); trackViewContent('pricing'); let active = true; supabase.rpc('get_pricing_tiers').then(({ data, error }) => { if (active && !error && Array.isArray(data) && data.length) setTiers(data as PricingTier[]) }); return () => { active = false } }, [])
+  useEffect(() => {
+    captureAttribution(); trackPageView(); trackViewContent('pricing')
+    let active = true
+    supabase.rpc('get_pricing_tiers').then(({ data, error }) => {
+      if (!active) return
+      if (!error && Array.isArray(data)) setTiers(data as PricingTier[])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [])
+
   const setCurrency = (next: 'NGN' | 'USD') => setParams({ currency: next })
   const faqs = [
     ['How do I pay?', 'Nigerian businesses use Paystack for NGN checkout. International customers use Paddle for USD checkout, including localized tax handling where applicable.'],
@@ -67,8 +74,8 @@ export default function Pricing() {
     ['Is there a free trial?', 'No. Avenize is paid from the first subscription payment.'],
   ]
   return <div className="min-h-screen bg-white">
-    <section className="pt-24 pb-14 px-4 bg-[#F8F9FA]"><div className="max-w-5xl mx-auto text-center"><Link to="/" className="inline-flex items-center min-h-11 px-2 -mx-2 text-2xl font-semibold text-black">Avenize</Link><h1 className="text-4xl sm:text-5xl font-bold text-black mt-8 mb-4">Simple, honest pricing</h1><p className="text-lg text-black/60 mb-7">Choose a paid plan. Pay securely with the payment provider for your billing region. Start using Avenize after server-side payment verification.</p><div className="inline-flex rounded-full p-1 bg-white border border-black/10 mb-4"><button onClick={() => setCurrency('NGN')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'NGN' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Nigeria · NGN</button><button onClick={() => setCurrency('USD')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'USD' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>International · USD</button></div><div><span className="inline-flex rounded-full p-1 bg-white border border-black/10"><button onClick={() => setYearly(false)} className={`px-5 min-h-11 rounded-full text-sm ${!yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Monthly</button><button onClick={() => setYearly(true)} className={`px-5 min-h-11 rounded-full text-sm ${yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Yearly · save ~17%</button></span></div></div></section>
-    <section className="py-16 px-4"><div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-5 gap-4">{tiers.map(t => <Card key={t.plan_code} tier={t} yearly={yearly} currency={currency}/>)}</div></section>
+    <section className="pt-24 pb-14 px-4 bg-[#F8F9FA]"><div className="max-w-5xl mx-auto text-center"><Link to="/" className="inline-flex items-center min-h-11 px-2 -mx-2 text-2xl font-semibold text-black">Avenize</Link><h1 className="text-4xl sm:text-5xl font-bold text-black mt-8 mb-4">Simple, honest pricing</h1><p className="text-lg text-black/60 mb-7">One connected Business OS, priced around the capacity and complexity of your business.</p><div className="inline-flex rounded-full p-1 bg-white border border-black/10 mb-4"><button onClick={() => setCurrency('NGN')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'NGN' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Nigeria · NGN</button><button onClick={() => setCurrency('USD')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'USD' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>International · USD</button></div><div><span className="inline-flex rounded-full p-1 bg-white border border-black/10"><button onClick={() => setYearly(false)} className={`px-5 min-h-11 rounded-full text-sm ${!yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Monthly</button><button onClick={() => setYearly(true)} className={`px-5 min-h-11 rounded-full text-sm ${yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Yearly · save ~17%</button></span></div></div></section>
+    <section className="py-16 px-4"><div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-5 gap-4">{loading ? Array.from({length:5},(_,i)=><div key={i} className="h-[390px] rounded-2xl bg-[#F8F9FA] animate-pulse"/>) : tiers.map(t => <Card key={t.plan_code} tier={t} yearly={yearly} currency={currency}/>)}</div></section>
     <section className="py-16 px-4 bg-[#F8F9FA]"><div className="max-w-3xl mx-auto"><h2 className="text-3xl font-bold text-black mb-8 text-center">Questions</h2>{faqs.map(([q,a], i) => <div key={q} className="mb-3 rounded-xl bg-white p-5"><button onClick={() => setOpen(open === i ? null : i)} className="w-full min-h-11 flex justify-between items-center gap-3 text-left font-medium text-black"><span>{q}</span><ChevronDown size={20} className={open === i ? 'rotate-180' : ''}/></button>{open === i && <p className="mt-4 text-sm text-black/60">{a}</p>}</div>)}</div></section>
   </div>
 }
