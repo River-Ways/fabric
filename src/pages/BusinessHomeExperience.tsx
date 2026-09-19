@@ -77,7 +77,7 @@ export default function BusinessHomeExperience() {
   }, [bid, membership, session?.user?.id])
 
   return (
-    <main aria-label={`${functionLabel(fn)} home`} style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
+    <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-4">
         {membership === 'member' && staff?.id && <AttendanceQuickAction staffId={staff.id} />}
         <BusinessCommandCenter
