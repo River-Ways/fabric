@@ -15,6 +15,7 @@
 @import './avenize-decision-attendance.css';
 @import './avenize-mobile-quality.css';
 @import './avenize-design-direction.css';
+@import './avenize-redesign-closeout.css';
 
 :root {
   --av-primary:#111111; --av-primary-hover:#000000; --av-primary-active:#000000; --av-primary-soft:rgba(17,17,17,.08); --av-primary-subtle:rgba(17,17,17,.04);
