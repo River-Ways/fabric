@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
 import FeatureSuggestions from '../components/FeatureSuggestions'
+import AvenizeState from '../components/AvenizeState'
 
 type CashFlowEntry = {
   id: string
@@ -18,6 +19,7 @@ export default function CashFlow() {
   const { staff } = useAuth()
   const [entries, setEntries] = useState<CashFlowEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     const loadData = async () => {
@@ -27,6 +29,7 @@ export default function CashFlow() {
       }
 
       setLoading(true)
+      setLoadError(null)
       try {
         const { data, error } = await supabase
           .from('cashflow')
@@ -38,6 +41,7 @@ export default function CashFlow() {
         setEntries(data || [])
       } catch (error) {
         console.error('Failed to load cashflow:', error)
+        setLoadError(error instanceof Error ? error.message : 'Cash flow data could not be loaded.')
       } finally {
         setLoading(false)
       }
@@ -55,18 +59,8 @@ export default function CashFlow() {
     return `\u20a6${value.toLocaleString()}`
   }
 
-  if (loading) {
-    return (
-      <div>
-        <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">Cash Flow</h1>
-        <div className="animate-pulse space-y-4">
-          <div className="grid grid-cols-3 gap-4">
-            {[1, 2, 3].map(i => <div key={i} className="h-24 bg-[var(--av-surface-elevated)] rounded-xl"></div>)}
-          </div>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <AvenizeState kind="loading" title="Preparing cash flow" description="Bringing income and expenses together." />
+  if (loadError) return <AvenizeState kind="error" title="Cash flow is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
 
   return (
     <div className="max-w-5xl">
@@ -113,9 +107,7 @@ export default function CashFlow() {
           <h2 className="font-semibold">Recent Transactions</h2>
         </div>
         {entries.length === 0 ? (
-          <div className="p-8 text-center text-[var(--av-text)]">
-            No transactions recorded yet
-          </div>
+          <AvenizeState kind="first-use" title="No transactions yet" description="Record income and expenses to see your cash position here." />
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {entries.map(entry => (
