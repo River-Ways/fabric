@@ -13,12 +13,11 @@ import './components/SarahChat'
 import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
+import { track } from './lib/analytics'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
 import MarketingLaunchBridge from './components/MarketingLaunchBridge'
 
-// Mark the authenticated browser surface so the app-only visual system never
-// changes the public Avenize marketing site.
 if (typeof document !== 'undefined') {
   const host = window.location.hostname
   if (host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1') {
@@ -28,6 +27,13 @@ if (typeof document !== 'undefined') {
 
 initErrorCapture()
 initSentry()
+track('app_loaded')
+
+if (typeof window !== 'undefined') {
+  const trackRoute = () => track('page_view', { path: window.location.pathname })
+  window.addEventListener('popstate', trackRoute)
+  window.addEventListener('hashchange', trackRoute)
+}
 
 const recoverableRuntimeError = (value: unknown) => {
   const message = value instanceof Error ? value.message : String(value ?? '')
