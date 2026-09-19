@@ -16,9 +16,31 @@
 .av-overlay-panel[data-kind='popover'] { z-index:var(--av-layer-popover); } .av-overlay-panel[data-kind='menu'] { z-index:var(--av-layer-menu); }
 .av-overlay-panel[data-side='right'] { inset:0 0 0 auto; width:min(480px,100vw); border-radius:var(--av-surface-radius-sheet) 0 0 var(--av-surface-radius-sheet); animation-name:av-slide-right-in; }
 .av-overlay-panel[data-side='left'] { inset:0 auto 0 0; width:min(480px,100vw); border-radius:0 var(--av-surface-radius-sheet) var(--av-surface-radius-sheet) 0; animation-name:av-slide-left-in; }
-.av-overlay-panel[data-side='bottom'] { inset:auto 0 0; width:100%; max-height:90dvh; border-radius:var(--av-surface-radius-sheet) var(--av-surface-radius-sheet) 0 0; animation-name:av-slide-bottom-in; }
-.av-overlay-panel[data-side='center'] { inset:50% auto auto 50%; width:min(560px,calc(100vw - 32px)); max-height:85dvh; transform:translate(-50%,-50%); }
-.av-overlay-panel[data-anchored='true'] { position:absolute; inset:auto 0 auto auto; top:calc(100% + var(--av-space-2)); width:min(320px,calc(100vw - 32px)); max-height:70dvh; overflow:auto; animation-name:av-anchor-in; }
+.av-overlay-panel[data-side='bottom'] { inset:auto 0 0; width:100%; max-height:90vh; border-radius:var(--av-surface-radius-sheet) var(--av-surface-radius-sheet) 0 0; animation-name:av-slide-bottom-in; }
+.av-overlay-panel[data-side='center'] { inset:50% auto auto 50%; width:min(560px,calc(100vw - 32px)); max-height:85vh; transform:translate(-50%,-50%); }
+.av-overlay-panel[data-anchored='true'] { position:absolute; inset:auto 0 auto auto; top:calc(100% + var(--av-space-2)); width:min(320px,calc(100vw - 32px)); max-height:70vh; overflow:auto; animation-name:av-anchor-in; }
+/* Centred modal panel. Kept in CSS rather than a Tailwind arbitrary value so it can
+   participate in the dynamic-viewport upgrade below. */
+.av-modal-panel { max-height:85vh; }
+
+/* ---- Dynamic viewport upgrade ----
+   The vh values above are the baseline: every engine understands vh, so a panel is
+   always bounded. Where the engine supports dynamic viewport units we upgrade, so
+   panels track the viewport as browser chrome and the on-screen keyboard appear
+   instead of being sized against the largest possible viewport.
+
+   The override lives inside @supports rather than as a second declaration in the
+   same rule because the CSS minifier folds duplicate declarations of one property
+   down to the last value — it assumes dvh is universally supported, so pairing
+   `max-height:90vh; max-height:90dvh` ships as `max-height:90dvh` alone and the
+   fallback is lost. @supports blocks survive minification, so the baseline is kept
+   and only engines that can use dvh take it. */
+@supports (height: 100dvh) {
+  .av-overlay-panel[data-side='bottom'] { max-height: 90dvh; }
+  .av-overlay-panel[data-side='center'] { max-height: 85dvh; }
+  .av-overlay-panel[data-anchored='true'] { max-height: 70dvh; }
+  .av-modal-panel { max-height: 85dvh; }
+}
 .av-taskbar { position:fixed; z-index:var(--av-layer-taskbar); display:flex; align-items:center; gap:var(--av-space-2); min-height:var(--av-control-min); padding:var(--av-space-2); background:var(--av-glass-bg-strong); border:1px solid var(--av-glass-border); border-radius:var(--av-radius-full); box-shadow:var(--av-elevation-float); backdrop-filter:blur(var(--av-glass-blur)); }
 .av-taskbar[data-position='bottom'] { left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); } .av-taskbar[data-position='top'] { left:50%; top:16px; transform:translateX(-50%); } .av-taskbar[data-position='inline'] { position:relative; inset:auto; transform:none; }
 .av-taskbar-item { display:inline-flex; align-items:center; justify-content:center; gap:var(--av-space-2); min-width:var(--av-control-min); min-height:var(--av-control-min); padding:0 var(--av-space-3); border:0; border-radius:var(--av-radius-sm); background:transparent; color:var(--av-text-secondary); font:inherit; cursor:pointer; }

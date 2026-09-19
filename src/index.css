@@ -48,8 +48,15 @@ html {
 }
 
 #root {
-  min-height: 100dvh;
+  min-height: 100vh;
   overflow-x: clip;
+}
+
+/* Dynamic viewport upgrade — see avenize-surfaces.css. The duplicate declaration
+   cannot live in the rule above: the CSS minifier folds it to the last value and
+   the vh baseline would be lost on engines that need it. */
+@supports (height: 100dvh) {
+  #root { min-height: 100dvh; }
 }
 
 input, textarea, select { color: var(--av-text); max-width: 100%; }

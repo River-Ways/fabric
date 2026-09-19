@@ -96,6 +96,24 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 .av-backdrop > nav.md\:hidden a { min-width: 44px; min-height: 44px; border-radius: var(--av-radius-md); }
 .av-backdrop > nav.md\:hidden a[aria-current="page"] { background: var(--av-primary) !important; color: var(--av-surface) !important; }
 
+/* ---------------- Full-height app surfaces ----------------
+   On mobile browsers and in the Capacitor WebView the visible viewport shrinks
+   and grows as browser chrome and the keyboard appear. A plain 100vh is sized
+   against the LARGE viewport, so a chat or list surface overflows and its
+   composer input hides behind the keyboard. Fall back to the classic behaviour
+   on engines without dvh (iOS < 15.4), then upgrade where dvh is supported. */
+.av-full-height { height: calc(100vh - var(--av-full-height-offset, 0px)); }
+@supports (height: 100dvh) {
+  .av-full-height { height: calc(100dvh - var(--av-full-height-offset, 0px)); }
+}
+/* Offsets restore the previous per-surface reservations: the mobile shell
+   header + bottom nav on small screens, the desktop top bar on md+. */
+.av-full-height-app { --av-full-height-offset: 140px; }
+.av-full-height-shell { --av-full-height-offset: 64px; }
+@media (min-width: 768px) {
+  .av-full-height-app { --av-full-height-offset: 80px; }
+}
+
 /* ---------------- Logo contract ---------------- */
 .avenize-brand-mark { display: block; flex: 0 0 auto; color: var(--av-primary); transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard); }
 .avenize-brand-mark:hover { opacity: .88; }

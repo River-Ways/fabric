@@ -294,7 +294,7 @@ export default function LiveChatPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-64px)] flex bg-gray-50">
+    <div className="av-full-height av-full-height-shell flex bg-gray-50">
       {/* Conversations List */}
       <div className={`${selectedConversation && isMinimized ? 'hidden' : 'w-80'} bg-[var(--av-surface)] border-r border-[var(--av-border)] flex flex-col`}>
         {/* Header */}

@@ -303,7 +303,7 @@ export default function Knowledge() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-140px)] md:h-[calc(100vh-80px)]">
+    <div className="av-full-height av-full-height-app flex">
       {/* Sidebar */}
       <div className={`${sidebarOpen ? 'w-64' : 'w-0'} bg-white border-r border-black/[0.06] flex flex-col transition-all overflow-hidden`}>
         {/* Search */}

@@ -205,7 +205,7 @@ export default function Tickets() {
 
   return (
     <EntitlementGate feature="support_tickets" modal={true}>
-    <div className="flex h-[calc(100vh-140px)] md:h-[calc(100vh-80px)]">
+    <div className="av-full-height av-full-height-app flex">
       {/* Ticket List */}
       <div className={`${selectedTicket ? 'hidden md:flex' : 'flex'} w-full md:w-80 bg-[var(--av-surface)] border-r border-[var(--av-border-strong)]/[0.06] flex-col`}>
         {/* Header */}

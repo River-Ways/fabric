@@ -184,7 +184,18 @@ textarea {
   [data-radix-sheet-content] {
     box-sizing: border-box;
     max-width: calc(100vw - 24px) !important;
-    max-height: calc(100dvh - 24px) !important;
+    max-height: calc(100vh - 24px) !important;
+  }
+
+  /* Dynamic viewport upgrade — see avenize-surfaces.css for why the dvh value is
+     not a second declaration in the rule above (the CSS minifier would fold it and
+     drop the vh baseline). Dialogs track the viewport as the keyboard appears. */
+  @supports (height: 100dvh) {
+    [role="dialog"],
+    [data-radix-dialog-content],
+    [data-radix-sheet-content] {
+      max-height: calc(100dvh - 24px) !important;
+    }
   }
 
   /* ------------------------------------------------------------------------
