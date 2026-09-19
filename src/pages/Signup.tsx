@@ -7,6 +7,7 @@ import { useLocale } from '../lib/LocaleContext'
 import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
+import { track } from '../lib/analytics'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage } from '../lib/authSecurity'
@@ -106,6 +107,7 @@ export default function Signup() {
       setError(existingAccount ? 'An account already exists with this email. Please sign in instead.' : after.allowed ? message : rateLimitMessage(after, 'signup')); setLoading(false); return
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+    track('signup_completed')
     if (!authData.session) { setStep('success'); setLoading(false); return }
     void resetAuthRateLimit(identifier, 'signup'); await createBusiness()
   }
@@ -116,7 +118,7 @@ export default function Signup() {
       if (result.reason === 'already_member') { await refreshStaff(); navigate('/app', { replace: true }); return }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
-    const resolved = await refreshStaff(); if (resolved?.business_id) { navigate('/app', { replace: true }); return }; navigate('/app', { replace: true })
+    const resolved = await refreshStaff(); if (resolved?.business_id) { track('business_created', { business_id: resolved.business_id }); navigate('/app', { replace: true }); return }; navigate('/app', { replace: true })
   }
 
   const handleResendEmail = async () => {
