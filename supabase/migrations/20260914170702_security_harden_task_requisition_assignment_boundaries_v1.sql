@@ -6,7 +6,7 @@ BEGIN
  IF v_staff.business_id IS NULL THEN RETURN NULL; END IF;
  SELECT * INTO v_action FROM public.meeting_actions WHERE id=p_action_id AND business_id=v_staff.business_id;
  IF v_action.id IS NULL THEN RETURN NULL; END IF;
- IF p_assignee_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.staff s WHERE s.id=p_assignee_id AND s.business_id=v_staff.business_id AND COALESCE(s.is_active,s.active,true)) THEN RETURN NULL; END IF;
+ IF p_assignee_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.staff s WHERE s.id=p_assignee_id AND s.business_id=v_staff.business_id AND (s.active IS NOT FALSE)) THEN RETURN NULL; END IF;
  INSERT INTO public.tasks(business_id,title,assignee_id,due_date,priority,status,created_by) VALUES(v_action.business_id,p_title,p_assignee_id,p_due_date,p_priority,'todo',v_staff.id) RETURNING id INTO v_task_id;
  UPDATE public.meeting_actions SET task_id=v_task_id,status='in_progress' WHERE id=p_action_id AND business_id=v_staff.business_id;
  BEGIN PERFORM public.emit_business_event(v_staff.business_id,'meeting_action_to_task',v_task_id,jsonb_build_object('action_id',p_action_id,'meeting_id',v_action.meeting_id)); EXCEPTION WHEN OTHERS THEN NULL; END;
@@ -18,7 +18,7 @@ RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','exte
 DECLARE v_req_id uuid; v_staff public.staff%ROWTYPE;
 BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
- SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND (active IS NOT FALSE) LIMIT 1;
  IF v_staff.id IS NULL THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
  IF p_category_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.requisition_categories c WHERE c.id=p_category_id AND c.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Invalid category for business' USING ERRCODE='42501'; END IF;
  IF COALESCE(p_amount,0)<0 THEN RAISE EXCEPTION 'Amount cannot be negative' USING ERRCODE='23514'; END IF;
@@ -30,9 +30,9 @@ CREATE OR REPLACE FUNCTION public.create_field_visit(p_assigned_staff_id uuid, p
 RETURNS public.field_visits LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $$
 DECLARE v_staff public.staff%rowtype; v_assignee public.staff%rowtype; v_visit public.field_visits%rowtype;
 BEGIN
- SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND (active IS NOT FALSE) LIMIT 1;
  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager','team_lead') THEN RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE='42501'; END IF;
- SELECT * INTO v_assignee FROM public.staff WHERE id=p_assigned_staff_id AND business_id=v_staff.business_id AND COALESCE(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_assignee FROM public.staff WHERE id=p_assigned_staff_id AND business_id=v_staff.business_id AND (active IS NOT FALSE) LIMIT 1;
  IF v_assignee.id IS NULL THEN RAISE EXCEPTION 'INVALID_ASSIGNEE' USING ERRCODE='P0001'; END IF;
  IF p_radius_meters IS NULL OR p_radius_meters<0 OR p_radius_meters>50000 THEN RAISE EXCEPTION 'INVALID_RADIUS' USING ERRCODE='22023'; END IF;
  INSERT INTO public.field_visits(business_id,assigned_staff_id,customer_name,customer_phone,customer_address,latitude,longitude,radius_meters,scheduled_at,notes,created_by) VALUES(v_staff.business_id,p_assigned_staff_id,p_customer_name,p_customer_phone,p_customer_address,p_lat,p_lng,p_radius_meters,p_scheduled_at,p_notes,v_staff.id) RETURNING * INTO v_visit;

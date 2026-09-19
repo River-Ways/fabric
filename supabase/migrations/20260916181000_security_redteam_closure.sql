@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION public.get_effective_business_entitlement(p_business_
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
 DECLARE v_ent public.business_entitlements%rowtype; v_in_trial boolean; v_features jsonb;
 BEGIN
-  IF auth.uid() IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.business_id=p_business_id AND s.user_id=auth.uid() AND COALESCE(s.is_active,s.active,true)) THEN RETURN jsonb_build_object('authorized',false); END IF;
+  IF auth.uid() IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.business_id=p_business_id AND s.user_id=auth.uid() AND (s.active IS NOT FALSE)) THEN RETURN jsonb_build_object('authorized',false); END IF;
   SELECT * INTO v_ent FROM public.business_entitlements WHERE business_id=p_business_id LIMIT 1;
   IF NOT FOUND THEN RETURN jsonb_build_object('authorized',false); END IF;
   v_in_trial := v_ent.plan='free' AND v_ent.trial_ends_at IS NOT NULL AND v_ent.trial_ends_at > now();
@@ -39,14 +39,14 @@ BEGIN
   ELSE
     IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
     IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM v_user_id THEN RAISE EXCEPTION 'Cannot log an event for another user' USING ERRCODE='42501'; END IF;
-    IF p_business_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.staff cs WHERE cs.user_id=v_user_id AND cs.business_id=p_business_id AND COALESCE(cs.is_active,cs.active,true)) THEN RAISE EXCEPTION 'Business access denied' USING ERRCODE='42501'; END IF;
+    IF p_business_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.staff cs WHERE cs.user_id=v_user_id AND cs.business_id=p_business_id AND (cs.active IS NOT FALSE)) THEN RAISE EXCEPTION 'Business access denied' USING ERRCODE='42501'; END IF;
   END IF;
   SELECT u.email INTO v_email FROM auth.users u WHERE u.id=v_user_id;
   INSERT INTO public.security_audit_log(event_type,user_id,email,ip_address,user_agent,business_id,metadata,success) VALUES(p_event_type,v_user_id,COALESCE(v_email,p_email),p_ip_address,p_user_agent,p_business_id,COALESCE(p_metadata,'{}'::jsonb),p_success);
 END; $function$;
 
 DO $$ DECLARE r record; d text; BEGIN
-  FOR r IN SELECT oid FROM pg_proc WHERE oid IN ('public.verify_business_os_journeys(uuid)'::regprocedure,'public.verify_business_os_downstream_effects(uuid)'::regprocedure,'public.verify_business_os_transaction_chains(uuid)'::regprocedure) LOOP
+  FOR r IN SELECT oid FROM pg_proc WHERE oid IN (SELECT to_regprocedure(v) FROM unnest(ARRAY['public.verify_business_os_journeys(uuid)','public.verify_business_os_downstream_effects(uuid)','public.verify_business_os_transaction_chains(uuid)']) AS v) LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
     IF position('platform admin required' in d)=0 THEN
       d := regexp_replace(d,'BEGIN[[:space:]]*',E'BEGIN\n  IF current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',1);
@@ -55,18 +55,33 @@ DO $$ DECLARE r record; d text; BEGIN
   END LOOP;
 END $$;
 
-DO $$ BEGIN
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.derive_canonical_graph_links() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_canonical_transaction_event() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
+-- Several of the functions below are not defined anywhere in the migration
+-- chain; guard each privilege statement so a fresh chain does not fail on
+-- absent objects while still locking down whatever does exist.
+DO $$ DECLARE f text; BEGIN
+  FOREACH f IN ARRAY ARRAY[
+    'public.derive_canonical_graph_links()',
+    'public.emit_canonical_transaction_event()',
+    'public.enforce_demand_state_transition()',
+    'public.post_invoice_to_ledger()',
+    'public.ensure_business_default_accounts(uuid,text)',
+    'public.verify_business_os_transaction_chains(uuid)',
+    'public.verify_business_os_journeys(uuid)',
+    'public.verify_business_os_downstream_effects(uuid)'
+  ] LOOP
+    IF to_regprocedure(f) IS NOT NULL THEN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
+    END IF;
+  END LOOP;
+  FOREACH f IN ARRAY ARRAY[
+    'public.verify_business_os_transaction_chains(uuid)',
+    'public.verify_business_os_journeys(uuid)',
+    'public.verify_business_os_downstream_effects(uuid)'
+  ] LOOP
+    IF to_regprocedure(f) IS NOT NULL THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
+    END IF;
+  END LOOP;
 END $$;
 
 DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;

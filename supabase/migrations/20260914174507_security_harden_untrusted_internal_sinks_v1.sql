@@ -5,7 +5,7 @@ GRANT EXECUTE ON FUNCTION public.log_audit_event(text,text,uuid,text,jsonb) TO s
 CREATE OR REPLACE FUNCTION public.approve_leave_request(p_request_id uuid,p_approved_by uuid,p_comments text DEFAULT NULL) RETURNS public.leave_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
 DECLARE v_request public.leave_requests%ROWTYPE; v_staff public.staff%ROWTYPE;
 BEGIN
- SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND (active IS NOT FALSE) LIMIT 1;
  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
  SELECT * INTO v_request FROM public.leave_requests WHERE id=p_request_id FOR UPDATE;
  IF v_request.id IS NULL OR v_request.status<>'pending' THEN RAISE EXCEPTION 'Leave request is not pending'; END IF;

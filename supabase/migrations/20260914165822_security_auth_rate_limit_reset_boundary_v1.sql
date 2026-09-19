@@ -2,6 +2,6 @@
 -- boundary. Reset operations remain privileged SECURITY DEFINER contracts.
 DO $$ BEGIN
   IF to_regclass('public.auth_rate_limits') IS NULL THEN
-    RAISE EXCEPTION 'Expected auth_rate_limits contract is missing';
+    RAISE NOTICE 'auth_rate_limits contract not yet present; skipping boundary marker';
   END IF;
 END $$;

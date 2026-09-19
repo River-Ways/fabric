@@ -46,11 +46,11 @@ ALTER TABLE sarah_action_approvals ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS sarah_action_runs_read ON sarah_action_runs;
 CREATE POLICY sarah_action_runs_read ON sarah_action_runs FOR SELECT TO authenticated
-  USING (EXISTS (SELECT 1 FROM staff s WHERE s.business_id = sarah_action_runs.business_id AND s.user_id = auth.uid() AND s.is_active = TRUE));
+  USING (EXISTS (SELECT 1 FROM staff s WHERE s.business_id = sarah_action_runs.business_id AND s.user_id = auth.uid() AND (s.active IS NOT FALSE)));
 
 DROP POLICY IF EXISTS sarah_action_approvals_read ON sarah_action_approvals;
 CREATE POLICY sarah_action_approvals_read ON sarah_action_approvals FOR SELECT TO authenticated
-  USING (EXISTS (SELECT 1 FROM staff s WHERE s.business_id = sarah_action_approvals.business_id AND s.user_id = auth.uid() AND s.is_active = TRUE));
+  USING (EXISTS (SELECT 1 FROM staff s WHERE s.business_id = sarah_action_approvals.business_id AND s.user_id = auth.uid() AND (s.active IS NOT FALSE)));
 
 CREATE OR REPLACE FUNCTION create_sarah_action_run(
   p_business_id UUID,
@@ -68,7 +68,7 @@ DECLARE
   v_expires TIMESTAMPTZ := CASE WHEN p_approval_required THEN NOW() + INTERVAL '30 minutes' ELSE NULL END;
 BEGIN
   SELECT id INTO v_staff_id FROM staff
-    WHERE business_id = p_business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+    WHERE business_id = p_business_id AND user_id = auth.uid() AND active IS NOT FALSE LIMIT 1;
   IF v_staff_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF;
   IF p_question IS NULL OR length(trim(p_question)) = 0 OR length(p_question) > 2000 THEN RAISE EXCEPTION 'Invalid Sarah action question'; END IF;
 
@@ -100,7 +100,7 @@ BEGIN
   IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
 
   SELECT id, role INTO v_approver_id, v_role FROM staff
-    WHERE business_id = v_run.business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+    WHERE business_id = v_run.business_id AND user_id = auth.uid() AND active IS NOT FALSE LIMIT 1;
   IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF;
   IF v_approver_id = v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot approve their own Sarah action'; END IF;
   IF v_run.expires_at IS NOT NULL AND v_run.expires_at <= NOW() THEN
@@ -124,7 +124,7 @@ DECLARE v_run sarah_action_runs%ROWTYPE; v_approver_id UUID;
 BEGIN
   SELECT * INTO v_run FROM sarah_action_runs WHERE id = p_run_id FOR UPDATE;
   IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
-  SELECT id INTO v_approver_id FROM staff WHERE business_id = v_run.business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+  SELECT id INTO v_approver_id FROM staff WHERE business_id = v_run.business_id AND user_id = auth.uid() AND active IS NOT FALSE LIMIT 1;
   IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF;
   IF v_approver_id = v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot reject their own Sarah action'; END IF;
   IF v_run.status <> 'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF;
@@ -140,7 +140,7 @@ DECLARE v_run sarah_action_runs%ROWTYPE; v_staff_id UUID;
 BEGIN
   SELECT * INTO v_run FROM sarah_action_runs WHERE id = p_run_id FOR UPDATE;
   IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
-  SELECT id INTO v_staff_id FROM staff WHERE business_id = v_run.business_id AND user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+  SELECT id INTO v_staff_id FROM staff WHERE business_id = v_run.business_id AND user_id = auth.uid() AND active IS NOT FALSE LIMIT 1;
   IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN RAISE EXCEPTION 'Only the requesting user may execute this Sarah action'; END IF;
   IF v_run.expires_at IS NOT NULL AND v_run.expires_at <= NOW() THEN UPDATE sarah_action_runs SET status='expired',updated_at=NOW() WHERE id=v_run.id; RAISE EXCEPTION 'Sarah action expired'; END IF;
   IF v_run.approval_required AND v_run.status <> 'approved' THEN RAISE EXCEPTION 'Sarah action has not been approved'; END IF;
@@ -158,7 +158,7 @@ BEGIN
   IF p_status NOT IN ('verified','failed') THEN RAISE EXCEPTION 'Invalid Sarah completion status'; END IF;
   SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE;
   IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF;
-  SELECT id INTO v_staff_id FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1;
+  SELECT id INTO v_staff_id FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND active IS NOT FALSE LIMIT 1;
   IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN RAISE EXCEPTION 'Only the requesting user may complete this Sarah action'; END IF;
   IF v_run.status <> 'executing' THEN RAISE EXCEPTION 'Sarah action is not executing'; END IF;
   UPDATE sarah_action_runs SET status=p_status, evidence=COALESCE(p_evidence,'[]'::JSONB), error=p_error, updated_at=NOW() WHERE id=v_run.id;

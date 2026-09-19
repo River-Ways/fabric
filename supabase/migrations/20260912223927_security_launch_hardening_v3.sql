@@ -42,9 +42,20 @@ CREATE POLICY staff_member_read ON public.staff FOR SELECT TO authenticated USIN
 CREATE POLICY staff_self_update ON public.staff FOR UPDATE TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
 CREATE POLICY notifications_member_manage ON public.notifications FOR ALL TO authenticated USING (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s)) WITH CHECK (user_id=auth.uid() OR business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
 
-GRANT EXECUTE ON FUNCTION public.check_auth_rate_limit(text,text,integer,integer,integer) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_auth_failure(text,text,integer,integer,integer) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) TO authenticated;
+-- The auth rate-limit functions are created by 999_security_fixes.sql, which
+-- sorts after this file. Guard the grants so a fresh chain does not fail on the
+-- ordering gap; the creating migration grants the same privileges itself.
+DO $$ BEGIN
+  IF to_regprocedure('public.check_auth_rate_limit(text,text,integer,integer,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.check_auth_rate_limit(text,text,integer,integer,integer) TO anon, authenticated;
+  END IF;
+  IF to_regprocedure('public.record_auth_failure(text,text,integer,integer,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.record_auth_failure(text,text,integer,integer,integer) TO anon, authenticated;
+  END IF;
+  IF to_regprocedure('public.reset_auth_rate_limit(text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) TO authenticated;
+  END IF;
+END $$;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM authenticated;
@@ -52,5 +63,11 @@ DO $$ BEGIN ALTER FUNCTION public.check_auth_rate_limit(text,text,integer,intege
 DO $$ BEGIN ALTER FUNCTION public.record_auth_failure(text,text,integer,integer,integer) SET search_path=public,pg_temp; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 DO $$ BEGIN ALTER FUNCTION public.reset_auth_rate_limit(text,text) SET search_path=public,pg_temp; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 DO $$ BEGIN ALTER FUNCTION public.validate_invite_token(text) SET search_path=public,pg_temp; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-REVOKE ALL ON TABLE public.auth_rate_limits FROM anon, authenticated;
-COMMENT ON TABLE public.auth_rate_limits IS 'Security control: pre-auth rate limiting; direct Data API access disabled.';
+-- auth_rate_limits is created by 999_security_fixes.sql, which sorts after this
+-- file; guard the lockdown so a fresh chain does not fail on the ordering gap.
+DO $$ BEGIN
+  IF to_regclass('public.auth_rate_limits') IS NOT NULL THEN
+    REVOKE ALL ON TABLE public.auth_rate_limits FROM anon, authenticated;
+    COMMENT ON TABLE public.auth_rate_limits IS 'Security control: pre-auth rate limiting; direct Data API access disabled.';
+  END IF;
+END $$;

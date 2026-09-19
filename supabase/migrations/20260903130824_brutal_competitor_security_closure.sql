@@ -70,7 +70,7 @@ CREATE OR REPLACE FUNCTION public.update_leave_balance(p_staff_id UUID,p_leave_t
 RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE v_actor public.staff%ROWTYPE; v_balance public.leave_balances%ROWTYPE;
 BEGIN
-  SELECT * INTO v_actor FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1;
+  SELECT * INTO v_actor FROM public.staff WHERE user_id=auth.uid() AND (active IS NOT FALSE) LIMIT 1;
   IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'not authorized' USING ERRCODE='42501'; END IF;
   IF p_days IS NULL OR p_days <= 0 OR p_days > 366 THEN RAISE EXCEPTION 'invalid leave days' USING ERRCODE='22023'; END IF;
   IF p_type NOT IN ('approve','reject','pending') THEN RAISE EXCEPTION 'invalid balance operation' USING ERRCODE='22023'; END IF;
@@ -115,7 +115,7 @@ BEGIN
     IF v_req_business IS DISTINCT FROM v_business THEN RAISE EXCEPTION 'invalid request'; END IF;
   END IF;
   IF p_assigned_to IS NOT NULL THEN
-    SELECT business_id INTO v_assignee_business FROM public.staff WHERE id=p_assigned_to AND COALESCE(is_active,active,true);
+    SELECT business_id INTO v_assignee_business FROM public.staff WHERE id=p_assigned_to AND (active IS NOT FALSE);
     IF v_assignee_business IS DISTINCT FROM v_business THEN RAISE EXCEPTION 'invalid assignee'; END IF;
   END IF;
   IF (p_subtotal IS NOT NULL AND p_subtotal < 0) OR COALESCE(p_vat,0) < 0 THEN RAISE EXCEPTION 'negative quote amount'; END IF;
@@ -143,13 +143,13 @@ BEGIN
   ELSIF p_lead_id IS NOT NULL THEN
     SELECT l.business_id,COALESCE(l.assigned_to,(SELECT id FROM public.staff WHERE user_id=auth.uid() AND business_id=l.business_id LIMIT 1)),l.id INTO v_business,v_assignee,v_lead FROM public.leads l WHERE l.id=p_lead_id;
   ELSE
-    SELECT s.business_id,s.id INTO v_business,v_assignee FROM public.staff s WHERE s.user_id=auth.uid() AND COALESCE(s.is_active,s.active,true) LIMIT 1;
+    SELECT s.business_id,s.id INTO v_business,v_assignee FROM public.staff s WHERE s.user_id=auth.uid() AND (s.active IS NOT FALSE) LIMIT 1;
   END IF;
   IF v_business IS NULL OR NOT EXISTS(SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id=v_business) THEN RAISE EXCEPTION 'not a member'; END IF;
   IF p_contact_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.contacts c WHERE c.id=p_contact_id AND c.business_id=v_business) THEN RAISE EXCEPTION 'invalid contact'; END IF;
   IF p_lead_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.leads l WHERE l.id=p_lead_id AND l.business_id=v_business) THEN RAISE EXCEPTION 'invalid lead'; END IF;
   IF p_request_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.lead_requests r WHERE r.id=p_request_id AND r.business_id=v_business) THEN RAISE EXCEPTION 'invalid request'; END IF;
-  IF p_assigned_to IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.staff s WHERE s.id=p_assigned_to AND s.business_id=v_business AND COALESCE(s.is_active,s.active,true)) THEN RAISE EXCEPTION 'invalid assignee'; END IF;
+  IF p_assigned_to IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.staff s WHERE s.id=p_assigned_to AND s.business_id=v_business AND (s.active IS NOT FALSE)) THEN RAISE EXCEPTION 'invalid assignee'; END IF;
   INSERT INTO public.sales_orders(business_id,contact_id,lead_id,request_id,quote_id,items,total,status,assigned_to) VALUES(v_business,v_contact,v_lead,p_request_id,p_quote_id,COALESCE(p_items,'[]'::jsonb),p_total,'confirmed',COALESCE(p_assigned_to,v_assignee)) RETURNING id INTO v_id;
   RETURN v_id;
 END; $$;

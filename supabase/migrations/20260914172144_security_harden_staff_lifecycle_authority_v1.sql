@@ -1,7 +1,7 @@
 CREATE OR REPLACE FUNCTION public.deactivate_staff(p_staff_id uuid,p_reason text DEFAULT NULL) RETURNS public.staff LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
 DECLARE v_actor public.staff%ROWTYPE; v_target public.staff%ROWTYPE; v_result public.staff%ROWTYPE;
 BEGIN
- SELECT * INTO v_actor FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_actor FROM public.staff WHERE user_id=auth.uid() AND (active IS NOT FALSE) LIMIT 1;
  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized' USING errcode='42501'; END IF;
  SELECT * INTO v_target FROM public.staff WHERE id=p_staff_id AND business_id=v_actor.business_id FOR UPDATE;
  IF v_target.id IS NULL THEN RAISE EXCEPTION 'Staff member not found' USING errcode='P0002'; END IF;
@@ -15,7 +15,7 @@ END; $function$;
 CREATE OR REPLACE FUNCTION public.reactivate_staff(p_staff_id uuid) RETURNS public.staff LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
 DECLARE v_actor public.staff%ROWTYPE; v_target public.staff%ROWTYPE; v_result public.staff%ROWTYPE;
 BEGIN
- SELECT * INTO v_actor FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_actor FROM public.staff WHERE user_id=auth.uid() AND (active IS NOT FALSE) LIMIT 1;
  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized' USING errcode='42501'; END IF;
  SELECT * INTO v_target FROM public.staff WHERE id=p_staff_id AND business_id=v_actor.business_id FOR UPDATE;
  IF v_target.id IS NULL THEN RAISE EXCEPTION 'Staff member not found' USING errcode='P0002'; END IF;
