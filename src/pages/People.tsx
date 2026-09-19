@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
+import AvenizeState from '../components/AvenizeState'
 
 const INVITABLE_KINDS: MemberKind[] = ['staff', 'consultant', 'vendor', 'expert', 'partner']
 
@@ -36,7 +37,8 @@ export default function People() {
   const [members, setMembers] = useState<TeamMember[]>([])
   const [functionalRoles, setFunctionalRoles] = useState<FunctionalRole[]>([])
   const [search, setSearch] = useState('')
-  const [,setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
@@ -67,6 +69,7 @@ export default function People() {
 
   const loadData = async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       // Load staff members
       const { data: staffData } = await supabase
@@ -113,6 +116,7 @@ export default function People() {
       }
     } catch (err) {
       console.error('Failed to load people:', err)
+      setLoadError(err instanceof Error ? err.message : 'We could not load your people directory.')
       setMembers([])
     }
     setLoading(false)
@@ -129,6 +133,9 @@ export default function People() {
 
   
   const isAdmin = currentStaff?.role === 'owner' || currentStaff?.role === 'admin'
+
+  if (loading) return <AvenizeState kind="loading" title="Preparing your people" description="Loading your team, roles and invitations." />
+  if (loadError) return <AvenizeState kind="error" title="Your people directory is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
 
   const sendInvite = async () => {
     if (!inviteEmail) return
