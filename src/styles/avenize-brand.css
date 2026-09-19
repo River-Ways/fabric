@@ -1,5 +1,5 @@
 /* ============================================
-   AVENIZE DESIGN SYSTEM v5 - Google Standard Edition
+   AVENIZE DESIGN SYSTEM v6 - Geist canonical edition
    ============================================
    Feature experience is layered after the canonical Avenize + Raylight
    systems so the landing page inherits the same product language.
@@ -25,7 +25,7 @@
   --av-success:#157342; --av-success-soft:rgba(21,115,66,.08); --av-warning:#845400; --av-warning-soft:rgba(132,84,0,.08); --av-danger:#B3261E; --av-danger-soft:rgba(179,38,30,.08); --av-info:#3F3F46; --av-info-soft:rgba(63,63,70,.08);
   --av-accent:#52525B; --av-accent-soft:rgba(82,82,91,.08); --av-gradient:linear-gradient(135deg,#111111 0%,#27272A 100%);
   --av-shadow-sm:0 1px 2px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.04); --av-shadow-md:0 2px 4px rgba(0,0,0,.08),0 4px 8px rgba(0,0,0,.05); --av-shadow-lg:0 4px 8px rgba(0,0,0,.08),0 8px 16px rgba(0,0,0,.05);
-  --av-font-sans:'Google Sans Flex','Google Sans Text','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --av-tracking-display:-.02em; --av-tracking-tight:-.015em; --av-tracking-body:0;
+  --av-font-sans:'Geist Variable','Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --av-tracking-display:-.02em; --av-tracking-tight:-.015em; --av-tracking-body:0;
   --av-radius-sm:8px; --av-radius-md:12px; --av-radius-lg:16px; --av-radius-xl:24px; --av-radius-full:9999px;
   --av-glass-bg:rgba(255,255,255,.92); --av-glass-bg-strong:rgba(255,255,255,.97); --av-glass-border:rgba(17,17,17,.10); --av-glass-blur:16px; --av-atmosphere:none; --av-home-bg:#F5F5F5; --av-shadow-float:0 8px 30px rgba(0,0,0,.07),0 2px 8px rgba(0,0,0,.04);
   --av-grad-health:linear-gradient(135deg,rgba(17,17,17,.06),rgba(82,82,91,.05)); --av-grad-revenue:linear-gradient(135deg,rgba(17,17,17,.07),rgba(82,82,91,.04)); --av-grad-cash:linear-gradient(135deg,rgba(39,39,42,.07),rgba(82,82,91,.04)); --av-grad-risk:linear-gradient(135deg,rgba(179,38,30,.08),rgba(132,84,0,.04)); --av-grad-opportunity:linear-gradient(135deg,rgba(132,84,0,.07),rgba(21,115,66,.05)); --av-grad-operations:linear-gradient(135deg,rgba(21,115,66,.07),rgba(63,63,70,.04)); --av-grad-people:linear-gradient(135deg,rgba(82,82,91,.07),rgba(63,63,70,.04)); --av-grad-intelligence:linear-gradient(135deg,rgba(17,17,17,.07),rgba(82,82,91,.05));
