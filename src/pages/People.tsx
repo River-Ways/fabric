@@ -123,10 +123,7 @@ export default function People() {
 
   const filteredMembers = members.filter(m => {
     if (kindFilter !== 'all' && (m.member_kind || 'staff') !== kindFilter) return false
-    if (loading) return <AvenizeState kind="loading" title="Preparing your people" description="Loading your team, roles and invitations." />
-  if (loadError) return <AvenizeState kind="error" title="Your people directory is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
-
-  return (
+    return (
       m.name.toLowerCase().includes(search.toLowerCase()) ||
       m.email.toLowerCase().includes(search.toLowerCase()) ||
       (m.department && m.department.toLowerCase().includes(search.toLowerCase()))
@@ -135,6 +132,9 @@ export default function People() {
 
   
   const isAdmin = currentStaff?.role === 'owner' || currentStaff?.role === 'admin'
+
+  if (loading) return <AvenizeState kind="loading" title="Preparing your people" description="Loading your team, roles and invitations." />
+  if (loadError) return <AvenizeState kind="error" title="Your people directory is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
 
   const sendInvite = async () => {
     if (!inviteEmail) return
