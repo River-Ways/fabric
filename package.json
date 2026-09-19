@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx wrangler@4.133.0 dev",
-    "build": "tsc -b && vite build && node scripts/normalize-production-domain.mjs",
+    "build": "tsc -b --force && vite build && node scripts/normalize-production-domain.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
