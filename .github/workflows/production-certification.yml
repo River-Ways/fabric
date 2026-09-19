@@ -1,0 +1,46 @@
+name: Avenize Production Certification
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    name: Live browser smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test -c playwright.production.config.ts tests/e2e/production-smoke.spec.ts
+        env:
+          PLAYWRIGHT_BASE_URL: https://app.avenize.com
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-production-smoke
+          path: playwright-report/
+          retention-days: 14
+
+  performance-smoke:
+    name: Live performance smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: grafana/setup-k6-action@v1
+      - uses: actions/checkout@v4
+      - run: k6 run k6/avenize-smoke.js
+        env:
+          BASE_URL: https://app.avenize.com
+          VUS: 5
+          DURATION: 30s
