@@ -6,12 +6,14 @@ import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { TOOLS } from '../lib/useToolAccess'
 import { roleLabel } from '../lib/roleHomeConfig'
 import { deriveFunction, functionLabel, deriveSeniority, seniorityLabel } from '../lib/functionHome'
+import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { AlertTriangle, Briefcase, Camera, Check, Loader2, Shield, Trash2, X } from 'lucide-react'
 
 export default function Profile() {
   const navigate = useNavigate()
   const { staff, refreshStaff } = useAuth()
   const { selectedTools, toggleTool, selectionCompleted } = useWorkspaceSelection()
+  const { confirm: dialogConfirm } = useAvenizeDialog()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [activeTab, setActiveTab] = useState<'profile' | 'tools' | 'security'>('profile')
 
