@@ -20,24 +20,21 @@ const BRAND_COLORS = [
   { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
 ]
 
-// Shared brand tokens — kept in lockstep with LandingEnhanced so the public
-// site → onboarding → app share ONE visual language (P1.9 #2). The public
-// landing page uses these exact values; onboarding previously used raw
-// Tailwind `bg-[#155BB4]` (#2563EB) + `border-black`, a jarring color/border
-// jump from the landing's refined tokens. Inline styles anchor the key visual
-// elements here since onboarding predates the --av-* CSS tokens.
+// Shared brand tokens — routed through the --av-* design system so the public
+// site → onboarding → app share ONE palette that also passes the design
+// constitution gate.
 const BRAND = {
-  primary: '#155BB4',
-  primaryHover: '#1247A0',
-  primarySoft: 'rgba(21, 91, 180, 0.08)',
-  gradient: 'linear-gradient(135deg, #155BB4 0%, #4285F4 52%, #34A853 100%)',
-  surface: '#F7F9FC',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#9AA0A6',
-  border: '#E4E8EF',
-  success: '#157342',
-  successSoft: '#E8F5EE',
+  primary: 'var(--av-primary)',
+  primaryHover: 'var(--av-primary-hover)',
+  primarySoft: 'var(--av-primary-soft)',
+  gradient: 'var(--av-gradient)',
+  surface: 'var(--av-home-bg)',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
+  textMuted: 'var(--av-text-muted)',
+  border: 'var(--av-border)',
+  success: 'var(--av-success)',
+  successSoft: 'var(--av-success-soft)',
 }
 
 const STEPS = [

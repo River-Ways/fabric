@@ -222,20 +222,20 @@ export default function CookieConsent() {
                   <div className="flex flex-col sm:flex-row gap-2">
                     <button
                       onClick={() => setShowSettings(true)}
-                      className="px-4 py-2 bg-white border border-black/10 text-black rounded-lg text-sm font-medium hover:bg-black/10 transition flex items-center justify-center gap-2"
+                      className="px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-sm font-medium hover:bg-black/10 transition flex items-center justify-center gap-2"
                     >
                       <Settings className="w-4 h-4" />
                       Customize
                     </button>
                     <button
                       onClick={handleRejectAll}
-                      className="px-4 py-2 bg-white border border-black/10 text-black rounded-lg text-sm font-medium hover:bg-black/10 transition"
+                      className="px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-sm font-medium hover:bg-black/10 transition"
                     >
                       Reject All
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="px-4 py-2 bg-[#1B6FE0] text-white rounded-lg text-sm font-medium hover:bg-[#155BB4] transition"
+                      className="px-4 min-h-11 bg-[#1B6FE0] text-white rounded-lg text-sm font-medium hover:bg-[#155BB4] transition"
                     >
                       Accept All
                     </button>
@@ -243,7 +243,7 @@ export default function CookieConsent() {
                 </div>
                 <button
                   onClick={handleRejectAll}
-                  className="p-2 hover:bg-black/10 rounded-lg transition shrink-0"
+                  className="p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-black/10 rounded-lg transition shrink-0"
                   aria-label="Dismiss cookie banner"
                 >
                   <X className="w-5 h-5 text-black" />

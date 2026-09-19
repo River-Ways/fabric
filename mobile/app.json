@@ -7,10 +7,13 @@
     "userInterfaceStyle": "automatic",
     "scheme": "avenize",
     "splash": {
-      "backgroundColor": "#4285F4",
+      "image": "./assets/icon.png",
+      "backgroundColor": "#155BB4",
       "resizeMode": "contain"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.avenize.app",
@@ -22,9 +25,14 @@
     "android": {
       "package": "com.avenize.app",
       "adaptiveIcon": {
-        "backgroundColor": "#4285F4"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#155BB4"
       },
-      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE", "INTERNET"]
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "INTERNET"
+      ]
     },
     "extra": {
       "eas": {
@@ -35,6 +43,7 @@
       "owner": "akinsify00511-cpu",
       "repo": "fabric",
       "path": "/mobile"
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }

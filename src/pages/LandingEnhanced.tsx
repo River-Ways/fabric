@@ -99,22 +99,22 @@ function Navbar() {
     <nav className="fixed top-0 left-0 right-0 z-50 border-b" style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: BRAND.border, backdropFilter: 'blur(14px)' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-2.5 min-h-11 -my-1">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style={{ background: BRAND.gradient }}>
               <span className="text-white font-bold">A</span>
             </div>
             <span className="font-semibold text-lg" style={{ color: BRAND.text }}>Avenize</span>
           </Link>
           <div className="hidden lg:flex items-center gap-1">
-            <a href="#stories" className="px-3 py-2 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>See yourself</a>
-            <a href="#experience" className="px-3 py-2 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>How it works</a>
-            <a href="#capabilities" className="px-3 py-2 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>What you can run</a>
-            <a href="#pricing" className="px-3 py-2 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>Pricing</a>
+            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>See yourself</a>
+            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>How it works</a>
+            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>What you can run</a>
+            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>Pricing</a>
           </div>
           <div className="flex items-center gap-3">
-            <Link to="/login" className="hidden sm:block px-3 py-2 text-sm" style={{ color: BRAND.textSecondary }}>Sign in</Link>
-            <Link to="/signup" className="px-5 py-2.5 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md transition" style={{ backgroundColor: BRAND.primary }}>Get started</Link>
-            <button className="lg:hidden p-2" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation" aria-expanded={mobileOpen}>{mobileOpen ? <X size={21} /> : <Menu size={21} />}</button>
+            <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm" style={{ color: BRAND.textSecondary }}>Sign in</Link>
+            <Link to="/signup" className="inline-flex items-center min-h-11 px-5 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md transition" style={{ backgroundColor: BRAND.primary }}>Get started</Link>
+            <button className="lg:hidden p-2 min-h-11 min-w-11 flex items-center justify-center" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation" aria-expanded={mobileOpen}>{mobileOpen ? <X size={21} /> : <Menu size={21} />}</button>
           </div>
         </div>
       </div>
@@ -317,7 +317,7 @@ function PricingSection() {
 
 function FAQSection() {
   const [open, setOpen] = useState<number | null>(null)
-  return <section className="py-24 px-4 sm:px-6 bg-white"><div className="max-w-3xl mx-auto"><div className="text-center mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Before you start</p><h2 className="text-4xl font-bold" style={{ color: BRAND.text }}>Questions you may be asking.</h2></div><div className="space-y-3">{FAQS.map((faq, i) => <div key={faq.q} className="rounded-2xl border p-5" style={{ borderColor: BRAND.border }}><button className="w-full flex items-center justify-between text-left gap-4" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}><span className="font-semibold">{faq.q}</span><ChevronDown size={19} className={`shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} /></button>{open === i && <p className="mt-4 text-sm leading-relaxed pr-8" style={{ color: BRAND.textSecondary }}>{faq.a}</p>}</div>)}</div></div></section>
+  return <section className="py-24 px-4 sm:px-6 bg-white"><div className="max-w-3xl mx-auto"><div className="text-center mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Before you start</p><h2 className="text-4xl font-bold" style={{ color: BRAND.text }}>Questions you may be asking.</h2></div><div className="space-y-3">{FAQS.map((faq, i) => <div key={faq.q} className="rounded-2xl border p-5" style={{ borderColor: BRAND.border }}><button className="w-full min-h-11 flex items-center justify-between text-left gap-4" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}><span className="font-semibold">{faq.q}</span><ChevronDown size={19} className={`shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} /></button>{open === i && <p className="mt-4 text-sm leading-relaxed pr-8" style={{ color: BRAND.textSecondary }}>{faq.a}</p>}</div>)}</div></div></section>
 }
 
 function FinalCTA() {
@@ -325,7 +325,7 @@ function FinalCTA() {
 }
 
 function Footer() {
-  return <footer className="py-12 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}><div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-6 items-center justify-between"><div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: BRAND.gradient }}><span className="text-white font-bold">A</span></div><span className="font-semibold">Avenize</span></div><div className="flex flex-wrap justify-center gap-5 text-sm" style={{ color: BRAND.textSecondary }}><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/contact">Contact</Link></div><div className="text-sm text-center md:text-right" style={{ color: BRAND.textSecondary }}><p>© 2026 Avenize.</p><p className="mt-1">Built for businesses that are ready to run with clarity.</p></div></div></footer>
+  return <footer className="py-12 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}><div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-6 items-center justify-between"><div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: BRAND.gradient }}><span className="text-white font-bold">A</span></div><span className="font-semibold">Avenize</span></div><div className="flex flex-wrap justify-center gap-5 text-sm" style={{ color: BRAND.textSecondary }}><Link to="/privacy" className="inline-flex items-center min-h-11 px-2 -mx-2">Privacy</Link><Link to="/terms" className="inline-flex items-center min-h-11 px-2 -mx-2">Terms</Link><Link to="/contact" className="inline-flex items-center min-h-11 px-2 -mx-2">Contact</Link></div><div className="text-sm text-center md:text-right" style={{ color: BRAND.textSecondary }}><p>© 2026 Avenize.</p><p className="mt-1">Built for businesses that are ready to run with clarity.</p></div></div></footer>
 }
 
 export default function LandingEnhanced() {
