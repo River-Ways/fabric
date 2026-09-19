@@ -54,15 +54,20 @@ export async function emitBusinessEvent(params: {
   capture_mode?: string
   confidence?: number
 }) {
-  const { data, error } = await supabase.rpc('emit_business_event', {
+  // record_business_capture, not emit_business_event. The raw emitter is revoked
+  // from authenticated because it is SECURITY DEFINER and fans out to the
+  // handlers that write business records, so leaving it open let any member write
+  // through it without touching RLS. The capture wrapper checks membership and
+  // then derives the actor and source server-side, so `source` and `actor_id`
+  // are not sent: the database decides them. Anything a caller passes for those
+  // two is intentionally ignored rather than silently trusted.
+  const { data, error } = await supabase.rpc('record_business_capture', {
     p_business_id: params.business_id,
     p_event_type: params.event_type,
     p_entity_type: params.entity_type,
     p_entity_id: params.entity_id ?? null,
     p_payload: params.payload ?? {},
     p_related_entities: params.related_entities ?? [],
-    p_source: params.source ?? 'system',
-    p_actor_id: params.actor_id ?? null,
     p_capture_mode: params.capture_mode ?? null,
     p_confidence: params.confidence ?? null,
   })

@@ -23,16 +23,32 @@ export async function raiseEvent(params: {
   payload?: Record<string, any>
   source?: string
 }): Promise<BusinessEvent | null> {
-  const { data, error } = await supabase.rpc('emit_business_event', {
+  // record_business_capture, not emit_business_event. The raw emitter is revoked
+  // from authenticated (42501 permission denied, verified against the live
+  // project): it is SECURITY DEFINER and fans out to handlers that write business
+  // records, so leaving it open let any member write through it without touching
+  // RLS. Capture is the legitimate client caller, so it goes through the wrapper
+  // that re-checks business membership and derives actor/source server-side. The
+  // `source` argument is retained for call-site compatibility but not forwarded —
+  // the database records the caller as a staff actor on their own business.
+  const { data, error } = await supabase.rpc('record_business_capture', {
     p_business_id: params.business_id,
     p_event_type: params.event_type,
     p_entity_type: params.entity_type,
     p_entity_id: params.entity_id ?? null,
     p_payload: params.payload ?? {},
-    p_source: params.source ?? 'mobile',
   })
   if (error) { console.warn('[raiseEvent]', error.message); return null }
-  return data as BusinessEvent
+  // The RPC returns the event id; re-read the row so callers keep receiving the
+  // full event shape they previously got from emit_business_event.
+  if (!data) return null
+  const { data: row, error: readError } = await supabase
+    .from('business_events')
+    .select('id, event_type, entity_type, entity_id, payload, occurred_at')
+    .eq('id', data)
+    .maybeSingle()
+  if (readError) { console.warn('[raiseEvent-read]', readError.message); return null }
+  return row as BusinessEvent
 }
 
 export async function observerSnapshot(businessId: string) {

@@ -2,7 +2,7 @@
   "counts": {
     "tables": 514,
     "views": 6,
-    "functions": 557,
+    "functions": 558,
     "buckets": 8,
     "edge_functions": 26
   },
@@ -6013,7 +6013,7 @@
       "defined_in": "zz_rpc_role_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_event_type text, p_entity_type text, p_entity_id uuid, p_payload jsonb, p_related_entities jsonb, p_source text, p_actor_id uuid, p_capture_mode text, p_confidence numeric"
       ]
@@ -8347,6 +8347,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_resolution_id uuid, p_for int4, p_against int4, p_abstain int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_business_capture",
+      "defined_in": "zzzzzz_capture_emitter.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_event_type text, p_entity_type text, p_entity_id text, p_payload jsonb, p_related_entities jsonb, p_capture_mode text, p_confidence numeric"
       ]
     },
     {
@@ -11525,6 +11536,9 @@
     "record_board_vote": [
       "p_resolution_id uuid, p_for int4, p_against int4, p_abstain int4"
     ],
+    "record_business_capture": [
+      "p_business_id uuid, p_event_type text, p_entity_type text, p_entity_id text, p_payload jsonb, p_related_entities jsonb, p_capture_mode text, p_confidence numeric"
+    ],
     "record_check": [
       "p_monitor_id uuid, p_status text, p_duration_ms int4, p_status_code int4, p_error_message text, p_response_body text"
     ],
@@ -12408,7 +12422,6 @@
       "discovery_query_leaderboard",
       "discovery_roi",
       "early_warnings",
-      "emit_business_event",
       "emit_platform_activity",
       "end_meeting",
       "enforce_approval",
@@ -12488,6 +12501,7 @@
       "record_audit",
       "record_auth_failure",
       "record_board_vote",
+      "record_business_capture",
       "record_discovery_referral",
       "record_invoice_payment",
       "record_recommendation_outcome",

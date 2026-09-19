@@ -38,15 +38,18 @@ export type BusinessEventInput = {
 
 /** One client gateway for the canonical `business_events` bus. */
 export async function emitBusinessEvent(input: BusinessEventInput): Promise<string | null> {
-  const { data, error } = await supabase.rpc('emit_business_event', {
+  // record_business_capture rather than emit_business_event: the raw emitter is
+  // revoked from authenticated because its SECURITY DEFINER body fans out to
+  // handlers that write business records. The capture wrapper re-checks
+  // membership and derives the actor and source server-side, so `source` and
+  // `actorId` from the caller are not forwarded — the database owns them.
+  const { data, error } = await supabase.rpc('record_business_capture', {
     p_business_id: input.businessId,
     p_event_type: input.eventType,
     p_entity_type: input.entityType,
     p_entity_id: input.entityId ?? null,
     p_payload: input.payload ?? {},
     p_related_entities: input.relatedEntities ?? [],
-    p_source: input.source ?? 'system',
-    p_actor_id: input.actorId ?? null,
     p_capture_mode: input.captureMode ?? null,
     p_confidence: input.confidence ?? null,
   })
