@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
 import { BusinessProvider } from './lib/BusinessContext'
 import { ToastProvider } from './components/Toast'
+import { AvenizeDialogProvider } from './components/AvenizeDialog'
 import { GamificationProvider } from './lib/GamificationContext'
 import { BrandingProvider } from './lib/BrandingContext'
 import { LocaleProvider } from './lib/LocaleContext'
@@ -603,6 +604,7 @@ function AppShell() {
       <GamificationProvider>
         <BrandingProvider>
           <LocaleProvider>
+            <AvenizeDialogProvider>
             <CookieConsent />
             <AppRoutes />
             {/* Command Palette - Like Slack/Notion Cmd+K */}
@@ -628,6 +630,7 @@ function AppShell() {
             {import.meta.env.DEV && <QCDashboard />}
             {/* Personalization Hub - suggestions based on user behavior */}
             <PersonalizationHub />
+            </AvenizeDialogProvider>
           </LocaleProvider>
         </BrandingProvider>
       </GamificationProvider>

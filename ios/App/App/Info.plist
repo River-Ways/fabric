@@ -41,6 +41,8 @@
   <string>Avenize uses the microphone when you choose to capture meeting notes, voice updates or other business information.</string>
   <key>NSPhotoLibraryUsageDescription</key>
   <string>Avenize lets you choose business documents and receipt images from your photo library when you choose to upload them.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>Avenize uses your location when you clock in or start a field visit, so attendance can be verified against your business locations.</string>
   <key>UIApplicationSceneManifest</key>
   <dict>
     <key>UIApplicationSupportsMultipleScenes</key>

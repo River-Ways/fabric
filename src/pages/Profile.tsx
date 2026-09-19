@@ -169,6 +169,14 @@ export default function Profile() {
 
   const handleDeleteAccount = async () => {
     if (deleteConfirmText !== 'DELETE' || deletingAccount) return
+    const confirmed = await dialogConfirm('Request deletion of this Avenize account? Personal account data will be processed for deletion subject to lawful retention, legal holds and organization-owned records.', {
+      tone: 'danger',
+      title: 'Delete this account?',
+      confirmLabel: 'Request deletion',
+      cancelLabel: 'Keep my account',
+    })
+    if (!confirmed) return
+
     setDeletingAccount(true)
     setError('')
     setMessage('')
