@@ -233,3 +233,35 @@
 @media (prefers-reduced-motion: reduce) {
   .avenize-public-shell .av-public-section > * { animation: none; }
 }
+
+/* Phase 3 — shell + home: orientation → attention → understanding → action. */
+.av-app-shell main {
+  min-height: calc(100vh - 56px);
+}
+.av-app-shell main > * {
+  max-width: 100%;
+}
+.av-business-home {
+  color: var(--av-design-text);
+}
+.av-business-home > div {
+  max-width: 1180px;
+}
+.av-business-home [data-avenize-object],
+.av-business-home .av-card,
+.av-business-home .av-card-base {
+  background: var(--av-design-surface);
+}
+.av-business-home h1,
+.av-business-home h2,
+.av-business-home h3 {
+  letter-spacing: -.025em;
+}
+.av-business-home a,
+.av-business-home button {
+  transition: transform 160ms var(--av-design-ease), border-color 160ms var(--av-design-ease), box-shadow 160ms var(--av-design-ease);
+}
+.av-business-home a:hover,
+.av-business-home button:hover {
+  transform: translateY(-1px);
+}
