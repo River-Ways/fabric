@@ -1,3 +1,4 @@
+import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Search, Clock, FileText, User, DollarSign, Briefcase,
@@ -279,10 +280,7 @@ export default function SearchPage() {
 
       {/* Results / Empty State */}
       {loading ? (
-        <div className="text-center py-20">
-          <div className="w-12 h-12 mx-auto rounded-full border-4 border-black/10 border-t-[var(--av-primary, var(--av-primary))] animate-spin mb-4" />
-          <p className="text-black">Searching...</p>
-        </div>
+        <AvenizeState kind="loading" title="Searching" description="Looking across your business records." />
       ) : results.length > 0 ? (
         <div className="space-y-3">
           {/* Result Actions */}
@@ -354,10 +352,7 @@ export default function SearchPage() {
           })}
         </div>
       ) : query.trim() ? (
-        <div className="text-center py-20">
-          <Search size={48} className="mx-auto text-black/50 mb-4" />
-          <h3 className="text-lg font-medium mb-2">No results found</h3>
-          <p className="text-black">Try different keywords or check your filters</p>
+        <AvenizeState kind="no-results" title="No results found" description="Try different keywords or check your filters.">
           {query.length < 3 && (
             <p className="text-sm text-black mt-2">Tip: Try using more characters for fuzzy matching</p>
           )}
