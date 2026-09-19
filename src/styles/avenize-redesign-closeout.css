@@ -1,0 +1,195 @@
+/* Avenize redesign closeout system
+   Phase 1: canonical visual constitution expressed in runtime tokens.
+   Phases 2-7 progressively consume these primitives.
+*/
+:root {
+  --av-design-bg: #fbfcfe;
+  --av-design-surface: #ffffff;
+  --av-design-surface-muted: #f5f7fa;
+  --av-design-text: #202124;
+  --av-design-text-muted: #667085;
+  --av-design-line: #e4e8ef;
+  --av-design-primary: #155bb4;
+  --av-design-primary-soft: rgba(21,91,180,.08);
+  --av-design-success: #157342;
+  --av-design-warning: #a85a18;
+  --av-design-danger: #b3261e;
+  --av-design-radius-sm: 8px;
+  --av-design-radius-md: 12px;
+  --av-design-radius-lg: 16px;
+  --av-design-radius-xl: 24px;
+  --av-design-shadow: 0 1px 2px rgba(32,33,36,.05), 0 8px 24px rgba(32,33,36,.045);
+  --av-design-shadow-hover: 0 2px 4px rgba(32,33,36,.06), 0 14px 34px rgba(32,33,36,.075);
+  --av-design-ease: cubic-bezier(.2,0,0,1);
+}
+
+/* Runtime role correction: the redesign must not create a second brand palette. */
+.av-backdrop {
+  background: var(--av-design-bg) !important;
+  color: var(--av-design-text);
+}
+
+.av-backdrop > aside,
+.av-shell-sidebar {
+  background: rgba(255,255,255,.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: 1px 0 0 rgba(32,33,36,.025);
+}
+
+.av-shell-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: #d9dee7 transparent;
+}
+
+.av-shell-sidebar nav a,
+.av-shell-sidebar nav button {
+  transition: background-color 160ms var(--av-design-ease), color 160ms var(--av-design-ease), transform 160ms var(--av-design-ease);
+}
+
+.av-shell-sidebar nav a:hover,
+.av-shell-sidebar nav button:hover {
+  transform: translateX(1px);
+}
+
+.av-shell-sidebar nav a[aria-current="page"],
+.av-shell-sidebar nav a.active {
+  box-shadow: inset 3px 0 0 var(--av-design-primary);
+}
+
+.av-backdrop > header {
+  background: rgba(255,255,255,.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--av-design-line) !important;
+}
+
+/* Product object language: identity → status → relationship → context → next action. */
+.av-object,
+.av-product-card,
+.av-card-base,
+.av-card {
+  border-color: var(--av-design-line);
+  box-shadow: var(--av-design-shadow);
+  transition: box-shadow 180ms var(--av-design-ease), border-color 180ms var(--av-design-ease), transform 180ms var(--av-design-ease);
+}
+
+.av-object:hover,
+.av-product-card:hover,
+.av-card-base:hover,
+.av-card:hover {
+  border-color: rgba(21,91,180,.18);
+  box-shadow: var(--av-design-shadow-hover);
+}
+
+[data-avenize-object] {
+  background: var(--av-design-surface);
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-lg);
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-status="success"] { color: var(--av-design-success); }
+[data-avenize-status="warning"] { color: var(--av-design-warning); }
+[data-avenize-status="danger"] { color: var(--av-design-danger); }
+
+/* Avoid card-within-card visual noise. */
+[data-avenize-surface="app"] .av-card .av-card,
+[data-avenize-surface="app"] .av-product-card .av-product-card {
+  box-shadow: none;
+  border-radius: var(--av-design-radius-md);
+}
+
+/* Forms: one calm control language. */
+[data-avenize-surface="app"] input,
+[data-avenize-surface="app"] select,
+[data-avenize-surface="app"] textarea {
+  border-color: var(--av-design-line);
+  border-radius: var(--av-design-radius-md);
+  transition: border-color 160ms var(--av-design-ease), box-shadow 160ms var(--av-design-ease);
+}
+
+[data-avenize-surface="app"] input:focus,
+[data-avenize-surface="app"] select:focus,
+[data-avenize-surface="app"] textarea:focus {
+  border-color: rgba(21,91,180,.55);
+  box-shadow: 0 0 0 3px rgba(21,91,180,.10);
+  outline: none;
+}
+
+/* Four-state contract. */
+.av-state-loading { color: var(--av-design-text-muted); }
+.av-state-success { color: var(--av-design-success); }
+.av-state-error { color: var(--av-design-danger); }
+.av-state-empty { color: var(--av-design-text-muted); }
+
+.av-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #edf1f5;
+  border-radius: var(--av-design-radius-md);
+}
+.av-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+  animation: av-skeleton 1.2s var(--av-design-ease) infinite;
+}
+@keyframes av-skeleton { to { transform: translateX(100%); } }
+
+/* Sarah belongs to the product; no separate AI visual identity. */
+[data-avenize-sarah] {
+  --sarah-surface: var(--av-design-surface);
+  --sarah-line: var(--av-design-line);
+  --sarah-accent: var(--av-design-primary);
+}
+[data-avenize-sarah] [data-sarah-header] {
+  background: var(--av-design-surface) !important;
+}
+[data-avenize-sarah] [data-sarah-avatar] {
+  background: var(--av-design-primary) !important;
+  border-radius: 12px !important;
+}
+[data-avenize-sarah] [data-sarah-send] {
+  background: var(--av-design-primary) !important;
+}
+
+/* Public/product continuity. */
+.avenize-public-shell {
+  color: var(--av-design-text);
+}
+.avenize-public-shell .av-public-section {
+  scroll-margin-top: 80px;
+}
+
+/* Mobile-first: preserve hierarchy instead of shrinking desktop UI. */
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] main {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+  .av-shell-nav {
+    background: rgba(255,255,255,.98) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--av-design-line) !important;
+    box-shadow: 0 -8px 24px rgba(32,33,36,.06);
+  }
+  .av-shell-nav a {
+    min-height: 48px;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-skeleton::after { animation: none; }
+  .av-shell-sidebar nav a,
+  .av-shell-sidebar nav button,
+  .av-object,
+  .av-product-card,
+  .av-card-base,
+  .av-card { transition: none; }
+}
