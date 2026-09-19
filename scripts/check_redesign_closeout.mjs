@@ -1,0 +1,34 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+const root = process.cwd()
+const required = [
+  'src/styles/avenize-redesign-closeout.css',
+  'src/styles/avenize-brand.css',
+  'src/pages/LandingEnhanced.tsx',
+  'src/pages/Onboarding.tsx',
+  'src/pages/BusinessHomeExperience.tsx',
+  'src/components/Shell.tsx',
+  'src/components/SarahChat.tsx',
+]
+const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
+if (missing.length) {
+  console.error('Missing redesign files:', missing.join(', '))
+  process.exit(1)
+}
+
+const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
+const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-redesign-closeout.css'), 'utf8')
+const checks = [
+  ['Geist canonical font', /--av-font-sans:\s*['"]Geist Variable['"]/i.test(brand)],
+  ['redesign stylesheet wired', /avenize-redesign-closeout\.css/.test(brand)],
+  ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
+  ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
+  ['Sarah product surface', /data-avenize-sarah/.test(fs.readFileSync(path.join(root, 'src/components/SarahChat.tsx'), 'utf8'))],
+  ['home orientation surface', /data-avenize-home/.test(fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8'))],
+  ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
+]
+const failures = checks.filter(([, ok]) => !ok)
+for (const [name, ok] of checks) console.log((ok ? 'PASS' : 'FAIL') + ' ' + name)
+if (failures.length) process.exit(1)
+console.log('Avenize redesign closeout static gate: PASS')
