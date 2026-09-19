@@ -594,7 +594,15 @@ export default function Dashboard() {
                 <span className="text-xs text-[var(--av-text-muted)]">{t.due_date ? new Date(t.due_date).toLocaleDateString() : 'No date'}</span>
               </Link>
             ))}
-            {filteredTasks.length === 0 && <p className="py-8 text-center text-sm text-[var(--av-text-muted)]">Nothing here yet.</p>}
+            {filteredTasks.length === 0 && (
+              <AvenizeState
+                kind={query ? 'no-results' : 'first-use'}
+                title={query ? 'No matching tasks' : 'No tasks yet'}
+                description={query ? 'Try a different search term.' : 'Create a task when there is work you want to keep moving.'}
+                compact
+                action={!query ? { label: 'Create task', href: '/app/tasks' } : undefined}
+              />
+            )}
           </div>
         </Card>
 
