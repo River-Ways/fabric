@@ -148,8 +148,15 @@ payment method, and whether Actions is enabled for the repository.
 
 ## Files changed
 
-17 migration files (+303/−3892; the delete count is `deno.lock` churn, restored
-separately and not part of this change).
+This commit (relative to the previous commit on the branch): 17 migration
+files plus this document.
+
+Across the whole PR relative to `main`: 39 files, +886/−120 (23 migration
+files — the extra files come from the earlier commit that repaired crashing
+gates and duplicate migration versions).
+
+`deno.lock` churn appeared during work and was restored; it is not part of
+this change.
 
 Derived manifests were regenerated and came back **unchanged** — the guards
 alter privilege statements, not the object contract.
