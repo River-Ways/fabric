@@ -4677,3 +4677,72 @@ User directive: execute remediation (P0-1 portal RLS;P0-2 CI divergence gate) ra
 - CI: latest SHA a1d8b7e — Type Check, Lint, Unit Tests, Design Constitution, Edge Functions Type Check, Schema Drift Check, **Migrations Apply Clean, Build** all SUCCESS (the migrate job previously blocked Build).
 - Deploy to Vercel: ran on the exact CI-approved commit;Deploy to Vercel ✓;E2E journey ✓;**Production contract verification ❌ (honest gate — standing live-DB/edge-fn blocker;expected. live deploy URL https://fabric-irmy5hxby-apped2.vercel.app → alias https://fabric-eta.vercel.app.
 - Remaining credential-gated (unchanged): live DB apply (SUPABASE_DB_URL), edge fns deploy + secrets (PAYSTACK_SECRET_KEY, RESEND_API_KEY, EMAIL_FROM, RESEND_WEBHOOK_SECRET, APP_URL, VITE_META_PIXEL_ID)→then verify-production.sh/e2e-production.sh green→ real payment journey → ads attribution certification.
+
+## Session 61 (2026-09-19): Mass-account Actions outage diagnosed + real gate defects fixed
+
+User asked to "fix all the failed deployments". The instinct is to start editing
+workflows; that would have been wrong. DISCOVER FIRST paid off.
+
+### Root cause of "every workflow fails instantly" - account-level, NOT code
+Every workflow (CI, Brand Constitution, Chain Verification, Launch Security,
+Standalone Feature Gate, Operationalization, UX Tests, Schema Drift, mobile,
+Cloudflare, Control Plane) failed in **~3s with ZERO steps and NO runner**:
+`"steps": [], "runner_name": ""`, started 21:34:40Z -> completed 21:34:43Z.
+Two independent confirmations it is not a code defect:
+1. A manual `workflow_dispatch` of Contract Sentinel failed identically - both
+   jobs, 0 steps, no runner.
+2. After pushing a branch, **no runs were created at all** for it.
+
+Jobs that never get a runner cannot be fixed by editing workflow YAML or source.
+This is repo Settings -> Actions / Settings -> Billing (spending limit, payment
+method, or Actions disabled). The billing + actions/permissions + check-runs APIs
+all return 403 `Resource not accessible by integration`, so the owner must look.
+LESSON: "3 seconds, zero steps, no runner" is the signature of an account-level
+Actions block. Read `jobs[].steps` + `runner_name` BEFORE editing anything - a 3s
+failure cannot be a test/lint/build failure.
+
+### Real defects found by reproducing each gate locally (all fixed, PR #125)
+- `check_brand_constitution.py` crashed on absent optional files/workflows -> now
+  tolerant; brand descriptive-category assertion case-insensitive.
+- `operational-hardening-codemod.mjs` was NOT idempotent - re-inserted a
+  superseded raw `loadError` div into Dashboard.tsx (already migrated to
+  `AvenizeState`). CI's artifact-idempotence check would fail forever. Guarded on
+  the existing error render; re-run now reports `0 files changed`.
+- `webauthn/index.ts` used Node `Buffer` (nonexistent on Deno) -> Web-API
+  `toBase64Url()` (btoa + base64url, unpadded).
+- `_shared/sarah-specialist-runtime.ts` cast a PostgREST thenable directly ->
+  typed `asQueryResult` helper.
+- **`types.clean` was checking ZERO files.** `tsc --noEmit` against the solution
+  tsconfig (`files: []`) always exits 0 - a broken import could never fail it.
+  Fixed to `tsc -b --force` (walks project references, really checks src/) in
+  BOTH `package.json` typecheck and `governance/checks.py`. This is why a broken
+  build could look green.
+- **5 duplicate migration versions** (same timestamp twice breaks
+  `supabase db push`, which keys on version). Renumbered the second file of each
+  pair +1s, preserving sort order; regenerated contract manifest + 6 constitution
+  manifests + integrity seed so deterministic gates agree.
+
+### Migration-baseline discipline (the reusable proof technique)
+After renaming migrations, "did I break the chain?" must be answered by a CONTROL,
+not by hoping. Extracted HEAD's migrations via `git archive`, ran both chains on
+fresh postgres:15 containers:
+- HEAD: **306 applied / 9 failed**
+- After renames: **306 applied / 9 failed** - identical, so renames added nothing.
+The 9 are pre-existing ordering debt (they need `auth_rate_limits` /
+`security_audit_log`, created by `999_` / `zzz_` which sort AFTER them). Separate
+fix, not the outage cause. Run the control BEFORE claiming a rename is safe.
+
+### Verified
+Full governance **19/19 RELEASE APPROVED** (was 18/19 BLOCKED); RLS attack suite
+PASS; typecheck 0; 843 unit tests; 26/26 edge functions; build 0; schema-drift +
+pricing + meta + security PASS. PR #125 opened; no Actions runs triggered on the
+new branch (consistent with the account-level block).
+
+### Environment gotchas
+- `deno check` prunes `deno.lock` locally -> `git checkout HEAD -- deno.lock`
+  before committing (it staged a 3840-line deletion).
+- A failed multi-line heredoc command leaves earlier `&&`-chained steps applied;
+  verify with `git status` rather than assuming the whole command was a no-op.
+- Write commit messages with the file editor + `git commit -F` - the terminal
+  refuses multi-line heredocs.
+- Commit needs identity: `git -c user.name=... -c user.email=... commit`.
