@@ -377,3 +377,69 @@ button, a, input, select, textarea {
   --tw-gradient-from: var(--av-primary) !important;
   --tw-gradient-to: rgba(21,91,180,0) !important;
 }
+
+
+/* Phase 8 — complete state system: loading, first-use, empty, processing,
+   success, error, partial, offline, permissions, not-found and no-results. */
+.av-state {
+  width: 100%;
+  color: var(--av-design-text);
+}
+.av-state-loading,
+.av-state-refreshing,
+.av-state-saving {
+  color: var(--av-design-text-muted);
+}
+.av-state-success { color: var(--av-design-success); }
+.av-state-error { color: var(--av-design-danger); }
+.av-state-partial { color: var(--av-design-warning); }
+.av-state-offline,
+.av-state-permission,
+.av-state-not-found,
+.av-state-no-results,
+.av-state-empty,
+.av-state-first-use { color: var(--av-design-text-muted); }
+
+.av-state button,
+.av-state a {
+  min-height: 44px;
+}
+
+.av-state[aria-busy="true"] {
+  cursor: progress;
+}
+
+.av-state-skeleton {
+  display: block;
+  width: 100%;
+}
+
+.av-state-skeleton > * {
+  animation: av-skeleton-enter 180ms var(--av-design-ease) both;
+}
+
+@keyframes av-skeleton-enter {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
+
+/* Never allow persistent UI to cover the mobile action area or safe area. */
+@media (max-width: 767px) {
+  .av-state {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .av-state button,
+  .av-state a {
+    width: 100%;
+  }
+}
+
+/* The state system obeys the user's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .av-state *,
+  .av-state-skeleton > * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
