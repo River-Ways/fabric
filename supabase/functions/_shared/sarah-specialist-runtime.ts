@@ -31,6 +31,13 @@ async function read<T>(client: SupabaseClient, table: string, businessId: string
   return await client.from(table).select(columns).eq('business_id', businessId).order('created_at', { ascending: false }).limit(limit) as QueryResult<T>
 }
 
+// PostgREST builders are thenables that resolve to { data, error }. Their
+// generated types do not overlap enough for a direct cast, so normalize
+// through unknown instead of asserting against the builder itself.
+function asQueryResult<T>(builder: PromiseLike<unknown>): Promise<QueryResult<T>> {
+  return Promise.resolve(builder) as unknown as Promise<QueryResult<T>>
+}
+
 function unavailable(specialist: SarahSpecialist, objective: string, source: string, error: string): SarahSpecialistResult {
   return {
     specialist, objective, findings: [], evidence: [],
@@ -83,7 +90,7 @@ export async function runSarahSpecialist(client: SupabaseClient, specialist: Sar
       case 'hr': {
         const [staff,leave]=await Promise.all([
           read<{id:string;active:boolean|null;department:string|null}>(client,'staff',businessId,'id,active,department,created_at',100),
-          client.from('leave_requests').select('id,staff_id,status,start_date,end_date,created_at').eq('business_id',businessId).order('created_at',{ascending:false}).limit(100) as Promise<QueryResult<{id:string;staff_id:string;status:string|null;start_date:string|null;end_date:string|null}>>,
+          asQueryResult<{id:string;staff_id:string;status:string|null;start_date:string|null;end_date:string|null}>(client.from('leave_requests').select('id,staff_id,status,start_date,end_date,created_at').eq('business_id',businessId).order('created_at',{ascending:false}).limit(100)),
         ])
         const evidence:SarahEvidence[]=[]
         if(!staff.error)evidence.push({source:'staff',metric:'active staff in returned records',value:(staff.data??[]).filter(r=>r.active!==false).length,observedAt:now(),recordIds:ids(staff.data),confidence:'high'})
@@ -106,7 +113,7 @@ export async function runSarahSpecialist(client: SupabaseClient, specialist: Sar
         return {specialist,objective,findings:[`Marketing read completed from first-party lead acquisition fields.`],evidence:[{source:'leads',metric:'lead acquisition sources in returned records',value:Object.fromEntries(sources),observedAt:now(),recordIds:ids(leads.data),confidence:'high',uncertainty:'This is first-party lead data only and is limited to the most recent 100 leads.'}],limitations:[],verified:true}
       }
       case 'meetings': {
-        const [meetings,transcripts]=await Promise.all([read<{id:string;title:string|null;status:string|null;date:string|null}>(client,'meetings',businessId,'id,title,status,date,created_at',100),client.from('meeting_transcripts').select('id,meeting_id,processing_status,confidence_score,created_at').limit(100) as Promise<QueryResult<{id:string;meeting_id:string;processing_status:string|null;confidence_score:number|null}>>])
+        const [meetings,transcripts]=await Promise.all([read<{id:string;title:string|null;status:string|null;date:string|null}>(client,'meetings',businessId,'id,title,status,date,created_at',100),          asQueryResult<{id:string;meeting_id:string;processing_status:string|null;confidence_score:number|null}>(client.from('meeting_transcripts').select('id,meeting_id,processing_status,confidence_score,created_at').limit(100))])
         const evidence:SarahEvidence[]=[]
         if(!meetings.error)evidence.push({source:'meetings',metric:'recent meeting count',value:meetings.data?.length??0,observedAt:now(),recordIds:ids(meetings.data),confidence:'high'})
         if(!transcripts.error)evidence.push({source:'meeting_transcripts',metric:'recent transcript count',value:transcripts.data?.length??0,observedAt:now(),recordIds:ids(transcripts.data),confidence:'medium',uncertainty:'Transcript rows are constrained by meeting linkage/RLS; no cross-business rows are intentionally requested.'})

@@ -54,6 +54,14 @@ function adminClient() {
   )
 }
 
+// Deno has no Node Buffer; encode the credential public key with Web APIs so
+// the stored format stays base64url (unpadded), matching WebAuthn conventions.
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -167,7 +175,7 @@ Deno.serve(async (req: Request) => {
       const { error: insErr } = await sb.from('webauthn_credentials').insert({
         user_id: user.id,
         credential_id: credential.id,
-        public_key: Buffer.from(credential.publicKey).toString('base64url'),
+        public_key: toBase64Url(credential.publicKey),
         counter: credential.counter,
         transports: credential.transports || [],
         device_name: body.deviceName || null,

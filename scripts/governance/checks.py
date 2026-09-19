@@ -187,7 +187,10 @@ def check_design_constitution() -> CheckResult:
 
 
 def check_typescript() -> CheckResult:
-    code, out = _run(["npx", "tsc", "-b", "--noEmit"], timeout=420)
+    # `tsc --noEmit` against the solution tsconfig (files: []) checks zero files
+    # and always exits 0 — it cannot catch a broken import. Build mode (tsc -b)
+    # walks the project references and type-checks src/ for real.
+    code, out = _run(["npx", "tsc", "-b", "--force"], timeout=420)
     if code == 127:
         return CheckResult("UNKNOWN", "P1", True, {"detail": "tsc not available"})
     if code != 0:

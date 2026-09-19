@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 504,
+    "tables": 514,
     "views": 6
   },
   "tables": [
@@ -9,6 +9,12 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "account_balances"
+    },
+    {
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "account_deletion_requests"
     },
     {
       "defined_in": "010_accounting.sql",
@@ -305,7 +311,7 @@
       "name": "avenize_approval_requests"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235901_thick_core_transaction_integrity.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_audit_events"
@@ -371,7 +377,7 @@
       "name": "avenize_event_subscriptions"
     },
     {
-      "defined_in": "20260910000500_thick_core_runtime_contract.sql",
+      "defined_in": "20260910000501_thick_core_runtime_contract.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_feature_contracts"
@@ -449,7 +455,7 @@
       "name": "avenize_stock_locations"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235901_thick_core_transaction_integrity.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_stock_reconciliations"
@@ -468,13 +474,13 @@
     },
     {
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "avenize_workflow_executions"
     },
     {
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "avenize_workflow_steps"
     },
@@ -873,6 +879,18 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "customer_risk_scores"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "customer_success_accounts"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "customer_success_actions"
     },
     {
       "defined_in": "011_gamification.sql",
@@ -1811,6 +1829,36 @@
       "name": "onboarding_progress"
     },
     {
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "operational_intelligence_case_actions"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "operational_intelligence_escalation_rules"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "operational_intelligence_escalations"
+    },
+    {
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "operational_intelligence_saved_views"
+    },
+    {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "frontend_referenced": false,
       "kind": "table",
@@ -2315,6 +2363,12 @@
       "name": "requisitions"
     },
     {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "resource_allocations"
+    },
+    {
       "defined_in": "039_operations_backbone.sql",
       "frontend_referenced": false,
       "kind": "table",
@@ -2325,6 +2379,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "resource_bookings"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "resource_capacity_profiles"
     },
     {
       "defined_in": "039_operations_backbone.sql",

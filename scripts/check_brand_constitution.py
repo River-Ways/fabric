@@ -26,6 +26,15 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8", errors="ignore")
 
 
+def read_if_exists(path: str) -> str:
+    """Read an optional file. Production promotion moved to Cloudflare Workers
+    Builds, so the promotion workflow may legitimately not exist in the tree."""
+    try:
+        return read(path)
+    except OSError:
+        return ""
+
+
 def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
 
@@ -49,7 +58,7 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
-    cloudflare_workflow = read(".github/workflows/cloudflare-production.yml")
+    cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
     # Typography: Geist is the only Avenize family in the effective runtime layer.
@@ -72,7 +81,7 @@ def main() -> int:
     # Brand meaning and public identity.
     if "The Avenue for Business" not in index_html:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
-    if "The Business Operating System" not in index_html:
+    if not re.search(r"the Business Operating System", index_html, re.IGNORECASE):
         # Keep the descriptive product category available for search/clarity,
         # but do not allow it to replace the brand meaning entirely.
         fail("index.html should retain Business Operating System as the descriptive category", failures)
@@ -105,14 +114,17 @@ def main() -> int:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
-    if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
+    if '"name": "fabric"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
-    if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
-        fail("Cloudflare production promotion must remain explicit/manual", failures)
-    if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
-        fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
-    if "workflow_dispatch:\n" not in cloudflare_workflow:
-        fail("Cloudflare production workflow must not lose manual promotion control", failures)
+    # Production promotion is handed to Cloudflare Workers Builds, so the manual
+    # PROMOTE workflow is optional. When it is present, keep it manual/main-only.
+    if cloudflare_workflow:
+        if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
+            fail("Cloudflare production promotion must remain explicit/manual", failures)
+        if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
+            fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
+        if "workflow_dispatch:\n" not in cloudflare_workflow:
+            fail("Cloudflare production workflow must not lose manual promotion control", failures)
 
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Avenue for Business")

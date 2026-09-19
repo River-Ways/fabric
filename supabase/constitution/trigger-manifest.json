@@ -1,8 +1,13 @@
 {
   "counts": {
-    "triggers": 219
+    "triggers": 225
   },
   "triggers": [
+    {
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "table": "account_deletion_requests",
+      "trigger": "account_deletion_requests_touch"
+    },
     {
       "defined_in": "010_accounting.sql",
       "table": "accounts",
@@ -222,6 +227,11 @@
       "defined_in": "023_company_home_blocks.sql",
       "table": "company_home_blocks",
       "trigger": "update_company_home_blocks_updated_at"
+    },
+    {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "compliance_items",
+      "trigger": "compliance_items_operational_insert_boundary"
     },
     {
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
@@ -444,6 +454,11 @@
       "trigger": "on_invoice_updated_automation"
     },
     {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "issues",
+      "trigger": "issues_operational_insert_boundary"
+    },
+    {
       "defined_in": "026_job_types.sql",
       "table": "job_types",
       "trigger": "update_job_types_updated_at"
@@ -644,6 +659,11 @@
       "trigger": "onboarding_progress_updated_at"
     },
     {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "table": "operational_intelligence_cases",
+      "trigger": "trg_oi_cases_updated_at"
+    },
+    {
       "defined_in": "023_company_home_blocks.sql",
       "table": "organogram_nodes",
       "trigger": "organogram_nodes_updated_at"
@@ -717,6 +737,11 @@
       "defined_in": "022_business_branding.sql",
       "table": "portfolio_team",
       "trigger": "portfolio_team_updated_at"
+    },
+    {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "process_workflows",
+      "trigger": "process_workflows_operational_insert_boundary"
     },
     {
       "defined_in": "059_event_emitter_triggers.sql",
@@ -932,6 +957,11 @@
       "defined_in": "001_initial_schema.sql",
       "table": "staff",
       "trigger": "staff_updated_at"
+    },
+    {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "standard_procedures",
+      "trigger": "standard_procedures_operational_insert_boundary"
     },
     {
       "defined_in": "021_monitoring.sql",
