@@ -193,6 +193,7 @@ export default function SarahChat() {
   return <>
     {open && <div className="fixed inset-0 z-[70] bg-black/10 md:bg-transparent" onClick={() => setOpen(false)} />}
     {open && <section
+      data-avenize-sarah="true"
       className="fixed z-[80] w-[min(420px,calc(100vw-24px))] h-[min(680px,calc(100vh-24px))] rounded-2xl bg-[var(--av-surface-elevated)] border border-[var(--av-border)] shadow-2xl overflow-hidden flex flex-col"
       style={{ left: `clamp(12px, ${position.x - 180}px, calc(100vw - min(420px, 100vw - 24px) - 12px))`, top: `clamp(12px, ${position.y - 640}px, calc(100vh - min(680px, 100vh - 24px) - 12px))` }}
       role="dialog"
@@ -200,13 +201,14 @@ export default function SarahChat() {
       aria-modal="false"
     >
       <header
+        data-sarah-header="true"
         className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between cursor-move select-none touch-none"
         onPointerDown={beginDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--av-gradient)' }}><Sparkles size={18} className="text-white" /></div><div><p className="font-semibold text-sm text-[var(--av-text)]">Sarah</p><p className="text-[10px] text-[var(--av-text-muted)]">Your Avenize business intelligence assistant</p><p className="text-[9px] text-[var(--av-text-muted)] capitalize">Context: {context.surface.replace('_', ' ')}</p></div></div>
+        <div className="flex items-center gap-2"><div data-sarah-avatar="true" className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--av-primary)' }}><Sparkles size={18} className="text-white" /></div><div><p className="font-semibold text-sm text-[var(--av-text)]">Sarah</p><p className="text-[10px] text-[var(--av-text-muted)]">Your Avenize business intelligence assistant</p><p className="text-[9px] text-[var(--av-text-muted)] capitalize">Context: {context.surface.replace('_', ' ')}</p></div></div>
         <button onClick={() => setOpen(false)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)] text-[var(--av-text-muted)]" aria-label="Close Sarah"><X size={18} /></button>
       </header>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -215,16 +217,17 @@ export default function SarahChat() {
         {sending && <div className="flex justify-start"><div className="rounded-2xl px-3.5 py-3 bg-[var(--av-surface-2)] flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><Loader2 size={14} className="animate-spin text-[var(--av-primary)]" /> Sarah is looking into that with you…</div></div>}
         <div ref={endRef} />
       </div>
-      <form onSubmit={e => { e.preventDefault(); void ask(input) }} className="p-3 border-t border-[var(--av-border)] flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} maxLength={2000} placeholder="Tell Sarah what's on your mind…" className="flex-1 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm text-[var(--av-text)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" /><button type="submit" disabled={!input.trim() || sending} className="rounded-xl px-3 py-2.5 text-white disabled:opacity-40" style={{ background: 'var(--av-gradient)' }} aria-label="Send to Sarah">{sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button></form>
+      <form onSubmit={e => { e.preventDefault(); void ask(input) }} className="p-3 border-t border-[var(--av-border)] flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} maxLength={2000} placeholder="Tell Sarah what's on your mind…" className="flex-1 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm text-[var(--av-text)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" /><button data-sarah-send="true" type="submit" disabled={!input.trim() || sending} className="rounded-xl px-3 py-2.5 text-white disabled:opacity-40" aria-label="Send to Sarah">{sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button></form>
     </section>}
     <button
+      data-avenize-sarah="true"
       onClick={toggleFromButton}
       onPointerDown={beginDrag}
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       className="fixed z-[75] w-12 h-12 rounded-full text-white shadow-lg flex items-center justify-center touch-none cursor-grab active:cursor-grabbing"
-      style={{ left: position.x, top: position.y, background: 'var(--av-gradient)' }}
+      style={{ left: position.x, top: position.y, background: 'var(--av-primary)' }}
       aria-label={open ? 'Close Sarah' : 'Open Sarah'}
       title="Drag Sarah anywhere"
     >
