@@ -116,6 +116,7 @@ export default function People() {
       }
     } catch (err) {
       console.error('Failed to load people:', err)
+      setLoadError(err instanceof Error ? err.message : 'We could not load your people directory.')
       setMembers([])
     }
     setLoading(false)
