@@ -21,10 +21,10 @@
     .option:last-child { border-bottom: 0; }
     .option h2 { font-size: 18px; margin: 0 0 5px; }
     .option p { margin: 0; color: #667386; font-size: 14px; line-height: 1.45; }
-    a.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 17px; border-radius: 11px; background: #155BB4; color: #fff; text-decoration: none; font-weight: 650; white-space: nowrap; }
+    a.button, button.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 17px; border-radius: 11px; background: #155BB4; color: #fff; text-decoration: none; font-weight: 650; white-space: nowrap; border: 0; font: inherit; font-weight: 650; cursor: pointer; }
     a.secondary { background: #eef4fb; color: #155BB4; }
     .note { margin-top: 22px; font-size: 13px; color: #718096; line-height: 1.55; }
-    @media (max-width: 560px) { main { padding-top: 32px; } .brand { margin-bottom: 38px; } .panel { padding: 18px; border-radius: 18px; } .option { align-items: flex-start; flex-direction: column; } a.button { width: 100%; } }
+    @media (max-width: 560px) { main { padding-top: 32px; } .brand { margin-bottom: 38px; } .panel { padding: 18px; border-radius: 18px; } .option { align-items: flex-start; flex-direction: column; } a.button, button.button { width: 100%; } }
   </style>
 </head>
 <body>
@@ -40,11 +40,56 @@
       </div>
       <div class="option" id="install">
         <div><h2>Install on your phone</h2><p>On supported mobile browsers, use the browser's Add to Home Screen / Install option for an app-like Avenize experience.</p></div>
-        <a class="button secondary" href="https://app.avenize.com/app">Install Avenize</a>
+        <button class="button secondary" type="button" id="install-btn">Add to Home Screen</button>
+        <p class="note" id="install-hint" hidden style="margin:8px 0 0"></p>
       </div>
     </section>
 
     <p class="note">Native Android and iPhone distribution will be enabled here once the release builds pass the production mobile gates. We will never point customers at an unverified or temporary build.</p>
   </main>
+  <script>
+    // Previously this control linked to the web app while being labelled
+    // "Install Avenize", which promised an install flow it did not start.
+    // It now drives the real install prompt when the browser offers one and
+    // otherwise tells the user exactly which browser menu to use.
+    (function () {
+      var btn = document.getElementById('install-btn')
+      var hint = document.getElementById('install-hint')
+      var promptEvent = null
+
+      function show(text) {
+        hint.textContent = text
+        hint.hidden = false
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault()
+        promptEvent = e
+      })
+
+      window.addEventListener('appinstalled', function () {
+        show('Avenize is installed. Open it from your home screen.')
+        btn.disabled = true
+      })
+
+      btn.addEventListener('click', function () {
+        if (promptEvent) {
+          promptEvent.prompt()
+          promptEvent.userChoice.then(function () { promptEvent = null })
+          return
+        }
+        var ua = navigator.userAgent || ''
+        var isIos = /iPad|iPhone|iPod/.test(ua)
+        var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
+        if (standalone) {
+          show('Avenize is already installed on this device.')
+          return
+        }
+        show(isIos
+          ? 'In Safari, tap the Share button, then choose Add to Home Screen.'
+          : 'Open your browser menu (⋮) and choose Install app or Add to Home screen.')
+      })
+    })()
+  </script>
 </body>
 </html>
