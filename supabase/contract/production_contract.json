@@ -1,10 +1,10 @@
 {
   "counts": {
-    "tables": 504,
+    "tables": 514,
     "views": 6,
-    "functions": 535,
+    "functions": 557,
     "buckets": 8,
-    "edge_functions": 23
+    "edge_functions": 26
   },
   "objects": [
     {
@@ -14,6 +14,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "account_deletion_requests",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -629,7 +637,7 @@
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -637,7 +645,7 @@
       "defined_in": "20260909234000_thick_core_workflows.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -1166,6 +1174,22 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "customer_success_accounts",
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "customer_success_actions",
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -2417,6 +2441,46 @@
     },
     {
       "kind": "table",
+      "name": "operational_intelligence_case_actions",
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "operational_intelligence_cases",
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "operational_intelligence_escalation_rules",
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "operational_intelligence_escalations",
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "operational_intelligence_saved_views",
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "organization_memberships",
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "repairable": true,
@@ -3089,6 +3153,14 @@
     },
     {
       "kind": "table",
+      "name": "resource_allocations",
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "resource_availability",
       "defined_in": "039_operations_backbone.sql",
       "repairable": true,
@@ -3099,6 +3171,14 @@
       "kind": "table",
       "name": "resource_bookings",
       "defined_in": "039_operations_backbone.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "resource_capacity_profiles",
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
@@ -4112,7 +4192,7 @@
     {
       "kind": "function",
       "name": "accept_invite",
-      "defined_in": "20260819015000_account_member_kinds.sql",
+      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4250,6 +4330,28 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "approve_expense_claim",
+      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_claim_id uuid, p_approved_by uuid, p_comments text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "approve_leave_request",
+      "defined_in": "20260914174507_security_harden_untrusted_internal_sinks_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_request_id uuid, p_approved_by uuid, p_comments text"
       ]
     },
     {
@@ -4629,6 +4731,17 @@
     },
     {
       "kind": "function",
+      "name": "bulk_transition_operational_intelligence_cases",
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_case_ids uuid[], p_status text, p_owner_user_id uuid, p_note text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "business_brain",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "repairable": false,
@@ -4717,6 +4830,17 @@
     },
     {
       "kind": "function",
+      "name": "cancel_account_deletion",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "cancel_payment_request",
       "defined_in": "20260822125000_manual_payment_flow.sql",
       "repairable": false,
@@ -4762,7 +4886,7 @@
     {
       "kind": "function",
       "name": "cascade_board_objective",
-      "defined_in": "20260822120000_governance_layer.sql",
+      "defined_in": "20260914174542_security_harden_board_objective_entity_links_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5257,7 +5381,7 @@
     {
       "kind": "function",
       "name": "create_action_task",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "20260914170702_security_harden_task_requisition_assignment_boundaries_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5334,7 +5458,7 @@
     {
       "kind": "function",
       "name": "create_field_visit",
-      "defined_in": "20260817110200_field_visit_rpcs.sql",
+      "defined_in": "20260914170702_security_harden_task_requisition_assignment_boundaries_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5489,7 +5613,7 @@
     {
       "kind": "function",
       "name": "create_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "20260914170702_security_harden_task_requisition_assignment_boundaries_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5522,7 +5646,7 @@
     {
       "kind": "function",
       "name": "create_subsidiary",
-      "defined_in": "20260818320000_canonical_create_subsidiary.sql",
+      "defined_in": "20260914170621_security_harden_invite_and_subsidiary_authorization_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5594,6 +5718,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "deactivate_staff",
+      "defined_in": "20260914172144_security_harden_staff_lifecycle_authority_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_staff_id uuid, p_reason text"
       ]
     },
     {
@@ -6061,6 +6196,17 @@
     },
     {
       "kind": "function",
+      "name": "enforce_operational_insert_boundary",
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enforce_payment_transaction_transition",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
       "repairable": false,
@@ -6087,7 +6233,7 @@
       "defined_in": "20260909234000_thick_core_workflows.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_workflow_key text, p_reference_type text, p_reference_id uuid, p_input jsonb, p_idempotency_key text"
       ]
@@ -6112,6 +6258,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "ensure_business_default_accounts",
+      "defined_in": "20260916181000_security_redteam_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_currency text"
       ]
     },
     {
@@ -6227,7 +6384,7 @@
     {
       "kind": "function",
       "name": "finalize_receipt_extraction",
-      "defined_in": "20260819025000_receipt_ocr.sql",
+      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6238,7 +6395,7 @@
     {
       "kind": "function",
       "name": "finalize_recording",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6524,6 +6681,17 @@
     },
     {
       "kind": "function",
+      "name": "get_effective_business_entitlement",
+      "defined_in": "20260916181000_security_redteam_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_email_template",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -6580,7 +6748,7 @@
     {
       "kind": "function",
       "name": "get_invite_info",
-      "defined_in": "20260101000002_auth_functions.sql",
+      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6703,7 +6871,7 @@
     {
       "kind": "function",
       "name": "get_pricing_tiers",
-      "defined_in": "20260818200000_pricing_engine.sql",
+      "defined_in": "20260915000000_international_usd_pricing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6736,7 +6904,7 @@
     {
       "kind": "function",
       "name": "get_signature_request_by_token",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20260914172634_security_harden_signature_token_entrypoint_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6959,6 +7127,17 @@
       "kind": "function",
       "name": "handler_derive_relationships",
       "defined_in": "087_context_graph_wiring.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_event_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "handler_operational_intelligence_event",
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7883,6 +8062,17 @@
     },
     {
       "kind": "function",
+      "name": "plan_price_usd_cents",
+      "defined_in": "20260915000000_international_usd_pricing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_plan_code text, p_billing_cycle text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_ops",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
@@ -8033,6 +8223,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reactivate_staff",
+      "defined_in": "20260914172144_security_harden_staff_lifecycle_authority_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_staff_id uuid"
       ]
     },
     {
@@ -8217,7 +8418,7 @@
     {
       "kind": "function",
       "name": "record_invoice_payment",
-      "defined_in": "20260903130824_brutal_competitor_security_closure.sql",
+      "defined_in": "20260914172208_security_harden_invoice_payment_mutation_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8272,7 +8473,7 @@
     {
       "kind": "function",
       "name": "record_signature",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20260914172705_security_harden_signature_mutation_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8356,6 +8557,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "request_account_deletion",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_reason text"
       ]
     },
     {
@@ -8554,6 +8766,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "riverways_account_deletion_queue",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_status text, p_limit int4"
       ]
     },
     {
@@ -8811,6 +9034,17 @@
     },
     {
       "kind": "function",
+      "name": "run_operational_intelligence_escalations",
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "run_recommendation_rules",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -8983,6 +9217,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_meeting_id uuid, p_decisions jsonb, p_actions jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "save_operational_intelligence_view",
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_desk text, p_name text, p_filters jsonb, p_is_default boolean"
       ]
     },
     {
@@ -9241,12 +9486,34 @@
     {
       "kind": "function",
       "name": "set_member_kind",
-      "defined_in": "20260819015000_account_member_kinds.sql",
+      "defined_in": "20260914172122_security_harden_member_kind_escalation_v1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
         "p_staff_id uuid, p_member_kind text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "set_operational_intelligence_case_owner",
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_case_id uuid, p_owner_user_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "set_operational_intelligence_cases_updated_at",
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9515,6 +9782,17 @@
     },
     {
       "kind": "function",
+      "name": "touch_account_deletion_requests",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "touch_conversation_on_message",
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": false,
@@ -9577,6 +9855,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_incident_id uuid, p_to_status text, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "transition_operational_intelligence_case",
+      "defined_in": "20260915100500_operational_intelligence_case_lifecycle_owner_audit_fix.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_case_id uuid, p_status text, p_owner_user_id uuid, p_root_cause text, p_next_action text, p_outcome text, p_recovery_amount numeric, p_recovery_currency text, p_note text"
       ]
     },
     {
@@ -9934,6 +10223,28 @@
     },
     {
       "kind": "function",
+      "name": "validate_customer_success_action_tenant_links",
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "validate_customer_success_tenant_links",
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "validate_invite_token",
       "defined_in": "999_security_fixes.sql",
       "repairable": false,
@@ -9941,6 +10252,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "validate_resource_allocation_tenant_links",
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -10098,6 +10420,12 @@
     "approval_requests_update": [
       ""
     ],
+    "approve_expense_claim": [
+      "p_claim_id uuid, p_approved_by uuid, p_comments text"
+    ],
+    "approve_leave_request": [
+      "p_request_id uuid, p_approved_by uuid, p_comments text"
+    ],
     "approve_requisition": [
       "p_requisition_id uuid, p_amount_approved numeric, p_comments text"
     ],
@@ -10201,6 +10529,9 @@
     "builder_dashboard": [
       ""
     ],
+    "bulk_transition_operational_intelligence_cases": [
+      "p_case_ids uuid[], p_status text, p_owner_user_id uuid, p_note text"
+    ],
     "business_brain": [
       "p_business_id uuid"
     ],
@@ -10224,6 +10555,9 @@
     ],
     "can_approve": [
       "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
+    ],
+    "cancel_account_deletion": [
+      ""
     ],
     "cancel_payment_request": [
       ""
@@ -10466,6 +10800,9 @@
     "db_schema_version": [
       ""
     ],
+    "deactivate_staff": [
+      "p_staff_id uuid, p_reason text"
+    ],
     "deal_stage_age_days": [
       "p_deal_id uuid"
     ],
@@ -10593,6 +10930,9 @@
     "enforce_content_quality_gate": [
       ""
     ],
+    "enforce_operational_insert_boundary": [
+      ""
+    ],
     "enforce_payment_transaction_transition": [
       ""
     ],
@@ -10607,6 +10947,9 @@
     ],
     "ensure_business_approval_config": [
       ""
+    ],
+    "ensure_business_default_accounts": [
+      "p_business_id uuid, p_currency text"
     ],
     "ensure_business_organization": [
       ""
@@ -10719,6 +11062,9 @@
     ],
     "get_direct_reports": [
       "p_staff_id uuid"
+    ],
+    "get_effective_business_entitlement": [
+      "p_business_id uuid"
     ],
     "get_email_template": [
       "p_business_id uuid, p_template_type text"
@@ -10842,6 +11188,9 @@
       ""
     ],
     "handler_derive_relationships": [
+      "p_event_id uuid"
+    ],
+    "handler_operational_intelligence_event": [
       "p_event_id uuid"
     ],
     "handler_propagate_capture": [
@@ -11095,6 +11444,9 @@
     "plan_price_cents": [
       "p_plan_code text, p_billing_cycle text"
     ],
+    "plan_price_usd_cents": [
+      "p_plan_code text, p_billing_cycle text"
+    ],
     "platform_ops": [
       ""
     ],
@@ -11136,6 +11488,9 @@
     ],
     "quick_turnoff": [
       "p_business_id uuid"
+    ],
+    "reactivate_staff": [
+      "p_staff_id uuid"
     ],
     "recalc_po_total": [
       ""
@@ -11228,6 +11583,9 @@
     "reprocess_failed_automations": [
       ""
     ],
+    "request_account_deletion": [
+      "p_reason text"
+    ],
     "request_plan_payment": [
       "p_plan_code text, p_billing_cycle text"
     ],
@@ -11281,6 +11639,9 @@
     ],
     "risk_summary": [
       "p_business_id uuid"
+    ],
+    "riverways_account_deletion_queue": [
+      "p_status text, p_limit int4"
     ],
     "riverways_activity_feed": [
       "p_limit int4, p_event_type text, p_severity text, p_business_id uuid, p_actor_email text"
@@ -11351,6 +11712,9 @@
     "run_integrity_scan": [
       ""
     ],
+    "run_operational_intelligence_escalations": [
+      ""
+    ],
     "run_recommendation_rules": [
       "p_business_id uuid"
     ],
@@ -11398,6 +11762,9 @@
     ],
     "save_meeting_decisions": [
       "p_meeting_id uuid, p_decisions jsonb, p_actions jsonb"
+    ],
+    "save_operational_intelligence_view": [
+      "p_desk text, p_name text, p_filters jsonb, p_is_default boolean"
     ],
     "save_transcript": [
       "p_meeting_id uuid, p_full_text text, p_language text, p_duration_seconds int4, p_segments jsonb, p_summary text, p_key_points text[]"
@@ -11471,6 +11838,12 @@
     "set_member_kind": [
       "p_staff_id uuid, p_member_kind text"
     ],
+    "set_operational_intelligence_case_owner": [
+      "p_case_id uuid, p_owner_user_id uuid"
+    ],
+    "set_operational_intelligence_cases_updated_at": [
+      ""
+    ],
     "set_recommendation_decision": [
       "p_claim_id uuid, p_accepted boolean, p_by uuid"
     ],
@@ -11543,6 +11916,9 @@
     "timesheet_recompute_on_entry_change": [
       ""
     ],
+    "touch_account_deletion_requests": [
+      ""
+    ],
     "touch_conversation_on_message": [
       ""
     ],
@@ -11560,6 +11936,9 @@
     ],
     "transition_incident": [
       "p_incident_id uuid, p_to_status text, p_reason text"
+    ],
+    "transition_operational_intelligence_case": [
+      "p_case_id uuid, p_status text, p_owner_user_id uuid, p_root_cause text, p_next_action text, p_outcome text, p_recovery_amount numeric, p_recovery_currency text, p_note text"
     ],
     "trial_assistance": [
       "p_business_id uuid"
@@ -11658,8 +12037,17 @@
     "user_is_admin": [
       "p_business_id uuid"
     ],
+    "validate_customer_success_action_tenant_links": [
+      ""
+    ],
+    "validate_customer_success_tenant_links": [
+      ""
+    ],
     "validate_invite_token": [
       "p_token text"
+    ],
+    "validate_resource_allocation_tenant_links": [
+      ""
     ],
     "verify_api_key": [
       "p_raw_key text, p_ip inet"
@@ -11682,6 +12070,9 @@
     "dispatch-webhooks",
     "email-service",
     "execute-automation",
+    "paddle-checkout",
+    "paddle-verify",
+    "paddle-webhook",
     "parse-intent",
     "paystack-initialize",
     "paystack-verify",
@@ -11701,6 +12092,7 @@
   ],
   "frontend": {
     "tables": [
+      "account_deletion_requests",
       "accounts",
       "activity_timeline",
       "ai_agents",
@@ -11725,6 +12117,8 @@
       "automation_proposals",
       "automation_runs",
       "automations",
+      "avenize_workflow_executions",
+      "avenize_workflow_steps",
       "bank_accounts",
       "beta_feedback",
       "board_committee_members",
@@ -11761,6 +12155,8 @@
       "creditors",
       "crm_configurations",
       "crm_pipeline_stages",
+      "customer_success_accounts",
+      "customer_success_actions",
       "daily_time_summaries",
       "data_exports",
       "deal_analytics",
@@ -11838,6 +12234,8 @@
       "monitors",
       "notification_preferences",
       "notifications",
+      "operational_intelligence_case_actions",
+      "operational_intelligence_cases",
       "organizational_memory",
       "payments",
       "payroll_items",
@@ -11877,7 +12275,9 @@
       "reporting_channels",
       "requisition_categories",
       "requisitions",
+      "resource_allocations",
       "resource_bookings",
+      "resource_capacity_profiles",
       "resources",
       "rfqs",
       "sales_orders",
@@ -12012,6 +12412,7 @@
       "emit_platform_activity",
       "end_meeting",
       "enforce_approval",
+      "enqueue_avenize_workflow",
       "feature_discovery",
       "finalize_capture_attachment",
       "finalize_receipt_extraction",
@@ -12094,6 +12495,7 @@
       "refresh_business_metrics",
       "register_for_event",
       "reject_receipt",
+      "request_account_deletion",
       "request_plan_payment",
       "request_time_off",
       "reset_auth_rate_limit",
@@ -12153,6 +12555,7 @@
       "submit_timesheet",
       "transition_demand",
       "transition_incident",
+      "transition_operational_intelligence_case",
       "trial_assistance",
       "trust_health",
       "update_leave_balance",

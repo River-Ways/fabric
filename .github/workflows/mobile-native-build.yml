@@ -41,6 +41,13 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build web assets
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Verify the build carries a real Supabase project (not the placeholder)
+        run: node scripts/verify-native-bundle-env.mjs
+
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build Android debug APK
@@ -68,6 +75,13 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build web assets
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Verify the build carries a real Supabase project (not the placeholder)
+        run: node scripts/verify-native-bundle-env.mjs
+
       - name: Sync Capacitor
         run: npx cap sync ios
       - name: Build iOS simulator target
