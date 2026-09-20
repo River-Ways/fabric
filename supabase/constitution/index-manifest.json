@@ -1,8 +1,18 @@
 {
   "counts": {
-    "indexes": 563
+    "indexes": 579
   },
   "indexes": [
+    {
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "index": "account_deletion_requests_one_open_per_user",
+      "table": "account_deletion_requests"
+    },
+    {
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "index": "account_deletion_requests_user_recent",
+      "table": "account_deletion_requests"
+    },
     {
       "defined_in": "057_multi_currency_and_payment_rails.sql",
       "index": "idx_accounts_currency",
@@ -752,6 +762,21 @@
       "defined_in": "031_business_infrastructure.sql",
       "index": "idx_risk_scores_contact",
       "table": "customer_risk_scores"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "index": "idx_customer_success_accounts_business_health",
+      "table": "customer_success_accounts"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "index": "idx_customer_success_accounts_renewal",
+      "table": "customer_success_accounts"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "index": "idx_customer_success_actions_due",
+      "table": "customer_success_actions"
     },
     {
       "defined_in": "998_create_all_missing_tables.sql",
@@ -1684,6 +1709,51 @@
       "table": "notifications"
     },
     {
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "index": "idx_oi_case_actions_business_created",
+      "table": "operational_intelligence_case_actions"
+    },
+    {
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "index": "idx_oi_case_actions_case_created",
+      "table": "operational_intelligence_case_actions"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "index": "idx_oi_cases_business_created",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "index": "idx_oi_cases_business_desk_status",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "index": "idx_oi_cases_due",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "index": "idx_oi_escalation_rules_business",
+      "table": "operational_intelligence_escalation_rules"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "index": "idx_oi_escalations_case",
+      "table": "operational_intelligence_escalations"
+    },
+    {
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "index": "idx_oi_saved_views_user",
+      "table": "operational_intelligence_saved_views"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "index": "idx_oi_saved_views_user_desk",
+      "table": "operational_intelligence_saved_views"
+    },
+    {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "index": "organization_memberships_org_idx",
       "table": "organization_memberships"
@@ -2132,6 +2202,16 @@
       "defined_in": "998_create_all_missing_tables.sql",
       "index": "idx_requisitions_status",
       "table": "requisitions"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "index": "idx_resource_allocations_unique",
+      "table": "resource_allocations"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "index": "idx_resource_allocations_week",
+      "table": "resource_allocations"
     },
     {
       "defined_in": "039_operations_backbone.sql",

@@ -93,12 +93,9 @@ export default function AnnouncementsPage() {
         const { error } = await supabase.from('announcements').update(data).eq('id', editing.id)
         if (error) throw error
       } else {
-        const { error } = await supabase.from('announcements').insert({
-          ...data,
-          business_id: staff.business_id,
-          author_id: staff.id,
-          status: 'active',
-        })
+        // business_id / author_id / status are derived server-side by the
+        // insert trigger and cannot be client-assigned.
+        const { error } = await supabase.from('announcements').insert({ ...data })
         if (error) throw error
       }
       setShowModal(false)
@@ -150,29 +147,12 @@ export default function AnnouncementsPage() {
 
   async function handleMarkViewed(announcementId: string) {
     try {
-      const existing = await supabase
-        .from('announcement_views')
-        .select('announcement_id')
-        .eq('announcement_id', announcementId)
-        .eq('staff_id', staff?.id)
-        .maybeSingle()
-
-      if (!existing.data) {
-        const { error: insErr } = await supabase.from('announcement_views').insert({
-          announcement_id: announcementId,
-          staff_id: staff?.id,
-        })
-        if (insErr) throw insErr
-
-        // Increment view count
-        const ann = announcements.find(a => a.id === announcementId)
-        if (ann) {
-          const { error: updErr } = await supabase.from('announcements').update({
-            view_count: (ann.view_count || 0) + 1
-          }).eq('id', announcementId)
-          if (updErr) throw updErr
-        }
-      }
+      // View counting is server-side: the RPC records the view and is the only
+      // writer of view_count, so the counter cannot be inflated by a client.
+      const { error } = await supabase.rpc('record_announcement_view', {
+        p_announcement_id: announcementId,
+      })
+      if (error) throw error
       loadData()
     } catch (e) {
       console.error('Failed to mark viewed:', e)

@@ -1,8 +1,13 @@
 {
   "counts": {
-    "triggers": 219
+    "triggers": 229
   },
   "triggers": [
+    {
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "table": "account_deletion_requests",
+      "trigger": "account_deletion_requests_touch"
+    },
     {
       "defined_in": "010_accounting.sql",
       "table": "accounts",
@@ -17,6 +22,11 @@
       "defined_in": "021_monitoring.sql",
       "table": "alert_rules",
       "trigger": "alert_rules_updated_at"
+    },
+    {
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "table": "announcements",
+      "trigger": "announcements_tenant_insert_ownership"
     },
     {
       "defined_in": "039_operations_backbone.sql",
@@ -224,6 +234,11 @@
       "trigger": "update_company_home_blocks_updated_at"
     },
     {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "compliance_items",
+      "trigger": "compliance_items_operational_insert_boundary"
+    },
+    {
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "table": "configuration_changes",
       "trigger": "configuration_changes_updated_at"
@@ -297,6 +312,11 @@
       "defined_in": "064_org_memory_authority_multicompany.sql",
       "table": "decisions",
       "trigger": "decisions_updated_at"
+    },
+    {
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "table": "departments",
+      "trigger": "departments_tenant_insert_ownership"
     },
     {
       "defined_in": "023_company_home_blocks.sql",
@@ -442,6 +462,11 @@
       "defined_in": "007_automations.sql",
       "table": "invoices",
       "trigger": "on_invoice_updated_automation"
+    },
+    {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "issues",
+      "trigger": "issues_operational_insert_boundary"
     },
     {
       "defined_in": "026_job_types.sql",
@@ -644,6 +669,11 @@
       "trigger": "onboarding_progress_updated_at"
     },
     {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "table": "operational_intelligence_cases",
+      "trigger": "trg_oi_cases_updated_at"
+    },
+    {
       "defined_in": "023_company_home_blocks.sql",
       "table": "organogram_nodes",
       "trigger": "organogram_nodes_updated_at"
@@ -657,6 +687,11 @@
       "defined_in": "20260822150000_payment_provider_ledger.sql",
       "table": "payment_transactions",
       "trigger": "payment_transactions_transition"
+    },
+    {
+      "defined_in": "20260914195000_harden_payment_checkout_rate_limit.sql",
+      "table": "payment_transactions",
+      "trigger": "trg_payment_checkout_rate_limit"
     },
     {
       "defined_in": "056_trigger_based_audit_logging.sql",
@@ -717,6 +752,11 @@
       "defined_in": "022_business_branding.sql",
       "table": "portfolio_team",
       "trigger": "portfolio_team_updated_at"
+    },
+    {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "process_workflows",
+      "trigger": "process_workflows_operational_insert_boundary"
     },
     {
       "defined_in": "059_event_emitter_triggers.sql",
@@ -934,6 +974,11 @@
       "trigger": "staff_updated_at"
     },
     {
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "table": "standard_procedures",
+      "trigger": "standard_procedures_operational_insert_boundary"
+    },
+    {
       "defined_in": "021_monitoring.sql",
       "table": "status_pages",
       "trigger": "status_pages_updated_at"
@@ -967,6 +1012,11 @@
       "defined_in": "004_tasks_merit_cashflow.sql",
       "table": "tasks",
       "trigger": "tasks_updated_at"
+    },
+    {
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "table": "teams",
+      "trigger": "teams_tenant_insert_ownership"
     },
     {
       "defined_in": "039_operations_backbone.sql",

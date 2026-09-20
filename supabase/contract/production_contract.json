@@ -2,7 +2,7 @@
   "counts": {
     "tables": 514,
     "views": 6,
-    "functions": 558,
+    "functions": 561,
     "buckets": 8,
     "edge_functions": 26
   },
@@ -6229,6 +6229,28 @@
     },
     {
       "kind": "function",
+      "name": "enforce_subscription_checkout_rate_limit",
+      "defined_in": "20260914195000_harden_payment_checkout_rate_limit.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_tenant_insert_ownership",
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enqueue_avenize_workflow",
       "defined_in": "20260909234000_thick_core_workflows.sql",
       "repairable": false,
@@ -8302,6 +8324,17 @@
         "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
         "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text",
         "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_announcement_view",
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_announcement_id uuid"
       ]
     },
     {
@@ -10950,6 +10983,12 @@
     "enforce_staff_role_immutability": [
       ""
     ],
+    "enforce_subscription_checkout_rate_limit": [
+      ""
+    ],
+    "enforce_tenant_insert_ownership": [
+      ""
+    ],
     "enqueue_avenize_workflow": [
       "p_business_id uuid, p_workflow_key text, p_reference_type text, p_reference_id uuid, p_input jsonb, p_idempotency_key text"
     ],
@@ -11522,6 +11561,9 @@
       "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
       "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text",
       "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
+    ],
+    "record_announcement_view": [
+      "p_announcement_id uuid"
     ],
     "record_audit": [
       "p_business_id uuid, p_user_id uuid, p_action text, p_entity_type text, p_entity_id uuid, p_old_values jsonb, p_new_values jsonb",
@@ -12498,6 +12540,7 @@
       "recommend_plan",
       "recommendation_effectiveness",
       "record_analytics_event",
+      "record_announcement_view",
       "record_audit",
       "record_auth_failure",
       "record_board_vote",
