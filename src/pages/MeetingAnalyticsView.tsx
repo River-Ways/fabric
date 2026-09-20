@@ -6,12 +6,12 @@ import {
 import { fetchMeetingAnalytics, type MeetingAnalytics } from '../lib/businessOS'
 
 const BRAND = {
-  primary: '#155BB4',
+  primary: 'var(--av-primary)',
   primarySoft: 'rgba(21, 91, 180, 0.08)',
   surface: '#FFFFFF',
   surface2: '#F8F9FA',
-  text: '#202124',
-  textSecondary: '#5F6368',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
   textMuted: '#9AA0A6',
   border: '#E8EAED',
   success: '#157342',
