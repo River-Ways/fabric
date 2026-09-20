@@ -134,9 +134,9 @@ export default function LabQC() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                    sample.status === 'reported' ? 'bg-[var(--av-success-soft)]0/10' :
-                    sample.status === 'completed' ? 'bg-[var(--av-primary-soft)]0/10' :
-                    sample.status === 'testing' ? 'bg-[var(--av-warning-soft)]0/10' :
+                    sample.status === 'reported' ? 'bg-[var(--av-success-soft)]/10' :
+                    sample.status === 'completed' ? 'bg-[var(--av-primary-soft)]/10' :
+                    sample.status === 'testing' ? 'bg-[var(--av-warning-soft)]/10' :
                     'bg-white0/10'
                   }`}>
                     <FlaskConical size={24} className={
