@@ -35,12 +35,12 @@ const notificationIcons: Record<string, any> = {
 const notificationColors: Record<string, string> = {
   invoice: 'bg-[var(--av-primary-soft)]',
   payment: 'bg-[var(--av-success-soft)]',
-  leave: 'bg-purple-500',
+  leave: 'bg-[var(--av-primary)]',
   task: 'bg-[var(--av-warning-soft)]',
   mention: 'bg-[#4285F4]',
   reminder: 'bg-cyan-500',
   alert: 'bg-[var(--av-danger-soft)]',
-  staff: 'bg-pink-500',
+  staff: 'bg-[var(--av-danger-soft)]500',
 }
 
 export default function NotificationsCenterPage() {
