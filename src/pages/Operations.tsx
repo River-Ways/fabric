@@ -111,7 +111,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <AlertCircle size={20} className="text-[var(--av-danger)]" />
             </div>
             <div className="text-2xl font-bold">{stats.openIssues}</div>
@@ -120,7 +120,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <Scale size={20} className="text-[var(--av-warning)]" />
             </div>
             <div className="text-2xl font-bold">{stats.pendingCompliance}</div>
@@ -129,7 +129,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <BookOpen size={20} className="text-[var(--av-success)]" />
             </div>
             <div className="text-2xl font-bold">{stats.activeSOPs}</div>
@@ -138,7 +138,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <GitBranch size={20} className="text-blue-500" />
             </div>
             <div className="text-2xl font-bold">{stats.pendingApprovals}</div>
@@ -387,7 +387,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Issue Tracker</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)]0 text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)] text-white text-sm">
           <Plus size={16} /> Report Issue
         </button>
       </div>
@@ -412,7 +412,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
               <option value="critical">Critical</option>
             </select>
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-danger-soft)]0 text-white">Submit Issue</button>
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-danger-soft)] text-white">Submit Issue</button>
         </form>
       )}
 
@@ -574,7 +574,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
             return (
               <div key={sop.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                     <Icon size={20} className="text-blue-500" />
                   </div>
                   <div className="flex-1">
@@ -928,11 +928,11 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
   }
 
   const typeColors: Record<string, string> = {
-    policy: 'bg-[var(--av-danger-soft)]0/10 text-[var(--av-danger)]',
-    procedure: 'bg-[var(--av-primary-soft)]0/10 text-blue-500',
+    policy: 'bg-[var(--av-danger-soft)]/10 text-[var(--av-danger)]',
+    procedure: 'bg-[var(--av-primary-soft)]/10 text-blue-500',
     contract: 'bg-purple-500/10 text-purple-500',
-    template: 'bg-[var(--av-warning-soft)]0/10 text-[var(--av-warning)]',
-    report: 'bg-[var(--av-success-soft)]0/10 text-[var(--av-success)]',
+    template: 'bg-[var(--av-warning-soft)]/10 text-[var(--av-warning)]',
+    report: 'bg-[var(--av-success-soft)]/10 text-[var(--av-success)]',
     legal: 'bg-black/10 text-black',
     training: 'bg-teal-500/10 text-teal-500',
     other: 'bg-black/10 text-black',
@@ -1007,7 +1007,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
           {documents.map((doc) => (
             <div key={doc.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                   <ScrollText size={20} className="text-blue-500" />
                 </div>
                 <div className="flex-1">
