@@ -142,7 +142,7 @@ export default function More() {
           <p className="text-sm text-[var(--av-text-secondary)]">Everything Avenize can do, grouped by what you need.</p>
         </div>
         <div className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
-          plan === 'enterprise' ? 'bg-purple-100 text-purple-700' :
+          plan === 'enterprise' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
           plan === 'pro' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
           plan === 'starter' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
           'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]'
