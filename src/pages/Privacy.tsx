@@ -37,13 +37,13 @@ export default function Privacy() {
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
               <Eye className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-blue-800">We Don't Sell Data</h3>
+              <h3 className="font-semibold text-[var(--av-primary)]">We Don't Sell Data</h3>
               <p className="text-sm text-[var(--av-primary)] mt-1">Your information stays private</p>
             </div>
-            <div className="bg-purple-50 rounded-xl p-4 text-center">
-              <FileText className="w-6 h-6 text-purple-600 mx-auto mb-2" />
-              <h3 className="font-semibold text-purple-800">GDPR Compliant</h3>
-              <p className="text-sm text-purple-700 mt-1">Full EU compliance</p>
+            <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
+              <FileText className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
+              <h3 className="font-semibold text-[var(--av-primary)]">GDPR Compliant</h3>
+              <p className="text-sm text-[var(--av-primary)] mt-1">Full EU compliance</p>
             </div>
           </div>
 
