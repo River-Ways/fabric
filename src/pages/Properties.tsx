@@ -39,9 +39,9 @@ const STATUS_COLORS = {
   available: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   under_offer: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   sold: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-  rented: 'bg-purple-100 text-purple-700',
+  rented: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   withdrawn: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
-  pending: 'bg-orange-100 text-orange-700',
+  pending: 'bg-[var(--av-warning-soft)]100 text-[var(--av-warning)]700',
 }
 
 const PROPERTY_TYPES = [
@@ -334,7 +334,7 @@ export default function PropertiesPage() {
           </div>
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-purple-100">
+              <div className="p-2 rounded-lg bg-[var(--av-primary-soft)]">
                 <Home className="w-5 h-5 text-purple-600" />
               </div>
               <div>
@@ -566,7 +566,7 @@ export default function PropertiesPage() {
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 text-xs rounded-full ${
                         property.listing_type === 'sale' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
-                        property.listing_type === 'rent' ? 'bg-purple-100 text-purple-700' :
+                        property.listing_type === 'rent' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
                         'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'
                       }`}>
                         {LISTING_TYPES.find(t => t.value === property.listing_type)?.label}
@@ -647,7 +647,7 @@ export default function PropertiesPage() {
                 <div className="flex items-center gap-2">
                   <span className={`px-2 py-1 text-xs rounded-full ${
                     selectedProperty.listing_type === 'sale' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
-                    selectedProperty.listing_type === 'rent' ? 'bg-purple-100 text-purple-700' :
+                    selectedProperty.listing_type === 'rent' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
                     'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'
                   }`}>
                     {LISTING_TYPES.find(t => t.value === selectedProperty.listing_type)?.label}
