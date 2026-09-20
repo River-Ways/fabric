@@ -48,7 +48,7 @@ const DASHBOARDS = [
   {
     role: "Business Owner",
     icon: "👑",
-    color: "bg-orange-500",
+    color: "bg-[var(--av-warning-soft)]500",
     tagline: "See everything. Control everything.",
     features: [
       "Real-time view of all operations across locations",
@@ -93,7 +93,7 @@ const DASHBOARDS = [
   {
     role: "Admin / Operations",
     icon: "⚙️",
-    color: "bg-purple-500",
+    color: "bg-[var(--av-primary)]",
     tagline: "Keep everything running. Smoothly.",
     features: [
       "Inventory management: stock levels, reorder points",
@@ -108,7 +108,7 @@ const DASHBOARDS = [
   {
     role: "HR / People",
     icon: "👥",
-    color: "bg-pink-500",
+    color: "bg-[var(--av-danger-soft)]500",
     tagline: "Your people, organized. Your culture, protected.",
     features: [
       "Staff database: contacts, roles, departments",
@@ -153,7 +153,7 @@ const DASHBOARDS = [
   {
     role: "Marketing",
     icon: "📣",
-    color: "bg-indigo-500",
+    color: "bg-[var(--av-primary-soft)]500",
     tagline: "Know what's working. Double down on it.",
     features: [
       "Campaign tracking: leads generated, deals closed",
@@ -479,13 +479,13 @@ function HeroSection() {
 
               {/* Alert Cards */}
               <div className="space-y-3">
-                <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-3">
+                <div className="bg-[var(--av-warning-soft)]500/10 border border-orange-500/30 rounded-xl p-3">
                   <div className="flex items-start justify-between mb-2">
-                    <span className="text-xs font-bold text-orange-400 uppercase">Stock Alert</span>
+                    <span className="text-xs font-bold text-[var(--av-warning)]400 uppercase">Stock Alert</span>
                     <span className="text-xs text-red-400 font-mono">Now</span>
                   </div>
                   <p className="text-white text-sm mb-2">Supplies at 180L. Last order N4,200/L. Order needed today.</p>
-                  <button className="w-full py-2 rounded-lg bg-orange-500 text-white text-xs font-medium hover:bg-orange-600 transition-colors">
+                  <button className="w-full py-2 rounded-lg bg-[var(--av-warning-soft)]500 text-white text-xs font-medium hover:bg-[var(--av-warning-soft)]600 transition-colors">
                     Create Order
                   </button>
                 </div>
@@ -845,7 +845,7 @@ function DashboardsSection() {
       <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <div className="mb-12 animate-on-scroll text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/20 to-pink-500/20 border border-orange-500/30 text-orange-400 text-sm font-bold uppercase tracking-wider mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/20 to-pink-500/20 border border-orange-500/30 text-[var(--av-warning)]400 text-sm font-bold uppercase tracking-wider mb-6">
             <span>🎛️</span> Command Centers for Every Role
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white mb-6 display-tracking">
@@ -924,7 +924,7 @@ function DashboardsSection() {
               key={i}
               onClick={() => setActiveTab(i)}
               className={`w-3 h-3 rounded-full transition-all ${
-                activeTab === i ? 'bg-orange-500 w-8' : 'bg-black hover:bg-black'
+                activeTab === i ? 'bg-[var(--av-warning-soft)]500 w-8' : 'bg-black hover:bg-black'
               }`}
             />
           ))}
