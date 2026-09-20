@@ -141,7 +141,7 @@ export default function LabQC() {
                   }`}>
                     <FlaskConical size={24} className={
                       sample.status === 'reported' ? 'text-[var(--av-success)]' :
-                      sample.status === 'completed' ? 'text-blue-500' :
+                      sample.status === 'completed' ? 'text-[var(--av-primary)]500' :
                       sample.status === 'testing' ? 'text-[var(--av-warning)]' :
                       'text-black'
                     } />
