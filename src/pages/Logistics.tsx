@@ -90,7 +90,7 @@ export default function Logistics() {
                 <span className={`text-xs px-3 py-1 rounded-full ${
                   delivery.status === 'delivered' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                   delivery.status === 'in_transit' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
-                  delivery.status === 'assigned' ? 'bg-purple-100 text-purple-700' :
+                  delivery.status === 'assigned' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
                   'bg-[var(--av-warning-soft)] text-[var(--av-warning)]'
                 }`}>
                   {delivery.status?.replace('_', ' ')}
