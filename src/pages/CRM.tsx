@@ -39,11 +39,11 @@ type Contact = {
 type ViewMode = 'deals' | 'contacts' | 'pipeline'
 
 const STAGES = [
-  { key: 'hot', label: 'Hot', color: 'bg-[var(--av-danger-soft)]0', textColor: 'text-white', probability: 80 },
-  { key: 'active', label: 'Active', color: 'bg-[var(--av-primary-soft)]0', textColor: 'text-white', probability: 50 },
+  { key: 'hot', label: 'Hot', color: 'bg-[var(--av-danger-soft)]', textColor: 'text-white', probability: 80 },
+  { key: 'active', label: 'Active', color: 'bg-[var(--av-primary-soft)]', textColor: 'text-white', probability: 50 },
   { key: 'proposal', label: 'Proposal', color: 'bg-purple-500', textColor: 'text-white', probability: 60 },
-  { key: 'negotiation', label: 'Negotiating', color: 'bg-[var(--av-warning-soft)]0', textColor: 'text-white', probability: 75 },
-  { key: 'won', label: 'Won', color: 'bg-[var(--av-success-soft)]0', textColor: 'text-white', probability: 100 },
+  { key: 'negotiation', label: 'Negotiating', color: 'bg-[var(--av-warning-soft)]', textColor: 'text-white', probability: 75 },
+  { key: 'won', label: 'Won', color: 'bg-[var(--av-success-soft)]', textColor: 'text-white', probability: 100 },
   { key: 'lost', label: 'Lost', color: 'bg-black', textColor: 'text-white', probability: 0 },
 ]
 
