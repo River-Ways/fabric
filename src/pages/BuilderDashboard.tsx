@@ -116,7 +116,7 @@ export default function BuilderDashboardPage() {
       {/* #21 boundary */}
       <div className="rounded-lg border border-blue-100 bg-[var(--av-primary-soft)] p-3 flex items-start gap-2">
         <Lock className="w-4 h-4 text-[var(--av-primary)] mt-0.5 shrink-0" />
-        <p className="text-xs text-blue-800">
+        <p className="text-xs text-[var(--av-primary)]800">
           <strong>Data scope:</strong> aggregate counts and rates only. This view never exposes
           business names, owner identities, customer data, or privileged/walled content. The
           underlying queries are service-role-only; this page is the sole authorized aggregator.
@@ -186,7 +186,7 @@ export default function BuilderDashboardPage() {
       {/* Sector × module adoption */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
-          <Globe className="w-4 h-4 text-indigo-600" />
+          <Globe className="w-4 h-4 text-[var(--av-primary)]600" />
           Sector × Module Adoption
         </h2>
         <p className="text-xs text-gray-500 mb-3">
