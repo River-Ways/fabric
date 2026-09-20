@@ -4,18 +4,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="stylesheet" href="/src/styles/avenize-runtime-bridge.css" />
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-Y3Z19CEEP8"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){window.dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('consent', 'default', {
-        analytics_storage: 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        wait_for_update: 500,
-      });
+      gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });
       gtag('config', 'G-Y3Z19CEEP8');
     </script>
     <title>Avenize — The Avenue for Business</title>
@@ -42,12 +37,6 @@
     <meta name="twitter:description" content="A clearer way to run your business. See what's happening, understand what matters, and know what to do next." />
     <meta name="twitter:image" content="https://avenize.com/og-image.png" />
     <meta name="twitter:image:alt" content="Avenize — The Avenue for Business" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Avenize?","acceptedAnswer":{"@type":"Answer","text":"Avenize is the Avenue for Business — a Business Operating System that brings people, customers, money, work and decisions together in one connected experience."}},{"@type":"Question","name":"How does Avenize save time?","acceptedAnswer":{"@type":"Answer","text":"Avenize connects business information and workflows so teams spend less time switching between systems and more time understanding what is happening and taking the next step."}},{"@type":"Question","name":"Is my data secure?","acceptedAnswer":{"@type":"Answer","text":"Every business's data is isolated with row-level security on every table, encrypted in transit and at rest, with optional two-factor authentication and single sign-on."}},{"@type":"Question","name":"How much does Avenize cost?","acceptedAnswer":{"@type":"Answer","text":"Avenize offers plans for different business sizes and needs. Current plan and billing details are shown on the pricing page."}}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://avenize.com/#organization","name":"Avenize","url":"https://avenize.com/","logo":"https://avenize.com/logo.png","slogan":"The Avenue for Business","description":"Avenize is the Avenue for Business — a clearer way to bring business people, customers, money and work together."}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://avenize.com/","description":"The Avenue for Business — the Business Operating System for connected business work.","offers":{"@type":"AggregateOffer","lowPrice":"15000","highPrice":"380000","priceCurrency":"NGN"}}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://avenize.com/#website","url":"https://avenize.com/","name":"Avenize — The Avenue for Business","description":"The Avenue for Business","publisher":{"@id":"https://avenize.com/#organization"}}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Avenize","description":"The Avenue for Business","url":"https://avenize.com/","areaServed":"Worldwide","serviceType":"Business Software"}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Avenize","description":"The Avenue for Business — a clearer way to run your business","brand":{"@type":"Brand","name":"Avenize"},"offers":{"@type":"AggregateOffer","lowPrice":"15000","highPrice":"380000","priceCurrency":"NGN","offerCount":"5","availability":"https://schema.org/InStock"}}</script>
     <meta name="theme-color" content="#111111" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -72,12 +61,8 @@
         if (sessionStorage.getItem('avenize-stale-shell-recovered') === '1') return;
         sessionStorage.setItem('avenize-stale-shell-recovered', '1');
         var clear = [];
-        if ('serviceWorker' in navigator) clear.push(navigator.serviceWorker.getRegistrations().then(function (registrations) {
-          return Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
-        }));
-        if ('caches' in window) clear.push(caches.keys().then(function (names) {
-          return Promise.all(names.filter(function (name) { return name.indexOf('avenize-') === 0; }).map(function (name) { return caches.delete(name); }));
-        }));
+        if ('serviceWorker' in navigator) clear.push(navigator.serviceWorker.getRegistrations().then(function (registrations) { return Promise.all(registrations.map(function (registration) { return registration.unregister(); })); }));
+        if ('caches' in window) clear.push(caches.keys().then(function (names) { return Promise.all(names.filter(function (name) { return name.indexOf('avenize-') === 0; }).map(function (name) { return caches.delete(name); })); }));
         Promise.all(clear).finally(function () { window.location.reload(); });
       });
     </script>
@@ -87,12 +72,7 @@
         var host = window.location.hostname;
         var isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1';
         if (!isAppHost) {
-          var link = document.createElement('a');
-          link.id = 'avenize-download-link';
-          link.href = '/download/';
-          link.textContent = 'Get the Avenize app';
-          document.body.appendChild(link);
-          return;
+          var link = document.createElement('a'); link.id = 'avenize-download-link'; link.href = '/download/'; link.textContent = 'Get the Avenize app'; document.body.appendChild(link); return;
         }
         var manifest = document.createElement('link'); manifest.rel = 'manifest'; manifest.href = '/manifest.json'; document.head.appendChild(manifest);
         var robots = document.querySelector('meta[name="robots"]'); if (robots) robots.setAttribute('content', 'noindex, nofollow');
