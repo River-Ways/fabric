@@ -150,7 +150,7 @@ export default function OwnerInsights() {
                       <div className={`w-2 h-2 rounded-full ${
                         item.entity_type === 'invoice' ? 'bg-[var(--av-success-soft)]0' :
                         item.entity_type === 'deal' ? 'bg-[#4285F4]' :
-                        item.entity_type === 'property' ? 'bg-[var(--av-warning-soft)]0' : 'bg-purple-500'
+                        item.entity_type === 'property' ? 'bg-[var(--av-warning-soft)]0' : 'bg-[var(--av-primary)]'
                       }`} />
                       <div>
                         <p className="text-sm font-medium text-black capitalize">{item.action}</p>
