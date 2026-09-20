@@ -117,8 +117,8 @@ export default function AdminAnalytics() {
     payment: 'bg-emerald-100 text-emerald-600',
     notification: 'bg-[#4285F4]/10 text-[#4285F4]',
     auth: 'bg-white text-black',
-    performance: 'bg-[var(--av-warning-soft)]100 text-[var(--av-warning)]600',
-    engagement: 'bg-[var(--av-danger-soft)]100 text-[var(--av-danger)]600',
+    performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
+    engagement: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
   }
 
   // Get hex color for charts
@@ -192,14 +192,14 @@ export default function AdminAnalytics() {
           value={new Set(recentEvents.map(e => e.user_id)).size.toString()}
           subtitle="Unique users"
           icon={<Users size={20} />}
-          color="bg-[var(--av-success-soft)]0"
+          color="bg-[var(--av-success-soft)]"
         />
         <SummaryCard
           title="Errors"
           value={analytics?.errorCount?.toString() || '0'}
           subtitle={analytics?.totalEvents ? `${((analytics.errorCount / analytics.totalEvents) * 100).toFixed(2)}%` : '0%'}
           icon={<AlertTriangle size={20} />}
-          color="bg-[var(--av-danger-soft)]0"
+          color="bg-[var(--av-danger-soft)]"
         />
         <SummaryCard
           title="Avg Events/User"
@@ -329,7 +329,7 @@ export default function AdminAnalytics() {
               {analytics?.topFeatures.map((feature, i) => (
                 <div key={feature.action} className="flex items-center gap-4 p-3 bg-black/[0.02] rounded-xl">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${
-                    i === 0 ? 'bg-[var(--av-warning-soft)]0' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-black'
+                    i === 0 ? 'bg-[var(--av-warning-soft)]' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-black'
                   }`}>
                     #{i + 1}
                   </div>
