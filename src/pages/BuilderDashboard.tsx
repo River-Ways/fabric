@@ -174,7 +174,7 @@ export default function BuilderDashboardPage() {
                     </span>
                   </div>
                   <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-[var(--av-primary-soft)]0 rounded-full" style={{ width: `${(m.businesses_touching / max) * 100}%` }} />
+                    <div className="h-full bg-[var(--av-primary-soft)] rounded-full" style={{ width: `${(m.businesses_touching / max) * 100}%` }} />
                   </div>
                 </div>
               )
