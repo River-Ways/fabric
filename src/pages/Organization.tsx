@@ -259,9 +259,9 @@ export default function OrganizationPage() {
           title="Total Staff" 
           value={departments.reduce((sum, d) => sum + (d.staff?.length || 0), 0)} 
           icon={<User size={18} />} 
-          color="bg-[var(--av-primary-soft)]0" 
+          color="bg-[var(--av-primary-soft)]" 
         />
-        <StatCard title="Managers" value={departments.filter(d => d.head_id).length} icon={<Crown size={18} />} color="bg-[var(--av-warning-soft)]0" />
+        <StatCard title="Managers" value={departments.filter(d => d.head_id).length} icon={<Crown size={18} />} color="bg-[var(--av-warning-soft)]" />
       </div>
 
       {/* Organization Tree */}
