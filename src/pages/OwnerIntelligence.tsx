@@ -159,7 +159,7 @@ export default function OwnerIntelligence() {
       {/* #21 boundary declaration */}
       <div className="rounded-lg border border-blue-100 bg-[var(--av-primary-soft)] p-3 flex items-start gap-2">
         <Lock className="w-4 h-4 text-[var(--av-primary)] mt-0.5 shrink-0" />
-        <p className="text-xs text-blue-800">
+        <p className="text-xs text-[var(--av-primary)]800">
           <strong>Data scope:</strong> operational and usage data only. This view never surfaces
           privileged or walled content (legal, disciplinary, board finance, litigation). Access is
           verified server-side — ordinary staff cannot reach this data.
@@ -506,7 +506,7 @@ export default function OwnerIntelligence() {
       {/* Sector benchmark — how this business compares to its sector (#16) */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
-          <Globe className="w-4 h-4 text-indigo-600" />
+          <Globe className="w-4 h-4 text-[var(--av-primary)]600" />
           Sector Benchmark
           <ClaimTag type="INFERENCE" />
         </h2>
@@ -520,7 +520,7 @@ export default function OwnerIntelligence() {
           return (
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-xs text-gray-500">
-                <span className="px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">
+                <span className="px-2 py-1 rounded-full bg-[var(--av-primary-soft)]50 text-[var(--av-primary)]700 font-medium">
                   Sector: {benchmark.industry}
                 </span>
                 <span>Sample size: {benchmark.sector_sample_size} business{benchmark.sector_sample_size === 1 ? '' : 'es'}</span>
@@ -539,7 +539,7 @@ export default function OwnerIntelligence() {
                     <span className="text-gray-500">{m.sector_adoption_pct ?? '—'}% of sector</span>
                   </div>
                   <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-400 rounded-full" style={{ width: `${m.sector_adoption_pct ?? 0}%` }} />
+                    <div className="h-full bg-[var(--av-primary-soft)]400 rounded-full" style={{ width: `${m.sector_adoption_pct ?? 0}%` }} />
                   </div>
                 </div>
               ))}
