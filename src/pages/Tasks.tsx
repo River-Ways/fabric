@@ -51,7 +51,7 @@ type TimeLog = {
 const PRIORITY_COLORS: Record<Priority, string> = {
   low: 'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]',
   medium: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-  high: 'bg-orange-100 text-orange-700',
+  high: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   urgent: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
 
