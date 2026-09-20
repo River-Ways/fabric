@@ -33,13 +33,13 @@ const notificationIcons: Record<string, any> = {
 }
 
 const notificationColors: Record<string, string> = {
-  invoice: 'bg-[var(--av-primary-soft)]0',
-  payment: 'bg-[var(--av-success-soft)]0',
+  invoice: 'bg-[var(--av-primary-soft)]',
+  payment: 'bg-[var(--av-success-soft)]',
   leave: 'bg-purple-500',
-  task: 'bg-[var(--av-warning-soft)]0',
+  task: 'bg-[var(--av-warning-soft)]',
   mention: 'bg-[#4285F4]',
   reminder: 'bg-cyan-500',
-  alert: 'bg-[var(--av-danger-soft)]0',
+  alert: 'bg-[var(--av-danger-soft)]',
   staff: 'bg-pink-500',
 }
 
@@ -217,7 +217,7 @@ export default function NotificationsCenterPage() {
                           {notification.title}
                         </span>
                         {!notification.is_read && (
-                          <span className="w-2 h-2 rounded-full bg-[var(--av-primary-soft)]0" />
+                          <span className="w-2 h-2 rounded-full bg-[var(--av-primary-soft)]" />
                         )}
                       </div>
                       {notification.message && (
@@ -303,7 +303,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
 
   return (
     <div className={`relative ${className}`}>
-      <div className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--av-danger-soft)]0 rounded-full flex items-center justify-center">
+      <div className="absolute -top-1 -right-1 w-5 h-5 bg-[var(--av-danger-soft)] rounded-full flex items-center justify-center">
         <span className="text-[10px] text-white font-bold">
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
