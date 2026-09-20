@@ -1,0 +1,80 @@
+/* Runtime bridge for legacy utility drift.
+   Source migration continues separately; this guarantees the live product keeps
+   one Avenize visual language while older class strings are removed. */
+
+[data-avenize-surface="app"] [class*="bg-[var(--av-primary-soft)]0"],
+[data-avenize-surface="public"] [class*="bg-[var(--av-primary-soft)]0"] {
+  background-color: var(--av-primary-soft) !important;
+}
+[data-avenize-surface="app"] [class*="bg-[var(--av-danger-soft)]0"],
+[data-avenize-surface="public"] [class*="bg-[var(--av-danger-soft)]0"] {
+  background-color: var(--av-danger-soft) !important;
+}
+[data-avenize-surface="app"] [class*="bg-[var(--av-warning-soft)]0"],
+[data-avenize-surface="public"] [class*="bg-[var(--av-warning-soft)]0"] {
+  background-color: var(--av-warning-soft) !important;
+}
+[data-avenize-surface="app"] [class*="bg-[var(--av-success-soft)]0"],
+[data-avenize-surface="public"] [class*="bg-[var(--av-success-soft)]0"] {
+  background-color: var(--av-success-soft) !important;
+}
+
+[data-avenize-surface="app"] [class*="text-blue-"],
+[data-avenize-surface="app"] [class*="text-indigo-"],
+[data-avenize-surface="app"] [class*="text-violet-"],
+[data-avenize-surface="app"] [class*="text-purple-"],
+[data-avenize-surface="app"] [class*="text-pink-"],
+[data-avenize-surface="app"] [class*="text-cyan-"],
+[data-avenize-surface="app"] [class*="text-sky-"] {
+  color: var(--av-primary) !important;
+}
+
+[data-avenize-surface="app"] [class*="bg-blue-"],
+[data-avenize-surface="app"] [class*="bg-indigo-"],
+[data-avenize-surface="app"] [class*="bg-violet-"],
+[data-avenize-surface="app"] [class*="bg-purple-"],
+[data-avenize-surface="app"] [class*="bg-pink-"],
+[data-avenize-surface="app"] [class*="bg-cyan-"],
+[data-avenize-surface="app"] [class*="bg-sky-"] {
+  background-color: var(--av-primary-soft) !important;
+}
+
+[data-avenize-surface="app"] [class*="border-blue-"],
+[data-avenize-surface="app"] [class*="border-indigo-"],
+[data-avenize-surface="app"] [class*="border-violet-"],
+[data-avenize-surface="app"] [class*="border-purple-"],
+[data-avenize-surface="app"] [class*="border-pink-"],
+[data-avenize-surface="app"] [class*="border-cyan-"],
+[data-avenize-surface="app"] [class*="border-sky-"] {
+  border-color: var(--av-border) !important;
+}
+
+[data-avenize-surface="app"] [class*="ring-blue-"],
+[data-avenize-surface="app"] [class*="ring-indigo-"],
+[data-avenize-surface="app"] [class*="ring-violet-"],
+[data-avenize-surface="app"] [class*="ring-purple-"],
+[data-avenize-surface="app"] [class*="ring-pink-"],
+[data-avenize-surface="app"] [class*="ring-cyan-"],
+[data-avenize-surface="app"] [class*="ring-sky-"] {
+  --tw-ring-color: var(--av-primary-soft) !important;
+}
+
+[data-avenize-surface="app"] [class*="from-blue-"],
+[data-avenize-surface="app"] [class*="from-indigo-"],
+[data-avenize-surface="app"] [class*="from-violet-"],
+[data-avenize-surface="app"] [class*="from-purple-"],
+[data-avenize-surface="app"] [class*="from-pink-"],
+[data-avenize-surface="app"] [class*="from-cyan-"],
+[data-avenize-surface="app"] [class*="from-sky-"] {
+  --tw-gradient-from: var(--av-primary) !important;
+}
+
+[data-avenize-surface="app"] [class*="to-blue-"],
+[data-avenize-surface="app"] [class*="to-indigo-"],
+[data-avenize-surface="app"] [class*="to-violet-"],
+[data-avenize-surface="app"] [class*="to-purple-"],
+[data-avenize-surface="app"] [class*="to-pink-"],
+[data-avenize-surface="app"] [class*="to-cyan-"],
+[data-avenize-surface="app"] [class*="to-sky-"] {
+  --tw-gradient-to: var(--av-primary-soft) !important;
+}
