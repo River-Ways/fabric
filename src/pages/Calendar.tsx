@@ -32,7 +32,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 const EVENT_COLORS = {
   event: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
-  meeting: { bg: 'bg-purple-100', border: 'border-purple-300', text: 'text-purple-700' },
+  meeting: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-purple-300', text: 'text-[var(--av-primary)]' },
   deadline: { bg: 'bg-[var(--av-danger-soft)]', border: 'border-[var(--av-danger)]', text: 'text-[var(--av-danger)]' },
   reminder: { bg: 'bg-amber-100', border: 'border-[var(--av-warning)]/40', text: 'text-[var(--av-warning)]' },
 }
