@@ -427,7 +427,7 @@ export default function Tasks() {
                       }}
                       className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${
                         task.status === 'done'
-                          ? 'bg-[var(--av-success-soft)]0 border-green-500 text-white'
+                          ? 'bg-[var(--av-success-soft)] border-green-500 text-white'
                           : task.status === 'in_progress'
                             ? 'border-amber-400 text-amber-400'
                             : 'border-black/20 hover:border-black/40'
