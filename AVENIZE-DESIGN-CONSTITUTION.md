@@ -669,3 +669,40 @@ Motion with purpose.
 Intelligence without noise.  
 Power without complexity.  
 Simplicity without weakness.**
+
+
+## 37 — DESIGN INTELLIGENCE LAYER
+
+The Constitution is the governing product law. `DESIGN.md` is its implementation companion.
+
+Avenize design work uses five complementary lenses:
+
+1. **UX intelligence** — evidence-based interaction, information architecture, accessibility and responsive patterns.
+2. **Visual taste** — hierarchy, typography, spacing, restraint and perceived quality.
+3. **Motion intelligence** — purposeful timing, continuity, feedback and state communication.
+4. **Reference intelligence** — study of proven products and high-quality interfaces without copying them.
+5. **Verification** — real-browser and real-device inspection of the resulting experience.
+
+These lenses must reinforce the Constitution, never compete with it.
+
+### Design-agent rule
+
+Any AI or developer changing product UI must consult both this Constitution and `DESIGN.md` before implementation.
+
+External resources such as UI/UX Pro Max, Taste, Motion, Mobbin, Pageflows, Nielsen Norman Group, Radix, shadcn/ui, Typewolf, Design MD Chrome and curated visual galleries are **research and implementation aids**, not governing authorities.
+
+The governing sequence is:
+
+**Constitution → Avenize tokens/components → DESIGN.md → evidence/reference → implementation → browser/device verification**
+
+### Reference rule
+
+A reference may contribute a principle or interaction pattern only after it has been translated into Avenize's business context, accessibility requirements, visual language and token system.
+
+No reference may introduce a competing design language.
+
+### Quality rule
+
+A visually impressive implementation that violates clarity, accessibility, performance, mobile usability, state completeness or business context is not a successful redesign.
+
+> **World-class Avenize is not maximum decoration. It is maximum clarity delivered with exceptional craft.**
