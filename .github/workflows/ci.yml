@@ -5,6 +5,11 @@ name: CI
 on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
+  # Without this, typecheck/lint/build/unit-tests never run before merge and the
+  # first signal is a failed production deploy. A default-export regression
+  # (TS2613) reached main exactly this way.
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '0 0 * * *'
 
