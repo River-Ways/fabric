@@ -288,25 +288,25 @@ export default function AuditLogPage() {
           title="Total Logs"
           value={filteredLogs.length}
           icon={<Activity size={20} />}
-          color="bg-[var(--av-primary-soft)]0"
+          color="bg-[var(--av-primary-soft)]"
         />
         <StatCard
           title="Creates"
           value={filteredLogs.filter(l => l.action === 'create').length}
           icon={<Plus size={20} />}
-          color="bg-[var(--av-success-soft)]0"
+          color="bg-[var(--av-success-soft)]"
         />
         <StatCard
           title="Updates"
           value={filteredLogs.filter(l => l.action === 'update').length}
           icon={<Edit2 size={20} />}
-          color="bg-[var(--av-warning-soft)]0"
+          color="bg-[var(--av-warning-soft)]"
         />
         <StatCard
           title="Deletes"
           value={filteredLogs.filter(l => l.action === 'delete').length}
           icon={<Trash2 size={20} />}
-          color="bg-[var(--av-danger-soft)]0"
+          color="bg-[var(--av-danger-soft)]"
         />
       </div>
 
