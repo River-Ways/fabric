@@ -167,9 +167,9 @@ export default function Equipment() {
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                    item.status === 'operational' ? 'bg-[var(--av-success-soft)]0/10' :
-                    item.status === 'maintenance' ? 'bg-[var(--av-warning-soft)]0/10' :
-                    'bg-[var(--av-danger-soft)]0/10'
+                    item.status === 'operational' ? 'bg-[var(--av-success-soft)]/10' :
+                    item.status === 'maintenance' ? 'bg-[var(--av-warning-soft)]/10' :
+                    'bg-[var(--av-danger-soft)]/10'
                   }`}>
                     <Wrench size={24} className={
                       item.status === 'operational' ? 'text-[var(--av-success)]' :
