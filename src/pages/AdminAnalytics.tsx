@@ -111,14 +111,14 @@ export default function AdminAnalytics() {
   const categoryColors: Record<string, string> = {
     page_view: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     user_action: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    feature_usage: 'bg-purple-100 text-purple-600',
+    feature_usage: 'bg-[var(--av-primary-soft)] text-purple-600',
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
     payment: 'bg-emerald-100 text-emerald-600',
     notification: 'bg-[#4285F4]/10 text-[#4285F4]',
     auth: 'bg-white text-black',
-    performance: 'bg-orange-100 text-orange-600',
-    engagement: 'bg-pink-100 text-pink-600',
+    performance: 'bg-[var(--av-warning-soft)]100 text-[var(--av-warning)]600',
+    engagement: 'bg-[var(--av-danger-soft)]100 text-[var(--av-danger)]600',
   }
 
   // Get hex color for charts
@@ -206,7 +206,7 @@ export default function AdminAnalytics() {
           value={analytics?.totalEvents ? Math.round(analytics.totalEvents / Math.max(1, new Set(recentEvents.map(e => e.user_id)).size)).toString() : '0'}
           subtitle="Per user"
           icon={<TrendingUp size={20} />}
-          color="bg-purple-500"
+          color="bg-[var(--av-primary)]"
         />
       </div>
 
