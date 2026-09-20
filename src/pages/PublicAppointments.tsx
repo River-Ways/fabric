@@ -332,7 +332,7 @@ export default function PublicAppointmentsPage() {
               <div key={s.num} className="flex items-center">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step >= s.num
-                    ? 'bg-blue-600 text-white'
+                    ? 'bg-[var(--av-primary-soft)] text-white'
                     : 'bg-gray-200 text-gray-500'
                 }`}>
                   {step > s.num ? <CheckCircle2 className="w-5 h-5" /> : s.num}
@@ -344,7 +344,7 @@ export default function PublicAppointmentsPage() {
                 </span>
                 {i < 3 && (
                   <div className={`w-12 h-0.5 mx-4 ${
-                    step > s.num ? 'bg-blue-600' : 'bg-gray-200'
+                    step > s.num ? 'bg-[var(--av-primary-soft)]' : 'bg-gray-200'
                   }`} />
                 )}
               </div>
@@ -402,7 +402,7 @@ export default function PublicAppointmentsPage() {
               <div className="mt-6 flex justify-end">
                 <button
                   onClick={() => setStep(2)}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 flex items-center gap-2"
+                  className="px-6 py-2 bg-[var(--av-primary-soft)] text-white rounded-lg font-medium hover:bg-[var(--av-primary-soft)] flex items-center gap-2"
                 >
                   Continue
                   <ChevronRight className="w-4 h-4" />
@@ -469,7 +469,7 @@ export default function PublicAppointmentsPage() {
                           : !selectable
                           ? 'text-gray-300 cursor-not-allowed'
                           : isSelected(date)
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-[var(--av-primary-soft)] text-white'
                           : isToday(date)
                           ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'
                           : 'hover:bg-gray-100'
@@ -501,7 +501,7 @@ export default function PublicAppointmentsPage() {
                         !slot.available
                           ? 'bg-gray-100 text-gray-400 cursor-not-allowed line-through'
                           : form.time === slot.time
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-[var(--av-primary-soft)] text-white'
                           : 'bg-gray-100 hover:bg-gray-200'
                       }`}
                     >
@@ -517,7 +517,7 @@ export default function PublicAppointmentsPage() {
                 <div className="mt-6 flex justify-end">
                   <button
                     onClick={() => setStep(3)}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 flex items-center gap-2"
+                    className="px-6 py-2 bg-[var(--av-primary-soft)] text-white rounded-lg font-medium hover:bg-[var(--av-primary-soft)] flex items-center gap-2"
                   >
                     Continue
                     <ChevronRight className="w-4 h-4" />
@@ -590,7 +590,7 @@ export default function PublicAppointmentsPage() {
               <button
                 onClick={submitBooking}
                 disabled={submitting || !form.name || !form.email || !form.phone}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+                className="px-6 py-2 bg-[var(--av-primary-soft)] text-white rounded-lg font-medium hover:bg-[var(--av-primary-soft)] disabled:opacity-50 flex items-center gap-2"
               >
                 {submitting ? (
                   <>
