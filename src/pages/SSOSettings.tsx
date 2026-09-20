@@ -139,7 +139,7 @@ export default function SSOSettings() {
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]0/20 text-amber-300 text-xs font-medium">
+                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]/20 text-amber-300 text-xs font-medium">
                   Beta Feature
                 </span>
                 <span className="px-3 py-1 rounded-full bg-white text-white/70 text-xs">
@@ -229,8 +229,8 @@ export default function SSOSettings() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { name: 'Okta', color: 'bg-blue-600' },
-              { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]0' },
-              { name: 'Google', color: 'bg-[var(--av-danger-soft)]0' },
+              { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]' },
+              { name: 'Google', color: 'bg-[var(--av-danger-soft)]' },
               { name: 'OneLogin', color: 'bg-purple-600' },
               { name: 'Ping Identity', color: 'bg-orange-500' },
               { name: 'Duo', color: 'bg-teal-500' },
