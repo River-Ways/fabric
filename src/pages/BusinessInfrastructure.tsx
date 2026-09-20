@@ -110,11 +110,11 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
 
   const cards = [
-    { label: 'Branches', value: stats.branches, icon: MapPin, color: 'text-blue-500' },
+    { label: 'Branches', value: stats.branches, icon: MapPin, color: 'text-[var(--av-primary)]' },
     { label: 'Total Assets', value: `₦${(stats.totalAssets / 1000000).toFixed(1)}M`, icon: Building2, color: 'text-[var(--av-success)]' },
-    { label: 'Net Worth', value: `₦${(stats.netWorth / 1000000).toFixed(1)}M`, icon: TrendingUp, color: 'text-purple-500' },
-    { label: 'Active Loans', value: `₦${(stats.totalLoans / 1000000).toFixed(1)}M`, icon: Landmark, color: 'text-orange-500' },
-    { label: 'Monthly Recurring', value: `₦${(stats.monthlyRecurring / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-teal-500' },
+    { label: 'Net Worth', value: `₦${(stats.netWorth / 1000000).toFixed(1)}M`, icon: TrendingUp, color: 'text-[var(--av-primary)]' },
+    { label: 'Active Loans', value: `₦${(stats.totalLoans / 1000000).toFixed(1)}M`, icon: Landmark, color: 'text-[var(--av-warning)]' },
+    { label: 'Monthly Recurring', value: `₦${(stats.monthlyRecurring / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-[var(--av-success)]' },
   ]
 
   return (
@@ -200,10 +200,10 @@ function BranchesTab({ businessId }: { businessId?: string }) {
         <div className="space-y-3">
           {branches.map((branch) => (
             <div key={branch.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center"><MapPin size={18} className="text-blue-500" /></div>
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center"><MapPin size={18} className="text-[var(--av-primary)]" /></div>
               <div className="flex-1">
                 <div className="flex items-center gap-2"><span className="font-medium">{branch.name}</span>
-                  {branch.is_headquarters && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded">HQ</span>}
+                  {branch.is_headquarters && <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">HQ</span>}
                 </div>
                 {branch.address && <p className="text-sm text-black">{branch.address}</p>}
                 {branch.phone && <p className="text-sm text-black">{branch.phone}</p>}
@@ -692,7 +692,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
           {expenses.map((expense) => (
             <div key={expense.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center"><Receipt size={18} className="text-orange-500" /></div>
+                <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center"><Receipt size={18} className="text-[var(--av-warning)]" /></div>
                 <div>
                   <span className="font-medium">{expense.name}</span>
                   <p className="text-sm text-black capitalize">{expense.category} • {expense.frequency}</p>
