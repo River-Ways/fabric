@@ -247,7 +247,7 @@ export default function APISettings() {
                 <Zap className="w-5 h-5 text-[var(--av-primary)]" />
               </div>
               <div>
-                <h3 className="font-medium text-blue-900">API Access</h3>
+                <h3 className="font-medium text-[var(--av-primary)]900">API Access</h3>
                 <p className="text-sm text-[var(--av-primary)] mt-1">
                   Use API keys to connect Avenize to your apps via REST API or Zapier/Make.
                   Keep your keys secure - they provide full access to your data.
@@ -331,10 +331,10 @@ export default function APISettings() {
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-bold text-blue-900">🚀 Webhooks: Beta</h3>
-                  <span className="px-2 py-0.5 bg-blue-200 text-blue-800 text-xs rounded-full">BETA</span>
+                  <h3 className="font-bold text-[var(--av-primary)]900">🚀 Webhooks: Beta</h3>
+                  <span className="px-2 py-0.5 bg-blue-200 text-[var(--av-primary)]800 text-xs rounded-full">BETA</span>
                 </div>
-                <p className="text-sm text-blue-800">
+                <p className="text-sm text-[var(--av-primary)]800">
                   <strong>Creating and saving webhooks works.</strong> Event dispatching requires 
                   the Edge Function to be deployed with pg_net extension enabled in your Supabase project.
                 </p>
@@ -345,12 +345,12 @@ export default function APISettings() {
           {/* Info */}
           <div className="bg-purple-50 border border-purple-200 rounded-2xl p-6">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center shrink-0">
                 <Webhook className="w-5 h-5 text-purple-600" />
               </div>
               <div>
                 <h3 className="font-medium text-purple-900">Webhooks</h3>
-                <p className="text-sm text-purple-700 mt-1">
+                <p className="text-sm text-[var(--av-primary)] mt-1">
                   Receive real-time notifications when events happen in Avenize.
                   Perfect for automation and connecting to other services.
                 </p>
