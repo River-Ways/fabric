@@ -110,7 +110,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
             </div>
             <div>
@@ -121,7 +121,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
@@ -132,7 +132,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <FileText size={20} className="text-blue-500" />
             </div>
             <div>
@@ -143,7 +143,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]0/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <Banknote size={20} className="text-[var(--av-success)]" />
             </div>
             <div>
@@ -247,7 +247,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
           {accounts.map((account) => (
             <div key={account.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                   <Building2 size={24} className="text-blue-500" />
                 </div>
                 <div>
