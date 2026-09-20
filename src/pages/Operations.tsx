@@ -139,7 +139,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
-              <GitBranch size={20} className="text-blue-500" />
+              <GitBranch size={20} className="text-[var(--av-primary)]" />
             </div>
             <div className="text-2xl font-bold">{stats.pendingApprovals}</div>
           </div>
@@ -153,19 +153,19 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
           <h3 className="font-medium mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => onNavigate('issues')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <Plus size={18} className="text-[var(--av-primary, #4285F4)]" />
+              <Plus size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">Report Issue</span>
             </button>
             <button onClick={() => onNavigate('announcements')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <Bell size={18} className="text-[var(--av-primary, #4285F4)]" />
+              <Bell size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">Announcement</span>
             </button>
             <button onClick={() => onNavigate('sops')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <FileText size={18} className="text-[var(--av-primary, #4285F4)]" />
+              <FileText size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">New SOP</span>
             </button>
             <button onClick={() => onNavigate('compliance')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
-              <ScrollText size={18} className="text-[var(--av-primary, #4285F4)]" />
+              <ScrollText size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">Compliance</span>
             </button>
           </div>
@@ -252,7 +252,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
         <h2 className="font-medium">Company Announcements</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} /> New Announcement
         </button>
@@ -296,7 +296,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
               Pin to top
             </label>
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Publish Announcement
           </button>
         </form>
@@ -507,7 +507,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Standard Operating Procedures</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm">
           <Plus size={16} /> New SOP
         </button>
       </div>
@@ -554,7 +554,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               className="rounded-lg border border-black/10 px-3 py-2 text-sm"
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Create SOP
           </button>
         </form>
@@ -575,7 +575,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               <div key={sop.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
-                    <Icon size={20} className="text-blue-500" />
+                    <Icon size={20} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -642,7 +642,7 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Process Workflows</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm">
           <Plus size={16} /> New Workflow
         </button>
       </div>
@@ -681,7 +681,7 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
               Active
             </label>
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Create Workflow
           </button>
         </form>
@@ -701,8 +701,8 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
             return (
               <div key={wf.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
-                    <Icon size={20} className="text-purple-500" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
+                    <Icon size={20} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
@@ -775,7 +775,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Compliance Tracking</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm">
           <Plus size={16} /> Add Requirement
         </button>
       </div>
@@ -831,7 +831,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             rows={2}
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Add Compliance Item
           </button>
         </form>
@@ -853,7 +853,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs bg-black/10 px-2 py-0.5 rounded text-black capitalize">{item.compliance_type}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[item.status]}`}>{item.status.replace('_', ' ')}</span>
-                    {item.regulation && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{item.regulation}</span>}
+                    {item.regulation && <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">{item.regulation}</span>}
                   </div>
                   <h3 className="font-medium">{item.requirement}</h3>
                   {item.due_date && <p className="text-sm text-black mt-1">Due: {new Date(item.due_date).toLocaleDateString()}</p>}
@@ -929,12 +929,12 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
 
   const typeColors: Record<string, string> = {
     policy: 'bg-[var(--av-danger-soft)]/10 text-[var(--av-danger)]',
-    procedure: 'bg-[var(--av-primary-soft)]/10 text-blue-500',
-    contract: 'bg-purple-500/10 text-purple-500',
+    procedure: 'bg-[var(--av-primary-soft)]/10 text-[var(--av-primary)]',
+    contract: 'bg-[var(--av-primary-soft)]/10 text-[var(--av-primary)]',
     template: 'bg-[var(--av-warning-soft)]/10 text-[var(--av-warning)]',
     report: 'bg-[var(--av-success-soft)]/10 text-[var(--av-success)]',
     legal: 'bg-black/10 text-black',
-    training: 'bg-teal-500/10 text-teal-500',
+    training: 'bg-[var(--av-success-soft)]/10 text-[var(--av-success)]',
     other: 'bg-black/10 text-black',
   }
 
@@ -942,7 +942,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Company Documents</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm">
           <Plus size={16} /> Upload Document
         </button>
       </div>
@@ -989,7 +989,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
             className="w-full text-sm"
             required
           />
-          <button type="submit" disabled={uploading} className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white disabled:opacity-50">
+          <button type="submit" disabled={uploading} className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white disabled:opacity-50">
             {uploading ? 'Uploading...' : 'Upload Document'}
           </button>
         </form>
@@ -1008,7 +1008,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
             <div key={doc.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
-                  <ScrollText size={20} className="text-blue-500" />
+                  <ScrollText size={20} className="text-[var(--av-primary)]" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
@@ -1037,7 +1037,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
     name: '',
     code: '',
     description: '',
-    color: '#4285F4',
+    color: '',
   })
 
   useEffect(() => {
@@ -1060,7 +1060,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
     if (error) { showToast('Could not create the department.', 'error'); return }
     showToast('Department added!', 'success')
     setShowForm(false)
-    setForm({ name: '', code: '', description: '', color: '#4285F4' })
+    setForm({ name: '', code: '', description: '', color: '' })
     loadDepartments()
   }
 
@@ -1068,7 +1068,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Departments</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm">
           <Plus size={16} /> Add Department
         </button>
       </div>
@@ -1108,7 +1108,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
               className="w-8 h-8 rounded border border-black/10"
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Add Department
           </button>
         </form>
