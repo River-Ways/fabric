@@ -42,7 +42,7 @@ type BrandAsset = {
 const PLATFORMS = [
   { id: 'instagram', name: 'Instagram', icon: Camera, color: 'bg-pink-500' },
   { id: 'linkedin', name: 'LinkedIn', icon: Globe, color: 'bg-blue-600' },
-  { id: 'facebook', name: 'Facebook', icon: Globe, color: 'bg-[var(--av-primary-soft)]0' },
+  { id: 'facebook', name: 'Facebook', icon: Globe, color: 'bg-[var(--av-primary-soft)]' },
   { id: 'twitter', name: 'X/Twitter', icon: Globe, color: 'bg-black' },
   { id: 'tiktok', name: 'TikTok', icon: () => <span className="text-lg">🎵</span>, color: 'bg-pink-600' },
 ]
