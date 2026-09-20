@@ -231,7 +231,7 @@ export default function NotificationSettings() {
       {/* Email Notifications */}
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
             <Mail size={20} className="text-[var(--av-primary)]" />
           </div>
           <div>
