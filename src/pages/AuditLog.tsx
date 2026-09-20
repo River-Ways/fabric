@@ -178,10 +178,10 @@ export default function AuditLogPage() {
     create: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     update: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     delete: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    login: 'bg-purple-100 text-purple-600',
+    login: 'bg-[var(--av-primary-soft)] text-purple-600',
     logout: 'bg-white text-black',
     export: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    import: 'bg-teal-100 text-teal-600',
+    import: 'bg-[var(--av-success-soft)]100 text-[var(--av-success)]600',
   }
 
   const entityTypes = [...new Set(logs.map(l => l.entity_type))]
