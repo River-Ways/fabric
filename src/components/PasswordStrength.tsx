@@ -15,13 +15,10 @@ export default function PasswordStrength({ password, showDetails = true }: Passw
       number: /[0-9]/.test(password),
       special: /[!@#$%^&*(),.?":{}|<>]/.test(password),
     }
-    
     const passedCount = Object.values(reqs).filter(Boolean).length
-    
     let score: number
     let label: string
     let color: string
-    
     if (password.length === 0) {
       score = 0
       label = ''
@@ -43,22 +40,18 @@ export default function PasswordStrength({ password, showDetails = true }: Passw
       label = 'Strong'
       color = 'green'
     }
-    
     return { score, label, color, requirements: reqs }
   }, [password])
 
-  if (!showDetails || password.length === 0) {
-    return null
-  }
+  if (!showDetails || password.length === 0) return null
 
   const colorClasses: Record<string, string> = {
     gray: 'bg-white',
-    red: 'bg-[var(--av-danger-soft)]0',
-    yellow: 'bg-[var(--av-warning-soft)]0',
-    blue: 'bg-[var(--av-primary-soft)]0',
-    green: 'bg-[var(--av-success-soft)]0',
+    red: 'bg-[var(--av-danger)]',
+    yellow: 'bg-[var(--av-warning)]',
+    blue: 'bg-[var(--av-primary)]',
+    green: 'bg-[var(--av-success)]',
   }
-
   const textClasses: Record<string, string> = {
     gray: 'text-black',
     red: 'text-[var(--av-danger)]',
@@ -66,7 +59,6 @@ export default function PasswordStrength({ password, showDetails = true }: Passw
     blue: 'text-[var(--av-primary)]',
     green: 'text-[var(--av-success)]',
   }
-
   const requirementItems = [
     { key: 'length', label: 'At least 8 characters' },
     { key: 'uppercase', label: 'One uppercase letter' },
@@ -77,22 +69,12 @@ export default function PasswordStrength({ password, showDetails = true }: Passw
 
   return (
     <div className="space-y-2">
-      {/* Strength Bar */}
       <div className="flex items-center gap-2">
         <div className="flex-1 h-1.5 bg-white rounded-full overflow-hidden">
-          <div
-            className={`h-full transition-all duration-300 ${colorClasses[color]}`}
-            style={{ width: `${(score / 4) * 100}%` }}
-          />
+          <div className={`h-full transition-all duration-300 ${colorClasses[color]}`} style={{ width: `${(score / 4) * 100}%` }} />
         </div>
-        {label && (
-          <span className={`text-xs font-medium ${textClasses[color]}`}>
-            {label}
-          </span>
-        )}
+        {label && <span className={`text-xs font-medium ${textClasses[color]}`}>{label}</span>}
       </div>
-
-      {/* Requirements Checklist */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
         {requirementItems.map(({ key, label }) => (
           <div key={key} className="flex items-center gap-1.5 text-xs">
@@ -101,9 +83,7 @@ export default function PasswordStrength({ password, showDetails = true }: Passw
             ) : (
               <X className="w-3.5 h-3.5 text-black shrink-0" />
             )}
-            <span className={requirements[key as keyof typeof requirements] ? 'text-black' : 'text-black'}>
-              {label}
-            </span>
+            <span className="text-black">{label}</span>
           </div>
         ))}
       </div>
