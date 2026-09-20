@@ -12,7 +12,7 @@ type Campaign = {
 }
 type Contact = { id: string; email: string; first_name: string | null; last_name: string | null; tags: string[]; status: string }
 const STATUS_CONFIG = {
-  draft: { label: 'Draft', color: 'bg-[var(--av-surface)] text-[var(--av-text)]' }, scheduled: { label: 'Scheduled', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' }, sending: { label: 'Sending', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' }, sent: { label: 'Sent', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' }, paused: { label: 'Paused', color: 'bg-orange-100 text-orange-700' }, cancelled: { label: 'Cancelled', color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
+  draft: { label: 'Draft', color: 'bg-[var(--av-surface)] text-[var(--av-text)]' }, scheduled: { label: 'Scheduled', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' }, sending: { label: 'Sending', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' }, sent: { label: 'Sent', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' }, paused: { label: 'Paused', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' }, cancelled: { label: 'Cancelled', color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
 }
 
 export default function Campaigns() {
