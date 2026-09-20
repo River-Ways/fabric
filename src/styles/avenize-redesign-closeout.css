@@ -443,3 +443,55 @@ button, a, input, select, textarea {
     transition: none !important;
   }
 }
+
+
+/* Legacy UI purge — visual quarantine for old utility palettes.
+   Product semantics are expressed through Avenize tokens, not module colors. */
+[data-avenize-surface="app"] [class*="bg-blue-"],
+[data-avenize-surface="app"] [class*="bg-indigo-"],
+[data-avenize-surface="app"] [class*="bg-violet-"],
+[data-avenize-surface="app"] [class*="bg-purple-"],
+[data-avenize-surface="app"] [class*="bg-pink-"],
+[data-avenize-surface="app"] [class*="bg-cyan-"] {
+  background-color: var(--av-surface-2) !important;
+}
+[data-avenize-surface="app"] [class*="text-blue-"],
+[data-avenize-surface="app"] [class*="text-indigo-"],
+[data-avenize-surface="app"] [class*="text-violet-"],
+[data-avenize-surface="app"] [class*="text-purple-"],
+[data-avenize-surface="app"] [class*="text-pink-"],
+[data-avenize-surface="app"] [class*="text-cyan-"] {
+  color: var(--av-text-secondary) !important;
+}
+[data-avenize-surface="app"] [class*="border-blue-"],
+[data-avenize-surface="app"] [class*="border-indigo-"],
+[data-avenize-surface="app"] [class*="border-violet-"],
+[data-avenize-surface="app"] [class*="border-purple-"],
+[data-avenize-surface="app"] [class*="border-pink-"],
+[data-avenize-surface="app"] [class*="border-cyan-"] {
+  border-color: var(--av-border) !important;
+}
+[data-avenize-surface="public"] [class*="bg-blue-"],
+[data-avenize-surface="public"] [class*="bg-indigo-"],
+[data-avenize-surface="public"] [class*="bg-violet-"],
+[data-avenize-surface="public"] [class*="bg-purple-"],
+[data-avenize-surface="public"] [class*="bg-pink-"],
+[data-avenize-surface="public"] [class*="bg-cyan-"] {
+  background-color: var(--av-surface-2) !important;
+}
+[data-avenize-surface="public"] [class*="text-blue-"],
+[data-avenize-surface="public"] [class*="text-indigo-"],
+[data-avenize-surface="public"] [class*="text-violet-"],
+[data-avenize-surface="public"] [class*="text-purple-"],
+[data-avenize-surface="public"] [class*="text-pink-"],
+[data-avenize-surface="public"] [class*="text-cyan-"] {
+  color: var(--av-text-secondary) !important;
+}
+[data-avenize-surface="public"] [class*="border-blue-"],
+[data-avenize-surface="public"] [class*="border-indigo-"],
+[data-avenize-surface="public"] [class*="border-violet-"],
+[data-avenize-surface="public"] [class*="border-purple-"],
+[data-avenize-surface="public"] [class*="border-pink-"],
+[data-avenize-surface="public"] [class*="border-cyan-"] {
+  border-color: var(--av-border) !important;
+}
