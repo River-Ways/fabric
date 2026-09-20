@@ -133,7 +133,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
-              <FileText size={20} className="text-blue-500" />
+              <FileText size={20} className="text-[var(--av-primary)]500" />
             </div>
             <div>
               <div className="text-2xl font-bold">₦{(stats.pendingVAT / 1000).toFixed(0)}K</div>
@@ -248,7 +248,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
             <div key={account.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
-                  <Building2 size={24} className="text-blue-500" />
+                  <Building2 size={24} className="text-[var(--av-primary)]500" />
                 </div>
                 <div>
                   <h3 className="font-medium">{account.bank_name}</h3>
