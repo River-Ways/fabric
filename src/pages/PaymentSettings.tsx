@@ -76,7 +76,7 @@ export default function PaymentSettingsPage() {
           title="Total Received"
           value={`₦${payments.filter(p => p.status === 'successful').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}`}
           icon={<DollarSign size={18} />}
-          color="bg-[var(--av-success-soft)]0"
+          color="bg-[var(--av-success-soft)]"
         />
         <StatCard
           title="Successful"
@@ -88,13 +88,13 @@ export default function PaymentSettingsPage() {
           title="Pending"
           value={payments.filter(p => p.status === 'pending').length.toString()}
           icon={<RefreshCw size={18} />}
-          color="bg-[var(--av-warning-soft)]0"
+          color="bg-[var(--av-warning-soft)]"
         />
         <StatCard
           title="Failed"
           value={payments.filter(p => p.status === 'failed').length.toString()}
           icon={<XCircle size={18} />}
-          color="bg-[var(--av-danger-soft)]0"
+          color="bg-[var(--av-danger-soft)]"
         />
       </div>
 
