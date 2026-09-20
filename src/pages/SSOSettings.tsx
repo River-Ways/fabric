@@ -232,8 +232,8 @@ export default function SSOSettings() {
               { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]' },
               { name: 'Google', color: 'bg-[var(--av-danger-soft)]' },
               { name: 'OneLogin', color: 'bg-purple-600' },
-              { name: 'Ping Identity', color: 'bg-orange-500' },
-              { name: 'Duo', color: 'bg-teal-500' },
+              { name: 'Ping Identity', color: 'bg-[var(--av-warning-soft)]500' },
+              { name: 'Duo', color: 'bg-[var(--av-success-soft)]500' },
               { name: 'JumpCloud', color: 'bg-[var(--av-danger)]' },
               { name: 'Custom SAML', color: 'bg-black' },
             ].map((provider) => (
