@@ -4677,3 +4677,60 @@ User directive: execute remediation (P0-1 portal RLS;P0-2 CI divergence gate) ra
 - CI: latest SHA a1d8b7e — Type Check, Lint, Unit Tests, Design Constitution, Edge Functions Type Check, Schema Drift Check, **Migrations Apply Clean, Build** all SUCCESS (the migrate job previously blocked Build).
 - Deploy to Vercel: ran on the exact CI-approved commit;Deploy to Vercel ✓;E2E journey ✓;**Production contract verification ❌ (honest gate — standing live-DB/edge-fn blocker;expected. live deploy URL https://fabric-irmy5hxby-apped2.vercel.app → alias https://fabric-eta.vercel.app.
 - Remaining credential-gated (unchanged): live DB apply (SUPABASE_DB_URL), edge fns deploy + secrets (PAYSTACK_SECRET_KEY, RESEND_API_KEY, EMAIL_FROM, RESEND_WEBHOOK_SECRET, APP_URL, VITE_META_PIXEL_ID)→then verify-production.sh/e2e-production.sh green→ real payment journey → ads attribution certification.
+
+---
+
+## Session 61 (2026-09-19): Cloudflare build break — root cause was a missing PR gate, not the export
+
+User directive: fix the failing Cloudflare build "once and for all". The pasted
+log failed at `tsc -b --force` with nine TS2613 errors (CRM, CashFlow,
+ExpenseClaims, FinanceCenter, Leads, Payments, People, ProjectsNigeria,
+Reports) — "Module 'src/components/AvenizeState' has no default export".
+
+### The export fix was already shipped and is NOT the root cause
+- `c4bac88` (PR #123) added `export default AvenizeState` and merged at
+  **20:55:14Z**; the failing Cloudflare build ran at **21:15:34Z**, 20 minutes
+  AFTER, so that log cannot be explained by a missing export on main.
+- Verified independently: clean worktree at `c4bac88` → `tsc -b --force` = 0,
+  `vite build` = 0, `normalize-production-domain` = 0,
+  `verify-cloudflare-build` = 0. Main compiles and the whole non-auth half of
+  the Cloudflare chain passes.
+- The nine pages still import the default, and the module still exports it at
+  line 137. A regression guard already exists
+  (tests/frontend/lib/avenizeStateContract.test.ts).
+
+### ROOT CAUSE: ci.yml had no `pull_request` trigger
+`.github/workflows/ci.yml` holds `typecheck`, `lint`, `unit-tests`, `build`
+(and 8 more) but only triggered on `push` to main/develop, a developer branch
+pattern, and a nightly cron. **There was no `pull_request` trigger at all**, so
+those gates never ran before merge. That is how `820255c` ("implement Avenize
+UX/UI constitution v4") removed the default export, #122 merged on top of it,
+and the first signal was a broken production deploy. #123 then repaired it —
+the deploy broke because the gate was absent, not because the fix was wrong.
+Fix: added `pull_request: branches: [main]` to ci.yml.
+
+### Secondary: CI compiled on a different Node major than the deploy
+CI jobs hardcoded `node-version: '22'` while `.nvmrc` and the Cloudflare build
+image both use **24.18.0** (the log confirms
+`Detected the following tools from environment: nodejs@24.18.0`). A gate that
+typechecks on a different major than the one that ships cannot be trusted to
+predict the deploy. All 8 `setup-node` steps in ci.yml now use
+`node-version-file: '.nvmrc'`.
+
+### Verified
+typecheck 0, lint 0, unit 847/847, build 0, verify:cloudflare-build 0 on the
+branch; ci.yml parses with triggers [push, pull_request, schedule]; the new
+`pull_request` run fires on the PR (run 35480644211 registered all 12 jobs).
+
+### BLOCKER (not code): GitHub Actions assigned no runner to ANY job
+Every job in every workflow fails in ~2s with `runner_id: 0`, zero steps, and
+`runner_name: ""` — repo-wide, including docs-only branches and the previously
+green workflows. No workflow has succeeded in the last 60 runs. That is an
+account-level Actions disablement / billing / spending-limit condition, not a
+repository defect; it cannot be fixed from the codebase. Cloudflare's own build
+(independent of Actions) does compile main successfully.
+
+### Standing lesson
+A gate that exists but has no `pull_request` trigger is not a gate. Before
+trusting any CI signal, confirm the workflow actually runs on the event that
+precedes the deploy.
