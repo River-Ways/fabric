@@ -74,7 +74,7 @@ export default function Logistics() {
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                     delivery.status === 'delivered' ? 'bg-[var(--av-success)]/10' :
                     delivery.status === 'in_transit' ? 'bg-[var(--av-primary-soft)]/10' :
-                    'bg-[var(--av-warning-soft)]0/10'
+                    'bg-[var(--av-warning-soft)]/10'
                   }`}>
                     <Truck size={20} className={
                       delivery.status === 'delivered' ? 'text-[var(--av-success)]' :
