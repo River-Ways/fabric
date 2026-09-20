@@ -185,7 +185,7 @@ export default function AdminAnalytics() {
           value={analytics?.totalEvents?.toLocaleString() || '0'}
           subtitle={`Last ${timeRange} days`}
           icon={<Activity size={20} />}
-          color="bg-[var(--av-primary-soft)]0"
+          color="bg-[var(--av-primary-soft)]"
         />
         <SummaryCard
           title="Active Users"
