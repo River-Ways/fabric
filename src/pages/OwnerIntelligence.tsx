@@ -484,7 +484,7 @@ export default function OwnerIntelligence() {
                 </div>
                 <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[var(--av-primary-soft)]0 rounded-full"
+                    className="h-full bg-[var(--av-primary-soft)] rounded-full"
                     style={{ width: `${w.completion_rate ?? 0}%` }}
                   />
                 </div>
