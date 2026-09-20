@@ -179,19 +179,19 @@ export default function ExpenseClaimsPage() {
           title="Pending" 
           value={`₦${claims.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0).toLocaleString()}`}
           icon={<Clock size={18} />} 
-          color="bg-[var(--av-warning-soft)]0" 
+          color="bg-[var(--av-warning-soft)]" 
         />
         <StatCard 
           title="Approved" 
           value={`₦${claims.filter(c => ['approved', 'reimbursed'].includes(c.status)).reduce((sum, c) => sum + c.amount, 0).toLocaleString()}`}
           icon={<CheckCircle size={18} />} 
-          color="bg-[var(--av-success-soft)]0" 
+          color="bg-[var(--av-success-soft)]" 
         />
         <StatCard 
           title="Rejected" 
           value={claims.filter(c => c.status === 'rejected').length.toString()}
           icon={<XCircle size={18} />} 
-          color="bg-[var(--av-danger-soft)]0" 
+          color="bg-[var(--av-danger-soft)]" 
         />
       </div>
 
@@ -338,7 +338,7 @@ export default function ExpenseClaimsPage() {
                       <div className="mt-3 flex gap-2">
                         <button
                           onClick={() => handleApprove(claim.id)}
-                          className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)]0 text-white text-sm font-medium"
+                          className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)] text-white text-sm font-medium"
                         >
                           Approve
                         </button>
