@@ -265,7 +265,7 @@ export default function Quotes() {
     sent: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     accepted: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    converted: 'bg-purple-100 text-purple-700',
+    converted: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   }
 
   const statusLabels: Record<string, string> = {
@@ -365,7 +365,7 @@ export default function Quotes() {
                     </>
                   )}
                   {quote.status === 'accepted' && (
-                    <button onClick={() => convertToInvoice(quote)} className="flex items-center gap-1 px-3 py-1.5 bg-purple-500 text-white rounded-lg text-xs font-medium hover:bg-purple-600 transition">
+                    <button onClick={() => convertToInvoice(quote)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-xs font-medium hover:bg-[var(--av-primary)] transition">
                       <FileText size={14} /> Convert to Invoice
                     </button>
                   )}
