@@ -230,7 +230,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
               <div className="flex items-center gap-4">
                 <a
                   href="mailto:support@avenize.com?subject=Automations%20Beta%20Access%20Request"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-blue-900 rounded-xl text-sm font-medium hover:bg-[var(--av-primary-soft)] transition"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[var(--av-primary)] rounded-xl text-sm font-medium hover:bg-[var(--av-primary-soft)] transition"
                 >
                   <Sparkles className="w-4 h-4" />
                   Request Beta Access
@@ -305,15 +305,15 @@ const [automations, setAutomations] = useState<Automation[]>([])
       {/* BETA STATUS BANNER */}
       <div className="mb-6 p-4 bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-xl">
         <div className="flex items-start gap-3">
-          <div className="p-2 bg-blue-100 rounded-lg shrink-0">
+          <div className="p-2 bg-[var(--av-primary-soft)] rounded-lg shrink-0">
             <Zap size={20} className="text-[var(--av-primary)]" />
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-bold text-blue-900">Automations</h3>
+              <h3 className="font-bold text-[var(--av-primary)]">Automations</h3>
               <BetaBadge />
             </div>
-            <p className="text-sm text-blue-800">
+            <p className="text-sm text-[var(--av-primary)]">
               <strong>Creating and saving automations works.</strong> Execution triggers when events occur 
               (deal won, task completed, etc.) require the Edge Function to be deployed. 
             </p>
