@@ -170,21 +170,21 @@ export default function CustomerPortal() {
       <div className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-2xl p-6 mb-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0">
-            <Users className="w-6 h-6 text-purple-600" />
+            <Users className="w-6 h-6 text-[var(--av-primary)]" />
           </div>
           <div>
-            <h3 className="font-semibold text-purple-900">Client Self-Service Portal</h3>
-            <p className="text-sm text-purple-700 mt-1">
+            <h3 className="font-semibold text-[var(--av-primary)]">Client Self-Service Portal</h3>
+            <p className="text-sm text-[var(--av-primary)] mt-1">
               Invite clients to view their invoices, track project progress, and submit support tickets — without needing to email you.
             </p>
             <div className="flex items-center gap-4 mt-3">
-              <span className="flex items-center gap-1 text-xs text-purple-600">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-primary)]">
                 <FileText size={12} /> Invoices
               </span>
-              <span className="flex items-center gap-1 text-xs text-purple-600">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-primary)]">
                 <FolderKanban size={12} /> Projects
               </span>
-              <span className="flex items-center gap-1 text-xs text-purple-600">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-primary)]">
                 <MessageSquare size={12} /> Tickets
               </span>
             </div>
@@ -248,7 +248,7 @@ export default function CustomerPortal() {
                           </span>
                         )}
                         {invitation.can_view_projects && (
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-purple-50 text-purple-600">
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
                             <FolderKanban size={10} className="inline mr-0.5" /> Projects
                           </span>
                         )}
