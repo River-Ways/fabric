@@ -10,16 +10,16 @@ import {
 import SarahChat from '../components/SarahChat'
 
 const BRAND = {
-  primary: '#155BB4',
-  primarySoft: 'rgba(21, 91, 180, 0.08)',
-  gradient: 'linear-gradient(135deg, #155BB4 0%, #4285F4 52%, #34A853 100%)',
-  surface: '#F7F9FC',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  border: '#E4E8EF',
-  success: '#157342',
-  purple: '#6D4AFF',
-  warm: '#A85A18',
+  primary: 'var(--av-primary)',
+  primarySoft: 'var(--av-primary-soft)',
+  gradient: 'var(--av-gradient)',
+  surface: 'var(--av-surface-muted)',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
+  border: 'var(--av-border)',
+  success: 'var(--av-success)',
+  purple: 'var(--av-accent)',
+  warm: 'var(--av-warning)',
 }
 
 const ROLE_STORIES = [

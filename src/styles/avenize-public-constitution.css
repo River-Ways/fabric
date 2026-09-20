@@ -1,0 +1,108 @@
+/* Avenize Public Surface Constitution
+ * One visual system for marketing, policy, legal, auth and public web.
+ * Business/app surfaces consume the same tokens through the canonical brand layer.
+ */
+
+:root {
+  --av-public-max: 1240px;
+  --av-public-radius: 18px;
+  --av-public-radius-sm: 12px;
+}
+
+.av-public-section {
+  background: var(--av-surface-muted) !important;
+  color: var(--av-text) !important;
+}
+
+.av-public-hero {
+  background: var(--av-surface-muted) !important;
+}
+
+.av-public-section h1,
+.av-public-section h2,
+.av-public-section h3,
+.av-public-section h4 {
+  color: var(--av-text) !important;
+}
+
+.av-public-section p,
+.av-public-section li {
+  color: var(--av-text-secondary);
+}
+
+.av-public-section a:not([class*="text-white"]) {
+  color: var(--av-text);
+}
+
+.av-public-section [class*="gradient"] {
+  background-image: none !important;
+}
+
+.av-public-section button,
+.av-public-section a[role="button"] {
+  border-radius: var(--av-public-radius-sm);
+}
+
+.av-public-section .shadow-2xl,
+.av-public-section .shadow-xl,
+.av-public-section .shadow-lg {
+  box-shadow: var(--av-shadow-float) !important;
+}
+
+.av-public-section input,
+.av-public-section textarea,
+.av-public-section select {
+  border-color: var(--av-border) !important;
+  border-radius: var(--av-public-radius-sm);
+}
+
+.av-public-section :focus-visible {
+  outline: 2px solid var(--av-primary);
+  outline-offset: 2px;
+}
+
+/* Remove old Google/AI-style palette leaks from public surfaces while
+   preserving semantic success/warning/danger colors. */
+[data-avenize-surface="public"] .bg-blue-50,
+[data-avenize-surface="public"] .bg-indigo-50,
+[data-avenize-surface="public"] .bg-purple-50,
+[data-avenize-surface="public"] .bg-violet-50 {
+  background-color: var(--av-primary-subtle) !important;
+}
+
+[data-avenize-surface="public"] .text-blue-500,
+[data-avenize-surface="public"] .text-blue-600,
+[data-avenize-surface="public"] .text-indigo-500,
+[data-avenize-surface="public"] .text-indigo-600,
+[data-avenize-surface="public"] .text-purple-500,
+[data-avenize-surface="public"] .text-purple-600,
+[data-avenize-surface="public"] .text-violet-500,
+[data-avenize-surface="public"] .text-violet-600 {
+  color: var(--av-text) !important;
+}
+
+[data-avenize-surface="public"] .border-blue-100,
+[data-avenize-surface="public"] .border-indigo-100,
+[data-avenize-surface="public"] .border-purple-100,
+[data-avenize-surface="public"] .border-violet-100 {
+  border-color: var(--av-border) !important;
+}
+
+@media (max-width: 640px) {
+  .av-public-section {
+    overflow-x: clip;
+  }
+
+  .av-public-section h1 {
+    letter-spacing: -0.035em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-public-section *,
+  .av-public-section *::before,
+  .av-public-section *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

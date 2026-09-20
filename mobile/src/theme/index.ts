@@ -1,41 +1,40 @@
-// Avenize mobile theme — mirrors the web brand tokens (unified primary #155BB4).
-// Single source of truth for colors so mobile and web stay in sync. The web
-// darkened its primary from #4285F4 to #155BB4 for WCAG-AA (Session 18); mobile
-// matches so all surfaces share one primary.
+// Avenize mobile theme — canonical neutral-first product language.
+// Mobile deliberately uses the same semantic roles as the web: primary action,
+// neutral surfaces, restrained status colors, and no legacy module palette.
 
 export const colors = {
-  primary: '#155BB4',
-  primaryHover: '#1247A0',
-  primaryActive: '#0F3B86',
-  primarySoft: 'rgba(21, 91, 180, 0.08)',
+  primary: '#111111',
+  primaryHover: '#000000',
+  primaryActive: '#000000',
+  primarySoft: 'rgba(17, 17, 17, 0.08)',
 
   surface: '#FFFFFF',
-  surface2: '#F8F9FA',
-  surface3: '#F1F3F4',
-  surfaceInverse: '#202124',
+  surface2: '#F5F5F5',
+  surface3: '#EAEAEA',
+  surfaceInverse: '#111111',
 
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textTertiary: '#9AA0A6',
-  textDisabled: '#DADCE0',
+  text: '#111111',
+  textSecondary: '#3F3F46',
+  textTertiary: '#71717A',
+  textDisabled: '#A1A1AA',
 
-  border: '#E8EAED',
-  borderStrong: '#DADCE0',
+  border: '#E4E4E7',
+  borderStrong: '#D4D4D8',
 
-  success: '#34A853',
-  successSoft: 'rgba(52, 168, 83, 0.08)',
-  warning: '#FBBC05',
-  warningSoft: 'rgba(251, 188, 5, 0.08)',
-  danger: '#EA4335',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
-  info: '#4285F4',
+  success: '#157342',
+  successSoft: 'rgba(21, 115, 66, 0.08)',
+  warning: '#845400',
+  warningSoft: 'rgba(132, 84, 0, 0.08)',
+  danger: '#B3261E',
+  dangerSoft: 'rgba(179, 38, 30, 0.08)',
+  info: '#3F3F46',
 
-  accent: '#8B5CF6',
-  accentHr: '#8B5CF6',
-  accentSales: '#4285F4',
-  accentFinance: '#34A853',
-  accentProjects: '#FBBC05',
-  accentComms: '#EC4899',
+  accent: '#52525B',
+  accentHr: '#52525B',
+  accentSales: '#111111',
+  accentFinance: '#157342',
+  accentProjects: '#845400',
+  accentComms: '#3F3F46',
 } as const
 
 export const spacing = {

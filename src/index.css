@@ -13,19 +13,19 @@
   --avenize-white: var(--av-surface);
   --avenize-stone: var(--av-surface-3);
   --avenize-gray: var(--av-surface-2);
-  --avenize-gradient-start: #155BB4;
-  --avenize-gradient-mid: #4285F4;
-  --avenize-gradient-end: #34A853;
-  --avenize-sales: #155BB4;
-  --avenize-finance: #34A853;
-  --avenize-projects: #FBBC05;
-  --avenize-hr: #8B5CF6;
-  --avenize-communication: #EC4899;
-  --avenize-ai: #06B6D4;
-  --avenize-automation: #F97316;
-  --avenize-analytics: #6366F1;
-  --avenize-accent-start: var(--avenize-gradient-start);
-  --avenize-accent-end: var(--avenize-gradient-end);
+  --avenize-gradient-start: var(--av-primary);
+  --avenize-gradient-mid: var(--av-text-secondary);
+  --avenize-gradient-end: var(--av-text);
+  --avenize-sales: var(--av-primary);
+  --avenize-finance: var(--av-success);
+  --avenize-projects: var(--av-warning);
+  --avenize-hr: var(--av-accent);
+  --avenize-communication: var(--av-text-secondary);
+  --avenize-ai: var(--av-info);
+  --avenize-automation: var(--av-accent);
+  --avenize-analytics: var(--av-text-secondary);
+  --avenize-accent-start: var(--av-primary);
+  --avenize-accent-end: var(--av-text);
 }
 
 body {
@@ -73,8 +73,8 @@ select:invalid { color: var(--av-text-muted); }
    ============================================ */
 .card { background: var(--av-surface); border-radius: var(--av-radius-lg); box-shadow: var(--av-elevation-1); transition: transform var(--av-transition-normal), box-shadow var(--av-transition-normal); }
 .card-interactive:hover { transform: translateY(-2px); box-shadow: var(--av-elevation-2); }
-.card-hero { position: relative; background: linear-gradient(160deg, #171310 0%, var(--av-black) 62%); border-radius: var(--av-radius-xl); overflow: hidden; box-shadow: var(--av-elevation-2); }
-.card-hero::before { content: ""; position: absolute; top: -120px; right: -100px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, var(--av-primary) 0%, rgba(21, 91, 180, 0.18) 45%, transparent 72%); opacity: 0.35; filter: blur(2px); pointer-events: none; }
+.card-hero { position: relative; background: var(--av-gradient); border-radius: var(--av-radius-xl); overflow: hidden; box-shadow: var(--av-elevation-2); }
+.card-hero::before { content: ""; position: absolute; top: -120px; right: -100px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, var(--av-primary) 0%, var(--av-primary-soft) 45%, transparent 72%); opacity: 0.35; filter: blur(2px); pointer-events: none; }
 .card-hero > * { position: relative; z-index: 1; }
 .glass-card { background: var(--av-glass-bg); backdrop-filter: var(--av-glass-blur); -webkit-backdrop-filter: var(--av-glass-blur); border-radius: var(--av-radius-xl); box-shadow: var(--av-elevation-1); }
 .card-flat { background: var(--av-surface-2); border-radius: var(--av-radius-md); }
@@ -118,7 +118,7 @@ select:invalid { color: var(--av-text-muted); }
 .accent-finance { color: var(--av-finance); }
 .accent-projects { color: var(--av-projects); }
 .accent-hr { color: var(--av-hr); }
-.accent-communication { color: #EC4899; }
+.accent-communication { color: var(--av-text-secondary); }
 .accent-ai { color: var(--av-info); }
 .accent-automation { color: var(--av-accent); }
 .accent-analytics { color: var(--av-hr); }
@@ -126,10 +126,10 @@ select:invalid { color: var(--av-text-muted); }
 .bg-accent-finance { background-color: var(--av-finance-bg); color: var(--av-finance); }
 .bg-accent-projects { background-color: var(--av-projects-bg); color: var(--av-projects); }
 .bg-accent-hr { background-color: var(--av-hr-bg); color: var(--av-hr); }
-.bg-accent-communication { background-color: rgba(236, 72, 153, 0.08); }
+.bg-accent-communication { background-color: var(--av-surface-2); }
 .bg-accent-ai { background-color: var(--av-info-bg); }
 .bg-accent-automation { background-color: var(--av-accent-soft); }
-.bg-accent-analytics { background-color: rgba(139, 92, 246, 0.08); }
+.bg-accent-analytics { background-color: var(--av-surface-2); }
 .btn-gradient { background: var(--av-gradient); color: white; }
 .btn-gradient:hover { opacity: 0.9; box-shadow: var(--av-elevation-2); }
 

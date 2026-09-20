@@ -9,6 +9,8 @@ import './styles/app-brand-overrides.css'
 import './styles/avenize-brand-final.css'
 import './styles/accessibility-overrides.css'
 import './styles/avenize-final-experience.css'
+import './styles/avenize-redesign-closeout.css'
+import './styles/avenize-public-constitution.css'
 import './components/SarahChat'
 import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
@@ -21,8 +23,10 @@ import MarketingLaunchBridge from './components/MarketingLaunchBridge'
 // changes the public Avenize marketing site.
 if (typeof document !== 'undefined') {
   const host = window.location.hostname
-  if (host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1') {
+  if (host === 'app.avenize.com') {
     document.documentElement.dataset.avenizeSurface = 'app'
+  } else if (host === 'avenize.com' || host === 'www.avenize.com' || host === 'localhost' || host === '127.0.0.1') {
+    document.documentElement.dataset.avenizeSurface = 'public'
   }
 }
 
