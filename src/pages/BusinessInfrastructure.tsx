@@ -200,7 +200,7 @@ function BranchesTab({ businessId }: { businessId?: string }) {
         <div className="space-y-3">
           {branches.map((branch) => (
             <div key={branch.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]0/10 flex items-center justify-center"><MapPin size={18} className="text-[var(--av-primary)]" /></div>
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center"><MapPin size={18} className="text-[var(--av-primary)]" /></div>
               <div className="flex-1">
                 <div className="flex items-center gap-2"><span className="font-medium">{branch.name}</span>
                   {branch.is_headquarters && <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">HQ</span>}
