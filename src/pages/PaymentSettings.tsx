@@ -52,7 +52,7 @@ export default function PaymentSettingsPage() {
     successful: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
     pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
     failed: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
-    processing: { bg: 'bg-blue-100', text: 'text-[var(--av-primary)]' },
+    processing: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
   }
 
   return (
