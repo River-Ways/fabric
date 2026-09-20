@@ -67,8 +67,8 @@ const STATUS_COLORS = {
 const APPLICATION_STATUS_COLORS = {
   new: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   screening: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-  interview: 'bg-purple-100 text-purple-700',
-  offer: 'bg-teal-100 text-teal-700',
+  interview: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
+  offer: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   hired: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
