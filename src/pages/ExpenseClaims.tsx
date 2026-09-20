@@ -138,7 +138,7 @@ export default function ExpenseClaimsPage() {
     pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]', icon: Clock },
     approved: { bg: 'bg-green-100', text: 'text-[var(--av-success)]', icon: CheckCircle },
     rejected: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]', icon: XCircle },
-    reimbursed: { bg: 'bg-blue-100', text: 'text-[var(--av-primary)]', icon: CreditCard },
+    reimbursed: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]', icon: CreditCard },
   }
 
   const filteredClaims = filter === 'all' 
