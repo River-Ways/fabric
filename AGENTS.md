@@ -4800,3 +4800,70 @@ accepting the new config while rejecting the old.
 - Hoisting hides dependency deletions. A package can be absent from
   package.json yet present in node_modules purely transitively.
 
+## Session (2026-09-21): Closeout — Actions outage evidence, deployability reconciliation
+
+Controlled closeout of the Cloudflare build repair. Facts established by
+reproduction and API evidence, not inference.
+
+### The dependency break is narrower than first reported
+Full-history trace (the repo was a shallow clone — `git fetch --unshallow` was
+required before this was trustworthy) shows `e2aaacc` ("remove duplicate
+package entries") removed **one** line, `@vitejs/plugin-react`, and it was the
+only declaration (verified: 1 occurrence in the pre-image). The other four —
+`vite`, `tailwindcss`, `@playwright/test`, `vercel` — were dropped earlier and
+deliberately: `555afcf` (vite, tailwindcss), `f4f804a` (vercel, on the
+Cloudflare move), `e9e5fd2` (@playwright/test). They were re-declared by
+39bef5c because the committed lockfile still lists all five in its root
+`devDependencies`, so `npm ci` — which installs from package.json — had no
+provider for them. `vite`/`tailwindcss` happened to survive by hoisting; only
+`@vitejs/plugin-react` had no transitive provider, which is why it was the
+single visible symptom.
+
+### Actions outage — evidence, and the limitation
+- 2500 runs sampled (2026-09-17T18:53Z → 2026-09-21T16:43Z): **7 successes
+  total, all Dependabot.** Every repository workflow run fails with
+  `steps=0` and no runner assigned.
+- **Decisive contrast, same minute (2026-09-18T14:48):** Dependabot runs
+  35358512296 / 35358514593 executed 5 steps on a real runner
+  (`GitHub Actions 1000025823`) and **succeeded**; repository workflow runs in
+  that same minute executed 0 steps and failed. So this is not a repo defect
+  and not a total Actions outage — **Dependabot has a separate runner
+  allowance**, which is why only it can still run.
+- Amplification: 295 failures + 77 cancellations in the single hour
+  2026-09-20T18, driven by 68 `fix(ui)` commits in a 39-minute window
+  (19:47–20:26 on 2026-09-20). Each push fans out to ~8 workflows, so one
+  commit storm ≈ 8+ runs.
+- **API limitation (documented, not guessed):** billing and permissions
+  endpoints return **HTTP 403 `Resource not accessible by integration`** —
+  `/users/{u}/settings/billing/actions`, `repos/{r}/actions/permissions`,
+  `commits/{sha}/check-runs`, and the PR `statusCheckRollup` GraphQL field.
+  Actions minutes consumed cannot be read with the available token. The
+  exhaustion moment cannot be pinned tighter than "present across the sampled
+  window"; no sampled run executed steps.
+
+### Recursive push-to-main workflow (real hazard, not the storm's cause)
+`mobile-native.yml` triggers on `push: branches: [main]` **and** pushes to
+`main` (`git push origin HEAD:main`) when Capacitor output changes. That is a
+self-retrigger loop by construction; it has produced 2 commits so far
+(3cb930c, 139f4a4) because the `git diff --cached --quiet` guard usually
+holds. Still a workflow that may write directly to main — the storm itself
+came from an external agent crediting `akinsify00511-cpu`, not from any repo
+workflow (nothing in the tree generates `fix(ui)` commits).
+
+### Deployability
+- PR #126 test-merges into main with **0 conflicts**; the merged tree restores
+  all five devDependencies and keeps `verify-dependency-integrity` as the
+  first `build` step.
+- `npm clean-install` → 611 packages; `npm run build` → 0; `npm run test:unit`
+  → **847/847 (81 files)**. The earlier 851 figure was stale — the real unit
+  count is 847, matching what CI runs (`test:unit`).
+- `npm test` is **not** the unit suite: it is `playwright test`, and
+  `playwright.config.ts` sets `testDir: './tests'`, so Playwright collects the
+  vitest specs and dies (`Cannot read properties of undefined (reading
+  'config')`). On main it fails harder — exit 127, `playwright: not found`,
+  because the dep was missing. Pre-existing misconfiguration; CI runs
+  `test:unit`, so it does not gate the build.
+- Production sits behind a Cloudflare Turnstile challenge (`cf-mitigated:
+  challenge`); `robots.txt` returns 200 from a *different* revision than the
+  repo's file, so production serves an older asset set. Verifying the live app
+  automatically needs either a bypass token or a Turnstile-capable browser.
