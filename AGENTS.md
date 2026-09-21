@@ -4727,10 +4727,72 @@ Every job in every workflow fails in ~2s with `runner_id: 0`, zero steps, and
 `runner_name: ""` — repo-wide, including docs-only branches and the previously
 green workflows. No workflow has succeeded in the last 60 runs. That is an
 account-level Actions disablement / billing / spending-limit condition, not a
-repository defect; it cannot be fixed from the codebase. Cloudflare's own build
-(independent of Actions) does compile main successfully.
+repository defect; it cannot be fixed from the codebase.
 
-### Standing lesson
-A gate that exists but has no `pull_request` trigger is not a gate. Before
-trusting any CI signal, confirm the workflow actually runs on the event that
-precedes the deploy.
+### CORRECTION: main did NOT build — the real Cloudflare blocker
+The earlier claim in this entry ("Cloudflare's own build compiles main
+successfully") was WRONG. Reproduced by running the exact Cloudflare sequence
+(`npm clean-install` → `npm run build`) against `origin/main` @ 0b2db3b:
+
+```
+vite.config.ts(2,19): error TS2307: Cannot find module '@vitejs/plugin-react'
+```
+
+Root cause: commit **e2aaacc** ("fix(ui): remove duplicate package entries")
+deleted a run of devDependency lines on the assumption they were all
+duplicates. Real duplicates existed (`@types/node`, `@types/react-dom`,
+`@axe-core/playwright`, the `@testing-library/*` trio), but the same hunk also
+removed the *only* declaration of five packages the lockfile still declared:
+
+    @vitejs/plugin-react  vite  tailwindcss  @playwright/test  vercel
+
+`vite.config.ts` imports `@vitejs/plugin-react` and vitest.config.ts does too,
+so typecheck and build both fail. Restored all five from the lockfile's own
+recorded specs (`^6.0.4`, `^8.2.0`, `^4.3.3`, `^1.63.0`, `^58.9.0`), which the
+committed lockfile already satisfies — no lockfile regeneration was needed.
+
+**Why CI never caught it:** ci.yml (and ux-tests, capability-foundation) run
+`npm install --package-lock-only` *before* `npm ci`. That silently regenerates
+the lockfile from package.json, erasing the mismatch — so CI installed a tree
+that happened to contain the missing packages and stayed green. Cloudflare runs
+`npm clean-install` with no regeneration step, so it was the only surface that
+saw the truth. Never treat a lockfile-regenerating CI step as dependency
+verification. (cloudflare-preview.yml does use a strict `npm ci` with no
+regeneration and would have caught this — but the runner outage meant it never
+executed.)
+
+**Why nothing else caught it either:** hoisting. `vite` and `tailwindcss`
+remained in `node_modules` as transitive deps of `@tailwindcss/vite` and
+`vitest`, so the tree looked complete. Only `@vitejs/plugin-react` had no
+transitive provider, which is why it was the sole visible failure.
+
+### Guard added: scripts/verify-dependency-integrity.mjs
+Wired as the first step of `npm run build` so the deploy command itself fails
+fast. Three checks: lockfile↔package.json parity in both directions; every bare
+import must resolve to a declared package (unresolvable ones are fatal, hoisted
+ones warn); and a build-critical allowlist (`vite`, `@vitejs/plugin-react`,
+`tailwindcss`, `typescript`) must be *declared*, not merely hoisted.
+Negative-tested: removing `@vitejs/plugin-react` fails with the parity and
+build-critical errors. Deliberate exceptions are named in the file
+(`rollup-plugin-visualizer` is installed on demand by launch-performance.yml).
+
+### Also fixed: TypeScript 7 removed baseUrl
+`tsconfig.app.json` carried `baseUrl: "."` plus
+`ignoreDeprecations: "6.0"` (which existed only to silence the baseUrl
+deprecation). TS 7 rejects baseUrl outright — TS5102, a hard error — so the
+next typescript bump would break the build. Removed both: `paths` has resolved
+relative to the tsconfig since TS 5, so `@/*` → `./src/*` is unchanged, and
+Vite has its own independent `@` alias. Verified tsc 6.0.3 clean and TS 7.0.2
+accepting the new config while rejecting the old.
+
+### Standing lessons
+- A gate that exists but has no `pull_request` trigger is not a gate. Before
+  trusting any CI signal, confirm the workflow actually runs on the event that
+  precedes the deploy.
+- A dependency-deletion commit is only safe if you check each line for a second
+  occurrence. "Looks like a duplicate block" is not evidence.
+- Verify the deploy path, not a CI approximation of it: reproduce with the
+  platform's own commands (`npm clean-install`) before believing a green run.
+- Hoisting hides dependency deletions. A package can be absent from
+  package.json yet present in node_modules purely transitively.
+
