@@ -14,6 +14,12 @@ permissions:
 
 jobs:
   wire-and-verify:
+    # The commit step pushes back to this same branch, which re-triggers the
+    # workflow. The second run finds no diff and exits, but the guard avoids
+    # paying for even that one duplicate.
+    if: >-
+      github.event_name != 'push' ||
+      !startsWith(github.event.head_commit.message, 'feat: expose operational intelligence desks')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

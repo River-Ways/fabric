@@ -3,6 +3,18 @@ name: Avenize Native Mobile Gate
 on:
   push:
     branches: [main]
+    # The native shells are materialised from the web build, so they only change
+    # when the native inputs change. Without this filter the job ran on every
+    # push to main, and each run spent ~29 billed minutes on the macOS runner
+    # (10x multiplier on private repos) re-verifying projects that were already
+    # current. Paths match .github/workflows/mobile-native-build.yml.
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/mobile-native.yml'
   workflow_dispatch:
 
 concurrency:
@@ -15,6 +27,13 @@ permissions:
 jobs:
   materialize-native:
     name: Materialize and verify Capacitor Android
+    # The commit step below pushes native artifacts back to main, which matches
+    # this workflow's path filter. Without this guard the bot's own commit
+    # re-triggers the workflow and re-runs the macOS job. Second runs find no
+    # diff and stop, but each change still cost a duplicate macOS run.
+    if: >-
+      github.event_name != 'push' ||
+      !startsWith(github.event.head_commit.message, 'build(mobile): materialize')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -84,7 +103,10 @@ jobs:
 
   verify-ios:
     name: Verify Capacitor iOS project
-    if: ${{ always() }}
+    # `always()` keeps this running when the Android job fails, but it must not
+    # run when materialize-native was skipped by the recursion guard — that
+    # would spend the macOS 10x runner on a duplicate of the same commit.
+    if: ${{ always() && needs.materialize-native.result != 'skipped' }}
     needs: materialize-native
     runs-on: macos-latest
     steps:
