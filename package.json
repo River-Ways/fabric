@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
     "deploy": "npm run deploy:cloudflare",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npx wrangler@4.133.0 deploy --config wrangler.jsonc",
+    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx wrangler@4.133.0 deploy --config wrangler.jsonc",
     "deploy:preview": "npm run build && npx wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
@@ -47,7 +47,8 @@
     "avenize:store-readiness": "node scripts/store-readiness.mjs",
     "avenize:redesign:check": "node scripts/check_redesign_closeout.mjs",
     "verify:cloudflare-build": "node scripts/verify-cloudflare-build.mjs",
-    "verify:migrations": "python3 scripts/check_migration_apply.py"
+    "verify:migrations": "python3 scripts/check_migration_apply.py",
+    "verify:cloudflare-config": "node scripts/verify-cloudflare-production.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
