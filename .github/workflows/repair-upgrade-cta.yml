@@ -1,6 +1,10 @@
 name: One-time Upgrade CTA Repair
 on:
   workflow_dispatch:
+concurrency:
+  group: repair-upgrade-cta-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 jobs:

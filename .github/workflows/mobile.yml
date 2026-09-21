@@ -11,6 +11,10 @@ on:
       - 'mobile/**'
   workflow_dispatch:
 
+concurrency:
+  group: mobile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   typecheck:
     name: Mobile Type Check

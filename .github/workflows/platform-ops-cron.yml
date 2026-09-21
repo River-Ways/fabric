@@ -6,9 +6,19 @@ on:
     paths:
       - '.github/workflows/platform-ops-cron.yml'
   schedule:
-    # Health check: every 5 minutes (Supabase-only — no third-party providers).
-    - cron: '*/5 * * * *'
+    # Backstop only. The real health check now runs every 5 minutes inside the
+    # database via pg_cron (migration 20260921100000_pg_cron_platform_health_check),
+    # which costs nothing. This workflow previously ran on '*/5 * * * *': 288
+    # billed Actions runs/day against a 2,000 minute/month private-repo
+    # allowance, which exhausted the quota and stopped runners being allocated
+    # for every workflow. Hourly keeps an out-of-band liveness check without
+    # burning the budget. Use workflow_dispatch for an immediate check.
+    - cron: '17 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: platform-ops-cron-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   health-check:

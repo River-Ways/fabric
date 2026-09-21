@@ -2,11 +2,15 @@ name: Standalone Feature Completeness Gate
 
 on:
   push:
-    branches: [main, develop, 'fix/continuous-operationalization-*']
+    branches: [main, develop]
   pull_request:
     branches: [main, develop]
   schedule:
     - cron: '30 0 * * *'
+
+concurrency:
+  group: standalone-feature-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

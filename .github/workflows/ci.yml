@@ -10,6 +10,10 @@ on:
 
 # CI is read-only. A compromised dependency/test cannot use the workflow token
 # to mutate repository contents, issues, releases, or deployments.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

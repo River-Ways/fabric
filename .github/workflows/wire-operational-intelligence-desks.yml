@@ -5,6 +5,10 @@ on:
     branches:
       - feat/operational-intelligence-desks
 
+concurrency:
+  group: wire-oi-desks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 

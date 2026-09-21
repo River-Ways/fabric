@@ -2,7 +2,7 @@
   "counts": {
     "tables": 514,
     "views": 6,
-    "functions": 558,
+    "functions": 559,
     "buckets": 8,
     "edge_functions": 26
   },
@@ -9056,6 +9056,17 @@
     },
     {
       "kind": "function",
+      "name": "run_platform_health_check",
+      "defined_in": "20260921100000_pg_cron_platform_health_check.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "run_recommendation_rules",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -11727,6 +11738,9 @@
       ""
     ],
     "run_operational_intelligence_escalations": [
+      ""
+    ],
+    "run_platform_health_check": [
       ""
     ],
     "run_recommendation_rules": [
