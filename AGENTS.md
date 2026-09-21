@@ -4751,15 +4751,15 @@ so typecheck and build both fail. Restored all five from the lockfile's own
 recorded specs (`^6.0.4`, `^8.2.0`, `^4.3.3`, `^1.63.0`, `^58.9.0`), which the
 committed lockfile already satisfies — no lockfile regeneration was needed.
 
-**Why CI never caught it:** ci.yml (and ux-tests, capability-foundation) run
-`npm install --package-lock-only` *before* `npm ci`. That silently regenerates
-the lockfile from package.json, erasing the mismatch — so CI installed a tree
-that happened to contain the missing packages and stayed green. Cloudflare runs
-`npm clean-install` with no regeneration step, so it was the only surface that
-saw the truth. Never treat a lockfile-regenerating CI step as dependency
-verification. (cloudflare-preview.yml does use a strict `npm ci` with no
-regeneration and would have caught this — but the runner outage meant it never
-executed.)
+**Why CI never caught it:** ci.yml's gates had no `pull_request` trigger before
+abf7006 — they ran only on push to main, a developer branch pattern, and a
+nightly schedule. So no gate consulted the PR before merge, and the first
+signal was the failed Cloudflare deploy. (The `npm install --package-lock-only`
+step ahead of `npm ci` is NOT a masking mechanism: with a clean node_modules it
+is reproducible that the sequence still yields TS2307 — verified by removing the
+dep with the lockfile still declaring it, running the exact CI sequence, and
+getting TSC=2. Note it *does* rewrite the lockfile, so it can only mislead when
+node_modules already holds leftover packages from a prior install.)
 
 **Why nothing else caught it either:** hoisting. `vite` and `tailwindcss`
 remained in `node_modules` as transitive deps of `@tailwindcss/vite` and
@@ -4768,12 +4768,13 @@ transitive provider, which is why it was the sole visible failure.
 
 ### Guard added: scripts/verify-dependency-integrity.mjs
 Wired as the first step of `npm run build` so the deploy command itself fails
-fast. Three checks: lockfile↔package.json parity in both directions; every bare
-import must resolve to a declared package (unresolvable ones are fatal, hoisted
-ones warn); and a build-critical allowlist (`vite`, `@vitejs/plugin-react`,
-`tailwindcss`, `typescript`) must be *declared*, not merely hoisted.
-Negative-tested: removing `@vitejs/plugin-react` fails with the parity and
-build-critical errors. Deliberate exceptions are named in the file
+fast, without depending on any CI gate. Three checks: lockfile↔package.json
+parity in both directions; every bare import must resolve to a declared package
+(unresolvable ones are fatal, hoisted ones warn); and a build-critical allowlist
+(`vite`, `@vitejs/plugin-react`, `tailwindcss`, `typescript`) must be
+*declared*, not merely hoisted — the hoisting half is what the type checker
+cannot express. Negative-tested: removing `@vitejs/plugin-react` fails with the
+parity and build-critical errors. Deliberate exceptions are named in the file
 (`rollup-plugin-visualizer` is installed on demand by launch-performance.yml).
 
 ### Also fixed: TypeScript 7 removed baseUrl
@@ -4793,6 +4794,9 @@ accepting the new config while rejecting the old.
   occurrence. "Looks like a duplicate block" is not evidence.
 - Verify the deploy path, not a CI approximation of it: reproduce with the
   platform's own commands (`npm clean-install`) before believing a green run.
+- Do not build a theory of *why* a gate missed something without reproducing it
+  with a clean tree. The lockfile-regeneration explanation for this bug felt
+  right and was wrong; one experiment on a clean node_modules disproved it.
 - Hoisting hides dependency deletions. A package can be absent from
   package.json yet present in node_modules purely transitively.
 
