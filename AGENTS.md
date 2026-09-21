@@ -4746,3 +4746,54 @@ new branch (consistent with the account-level block).
 - Write commit messages with the file editor + `git commit -F` - the terminal
   refuses multi-line heredocs.
 - Commit needs identity: `git -c user.name=... -c user.email=... commit`.
+
+---
+
+## Session 61 (2026-09-21): GitHub Actions outage — macOS 10x multiplier exhaustion
+
+Root cause of the 2026-09-13/14 CI collapse, established with API evidence.
+Full report: `docs/ops/GITHUB_ACTIONS_INCIDENT_2026-09.md`; policy:
+`docs/ops/GITHUB_ACTIONS_GOVERNANCE.md`.
+
+### What actually happened
+`mobile-native.yml` ran `verify-ios` on **`macos-latest`** (10x billed
+multiplier on private repos) with **no `paths:` filter**, so it fired on EVERY
+push to `main`. Measured pre-outage: Android 141s ubuntu + iOS 173s macOS =
+~31 billed minutes per run. Billed runs/day: 46 (09-10), 45 (09-11), 97
+(09-12), 23 (09-13) — approximately **6,540 billed minutes** against a 2,000
+min/month allowance. Runners stopped being allocated 2026-09-14 (jobs report
+`runner_name: ""`, `runner_id: 0`, zero steps, ~3s). Dependabot still gets a
+runner (separate allowance) — that asymmetry is the signature of minute
+exhaustion, not a YAML fault.
+
+### Correction to an earlier (wrong) conclusion
+`platform-ops-cron.yml` at `*/5 * * * *` was NOT the cause. The cron has
+existed since **2026-08-18** (commit `a33a3cae`), and GitHub **throttles**
+frequent schedules — it delivered only 5-16 runs/day (429 lifetime), on
+ubuntu at ~1x, i.e. under 1% of the burn. Never infer cost from a cron
+expression; measure delivered runs with `total_count`.
+
+### Fix applied (commit 9d33d9a, on PR #125 branch)
+- `mobile-native.yml`: `paths:` filter (android/ios/capacitor/package files,
+  matching `mobile-native-build.yml`) + recursion guard + `verify-ios`
+  changed from bare `always()` to
+  `always() && needs.materialize-native.result != 'skipped'` (bare `always()`
+  would still burn the macOS runner when the guard skipped the upstream job).
+- `wire-operational-intelligence-desks.yml`: recursion guard.
+- Verified LIVE: the pushed SHA triggered 8 workflows and `mobile-native.yml`
+  was correctly ABSENT — identical behaviour to the pre-existing
+  `mobile-native-build.yml` filter.
+
+### Reusable lessons
+- **A 10x runner on an unfiltered push trigger is the single most expensive
+  CI mistake available.** Audit `runs-on: macos-*` first, then cron.
+- `push` + `pull_request` on the same branch bills the same commit twice;
+  unscoped `push:` fires for every branch in the repo.
+- A workflow that commits back to a branch needs a recursion guard
+  (`!startsWith(head_commit.message, '<its own message prefix>')`) — and so
+  does any downstream job with `always()`, or the guard leaks cost.
+- Run counts must come from `total_count` (or full pagination). Counting one
+  page is wrong: the API returns newest-first and `created=` does not sort.
+- Billing/branch-protection/Actions-permissions endpoints return
+  `403 Resource not accessible by integration` for a fine-grained token —
+  state those as Unknown rather than guessing.
