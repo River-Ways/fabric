@@ -8,14 +8,24 @@ const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const checkoutRateLimit = readFileSync('supabase/migrations/20260914195000_harden_payment_checkout_rate_limit.sql', 'utf8')
 const failures = []
-if (!/RETIRED[\s\S]*subscription-checkout/i.test(paystackLegacy) || !/status:\s*410/.test(paystackLegacy)) failures.push('paystack-initialize must remain a retired 410 endpoint')
-if (!/RETIRED[\s\S]*subscription-management/i.test(subscriptionLegacy) || !/status:\s*410/.test(subscriptionLegacy)) failures.push('subscription-checkout must remain a retired 410 endpoint')
+// RETIRED is asserted as a marker anywhere in the file, and the retirement is
+// confirmed by the 410 status plus the successor named in the response. This
+// avoids coupling the gate to a particular import order or line layout.
+const retired = (text, successor) =>
+  /RETIRED/.test(text) && /status:\s*410/.test(text) && text.includes(successor)
+if (!retired(paystackLegacy, 'subscription-management')) failures.push('paystack-initialize must remain a retired 410 endpoint')
+if (!retired(subscriptionLegacy, 'subscription-management')) failures.push('subscription-checkout must remain a retired 410 endpoint')
 if (!/plan_price_cents/.test(canonical) || !/VALID_PLANS/.test(canonical)) failures.push('subscription-management must validate plan codes and derive pricing server-side')
 if (!/\['owner',\s*'admin'\]/.test(canonical)) failures.push('subscription-management plan changes must remain owner/admin-only')
 if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) failures.push('subscription-management must not trust client-supplied payment amounts')
 if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
-if (!/\.eq\(['"]status['"],['"]pending['"]\)/.test(webhook) || !/\.select\(['"]id['"]\)/.test(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
-if (!/\.eq\(['"]status['"],['"]pending['"]\)/.test(verify) || !/\.select\(['"]id['"]\)/.test(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+// The claim assertion must tolerate formatting: requiring minified spacing
+// made a correctly written, prettier-formatted claim fail the gate.
+const claimsPending = (text) =>
+  /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
+  /\.select\(\s*['"]id['"]\s*\)/.test(text)
+if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
+if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 if (!/AbortController/.test(email) || !/signal:\s*controller\.signal/.test(email)) failures.push('email-service Resend delivery must have a hard request timeout')

@@ -5,6 +5,11 @@ name: CI
 on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
+  # Without this, typecheck/lint/build/unit-tests never run before merge and the
+  # first signal is a failed production deploy. A default-export regression
+  # (TS2613) reached main exactly this way.
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '0 0 * * *'
 
@@ -25,7 +30,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: 'npm'
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -39,7 +44,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -75,7 +80,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -89,7 +94,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -131,18 +136,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
-      - name: Apply every migration and fail on any migration error
+      - name: Apply every migration and fail on any NEW migration error
         env:
+          PGHOST: localhost
+          PGUSER: postgres
           PGPASSWORD: postgres
-        run: |
-          applied=0
-          for migration in $(ls supabase/migrations/*.sql | sort); do
-            echo "::group::Applying $(basename \"$migration\")"
-            psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f "$migration"
-            applied=$((applied+1))
-            echo "::endgroup::"
-          done
-          echo "Applied: $applied, Failed: 0"
+          PGDATABASE: test_avenize
+        run: python3 scripts/check_migration_apply.py
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -206,7 +206,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -223,7 +223,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -233,7 +233,7 @@ jobs:
         run: npm run test:e2e
       - name: Upload Playwright Report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92f4884f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: playwright-report
           path: playwright-report/
@@ -248,7 +248,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
@@ -258,7 +258,7 @@ jobs:
         run: npm run test:e2e
       - name: Upload Playwright Report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92f4884f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nightly-playwright-report
           path: playwright-report/

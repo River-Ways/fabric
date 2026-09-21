@@ -126,7 +126,7 @@ jobs:
         run: npm run avenize:control-plane
       - name: Upload control-plane report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92f4884f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-control-plane
           path: governance/reports/control-plane.json

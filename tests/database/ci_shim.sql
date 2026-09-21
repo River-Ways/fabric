@@ -117,6 +117,10 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   bucket_id TEXT REFERENCES storage.buckets(id),
   name TEXT,
   owner UUID,
+  -- Supabase's storage.objects carries uploader metadata (mimetype, size).
+  -- Policies that bound uploads by type/size read these keys, so the shim must
+  -- expose them or those policies fail to create on a bare Postgres.
+  metadata JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

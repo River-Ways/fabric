@@ -19,7 +19,7 @@ for (const policy of [...policies.values()].filter(p => /documents/i.test(p.name
 }
 for (const [label,policy] of [['insert',[...policies.values()].find(p => p.command==='INSERT' && /documents_business_insert/i.test(p.name))],['update',[...policies.values()].find(p => p.command==='UPDATE' && /documents_business_update/i.test(p.name))]]) {
   if (!policy) { findings.push(`documents ${label} policy is missing`); continue }
-  if (!/split_part\(name,\s*'\\/',\s*1\)\s+IN\s*\(/i.test(policy.fragment)) findings.push(`documents ${label} policy is not tenant-path bound`)
+  if (!/split_part\(name,\s*'\/',\s*1\)\s+IN\s*\(/i.test(policy.fragment)) findings.push(`documents ${label} policy is not tenant-path bound`)
   if (!/metadata->>'mimetype'/i.test(policy.fragment)) findings.push(`documents ${label} policy lacks MIME allowlist`)
   if (!/metadata->>'size'/i.test(policy.fragment) || !/26214400/.test(policy.fragment)) findings.push(`documents ${label} policy lacks 25 MiB size bound`)
 }

@@ -1,8 +1,13 @@
 {
   "counts": {
-    "policies": 285
+    "policies": 303
   },
   "policies": [
+    {
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "policy": "account_deletion_requests_select_own",
+      "table": "account_deletion_requests"
+    },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "action_runs_managing",
@@ -74,7 +79,7 @@
       "table": "anomaly_events"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "api_keys_owner_manage",
       "table": "api_keys"
     },
@@ -229,7 +234,7 @@
       "table": "bank_accounts"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "bank_transactions_member_manage",
       "table": "bank_transactions"
     },
@@ -344,12 +349,12 @@
       "table": "business_email_domains"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "business_entitlements_member_manage",
       "table": "business_entitlements"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "business_entitlements_member_read",
       "table": "business_entitlements"
     },
@@ -502,6 +507,16 @@
       "defined_in": "20260824170000_cost_governor.sql",
       "policy": "customer_cost_ledger_read",
       "table": "customer_cost_ledger"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "policy": "customer_success_accounts_tenant",
+      "table": "customer_success_accounts"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "policy": "customer_success_actions_tenant",
+      "table": "customer_success_actions"
     },
     {
       "defined_in": "060_context_graph_ontology_trust.sql",
@@ -979,6 +994,71 @@
       "table": "notifications"
     },
     {
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "policy": "oi_case_actions_insert",
+      "table": "operational_intelligence_case_actions"
+    },
+    {
+      "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
+      "policy": "oi_case_actions_select",
+      "table": "operational_intelligence_case_actions"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "policy": "oi_cases_delete",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "policy": "oi_cases_insert",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "policy": "oi_cases_select",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "policy": "oi_cases_update",
+      "table": "operational_intelligence_cases"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "policy": "oi_escalation_rules_manage",
+      "table": "operational_intelligence_escalation_rules"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "policy": "oi_escalation_rules_select",
+      "table": "operational_intelligence_escalation_rules"
+    },
+    {
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
+      "policy": "oi_escalations_select",
+      "table": "operational_intelligence_escalations"
+    },
+    {
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "policy": "oi_saved_views_delete",
+      "table": "operational_intelligence_saved_views"
+    },
+    {
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "policy": "oi_saved_views_insert",
+      "table": "operational_intelligence_saved_views"
+    },
+    {
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "policy": "oi_saved_views_select",
+      "table": "operational_intelligence_saved_views"
+    },
+    {
+      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "policy": "oi_saved_views_update",
+      "table": "operational_intelligence_saved_views"
+    },
+    {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "policy": "organization_memberships_select_self",
       "table": "organization_memberships"
@@ -1009,12 +1089,12 @@
       "table": "payment_transactions"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "payments_member_manage",
       "table": "payments"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "payments_member_read",
       "table": "payments"
     },
@@ -1137,6 +1217,16 @@
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "requisitions_member_manage",
       "table": "requisitions"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "policy": "resource_allocations_tenant",
+      "table": "resource_allocations"
+    },
+    {
+      "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
+      "policy": "resource_capacity_profiles_tenant",
+      "table": "resource_capacity_profiles"
     },
     {
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",

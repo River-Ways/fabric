@@ -907,13 +907,14 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
     const path = `${businessId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
     const { error: upErr } = await supabase.storage.from('documents').upload(path, file, { cacheControl: '3600' })
     if (upErr) { showToast('Upload failed.', 'error'); setUploading(false); return }
-    const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(path)
+    // The bucket is private, so a public URL would 404 and would also leak an
+    // object path. Store the path and mint a short-lived signed URL on read.
     const { error } = await supabase.from('company_documents').insert({
       title: form.title,
       document_type: form.document_type,
       description: form.description,
       version: form.version,
-      file_url: publicUrl,
+      file_url: path,
       file_size: file.size,
       mime_type: file.type,
       business_id: businessId,

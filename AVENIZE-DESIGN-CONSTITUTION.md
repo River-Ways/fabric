@@ -57,6 +57,7 @@ Required state vocabulary:
 - loading;
 - skeleton;
 - first-use/onboarding;
+- empty;
 - populated;
 - refreshing;
 - saving/processing;
@@ -65,14 +66,19 @@ Required state vocabulary:
 - partial/degraded;
 - offline/reconnecting;
 - permission denied;
-- not found;
+- not-found;
+- no-results;
 - disabled/unavailable;
 - destructive confirmation;
 - undo/recovery;
 - searching;
-- no search results;
-- filtering;
-- no filter results.
+- filtering.
+
+These map to `StateKind` in `src/components/AvenizeState.tsx` (`loading`,
+`first-use`, `empty`, `refreshing`, `saving`, `success`, `error`, `partial`,
+`offline`, `permission`, `not-found`, `no-results`). A surface must never
+invent a state outside this vocabulary; add it here first, then to the
+primitive.
 
 ### Loading
 Use skeletons for known content structure, small spinners only for immediate control actions, and progress indicators for measurable multi-step work.

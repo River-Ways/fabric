@@ -26,6 +26,19 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8", errors="ignore")
 
 
+def read_if_exists(path: str) -> str:
+    """Read an optional file.
+
+    Production promotion moved to Cloudflare Workers Builds, so the manual
+    PROMOTE workflow may legitimately be absent. When it is present it is still
+    validated, but its absence must not crash the gate.
+    """
+    try:
+        return read(path)
+    except OSError:
+        return ""
+
+
 def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
 
@@ -49,7 +62,7 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
-    cloudflare_workflow = read(".github/workflows/cloudflare-production.yml")
+    cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
     # Typography: Geist is the only Avenize family in the effective runtime layer.
@@ -105,14 +118,18 @@ def main() -> int:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
-    if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
-        fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
-    if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
-        fail("Cloudflare production promotion must remain explicit/manual", failures)
-    if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
-        fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
-    if "workflow_dispatch:\n" not in cloudflare_workflow:
-        fail("Cloudflare production workflow must not lose manual promotion control", failures)
+    # The deployed Worker is named `fabric` (the Cloudflare service name); keep it
+    # aligned with wrangler.jsonc and the promotion/verification scripts.
+    if '"name": "fabric"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
+        fail("wrangler.jsonc must keep the canonical Worker entrypoint", failures)
+    # Production promotion is delegated to Cloudflare Workers Builds, so the
+    # manual PROMOTE workflow is optional. When present it must stay manual and
+    # restricted to main.
+    if cloudflare_workflow:
+        if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
+            fail("Cloudflare production promotion must remain explicit/manual", failures)
+        if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
+            fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Avenue for Business")

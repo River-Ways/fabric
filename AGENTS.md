@@ -4677,3 +4677,193 @@ User directive: execute remediation (P0-1 portal RLS;P0-2 CI divergence gate) ra
 - CI: latest SHA a1d8b7e — Type Check, Lint, Unit Tests, Design Constitution, Edge Functions Type Check, Schema Drift Check, **Migrations Apply Clean, Build** all SUCCESS (the migrate job previously blocked Build).
 - Deploy to Vercel: ran on the exact CI-approved commit;Deploy to Vercel ✓;E2E journey ✓;**Production contract verification ❌ (honest gate — standing live-DB/edge-fn blocker;expected. live deploy URL https://fabric-irmy5hxby-apped2.vercel.app → alias https://fabric-eta.vercel.app.
 - Remaining credential-gated (unchanged): live DB apply (SUPABASE_DB_URL), edge fns deploy + secrets (PAYSTACK_SECRET_KEY, RESEND_API_KEY, EMAIL_FROM, RESEND_WEBHOOK_SECRET, APP_URL, VITE_META_PIXEL_ID)→then verify-production.sh/e2e-production.sh green→ real payment journey → ads attribution certification.
+
+---
+
+## Session 61 (2026-09-19): Cloudflare build break — root cause was a missing PR gate, not the export
+
+User directive: fix the failing Cloudflare build "once and for all". The pasted
+log failed at `tsc -b --force` with nine TS2613 errors (CRM, CashFlow,
+ExpenseClaims, FinanceCenter, Leads, Payments, People, ProjectsNigeria,
+Reports) — "Module 'src/components/AvenizeState' has no default export".
+
+### The export fix was already shipped and is NOT the root cause
+- `c4bac88` (PR #123) added `export default AvenizeState` and merged at
+  **20:55:14Z**; the failing Cloudflare build ran at **21:15:34Z**, 20 minutes
+  AFTER, so that log cannot be explained by a missing export on main.
+- Verified independently: clean worktree at `c4bac88` → `tsc -b --force` = 0,
+  `vite build` = 0, `normalize-production-domain` = 0,
+  `verify-cloudflare-build` = 0. Main compiles and the whole non-auth half of
+  the Cloudflare chain passes.
+- The nine pages still import the default, and the module still exports it at
+  line 137. A regression guard already exists
+  (tests/frontend/lib/avenizeStateContract.test.ts).
+
+### ROOT CAUSE: ci.yml had no `pull_request` trigger
+`.github/workflows/ci.yml` holds `typecheck`, `lint`, `unit-tests`, `build`
+(and 8 more) but only triggered on `push` to main/develop, a developer branch
+pattern, and a nightly cron. **There was no `pull_request` trigger at all**, so
+those gates never ran before merge. That is how `820255c` ("implement Avenize
+UX/UI constitution v4") removed the default export, #122 merged on top of it,
+and the first signal was a broken production deploy. #123 then repaired it —
+the deploy broke because the gate was absent, not because the fix was wrong.
+Fix: added `pull_request: branches: [main]` to ci.yml.
+
+### Secondary: CI compiled on a different Node major than the deploy
+CI jobs hardcoded `node-version: '22'` while `.nvmrc` and the Cloudflare build
+image both use **24.18.0** (the log confirms
+`Detected the following tools from environment: nodejs@24.18.0`). A gate that
+typechecks on a different major than the one that ships cannot be trusted to
+predict the deploy. All 8 `setup-node` steps in ci.yml now use
+`node-version-file: '.nvmrc'`.
+
+### Verified
+typecheck 0, lint 0, unit 847/847, build 0, verify:cloudflare-build 0 on the
+branch; ci.yml parses with triggers [push, pull_request, schedule]; the new
+`pull_request` run fires on the PR (run 35480644211 registered all 12 jobs).
+
+### BLOCKER (not code): GitHub Actions assigned no runner to ANY job
+Every job in every workflow fails in ~2s with `runner_id: 0`, zero steps, and
+`runner_name: ""` — repo-wide, including docs-only branches and the previously
+green workflows. No workflow has succeeded in the last 60 runs. That is an
+account-level Actions disablement / billing / spending-limit condition, not a
+repository defect; it cannot be fixed from the codebase.
+
+### CORRECTION: main did NOT build — the real Cloudflare blocker
+The earlier claim in this entry ("Cloudflare's own build compiles main
+successfully") was WRONG. Reproduced by running the exact Cloudflare sequence
+(`npm clean-install` → `npm run build`) against `origin/main` @ 0b2db3b:
+
+```
+vite.config.ts(2,19): error TS2307: Cannot find module '@vitejs/plugin-react'
+```
+
+Root cause: commit **e2aaacc** ("fix(ui): remove duplicate package entries")
+deleted a run of devDependency lines on the assumption they were all
+duplicates. Real duplicates existed (`@types/node`, `@types/react-dom`,
+`@axe-core/playwright`, the `@testing-library/*` trio), but the same hunk also
+removed the *only* declaration of five packages the lockfile still declared:
+
+    @vitejs/plugin-react  vite  tailwindcss  @playwright/test  vercel
+
+`vite.config.ts` imports `@vitejs/plugin-react` and vitest.config.ts does too,
+so typecheck and build both fail. Restored all five from the lockfile's own
+recorded specs (`^6.0.4`, `^8.2.0`, `^4.3.3`, `^1.63.0`, `^58.9.0`), which the
+committed lockfile already satisfies — no lockfile regeneration was needed.
+
+**Why CI never caught it:** ci.yml's gates had no `pull_request` trigger before
+abf7006 — they ran only on push to main, a developer branch pattern, and a
+nightly schedule. So no gate consulted the PR before merge, and the first
+signal was the failed Cloudflare deploy. (The `npm install --package-lock-only`
+step ahead of `npm ci` is NOT a masking mechanism: with a clean node_modules it
+is reproducible that the sequence still yields TS2307 — verified by removing the
+dep with the lockfile still declaring it, running the exact CI sequence, and
+getting TSC=2. Note it *does* rewrite the lockfile, so it can only mislead when
+node_modules already holds leftover packages from a prior install.)
+
+**Why nothing else caught it either:** hoisting. `vite` and `tailwindcss`
+remained in `node_modules` as transitive deps of `@tailwindcss/vite` and
+`vitest`, so the tree looked complete. Only `@vitejs/plugin-react` had no
+transitive provider, which is why it was the sole visible failure.
+
+### Guard added: scripts/verify-dependency-integrity.mjs
+Wired as the first step of `npm run build` so the deploy command itself fails
+fast, without depending on any CI gate. Three checks: lockfile↔package.json
+parity in both directions; every bare import must resolve to a declared package
+(unresolvable ones are fatal, hoisted ones warn); and a build-critical allowlist
+(`vite`, `@vitejs/plugin-react`, `tailwindcss`, `typescript`) must be
+*declared*, not merely hoisted — the hoisting half is what the type checker
+cannot express. Negative-tested: removing `@vitejs/plugin-react` fails with the
+parity and build-critical errors. Deliberate exceptions are named in the file
+(`rollup-plugin-visualizer` is installed on demand by launch-performance.yml).
+
+### Also fixed: TypeScript 7 removed baseUrl
+`tsconfig.app.json` carried `baseUrl: "."` plus
+`ignoreDeprecations: "6.0"` (which existed only to silence the baseUrl
+deprecation). TS 7 rejects baseUrl outright — TS5102, a hard error — so the
+next typescript bump would break the build. Removed both: `paths` has resolved
+relative to the tsconfig since TS 5, so `@/*` → `./src/*` is unchanged, and
+Vite has its own independent `@` alias. Verified tsc 6.0.3 clean and TS 7.0.2
+accepting the new config while rejecting the old.
+
+### Standing lessons
+- A gate that exists but has no `pull_request` trigger is not a gate. Before
+  trusting any CI signal, confirm the workflow actually runs on the event that
+  precedes the deploy.
+- A dependency-deletion commit is only safe if you check each line for a second
+  occurrence. "Looks like a duplicate block" is not evidence.
+- Verify the deploy path, not a CI approximation of it: reproduce with the
+  platform's own commands (`npm clean-install`) before believing a green run.
+- Do not build a theory of *why* a gate missed something without reproducing it
+  with a clean tree. The lockfile-regeneration explanation for this bug felt
+  right and was wrong; one experiment on a clean node_modules disproved it.
+- Hoisting hides dependency deletions. A package can be absent from
+  package.json yet present in node_modules purely transitively.
+
+## Session (2026-09-21): Closeout — Actions outage evidence, deployability reconciliation
+
+Controlled closeout of the Cloudflare build repair. Facts established by
+reproduction and API evidence, not inference.
+
+### The dependency break is narrower than first reported
+Full-history trace (the repo was a shallow clone — `git fetch --unshallow` was
+required before this was trustworthy) shows `e2aaacc` ("remove duplicate
+package entries") removed **one** line, `@vitejs/plugin-react`, and it was the
+only declaration (verified: 1 occurrence in the pre-image). The other four —
+`vite`, `tailwindcss`, `@playwright/test`, `vercel` — were dropped earlier and
+deliberately: `555afcf` (vite, tailwindcss), `f4f804a` (vercel, on the
+Cloudflare move), `e9e5fd2` (@playwright/test). They were re-declared by
+39bef5c because the committed lockfile still lists all five in its root
+`devDependencies`, so `npm ci` — which installs from package.json — had no
+provider for them. `vite`/`tailwindcss` happened to survive by hoisting; only
+`@vitejs/plugin-react` had no transitive provider, which is why it was the
+single visible symptom.
+
+### Actions outage — evidence, and the limitation
+- 2500 runs sampled (2026-09-17T18:53Z → 2026-09-21T16:43Z): **7 successes
+  total, all Dependabot.** Every repository workflow run fails with
+  `steps=0` and no runner assigned.
+- **Decisive contrast, same minute (2026-09-18T14:48):** Dependabot runs
+  35358512296 / 35358514593 executed 5 steps on a real runner
+  (`GitHub Actions 1000025823`) and **succeeded**; repository workflow runs in
+  that same minute executed 0 steps and failed. So this is not a repo defect
+  and not a total Actions outage — **Dependabot has a separate runner
+  allowance**, which is why only it can still run.
+- Amplification: 295 failures + 77 cancellations in the single hour
+  2026-09-20T18, driven by 68 `fix(ui)` commits in a 39-minute window
+  (19:47–20:26 on 2026-09-20). Each push fans out to ~8 workflows, so one
+  commit storm ≈ 8+ runs.
+- **API limitation (documented, not guessed):** billing and permissions
+  endpoints return **HTTP 403 `Resource not accessible by integration`** —
+  `/users/{u}/settings/billing/actions`, `repos/{r}/actions/permissions`,
+  `commits/{sha}/check-runs`, and the PR `statusCheckRollup` GraphQL field.
+  Actions minutes consumed cannot be read with the available token. The
+  exhaustion moment cannot be pinned tighter than "present across the sampled
+  window"; no sampled run executed steps.
+
+### Recursive push-to-main workflow (real hazard, not the storm's cause)
+`mobile-native.yml` triggers on `push: branches: [main]` **and** pushes to
+`main` (`git push origin HEAD:main`) when Capacitor output changes. That is a
+self-retrigger loop by construction; it has produced 2 commits so far
+(3cb930c, 139f4a4) because the `git diff --cached --quiet` guard usually
+holds. Still a workflow that may write directly to main — the storm itself
+came from an external agent crediting `akinsify00511-cpu`, not from any repo
+workflow (nothing in the tree generates `fix(ui)` commits).
+
+### Deployability
+- PR #126 test-merges into main with **0 conflicts**; the merged tree restores
+  all five devDependencies and keeps `verify-dependency-integrity` as the
+  first `build` step.
+- `npm clean-install` → 611 packages; `npm run build` → 0; `npm run test:unit`
+  → **847/847 (81 files)**. The earlier 851 figure was stale — the real unit
+  count is 847, matching what CI runs (`test:unit`).
+- `npm test` is **not** the unit suite: it is `playwright test`, and
+  `playwright.config.ts` sets `testDir: './tests'`, so Playwright collects the
+  vitest specs and dies (`Cannot read properties of undefined (reading
+  'config')`). On main it fails harder — exit 127, `playwright: not found`,
+  because the dep was missing. Pre-existing misconfiguration; CI runs
+  `test:unit`, so it does not gate the build.
+- Production sits behind a Cloudflare Turnstile challenge (`cf-mitigated:
+  challenge`); `robots.txt` returns 200 from a *different* revision than the
+  repo's file, so production serves an older asset set. Verifying the live app
+  automatically needs either a bypass token or a Turnstile-capable browser.
