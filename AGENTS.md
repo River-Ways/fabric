@@ -5044,8 +5044,38 @@ YAML 1.1 quirk affecting all 23 files equally). Local reproduction is fully
 green, so production verification remains blocked on GitHub Actions
 availability rather than on repository state.
 
+### Production verification (recorded 2026-09-22, commit b613c18)
+The standing live-DB/edge-function blocker documented across Sessions 51-60 is
+**CLEAR** as of this session — verified against the live deployment, not from
+notes:
+
+`APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh`
+
+    Checks passed: 44 | Checks failed: 0 | Not confirmable: 0
+    RESULT: PRODUCTION READY
+
+This is the first recorded all-green contract run. Auth, the client-workflow
+tables, ops-intelligence, payments (`request_plan_payment`, `plan_price_cents`,
+`plan_price_usd_cents`, `my_payment_request`), email (`queue_email` +
+`email-service` + `resend-webhook` + `send-welcome-email`), and all 7 platform
+edge functions are present and reachable on live. The RPC/table contract is
+live, so the migration chain and edge deploys have landed in production.
+
+`scripts/e2e-production.sh` is still NOT READY, for a credential reason only:
+it requires `E2E_EMAIL` + `E2E_PASSWORD` (a dedicated vetted test account) or
+`SUPABASE_SERVICE_ROLE_KEY`, and fails fast with "service role required when no
+dedicated E2E account is configured". That is the sole remaining gate row.
+
+Note on the earlier production-gate failures recorded in prior sessions: they
+were real, and their resolution here is external to the repo (someone applied
+the migrations + deployed the functions). The local chain fixes in
+`81fa72a` make that state *reproducible* on a clean bootstrap, which is what
+keeps the gate meaningful.
+
 ### Still credential-gated (unchanged)
-Live DB apply (`SUPABASE_DB_URL`), edge-function deploys, and secrets
-(`PAYSTACK_SECRET_KEY`, `RESEND_API_KEY` + `EMAIL_FROM`,
-`RESEND_WEBHOOK_SECRET`, `APP_URL`, `VITE_META_PIXEL_ID`).
+`SUPABASE_DB_URL` (live migration apply), `SUPABASE_ACCESS_TOKEN` (edge
+deploys), `E2E_EMAIL` + `E2E_PASSWORD` or `SUPABASE_SERVICE_ROLE_KEY` (E2E
+journey), and the provider secrets (`PAYSTACK_SECRET_KEY`, `RESEND_API_KEY` +
+`EMAIL_FROM`, `RESEND_WEBHOOK_SECRET`, `APP_URL`, `VITE_META_PIXEL_ID`).
+
 
