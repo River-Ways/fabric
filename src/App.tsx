@@ -182,7 +182,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="min-h-screen p-6 bg-[var(--av-surface-muted)]">
       <PageSkeleton />
     </div>
   )

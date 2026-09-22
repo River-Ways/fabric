@@ -1,5 +1,5 @@
 :root {
-  --av-motion-fast: 140ms;
+  --av-organism-fast: 140ms;
   --av-motion-standard: 220ms;
   --av-motion-context: 320ms;
   --av-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -11,7 +11,7 @@
 .av-organism button:not(:disabled),
 .av-organism a,
 .av-organism [role="button"] {
-  transition: transform var(--av-motion-fast) var(--av-motion-ease), opacity var(--av-motion-fast) ease, box-shadow var(--av-motion-standard) var(--av-motion-ease), background-color var(--av-motion-standard) ease;
+  transition: transform var(--av-organism-fast) var(--av-motion-ease), opacity var(--av-organism-fast) ease, box-shadow var(--av-motion-standard) var(--av-motion-ease), background-color var(--av-motion-standard) ease;
 }
 
 .av-organism button:not(:disabled):hover,
@@ -28,7 +28,7 @@
 
 .av-motion-button,
 .av-motion-card {
-  transition: transform var(--av-motion-fast) var(--av-motion-ease), opacity var(--av-motion-fast) ease, box-shadow var(--av-motion-standard) var(--av-motion-ease), background-color var(--av-motion-standard) ease;
+  transition: transform var(--av-organism-fast) var(--av-motion-ease), opacity var(--av-organism-fast) ease, box-shadow var(--av-motion-standard) var(--av-motion-ease), background-color var(--av-motion-standard) ease;
 }
 .av-motion-button:hover:not(:disabled) { transform: translateY(-1px); }
 .av-motion-button:active:not(:disabled) { transform: translateY(0) scale(.985); }

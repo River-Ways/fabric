@@ -160,7 +160,7 @@ export default function ExpenseClaimsPage() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} />
           New Expense
@@ -201,7 +201,7 @@ export default function ExpenseClaimsPage() {
           <button
             onClick={() => setTab('my')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              tab === 'my' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              tab === 'my' ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
             }`}
           >
             My Expenses ({claims.length})
@@ -209,7 +209,7 @@ export default function ExpenseClaimsPage() {
           <button
             onClick={() => setTab('approvals')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              tab === 'approvals' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              tab === 'approvals' ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
             }`}
           >
             Approvals ({pendingApprovals.length})
@@ -228,7 +228,7 @@ export default function ExpenseClaimsPage() {
                 onClick={() => setFilter(f)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize ${
                   filter === f 
-                    ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                    ? 'bg-[var(--av-primary)] text-white' 
                     : 'bg-white border border-black/10'
                 }`}
               >
@@ -240,7 +240,7 @@ export default function ExpenseClaimsPage() {
           <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
             {error ? (
               <AvenizeState kind="error" title="Expenses are unavailable" description={error}>
-                <button type="button" onClick={() => void loadData()} className="avenize-state__action">Try again</button>
+                <button type="button" onClick={() => void loadData()} className="av-state-action">Try again</button>
               </AvenizeState>
             ) : loading ? (
               <AvenizeState kind="loading" title="Preparing your expenses" description="Loading your claims and approvals." />
@@ -250,7 +250,7 @@ export default function ExpenseClaimsPage() {
                 title={filter === 'all' ? 'No expenses yet' : 'No matching expenses'}
                 description={filter === 'all' ? 'Submit your first expense claim to start tracking business spending.' : 'Try another status filter.'}
               >
-                {filter === 'all' && <button type="button" onClick={() => setShowModal(true)} className="avenize-state__action">New expense</button>}
+                {filter === 'all' && <button type="button" onClick={() => setShowModal(true)} className="av-state-action">New expense</button>}
               </AvenizeState>
             ) : (
               <div className="divide-y divide-black/[0.06]">
@@ -313,7 +313,7 @@ export default function ExpenseClaimsPage() {
               {pendingApprovals.map(claim => (
                 <div key={claim.id} className="p-4">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-[var(--av-accent)]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
                       {claim.staff?.full_name?.charAt(0) || 'U'}
                     </div>
                     <div className="flex-1">
@@ -500,7 +500,7 @@ function ExpenseModal({
             <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50">
+            <button type="submit" disabled={submitting} className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50">
               {submitting ? 'Submitting...' : 'Submit'}
             </button>
           </div>

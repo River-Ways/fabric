@@ -8,6 +8,19 @@ async function read(path) {
 
 function pass(label) { checks.push(`PASS: ${label}`) }
 function fail(label) { checks.push(`FAIL: ${label}`) }
+function blocked(label, why) { checks.push(`BLOCKED: ${label} (${why})`) }
+
+// Cloudflare's bot-management challenge answers every request with HTTP 403 and
+// a JS interstitial. That is a shield in front of the app, not an application
+// failure — treating the two as the same produced five permanent phantom FAILs
+// that made the production gate unreadable. Distinguish them explicitly, and
+// never let a challenge count as healthy (governance: UNKNOWN is not PASS).
+function isCloudflareChallenge(response, body) {
+  const mitigated = (response.headers.get('cf-mitigated') || '').toLowerCase()
+  if (mitigated === 'challenge') return true
+  if (response.status !== 403) return false
+  return /Just a moment|cdn-cgi\/challenge-platform|__cf_chl/i.test(body || '')
+}
 function requireText(label, content, pattern) {
   if (!content || !pattern.test(content)) fail(label)
   else pass(label)
@@ -73,8 +86,12 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   for (const check of liveChecks) {
     try {
       const response = await fetch(check.url, { redirect: 'manual' })
+      if (isCloudflareChallenge(response)) {
+        blocked(check.label, 'Cloudflare bot challenge - allowlist the verifier or run from a real browser session')
+        continue
+      }
       if (response.status !== check.status) {
-        fail(`${check.label} (got HTTP ${response.status})`)
+        fail(`${check.label} (got HTTP ${check.status})`)
         continue
       }
       let ok = true
@@ -91,6 +108,28 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 }
 
 const failures = checks.filter((line) => line.startsWith('FAIL:'))
+const blockedChecks = checks.filter((line) => line.startsWith('BLOCKED:'))
 console.log(checks.join('\n'))
-console.log(`\nCloudflare production configuration: ${checks.filter((line) => line.startsWith('PASS:')).length}/${checks.length} checks passing.`)
-if (failures.length) process.exit(1)
+const passed = checks.filter((line) => line.startsWith('PASS:')).length
+console.log(`\nCloudflare production configuration: ${passed}/${checks.length} checks passing.`)
+
+// A static configuration check is NOT production verification. Verification
+// requires the live probes, so without VERIFY_CLOUDFLARE_LIVE=1 the only honest
+// verdict is that production remains unverified.
+const live = process.env.VERIFY_CLOUDFLARE_LIVE === '1'
+
+if (failures.length) {
+  console.log('\nVERDICT: FAILED - production configuration checks did not pass.')
+  process.exit(1)
+}
+if (!live) {
+  console.log('\nVERDICT: OPEN - CONFIGURATION VERIFIED, PRODUCTION NOT VERIFIED.')
+  console.log('Run with VERIFY_CLOUDFLARE_LIVE=1 to probe the deployed application.')
+  process.exit(1)
+}
+if (blockedChecks.length) {
+  console.log(`\n${blockedChecks.length} check(s) BLOCKED by the Cloudflare bot challenge - not verified and not healthy.`)
+  console.log('VERDICT: OPEN - PRODUCTION NOT FULLY VERIFIED.')
+  process.exit(1)
+}
+console.log('\nVERDICT: CLOSED - PRODUCTION VERIFIED.')

@@ -5,8 +5,11 @@ import {
   Palette, Upload, Image, Globe, RotateCcw, Layout, Moon, Sun, Monitor
 } from 'lucide-react'
 
+// Theme presets are written to branding.primary_color/accent_color and consumed
+// by BrandingContext as concrete colours, so each preset keeps its own literal
+// palette rather than collapsing onto the semantic tokens.
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary, #4285F4)', accent: '#3367D6', label: 'Signature' },
+  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-primary-hover)', label: 'Signature' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
@@ -130,7 +133,7 @@ export default function BrandingSettings() {
                   onClick={() => updateBranding({ primary_color: theme.primary, accent_color: theme.accent })}
                   className={`p-4 rounded-xl border-2 transition ${
                     branding.primary_color === theme.primary
-                      ? 'border-[#8B5CF6]'
+                      ? 'border-[var(--av-accent)]'
                       : 'border-transparent bg-black/[0.02]'
                   }`}
                 >
@@ -320,7 +323,7 @@ export default function BrandingSettings() {
               {/* Current Logo */}
               <div
                 className="w-32 h-32 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden"
-                style={{ borderColor: '#8B5CF6' }}
+                style={{ borderColor: 'var(--av-accent)' }}
               >
                 {branding.logo_url ? (
                   <img src={branding.logo_url} alt="Logo" className="w-full h-full object-contain p-2" />
@@ -405,11 +408,11 @@ export default function BrandingSettings() {
                     onClick={() => updateBranding({ theme_mode: option.value as any })}
                     className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
                       branding.theme_mode === option.value
-                        ? 'border-[#8B5CF6] avenize-gradient bg-opacity-10'
+                        ? 'border-[var(--av-accent)] avenize-gradient bg-opacity-10'
                         : 'border-transparent bg-black/[0.02]'
                     }`}
                   >
-                    <Icon size={24} className={branding.theme_mode === option.value ? 'text-[#8B5CF6]' : ''} />
+                    <Icon size={24} className={branding.theme_mode === option.value ? 'text-[var(--av-accent)]' : ''} />
                     <span className="text-sm font-medium">{option.label}</span>
                   </button>
                 )
@@ -427,7 +430,7 @@ export default function BrandingSettings() {
                   onClick={() => updateBranding({ border_radius: option.value as any })}
                   className={`p-3 rounded-xl border-2 transition ${
                     branding.border_radius === option.value
-                      ? 'border-[#8B5CF6]'
+                      ? 'border-[var(--av-accent)]'
                       : 'border-transparent bg-black/[0.02]'
                   }`}
                 >

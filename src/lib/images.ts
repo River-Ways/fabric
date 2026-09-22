@@ -7,8 +7,10 @@
 /** @deprecated External avatar styles no longer apply; kept for call-site compat. */
 export type DiceBearStyle = string
 
+// SVG data URIs are parsed outside the document, so CSS custom properties do
+// not resolve inside them — these must stay literal colours.
 const AVATAR_COLORS = [
-  '#155BB4', // brand primary
+  '#111111', // brand primary
   '#157342', // success
   '#845400', // amber
   '#B3261E', // danger

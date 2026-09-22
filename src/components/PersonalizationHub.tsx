@@ -27,9 +27,9 @@ export default function PersonalizationHub() {
   const suggestion = insights.suggestions[activeSuggestion]
 
   return (
-    <div className="fixed bottom-24 right-4 z-40 w-80 bg-white rounded-2xl shadow-2xl border border-black/[0.06] overflow-hidden animate-in slide-in-from-bottom">
+    <div className="fixed bottom-24 right-4 z-40 w-80 bg-white rounded-2xl shadow-2xl border border-black/[0.06] overflow-hidden av-enter-up">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[var(--av-primary, #0891B2)] to-[#8B5CF6]/50 p-4 text-white">
+      <div className="bg-gradient-to-r from-[var(--av-primary)] to-[var(--av-accent)]/50 p-4 text-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Lightbulb size={18} />
@@ -61,7 +61,7 @@ export default function PersonalizationHub() {
               engagement('suggestion_accepted', { suggestion })
               setDismissed(true)
             }}
-            className="flex-1 py-2 rounded-lg bg-[var(--av-primary, #0891B2)] text-white text-sm font-medium"
+            className="flex-1 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
           >
             Try it
           </button>
@@ -84,7 +84,7 @@ export default function PersonalizationHub() {
                 key={i}
                 onClick={() => setActiveSuggestion(i)}
                 className={`w-2 h-2 rounded-full transition ${
-                  i === activeSuggestion ? 'bg-[var(--av-primary, #0891B2)]' : 'bg-black/20'
+                  i === activeSuggestion ? 'bg-[var(--av-primary)]' : 'bg-black/20'
                 }`}
               />
             ))}
@@ -107,7 +107,7 @@ export function UserInsightsPanel() {
   return (
     <div className="space-y-6">
       {/* Engagement Score */}
-      <div className="bg-gradient-to-br from-[var(--av-primary, #0891B2)] to-[#8B5CF6] rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-accent)] rounded-2xl p-6 text-white">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Crown size={20} />
@@ -248,7 +248,7 @@ export function FeatureDiscoveryToast({ feature, onDismiss }: { feature: string;
   }, [onDismiss])
 
   return (
-    <div className="fixed top-20 right-4 z-50 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-3 rounded-xl shadow-lg animate-in slide-in-from-right">
+    <div className="fixed top-20 right-4 z-50 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-3 rounded-xl shadow-lg av-enter-right">
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
           <Sparkles size={16} />
@@ -277,7 +277,7 @@ export function AchievementCelebration({ achievement, onDismiss }: { achievement
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center animate-in zoom-in">
+      <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center av-enter-scale">
         <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
           <Award size={40} className="text-white" />
         </div>
@@ -293,7 +293,7 @@ export function AchievementCelebration({ achievement, onDismiss }: { achievement
         
         <button
           onClick={onDismiss}
-          className="w-full py-3 rounded-xl bg-[var(--av-primary, #0891B2)] text-white font-semibold"
+          className="w-full py-3 rounded-xl bg-[var(--av-primary)] text-white font-semibold"
         >
           Awesome!
         </button>

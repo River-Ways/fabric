@@ -31,11 +31,12 @@ interface PurchaseOrder {
   lines_total?: number
 }
 
+// Each status needs its own colour so badges stay distinguishable at a glance.
 const PO_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'var(--av-warning)' },
   { value: 'sent', label: 'Sent', color: 'var(--av-primary)' },
-  { value: 'acknowledged', label: 'Acknowledged', color: '#8B5CF6' },
-  { value: 'partially_received', label: 'Partial', color: '#F97316' },
+  { value: 'acknowledged', label: 'Acknowledged', color: 'var(--av-accent)' },
+  { value: 'partially_received', label: 'Partial', color: 'var(--av-info)' },
   { value: 'received', label: 'Received', color: 'var(--av-success)' },
   { value: 'closed', label: 'Closed', color: 'var(--av-success)' },
   { value: 'cancelled', label: 'Cancelled', color: 'var(--av-danger)' },
@@ -331,13 +332,13 @@ export default function PurchaseOrders() {
                 placeholder="Search by PO number or vendor..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-muted)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="px-4 py-2 bg-[var(--av-surface-muted)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             >
               <option value="all">All statuses</option>
               {PO_STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -352,14 +353,14 @@ export default function PurchaseOrders() {
               return (
                 <div key={po.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
                   <div
-                    className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[#F8F9FA]/50 transition"
+                    className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[var(--av-surface-muted)]/50 transition"
                     onClick={() => setExpandedId(isExpanded ? null : po.id)}
                   >
                     {isExpanded ? <ChevronDown size={18} className="text-black/40" /> : <ChevronRight size={18} className="text-black/40" />}
                     <div className="flex-1">
                       <div className="flex items-center gap-3">
                         <span className="font-medium text-black">{po.po_number}</span>
-                        <span className="px-2 py-0.5 rounded-lg text-xs font-medium" style={{ background: (status?.color || '#999') + '1A', color: status?.color }}>
+                        <span className="px-2 py-0.5 rounded-lg text-xs font-medium" style={{ background: `color-mix(in srgb, ${status?.color || 'var(--av-text-tertiary)'} 10%, transparent)`, color: status?.color }}>
                           {status?.label || po.status}
                         </span>
                       </div>
@@ -374,7 +375,7 @@ export default function PurchaseOrders() {
                   </div>
 
                   {isExpanded && (
-                    <div className="border-t border-black/5 p-4 bg-[#F8F9FA]/30">
+                    <div className="border-t border-black/5 p-4 bg-[var(--av-surface-muted)]/30">
                       {po.lines && po.lines.length > 0 && (
                         <table className="w-full mb-4 text-sm">
                           <thead>
@@ -560,7 +561,7 @@ export default function PurchaseOrders() {
           <p className="text-sm text-black/60">Enter the quantity received for each line. Stock and PO status update automatically.</p>
           <div className="space-y-2">
             {receiveLines.map((l, idx) => (
-              <div key={l.id} className="flex items-center gap-3 p-2 rounded-lg bg-[#F8F9FA]">
+              <div key={l.id} className="flex items-center gap-3 p-2 rounded-lg bg-[var(--av-surface-muted)]">
                 <div className="flex-1">
                   <p className="text-sm font-medium text-black">{l.description}</p>
                   <p className="text-xs text-black/40">Ordered: {l.ordered} · Already received: {l.received}</p>

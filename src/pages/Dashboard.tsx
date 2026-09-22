@@ -398,7 +398,7 @@ export default function Dashboard() {
       {digest?.authorized && digest.lines.length > 0 && (
         <div className="rounded-2xl bg-[var(--av-surface)] p-4 shadow-sm ring-1 ring-[var(--av-border)]">
           <div className="mb-2 flex items-center gap-2">
-            <Mail size={15} className="text-[#155BB4]" />
+            <Mail size={15} className="text-[var(--av-primary)]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
             <span className="text-xs text-[var(--av-text-muted)]">· arrives by email too</span>
           </div>
@@ -407,7 +407,7 @@ export default function Dashboard() {
               <li key={i} className="flex items-center justify-between gap-3 text-sm text-[var(--av-text)]">
                 <span>{l.text}</span>
                 {l.action && l.route && (
-                  <Link to={l.route} className="shrink-0 text-xs font-medium text-[#155BB4] hover:underline">
+                  <Link to={l.route} className="shrink-0 text-xs font-medium text-[var(--av-primary)] hover:underline">
                     {l.action} →
                   </Link>
                 )}
@@ -422,9 +422,9 @@ export default function Dashboard() {
           Avenize notices "you haven't explored Inventory" and shows why it
           matters (₦X in trapped capital), with an Explore action. */}
       {discovery?.authorized && discovery.suggestions.length > 0 && (
-        <div className="rounded-2xl bg-gradient-to-br from-[#155BB4]/5 to-[#34A853]/5 p-4 ring-1 ring-[var(--av-border)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[var(--av-primary)]/5 to-[var(--av-success)]/5 p-4 ring-1 ring-[var(--av-border)]">
           <div className="mb-3 flex items-center gap-2">
-            <TrendingUp size={15} className="text-[#155BB4]" />
+            <TrendingUp size={15} className="text-[var(--av-primary)]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Worth exploring</h2>
             <span className="text-xs text-[var(--av-text-muted)]">· based on your business</span>
           </div>
@@ -435,16 +435,16 @@ export default function Dashboard() {
                 <Link
                   key={s.module_key}
                   to={s.explore_route}
-                  className="group rounded-xl bg-[var(--av-surface)] p-3 ring-1 ring-[var(--av-border)] hover:ring-[#155BB4]/40 hover:shadow-sm transition"
+                  className="group rounded-xl bg-[var(--av-surface)] p-3 ring-1 ring-[var(--av-border)] hover:ring-[var(--av-primary)]/40 hover:shadow-sm transition"
                 >
                   <p className="text-sm font-semibold text-[var(--av-text)]">{s.value_headline}</p>
                   {estimate && (
-                    <p className="mt-0.5 text-lg font-bold text-[#155BB4]">
+                    <p className="mt-0.5 text-lg font-bold text-[var(--av-primary)]">
                       {estimate} <span className="text-xs font-normal text-[var(--av-text-secondary)]">{s.value_estimate_label}</span>
                     </p>
                   )}
                   <p className="mt-1 text-xs text-[var(--av-text-secondary)] line-clamp-2">{s.value_explanation}</p>
-                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#155BB4] group-hover:underline">
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] group-hover:underline">
                     Explore {s.display_name} <ArrowRight size={12} />
                   </span>
                 </Link>

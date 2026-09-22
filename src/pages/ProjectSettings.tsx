@@ -16,6 +16,8 @@ type JobType = {
   is_active: boolean
 }
 
+// Persisted to job_types.color and used as lookup keys by the job-type badge
+// mapper, so these stay distinct literals rather than var() references.
 const COLORS = [
   { id: 'indigo', value: '#6366F1', label: 'Indigo' },
   { id: 'green', value: '#10B981', label: 'Green' },
@@ -35,7 +37,7 @@ export default function ProjectSettings() {
   const [jobTypes, setJobTypes] = useState<JobType[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [newLabel, setNewLabel] = useState('')
-  const [newColor, setNewColor] = useState('#6366F1')
+  const [newColor, setNewColor] = useState('var(--av-accent)')
   const [showNewForm, setShowNewForm] = useState(false)
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function ProjectSettings() {
 
       await loadJobTypes()
       setNewLabel('')
-      setNewColor('#6366F1')
+      setNewColor('var(--av-accent)')
       setShowNewForm(false)
       showToast('Job type added', 'success')
     } catch (err) {
@@ -184,7 +186,7 @@ export default function ProjectSettings() {
             {!showNewForm && (
               <button
                 onClick={() => setShowNewForm(true)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg text-sm font-medium"
+                className="flex items-center gap-2 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium"
               >
                 <Plus size={16} />
                 Add Type
@@ -230,7 +232,7 @@ export default function ProjectSettings() {
                 <Check size={18} />
               </button>
               <button
-                onClick={() => { setShowNewForm(false); setNewLabel(''); setNewColor('#6366F1'); }}
+                onClick={() => { setShowNewForm(false); setNewLabel(''); setNewColor('var(--av-accent)'); }}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
               >
                 <X size={18} />

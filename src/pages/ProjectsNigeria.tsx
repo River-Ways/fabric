@@ -188,18 +188,19 @@ export default function ProjectsNigeria() {
   const getJobTypeColor = (typeId: string): string => {
     const found = jobTypes.find(jt => jt.id === typeId)
     if (found) return found.color
-    return '#6366F1' // Default indigo
+    return '#6366F1' // Default indigo — must match a key in the class map below
   }
 
   // Helper function to get job type color classes for badges
   const getJobTypeColorClass = (typeId: string): string => {
     const color = getJobTypeColor(typeId)
-    // Map colors to Tailwind bg/text classes
+    // Keys are the colours stored on job_types rows, so they stay literal hex —
+    // they are data keys, not design values. The classes they map to are tokens.
     const colorMap: Record<string, string> = {
-      '#6366F1': 'bg-[#4285F4]/10 text-[#4285F4]', // indigo
+      '#6366F1': 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]', // indigo
       '#10B981': 'bg-[var(--av-success-soft)] text-[var(--av-success)]',   // green
       '#F59E0B': 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',  // amber
-      '#8B5CF6': 'bg-purple-100 text-purple-700', // purple
+      '#8B5CF6': 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]', // purple
       '#EF4444': 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',       // red
       '#3B82F6': 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',     // blue
     }
@@ -379,7 +380,7 @@ export default function ProjectsNigeria() {
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Value</p>
-          <p className="text-lg font-bold text-[var(--av-primary, #4285F4)]">{formatCurrency(stats.value)}</p>
+          <p className="text-lg font-bold text-[var(--av-primary)]">{formatCurrency(stats.value)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -447,7 +448,7 @@ export default function ProjectsNigeria() {
       {/* Jobs List */}
       {error ? (
         <AvenizeState kind="error" title="Projects are unavailable" description={error}>
-          <button type="button" onClick={() => void loadJobs()} className="avenize-state__action">Try again</button>
+          <button type="button" onClick={() => void loadJobs()} className="av-state-action">Try again</button>
         </AvenizeState>
       ) : loading ? (
         <AvenizeState kind="loading" title="Preparing your projects" description="Loading your project pipeline." />
@@ -458,7 +459,7 @@ export default function ProjectsNigeria() {
           description={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Create your first project to start tracking delivery, value and deadlines.'}
         >
           {!searchQuery && typeFilter === 'all' && stageFilter === 'all' && (
-            <button type="button" onClick={() => setShowNewJob(true)} className="avenize-state__action">Create project</button>
+            <button type="button" onClick={() => setShowNewJob(true)} className="av-state-action">Create project</button>
           )}
         </AvenizeState>
       ) : (
@@ -466,7 +467,7 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #4285F4)]/20 transition-colors cursor-pointer"
+              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/20 transition-colors cursor-pointer"
               onClick={() => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
@@ -481,7 +482,7 @@ export default function ProjectsNigeria() {
                   <p className="text-sm text-black">{job.client_name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(job.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary)]">{formatCurrency(job.value)}</p>
                   <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium mt-1 ${
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'green' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'red' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
@@ -715,7 +716,7 @@ export default function ProjectsNigeria() {
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Value</p>
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(selectedJob.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary)]">{formatCurrency(selectedJob.value)}</p>
                 </div>
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Type</p>

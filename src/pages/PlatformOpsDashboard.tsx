@@ -48,10 +48,10 @@ const SYSTEM_LABELS: Record<string, string> = {
 
 function statusColor(status: string): string {
   switch (status) {
-    case 'healthy': return '#157342'
-    case 'degraded': return '#845400'
-    case 'down': return '#A63A2F'
-    default: return '#5F6368'
+    case 'healthy': return 'var(--av-success)'
+    case 'degraded': return 'var(--av-warning)'
+    case 'down': return 'var(--av-danger)'
+    default: return 'var(--av-text-secondary)'
   }
 }
 
@@ -262,7 +262,7 @@ export default function PlatformOpsDashboardPage() {
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'inline-flex', background: '#F1F3F4', borderRadius: 9999, padding: 2 }}>
+          <div style={{ display: 'inline-flex', background: 'var(--av-surface-2)', borderRadius: 9999, padding: 2 }}>
             <button
               onClick={() => setView('live')}
               style={view === 'live' ? tabBtnActive : tabBtn}
@@ -272,8 +272,8 @@ export default function PlatformOpsDashboardPage() {
               style={view === 'config' ? tabBtnActive : tabBtn}
             >Config</button>
           </div>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: livePulse ? '#157342' : '#9AA0A6' }}>
-            <span style={{ width: 8, height: 8, borderRadius: 9999, background: livePulse ? '#157342' : '#DADCE0', transition: 'background 200ms' }} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: livePulse ? 'var(--av-success)' : 'var(--av-text-tertiary)' }}>
+            <span style={{ width: 8, height: 8, borderRadius: 9999, background: livePulse ? 'var(--av-success)' : 'var(--av-border-strong)', transition: 'background 200ms' }} />
             {livePulse ? 'Live' : 'Connected'}
           </span>
           <button onClick={load} style={iconBtn} title="Refresh">
@@ -377,7 +377,7 @@ export default function PlatformOpsDashboardPage() {
           ].map(c => (
             <div key={c.label} style={{ background: '#fff', borderRadius: 12, padding: '12px 20px', boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', minWidth: 140 }}>
               <div style={{ fontSize: 13, color: 'var(--av-text-secondary)' }}>{c.label}</div>
-              <div style={{ fontSize: 22, fontWeight: 600, color: c.value > 0 ? '#A63A2F' : '#202124' }}>{c.value}</div>
+              <div style={{ fontSize: 22, fontWeight: 600, color: c.value > 0 ? 'var(--av-danger)' : 'var(--av-text)' }}>{c.value}</div>
             </div>
           ))}
         </div>
@@ -394,7 +394,7 @@ export default function PlatformOpsDashboardPage() {
             <select
               value={filterSeverity}
               onChange={e => setFilterSeverity(e.target.value)}
-              style={{ fontSize: 13, border: '1px solid #DADCE0', borderRadius: 8, padding: '4px 8px', background: '#fff', color: 'var(--av-text)' }}
+              style={{ fontSize: 13, border: '1px solid var(--av-border-strong)', borderRadius: 8, padding: '4px 8px', background: '#fff', color: 'var(--av-text)' }}
             >
               <option value="all">All severities</option>
               <option value="critical">Critical</option>
@@ -410,14 +410,14 @@ export default function PlatformOpsDashboardPage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {errors.slice(0, 30).map(e => (
-                <div key={e.id} style={{ border: '1px solid #E8EAED', borderRadius: 8, padding: 12 }}>
+                <div key={e.id} style={{ border: '1px solid var(--av-border)', borderRadius: 8, padding: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
                         <span style={{
                           fontSize: 11, fontWeight: 600, padding: '1px 6px', borderRadius: 9999,
                           background: e.severity === 'critical' ? 'rgba(166,58,47,0.1)' : e.severity === 'error' ? 'rgba(132,84,0,0.1)' : 'rgba(95,99,104,0.1)',
-                          color: e.severity === 'critical' ? '#A63A2F' : e.severity === 'error' ? '#845400' : '#5F6368',
+                          color: e.severity === 'critical' ? 'var(--av-danger)' : e.severity === 'error' ? 'var(--av-warning)' : 'var(--av-text-secondary)',
                         }}>{e.severity}</span>
                         <span style={{ fontSize: 12, color: 'var(--av-text-disabled)' }}>{e.source}{e.source_detail ? ` · ${e.source_detail}` : ''}</span>
                       </div>
@@ -450,7 +450,7 @@ export default function PlatformOpsDashboardPage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {integrations.map(i => (
-                  <div key={i.integration} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #F1F3F4' }}>
+                  <div key={i.integration} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--av-surface-2)' }}>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--av-text)' }}>{i.display_name}</div>
                       <div style={{ fontSize: 11, color: 'var(--av-text-disabled)' }}>
@@ -479,10 +479,10 @@ export default function PlatformOpsDashboardPage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {openIncidents.map(inc => (
-                  <div key={inc.id} style={{ border: '1px solid #E8EAED', borderRadius: 8, padding: 12 }}>
+                  <div key={inc.id} style={{ border: '1px solid var(--av-border)', borderRadius: 8, padding: 12 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: inc.severity === 'critical' ? '#A63A2F' : '#845400' }}>{inc.title}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: inc.severity === 'critical' ? 'var(--av-danger)' : 'var(--av-warning)' }}>{inc.title}</div>
                         {inc.summary && <div style={{ fontSize: 12, color: 'var(--av-text-secondary)', marginTop: 2 }}>{inc.summary}</div>}
                         <div style={{ fontSize: 11, color: 'var(--av-text-disabled)', marginTop: 4 }}>
                           {new Date(inc.opened_at).toLocaleString()} · {inc.affected_business_count} tenant(s) affected
@@ -498,7 +498,7 @@ export default function PlatformOpsDashboardPage() {
                       <input
                         id={`biz-${inc.id}`}
                         placeholder="Tenant business_id to investigate…"
-                        style={{ flex: 1, fontSize: 12, padding: '4px 8px', border: '1px solid #DADCE0', borderRadius: 6, outline: 'none' }}
+                        style={{ flex: 1, fontSize: 12, padding: '4px 8px', border: '1px solid var(--av-border-strong)', borderRadius: 6, outline: 'none' }}
                       />
                       <button
                         onClick={() => {
@@ -527,7 +527,7 @@ export default function PlatformOpsDashboardPage() {
           and why. Drilling into a tenant's data is an explicit logged action; this
           panel makes that log visible so access is reviewable. */}
       {(investigations !== null || investigateError) && (
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', marginTop: 20, borderLeft: '4px solid #4285F4' }}>
+        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', marginTop: 20, borderLeft: '4px solid var(--av-primary)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
             <Search style={{ width: 18, height: 18, color: 'var(--av-info)' }} />
             Tenant investigation audit trail
@@ -545,7 +545,7 @@ export default function PlatformOpsDashboardPage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {investigations!.map(inv => (
-                <div key={inv.id} style={{ border: '1px solid #E8EAED', borderRadius: 8, padding: 10 }}>
+                <div key={inv.id} style={{ border: '1px solid var(--av-border)', borderRadius: 8, padding: 10 }}>
                   <div style={{ fontSize: 12, color: 'var(--av-text)' }}>
                     <strong>{inv.investigated_by_email ?? 'Unknown'}</strong> investigated tenant <code style={{ fontSize: 11 }}>{inv.business_id.slice(0, 8)}…</code>
                   </div>
@@ -573,7 +573,7 @@ export default function PlatformOpsDashboardPage() {
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {recentIncidents.slice(0, 10).map(inc => (
-              <div key={inc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #F1F3F4' }}>
+              <div key={inc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--av-surface-2)' }}>
                 <div>
                   <span style={{ fontSize: 13, color: 'var(--av-text)' }}>{inc.title}</span>
                   {inc.summary && <span style={{ fontSize: 12, color: 'var(--av-text-secondary)', marginLeft: 8 }}>{inc.summary}</span>}
@@ -629,14 +629,14 @@ function ConfigView(props: {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
                 {props.contacts.map(c => (
-                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #F1F3F4' }}>
+                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--av-surface-2)' }}>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--av-text)' }}>{c.name}</div>
                       <div style={{ fontSize: 11, color: 'var(--av-text-disabled)' }}>{c.email || c.phone} · {c.channel}</div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <button onClick={() => props.onToggleContact(c)} style={iconBtn} title={c.is_active ? 'Deactivate' : 'Activate'}>
-                        <span style={{ width: 8, height: 8, borderRadius: 9999, background: c.is_active ? '#157342' : '#DADCE0' }} />
+                        <span style={{ width: 8, height: 8, borderRadius: 9999, background: c.is_active ? 'var(--av-success)' : 'var(--av-border-strong)' }} />
                       </button>
                       <button onClick={() => props.onDeleteContact(c.id)} style={iconBtn} title="Remove">
                         <Trash2 style={{ width: 14, height: 14, color: 'var(--av-danger)' }} />
@@ -646,7 +646,7 @@ function ConfigView(props: {
                 ))}
               </div>
             )}
-            <div style={{ border: '1px solid #E8EAED', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ border: '1px solid var(--av-border)', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <input
                 placeholder="Name"
                 value={props.newContact.name}
@@ -700,7 +700,7 @@ function ConfigView(props: {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {props.thresholds.map(t => (
-              <div key={t.key} style={{ border: '1px solid #E8EAED', borderRadius: 8, padding: 12 }}>
+              <div key={t.key} style={{ border: '1px solid var(--av-border)', borderRadius: 8, padding: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--av-text)' }}>{t.display_name}</span>
                   <label style={{ fontSize: 11, color: 'var(--av-text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -745,7 +745,7 @@ function ConfigView(props: {
 const retryBtn: React.CSSProperties = {
   marginTop: 12,
   padding: '8px 16px',
-  background: '#155BB4',
+  background: 'var(--av-primary)',
   color: 'var(--av-surface)',
   border: 'none',
   borderRadius: 8,
@@ -789,7 +789,7 @@ const tabBtnActive: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: '100%',
   padding: '6px 10px',
-  border: '1px solid #DADCE0',
+  border: '1px solid var(--av-border-strong)',
   borderRadius: 8,
   fontSize: 13,
   color: 'var(--av-text)',
@@ -801,7 +801,7 @@ const primaryBtn: React.CSSProperties = {
   alignItems: 'center',
   gap: 6,
   padding: '6px 14px',
-  background: '#155BB4',
+  background: 'var(--av-primary)',
   color: 'var(--av-surface)',
   border: 'none',
   borderRadius: 8,

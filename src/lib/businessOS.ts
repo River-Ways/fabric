@@ -108,11 +108,11 @@ export async function fetchFreshness(businessId: string, entityType?: string) {
 }
 
 export const FRESHNESS_META: Record<FreshnessTier, { label: string; color: string }> = {
-  fresh: { label: 'Fresh', color: '#34A853' },
-  today: { label: 'Today', color: '#4285F4' },
-  stale: { label: 'Stale', color: '#FBBC05' },
-  old: { label: 'Outdated', color: '#EA4335' },
-  unknown: { label: 'No data', color: '#9AA0A6' },
+  fresh: { label: 'Fresh', color: 'var(--av-success)' },
+  today: { label: 'Today', color: 'var(--av-primary)' },
+  stale: { label: 'Stale', color: 'var(--av-warning)' },
+  old: { label: 'Outdated', color: 'var(--av-danger)' },
+  unknown: { label: 'No data', color: 'var(--av-text-tertiary)' },
 }
 
 // ---------- Governed Metrics (086) ----------

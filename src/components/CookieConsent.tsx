@@ -191,7 +191,7 @@ export default function CookieConsent() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#1B6FE0] text-white rounded-xl font-medium hover:bg-[#155BB4] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary)] transition"
                 >
                   Accept All
                 </button>
@@ -215,7 +215,7 @@ export default function CookieConsent() {
                   <p className="text-sm text-black mb-4">
                     We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies.
                     {' '}
-                    <Link to="/cookies" className="text-[#1B6FE0] hover:underline">
+                    <Link to="/cookies" className="text-[var(--av-primary)] hover:underline">
                       Learn more
                     </Link>
                   </p>
@@ -235,7 +235,7 @@ export default function CookieConsent() {
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="px-4 min-h-11 bg-[#1B6FE0] text-white rounded-lg text-sm font-medium hover:bg-[#155BB4] transition"
+                      className="px-4 min-h-11 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary)] transition"
                     >
                       Accept All
                     </button>

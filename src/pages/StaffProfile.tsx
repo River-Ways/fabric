@@ -109,9 +109,9 @@ export default function StaffProfile() {
 
   // Workspace access data
   const workspaceAccess: WorkspaceAccess[] = [
-    { name: 'CRM', color: '#3B82F6', access: 'Full access' },
-    { name: 'Finance', color: '#10B981', access: 'View only' },
-    { name: 'Projects', color: '#F59E0B', access: 'No access' },
+    { name: 'CRM', color: 'var(--av-primary)', access: 'Full access' },
+    { name: 'Finance', color: 'var(--av-success)', access: 'View only' },
+    { name: 'Projects', color: 'var(--av-warning)', access: 'No access' },
   ]
 
   // Quick links
@@ -198,9 +198,9 @@ export default function StaffProfile() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4 mb-3">
           <div className="flex items-center gap-3.5 flex-wrap">
             <span className="text-[14px] font-medium">Focus areas</span>
-            <div className="w-px h-5 bg-[#E8E8E8]"></div>
+            <div className="w-px h-5 bg-[var(--av-border)]"></div>
             {focusAreas.map((area, i) => (
-              <span key={i} className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px]">
+              <span key={i} className="inline-flex items-center gap-1.5 bg-[var(--av-surface-muted)] rounded-lg px-3 py-1.5 text-[13px]">
                 <area.icon size={14} className="text-[var(--av-text)]" />
                 {area.label}
               </span>
@@ -214,7 +214,7 @@ export default function StaffProfile() {
             <div key={i} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[16px] font-medium">{role.title}</span>
-                <span className="text-[11px] bg-[#F7F7F5] rounded-lg px-2.5 py-1 text-[var(--av-text)]">
+                <span className="text-[11px] bg-[var(--av-surface-muted)] rounded-lg px-2.5 py-1 text-[var(--av-text)]">
                   {role.period}
                 </span>
               </div>
@@ -272,12 +272,12 @@ export default function StaffProfile() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4 mb-3">
           <div className="flex items-center gap-3.5 flex-wrap">
             <span className="text-[14px] font-medium">Quick links</span>
-            <div className="w-px h-5 bg-[#E8E8E8]"></div>
+            <div className="w-px h-5 bg-[var(--av-border)]"></div>
             {quickLinks.map((link, i) => (
               <Link 
                 key={i}
                 to={link.href}
-                className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[var(--av-surface-muted)] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[var(--av-border)] transition-colors"
               >
                 <link.icon size={14} className="text-[var(--av-text)]" />
                 {link.label}
@@ -290,11 +290,11 @@ export default function StaffProfile() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4">
           <div className="flex items-center gap-3.5 flex-wrap">
             <span className="text-[14px] font-medium">Details</span>
-            <div className="w-px h-5 bg-[#E8E8E8]"></div>
+            <div className="w-px h-5 bg-[var(--av-border)]"></div>
             {profile.email && (
               <a 
                 href={`mailto:${profile.email}`}
-                className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[var(--av-surface-muted)] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[var(--av-border)] transition-colors"
               >
                 <Mail size={14} className="text-[var(--av-text)]" />
                 {profile.email}
@@ -303,7 +303,7 @@ export default function StaffProfile() {
             {profile.phone && (
               <a 
                 href={`tel:${profile.phone}`}
-                className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[var(--av-surface-muted)] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[var(--av-border)] transition-colors"
               >
                 <Phone size={14} className="text-[var(--av-text)]" />
                 {profile.phone}

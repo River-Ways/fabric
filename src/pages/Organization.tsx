@@ -175,14 +175,17 @@ export default function OrganizationPage() {
     }
   }
 
-  const colors = ['#6366F1', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#06B6D4', '#3B82F6', '#EF4444']
+  // Persisted to departments.color / teams.color, so these are data values and
+  // must stay distinct literals (a var() reference cannot round-trip through the
+  // database, and duplicate values would collide on key={c}).
+  const colors = ['#111111', '#157342', '#845400', '#B3261E', '#52525B', '#3F3F46', '#5B4BC4', '#007B83']
 
   return (
     <div className="max-w-6xl mx-auto pb-20">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[var(--av-accent)] flex items-center justify-center">
             <Building2 size={24} className="text-white" />
           </div>
           <div>
@@ -194,7 +197,7 @@ export default function OrganizationPage() {
           <div className="flex gap-2">
             <button
               onClick={() => { setEditingItem(null); setShowModal('dept') }}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
             >
               <Plus size={16} />
               Add Department
@@ -360,7 +363,7 @@ function DepartmentRow({
         {/* Color Dot */}
         <div 
           className="w-4 h-4 rounded-full shrink-0" 
-          style={{ backgroundColor: department.color || '#6366F1' }} 
+          style={{ backgroundColor: department.color || 'var(--av-accent)' }} 
         />
 
         {/* Icon */}
@@ -425,7 +428,7 @@ function DepartmentRow({
 function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; isAdmin: boolean }) {
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
-      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
+      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || 'var(--av-success)' }} />
       <Users size={16} className="text-emerald-500" />
       <div className="flex-1 font-medium text-sm">{team.name}</div>
       {team.code && <span className="text-xs text-black">{team.code}</span>}
@@ -560,7 +563,7 @@ function OrgModal({
             <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
               Cancel
             </button>
-            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium">
+            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium">
               {data ? 'Update' : 'Create'}
             </button>
           </div>

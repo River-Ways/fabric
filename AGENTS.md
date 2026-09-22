@@ -4867,3 +4867,90 @@ workflow (nothing in the tree generates `fix(ui)` commits).
   challenge`); `robots.txt` returns 200 from a *different* revision than the
   repo's file, so production serves an older asset set. Verifying the live app
   automatically needs either a bypass token or a Turnstile-capable browser.
+
+## Session 62 (2026-09-21): Reconciled to real origin/main 1f2a2142 — stale-worktree replay caught and prevented
+
+User correction: the previous closeout was reported against a stale base
+(`0b2db3b9`). Real `origin/main` is `1f2a2142156cb7f01ca661cbb7d72862640433a3`
+(PR #126 `8ee3877f` + PR #128 `1f2a2142` both merged). Directive: reconcile
+rather than replay; preserve only genuinely-new work; never report
+PRODUCTION_VERIFIED without a live deployment record.
+
+### What the reconciliation found (the important part)
+Two real defects in my own stale worktree, both caught by refusing to commit it:
+
+1. **Stale lockfile.** My `package-lock.json` was regenerated against the old
+   `package.json`, but main has since added `vercel@^58.9.0`. Replaying my lock
+   over main's manifest produced a genuinely broken dependency state —
+   `verify-dependency-integrity.mjs` reported `package.json declares "vercel"
+   but the lockfile does not`. The lockfile is now adopted wholesale from main.
+2. **Deleting live CSS tokens.** My `avenize-surfaces.css` removed
+   `--av-motion-fast/structural/emphasis` and `--av-ease-enter/exit`, which main
+   defines AND components consume. Replayed blindly that would have silently
+   broken motion across the app. Tree-wide comparison (not per-file) is the
+   correct test: main 164 tokens vs reconciled 187, **zero lost**.
+
+LESSON (repeat of the session-53 lesson, sharper): a worktree validated against
+base N is not evidence about `main` at N+12. Reconcile by *comparing trees*, not
+by replaying diffs — and prefer additive changes (new tokens, new files) over
+whole-file copies, which carry deletions you have since forgotten.
+
+### Reconciliation method (now scripted at /tmp/reconcile.py)
+Copy a local file ONLY if `main` still has it identical to my base commit;
+otherwise skip it and report loudly. Lockfiles/packagemanifests are never
+replayed when `package.json` moved upstream. Result on this run: 104 copied,
+13 deleted, 4 skipped (AGENTS.md, AVENIZE-DESIGN-CONSTITUTION.md, package.json,
+package-lock.json — all moved upstream).
+
+### Genuinely-new work that survived reconciliation (absent from main)
+- **`.github/workflows/cloudflare-production.yml`** — confirmed ABSENT from
+  current main (22 workflows, no production deploy). The documented production
+  path genuinely did not exist. Dispatch-only, PROMOTE guard, main-only rule
+  *enforced*, `environment: production`, `cancel-in-progress: false`, deploys
+  via `npm run deploy:cloudflare`, then runs the live verifier.
+- **`scripts/verify-cloudflare-production.mjs`** — main's version still has the
+  original defect (no `cf-mitigated`/challenge handling; static mode claims
+  closure). Fix adds the `BLOCKED` state so infrastructure shielding is never
+  counted as PASS.
+- **Token-layer repair** — main still has the 23 undefined `--av-*` variables
+  (verified by scanning main, not assumed). Reconciled tree: 0 undefined.
+- Design-system purge (13 dead primitives + `EmptyStates.tsx`), verified unused
+  on main by checking actual import statements, not substring matches.
+
+### Validated on the reconciled tree (= origin/main 1f2a2142 + new work)
+deps-integrity OK (39 packages, lockfile in sync) · `tsc -b --force` 0 ·
+vitest 855/855 (82 files) · build 0 · design constitution PASS (41 files
+improved) · pricing constitution HOLDS · schema drift OK (242 tables / 24 RPCs /
+4 buckets) · verifier static exit 1 with
+`OPEN - CONFIGURATION VERIFIED, PRODUCTION NOT VERIFIED` · verifier live
+17 PASS / 5 BLOCKED / 0 FAIL, exit 1.
+
+### Current blockers (evidence-based, not asserted)
+- **GitHub Actions: still not executing.** Latest runs on SHA `1f2a2142` are
+  `conclusion=failure` with **0 steps and no runner**, failing in ~4s
+  (e.g. run 35679748553, 13 jobs, every one zero-step). Only Dependabot runs
+  succeed. The old "no runners" diagnosis DOES still hold on current main.
+- **Turnstile:** `avenize.com` + `app.avenize.com` return `403 cf-mitigated:
+  challenge` for curl even with a browser UA. `robots.txt` returns 200 but still
+  carries the challenge header. No verification-safe route exists; this needs a
+  Cloudflare allowlist or a real browser session. Do not weaken security.
+- **Credentials absent:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
+  `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `PADDLE_*` all unset, so no
+  deployment record, no live runtime evidence, no Supabase probe, no Paddle
+  sandbox run is obtainable from here.
+- **Fastlane does not exist** (no `fastlane/` anywhere). iOS workflows build
+  simulator-only (`CODE_SIGNING_ALLOWED=NO`); Android `release` block has no
+  `signingConfig`. So there is no release-signing path at all yet.
+- **Analytics funnel incomplete:** `checkout_started`, `payment_verified`,
+  `entitlement_granted`, `retained_usage` appear in **0** source files; only
+  `page_view` + `signup` (+ a `business_created`) are actually emitted.
+- **Paddle:** real implementation exists (3 edge functions with HMAC signature
+  verify, idempotency on `event_id`, ledger writes) and all its tables are in
+  the canonical contract — but **no sandbox transaction/webhook evidence chain**
+  exists, and credentials are absent.
+- **UX stuck state reproduced precisely:** `BusinessCommandCenter.tsx:87-97`
+  derives `stateLabel='building the picture'` whenever `health.overall_score` is
+  null, `reviewText` is a constant sentence, and `nextMove` falls back to
+  `homeConfig.primaryCta.label` — so a data-less business always renders
+  `building the picture → Review → Next move → Open CRM` with no interactivity.
+  This is a real copy-fallback bug, not merely missing copy.

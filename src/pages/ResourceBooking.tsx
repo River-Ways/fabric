@@ -179,7 +179,7 @@ export default function ResourceBookingPage() {
             <div className="text-lg font-semibold">
               {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </div>
-            {today && <span className="text-xs text-[var(--av-primary, #4285F4)]">Today</span>}
+            {today && <span className="text-xs text-[var(--av-primary)]">Today</span>}
           </div>
           <button onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-black/10">
             <ChevronRight size={20} />
@@ -188,7 +188,7 @@ export default function ResourceBookingPage() {
         <div className="flex justify-center gap-2 mt-3">
           <button
             onClick={() => setSelectedDate(new Date())}
-            className="px-3 py-1.5 rounded-lg text-sm bg-[var(--av-primary, #4285F4)] text-white"
+            className="px-3 py-1.5 rounded-lg text-sm bg-[var(--av-primary)] text-white"
           >
             Today
           </button>
@@ -206,7 +206,7 @@ export default function ResourceBookingPage() {
         <button
           onClick={() => setFilterType('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
-            filterType === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filterType === 'all' ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
           }`}
         >
           All
@@ -216,7 +216,7 @@ export default function ResourceBookingPage() {
             key={type}
             onClick={() => setFilterType(type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap capitalize ${
-              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              filterType === type ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
             }`}
           >
             {type}s
@@ -236,8 +236,8 @@ export default function ResourceBookingPage() {
               onClick={() => setSelectedResource(isSelected ? null : resource.id)}
               className={`bg-white rounded-xl border p-4 cursor-pointer transition ${
                 isSelected 
-                  ? 'border-[var(--av-primary, #4285F4)] ring-2 ring-[var(--av-primary, #4285F4)]/20' 
-                  : 'border-black/[0.06] hover:border-[var(--av-primary, #4285F4)]'
+                  ? 'border-[var(--av-primary)] ring-2 ring-[var(--av-primary)]/20' 
+                  : 'border-black/[0.06] hover:border-[var(--av-primary)]'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -337,7 +337,7 @@ export default function ResourceBookingPage() {
                           ) : (
                             <button
                               onClick={() => handleBook(resource.id, hour)}
-                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary, #4285F4)] hover:bg-[var(--av-primary, #4285F4)]/5 text-xs text-black hover:text-[var(--av-primary, #4285F4)] transition"
+                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary)] hover:bg-[var(--av-primary)]/5 text-xs text-black hover:text-[var(--av-primary)] transition"
                             >
                               +
                             </button>

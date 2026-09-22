@@ -3,9 +3,29 @@
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
   --av-elevation-1: var(--av-shadow-sm); --av-elevation-2: var(--av-shadow-md); --av-elevation-3: var(--av-shadow-lg); --av-elevation-float: var(--av-shadow-float);
-  --av-motion-instant: 0ms; --av-motion-fast: 100ms; --av-motion-normal: 180ms; --av-motion-structural: 240ms; --av-motion-emphasis: 320ms;
-  --av-ease-standard: cubic-bezier(.2,0,0,1); --av-ease-enter: cubic-bezier(.2,.8,.2,1); --av-ease-exit: cubic-bezier(.4,0,1,1);
+  --av-motion-instant: 0ms;
+  --av-ease-standard: cubic-bezier(.2,0,0,1);
   --av-overlay-scrim: rgba(0,0,0,.42); --av-overlay-blur: 8px; --av-focus-ring: 0 0 0 2px var(--av-surface),0 0 0 4px var(--av-primary); --av-control-min: 40px; --av-touch-min: 44px;
+  --av-elevation-4: 0 12px 40px rgba(0,0,0,.10),0 4px 12px rgba(0,0,0,.06);
+  /* Tertiary and faint text are the SAME semantic tier as muted: both names were
+     used in components before a token existed and resolved to nothing, so those
+     labels rendered unstyled. They alias the canonical muted value (4.8:1 on
+     white — WCAG AA at the 11–12px sizes these are used at) rather than inventing
+     a lighter grey that would fail contrast. */
+  --av-text-tertiary: var(--av-text-muted); --av-text-faint: var(--av-text-muted);
+  /* Direct aliases for the semantic colors. Components referred to these names
+     before they existed, so they rendered unstyled; the alias resolves to the
+     one canonical value rather than introducing a second palette. */
+  --av-error: var(--av-danger); --av-bg: var(--av-surface); --av-border-subtle: var(--av-border);
+  --av-info-bg: var(--av-info-soft); --av-radius-pill: var(--av-radius-full);
+  --av-primary-soft-hover: rgba(17,17,17,.12);
+  --av-sales: var(--av-primary); --av-sales-bg: var(--av-primary-soft);
+  --av-finance: var(--av-success); --av-finance-bg: var(--av-success-soft);
+  --av-projects: var(--av-warning); --av-projects-bg: var(--av-warning-soft);
+  --av-hr: var(--av-accent); --av-hr-bg: var(--av-accent-soft);
+  --av-accent-sales: var(--av-sales); --av-accent-finance: var(--av-finance);
+  --av-accent-projects: var(--av-projects); --av-accent-hr: var(--av-hr);
+  --av-accent-comms: var(--av-text-secondary);
 }
 .av-card-base { position:relative; min-width:0; background:var(--av-surface-elevated); color:var(--av-text); border-radius:var(--av-surface-radius-card); box-shadow:var(--av-elevation-1); transition:box-shadow var(--av-motion-normal) var(--av-ease-standard),transform var(--av-motion-normal) var(--av-ease-standard); }
 .av-card-base[data-variant='flat'] { box-shadow:none; } .av-card-base[data-variant='elevated'] { box-shadow:var(--av-elevation-2); } .av-card-base[data-variant='featured'] { box-shadow:var(--av-elevation-3); } .av-card-base[data-variant='interactive'] { cursor:pointer; }
@@ -46,4 +66,19 @@
 .av-taskbar-item { display:inline-flex; align-items:center; justify-content:center; gap:var(--av-space-2); min-width:var(--av-control-min); min-height:var(--av-control-min); padding:0 var(--av-space-3); border:0; border-radius:var(--av-radius-sm); background:transparent; color:var(--av-text-secondary); font:inherit; cursor:pointer; }
 .av-taskbar-item:hover { background:var(--av-primary-soft); color:var(--av-text); } .av-taskbar-item[data-active='true'] { background:var(--av-primary); color:var(--av-surface); } .av-taskbar-item:focus-visible { outline:none; box-shadow:var(--av-focus-ring); }
 @keyframes av-overlay-in { from{opacity:0} to{opacity:1} } @keyframes av-scale-in { from{opacity:0;transform:translate(-50%,-50%) scale(.98)} to{opacity:1;transform:translate(-50%,-50%) scale(1)} } @keyframes av-anchor-in { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} } @keyframes av-slide-right-in { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} } @keyframes av-slide-left-in { from{opacity:0;transform:translateX(-24px)} to{opacity:1;transform:translateX(0)} } @keyframes av-slide-bottom-in { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+/* Entrance for transient surfaces (coach marks, toasts) that appear over a page
+   already on screen. A rise of 8px reads as "this just arrived" without pulling
+   the eye away from the content it is annotating. */
+@keyframes av-enter-up-in { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes av-enter-right-in { from{opacity:0;transform:translateX(12px)} to{opacity:1;transform:translateX(0)} }
+@keyframes av-enter-scale-in { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:scale(1)} }
+.av-enter-up { animation: av-enter-up-in var(--av-motion-structural) var(--av-ease-enter) both; }
+.av-enter-right { animation: av-enter-right-in var(--av-motion-structural) var(--av-ease-enter) both; }
+.av-enter-scale { animation: av-enter-scale-in var(--av-motion-normal) var(--av-ease-enter) both; }
+/* The action slot inside .av-state. States receive a bare <button> from callers,
+   so the class carries the button styling itself: a bordered secondary control,
+   because the state's message is the emphasis and the action is the way out. */
+.av-state-action { display:inline-flex; align-items:center; justify-content:center; min-height:var(--av-control-min); padding:0 var(--av-space-4); border:1px solid var(--av-border); border-radius:var(--av-radius-sm); background:var(--av-surface-elevated); color:var(--av-text); font:inherit; font-size:14px; font-weight:500; cursor:pointer; transition:background var(--av-motion-fast) var(--av-ease-standard),border-color var(--av-motion-fast) var(--av-ease-standard); }
+.av-state-action:hover { background:var(--av-surface-2); border-color:var(--av-border-strong); }
+.av-state-action:focus-visible { outline:none; box-shadow:var(--av-focus-ring); }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important;scroll-behavior:auto!important}} @media(max-width:767px){.av-taskbar{max-width:calc(100vw - 16px);overflow-x:auto}.av-taskbar-item{min-width:var(--av-touch-min);min-height:var(--av-touch-min)}.av-overlay-panel[data-side='right'],.av-overlay-panel[data-side='left']{width:100vw;border-radius:0}.av-overlay-panel[data-anchored='true']{left:0;right:0;width:auto}}
