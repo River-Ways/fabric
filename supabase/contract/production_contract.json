@@ -418,7 +418,7 @@
     {
       "kind": "table",
       "name": "avenize_audit_events",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235910_thick_core_transaction_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false
@@ -506,7 +506,7 @@
     {
       "kind": "table",
       "name": "avenize_feature_contracts",
-      "defined_in": "20260910000500_thick_core_runtime_contract.sql",
+      "defined_in": "20260910000510_thick_core_runtime_contract.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -610,7 +610,7 @@
     {
       "kind": "table",
       "name": "avenize_stock_reconciliations",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235910_thick_core_transaction_integrity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -4533,7 +4533,7 @@
     {
       "kind": "function",
       "name": "avenize_create_audit_event",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235910_thick_core_transaction_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4588,7 +4588,7 @@
     {
       "kind": "function",
       "name": "avenize_post_stock_reconciliation",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235910_thick_core_transaction_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

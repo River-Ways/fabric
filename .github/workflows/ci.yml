@@ -86,6 +86,8 @@ jobs:
       - run: npm ci
       - run: npm run test:ui-contract
         name: Protect Saturday-approved taskbar interface
+      - run: python3 scripts/check_ui_constitution.py
+        name: Enforce one token layer and one primitive per purpose
 
   unit-tests:
     name: Unit Tests

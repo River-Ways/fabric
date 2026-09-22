@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = Path(__file__).with_name("ui_constitution_registry.json")
 SRC = ROOT / "src"
 STYLES = SRC / "styles"
+PAGES = SRC / "pages"
 
 # Entry points that make a stylesheet reachable in the shipped bundle.
 ENTRY_STYLES = [SRC / "index.css"]
@@ -316,6 +317,38 @@ def check_registered_adapters() -> list[str]:
     return failures
 
 
+def check_dead_pages() -> list[str]:
+    """R5: no orphaned page modules.
+
+    Constitution §4 (legacy purge) requires that obsolete UI is removed, not
+    merely hidden. A page module that nothing imports is dead weight that
+    invites a future reader to maintain a second, unreachable implementation of
+    the same surface — the exact "competing visual philosophies" defect.
+
+    Reachability is evidence-based: a page is live if any other source file
+    references its name, including lazy `import('./pages/X')` and the route
+    registry. Prefix collisions are excluded so `BusinessHome` is not treated as
+    referenced merely because `BusinessHomeExperience` exists.
+    """
+    failures: list[str] = []
+    pages = sorted(PAGES.glob("*.tsx"))
+    # Pages legitimately import sibling pages (a re-export barrel, or a hub that
+    # mounts sub-surfaces), so exclude only each page's own file — not the whole
+    # pages directory, which would report every nested page as dead.
+    all_sources = list(SRC.rglob("*.ts")) + list(SRC.rglob("*.tsx"))
+
+    for page in pages:
+        stem = page.stem
+        corpus = "\n".join(read(path) for path in all_sources if path != page)
+        if re.search(rf"(?<![A-Za-z0-9_]){re.escape(stem)}(?![A-Za-z0-9_])", corpus):
+            continue
+        failures.append(
+            f"DEAD PAGE {page.relative_to(ROOT)}: nothing imports this module — "
+            "remove it or wire it into the route registry (constitution §4)"
+        )
+    return failures
+
+
 def main() -> int:
     if not REGISTRY.exists():
         print(f"ERROR: {REGISTRY.name} missing.")
@@ -327,6 +360,7 @@ def main() -> int:
         ("R2 undefined classes", check_undefined_classes(stylesheets)),
         ("R3 duplicate primitives", check_duplicate_primitives()),
         ("R4 adapter delegation", check_registered_adapters()),
+        ("R5 dead page modules", check_dead_pages()),
     ]
 
     print("=== Avenize UI Constitution gate ===")
