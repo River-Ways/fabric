@@ -75,6 +75,25 @@
 .av-enter-up { animation: av-enter-up-in var(--av-motion-structural) var(--av-ease-enter) both; }
 .av-enter-right { animation: av-enter-right-in var(--av-motion-structural) var(--av-ease-enter) both; }
 .av-enter-scale { animation: av-enter-scale-in var(--av-motion-normal) var(--av-ease-enter) both; }
+
+/* Exit, emphasis and state-change roles complete the motion vocabulary. The
+   constitution had entrance motion only, so removals, confirmations and state
+   changes appeared instantly while arrivals animated — an asymmetry that made
+   the interface feel like it only ever added things. These use the shorter
+   durations because the user has already decided; the motion acknowledges, it
+   does not narrate. Every role is state-driven: none of them loops. */
+@keyframes av-exit-fade-in { from{opacity:1} to{opacity:0} }
+@keyframes av-exit-down-in { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(6px)} }
+@keyframes av-emphasis-in { 0%{box-shadow:0 0 0 0 rgba(21,91,180,.32)} 70%{box-shadow:0 0 0 6px rgba(21,91,180,0)} 100%{box-shadow:0 0 0 0 rgba(21,91,180,0)} }
+@keyframes av-feedback-in { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+@keyframes av-state-change-in { from{opacity:.35;transform:translateY(3px)} to{opacity:1;transform:translateY(0)} }
+.av-exit-fade { animation: av-exit-fade-in var(--av-motion-fast) var(--av-ease-exit) both; }
+.av-exit-down { animation: av-exit-down-in var(--av-motion-fast) var(--av-ease-exit) both; }
+.av-emphasis { animation: av-emphasis-in var(--av-motion-emphasis) var(--av-ease-standard) both; }
+.av-feedback { animation: av-feedback-in var(--av-motion-fast) var(--av-ease-enter) both; }
+/* Applied on state change only (keyed remount), never on every render, so the
+   dashboard animates when the business state changes rather than perpetually. */
+.av-state-change { animation: av-state-change-in var(--av-motion-structural) var(--av-ease-enter) both; }
 /* The action slot inside .av-state. States receive a bare <button> from callers,
    so the class carries the button styling itself: a bordered secondary control,
    because the state's message is the emphasis and the action is the way out. */
