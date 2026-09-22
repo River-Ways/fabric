@@ -6,6 +6,7 @@ describe('ga4 funnel telemetry', () => {
   beforeEach(() => {
     vi.resetModules()
     window.gtag = vi.fn()
+    localStorage.clear()
   })
 
   afterEach(() => {
@@ -13,8 +14,26 @@ describe('ga4 funnel telemetry', () => {
     vi.restoreAllMocks()
   })
 
+  /** Grant analytics consent — events are suppressed until the visitor does. */
+  async function withConsent() {
+    const consent = await import('../../../src/lib/consent')
+    consent.writeConsent({ ...consent.DENY_ALL, analytics: true })
+    vi.mocked(window.gtag).mockClear()
+  }
+
+  it('emits nothing before analytics consent is granted', async () => {
+    // Consent Mode already blocks storage, but not sending the payload at all
+    // is the stronger guarantee an unconsented visitor produces no analytics.
+    const mod = await import('../../../src/lib/ga4')
+    mod.trackSignupStarted()
+    mod.trackBusinessCreated()
+    mod.trackPurchase({ transactionId: 'ref_x', value: 10, currency: 'USD' })
+    expect(window.gtag).not.toHaveBeenCalled()
+  })
+
   it('emits signup and business milestones without PII', async () => {
     const mod = await import('../../../src/lib/ga4')
+    await withConsent()
 
     mod.trackSignupStarted()
     mod.trackSignUp('google')
@@ -33,6 +52,7 @@ describe('ga4 funnel telemetry', () => {
 
   it('keeps checkout and purchase events parameterized', async () => {
     const mod = await import('../../../src/lib/ga4')
+    await withConsent()
 
     mod.trackCheckoutStarted({ plan: 'pro', billingCycle: 'yearly', value: 3210, currency: 'USD' })
     mod.trackPurchase({

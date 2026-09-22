@@ -13,7 +13,7 @@ import { useLocation } from 'react-router-dom'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
-import { trackWorkspaceActivated } from './ga4'
+import { trackWorkspaceActivated, trackRetainedUsage } from './ga4'
 
 const Table = 'usage_events' as const
 
@@ -48,6 +48,45 @@ const ROUTE_MODULE: Record<string, string> = {
 
 let sessionId: string | null = null
 const activationTracked = new Set<string>()
+
+/** Modules already counted as retained usage in this session. */
+const retentionTracked = new Set<string>()
+
+const ACTIVATED_KEY = 'avenize_activated_businesses'
+
+/**
+ * Whether this browser activated the business in an *earlier* session.
+ *
+ * `activationTracked` is in-memory, so it resets on every reload and cannot
+ * distinguish a first visit from a return visit. Persisting the activation
+ * lets retention mean what it says.
+ */
+function wasActivatedInPriorSession(businessId: string): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const raw = window.localStorage.getItem(ACTIVATED_KEY)
+    if (!raw) return false
+    const ids = JSON.parse(raw)
+    return Array.isArray(ids) && ids.includes(businessId)
+  } catch {
+    return false
+  }
+}
+
+function markActivated(businessId: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    const raw = window.localStorage.getItem(ACTIVATED_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    const ids: string[] = Array.isArray(parsed) ? parsed : []
+    if (!ids.includes(businessId)) {
+      ids.push(businessId)
+      window.localStorage.setItem(ACTIVATED_KEY, JSON.stringify(ids.slice(-10)))
+    }
+  } catch {
+    /* storage unavailable — retention tracking is best-effort */
+  }
+}
 
 /**
  * Emit a structured usage event (#14 self-instrumentation). Use for the
@@ -97,6 +136,16 @@ export function useUsageTracking() {
       activationTracked.add(staff.business_id)
       trackWorkspaceActivated(moduleKey)
     }
+
+    // Retention: this browser has already activated this business in an
+    // earlier session, so using a module now is return usage rather than
+    // first activation. Persisted (not in-memory) so it survives reloads —
+    // an in-memory flag cannot tell a first visit from a return visit.
+    if (wasActivatedInPriorSession(staff.business_id) && !retentionTracked.has(moduleKey)) {
+      retentionTracked.add(moduleKey)
+      trackRetainedUsage({ module: moduleKey })
+    }
+    markActivated(staff.business_id)
 
     if (!sessionId) sessionId = crypto.randomUUID()
     if (!isSchemaAvailable(Table)) return

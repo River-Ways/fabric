@@ -19,6 +19,7 @@ export type CommandCenterStatus =
   | 'loading'
   | 'error'
   | 'insufficient_evidence'
+  | 'building_picture'
   | 'attention_required'
   | 'action_available'
   | 'ready'
@@ -296,9 +297,9 @@ export function deriveCommandCenterState(input: CommandCenterInput): CommandCent
 
   if (healthScore == null) {
     return {
-      status: 'insufficient_evidence',
-      stateLabel: 'partly readable',
-      summary: 'Avenize can read some of your records but not enough to produce a reliable business score yet.',
+      status: 'building_picture',
+      stateLabel: 'building the picture',
+      summary: 'Avenize can read some of your records but not enough to produce a reliable business score yet. Each record you add makes the picture sharper.',
       knows,
       gaps,
       action: emptyAction,
