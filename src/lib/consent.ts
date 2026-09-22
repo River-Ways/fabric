@@ -62,6 +62,8 @@ export interface ConsentModeSignals {
   ad_storage: 'granted' | 'denied'
   ad_user_data: 'granted' | 'denied'
   ad_personalization: 'granted' | 'denied'
+  functionality_storage: 'granted' | 'denied'
+  personalization_storage: 'granted' | 'denied'
 }
 
 /**
@@ -71,6 +73,11 @@ export interface ConsentModeSignals {
  * rather than marketing: sending user data for ad personalisation is the more
  * invasive of the two purposes, so it must not be inferred from a broader
  * marketing consent.
+ *
+ * `functionality_storage` and `personalization_storage` follow the functional
+ * category. Every category the panel offers must map to a signal, otherwise a
+ * visitor's choice about it would have no effect on what the tag is allowed to
+ * do.
  */
 export function toConsentMode(choices: ConsentChoices): ConsentModeSignals {
   return {
@@ -78,6 +85,8 @@ export function toConsentMode(choices: ConsentChoices): ConsentModeSignals {
     ad_storage: choices.marketing ? 'granted' : 'denied',
     ad_user_data: choices.personalizedAdvertising ? 'granted' : 'denied',
     ad_personalization: choices.personalizedAdvertising ? 'granted' : 'denied',
+    functionality_storage: choices.functional ? 'granted' : 'denied',
+    personalization_storage: choices.functional ? 'granted' : 'denied',
   }
 }
 

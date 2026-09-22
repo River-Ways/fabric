@@ -150,13 +150,14 @@ export default function HelpCenter() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-4 bg-black">
-        <div className="max-w-4xl mx-auto text-center text-black text-sm">
+      <footer className="py-8 px-4 bg-[var(--av-surface-inverse)]">
+        <div className="max-w-4xl mx-auto text-center text-white/70 text-sm">
           <p>&copy; {new Date().getFullYear()} Avenize. {tr('allRights', 'All rights reserved.')}</p>
-          <div className="flex items-center justify-center gap-4 mt-4">
-            <Link to="/privacy" className="hover:text-black">{tr('privacy', 'Privacy')}</Link>
-            <Link to="/terms" className="hover:text-black">{tr('terms', 'Terms')}</Link>
-            <Link to="/cookies" className="hover:text-black">{tr('cookies', 'Cookies')}</Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-4">
+            <Link to="/trust" className="hover:text-white transition-colors">{tr('trust', 'Trust centre')}</Link>
+            <Link to="/legal/privacy" className="hover:text-white transition-colors">{tr('privacy', 'Privacy')}</Link>
+            <Link to="/legal/terms" className="hover:text-white transition-colors">{tr('terms', 'Terms')}</Link>
+            <Link to="/legal/cookies" className="hover:text-white transition-colors">{tr('cookies', 'Cookies')}</Link>
           </div>
         </div>
       </footer>

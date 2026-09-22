@@ -36,16 +36,32 @@ describe('toConsentMode', () => {
       ad_storage: 'denied',
       ad_user_data: 'denied',
       ad_personalization: 'denied',
+      functionality_storage: 'denied',
+      personalization_storage: 'denied',
     })
   })
 
-  it('grants all four signals only on full consent', () => {
+  it('grants every signal only on full consent', () => {
     expect(toConsentMode(ACCEPT_ALL)).toEqual({
       analytics_storage: 'granted',
       ad_storage: 'granted',
       ad_user_data: 'granted',
       ad_personalization: 'granted',
+      functionality_storage: 'granted',
+      personalization_storage: 'granted',
     })
+  })
+
+  it('maps every category the panel offers onto at least one signal', () => {
+    // A category the visitor can toggle but which maps to no signal is a
+    // choice that does nothing. Grant each optional category in isolation and
+    // assert something actually changed.
+    const optional: Array<keyof typeof DENY_ALL> = ['functional', 'analytics', 'marketing', 'personalizedAdvertising']
+    const baseline = JSON.stringify(toConsentMode(DENY_ALL))
+    for (const category of optional) {
+      const mode = toConsentMode({ ...DENY_ALL, [category]: true })
+      expect(JSON.stringify(mode), `category ${category} must affect a signal`).not.toBe(baseline)
+    }
   })
 
   it('does not infer ad personalisation from marketing consent', () => {
@@ -69,6 +85,12 @@ describe('toConsentMode', () => {
     expect(mode.ad_user_data).toBe('granted')
     expect(mode.ad_personalization).toBe('granted')
     expect(mode.ad_storage).toBe('denied')
+  })
+
+  it('does not infer functional storage from analytics consent', () => {
+    const mode = toConsentMode({ ...DENY_ALL, analytics: true })
+    expect(mode.functionality_storage).toBe('denied')
+    expect(mode.personalization_storage).toBe('denied')
   })
 })
 
@@ -146,6 +168,8 @@ describe('revocation', () => {
       ad_storage: 'denied',
       ad_user_data: 'denied',
       ad_personalization: 'denied',
+      functionality_storage: 'denied',
+      personalization_storage: 'denied',
     })
   })
 })

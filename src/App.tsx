@@ -147,11 +147,10 @@ const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'))
 const ErrorBoundary = lazy(() => import('./components/ErrorBoundary'))
 const CookieConsent = lazy(() => import('./components/CookieConsent'))
 const NotFound = lazy(() => import('./pages/NotFound'))
-const Privacy = lazy(() => import('./pages/Privacy'))
 const Notifications = lazy(() => import('./pages/Notifications'))
-const Terms = lazy(() => import('./pages/Terms'))
 const Contact = lazy(() => import('./pages/Contact'))
-const CookiePolicy = lazy(() => import('./pages/CookiePolicy'))
+const Trust = lazy(() => import('./pages/Trust'))
+const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage'))
 const HelpCenter = lazy(() => import('./pages/HelpCenter'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const DataExport = lazy(() => import('./pages/DataExport'))
@@ -412,10 +411,14 @@ function AppRoutes() {
           }
         />
         <Route path="/knowledge" element={<HelpCenter />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
+        {/* Canonical legal documents live under /legal/*; the flat paths below
+            redirect so existing links and search results keep working. */}
+        <Route path="/legal/:doc" element={<LegalDocumentPage />} />
+        <Route path="/trust" element={<Trust />} />
+        <Route path="/privacy" element={<Navigate to="/legal/privacy" replace />} />
+        <Route path="/terms" element={<Navigate to="/legal/terms" replace />} />
+        <Route path="/cookies" element={<Navigate to="/legal/cookies" replace />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/cookies" element={<CookiePolicy />} />
         {/* Backward-compatible redirects for old flat paths → /app/... */}
         {appRoutes.map(route => (
           <Route key={route} path={route} element={<Navigate to={`/app/${route}`} replace />} />
