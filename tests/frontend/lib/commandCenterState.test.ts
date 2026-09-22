@@ -139,10 +139,23 @@ describe('deriveCommandCenterState', () => {
     expect(deriveCommandCenterState({ counts: FULL, healthScore: 90 }).stateLabel).toBe('healthy')
   })
 
-  it('stays in insufficient evidence when partial data cannot support a score', () => {
+  it('stays in building_picture when partial data cannot support a score', () => {
+    // Distinct from insufficient_evidence: some evidence exists and is being
+    // read, there is just not enough of it yet to compute a reliable score.
     const s = deriveCommandCenterState({ counts: { contacts: 2, deals: 1, invoices: 0, tasks: 4 }, healthScore: null })
-    expect(s.status).toBe('insufficient_evidence')
-    expect(s.stateLabel).toBe('partly readable')
+    expect(s.status).toBe('building_picture')
+    expect(s.stateLabel).toBe('building the picture')
+    // It must still name the specific gap rather than a generic CTA.
+    expect(s.action.to).toBe('/app/finance')
+    expect(s.action.label).toMatch(/invoice/i)
+  })
+
+  it('distinguishes bare from partial evidence', () => {
+    const bare = deriveCommandCenterState({ counts: { contacts: 0, deals: 0, invoices: 0, tasks: 0 } })
+    const partial = deriveCommandCenterState({ counts: { contacts: 3, deals: 0, invoices: 0, tasks: 0 }, healthScore: null })
+    expect(bare.status).toBe('insufficient_evidence')
+    expect(partial.status).toBe('building_picture')
+    expect(bare.status).not.toBe(partial.status)
   })
 
   it('still points at the missing record when ready but a gap remains', () => {
@@ -180,17 +193,19 @@ describe('deriveCommandCenterState', () => {
     expect(deals?.detail).toBe('No records yet')
   })
 
-  it('covers exactly the six constitutional states', () => {
+  it('covers exactly the seven constitutional states', () => {
     const seen = new Set([
       deriveCommandCenterState({ loading: true, counts: {} }).status,
       deriveCommandCenterState({ failed: true, counts: FULL }).status,
       deriveCommandCenterState({ counts: {} }).status,
+      deriveCommandCenterState({ counts: { contacts: 1 }, healthScore: null }).status,
       deriveCommandCenterState({ attentionCount: 1, counts: FULL }).status,
       deriveCommandCenterState({ recommendationCount: 1, counts: FULL }).status,
       deriveCommandCenterState({ counts: FULL, healthScore: 80 }).status,
     ])
     expect(seen).toEqual(new Set([
-      'loading', 'error', 'insufficient_evidence', 'attention_required', 'action_available', 'ready',
+      'loading', 'error', 'insufficient_evidence', 'building_picture',
+      'attention_required', 'action_available', 'ready',
     ]))
   })
 })

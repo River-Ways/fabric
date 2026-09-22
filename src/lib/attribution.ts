@@ -20,6 +20,8 @@ export interface StoredAttributionTouch {
   source: string | null
   medium: string | null
   campaign: string | null
+  content: string | null
+  term: string | null
   landingPath: string | null
   referrer: string | null
   capturedAt: string
@@ -32,6 +34,8 @@ export interface StoredAttribution {
   source: string | null
   medium: string | null
   campaign: string | null
+  content: string | null
+  term: string | null
   landingPath: string | null
   referrer: string | null
 }
@@ -43,6 +47,8 @@ function withLatestAliases(firstTouch: StoredAttributionTouch, lastTouch: Stored
     source: lastTouch.source,
     medium: lastTouch.medium,
     campaign: lastTouch.campaign,
+    content: lastTouch.content,
+    term: lastTouch.term,
     landingPath: lastTouch.landingPath,
     referrer: lastTouch.referrer,
   }
@@ -85,6 +91,8 @@ export function getStoredAttribution(): StoredAttribution | null {
       source: parsed.source ?? null,
       medium: parsed.medium ?? null,
       campaign: parsed.campaign ?? null,
+      content: parsed.content ?? null,
+      term: parsed.term ?? null,
       landingPath: parsed.landingPath ?? null,
       referrer: parsed.referrer ?? null,
       capturedAt: parsed.capturedAt ?? new Date().toISOString(),

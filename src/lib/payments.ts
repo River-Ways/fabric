@@ -4,7 +4,11 @@
 import { supabase } from './supabase'
 import { getStoredAttribution } from './attribution'
 import { trackPurchase as trackMetaPurchase } from './metaPixel'
-import { trackPurchase as trackGaPurchase, trackSubscriptionStarted } from './ga4'
+import {
+  trackPurchase as trackGaPurchase,
+  trackSubscriptionStarted,
+  trackPaymentVerified,
+} from './ga4'
 
 export type CheckoutCurrency = 'NGN' | 'USD'
 
@@ -79,6 +83,12 @@ export async function verifyPaymentReturn(reference: string, provider: 'paystack
     const verdict = await callPaymentFunction<PaymentVerdict>(provider === 'paddle' ? 'paddle-verify' : 'paystack-verify', { reference })
     if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency && !trackedSuccessfulPayments.has(verdict.reference)) {
       trackedSuccessfulPayments.add(verdict.reference)
+      trackPaymentVerified({
+        transactionId: verdict.reference,
+        value: verdict.amountCents / 100,
+        currency: verdict.currency,
+        plan: verdict.planCode,
+      })
       trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
       trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
       if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })

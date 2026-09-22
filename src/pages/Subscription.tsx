@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ArrowUpCircle, Calendar, Check, ChevronRight, Clock, CreditCard, Download, Loader2, RefreshCw, Users, X } from 'lucide-react'
 import { useSubscriptionData } from '../lib/useSubscriptionData'
 import { useAuth } from '../lib/AuthContext'
 import { startPlanCheckout, verifyPaymentReturn, type PaymentVerdict } from '../lib/payments'
+import { trackEntitlementGranted } from '../lib/ga4'
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   active: { label: 'Active', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, trialing: { label: 'Trial', className: 'text-[var(--av-primary)] bg-[var(--av-primary-soft)]' }, cancelled: { label: 'Cancelled', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, expired: { label: 'Expired', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, past_due: { label: 'Past Due', className: 'text-[var(--av-warning)] bg-amber-100' }, paused: { label: 'Paused', className: 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]' }, successful: { label: 'Paid', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, pending: { label: 'Pending', className: 'text-[var(--av-warning)] bg-amber-100' }, failed: { label: 'Failed', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, refunded: { label: 'Refunded', className: 'text-purple-600 bg-[var(--av-accent-soft)]' }, paid: { label: 'Paid', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, void: { label: 'Void', className: 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]' },
@@ -44,6 +45,21 @@ export default function Subscription() {
   }, [])
 
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+
+  /**
+   * Entitlement is granted when the subscription read confirms an active plan.
+   * This is deliberately separate from payment verification: a payment can
+   * settle while the entitlement sync still fails, and firing on the payment
+   * alone would claim access the user does not yet have.
+   */
+  const entitlementFiredFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (loading || !subscription?.is_active || !subscription.plan) return
+    const key = `${subscription.plan}:${subscription.id}`
+    if (entitlementFiredFor.current === key) return
+    entitlementFiredFor.current = key
+    trackEntitlementGranted({ plan: subscription.plan, source: 'subscription_active' })
+  }, [loading, subscription])
   const formatDate = (value: string | null) => value ? new Date(value).toLocaleDateString('en-NG', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
   const formatCurrency = (amount: number, currency = 'NGN') => new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency, minimumFractionDigits: 0 }).format(amount)
   const startUpgrade = (planCode: string) => { setProcessingPlan(planCode); window.location.href = `/upgrade?plan=${encodeURIComponent(planCode)}&billing=${billingCycle}` }
