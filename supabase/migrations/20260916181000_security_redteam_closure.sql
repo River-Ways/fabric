@@ -46,7 +46,16 @@ BEGIN
 END; $function$;
 
 DO $$ DECLARE r record; d text; BEGIN
-  FOR r IN SELECT oid FROM pg_proc WHERE oid IN ('public.verify_business_os_journeys(uuid)'::regprocedure,'public.verify_business_os_downstream_effects(uuid)'::regprocedure,'public.verify_business_os_transaction_chains(uuid)'::regprocedure) LOOP
+  FOR r IN
+    SELECT p.oid FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.oid IN (
+        to_regprocedure('public.verify_business_os_journeys(uuid)'),
+        to_regprocedure('public.verify_business_os_downstream_effects(uuid)'),
+        to_regprocedure('public.verify_business_os_transaction_chains(uuid)')
+      )
+  LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
     IF position('platform admin required' in d)=0 THEN
       d := regexp_replace(d,'BEGIN[[:space:]]*',E'BEGIN\n  IF current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',1);
@@ -55,18 +64,31 @@ DO $$ DECLARE r record; d text; BEGIN
   END LOOP;
 END $$;
 
-DO $$ BEGIN
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.derive_canonical_graph_links() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_canonical_transaction_event() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
+-- These are production-database objects; grant/revoke only those that exist so
+-- a clean bootstrap remains reproducible.
+DO $$ DECLARE f text; BEGIN
+  FOREACH f IN ARRAY ARRAY[
+    'public.derive_canonical_graph_links()',
+    'public.emit_canonical_transaction_event()',
+    'public.enforce_demand_state_transition()',
+    'public.post_invoice_to_ledger()',
+    'public.ensure_business_default_accounts(uuid,text)',
+    'public.verify_business_os_transaction_chains(uuid)',
+    'public.verify_business_os_journeys(uuid)',
+    'public.verify_business_os_downstream_effects(uuid)'
+  ] LOOP
+    IF to_regprocedure(f) IS NULL THEN
+      CONTINUE;
+    END IF;
+    IF f LIKE '%ensure_business_default_accounts%' THEN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', f);
+    ELSE
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
+    END IF;
+    IF f LIKE '%verify_business_os_%' THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
+    END IF;
+  END LOOP;
 END $$;
 
 DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;
