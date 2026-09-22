@@ -15,6 +15,7 @@ import {
   type Recommendation,
   type ValueLedger,
 } from '../lib/businessOS'
+import type { EvidenceCounts } from '../lib/commandCenterState'
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 
@@ -27,6 +28,9 @@ export default function BusinessHomeExperience() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [ledger, setLedger] = useState<ValueLedger | null>(null)
   const [actions, setActions] = useState<ActionItem[]>([])
+  const [counts, setCounts] = useState<EvidenceCounts | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   const fn = useMemo(() => deriveFunction(staff?.job_title, staff?.department, ctx.activeTools ?? []), [staff?.job_title, staff?.department, ctx.activeTools])
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
@@ -41,24 +45,42 @@ export default function BusinessHomeExperience() {
       setRecommendations([])
       setLedger(null)
       setActions([])
+      setCounts(null)
+      setLoading(membership !== 'error')
+      setFailed(membership === 'error')
       return
     }
 
     let active = true
+    setLoading(true)
     const load = async () => {
-      const [brainResult, healthResult, recommendationsResult, ledgerResult, approvalsResult, tasksResult] = await Promise.all([
+      // head:true + count:'exact' returns the count without transferring rows.
+      const countOf = async (table: string) => {
+        const { count, error } = await supabase.from(table).select('id', { head: true, count: 'exact' }).eq('business_id', bid)
+        return error ? null : (count ?? 0)
+      }
+      const [brainResult, healthResult, recommendationsResult, ledgerResult, approvalsResult, tasksResult, contactCount, dealCount, invoiceCount, taskCount] = await Promise.all([
         fetchBusinessBrain(bid).catch(() => null),
         fetchBusinessHealth(bid).catch(() => null),
         fetchOpenRecommendations(bid, 20).catch(() => []),
         fetchValueLedger(bid).catch(() => null),
         supabase.from('approvals').select('id, description, status').eq('business_id', bid).eq('status', 'pending').limit(5),
         supabase.from('tasks').select('id, title, due_date').eq('business_id', bid).neq('status', 'done').limit(8),
+        countOf('contacts'),
+        countOf('deals'),
+        countOf('invoices'),
+        countOf('tasks'),
       ])
       if (!active) return
       setBrain(brainResult)
       setHealth(healthResult)
       setRecommendations(recommendationsResult ?? [])
       setLedger(ledgerResult)
+      setCounts({ contacts: contactCount, deals: dealCount, invoices: invoiceCount, tasks: taskCount })
+      // A read failure is surfaced as a load failure, not as an empty business.
+      // The two states mean different things and must not be conflated.
+      setFailed(Boolean(approvalsResult.error && tasksResult.error))
+      setLoading(false)
 
       const next: ActionItem[] = []
       if (!approvalsResult.error) {
@@ -90,6 +112,9 @@ export default function BusinessHomeExperience() {
           seniorityLabel={seniorityLabel(sen)}
           businessFunction={fn}
           homeConfig={homeConfig}
+          counts={counts}
+          loading={loading}
+          failed={failed}
         />
       </div>
     </main>

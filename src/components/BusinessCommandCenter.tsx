@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Brain, CheckCircle2, CircleDot, Clock3, Compass, Sparkles } from 'lucide-react'
+import { ArrowRight, Brain, CheckCircle2, CircleDot, Clock3, Compass, Loader2, Sparkles, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { BusinessBrain, BusinessHealth, Recommendation, ValueLedger } from '../lib/businessOS'
 import type { BusinessFunction, FunctionHomeConfig } from '../lib/functionHome'
+import { deriveCommandCenterState, type CommandCenterStatus, type EvidenceCounts } from '../lib/commandCenterState'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -18,6 +19,12 @@ interface Props {
   seniorityLabel: string
   businessFunction: BusinessFunction
   homeConfig: FunctionHomeConfig
+  /** Evidence counts for the business, or null while still loading. */
+  counts: EvidenceCounts | null
+  /** First load in flight. */
+  loading?: boolean
+  /** A load genuinely failed. Distinct from an empty result. */
+  failed?: boolean
 }
 
 type Context = { label: string; summary: string; to: string }
@@ -69,13 +76,47 @@ const CONTEXTS: Record<BusinessFunction, Context[]> = {
   ],
 }
 
-export default function BusinessCommandCenter({ brain, health, recommendations, ledger: _ledger, actions, functionLabel, seniorityLabel, businessFunction, homeConfig }: Props) {
+const STATUS_ICON: Record<CommandCenterStatus, typeof CircleDot> = {
+  loading: Loader2,
+  error: TriangleAlert,
+  insufficient_evidence: Sparkles,
+  attention_required: Sparkles,
+  action_available: CheckCircle2,
+  ready: CircleDot,
+}
+
+const STATUS_VARIANT: Record<CommandCenterStatus, 'secondary' | 'destructive' | 'outline'> = {
+  loading: 'outline',
+  error: 'destructive',
+  insufficient_evidence: 'outline',
+  attention_required: 'destructive',
+  action_available: 'secondary',
+  ready: 'secondary',
+}
+
+export default function BusinessCommandCenter({
+  brain,
+  health,
+  recommendations,
+  ledger: _ledger,
+  actions,
+  functionLabel,
+  seniorityLabel,
+  businessFunction,
+  homeConfig,
+  counts,
+  loading = false,
+  failed = false,
+}: Props) {
   const contexts = CONTEXTS[businessFunction] ?? CONTEXTS.general
   const [context, setContext] = useState(contexts[0])
+  const [expandedEvidence, setExpandedEvidence] = useState(false)
 
   useEffect(() => {
     if (!contexts.some(item => item.label === context.label)) setContext(contexts[0])
   }, [businessFunction])
+
+  useEffect(() => { setExpandedEvidence(false) }, [businessFunction])
 
   const work = useMemo(() => {
     const items: Array<{ id: string; title: string; detail: string; state: 'needs' | 'ready' | 'watch'; to: string }> = []
@@ -84,18 +125,20 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
     return items
   }, [actions, recommendations])
 
-  const stateLabel = health?.overall_score == null ? 'building the picture' : health.overall_score >= 80 ? 'healthy' : health.overall_score >= 60 ? 'needs attention' : 'at risk'
-  const stateVariant = health?.overall_score == null || health.overall_score >= 80 ? 'secondary' : 'destructive'
-  const objectiveText = brain ? `${functionLabel} intelligence is connected to the next decision.` : `${functionLabel} intelligence is being assembled from your business data.`
-  const reviewText = recommendations.length > 0 ? 'Review the evidence and recommendation before committing to the next move.' : 'Review the available business evidence before committing to the next move.'
-  const nextMove = actions[0]?.title || recommendations[0]?.statement || homeConfig.primaryCta.label
-  const linkClass = 'inline-flex h-8 items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
+  const model = useMemo(() => deriveCommandCenterState({
+    loading,
+    failed,
+    attentionCount: actions.length,
+    recommendationCount: recommendations.length,
+    healthScore: health?.overall_score ?? null,
+    counts: counts ?? {},
+  }), [loading, failed, actions.length, recommendations.length, health?.overall_score, counts])
 
-  const decisionSteps = [
-    { label: 'Current state', value: stateLabel },
-    { label: 'Review', value: reviewText },
-    { label: 'Next move', value: nextMove },
-  ]
+  const StateIcon = STATUS_ICON[model.status]
+  const objectiveText = brain
+    ? `${functionLabel} intelligence is connected to the next decision.`
+    : `${functionLabel} intelligence is being assembled from your business data.`
+  const linkClass = 'inline-flex h-8 items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
 
   return (
     <section className="mb-8" aria-label={`${functionLabel} command center`}>
@@ -107,7 +150,11 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
               <CardTitle className="mt-2 text-xl sm:text-2xl">What matters now</CardTitle>
               <CardDescription className="mt-2 max-w-2xl text-sm leading-6">{functionLabel}{seniorityLabel ? ` · ${seniorityLabel}` : ''}. {objectiveText}</CardDescription>
             </div>
-            <div className="flex shrink-0 items-center gap-2 text-xs text-[var(--av-text-muted)]" aria-label={`Business state: ${stateLabel}`}><CircleDot size={13} aria-hidden="true" /><span>Your live state</span><Badge variant={stateVariant}>{stateLabel}</Badge></div>
+            <div className="flex shrink-0 items-center gap-2 text-xs text-[var(--av-text-muted)]" aria-label={`Business state: ${model.stateLabel}`}>
+              <StateIcon size={13} aria-hidden="true" className={model.status === 'loading' ? 'animate-spin' : undefined} />
+              <span>Your live state</span>
+              <Badge variant={STATUS_VARIANT[model.status]}>{model.stateLabel}</Badge>
+            </div>
           </div>
           <Tabs value={context.label} onValueChange={value => { const next = contexts.find(item => item.label === value); if (next) setContext(next) }}>
             <TabsList className="max-w-full overflow-x-auto">
@@ -124,7 +171,12 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
               <Link to="/app/ask" className={linkClass}>Ask Sarah <ArrowRight size={12} aria-hidden="true" /></Link>
             </div>
             {work.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--av-border)] p-5"><div className="flex items-start gap-3"><Sparkles size={17} className="mt-0.5 shrink-0 text-[var(--av-primary)]" aria-hidden="true" /><div><p className="text-sm font-medium text-[var(--av-text)]">No active work is being claimed.</p><p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]">When Avenize has verified work or an item needing your attention, it will appear here.</p></div></div></div>
+              <div className="rounded-xl border border-dashed border-[var(--av-border)] p-5" data-testid="cc-no-work">
+                <div className="flex items-start gap-3"><Sparkles size={17} className="mt-0.5 shrink-0 text-[var(--av-primary)]" aria-hidden="true" /><div>
+                  <p className="text-sm font-medium text-[var(--av-text)]">Nothing is waiting on you right now.</p>
+                  <p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]">No approvals or overdue work are assigned to you. Avenize will list them here the moment one appears.</p>
+                </div></div>
+              </div>
             ) : (
               <div className="space-y-2">
                 {work.map(item => (
@@ -139,15 +191,77 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
           </CardContent>
 
           <CardContent className="p-5 sm:p-7">
-            <div className="mb-4 flex items-center justify-between gap-4"><div className="flex items-center gap-2"><Compass size={17} aria-hidden="true" className="text-[var(--av-primary)]" /><h3 className="font-semibold text-[var(--av-text)]">Decision path</h3></div><Link to={homeConfig.primaryCta.to} className={linkClass}>{homeConfig.primaryCta.label} <ArrowRight size={12} aria-hidden="true" /></Link></div>
-            <div className="space-y-0">
-              {decisionSteps.map((step, index) => (
-                <div key={step.label} className="relative flex gap-3 pb-5 last:pb-0">
-                  {index < decisionSteps.length - 1 && <span className="absolute left-[7px] top-5 h-full w-px bg-[var(--av-border)]" aria-hidden="true" />}
-                  <span className={`relative z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${step.label === 'Review' ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/10' : 'border-[var(--av-border)] bg-[var(--av-surface)]'}`} aria-hidden="true" />
-                  <div className="min-w-0"><p className={`text-xs ${step.label === 'Review' ? 'font-semibold text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}>{step.label}</p><p className="mt-0.5 text-sm font-medium text-[var(--av-text)]">{step.value}</p></div>
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2"><Compass size={17} aria-hidden="true" className="text-[var(--av-primary)]" /><h3 className="font-semibold text-[var(--av-text)]">Decision path</h3></div>
+            </div>
+
+            {/* Keyed on status so the state-change motion runs when the business
+                state actually changes, not on every render. */}
+            <div key={model.status} className="av-state-change space-y-4" data-testid="cc-state" data-state={model.status}>
+              <p className="text-sm leading-6 text-[var(--av-text)]" data-testid="cc-summary">{model.summary}</p>
+
+              {model.knows.length > 0 && (
+                <div data-testid="cc-knows">
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--av-text-muted)]">What Avenize knows</p>
+                  <ul className="mt-1.5 space-y-1">
+                    {model.knows.map(item => <li key={item} className="text-sm text-[var(--av-text)]">{item}</li>)}
+                  </ul>
                 </div>
-              ))}
+              )}
+
+              {model.gaps.length > 0 && (
+                <div data-testid="cc-gaps">
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--av-text-muted)]">What is missing, and why it matters</p>
+                  <ul className="mt-1.5 space-y-1.5">
+                    {model.gaps.slice(0, 3).map(item => <li key={item} className="text-sm leading-6 text-[var(--av-text-muted)]">{item}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {/* Decide card: the single highest-value next action, with its
+                  effect stated so the click is never a surprise, and its
+                  rationale stated so the sequencing is explainable. */}
+              <div className="rounded-xl border border-[var(--av-border)] p-4" data-testid="cc-action-card">
+                <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--av-text-muted)]">Highest-value next action</p>
+                <p className="mt-1 text-sm font-medium text-[var(--av-text)]" data-testid="cc-action-label">{model.action.label}</p>
+                <p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]" data-testid="cc-action-effect">{model.action.effect}</p>
+                <p className="mt-1 text-xs leading-5 text-[var(--av-text-muted)]" data-testid="cc-action-rationale">{model.action.rationale}</p>
+                <Link
+                  to={model.action.to}
+                  className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[var(--av-primary)] px-4 text-sm font-medium text-[var(--av-surface)] transition-colors hover:bg-[var(--av-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
+                  data-testid="cc-action-link"
+                >
+                  {model.action.label} <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
+
+              {/* Evidence disclosure: what exists, with real counts, one click
+                  away. Level-4 detail kept out of the first glance. */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setExpandedEvidence(v => !v)}
+                  aria-expanded={expandedEvidence}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
+                  data-testid="cc-evidence-toggle"
+                >
+                  {expandedEvidence ? 'Hide business evidence' : 'Show business evidence'} <ArrowRight size={12} aria-hidden="true" className={expandedEvidence ? 'rotate-90 transition-transform' : 'transition-transform'} />
+                </button>
+                {expandedEvidence && (
+                  <ul className="av-feedback mt-2 space-y-1.5" data-testid="cc-evidence-list">
+                    {model.evidenceRows.map(row => (
+                      <li key={row.label}>
+                        <Link to={row.to} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-sm text-[var(--av-text)] hover:bg-[var(--av-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]">
+                          <span className="truncate">{row.label}</span>
+                          <span className="shrink-0 text-xs text-[var(--av-text-muted)]">{row.detail}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <Link to={homeConfig.primaryCta.to} className={linkClass} data-testid="cc-primary-cta">{homeConfig.primaryCta.label} <ArrowRight size={12} aria-hidden="true" /></Link>
             </div>
           </CardContent>
         </div>
