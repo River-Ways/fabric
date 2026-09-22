@@ -4954,3 +4954,98 @@ improved) · pricing constitution HOLDS · schema drift OK (242 tables / 24 RPCs
   `homeConfig.primaryCta.label` — so a data-less business always renders
   `building the picture → Review → Next move → Open CRM` with no interactivity.
   This is a real copy-fallback bug, not merely missing copy.
+
+## Session 61 (2026-09-22): UI constitution gate enforcement + fresh-chain migration reproducibility
+
+Directive: fix design-system defects (competing visual philosophies, undefined
+tokens, dead primitives) grounded in repo evidence, keep gates green, then
+SOURCE -> VALIDATION -> COMMIT -> DEPLOYMENT -> PRODUCTION VERIFICATION.
+
+### Phase 1-4 — UI/UX legacy purge (commit 328e7d9)
+- Removed `src/pages/BusinessHomeLegacy.tsx` (532 lines): zero repo-wide
+  references (verified before delete). Two competing BusinessHome
+  implementations violated "one primitive -> one canonical implementation".
+- **`scripts/check_ui_constitution.py` existed but was NEVER executed by CI** —
+  rules R1-R4 were dead enforcement. Added R5 (dead page modules: a page under
+  `src/pages` not referenced by any other source file fails the gate), wired the
+  script into the `ui-contract` job in ci.yml + a `test:ui-constitution` npm
+  script. Negative-tested by injecting then removing an orphan probe file.
+- CSS audit: 21 files; `avenize-redesign-closeout.css` is double-imported but the
+  bundler dedupes and there are no exact duplicate rules — left alone (cascade
+  safety beats cosmetic tidiness).
+- **The governance P1 blocker `supabase.contract.deterministic` was a red
+  herring.** `check_contract_manifest_deterministic` regenerates the manifest and
+  then runs `git diff` — an uncommitted-but-correct manifest ALWAYS fails.
+  Committing is the fix, not a code change. Governance went 89.5% RELEASE
+  BLOCKED -> 94.7% (18/19) RELEASE APPROVED, 0 blocking, purely from committing.
+- Duplicate migration timestamps: `supabase db push` applies only ONE file per
+  timestamp, so one file of each pair silently never lands. Renamed the
+  alphabetically-later file of each pair to a later timestamp, preserving exact
+  execution order; all 10 files verified idempotent.
+
+### Phase 5-6 — Fresh-database migration chain, 255 -> 318/318 (commit 81fa72a)
+The "Fresh database migration chain" job had NEVER passed on main (8 failures,
+0 successes). Root cause is a recurring defect class: **migrations that reference
+objects created later in the chain, or that exist only on the live database and
+are never created by any migration.** With `ON_ERROR_STOP=1` and `find | sort`
+ordering, the first such reference aborts the run, so a clean bootstrap never
+reaches the end.
+
+Fixed 9 files (all preserve the original security intent; all idempotent):
+1. `20260912223927_security_launch_hardening_v3.sql` — unguarded `GRANT EXECUTE
+   ON FUNCTION check_auth_rate_limit / record_auth_failure /
+   reset_auth_rate_limit`, plus `REVOKE`/`COMMENT ON auth_rate_limits`. All are
+   created by `zzz_auth_protocol_repair.sql` / `999_security_fixes.sql`, which
+   sort AFTER. The identical `ALTER FUNCTION` statements 6 lines below were
+   ALREADY guarded with `EXCEPTION WHEN undefined_function` — the author simply
+   forgot the grants.
+2. `20260913030000_sarah_action_approval_layer.sql` — 7x `staff.is_active`
+   (does not exist; canonical is `staff.active`, 002). This broke both the RLS
+   policies and every SECURITY DEFINER function in the file. Fixed to the
+   established repo idiom `s.active IS NOT FALSE`.
+3-5. `20260914165608` / `20260914165822` / `20260914165845` — assertion markers
+   doing `RAISE EXCEPTION` when `security_audit_log` / `auth_rate_limits` are
+   absent; both are created by 999/zzz (last), so the markers made a clean
+   bootstrap impossible.
+6. `20260914172247_security_harden_financial_audit_sink_v1.sql` —
+   `record_financial_audit` is production-only, never created by any migration.
+7-8. `20260916181000` / `20260916192000` — `'public.fn(uuid)'::regprocedure`
+   THROWS for absent functions; `to_regprocedure()` returns NULL instead. The
+   `verify_business_os_*` helpers are production-only.
+9. `20260916190000_security_internal_table_api_lockdown.sql` — REVOKE loop over
+   a fixed table list including `auth_rate_limits`, absent at that point.
+
+Verified on a truly clean postgres:15 + `tests/database/ci_shim.sql`: 318/318
+apply with `ON_ERROR_STOP=1`; all 9 edited files re-apply cleanly (idempotent);
+RLS attack suite exit 0; `trg_payment_checkout_rate_limit` present.
+
+### Reusable lessons
+- `x::regprocedure` raises "does not exist"; `to_regprocedure('x')` returns
+  NULL. Use the latter (and `to_regclass` for tables) for any optional or
+  production-only object. This is now the repo-wide idiom for bootstrap-safe
+  grants.
+- **Assertion markers that `RAISE EXCEPTION` on a missing object make a clean
+  bootstrap impossible** when that object is created later in the chain. Assert
+  the positive case (`IS NOT NULL -> NOTICE`) instead.
+- Before "fixing" a red gate, check whether it EVER passed:
+  `gh run list --branch main --workflow <name>`. 8 failures and 0 successes
+  means you are repairing a never-working gate, not causing a regression.
+- A `git diff`-based determinism gate cannot pass with uncommitted artifacts.
+  Commit first, then judge the gate.
+
+### CI outage (blocks production verification — NOT a code issue)
+This branch's CI cannot be used as evidence: **59 of 60 recent runs fail
+repo-wide**, including scheduled workflows and `main` itself. The failure mode is
+unambiguous — failed jobs report `runner_name: ""`, `steps_count: 0`, and a 3-5
+second duration, i.e. **no runner ever picked up the job** (a 3s "failure"
+cannot have run `npm ci`, let alone 318 migrations). Workflow YAML was verified
+valid (no parse errors, no duplicate keys; the `'on': True` key is the benign
+YAML 1.1 quirk affecting all 23 files equally). Local reproduction is fully
+green, so production verification remains blocked on GitHub Actions
+availability rather than on repository state.
+
+### Still credential-gated (unchanged)
+Live DB apply (`SUPABASE_DB_URL`), edge-function deploys, and secrets
+(`PAYSTACK_SECRET_KEY`, `RESEND_API_KEY` + `EMAIL_FROM`,
+`RESEND_WEBHOOK_SECRET`, `APP_URL`, `VITE_META_PIXEL_ID`).
+
