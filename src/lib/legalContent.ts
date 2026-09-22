@@ -22,6 +22,7 @@ export type LegalBlock =
   | { kind: 'p'; text: string }
   | { kind: 'ul'; items: string[] }
   | { kind: 'table'; caption?: string; columns: string[]; rows: string[][] }
+  | { kind: 'links'; items: Array<{ label: string; to: string }> }
 
 export interface LegalSectionContent {
   title: string
@@ -34,6 +35,7 @@ export interface LegalContent {
 
 const p = (text: string): LegalBlock => ({ kind: 'p', text })
 const ul = (items: string[]): LegalBlock => ({ kind: 'ul', items })
+const links = (items: Array<{ label: string; to: string }>): LegalBlock => ({ kind: 'links', items })
 const table = (columns: string[], rows: string[][], caption?: string): LegalBlock =>
   ({ kind: 'table', columns, rows, caption })
 
@@ -74,7 +76,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
         title: 'Cookies and analytics',
         blocks: [
           p('Essential cookies keep you signed in and cannot be switched off. Functional, analytics, marketing and personalized-advertising cookies are all off until you allow them, and you can change or withdraw that choice at any time from the cookie settings.'),
-          p('Analytics events are not sent at all until analytics consent is granted — Avenize does not merely store them less, it does not emit them. See the cookie policy for the specific technologies used.'),
+          p('Analytics events are not sent at all until analytics consent is granted — Avenize does not merely store them less, it does not emit them.'),
+          links([{ label: 'Cookie policy', to: '/legal/cookies' }]),
         ],
       },
       {
@@ -87,7 +90,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Who processes data on our behalf',
         blocks: [
-          p('Avenize uses a small number of infrastructure providers. Each one, what it handles and where it is documented is listed on the subprocessors page. Providers are bound to process data only on our instructions.'),
+          p('Avenize uses a small number of infrastructure providers. Each one, and what it handles, is documented in the subprocessors list. Providers are bound to process data only on our instructions.'),
+          links([{ label: 'Subprocessors', to: '/legal/subprocessors' }]),
         ],
       },
       {
@@ -124,7 +128,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Contact',
         blocks: [
-          p('Privacy questions and rights requests go through the contact page. If you are in a jurisdiction whose regulator you can approach directly, you may also complain to that authority.'),
+          p('Privacy questions and rights requests go through our contact form. If you are in a jurisdiction whose regulator you can approach directly, you may also complain to that authority.'),
+          links([{ label: 'Contact us', to: '/contact' }]),
         ],
       },
     ],
@@ -167,7 +172,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Third-party services',
         blocks: [
-          p('Avenize relies on third-party infrastructure for hosting, storage, payments, email and optional AI processing. Those providers are listed on the subprocessors page. Their own terms apply to their part of the service, and we are not responsible for services we do not control.'),
+          p('Avenize relies on third-party infrastructure for hosting, storage, payments, email and optional AI processing. Those providers are listed in the subprocessors list. Their own terms apply to their part of the service, and we are not responsible for services we do not control.'),
+          links([{ label: 'Subprocessors', to: '/legal/subprocessors' }]),
         ],
       },
       {
@@ -218,7 +224,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Governing law and disputes',
         blocks: [
-          p('The governing law and the forum for disputes depend on where you contract with us and are being finalised as part of launch. This clause is flagged for qualified legal review before it is relied upon; until then, please raise any dispute with us directly through the contact page first.'),
+          p('The governing law and the forum for disputes depend on where you contract with us and are being finalised as part of launch. This clause is flagged for qualified legal review before it is relied upon; until then, please raise any dispute with us directly through our contact form first.'),
+          links([{ label: 'Contact us', to: '/contact' }]),
         ],
       },
       {
@@ -325,7 +332,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Providers, training and retention',
         blocks: [
-          p('Where an AI feature is enabled, the relevant content is sent to the configured model provider. The categories of provider Avenize engages, and what each handles, are listed on the subprocessors page. Whether a given provider retains submitted content for its own purposes is governed by that provider\'s own terms.'),
+          p('Where an AI feature is enabled, the relevant content is sent to the configured model provider. The categories of provider Avenize engages, and what each handles, are listed in the subprocessors list. Whether a given provider retains submitted content for its own purposes is governed by that provider\'s own terms.'),
+          links([{ label: 'Subprocessors', to: '/legal/subprocessors' }]),
           p('Avenize does not use your business data to train AI models.'),
         ],
       },
@@ -419,7 +427,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Vulnerability management and responsible disclosure',
         blocks: [
-          p('Every change is checked automatically for schema drift, design consistency and security invariants, and dependency and static analysis checks run in continuous integration. If you believe you have found a vulnerability, please report it through the contact page rather than testing it against other customers\' data.'),
+          p('Every change is checked automatically for schema drift, design consistency and security invariants, and dependency and static analysis checks run in continuous integration. If you believe you have found a vulnerability, please report it through our contact form rather than testing it against other customers\' data.'),
+          links([{ label: 'Report a vulnerability', to: '/contact' }]),
         ],
       },
     ],
@@ -513,13 +522,15 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Security',
         blocks: [
-          p('Avenize applies the technical and organisational measures described on the security page, including database-enforced tenant isolation, encryption in transit and at rest, and audit logging of significant changes.'),
+          p('Avenize applies the technical and organisational measures described in our security documentation, including database-enforced tenant isolation, encryption in transit and at rest, and audit logging of significant changes.'),
+          links([{ label: 'Security', to: '/legal/security' }]),
         ],
       },
       {
         title: 'Subprocessors',
         blocks: [
-          p('Avenize engages the subprocessors listed on the subprocessors page. They are bound to equivalent obligations, and the list is kept current so a controller can review it.'),
+          p('Avenize engages the subprocessors listed in the subprocessors list. They are bound to equivalent obligations, and the list is kept current so a controller can review it.'),
+          links([{ label: 'Subprocessors', to: '/legal/subprocessors' }]),
         ],
       },
       {
@@ -596,7 +607,12 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Retention, deletion and export',
         blocks: [
-          p('Storage duration is set out on the retention page. Data can be exported and deleted as described on the export and deletion pages.'),
+          p('Storage duration is set out in the retention policy. Data can be exported and deleted as described in the export and deletion policies.'),
+          links([
+            { label: 'Retention', to: '/legal/data-retention' },
+            { label: 'Export', to: '/legal/data-export' },
+            { label: 'Deletion', to: '/legal/data-deletion' },
+          ]),
         ],
       },
     ],
@@ -683,7 +699,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'How to request deletion',
         blocks: [
-          p('The owner of a business can request deletion of that business and its data. Requests are made through the contact page from the account that owns the workspace, so we can confirm the request is genuine.'),
+          p('The owner of a business can request deletion of that business and its data. Requests are made through our contact form from the account that owns the workspace, so we can confirm the request is genuine.'),
+          links([{ label: 'Request deletion', to: '/contact' }]),
         ],
       },
       {
@@ -767,7 +784,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Reporting abuse',
         blocks: [
-          p('Report abuse through the contact page. If you believe a security vulnerability exists, report it there rather than testing it against other customers\' data.'),
+          p('Report abuse through our contact form. If you believe a security vulnerability exists, report it there rather than testing it against other customers\' data.'),
+          links([{ label: 'Report abuse', to: '/contact' }]),
         ],
       },
     ],
@@ -834,7 +852,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Your data after cancellation',
         blocks: [
-          p('Cancelling does not delete your data. Your workspace remains accessible for the remainder of the paid period, and you can export it. Deletion is a separate request, described on the deletion page.'),
+          p('Cancelling does not delete your data. Your workspace remains accessible for the remainder of the paid period, and you can export it. Deletion is a separate request, described in the deletion policy.'),
+          links([{ label: 'Deletion', to: '/legal/data-deletion' }]),
         ],
       },
       {
@@ -857,7 +876,8 @@ export const LEGAL_CONTENT: Record<string, LegalContent> = {
       {
         title: 'Reaching us',
         blocks: [
-          p('Use the contact page on this site for any of the matters below. Include your business name and, where relevant, the payment reference or account email so we can locate your record.'),
+          p('Use our contact form for any of the matters below. Include your business name and, where relevant, the payment reference or account email so we can locate your record.'),
+          links([{ label: 'Contact us', to: '/contact' }]),
         ],
       },
       {

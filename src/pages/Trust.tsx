@@ -98,11 +98,15 @@ export default function Trust() {
             <h2 className="font-semibold text-[var(--av-text)]">Questions about any of this</h2>
           </div>
           <p className="text-sm text-[var(--av-text-muted)]">
-            Contact us at{' '}
-            <Link to="/legal/contact" className="text-[var(--av-primary)] hover:underline">
-              our contact page
+            Contact us through the{' '}
+            <Link to="/contact" className="text-[var(--av-primary)] hover:underline">
+              contact form
             </Link>{' '}
-            for privacy, security, billing or data requests.
+            for privacy, security, billing or data requests. The{' '}
+            <Link to="/legal/contact" className="text-[var(--av-primary)] hover:underline">
+              contact policy
+            </Link>{' '}
+            explains what to include for each kind of request.
           </p>
         </section>
       </main>

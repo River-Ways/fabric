@@ -54,3 +54,24 @@ describe('retired legal routes', () => {
     }
   })
 })
+
+describe('legal cross-references', () => {
+  const content = readFileSync(join(SRC, 'lib/legalContent.ts'), 'utf8')
+
+  it('does not name a document in prose without giving a way to reach it', () => {
+    // "see the subprocessors page" is a dead end: the reader can only guess the
+    // URL. Cross-references are rendered as links instead.
+    const proseRefs = content.match(/on the [a-z-]+ page\b/g) ?? []
+    expect(proseRefs, `prose-only document references: ${proseRefs.join(', ')}`).toEqual([])
+  })
+
+  it('points every cross-reference at a document that exists', () => {
+    const declared = new Set(
+      [...content.matchAll(/^\s*'(\/legal\/[a-z-]+)':/gm)].map(m => m[1]),
+    )
+    const linked = new Set([...content.matchAll(/to:\s*'(\/legal\/[a-z-]+)'/g)].map(m => m[1]))
+    const dangling = [...linked].filter(to => !declared.has(to))
+    expect(dangling, `cross-references to undeclared documents: ${dangling.join(', ')}`).toEqual([])
+    expect(linked.size).toBeGreaterThan(0)
+  })
+})
