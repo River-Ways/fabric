@@ -185,7 +185,7 @@ export default function CookieConsent() {
 
               <p className="text-xs text-[var(--av-text-muted)] mt-4">
                 You can change or withdraw this choice at any time from{' '}
-                <Link to="/cookies" className="text-[var(--av-primary)] hover:underline">Cookies</Link>.
+                <Link to="/legal/cookies" className="text-[var(--av-primary)] hover:underline">Cookies</Link>.
               </p>
             </div>
           ) : (
@@ -199,7 +199,7 @@ export default function CookieConsent() {
                   <p className="text-sm text-[var(--av-text-muted)] mb-4">
                     Essential cookies keep you signed in. Everything else — functional, analytics,
                     marketing and personalized advertising — is off until you allow it.{' '}
-                    <Link to="/cookies" className="text-[var(--av-primary)] hover:underline">Read the cookie policy</Link>
+                    <Link to="/legal/cookies" className="text-[var(--av-primary)] hover:underline">Read the cookie policy</Link>
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <button
