@@ -11,15 +11,15 @@ import { Avatar } from './ImageComponents'
 
 // AVENIZE BRAND COLORS
 const BRAND = {
-  primary: '#4285F4',
-  success: '#34A853',
-  warning: '#FBBC05',
-  danger: '#EA4335',
-  surface: '#F8F9FA',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#9AA0A6',
-  border: '#E8EAED',
+  primary: 'var(--av-primary)',
+  success: 'var(--av-success)',
+  warning: 'var(--av-warning)',
+  danger: 'var(--av-danger)',
+  surface: 'var(--av-surface-muted)',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
+  textMuted: 'var(--av-text-tertiary)',
+  border: 'var(--av-border)',
 }
 
 // ============================================
@@ -476,7 +476,7 @@ export function MeetingDetailHeader({
   const statusColors: Record<string, {bg: string, color: string}> = {
     scheduled: { bg: 'rgba(66, 133, 244, 0.1)', color: BRAND.primary },
     in_progress: { bg: 'rgba(52, 168, 83, 0.1)', color: BRAND.success },
-    completed: { bg: 'rgba(139, 92, 246, 0.1)', color: '#8B5CF6' },
+    completed: { bg: 'rgba(139, 92, 246, 0.1)', color: 'var(--av-accent)' },
     cancelled: { bg: 'rgba(234, 67, 53, 0.1)', color: BRAND.danger },
   }
   const statusStyle = statusColors[status] || statusColors.scheduled

@@ -10,14 +10,9 @@
   --av-paper: #fbfcfe;
   --av-paper-warm: #f7f9fc;
   --av-line: #e4e8ef;
-  --av-primary: #155bb4;
-  --av-primary-hover: #104b95;
-  --av-primary-soft: rgba(21,91,180,.08);
-  --av-primary-subtle: rgba(21,91,180,.045);
   --av-success: #157342;
   --av-warm: #a85a18;
   --av-display-max: 1180px;
-  --av-public-radius: 28px;
   --av-public-ease: cubic-bezier(.16,1,.3,1);
 }
 

@@ -286,10 +286,10 @@ function Note({ tone, children }: { tone: 'info' | 'warn' | 'muted'; children: R
 function ClaimTag({ type }: { type: string }) {
   const map: Record<string, string> = { FACT: 'var(--av-success)', INFERENCE: 'var(--av-info)', ESTIMATE: 'var(--av-warning)', RECOMMENDATION: 'var(--av-primary)', DECISION: 'var(--av-accent-hr)' }
   const c = map[type] || 'var(--av-text-tertiary)'
-  return <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ backgroundColor: c + '20', color: c }}>{type}</span>
+  return <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${c} 12%, transparent)`, color: c }}>{type}</span>
 }
 
 function FreshTag({ tier }: { tier: string }) {
   const c = tier === 'fresh' ? 'var(--av-success)' : tier === 'aging' ? 'var(--av-warning)' : 'var(--av-error)'
-  return <span className="text-[10px] px-1.5 py-0.5 rounded uppercase font-medium" style={{ backgroundColor: c + '20', color: c }}>{tier}</span>
+  return <span className="text-[10px] px-1.5 py-0.5 rounded uppercase font-medium" style={{ backgroundColor: `color-mix(in srgb, ${c} 12%, transparent)`, color: c }}>{tier}</span>
 }

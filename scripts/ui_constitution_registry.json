@@ -1,0 +1,54 @@
+{
+  "$comment": "Avenize UI Constitution registry — the single machine-readable answer to 'what is the canonical implementation of this primitive?'. Rule §5 of the Product Constitution: one primitive -> one canonical implementation -> reused everywhere. Add an entry only when a primitive legitimately gains a canonical owner; the gate blocks a SECOND implementation of a registered primitive.",
+  "version": 1,
+  "canonical": {
+    "empty-state": {
+      "owner": "src/components/EmptyState.tsx",
+      "summary": "The one empty/first-use surface. Gamified milestone+hint+tip variant per constitution §AC.",
+      "forbidden_names": ["EmptyStates", "EmptyInvoices", "EmptyExpenses", "EmptyClients", "EmptyLeads", "EmptyTasks", "EmptyStaff", "EmptyInventory", "EmptyMeetings", "EmptyPurchases", "EmptyLeave", "EmptyReports", "EmptyProjects", "EmptyDocuments", "EmptyApprovals", "EmptyNotifications"]
+    },
+    "async-state": {
+      "owner": "src/components/AvenizeState.tsx",
+      "summary": "The one loading/success/error/empty/offline/permission state primitive. §10 four required UI states.",
+      "forbidden_names": ["StateNotice", "StatePanel", "LoadingState", "ErrorPanel"]
+    },
+    "modal": {
+      "owner": "src/components/ui/avenize-primitives.tsx",
+      "summary": "AvenizeOverlay is the one overlay engine (modal/sheet/drawer/popover/menu). Modal.tsx and AvenizeDialog.tsx are sanctioned adapters OVER it, not parallel systems. §5.",
+      "adapters": ["src/components/Modal.tsx", "src/components/AvenizeDialog.tsx", "src/components/ui/dialog.tsx"],
+      "forbidden_names": ["ModalV2", "DialogV2", "SheetV2"]
+    },
+    "card": {
+      "owner": "src/components/ui/avenize-primitives.tsx",
+      "summary": "AvenizeCard + the .av-card / .av-card-base CSS primitives.",
+      "forbidden_names": ["CardV2", "PanelCard", "SurfaceCard"]
+    },
+    "toast": {
+      "owner": "src/components/Toast.tsx",
+      "summary": "The one notification/feedback system. §17.",
+      "forbidden_names": ["Toaster", "ToastV2", "snackbar"]
+    },
+    "skeleton": {
+      "owner": "src/components/Skeleton.tsx",
+      "summary": "The one loading placeholder family.",
+      "forbidden_names": ["SkeletonV2", "Shimmer", "Placeholder"]
+    },
+    "command-surface": {
+      "owner": "src/components/CommandPalette.tsx",
+      "summary": "The one command/action surface (Cmd/Ctrl+K).",
+      "forbidden_names": ["CommandMenu", "QuickActions"]
+    }
+  },
+  "tokens": {
+    "$comment": "The token foundation. Components must consume these, never re-declare.",
+    "foundation": "src/styles/avenize-surfaces.css",
+    "brand": "src/styles/avenize-brand.css",
+    "runtime_override": "src/styles/avenize-brand-final.css"
+  },
+  "baseline": {
+    "$comment": "Ratchet. Records permitted known exceptions that only burn down. Keys are check ids.",
+    "undefined_tokens": 0,
+    "undefined_classes": 0,
+    "duplicate_primitives": 0
+  }
+}

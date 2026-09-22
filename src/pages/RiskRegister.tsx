@@ -49,6 +49,11 @@ function scoreTone(s: number) {
   if (s >= 9) return 'var(--av-warning)'
   return 'var(--av-success)'
 }
+// A token cannot be tinted by appending hex alpha (`var(--x)15` is invalid
+// CSS); derive the wash with color-mix instead.
+function toneWash(tone: string) {
+  return `color-mix(in srgb, ${tone} 12%, transparent)`
+}
 function scoreLabel(s: number) {
   if (s >= 15) return 'High'
   if (s >= 9) return 'Medium'
@@ -176,7 +181,7 @@ function RiskRow({ risk, onEdit, onDelete, onStatusChange }: {
     <div className="rounded-2xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
       <div className="flex items-start gap-3">
         <div className="shrink-0 w-12 h-12 rounded-xl flex flex-col items-center justify-center"
-          style={{ background: `${tone}15` }}>
+          style={{ background: toneWash(tone) }}>
           <span className="text-lg font-bold" style={{ color: tone }}>{risk.risk_score}</span>
           <span className="text-[8px] uppercase" style={{ color: tone }}>{scoreLabel(risk.risk_score)}</span>
         </div>

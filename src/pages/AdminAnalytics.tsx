@@ -115,7 +115,7 @@ export default function AdminAnalytics() {
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
     payment: 'bg-emerald-100 text-emerald-600',
-    notification: 'bg-[#4285F4]/10 text-[#4285F4]',
+    notification: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
     auth: 'bg-white text-black',
     performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     engagement: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -123,16 +123,16 @@ export default function AdminAnalytics() {
 
   // Get hex color for charts
   const categoryColorValues: Record<string, string> = {
-    page_view: '#3B82F6',
-    user_action: '#10B981',
-    feature_usage: '#8B5CF6',
-    search: '#F59E0B',
-    error: '#EF4444',
-    payment: '#10B981',
-    notification: '#6366F1',
+    page_view: 'var(--av-primary)',
+    user_action: 'var(--av-success)',
+    feature_usage: 'var(--av-accent)',
+    search: 'var(--av-warning)',
+    error: 'var(--av-danger)',
+    payment: 'var(--av-success)',
+    notification: 'var(--av-accent)',
     auth: '#1e293b',
-    performance: '#F97316',
-    engagement: '#EC4899',
+    performance: 'var(--av-warning)',
+    engagement: 'var(--av-accent)',
   }
 
   function getCategoryColor(category: string): string {
@@ -166,7 +166,7 @@ export default function AdminAnalytics() {
           </select>
           <button
             onClick={loadAnalytics}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             Refresh
@@ -362,7 +362,7 @@ export default function AdminAnalytics() {
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1 rounded-full text-xs font-medium ${
                 selectedCategory === 'all' 
-                  ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                  ? 'bg-[var(--av-primary)] text-white' 
                   : 'bg-black/10 text-black/60'
               }`}
             >
@@ -376,7 +376,7 @@ export default function AdminAnalytics() {
                   onClick={() => setSelectedCategory(cat.category)}
                   className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
                     selectedCategory === cat.category
-                      ? 'bg-[var(--av-primary, #4285F4)] text-white'
+                      ? 'bg-[var(--av-primary)] text-white'
                       : 'bg-black/10 text-black/60'
                   }`}
                 >

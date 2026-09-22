@@ -26,7 +26,7 @@ interface PropertySale {
 const SALE_STATUSES = [
   { value: 'offer', label: 'Offer', color: 'var(--av-warning)' },
   { value: 'accepted', label: 'Accepted', color: 'var(--av-primary)' },
-  { value: 'contract', label: 'Contract', color: '#8B5CF6' },
+  { value: 'contract', label: 'Contract', color: 'var(--av-accent)' },
   { value: 'completed', label: 'Completed', color: 'var(--av-success)' },
   { value: 'fell_through', label: 'Fell Through', color: 'var(--av-danger)' },
 ]
@@ -261,7 +261,7 @@ export default function PropertySales() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard icon={TrendingUp} label="Pipeline" value={String(stats.pipeline)} color="var(--av-primary)" />
         <StatCard icon={CheckCircle2} label="Completed" value={String(stats.completed)} color="var(--av-success)" />
-        <StatCard icon={Building} label="Total Sales" value={String(stats.total)} color="#8B5CF6" />
+        <StatCard icon={Building} label="Total Sales" value={String(stats.total)} color="var(--av-accent)" />
         <StatCard icon={DollarSign} label="Closed Volume" value={fmtMoney(stats.volume)} color="var(--av-success)" />
       </div>
 
@@ -278,7 +278,7 @@ export default function PropertySales() {
       ) : (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-muted)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Property</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Agent</th>
@@ -292,7 +292,7 @@ export default function PropertySales() {
               {sales.map(s => {
                 const status = SALE_STATUSES.find(st => st.value === s.status)
                 return (
-                  <tr key={s.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={s.id} className="hover:bg-[var(--av-surface-muted)]/50 transition">
                     <td className="px-4 py-3">
                       <p className="font-medium text-black">{s.property_title}</p>
                       {s.sale_date && <p className="text-xs text-black/40">Sold {new Date(s.sale_date).toLocaleDateString()}</p>}
@@ -302,7 +302,7 @@ export default function PropertySales() {
                     </td>
                     <td className="px-4 py-3 font-medium text-black">{fmtMoney(s.offer_amount, s.currency)}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: (status?.color || '#999') + '1A', color: status?.color }}>
+                      <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: `color-mix(in srgb, ${status?.color || 'var(--av-text-tertiary)'} 10%, transparent)`, color: status?.color }}>
                         {status?.label || s.status}
                       </span>
                     </td>
@@ -463,7 +463,7 @@ export default function PropertySales() {
 function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: string; color: string }) {
   return (
     <div className="bg-white rounded-xl shadow-sm p-4">
-      <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-2" style={{ background: color + '1A' }}>
+      <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-2" style={{ background: `color-mix(in srgb, ${color} 10%, transparent)` }}>
         <Icon size={18} style={{ color }} />
       </div>
       <p className="text-xs text-black/50">{label}</p>
@@ -483,7 +483,7 @@ function CommissionBadge({ status }: { status: string | null | undefined }) {
   }
   const s = map[status] || { label: status, color: '#999' }
   return (
-    <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: s.color + '1A', color: s.color }}>
+    <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: `color-mix(in srgb, ${s.color} 10%, transparent)`, color: s.color }}>
       {s.label}
     </span>
   )

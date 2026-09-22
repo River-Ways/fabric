@@ -39,6 +39,25 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
 - No production route depends on Vercel.
 
+### Reading the verifier output
+
+`scripts/verify-cloudflare-production.mjs` is the single automated gate for the
+checks above and is run by the promotion workflow as its final step.
+
+- Without `VERIFY_CLOUDFLARE_LIVE=1` it only checks configuration and reports
+  `OPEN - CONFIGURATION VERIFIED, PRODUCTION NOT VERIFIED`. A configuration pass
+  is not production verification.
+- With `VERIFY_CLOUDFLARE_LIVE=1` it probes the deployed hosts. Any genuine
+  failure reports `FAIL` and fails the run.
+- If Cloudflare's bot management challenges the request it reports `BLOCKED`
+  (detected via the `cf-mitigated: challenge` header or a challenge
+  interstitial). `BLOCKED` is **not** a pass — the check was never verified.
+  Running the probes from CI or a script commonly produces this. Either
+  allowlist the verifier in Cloudflare, or confirm the hosts manually in a real
+  browser session and record that as the verification. Do not treat a challenge
+  response as evidence that the application is broken, and do not treat it as
+  evidence that it works.
+
 ## Current cutover state
 
 Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.

@@ -9,14 +9,14 @@ const BRAND = {
   primary: 'var(--av-primary)',
   primarySoft: 'rgba(21, 91, 180, 0.08)',
   surface: '#FFFFFF',
-  surface2: '#F8F9FA',
+  surface2: 'var(--av-surface-muted)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
-  textMuted: '#9AA0A6',
-  border: '#E8EAED',
-  success: '#157342',
-  danger: '#EA4335',
-  warning: '#B45309',
+  textMuted: 'var(--av-text-tertiary)',
+  border: 'var(--av-border)',
+  success: 'var(--av-success)',
+  danger: 'var(--av-danger)',
+  warning: 'var(--av-warning)',
 }
 
 export default function MeetingAnalyticsView() {
@@ -35,7 +35,7 @@ export default function MeetingAnalyticsView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface-muted)' }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
@@ -43,7 +43,7 @@ export default function MeetingAnalyticsView() {
 
   if (!analytics) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-surface-muted)' }}>
         <div className="text-center">
           <TrendingUp size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
           <p className="text-sm" style={{ color: BRAND.textSecondary }}>
@@ -61,7 +61,7 @@ export default function MeetingAnalyticsView() {
   const periods = [7, 30, 90]
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--av-surface-muted)' }}>
       <div className="max-w-5xl mx-auto p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">

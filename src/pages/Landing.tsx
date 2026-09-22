@@ -773,7 +773,7 @@ function PipelineMockup() {
               ? 'bg-[var(--av-primary)] text-white'
               : stage.done
               ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-[#E8E8E8] text-[#6B6B6B]'
+              : 'bg-[var(--av-border)] text-[var(--av-text-muted)]'
           }`}
         >
           <span>{stage.name}</span>
@@ -810,8 +810,8 @@ function AlertsMockup() {
 function ChatMockup() {
   const messages = [
     { initials: "SC", name: "Site Crew", role: "IKM Project", message: "Project 90% done. Inspector photo attached. Awaiting your sign-off to invoice Alhaji.", color: "var(--av-primary)" },
-    { initials: "WH", name: "Warehouse", role: "", message: "Chimic Plus delivered 500L resin. Stock updated. Factory notified.", color: "#EC4899" },
-    { initials: "FN", name: "Finance", role: "", message: "GTBank alert: ₦450,000 received from ABC Holdings. Matches Invoice #147.", color: "#10B981" }
+    { initials: "WH", name: "Warehouse", role: "", message: "Chimic Plus delivered 500L resin. Stock updated. Factory notified.", color: "var(--av-accent)" },
+    { initials: "FN", name: "Finance", role: "", message: "GTBank alert: ₦450,000 received from ABC Holdings. Matches Invoice #147.", color: "var(--av-success)" }
   ]
 
   return (
@@ -824,8 +824,8 @@ function ChatMockup() {
           >
             {msg.initials}
           </div>
-          <div className="bg-[#E8E8E8] rounded-xl rounded-tl-none p-3 flex-1">
-            {msg.name && <span className="block text-xs text-[#6B6B6B] mb-1">{msg.name}{msg.role && ` · ${msg.role}`}</span>}
+          <div className="bg-[var(--av-border)] rounded-xl rounded-tl-none p-3 flex-1">
+            {msg.name && <span className="block text-xs text-[var(--av-text-muted)] mb-1">{msg.name}{msg.role && ` · ${msg.role}`}</span>}
             <p className="text-sm text-[#4A4A4A] leading-relaxed">{msg.message}</p>
           </div>
         </div>
@@ -1186,7 +1186,7 @@ export default function Landing() {
   
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-[#F7F7F5]">
+    <div ref={containerRef} className="min-h-screen bg-[var(--av-surface-muted)]">
       <Navbar />
       <HeroSection />
       <MarqueeStrip />

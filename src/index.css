@@ -13,17 +13,6 @@
   --avenize-white: var(--av-surface);
   --avenize-stone: var(--av-surface-3);
   --avenize-gray: var(--av-surface-2);
-  --avenize-gradient-start: var(--av-primary);
-  --avenize-gradient-mid: var(--av-text-secondary);
-  --avenize-gradient-end: var(--av-text);
-  --avenize-sales: var(--av-primary);
-  --avenize-finance: var(--av-success);
-  --avenize-projects: var(--av-warning);
-  --avenize-hr: var(--av-accent);
-  --avenize-communication: var(--av-text-secondary);
-  --avenize-ai: var(--av-info);
-  --avenize-automation: var(--av-accent);
-  --avenize-analytics: var(--av-text-secondary);
   --avenize-accent-start: var(--av-primary);
   --avenize-accent-end: var(--av-text);
 }

@@ -172,8 +172,8 @@ export default function SSOSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                <Shield className="w-5 h-5 text-[#4285F4]" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)]/10 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-[var(--av-primary)]" />
               </div>
               <h3 className="font-medium">SAML 2.0 & OIDC</h3>
             </div>
@@ -326,8 +326,8 @@ export default function SSOSettings() {
             <div key={row.provider} className="bg-white rounded-2xl border border-black/[0.06] p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                    <Settings className="w-5 h-5 text-[#4285F4]" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)]/10 flex items-center justify-center">
+                    <Settings className="w-5 h-5 text-[var(--av-primary)]" />
                   </div>
                   <div>
                     <h3 className="font-medium">{PROVIDER_LABELS[row.provider]}</h3>
@@ -358,7 +358,7 @@ export default function SSOSettings() {
                     value={row.label}
                     onChange={e => updateRow(row.provider, { label: e.target.value })}
                     placeholder={PROVIDER_LABELS[row.provider]}
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                   />
                 </div>
                 <div>
@@ -368,7 +368,7 @@ export default function SSOSettings() {
                     value={row.domain_hint || ''}
                     onChange={e => updateRow(row.provider, { domain_hint: e.target.value || null })}
                     placeholder="acme.com"
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                   />
                 </div>
 
@@ -381,7 +381,7 @@ export default function SSOSettings() {
                         value={row.metadata_url || ''}
                         onChange={e => updateRow(row.provider, { metadata_url: e.target.value || null })}
                         placeholder="https://your-idp.com/metadata.xml"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                     <div className="md:col-span-2">
@@ -391,7 +391,7 @@ export default function SSOSettings() {
                         value={row.entity_id || ''}
                         onChange={e => updateRow(row.provider, { entity_id: e.target.value || null })}
                         placeholder="urn:amazon:cognito:sp:..."
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                   </>
@@ -406,7 +406,7 @@ export default function SSOSettings() {
                         value={row.client_id || ''}
                         onChange={e => updateRow(row.provider, { client_id: e.target.value || null })}
                         placeholder="your-client-id"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                     <div>
@@ -416,7 +416,7 @@ export default function SSOSettings() {
                         value={row.issuer || ''}
                         onChange={e => updateRow(row.provider, { issuer: e.target.value || null })}
                         placeholder="https://login.microsoftonline.com/.../v2.0"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                   </>
@@ -429,7 +429,7 @@ export default function SSOSettings() {
             <button
               onClick={save}
               disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary)] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
             >
               {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {saving ? 'Saving…' : 'Save SSO configuration'}

@@ -15,7 +15,9 @@ interface Service {
   is_active: boolean
 }
 
-const SERVICE_COLORS = ['#4285F4', '#34A853', '#FBBC05', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316', '#6366F1']
+// Stored in the DB as a hex value, so these stay literal; `+ '1A'` below appends
+// an alpha channel, which a var() reference cannot accept.
+const SERVICE_COLORS = ['#111111', '#157342', '#845400', '#52525B', '#3F3F46', '#71717A', '#A85A18', '#5B4BC4']
 
 export default function Services() {
   const { staff } = useAuth()
@@ -199,7 +201,7 @@ export default function Services() {
                 placeholder="Search services..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-muted)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
           </div>

@@ -273,7 +273,7 @@ export default function Tickets() {
                   onClick={() => loadTicketDetails(ticket)}
                   className={`w-full p-4 text-left border-b border-[var(--av-border-strong)]/[0.04] transition ${
                     selectedTicket?.id === ticket.id
-                      ? 'bg-[#8B5CF6]/5'
+                      ? 'bg-[var(--av-accent)]/5'
                       : 'hover:bg-[var(--av-surface-3)]'
                   }`}
                 >
@@ -298,7 +298,7 @@ export default function Tickets() {
 
       {/* Ticket Detail */}
       {selectedTicket ? (
-        <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[var(--av-surface-muted)]">
           {/* Header */}
           <div className="px-4 py-3 bg-[var(--av-surface)] border-b border-[var(--av-border-strong)]/[0.06] flex items-center gap-3">
             <button
@@ -385,7 +385,7 @@ export default function Tickets() {
                 value={newReply}
                 onChange={(e) => setNewReply(e.target.value)}
                 placeholder="Type your reply..."
-                className="flex-1 resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                className="flex-1 resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                 rows={2}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && e.ctrlKey) sendReply()
@@ -418,7 +418,7 @@ export default function Tickets() {
         </div>
       ) : (
         /* Empty State */
-        <div className="hidden md:flex flex-1 items-center justify-center bg-[#F8F9FA]">
+        <div className="hidden md:flex flex-1 items-center justify-center bg-[var(--av-surface-muted)]">
           <div className="text-center">
             <Ticket size={64} className="mx-auto mb-4 text-[var(--av-text)]/40" />
             <h2 className="text-lg font-medium text-[var(--av-text)]">Select a ticket</h2>
@@ -444,7 +444,7 @@ export default function Tickets() {
                   value={newSubject}
                   onChange={(e) => setNewSubject(e.target.value)}
                   placeholder="Brief description of the issue"
-                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                 />
               </div>
               <div>
@@ -453,7 +453,7 @@ export default function Tickets() {
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                   placeholder="Detailed description..."
-                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                   rows={4}
                 />
               </div>

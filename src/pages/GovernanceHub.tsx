@@ -348,9 +348,9 @@ function Stat({ label, value, tone }: { label: string; value: any; tone?: 'ok' |
 function ClaimTag({ type }: { type: string }) {
   const map: Record<string, string> = { DECISION: 'var(--av-accent-hr)' }
   const c = map[type] || 'var(--av-text-tertiary)'
-  return <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ backgroundColor: c + '20', color: c }}>{type}</span>
+  return <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${c} 12%, transparent)`, color: c }}>{type}</span>
 }
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'info'; children: React.ReactNode }) {
   const c = tone === 'ok' ? 'var(--av-success)' : tone === 'warn' ? 'var(--av-warning)' : 'var(--av-info)'
-  return <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ backgroundColor: c + '20', color: c }}>{children}</span>
+  return <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${c} 12%, transparent)`, color: c }}>{children}</span>
 }

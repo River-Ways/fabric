@@ -51,7 +51,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 }
 
 const PRIORITY_COLORS: Record<string, string> = {
-  low: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  low: 'bg-[var(--av-text-tertiary)]/10 text-[var(--av-text-tertiary)]',
   medium: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
   high: 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]',
   urgent: 'bg-[var(--av-danger)]/10 text-[var(--av-danger)]',
@@ -63,7 +63,7 @@ const STATUS_COLORS: Record<string, string> = {
   in_progress: 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]',
   pending_parts: 'bg-[var(--av-accent)]/10 text-[var(--av-accent)]',
   completed: 'bg-[var(--av-success)]/10 text-[var(--av-success)]',
-  cancelled: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  cancelled: 'bg-[var(--av-text-tertiary)]/10 text-[var(--av-text-tertiary)]',
 }
 
 export default function MaintenanceRequests() {
@@ -277,13 +277,13 @@ export default function MaintenanceRequests() {
               placeholder="Search requests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-muted)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <select
             value={filterPriority}
             onChange={(e) => setFilterPriority(e.target.value)}
-            className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+            className="px-4 py-2 bg-[var(--av-surface-muted)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Priorities</option>
             <option value="urgent">Urgent</option>
@@ -294,7 +294,7 @@ export default function MaintenanceRequests() {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+            className="px-4 py-2 bg-[var(--av-surface-muted)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Status</option>
             <option value="reported">Reported</option>
@@ -330,7 +330,7 @@ export default function MaintenanceRequests() {
             <div key={request.id} className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#F8F9FA] flex items-center justify-center text-2xl">
+                  <div className="w-12 h-12 rounded-xl bg-[var(--av-surface-muted)] flex items-center justify-center text-2xl">
                     {CATEGORY_ICONS[request.category]}
                   </div>
                   <div>
