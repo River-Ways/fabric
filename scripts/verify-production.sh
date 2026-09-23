@@ -8,6 +8,47 @@ set -u
 BASE="${SUPABASE_URL:-${VITE_SUPABASE_URL:-}}"; BASE="${BASE%/}"
 KEY="${SUPABASE_SERVICE_ROLE_KEY:-${SUPABASE_KEY:-${SUPABASE_ANON_KEY:-${VITE_SUPABASE_ANON_KEY:-}}}}"
 APP_URL="${APP_URL:-https://app.avenize.com}"
+
+# ---------------------------------------------------------------------------
+# Certification target allowlist (default-DENY).
+#
+# A green run of this script is a statement about the host it was pointed at.
+# Previously any APP_URL could print "PRODUCTION READY" — a Vercel deployment,
+# a PR preview, a localhost server, or a typo would each exit 0 with that
+# verdict, and the only thing preventing a wrong conclusion was the reader
+# noticing one "Frontend PASS" line. Prose in the docs did not enforce it.
+#
+# Only hosts listed here can ever produce a certification. Everything else is
+# refused, including hosts that merely look plausible. The list is not derived
+# from APP_URL, so a host cannot approve itself.
+#
+# AVENIZE_APPROVED_HOSTS exists as an auditable escape hatch (e.g. a deliberate
+# production host migration). It is an explicit action, never a default.
+# ---------------------------------------------------------------------------
+APPROVED_HOSTS="${AVENIZE_APPROVED_HOSTS:-app.avenize.com}"
+
+# Extract a bare lowercase hostname from a URL. Handles scheme, port, path,
+# query, and credentials; an IPv6 literal is kept intact with its brackets.
+host_of() {
+  printf '%s' "$1" \
+    | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##' \
+    | sed -E 's#^[^/@]*@##' \
+    | sed -E 's#^(\[[^]]*\]).*#\1#' \
+    | sed -E 's#^([^]:/]*).*#\1#' \
+    | tr 'A-Z' 'a-z'
+}
+
+APP_HOST="$(host_of "$APP_URL")"
+
+# Default-deny: a host is approved only on an exact match against the list.
+CERTIFY=0
+case ",${APPROVED_HOSTS}," in
+  *",${APP_HOST},"*) CERTIFY=1 ;;
+esac
+
+CHECK_HOST_ONLY=0
+for arg in "$@"; do [ "$arg" = "--check-host-only" ] && CHECK_HOST_ONLY=1; done
+
 PASS=0
 FAIL=0
 line()  { printf '%s\n' "$*"; }
@@ -15,6 +56,33 @@ pass()  { PASS=$((PASS+1)); line "$(printf '%-22s PASS  %s' "$1" "$2")"; }
 fail()  { FAIL=$((FAIL+1)); line "$(printf '%-22s FAIL  %s' "$1" "$2")"; }
 WARN=0
 warn()  { WARN=$((WARN+1)); line "$(printf '%-22s WARN  %s' "$1" "$2")"; }
+
+# Refuse a non-approved host BEFORE any probing. A refused host must not reach
+# the network and must not be able to print a certification verdict.
+if [ "$CERTIFY" != "1" ]; then
+  if [ "$CHECK_HOST_ONLY" = "1" ]; then
+    line "HOST REFUSED: $APP_HOST (approved: $APPROVED_HOSTS)"
+    exit 3
+  fi
+  line "Avenize Production Contract"
+  line "──────────────────────────"
+  line ""
+  fail "Certification target" "$APP_HOST is not an approved production host"
+  line ""
+  line "Refused: this host cannot produce a production certification."
+  line "Approved production host(s): $APPROVED_HOSTS"
+  line "To probe a non-production host, run the contract checks directly —"
+  line "they are not a certification and this script will not label them as one."
+  line ""
+  line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
+  line "RESULT: NOT READY (not an approved production host)"
+  exit 3
+fi
+
+if [ "$CHECK_HOST_ONLY" = "1" ]; then
+  line "HOST APPROVED: $APP_HOST"
+  exit 0
+fi
 
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
   INDEX=$(curl -fs "$APP_URL/" 2>/dev/null || true)
@@ -132,4 +200,5 @@ body=$(curl -s --max-time 20 "$APP_URL" || true)
 if printf '%s' "$body" | grep -q '/assets/index-'; then pass "Frontend" "$APP_URL serves the SPA shell"; else fail "Frontend" "$APP_URL did not return the SPA shell"; fi
 
 line ""; line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
+line "Certification target: $APP_HOST (approved production host)"
 if [ "$FAIL" = "0" ]; then line "RESULT: PRODUCTION READY"; exit 0; else line "RESULT: NOT READY ($FAIL failing checks)"; exit 1; fi

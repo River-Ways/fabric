@@ -480,39 +480,53 @@ so a served SHA cannot be derived by inspection. Establishing
 query with a Cloudflare API token or a build-version stamp added to the worker —
 neither is available in this environment.
 
-### Gate host-safety — tested, and it FAILS the test
+### Gate host-safety — RESOLVED (hardened in this pass)
 
-`scripts/verify-production.sh` treats whatever `APP_URL` it is given as
-production. Measured, three values, same script, same commit:
+**STATUS: the defect below was measured, then FIXED.** This section is retained
+as the record of the original finding; the remediation and its test are in
+"Certification host gate — hardened (default-deny)" below.
 
-| `APP_URL` | exit | final line | correct? |
+Original finding: `scripts/verify-production.sh` treated whatever `APP_URL` it
+was given as production. Measured, three values, same script, same commit:
+
+| `APP_URL` | exit at the time | final line | correct? |
 |---|---|---|---|
-| `https://fabric-eta.vercel.app` | **0** | `RESULT: PRODUCTION READY` | **NO** — a Vercel host is certified as production |
-| `https://app.avenize.com` (authoritative) | **2** | `ERROR: set SUPABASE_URL/SUPABASE_KEY` | gate cannot run at all |
-| `https://avenize.riverwayse.com` (CI default) | **2** | same | gate cannot run at all |
+| `https://fabric-eta.vercel.app` | **0** | `RESULT: PRODUCTION READY` | **NO** — a Vercel host was certified as production |
+| `https://app.avenize.com` (authoritative) | **2** | `ERROR: set SUPABASE_URL/SUPABASE_KEY` | gate could not run at all |
+| `https://avenize.riverwayse.com` (CI default) | **2** | same | gate could not run at all |
 
-Three findings, in order of severity:
+Post-fix, the same three invocations return **3 / 2 / 3** respectively: the two
+non-approved hosts are refused before any probe, and the approved host clears
+the allowlist and then stops at the network boundary. See the remediation
+section for the full post-fix table.
 
-1. **A wrong host still prints `PRODUCTION READY` and exits 0.** The verdict
-   string carries no host attribution beyond one `Frontend PASS` line. A human
-   skimming the tail, or `if verify-production.sh; then`, gets a green light
-   from a preview deployment. The prose in `CLIENT_PAYMENT_GATE.md` explains
-   this; the script does not enforce it. **Interpretation is still easy to get
-   wrong, which is what the documentation was supposed to prevent.**
-2. **The gate cannot certify the authoritative host.** `app.avenize.com` is
+The three findings, in order of severity, with their post-fix state:
+
+1. **A wrong host printed `PRODUCTION READY` and exited 0** — the verdict string
+   carried no host attribution beyond one `Frontend PASS` line, so a human
+   skimming the tail, or `if verify-production.sh; then`, got a green light from
+   a preview deployment. **FIXED:** non-approved hosts are refused pre-network
+   with exit 3 and a `RESULT: NOT READY` line; a passing run now prints
+   `Certification target: <host> (approved production host)`.
+2. **The gate cannot certify the authoritative host** — `app.avenize.com` is
    behind a Cloudflare challenge, so self-calibration cannot read the bundle and
-   the run aborts at exit 2. The one host that *is* production is the one host
-   the gate cannot check.
-3. **Three different hosts are "production" depending on entry point.**
+   the run stops at exit 2. **STILL OPEN**, and hardening did not change it: the
+   approved host clears the allowlist and then stops at the same boundary. The
+   one host that *is* production remains the one the gate cannot complete
+   against. This is the honest limit of the fix — it made a false certification
+   impossible, not a true one possible.
+3. **Three different hosts were "production" depending on entry point** —
    `verify-production.sh` defaults to `app.avenize.com`;
    `scripts/governance/production_certification.py:21` also defaults to
    `app.avenize.com` (correct); but `contract-sentinel.yml` falls back to
-   `https://avenize.riverwayse.com`. Nightly automation therefore points at a
-   host that is neither of the other two.
+   `https://avenize.riverwayse.com`. **PARTIALLY FIXED:** the script and the
+   governance check now refuse that fallback host outright, so nightly
+   automation can no longer certify it — but the fallback value is still in the
+   workflow and should be corrected to the approved host by the owner.
 
-Not fixed here: adding host validation changes gate exit behaviour, which is
-itself a production-certification decision. Recorded as `REQUIRES OWNER DECISION`
-with the recommendation under Item 8 of the triage.
+Not changed here: the `contract-sentinel.yml` fallback value, because selecting
+the production host for scheduled automation is an owner decision about which
+environment is authoritative for nightly monitoring.
 
 ### Live migration state — measured, not assumed
 
@@ -623,6 +637,105 @@ owner/admin bypasses the module gate **for navigation display** only.
 open a module the plan excludes (reachable by URL, not shown as locked).
 Whether that is intended (owners see everything they own) or a revenue gap is
 **an owner decision, not a bug to unilaterally patch.**
+
+### Deployment mechanism audit — repository evidence
+
+Every `.github/workflows/*.yml` (21 files) searched for deploy invocations.
+Exactly **one** wrangler deploy exists in the entire workflow tree:
+
+```
+cloudflare-preview.yml:59   npx wrangler deploy --config wrangler.preview.jsonc --name avenize-pr-<PR#>
+cloudflare-preview.yml:75   npx wrangler delete --name avenize-pr-<PR#> --force
+```
+
+| Question | Answer | Evidence |
+|---|---|---|
+| (a) Is main→Cloudflare production automated? | **NO** | No workflow triggers on `push` to main for a Cloudflare deploy |
+| (b) Which file would perform it? | **NONE EXISTS** | Only `cloudflare-preview.yml`, and it is `on: pull_request` |
+| (c) Does the repo contain the mechanism? | **Scripts yes; automation no** | `npm run deploy` → `deploy:cloudflare` exists and calls `wrangler deploy --config wrangler.jsonc`, but **no workflow invokes it** |
+| (d) Is production deployment currently manual? | **YES** | The only path is a human running `npm run deploy` with local Cloudflare credentials |
+
+Production and preview configs are correctly separated:
+
+```
+wrangler.jsonc         name=avenize          workers_dev=false
+  routes: avenize.com + app.avenize.com (custom_domain)
+wrangler.preview.jsonc name=avenize-preview  workers_dev=true (no routes)
+```
+
+So the **target** of the manual command is the approved production host, and
+`verify:cloudflare-config` (`scripts/verify-cloudflare-production.mjs`) runs as a
+pre-deploy check inside `deploy:cloudflare`. The mechanism is therefore
+well-formed; it is simply **not wired to main**. That is the whole gap — not a
+missing credential or a broken config.
+
+Buffer against the specific mistake this audit was told to avoid: `deploy:cloudflare`
+existing in `package.json` is **not** evidence that production deployment
+happens. It is evidence that a command *could* be run by hand. Those are
+different facts, and only the first was true.
+
+Not created here: no production deploy workflow (§ task 2 forbids it). Recorded
+as `MISSING` (automation) with the mechanism question for the owner.
+
+### Certification host gate — hardened (default-deny)
+
+`verify-production.sh` previously certified whatever `APP_URL` it was given. It
+now refuses any host not on an explicit allowlist, **before** any network probe,
+so a refused host cannot reach the network or emit a verdict:
+
+```
+APPROVED_HOSTS="${AVENIZE_APPROVED_HOSTS:-app.avenize.com}"
+default-DENY: exact-match only; the list is not derived from APP_URL,
+              so a host cannot approve itself
+exit 3         = refused (distinct from exit 1 = checks failed, exit 2 = cannot run)
+--check-host-only  = allowlist check without probing
+```
+
+The verdict lines now carry attribution
+(`Certification target: <host> (approved production host)`).
+
+Measured, all with the same script:
+
+| `APP_URL` | exit | verdict |
+|---|---|---|
+| `https://fabric-eta.vercel.app` | **3** | NOT READY (not an approved production host) |
+| `https://avenize.vercel.app` | **3** | refused |
+| `https://avenize-pr-142.workers.dev` | **3** | refused |
+| `http://localhost:3000` | **3** | refused |
+| `http://127.0.0.1:5173` | **3** | refused |
+| `https://avenize.riverwayse.com` (CI fallback) | **3** | refused |
+| `https://example.com` | **3** | refused |
+| `https://staging.avenize.com` | **3** | refused |
+| `https://app.avenize.com.evil.net` | **3** | refused (suffix spoof) |
+| `https://evil-app.avenize.com.evil.com` | **3** | refused (prefix spoof) |
+| `https://app.avenize.com.attacker.io` | **3** | refused (label spoof) |
+| `https://app.avenize.com` | **2** | allowlist **approved**; stops at the network boundary |
+
+The last row is the honest outcome and worth stating plainly: the approved host
+passes the allowlist and then **still cannot complete**, because
+`app.avenize.com` is behind a Cloudflare challenge so self-calibration cannot
+read the bundle. Hardening the gate did not make production certifiable — it
+made the false certification impossible. That distinction is the point.
+
+**Deterministic negative test:** `tests/platform/productionCertificationHostGate.sh`
+— 23 assertions, covering the original Vercel false positive, Vercel/Workers/
+localhost/loopback shapes, the CI fallback host, arbitrary hosts, three
+suffix/prefix/label spoof variants, the approved host in six harmless
+variations, and the `AVENIZE_APPROVED_HOSTS` override. It is deterministic
+because refusal is pre-network: it needs no connectivity, no database, and no
+external service. Result: **23 passed / 0 failed**.
+
+**Meta-test (does the test have teeth?):** run with
+`AVENIZE_APPROVED_HOSTS="app.avenize.com,fabric-eta.vercel.app"` and the suite
+**fails** with `FAIL Vercel deployment … exited 0, a non-production host could
+certify` → `RESULT: HOST GATE BROKEN`. So the test detects an over-permissive
+allowlist rather than merely passing when nothing is wrong.
+
+**Downstream consumers verified to propagate the refusal:**
+`scripts/governance/production_certification.py:114` sets
+`release_pass = proc.returncode == 0`; the new exit 3 therefore yields
+`release_gate PASS` **false** and `VERDICT: BLOCKED`. A Vercel-pointed
+governance run can no longer report a passing release gate.
 
 ### Deployment gap: nothing deploys to production Cloudflare automatically
 
