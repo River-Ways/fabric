@@ -173,6 +173,31 @@ else
   ok "contract-sentinel.yml falls back to the approved host"
 fi
 
+# ── The READY verdict must require zero unverified checks ──
+# A gate that prints "PRODUCTION READY" while a check was skipped is making a
+# claim without evidence. These assertions lock the verdict to evidence, and are
+# deterministic because they read the script's own verdict logic.
+if grep -q 'WARN:-0}" = "0"' scripts/verify-production.sh; then
+  ok "READY verdict requires zero unconfirmed checks"
+else
+  bad "READY verdict does not require zero unconfirmed checks"
+fi
+
+if grep -q 'unconfirmed — not certified' scripts/verify-production.sh; then
+  ok "unconfirmed checks produce a distinct, non-READY verdict"
+else
+  bad "unconfirmed checks do not produce a distinct verdict"
+fi
+
+# A Cloudflare challenge must be reported as environmental, never as a deploy
+# defect and never as a pass (the host sits behind a managed challenge).
+if grep -q 'cf-mitigated' scripts/verify-deployment-revision.mjs \
+   && grep -q 'BLOCKED_EXTERNAL' scripts/verify-production.sh; then
+  ok "a Cloudflare challenge is reported as BLOCKED_EXTERNAL, not a stale deploy"
+else
+  bad "a Cloudflare challenge is not distinguished from a stale deploy"
+fi
+
 echo ""
 echo "assertions passed: $PASS | failed: $FAIL"
 if [ "$FAIL" = "0" ]; then

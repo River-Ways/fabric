@@ -25,10 +25,17 @@
  *   3  can't reach the host        — refusal, never a pass
  *   4  reached, revision missing   — the deploy predates this marker
  *   5  reached, revision differs   — STALE DEPLOY, the failure this exists for
+ *   6  blocked by a Cloudflare challenge — environmental, NOT a stale deploy
  *
  * Never converts "unknown" into PASS. An unreachable host, a missing marker, or
  * a differing SHA are all reported as failures, because each means production is
  * NOT proven to be the commit under test.
+ *
+ * Exit 6 exists because "I could not check" and "I checked and it is wrong" are
+ * different findings, and conflating them sends an investigation in the wrong
+ * direction. This host sits behind a managed challenge that answers every
+ * request with 403 + `cf-mitigated: challenge`; bypassing that would be
+ * circumventing a security control, so the honest output is BLOCKED_EXTERNAL.
  */
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -55,17 +62,40 @@ console.log(`AUTHORITATIVE HOST: ${host}`);
 
 let live = null;
 let reachable = false;
+let challenged = false;
 try {
   // cache: no-store so a cached asset cannot report a stale-but-matching SHA.
   const res = await fetch(`${host}${REVISION_PATH}`, { cache: 'no-store' });
   reachable = true;
-  if (res.ok) {
+  // A Cloudflare managed challenge is an environmental block, not a finding
+  // about the deploy. Detect it from the header (machine-readable) rather than
+  // guessing at HTML, and report it as such.
+  if (res.headers.get('cf-mitigated') === 'challenge') {
+    challenged = true;
+    console.log(`LIVE SERVED REVISION: (blocked by a Cloudflare challenge — HTTP ${res.status})`);
+  } else if (res.ok) {
     live = JSON.parse(await res.text()).commit ?? null;
   } else {
     console.log(`LIVE SERVED REVISION: (HTTP ${res.status} — marker not served)`);
   }
 } catch (error) {
   console.log(`LIVE SERVED REVISION: (unreachable: ${String(error.message).slice(0, 80)})`);
+}
+
+if (challenged) {
+  console.log('MATCH: UNKNOWN (blocked before the revision could be read)');
+  console.error(
+    '\nRESULT: DEPLOYMENT NOT VERIFIED (BLOCKED_EXTERNAL)\n' +
+      '        The authoritative host answered with a Cloudflare managed\n' +
+      '        challenge (cf-mitigated: challenge). The revision could not be\n' +
+      '        read, so this is NOT evidence of a stale deploy and NOT evidence\n' +
+      '        of a correct one. Bypassing the challenge would circumvent a\n' +
+      '        security control and is not attempted.\n' +
+      '        To certify, run this from a context Cloudflare permits (e.g. an\n' +
+      '        allowlisted CI egress IP) or temporarily allowlist the\n' +
+      '        /build-revision.json path in the WAF.',
+  );
+  process.exit(6);
 }
 
 if (!reachable) {

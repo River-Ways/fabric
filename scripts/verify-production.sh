@@ -69,6 +69,18 @@ if [ "$CHECK_HOST_ONLY" = "1" ]; then
 fi
 
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
+  # Capture headers so a Cloudflare managed challenge can be distinguished from
+  # a genuinely empty response. Reporting "set SUPABASE_URL/SUPABASE_KEY" for a
+  # WAF block sends the reader to fix the wrong thing.
+  CAL_HDR=$(curl -s -D - -o /dev/null --max-time 25 "$APP_URL/" 2>/dev/null || true)
+  if printf '%s' "$CAL_HDR" | grep -qi '^cf-mitigated: challenge'; then
+    line "BLOCKED_EXTERNAL: $APP_URL answered with a Cloudflare managed challenge."
+    line "  The deployed bundle (and therefore the publishable URL+key) cannot be read."
+    line "  This is an environmental block, not a configuration error and not a"
+    line "  production defect. Run from a Cloudflare-permitted egress, or pass"
+    line "  SUPABASE_URL/SUPABASE_KEY explicitly to skip self-calibration."
+    exit 3
+  fi
   INDEX=$(curl -fs "$APP_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
   if [ -n "$BUNDLE" ]; then
@@ -192,6 +204,12 @@ if [ -f scripts/verify-deployment-revision.mjs ]; then
   rev_expected=$(printf '%s' "$rev_out" | sed -n 's/^EXPECTED COMMIT: //p' | head -1)
   if [ "$rev_code" = "0" ]; then
     pass "Deployment revision" "host serves the expected commit (${rev_served:0:12})"
+  elif [ "$rev_code" = "6" ]; then
+    # Environmental, and reported as such: the host is behind a Cloudflare
+    # managed challenge we must not bypass, so the revision is unreadable. This
+    # is neither proof of a stale deploy nor proof of a correct one, so it is
+    # NOT counted as a pass and NOT counted as a failure.
+    warn "Deployment revision" "BLOCKED_EXTERNAL: Cloudflare challenge prevented reading the served revision"
   else
     fail "Deployment revision" "expected ${rev_expected:0:12}, served ${rev_served:-<none>} (exit $rev_code) - production is NOT this commit"
   fi
@@ -199,4 +217,17 @@ fi
 
 line ""; line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
 line "Certification target: $APP_HOST (approved production host)"
-if [ "$FAIL" = "0" ]; then line "RESULT: PRODUCTION READY"; exit 0; else line "RESULT: NOT READY ($FAIL failing checks)"; exit 1; fi
+# READY requires BOTH no failures AND nothing left unverified. Printing
+# "PRODUCTION READY" while a check was skipped is a claim without evidence —
+# the exact thing this gate exists to prevent. Anything unconfirmed keeps the
+# verdict off READY and names the count, so the reader knows why.
+if [ "$FAIL" = "0" ] && [ "${WARN:-0}" = "0" ]; then
+  line "RESULT: PRODUCTION READY"
+  exit 0
+elif [ "$FAIL" != "0" ]; then
+  line "RESULT: NOT READY ($FAIL failing checks)"
+  exit 1
+else
+  line "RESULT: NOT READY (${FAIL} failing, ${WARN} unconfirmed — not certified)"
+  exit 1
+fi
