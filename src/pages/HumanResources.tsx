@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
-import { formatPresenceTime, localDayKey, performPresenceAction, presenceQueuedMessage, presenceSuccessMessage, type PresenceKind } from '../lib/presence'
+import { SERVER_TIMEZONE_FALLBACK, formatPresenceTime, localDayKey, performPresenceAction, presenceQueuedMessage, presenceSuccessMessage, readBusinessTimezone, type PresenceKind } from '../lib/presence'
 import {
   Users, Calendar, Clock, Award, FileText, Briefcase,
   Plus, Loader2, Check, X, AlertCircle,
@@ -348,7 +348,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
 }
 
 // Attendance Tab
-function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
+function AttendanceTab({ staffId, businessId }: { businessId?: string; staffId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -389,7 +389,15 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     }
   }
 
-  const today = localDayKey()
+  const [dayKey, setDayKey] = useState(() => localDayKey(SERVER_TIMEZONE_FALLBACK))
+  useEffect(() => {
+    let cancelled = false
+    void readBusinessTimezone(businessId).then(tz => {
+      if (!cancelled) setDayKey(localDayKey(tz.timeZone))
+    })
+    return () => { cancelled = true }
+  }, [businessId])
+  const today = dayKey
   const todayRecord = records.find(r => r.date === today)
   const isCheckedIn = Boolean(todayRecord?.check_in_at)
   const isCheckedOut = Boolean(todayRecord?.check_in_at && todayRecord?.check_out_at)

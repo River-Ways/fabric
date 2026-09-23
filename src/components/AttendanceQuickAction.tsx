@@ -3,7 +3,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useToast } from './Toast'
 import { getPresenceQueue } from '../lib/presenceQueue'
-import { localDayKey, performPresenceAction, presenceQueuedMessage, presenceSuccessMessage, type PresenceKind } from '../lib/presence'
+import { localDayKey, performPresenceAction, presenceQueuedMessage, presenceSuccessMessage, readBusinessTimezone, type PresenceKind } from '../lib/presence'
 import { MotionButton } from './OrganismMotion'
 
 type AttendanceRecord = {
@@ -27,7 +27,7 @@ function elapsedLabel(start: string, now: number) {
   return `${hours}h ${String(minutes).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
 }
 
-export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
+export default function AttendanceQuickAction({ staffId, businessId }: { staffId: string; businessId?: string | null }) {
   const { showToast } = useToast()
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [loading, setLoading] = useState(true)
@@ -40,7 +40,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (!staffId) return
     setLoading(true)
     try {
-      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', localDayKey()).maybeSingle()
+      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', localDayKey((await readBusinessTimezone(businessId)).timeZone)).maybeSingle()
       if (error) throw error
       setToday((data as AttendanceRecord | null) ?? null)
     } catch (error) {
@@ -48,7 +48,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     } finally {
       setLoading(false)
     }
-  }, [staffId])
+  }, [staffId, businessId])
 
   useEffect(() => { void load() }, [load])
 

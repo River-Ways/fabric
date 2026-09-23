@@ -7,6 +7,8 @@ import {
   presenceQueuedMessage,
   presenceSuccessMessage,
   formatPresenceTime,
+  SERVER_TIMEZONE_FALLBACK,
+  readBusinessTimezone,
 } from '../../../src/lib/presence'
 
 /**
@@ -121,5 +123,93 @@ describe('Presence error + message contract', () => {
     expect(formatPresenceTime(undefined)).toBe('—')
     expect(formatPresenceTime('not-a-date')).toBe('—')
     expect(formatPresenceTime('2026-09-23T09:15:00.000Z')).toMatch(/\d{2}:\d{2}/)
+  })
+})
+
+/**
+ * Business-timezone contract.
+ *
+ * The client and the server must derive the SAME attendance `date`. The server
+ * does:
+ *
+ *     v_local_date := (v_now at time zone coalesce(v_policy.timezone,'Africa/Lagos'))::date
+ *
+ * The client used to call `localDayKey()` with no argument, hardcoding
+ * Africa/Lagos. For a business whose policy stores another zone the two
+ * disagreed for part of every day, so the row the UI looked for was not the row
+ * the server wrote — the clock-in appeared to vanish near midnight.
+ *
+ * These assertions pin the client to the server's own precedence rather than to
+ * a literal, so the two cannot drift apart again.
+ */
+describe('Business timezone resolves from the server authority', () => {
+  it('falls back to exactly the value the server falls back to', () => {
+    // The SQL literal is coalesce(v_policy.timezone,'Africa/Lagos'). If either
+    // side changes without the other, this fails.
+    const sql = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20260923160000_attendance_overnight_shift_closure.sql'),
+      'utf8',
+    )
+    expect(sql).toContain(`coalesce(v_policy.timezone,'${SERVER_TIMEZONE_FALLBACK}')`)
+  })
+
+  it('the client reads attendance_policies.timezone — the same column the RPC reads', () => {
+    const sql = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20260817110100_presence_field_rpcs.sql'),
+      'utf8',
+    )
+    const client = readFileSync(resolve(process.cwd(), 'src/lib/presence.ts'), 'utf8')
+    // Server reads v_policy.timezone; client must SELECT timezone from the table.
+    expect(sql).toMatch(/v_policy\.timezone/)
+    expect(client).toMatch(/from\(['"]attendance_policies['"]\)/)
+    expect(client).toMatch(/select\(['"]timezone['"]\)/)
+  })
+
+  it('returns the fallback with resolved:false when there is no business id', async () => {
+    for (const input of [null, undefined, '']) {
+      const result = await readBusinessTimezone(input)
+      expect(result.timeZone).toBe(SERVER_TIMEZONE_FALLBACK)
+      expect(result.resolved).toBe(false)
+    }
+  })
+
+  it('every attendance day-key call site passes a resolved zone, not the default', () => {
+    // A bare localDayKey() in an attendance surface reintroduces the Lagos bias.
+    for (const file of ['pages/Attendance.tsx', 'pages/HumanResources.tsx', 'components/AttendanceQuickAction.tsx']) {
+      const body = readFileSync(resolve(SRC, file), 'utf8')
+      expect(body, `${file} must resolve the business timezone`).toMatch(/readBusinessTimezone/)
+      expect(body, `${file} must not call localDayKey() with no timezone`).not.toMatch(/localDayKey\(\s*\)/)
+    }
+  })
+})
+
+describe('Day key honours the zone across real calendar boundaries', () => {
+  // 2026-09-23T23:30Z is 2026-09-24 in Lagos (+01) but still 2026-09-23 in UTC.
+  const nearMidnight = new Date('2026-09-23T23:30:00.000Z')
+
+  it('two zones disagree across midnight, which is why the source must match', () => {
+    const lagos = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(nearMidnight)
+    const utc = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(nearMidnight)
+    expect(lagos).toBe('2026-09-24')
+    expect(utc).toBe('2026-09-23')
+    expect(lagos).not.toBe(utc)
+  })
+
+  it('localDayKey is en-CA (ISO-shaped) for every supported zone', () => {
+    for (const tz of ['Africa/Lagos', 'UTC', 'America/New_York', 'Europe/London', 'Asia/Tokyo']) {
+      expect(localDayKey(tz)).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+  })
+
+  it('a DST-observing zone changes offset without changing the key shape', () => {
+    // America/New_York is UTC-5 in Jan and UTC-4 in Jul.
+    const winter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York', timeZoneName: 'shortOffset',
+    }).format(new Date('2026-01-15T12:00:00Z'))
+    const summer = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York', timeZoneName: 'shortOffset',
+    }).format(new Date('2026-07-15T12:00:00Z'))
+    expect(winter).not.toBe(summer)
+    expect(localDayKey('America/New_York')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 })

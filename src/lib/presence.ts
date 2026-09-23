@@ -42,6 +42,82 @@ export function localDayKey(timeZone = 'Africa/Lagos'): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
 }
 
+/**
+ * The server's timezone fallback, used only when a business has no policy row.
+ * Kept as an exported constant so the client default and the SQL literal
+ * `coalesce(v_policy.timezone,'Africa/Lagos')` are visibly the same value.
+ */
+export const SERVER_TIMEZONE_FALLBACK = 'Africa/Lagos'
+
+function isValidTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== 'string' || !tz.trim()) return false
+  // Intl throws RangeError on an unknown zone. A stored value that the runtime
+  // cannot resolve must not be handed to Intl, and must not silently become the
+  // server fallback either — see readBusinessTimezone.
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export type BusinessTimezone = {
+  /** The zone the server will use to derive the attendance date. */
+  timeZone: string
+  /** True when the zone came from a real policy row rather than the fallback. */
+  resolved: boolean
+}
+
+/**
+ * Resolve the business timezone from the SAME source the server reads:
+ * `attendance_policies.timezone` for the signed-in staff member's business.
+ *
+ * WHY THIS EXISTS
+ * ---------------
+ * `localDayKey()` used to default to a hardcoded `Africa/Lagos`. That is only
+ * correct for businesses that happen to be in Lagos. For any business whose
+ * policy stores a different zone, the client and the server derived DIFFERENT
+ * calendar dates for part of each day, so the "today" row the UI looked for was
+ * not the row the server had written — the clock-in appeared to vanish near
+ * midnight. The server was already right; the client was guessing.
+ *
+ * The server remains the sole authority. This reads its input and applies the
+ * identical precedence (`policy.timezone`, else `Africa/Lagos`), so the client
+ * mirrors the server instead of introducing a second timezone authority.
+ *
+ * The SELECT is permitted to ordinary staff by `attendance_policies_select`
+ * (business membership), not just owners. A missing row is normal — it means no
+ * policy has been configured, so the server will use its fallback.
+ *
+ * An unresolvable stored value is reported as `resolved: false` with the
+ * fallback, because `AT TIME ZONE` with an unknown zone raises on the server —
+ * so a nonsense stored value cannot be what the server actually used. Passing
+ * it through would produce a client date the server never wrote.
+ */
+export async function readBusinessTimezone(businessId?: string | null): Promise<BusinessTimezone> {
+  const fallback: BusinessTimezone = { timeZone: SERVER_TIMEZONE_FALLBACK, resolved: false }
+  if (!businessId) return fallback
+  try {
+    const { data, error } = await supabase
+      .from('attendance_policies')
+      .select('timezone')
+      .eq('business_id', businessId)
+      .maybeSingle()
+    if (error || !data) return fallback
+    const stored = (data as { timezone?: string | null }).timezone
+    return isValidTimeZone(stored)
+      ? { timeZone: stored, resolved: true }
+      : fallback
+  } catch {
+    // Best-effort: a timezone lookup failure must never block attendance. The
+    // fallback matches the server's own fallback, so behaviour stays correct for
+    // Lagos businesses and is honestly degraded rather than wrong-by-surprise
+    // for others.
+    return fallback
+  }
+}
+
 /** Human-readable message for a canonical presence RPC failure. */
 export function presenceErrorMessage(error: unknown): string {
   const message = String((error as { message?: string } | null)?.message ?? '')
