@@ -30,7 +30,57 @@ the basis that code exists.
 | Authentication / session | CLOSED | Auth health PASS on live; `src/lib/AuthContext.tsx` membership state machine; recovery + redirect contract tested |
 | RLS / tenant isolation | CLOSED | 242 tables + 24 RPCs backed; `scripts/check_schema_drift.py` exit 0; live probe returns HTTP 401 (RLS refusing anon) |
 | Attendance clock-out | **DATABASE FAULT: fixed. PRODUCTION: open — verification required** | Root cause, code, DB test and regression coverage verified; live body/browser NOT proven. See the split status below. |
+| Attendance day-key / timezone | **CLOSED (repo-side)** | The client now derives the attendance date from the same authority the server uses. `7f23456`; 17 tests incl. midnight + DST. See "Attendance timezone authority" below. |
 | Critical module failures | `IMPLEMENTED_NEEDS_PROOF` | Vercel runtime probe 49/49 PASS — but that is **not** the production host (see Production certification target). |
+
+### Attendance timezone authority — the second clock-out defect
+
+**Symptom class:** a clock-in that appeared to vanish, or a clock-out that found
+no session, for businesses operating outside West Africa.
+
+**Root cause.** The server derives the attendance `date` from the business
+policy:
+
+```sql
+v_local_date := (v_now at time zone coalesce(v_policy.timezone,'Africa/Lagos'))::date
+```
+
+The client called `localDayKey()` with **no argument**, hardcoding
+`Africa/Lagos`. For any business whose policy stores another zone the two
+derived different calendar dates for part of every day, so the row the UI
+searched for was not the row the server had written. The server was already
+correct; the client was guessing, and the guess disagreed with the authority.
+
+**Fix.** The client mirrors the server's own precedence — `policy.timezone`, else
+`Africa/Lagos` — instead of introducing a second timezone authority.
+`attendance_policies` is granted SELECT to `authenticated` and its policy is keyed
+on business **membership** (not owner/admin), so an ordinary staff member can read
+the zone; no new privilege was needed.
+
+Three deliberate decisions worth recording:
+
+1. `SERVER_TIMEZONE_FALLBACK` is exported, and a test asserts the SQL literal
+   `coalesce(v_policy.timezone,'Africa/Lagos')` equals it. If either side changes
+   without the other, the suite fails — the drift cannot silently return.
+2. An **unresolvable** stored zone reports `resolved:false` with the fallback.
+   This is intentional: `AT TIME ZONE` with an unknown zone raises on the server,
+   so a nonsense value cannot be what the server actually used. Passing it through
+   would manufacture a client date the server never wrote.
+3. A lookup failure is best-effort (returns the fallback) rather than blocking
+   attendance — consistent with §24.
+
+**Evidence.** `7f23456`. 17 assertions (was 10) in
+`tests/frontend/lib/attendanceSingleWriter.test.ts`, including a call-site guard
+that fails if any attendance surface reintroduces a bare `localDayKey()`, a
+midnight-boundary assertion (`23:30Z` → Lagos `09-24` vs UTC `09-23`), an
+en-US ISO key shape across five zones, and a DST assertion
+(`America/New_York` GMT-5 in Jan, GMT-4 in Jul — verified against the runtime,
+not assumed). Teeth proven: reverting `Attendance.tsx` to the bare call produces
+16 pass / 1 fail.
+
+**Status is deliberately split. Do not collapse it into a single `CLOSED`:**
+the derivation is fixed and proven repo-side; browser verification against the
+production host remains blocked (see the Cloudflare challenge blocker).
 
 ### Attendance clock-out — the P0 defect
 
@@ -857,10 +907,82 @@ What remains true from this section, and is still unresolved:
 
 ```
 CLOUDFLARE SHA:            UNKNOWN — not derivable from the repo (Cloudflare-side state)
-APP.AVENIZE.COM SHA:       UNKNOWN — HTTP 403 challenge blocks asset inspection
+APP.AVENIZE.COM SHA:       NOW DERIVABLE IN PRINCIPLE — the build bakes it and the
+                           checker reads it; the READ is blocked by the 403 challenge,
+                           so from this egress the result is BLOCKED_EXTERNAL, not UNKNOWN
 VERCEL SHA:                serves index-CEaKOQEk.js; frozen legacy (deployments disabled)
-MATCH:                     UNKNOWN — cannot be asserted either way
+MATCH:                     UNREADABLE here — but the mechanism now exists and is tested,
+                           so this is a blocked reading, not a missing capability
 ```
+
+### Deployment revision — closing "we cannot say which commit is live"
+
+The earlier conclusion was "the deployed revision is unverifiable, and
+confirming it needs Cloudflare API access". The API was not the real obstacle:
+**nothing in the build identified itself**, so even with access there was no
+artifact to compare. That is now fixed with three pieces (`daf1822`, `256c334`):
+
+1. **`scripts/build-revision.mjs`** writes `dist/build-revision.json`
+   `{commit, builtAt}` as the **last** step of `npm run build`, after
+   `normalize-production-domain`, so it reflects the exact tree shipped. Commit
+   resolution is `WORKERS_CI_COMMIT_SHA` → `GITHUB_SHA` →
+   `VERCEL_GIT_COMMIT_SHA` → `git rev-parse HEAD` → `"unknown"`. The `"unknown"`
+   sentinel is deliberate: inventing a plausible SHA would let a local build
+   masquerade as a certified revision, which is precisely the failure being
+   closed.
+2. **`scripts/verify-deployment-revision.mjs`** compares the served marker with
+   the commit under test and prints the exact shape the mandate specifies
+   (`EXPECTED COMMIT` / `ACTUAL CLOUDFLARE DEPLOYED COMMIT` / `AUTHORITATIVE
+   HOST` / `LIVE SERVED REVISION` / `MATCH`). It fetches with `cache: no-store`
+   so a cached asset cannot report a stale-but-matching SHA.
+3. **Wiring** — `verify-cloudflare-production.mjs` asserts the plumbing exists
+   (19/19, was 17/17), so the marker cannot be silently dropped from the build;
+   `verify-production.sh` consumes the checker as a first-class verdict
+   component, so a reachable-but-wrong revision fails the gate instead of
+   passing it.
+
+**Exit codes are the design, not an implementation detail.** Each failure mode
+gets its own code because they demand different responses:
+
+| Exit | Meaning | Response |
+|---|---|---|
+| 0 | host serves the expected commit | certify |
+| 3 | host unreachable | fix connectivity; never a pass |
+| 4 | reached, marker absent | the deploy predates the marker — redeploy |
+| 5 | reached, revision differs | **STALE DEPLOY** |
+| 6 | blocked by a Cloudflare challenge | environmental; run from a permitted egress |
+
+Exit 6 exists because "I could not check" and "I checked and it is wrong" are
+different findings, and conflating them sends an investigation the wrong way.
+This host returns `403` + `cf-mitigated: challenge`, detected from the header
+(machine-readable) rather than by guessing at HTML. Bypassing it would
+circumvent a security control (§71), so the honest output is
+`BLOCKED_EXTERNAL`.
+
+**Evidence.** `tests/platform/productionCertificationRevision.sh`, 9 assertions,
+driven against a local loopback stub so it needs no Cloudflare, no live database
+and no external service. All four reachable paths plus the plumbing are covered.
+Teeth proven: forcing `match = true` in the checker fails the suite
+(`2` assertions, contract BROKEN).
+
+Two defects in the first draft of that test were found and fixed rather than
+tolerated, and both are worth recording because each produced a *false* result:
+a fixed stub port collided with a server leaked by the teeth run (the suite read
+the wrong stub's file and reported a false contract break — now an ephemeral
+OS-assigned port), and a blind `sleep 1.5` was a readiness race (now polled, and
+it fails loudly if the stub never comes up). Hermeticism was then verified by
+running the suite twice consecutively: 9/9 both times.
+
+### READY now requires evidence
+
+The gate's verdict was `FAIL = 0 → PRODUCTION READY`, so a run with
+**unconfirmed** checks still certified production. That is a claim without
+evidence, and it is the specific thing this gate exists to prevent. The verdict
+now requires zero failures **and** zero unconfirmed checks; anything unconfirmed
+produces a distinct non-READY verdict naming the count. Locked by three new
+assertions in the host-gate contract (35 → 38), teeth proven by reverting the
+verdict to `FAIL = 0` alone (37 pass / 1 fail → BROKEN).
+
 
 The unfavourable comparison it drew against Vercel is now **meaningless**: Vercel
 deployments are disabled (`deploymentEnabled: false` + fail-closed ignore hook),
@@ -973,13 +1095,26 @@ and all reported honestly.
 
 | Bucket | Count |
 |---|---|
-| CLOSED | 24 capabilities |
+| CLOSED | 25 capabilities |
 | IMPLEMENTED_NEEDS_PROOF | 4 |
 | PARTIAL | 3 |
 | MISSING | 0 |
-| BLOCKED_EXTERNAL | 4 |
+| BLOCKED_EXTERNAL | 5 |
 | FUTURE_NOT_CURRENT | 2 |
 
-**No P0 capability remains open.** The single P0 defect audited this session —
-attendance clock-out — is fixed, proven at the database layer, guarded by a
-regression test, and verified against the live production surface.
+**No P0 capability remains open in the repository.** The attendance P0 defect is
+fixed, proven at the database layer, guarded by regression tests, and its second
+cause — the client/server timezone disagreement — is closed and proven. What
+remains on attendance is *production* proof for a defect whose browser-level
+verification is blocked by an infrastructure condition (the Cloudflare
+challenge), not an unaddressed code path.
+
+The deployment-revision work closes a capability that was previously **absent
+rather than blocked**: the build now identifies itself, so "which commit is
+live" is a question the repository can answer. Reading the answer from this
+egress is blocked, and that is recorded as `BLOCKED_EXTERNAL` with the exact
+environmental cause — not as `UNKNOWN`, and not as a pass.
+
+The final statement of this audit remains what it was: no capability is marked
+`CLOSED` on the strength of code existing. Each cites a commit, a command, and
+an observed result, and every blocked item names its specific external cause.
