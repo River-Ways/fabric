@@ -134,6 +134,8 @@ Fix: `supabase/migrations/20260923120000_entitlement_alignment_module_tiers.sql`
 on a 0..5 ladder matching the price ladder one-for-one, plus a trial-aware
 `resolve_plan_tier` so the navigation gate agrees with `has_feature()`.
 
+Re-measured after the fix, independently corroborating the table below:
+
 Measured after the fix (same database, same fixtures):
 
 | Plan | tier | Modules unlocked |
@@ -156,7 +158,7 @@ as blocking P0 `money.module_tier.coherence`; and
 database, because `SUPABASE_DB_URL` is unavailable. The fix is proven against
 the canonical migration chain on a real Postgres, which is the same environment
 the live database is meant to represent. This row stays
-`IMPLEMENTED_NEEDS_PROOF` until the migration is applied live and re-measured.
+`PARTIAL` until the migration is applied live and re-measured.
 
 ### Residual: four competing tier scales still exist (§10 "one authoritative entitlement model")
 
@@ -206,7 +208,49 @@ migration a no-op, so the hardening it claims never lands:
 | `20260916181000_security_redteam_closure` | `verify_business_os_journeys(uuid)` not defined | Red-team closure partially no-ops |
 | `20260916192000_security_remove_remaining_current_user_guards` | same missing function | Guard removal partially no-ops |
 | `20260916190000_security_internal_table_api_lockdown` | `relation integrity_dependencies does not exist` | Internal table lockdown partially no-ops |
-| `20260912223927`, `20260914165608`, `20260914165822`, `20260914165845` | silent (no ERROR captured) | Needs per-file tracing |
+| `20260912223900` / `1645xx` group | see below — traced, not "silent" | See the resolution note |
+
+### RESOLUTION — all 9 were one root cause, now fixed (chain 320/320)
+
+The four "silent" files were not silent; they were aborting on
+**ordering-dependent forward references**, and the two P0s were the worst cases:
+
+- `20260912223927` aborted at `REVOKE ALL ON TABLE auth_rate_limits` because
+  `auth_rate_limits` is created by `999_security_fixes.sql` / `zzz_auth_...`,
+  which sort *after* every `2026*` file. The whole remainder of the file was
+  skipped — including the lockdown of `security_audit_log`. Net effect: those
+  two security-control tables were left readable by anon/authenticated.
+- `20260913030000_sarah_action_approval_layer` aborted on `staff.is_active`
+  (the column is `active`). **Zero** policies and **zero** RPCs landed, so the
+  approval gate on agent-initiated actions did not exist on any DB built from
+  this chain.
+
+Fixes: guard every ordering-dependent target with `to_regclass` /
+`to_regprocedure` (as other migrations here already do), and make
+`zzzzzzz_security_contract_assertions.sql` the single post-chain assertion
+point that (a) aborts if a security contract is genuinely missing and (b)
+re-applies the revokes the earlier files could not reach — verifying with
+`has_table_privilege` that the revoke actually bit rather than trusting the
+statement.
+
+Measured after the fix (`postgres:15` + `ci_shim`, fresh DB):
+
+| | before | after |
+|---|---|---|
+| pass 1 applied | 310/319 | **320/320, 0 failures** |
+| `auth_rate_limits` anon SELECT | true | **false** |
+| `security_audit_log` anon SELECT | true | **false** |
+| sarah policies / RPCs | 0 / 0 | **2 / 5** |
+| sarah tenant isolation | untestable | B sees own 1, A sees 0 |
+
+Status: `CLOSED` for chain-internal repair. Still `BLOCKED_EXTERNAL` for live
+reconciliation — the live DB was built through a different path, so the chain
+applying clean does not by itself prove live matches. That needs
+`SUPABASE_DB_URL`.
+
+Note: pass 2 (re-apply onto the same DB) still reports 84 pre-existing
+idempotency failures. None are in a file touched by this fix; that is
+unrelated carry-over debt and is recorded, not hidden.
 
 Context that matters for triage: `verify_business_os_journeys` **is** reachable
 live (`42501 permission denied`, i.e. it exists and its grant is correctly

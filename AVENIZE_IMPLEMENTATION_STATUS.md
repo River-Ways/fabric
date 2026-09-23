@@ -15,10 +15,11 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Projects | CLOSED | `projects` + `tasks` tables PASS live | local | live | live probe | — |
 | Finance | CLOSED | `invoices` + `payments` tables PASS live; `record_invoice_payment` contracted | local | live | live probe | — |
 | People | CLOSED | `staff` table PASS live | local | live | live probe | — |
-| Attendance | CLOSED | **clock-out root cause fixed**; Postgres 15 proof: clock_in→clock_out, 2 evidence rows, idempotent re-check-in | local | live (next deploy) | DB proven | — |
+| Attendance | PARTIAL | **clock-out root cause fixed and traced end-to-end**; 6-step trace PASS, negative control exits 3. Not browser-verified against production. | `2688864`,`fc428dc` | not deployed | DB proven | deploy credentials |
 | Payments | CLOSED | `subscription-management` 200 · `paystack-webhook` 204 · `paystack-verify` 204 | local | live | live probe | — |
 | Pricing | CLOSED | `check_pricing_constitution.py` → PRICING CONSTITUTION HOLDS | local | live | script exit 0 | — |
-| Entitlements | CLOSED | `can_access_module` contracted; live RPC surface present | local | live | live probe | — |
+| Entitlements | PARTIAL | Ladder now coherent and **measured** on a fresh chain: expired-free tier 0/4 modules, starter tier 1/8, scale tier 5/20; active trial tier 5/20 (mirrors `has_feature`). Live apply pending. | `4fb4925` | not deployed | DB proven | `SUPABASE_DB_URL` |
+| Module mode / Free tier | PARTIAL | Free = 4 usable modules (tier 0), never 0. Modules are capabilities, tiers control depth — one authoritative registry (`module_plan_tiers`, 26 modules × tiers 0-5). Live apply pending. | `4fb4925` | not deployed | DB proven | `SUPABASE_DB_URL` |
 | Sarah | CLOSED | `ask-avenize` 200 · `sarah-*` runtime in-repo; edge source integrity PASS | local | live | live probe | — |
 | Mobile | BLOCKED_EXTERNAL | Build pipeline defined; no real device in this environment | local | — | — | device + signing credentials |
 | SEO | CLOSED | `robots.txt`, `sitemap.xml`, structured data, `RouteMeta` boundary | local | live | — | — |
@@ -46,7 +47,7 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Contract manifest | `python3 scripts/generate_contract_manifest.py` | PASS (1089 objects; byte-identical on re-run) |
 | Production contract | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **PRODUCTION READY — 44 PASS / 0 FAIL** |
 | E2E journey | `APP_URL=... bash scripts/e2e-production.sh` | BLOCKED — needs service-role / E2E account |
-| Migration chain (fresh) | full 319-file chain on `postgres:15` | 310/319 apply; **9 pre-existing failures** documented in the audit |
+| Migration chain (fresh) | full 320-file chain on `postgres:15` | **320/320 apply, 0 failures** (was 310/319). Pass 2: 84 pre-existing idempotency failures, none in a file touched by the fix |
 | Migration idempotency | new migration applied 3x | PASS (exit 0, 26 rows stable) |
 | Governance | `python3 scripts/governance/avenize_governance.py check` | 85.0% (17/20); 2 pre-existing blocking items (see below) |
 
