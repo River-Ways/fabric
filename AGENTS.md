@@ -4867,3 +4867,113 @@ workflow (nothing in the tree generates `fix(ui)` commits).
   challenge`); `robots.txt` returns 200 from a *different* revision than the
   repo's file, so production serves an older asset set. Verifying the live app
   automatically needs either a bypass token or a Turnstile-capable browser.
+---
+
+## Session 61 (2026-09-23): Metric target governance + current-period health scoring (commit 77f6ddf)
+
+Directive: CI recovery + PR queue closure, production protection, launch closeout.
+
+### The defect: the Executive Cockpit health card was a dead end
+`compute_business_health` scores a dimension only from metrics carrying BOTH a
+current_value and a target_value. Nothing in the product could SET a target, so
+every dimension scored `insufficient` and the card read "Business Health — not
+yet available" with no path to fix it. Two real defects, not one:
+
+1. **No target writer at all** — `kpi_metrics.target_value` was never set by any
+   client-reachable RPC. Fixed by `20260923120000_metric_target_governance.sql`:
+   `set_metric_target(text,numeric,uuid,date)` / `clear_metric_target(text,uuid)`
+   + `propagate_metric_target_trg` (syncs a target change across period rows),
+   owner/admin-gated with EXPLICIT business scoping (not a bare owner check).
+2. **Scoring averaged ALL history** — `compute_business_health` joined every
+   historical `kpi_metrics` row per metric, so a business whose revenue IMPROVED
+   still scored the mean of all periods (observed 63). Fixed by
+   `zzzzzzz_business_health_current_period.sql`: `LEFT JOIN LATERAL (...) ORDER BY
+   period_end DESC NULLS LAST, created_at DESC` takes the latest period per metric
+   (score then 75 = the latest period, verified not 63).
+
+### The subtle bug worth remembering: nested calls inherit search_path
+The target writer originally called `compute_business_health` at the end to make
+the new score visible immediately. It failed silently (I had wrapped it in
+`exception when others then null`) — the cache row was simply never written.
+
+Root cause: my function is declared `set search_path = ''` (correct hardening for
+SECURITY DEFINER), and **that setting is inherited by nested calls**. So inside it,
+`compute_business_health`'s unqualified `health_metric_map` reference could no
+longer resolve: `relation "health_metric_map" does not exist`.
+
+Chosen fix: **remove the nested call entirely; the CALLER recomputes.** The
+caller has the default search_path, so no security weakening is needed. This
+also removes the swallowed exception. Client side: `setMetricTarget` /
+`clearMetricTarget` in businessOS both `await computeBusinessHealth(businessId)`
+after a successful write (guarded on a non-null id), and the cockpit card takes
+an explicit `businessId` and passes it through, then re-reads the cached score so
+the card leaves "not yet available" without a page reload.
+
+LESSON: a swallowed `exception when others then null` hides authorization and
+search_path failures, not just transient ones. When a best-effort write shows no
+effect, REMOVE the swallow and re-run before theorising — it named the true cause
+in one step. LESSON 2: `set search_path = ''` is inherited by nested calls; any
+helper called from such a function must schema-qualify its table references.
+
+### Landing token cleanup
+The two remaining `#111111` values (desktop navbar CTA + mobile CTA) now use
+`--av-text` / `--av-surface`, which resolve to the SAME colours — the earlier
+"DRIFT GROWTH (hex 17->21)" reading came from the `300bad8` commit and is resolved.
+Design gate: 92 files with violations (baseline 127), hex 813 (baseline 1214),
+slop 40 (baseline 119), PASS.
+
+### Verified
+Fresh postgres:15 full chain: **311/320 apply clean with the SAME 9 pre-existing
+failures as before this change** (no regression); both new files apply at their real
+sort positions; migration idempotent across re-applies. Functional proof: outsider
+and staff denied `42501`, anon cannot execute (`anon_can_execute=f`, `auth_can_execute=t`),
+zero/unknown targets rejected, tenant isolation holds (`t2_scored_targets=0`,
+`t2_rows=20`), and the score moves null → **75**. tsc 0, vitest 863/863 (82 files),
+build clean, schema-drift OK (242 tables / 24 RPCs), pricing HOLDS, contract
+manifest deterministic (1093 objects).
+
+### CI RUNNER OUTAGE — the standing blocker (documented, owner action required)
+Every workflow fails with **`runner=null`, steps=0, ~3s duration, job log 404
+BlobNotFound** — failure occurs BEFORE runner allocation. Measured: **500+
+consecutive failures, 0 successes since 2026-09-09T21:31:40Z**. Workflows are
+40/40 `active`; labels are standard; repo is not archived/disabled; reruns fail
+identically. Not a platform incident, not code, not workflow syntax.
+`/actions/permissions` and `/users/{u}/settings/billing/actions` both return
+**403 to this token** (fine-grained, no Administration/billing scope), so the
+account-level cause is not confirmable from the repo side. Assessment (in
+docs/operations/CI_RUNNER_OUTAGE.md): account-level Actions restriction —
+likely a spending-limit/quota state; the every-5-minutes `platform-ops-cron` and
+hourly `avenize-control-plane` schedules dominate consumption.
+**OWNER ACTION:** Settings → Billing and plans → confirm the Actions spending
+limit is not $0 / quota not exhausted; Account Settings → Actions → confirm
+enabled at account level. No workflow is weakened without owner approval.
+
+Consequence: CI **cannot** produce evidence while this holds, so verification is
+local + live. Do NOT read "all checks red" as a code signal.
+
+### LIVE PRODUCTION IS HEALTHY (verified independently of CI)
+`APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` →
+**44/44 PASS, 0 failed, "RESULT: PRODUCTION READY"** (RPC contracts, 15 client
+workflow tables, ops-intelligence, payments, email, platform edge fns, SPA shell).
+Note the live host is `fabric-eta.vercel.app` (200); `avenize.riverwayse.com`
+returns 404 and `app.avenize.com` 403. The live DB is fully migrated (superseding
+the historical per-session "live DB lags the chain" note). Vercel deploys via Git
+integration, so the frontend ships even while Actions is down.
+
+### Live probe (corrected, per the AGENTS.md false-negative warning)
+An EMPTY-body probe returns `PGRST202 "no matches were found in the schema cache"`
+for ANY function with required params — it cannot show absence. Re-probed with the
+REAL parameter names: `compute_business_health` **EXISTS live** (`42501 permission
+denied`, anon correctly denied), while `set_metric_target` is genuinely **not yet
+applied**. So this session's migration is pending on the live DB (needs
+SUPABASE_DB_URL, empty in this session) and the cockpit honestly degrades to the
+"not yet available" card until applied. Always probe with real param names; a
+stale bundle also makes even an existing RPC look missing.
+
+### Standing blockers
+1. GitHub Actions runner outage (owner action above) — blocks all CI evidence,
+   PR checks, and Vercel deploy-gated workflows.
+2. `SUPABASE_DB_URL` (empty) — needed to apply
+   `20260923120000_metric_target_governance.sql` +
+   `zzzzzzz_business_health_current_period.sql` to the live DB. Until then the
+   health card stays honest-empty; nothing else regresses.
