@@ -25,7 +25,7 @@ export default function CookiePolicy() {
               <Cookie className="w-8 h-8 text-[var(--av-warning)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Cookie Policy</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <p className="text-black">Last updated: September 21, 2026</p>
           </div>
 
           {/* Quick Summary */}
@@ -85,10 +85,12 @@ export default function CookiePolicy() {
               <h2>3. Third-Party Cookies</h2>
               <p>We use services from third parties that may set their own cookies:</p>
               <ul>
-                <li><strong>Google Analytics:</strong> Website analytics and performance tracking</li>
-                <li><strong>Intercom:</strong> Customer support and live chat</li>
-                <li><strong>Mixpanel:</strong> User behavior analytics</li>
-                <li><strong>Google Ads:</strong> Advertising and conversion tracking</li>
+                <li><strong>Google Analytics 4:</strong> Website analytics and performance tracking</li>
+                <li><strong>Google Ads:</strong> Advertising and conversion tracking (only when you consent to marketing cookies)</li>
+                <li><strong>Meta:</strong> Advertising and conversion tracking (only when you consent to marketing cookies)</li>
+                <li><strong>Cloudflare:</strong> Security, load balancing and performance</li>
+                <li><strong>Supabase:</strong> Authentication and application data storage</li>
+                <li><strong>Resend:</strong> Transactional email delivery</li>
               </ul>
               <p>
                 These third parties have their own privacy policies and cookie policies. We recommend reviewing their policies for more information.
