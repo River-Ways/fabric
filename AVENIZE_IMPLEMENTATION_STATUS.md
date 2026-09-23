@@ -45,10 +45,11 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Pricing constitution | `python3 scripts/check_pricing_constitution.py` | PASS — PRICING CONSTITUTION HOLDS |
 | **Module tier coherence (new)** | `python3 scripts/check_module_tier_coherence.py` | **PASS — 26 modules coherent across 5 tiers; free unlocks 4** (negative-tested) |
 | Contract manifest | `python3 scripts/generate_contract_manifest.py` | PASS (1089 objects; byte-identical on re-run) |
-| Production contract | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **PRODUCTION READY — 44 PASS / 0 FAIL** |
+| Production contract | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **PRODUCTION READY — 49 PASS / 0 FAIL** (was 44; +5 attendance probes added this session) |
 | E2E journey | `APP_URL=... bash scripts/e2e-production.sh` | BLOCKED — needs service-role / E2E account |
 | Migration chain (fresh) | full 321-file chain on `postgres:15` | **321/321 apply, 0 failures** (was 310/319); re-measured on a clean DB with a single sequential job. Pass 2: 84 pre-existing idempotency failures, none in a file touched by the fix |
 | Migration idempotency | new migration applied 3x | PASS (exit 0, 26 rows stable) |
+| Attendance in prod gate | `verify-production.sh` attendance block | NEW — the P0 clock-out defect was invisible to the only automated production check because attendance was never probed. Now probes 3 tables + both RPCs; all PASS live |
 | Overnight clock-out | `supabase/tests/clockout_overnight_shift.sql` | PASS all three directions (shift closes with work_hours; stale 30-day session refused; second clock-in reported duplicate without overwriting the original start). Negative control: pre-fix body → exit 3 `NOT_CLOCKED_IN` |
 | Governance | `python3 scripts/governance/avenize_governance.py check` | 85.0% (17/20); 2 pre-existing blocking items (see below) |
 

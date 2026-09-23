@@ -79,6 +79,17 @@ for table in businesses staff contacts deals tasks projects meetings meeting_cap
   probe_table "Client workflow" "$table"
 done
 
+# --- Attendance (P0 clock-out) ---
+# Attendance was a live P0 defect and this gate did not probe it, so the defect
+# was invisible to the only automated production check. Probe the lifecycle the
+# UI actually calls, plus the tables its readers query.
+for table in attendance_records attendance_policies attendance_events; do
+  probe_table "Attendance" "$table"
+done
+for rpc in clock_in_staff clock_out_staff; do
+  probe_rpc "Attendance" "$rpc"
+done
+
 # --- Operational Intelligence ---
 for table in operational_intelligence_cases operational_intelligence_case_actions operational_intelligence_saved_views; do
   probe_table "Ops intelligence" "$table"
