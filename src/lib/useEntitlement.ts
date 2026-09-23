@@ -1,6 +1,9 @@
 /**
  * Entitlement Hook
- * Trial-first product access with plan-level gating after expiry.
+ *
+ * Compatibility adapter for legacy feature-level UI gates.
+ * Server-side module authorization remains authoritative via
+ * can_access_module/list_accessible_modules.
  */
 
 import { useEffect, useState } from 'react'
@@ -33,28 +36,33 @@ export const FEATURES = {
 
 export type FeatureKey = keyof typeof FEATURES
 
+/** Canonical public plans. Legacy names are aliases only and never returned. */
 export const PLANS = {
   free: { label: 'Free', tier: 0 },
   starter: { label: 'Starter', tier: 1 },
-  professional: { label: 'Professional', tier: 2 },
-  pro: { label: 'Pro', tier: 3 },
-  enterprise: { label: 'Enterprise', tier: 4 },
+  team: { label: 'Team', tier: 2 },
+  business: { label: 'Business', tier: 3 },
+  pro: { label: 'Pro', tier: 4 },
+  scale: { label: 'Scale', tier: 5 },
 } as const
 
 export type PlanKey = keyof typeof PLANS
 
 const PLAN_ALIASES: Record<string, PlanKey> = {
-  pro: 'pro', Pro: 'pro', PRO: 'pro',
+  free: 'free', Free: 'free',
   starter: 'starter', Starter: 'starter',
-  team: 'professional', Team: 'professional',
-  growth: 'professional', Growth: 'professional',
-  business: 'professional', Business: 'professional',
-  scale: 'enterprise', Scale: 'enterprise',
+  team: 'team', Team: 'team',
+  business: 'business', Business: 'business',
+  pro: 'pro', Pro: 'pro', PRO: 'pro',
+  scale: 'scale', Scale: 'scale',
+  // Read-only compatibility for records not yet migrated.
+  growth: 'team', Growth: 'team',
+  professional: 'team', Professional: 'team',
+  enterprise: 'scale', Enterprise: 'scale',
 }
 
 function normalizePlan(plan?: string): PlanKey {
-  if (!plan) return 'free'
-  return PLAN_ALIASES[plan] || (plan in PLANS ? plan as PlanKey : 'free')
+  return plan ? (PLAN_ALIASES[plan] || 'free') : 'free'
 }
 
 interface BusinessEntitlement {
@@ -73,28 +81,45 @@ const FREE_FEATURES: Partial<Record<FeatureKey, boolean>> = {
   projects: true,
 }
 
-const PAID_FEATURES: Record<PlanKey, Partial<Record<FeatureKey, boolean>>> = {
-  free: FREE_FEATURES,
-  starter: { crm: true, projects: true, inventory: true, support_tickets: true, live_chat: true },
-  professional: {
-    crm: true, projects: true, inventory: true, time_tracking: true, invoicing: true,
-    campaigns: false, social_media: false, payments: true, multi_bank: false,
-    support_tickets: true, live_chat: true, knowledge_base: true, recognition: true,
-  },
-  pro: {
-    crm: true, projects: true, inventory: true, time_tracking: true, invoicing: true,
-    multi_currency: true, campaigns: true, social_media: true, payments: true,
-    multi_bank: true, support_tickets: true, live_chat: true, knowledge_base: true,
-    recognition: true, api_access: true, custom_branding: true, advanced_analytics: true,
-    automations: true, whatsapp: true, sms: true,
-  },
-  enterprise: Object.keys(FEATURES).reduce((acc, key) => ({ ...acc, [key]: true }), {}) as Partial<Record<FeatureKey, boolean>>,
+const TEAM_FEATURES: Partial<Record<FeatureKey, boolean>> = {
+  crm: true, projects: true, inventory: true, time_tracking: true, invoicing: true,
+  payments: true, support_tickets: true, live_chat: true,
+  knowledge_base: true, recognition: true,
 }
 
-const ALL_TRIAL_FEATURES = Object.keys(FEATURES).reduce((acc, key) => ({ ...acc, [key]: true }), {}) as Partial<Record<FeatureKey, boolean>>
+const BUSINESS_FEATURES: Partial<Record<FeatureKey, boolean>> = {
+  ...TEAM_FEATURES,
+  multi_currency: true, campaigns: true, social_media: true, multi_bank: true,
+}
+
+const PRO_FEATURES: Partial<Record<FeatureKey, boolean>> = {
+  ...BUSINESS_FEATURES,
+  api_access: true, custom_branding: true, advanced_analytics: true,
+  automations: true, whatsapp: true, sms: true,
+}
+
+const SCALE_FEATURES: Partial<Record<FeatureKey, boolean>> = {
+  ...PRO_FEATURES,
+  unlimited_team: true,
+}
+
+const PAID_FEATURES: Record<Exclude<PlanKey, 'free'>, Partial<Record<FeatureKey, boolean>>> = {
+  starter: { crm: true, projects: true, inventory: true, support_tickets: true, live_chat: true },
+  team: TEAM_FEATURES,
+  business: BUSINESS_FEATURES,
+  pro: PRO_FEATURES,
+  scale: SCALE_FEATURES,
+}
+
+const ALL_TRIAL_FEATURES = Object.keys(FEATURES).reduce(
+  (acc, key) => ({ ...acc, [key]: true }),
+  {} as Partial<Record<FeatureKey, boolean>>,
+)
 
 function trialIsActive(entitlement: BusinessEntitlement | null): boolean {
-  return entitlement?.plan === 'free' && !!entitlement.trial_ends_at && new Date(entitlement.trial_ends_at).getTime() > Date.now()
+  return entitlement?.plan === 'free' &&
+    !!entitlement.trial_ends_at &&
+    new Date(entitlement.trial_ends_at).getTime() > Date.now()
 }
 
 function effectiveFeatures(entitlement: BusinessEntitlement | null) {
@@ -116,9 +141,14 @@ export function useEntitlement(feature: FeatureKey) {
     let cancelled = false
     const load = async () => {
       try {
-        const { data } = await supabase.from('business_entitlements').select('*').eq('business_id', staff.business_id).maybeSingle()
-        const { count } = await supabase.from('staff').select('*', { count: 'exact', head: true }).eq('business_id', staff.business_id)
-        if (!cancelled) { setEntitlement(data as BusinessEntitlement | null); setTeamCount(count || 0) }
+        const { data } = await supabase.from('business_entitlements').select('*')
+          .eq('business_id', staff.business_id).maybeSingle()
+        const { count } = await supabase.from('staff').select('*', { count: 'exact', head: true })
+          .eq('business_id', staff.business_id)
+        if (!cancelled) {
+          setEntitlement(data as BusinessEntitlement | null)
+          setTeamCount(count || 0)
+        }
       } catch (err) {
         console.warn('Entitlements not available:', (err as any)?.message)
       } finally {
@@ -153,8 +183,10 @@ export function useTeamLimit() {
   useEffect(() => {
     if (!staff?.business_id) { setLoading(false); return }
     Promise.all([
-      supabase.from('business_entitlements').select('team_limit').eq('business_id', staff.business_id).maybeSingle(),
-      supabase.from('staff').select('*', { count: 'exact', head: true }).eq('business_id', staff.business_id),
+      supabase.from('business_entitlements').select('team_limit')
+        .eq('business_id', staff.business_id).maybeSingle(),
+      supabase.from('staff').select('*', { count: 'exact', head: true })
+        .eq('business_id', staff.business_id),
     ]).then(([ent, members]) => {
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
@@ -173,13 +205,15 @@ export function useEntitlements() {
   useEffect(() => {
     if (!staff?.business_id) { setLoading(false); return }
     let cancelled = false
-    supabase.from('business_entitlements').select('*').eq('business_id', staff.business_id).maybeSingle().then(({ data, error }) => {
-      if (!cancelled) {
-        if (error) console.warn('Entitlements not available:', error.message)
-        setEntitlement(data as BusinessEntitlement | null)
-        setLoading(false)
-      }
-    })
+    supabase.from('business_entitlements').select('*')
+      .eq('business_id', staff.business_id).maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled) {
+          if (error) console.warn('Entitlements not available:', error.message)
+          setEntitlement(data as BusinessEntitlement | null)
+          setLoading(false)
+        }
+      })
     return () => { cancelled = true }
   }, [staff?.business_id])
 
@@ -192,12 +226,8 @@ export function useEntitlements() {
     : 0
 
   return {
-    plan,
-    features,
+    plan, features,
     teamLimit: entitlement?.team_limit || 3,
-    loading,
-    trialEndsAt,
-    trialDaysLeft,
-    inTrial,
+    loading, trialEndsAt, trialDaysLeft, inTrial,
   }
 }
