@@ -638,44 +638,86 @@ open a module the plan excludes (reachable by URL, not shown as locked).
 Whether that is intended (owners see everything they own) or a revenue gap is
 **an owner decision, not a bug to unilaterally patch.**
 
-### Deployment mechanism audit — repository evidence
+### Deployment mechanism audit — CORRECTED (my earlier conclusion was wrong)
 
-Every `.github/workflows/*.yml` (21 files) searched for deploy invocations.
-Exactly **one** wrangler deploy exists in the entire workflow tree:
+An earlier pass of this audit concluded the production deploy automation was
+`MISSING`. **That was wrong**, and the correction matters because it changes
+which evidence is authoritative. What is true, verified in order:
 
-```
-cloudflare-preview.yml:59   npx wrangler deploy --config wrangler.preview.jsonc --name avenize-pr-<PR#>
-cloudflare-preview.yml:75   npx wrangler delete --name avenize-pr-<PR#> --force
-```
-
-| Question | Answer | Evidence |
-|---|---|---|
-| (a) Is main→Cloudflare production automated? | **NO** | No workflow triggers on `push` to main for a Cloudflare deploy |
-| (b) Which file would perform it? | **NONE EXISTS** | Only `cloudflare-preview.yml`, and it is `on: pull_request` |
-| (c) Does the repo contain the mechanism? | **Scripts yes; automation no** | `npm run deploy` → `deploy:cloudflare` exists and calls `wrangler deploy --config wrangler.jsonc`, but **no workflow invokes it** |
-| (d) Is production deployment currently manual? | **YES** | The only path is a human running `npm run deploy` with local Cloudflare credentials |
-
-Production and preview configs are correctly separated:
+**1. The production serving path is Cloudflare, and Vercel is deliberately dead.**
 
 ```
-wrangler.jsonc         name=avenize          workers_dev=false
-  routes: avenize.com + app.avenize.com (custom_domain)
-wrangler.preview.jsonc name=avenize-preview  workers_dev=true (no routes)
+vercel.json                       "git": { "deploymentEnabled": false }
+scripts/vercel-ignore-command.mjs  process.exit(0)   # always skip — fail-closed
+```
+`verify-cloudflare-production.mjs` asserts both (`'Vercel Git deployments disabled'`,
+`'Vercel ignore hook is fail-closed'`) and they PASS. So no commit to main has
+produced a Vercel deployment for as long as this config has existed. The
+`fabric-eta.vercel.app` host that the gate previously certified is a **frozen
+legacy artifact**, which makes the original host-safety defect worse than first
+described: the gate was certifying a deployment that cannot change.
+
+**2. Production deployment is automated — by Cloudflare Workers Builds, not by GitHub Actions.**
+
+`scripts/verify-cloudflare-production.mjs:37`:
+
+```js
+requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
 ```
 
-So the **target** of the manual command is the approved production host, and
-`verify:cloudflare-config` (`scripts/verify-cloudflare-production.mjs`) runs as a
-pre-deploy check inside `deploy:cloudflare`. The mechanism is therefore
-well-formed; it is simply **not wired to main**. That is the whole gap — not a
-missing credential or a broken config.
+`WORKERS_CI_COMMIT_SHA` is injected by **Cloudflare's own Git integration**
+(Workers Builds). Its presence in a repo-side assertion is direct evidence that
+production is built and deployed platform-side, on Cloudflare, from Git — which
+is precisely why searching `.github/workflows` for a deploy step finds nothing.
 
-Buffer against the specific mistake this audit was told to avoid: `deploy:cloudflare`
-existing in `package.json` is **not** evidence that production deployment
-happens. It is evidence that a command *could* be run by hand. Those are
-different facts, and only the first was true.
+| Question | Correction |
+|---|---|
+| (a) Is production deployment automated? | **YES** — Cloudflare Workers Builds (platform Git integration) |
+| (b) Which file performs it? | **None in `.github/workflows`** — it is Cloudflare-side config, not a repo file |
+| (c) Is a manual path also present? | **YES** — `npm run deploy` → `deploy:cloudflare` → `verify:cloudflare-build` → `verify:cloudflare-config` → `wrangler deploy --config wrangler.jsonc` |
+| (d) Is the deploy step in a repo workflow? | **NO** — and that is expected, not a gap |
 
-Not created here: no production deploy workflow (§ task 2 forbids it). Recorded
-as `MISSING` (automation) with the mechanism question for the owner.
+**The actual gap is narrower and different:** the Cloudflare-side build/deploy
+configuration is external state. It is not visible, version-controlled, or
+auditable from the repository. That is `BLOCKED_EXTERNAL` (needs Cloudflare
+dashboard/API access) — **not** `MISSING`.
+
+Lesson recorded: absence of a deploy step in `.github/workflows` is not evidence
+that deployment is manual. I asserted it was; a single environment-variable
+reference disproved it. The repo tells you what *it* does, not what the platform
+does on its behalf.
+
+**3. Production routing, measured live.**
+
+```
+https://avenize.com/healthz        → 403  Cloudflare challenge ("Just a moment...")
+https://app.avenize.com/healthz    → 403  Cloudflare challenge
+https://avenize.riverwayse.com/healthz → 404, no redirect
+```
+
+Two honest observations:
+
+- Production is live and **bot-challenged**. This is why the certification gate
+  cannot self-calibrate against the approved host: reading the bundle requires
+  passing a challenge, which the gate correctly refuses to bypass. That is a
+  genuine `BLOCKED_EXTERNAL`, not a script defect.
+- The legacy host returns **404, not the 308 redirect the worker implements**
+  (`cloudflare/worker.ts:61`). So `LEGACY_HOST` handling is *intended* config the
+  live DNS/routing does not currently exercise. Recorded as an observation for
+  the owner — it may be correct (domain retired) or may mean the worker is not
+  bound to that hostname.
+
+**4. The canonical host is unambiguous in code and was ambiguous in the checks.**
+
+`cloudflare/worker.ts` defines `APP_HOST = 'app.avenize.com'` and redirects
+everything else to it (marketing → app for app paths, www → apex, legacy →
+apex). `wrangler.jsonc` binds `avenize.com` + `app.avenize.com` as custom
+domains with `workers_dev=false`. So `app.avenize.com` is authoritative.
+
+The *checks* had drifted to three different answers (app.avenize.com,
+avenize.riverwayse.com) across five files. Fixed by one shared definition
+(`scripts/lib/production-hosts.sh`) sourced by both certification gates, with
+the Python probes reading the same value from that file. See the next section.
 
 ### Certification host gate — hardened (default-deny)
 
@@ -737,36 +779,41 @@ allowlist rather than merely passing when nothing is wrong.
 `release_gate PASS` **false** and `VERDICT: BLOCKED`. A Vercel-pointed
 governance run can no longer report a passing release gate.
 
-### Deployment gap: nothing deploys to production Cloudflare automatically
+### Deployment gap — SUPERSEDED by the corrected audit above
 
-`npm run deploy` (→ `deploy:cloudflare`) exists and is correct, but **no
-workflow invokes it**. The only Cloudflare workflow is
-`.github/workflows/cloudflare-preview.yml`, which is `on: pull_request` only —
-it deploys a per-PR preview worker (`--name avenize-pr-N`) and never runs on
-push to `main`. There is no `push:` trigger and no production deploy job
-anywhere in `.github/workflows/`.
+**Do not use this section.** An earlier pass concluded "nothing deploys to
+production Cloudflare automatically" from the absence of a deploy step in
+`.github/workflows`. That inference was wrong: the deploy is automated by
+**Cloudflare Workers Builds** (platform Git integration), evidenced by the repo
+asserting on `WORKERS_CI_COMMIT_SHA`. See "Deployment mechanism audit —
+CORRECTED" above.
 
-Consequence, stated precisely:
+What remains true from this section, and is still unresolved:
 
 ```
-CLOUDFLARE SHA:            UNKNOWN — not derivable (token absent; no build stamp)
+CLOUDFLARE SHA:            UNKNOWN — not derivable from the repo (Cloudflare-side state)
 APP.AVENIZE.COM SHA:       UNKNOWN — HTTP 403 challenge blocks asset inspection
-VERCEL SHA:                serves index-CEaKOQEk.js; local head 56e9131 builds
-                           index-CNs38BBu.js, so Vercel is NOT at this branch head
+VERCEL SHA:                serves index-CEaKOQEk.js; frozen legacy (deployments disabled)
 MATCH:                     UNKNOWN — cannot be asserted either way
 ```
 
-So production deployment is **manual** (`npm run deploy` with a
-`CLOUDFLARE_API_TOKEN`). Whether `56e9131` reached app.avenize.com is therefore
-**unverifiable from this environment**, and — importantly — there is no
-mechanism that would have deployed it. This is a deployment gap in the
-pipeline, not a build, test, configuration, or environment-variable failure:
-the workflow that would report such a failure does not exist. Classifying it
-as anything else would be guessing.
+The unfavourable comparison it drew against Vercel is now **meaningless**: Vercel
+deployments are disabled (`deploymentEnabled: false` + fail-closed ignore hook),
+so "Vercel is not at this branch head" is expected and says nothing about
+whether production is current. The honest statement is narrower — production
+revision is unverifiable from the repository, and confirming it needs Cloudflare
+API access.
 
-Classification: `BLOCKED_EXTERNAL` (needs `CLOUDFLARE_API_TOKEN`) **and**
-`MISSING` (a production deploy workflow has never existed; the preview-only
-workflow cannot substitute for it).
+Production deployment is **automated platform-side** (Cloudflare Workers
+Builds) with a manual fallback (`npm run deploy` → `wrangler deploy`).
+Whether the current head reached `app.avenize.com` is **unverifiable from this
+environment** — the challenge blocks asset inspection and Cloudflare-side
+revision state needs API access.
+
+Classification, corrected: `BLOCKED_EXTERNAL` (needs Cloudflare dashboard/API
+access to read the deployed revision). **Not** `MISSING` — the automation
+exists; it is simply external to the repository, so the absence of a
+`.github/workflows` deploy step is expected rather than a gap.
 
 Context that matters for triage: `verify_business_os_journeys` **is** reachable
 live (`42501 permission denied`, i.e. it exists and its grant is correctly

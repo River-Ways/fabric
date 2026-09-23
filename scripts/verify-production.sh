@@ -10,7 +10,7 @@ KEY="${SUPABASE_SERVICE_ROLE_KEY:-${SUPABASE_KEY:-${SUPABASE_ANON_KEY:-${VITE_SU
 APP_URL="${APP_URL:-https://app.avenize.com}"
 
 # ---------------------------------------------------------------------------
-# Certification target allowlist (default-DENY).
+# Certification target allowlist (default-DENY) — see scripts/lib/production-hosts.sh
 #
 # A green run of this script is a statement about the host it was pointed at.
 # Previously any APP_URL could print "PRODUCTION READY" — a Vercel deployment,
@@ -18,33 +18,17 @@ APP_URL="${APP_URL:-https://app.avenize.com}"
 # verdict, and the only thing preventing a wrong conclusion was the reader
 # noticing one "Frontend PASS" line. Prose in the docs did not enforce it.
 #
-# Only hosts listed here can ever produce a certification. Everything else is
-# refused, including hosts that merely look plausible. The list is not derived
-# from APP_URL, so a host cannot approve itself.
-#
-# AVENIZE_APPROVED_HOSTS exists as an auditable escape hatch (e.g. a deliberate
-# production host migration). It is an explicit action, never a default.
+# The host list lives in ONE shared file so this script, e2e-production.sh and
+# the governance checks cannot drift apart again.
 # ---------------------------------------------------------------------------
-APPROVED_HOSTS="${AVENIZE_APPROVED_HOSTS:-app.avenize.com}"
+_HOSTLIB="$(dirname "$0")/lib/production-hosts.sh"
+[ -r "$_HOSTLIB" ] || { printf 'ERROR: cannot read %s\n' "$_HOSTLIB"; exit 2; }
+# shellcheck source=lib/production-hosts.sh
+. "$_HOSTLIB"
 
-# Extract a bare lowercase hostname from a URL. Handles scheme, port, path,
-# query, and credentials; an IPv6 literal is kept intact with its brackets.
-host_of() {
-  printf '%s' "$1" \
-    | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##' \
-    | sed -E 's#^[^/@]*@##' \
-    | sed -E 's#^(\[[^]]*\]).*#\1#' \
-    | sed -E 's#^([^]:/]*).*#\1#' \
-    | tr 'A-Z' 'a-z'
-}
-
-APP_HOST="$(host_of "$APP_URL")"
-
-# Default-deny: a host is approved only on an exact match against the list.
+APP_HOST="$(avenize_host_of "$APP_URL")"
 CERTIFY=0
-case ",${APPROVED_HOSTS}," in
-  *",${APP_HOST},"*) CERTIFY=1 ;;
-esac
+is_approved_production_host "$APP_URL" && CERTIFY=1
 
 CHECK_HOST_ONLY=0
 for arg in "$@"; do [ "$arg" = "--check-host-only" ] && CHECK_HOST_ONLY=1; done
@@ -61,7 +45,7 @@ warn()  { WARN=$((WARN+1)); line "$(printf '%-22s WARN  %s' "$1" "$2")"; }
 # the network and must not be able to print a certification verdict.
 if [ "$CERTIFY" != "1" ]; then
   if [ "$CHECK_HOST_ONLY" = "1" ]; then
-    line "HOST REFUSED: $APP_HOST (approved: $APPROVED_HOSTS)"
+    line "HOST REFUSED: $APP_HOST (approved: $AVENIZE_APPROVED_HOSTS)"
     exit 3
   fi
   line "Avenize Production Contract"
@@ -70,7 +54,7 @@ if [ "$CERTIFY" != "1" ]; then
   fail "Certification target" "$APP_HOST is not an approved production host"
   line ""
   line "Refused: this host cannot produce a production certification."
-  line "Approved production host(s): $APPROVED_HOSTS"
+  line "Approved production host(s): $AVENIZE_APPROVED_HOSTS"
   line "To probe a non-production host, run the contract checks directly —"
   line "they are not a certification and this script will not label them as one."
   line ""

@@ -24,8 +24,12 @@ jobs:
       - name: Resolve app URL
         id: app
         run: |
+          # Default to the canonical approved production host
+          # (scripts/lib/production-hosts.sh). The previous fallback was
+          # avenize.riverwayse.com — a host the certification allowlist refuses,
+          # so this scheduled sentinel could never certify production.
           A="${APP_URL:-${{ vars.APP_URL_DEFAULT }}}"
-          [ -n "$A" ] || A="https://avenize.riverwayse.com"
+          [ -n "$A" ] || A="https://app.avenize.com"
           echo "app_url=$A" >> "$GITHUB_OUTPUT"
           echo "APP_URL=$A" >> "$GITHUB_ENV"
 

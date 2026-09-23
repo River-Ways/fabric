@@ -95,7 +95,11 @@ def parse_deployed(url: str) -> tuple[str, str]:
 
 
 def self_calibrate():
-    deployed_url = "https://avenize.riverwayse.com"
+    # Canonical approved production host (scripts/lib/production-hosts.sh).
+    # Previously avenize.riverwayse.com, which the worker 308-redirects and the
+    # certification allowlist refuses — so the inventory probe read the bundle
+    # from a redirecting legacy host instead of production.
+    deployed_url = "https://app.avenize.com"
     return parse_deployed(deployed_url)
 
 

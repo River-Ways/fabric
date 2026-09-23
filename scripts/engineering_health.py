@@ -35,6 +35,36 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _approved_production_url() -> str:
+    """Canonical approved production host — read from scripts/lib/production-hosts.sh.
+
+    Single source of truth: the shell gates source the same file, so this script
+    cannot drift to a host the certification allowlist refuses.
+
+    The declaration is `AVENIZE_APPROVED_HOSTS="${AVENIZE_APPROVED_HOSTS:-host}"`,
+    so the value must be unwrapped from the shell's default-value expansion
+    rather than compared literally.
+    """
+    lib = ROOT / "scripts" / "lib" / "production-hosts.sh"
+    try:
+        for line in lib.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("AVENIZE_APPROVED_HOSTS="):
+                continue
+            value = line.split("=", 1)[1].strip().strip('"').strip("'")
+            # Unwrap ${VAR:-default} → default
+            if value.startswith("${") and ":-" in value:
+                value = value.split(":-", 1)[1].rstrip("}")
+            host = value.split(",")[0].strip()
+            if host:
+                return f"https://{host}"
+    except OSError:
+        pass
+    return "https://app.avenize.com"
+
+
+APPROVED_PRODUCTION_URL = _approved_production_url()
 GOV_REPORT = ROOT / "governance" / "reports" / "governance-report.json"
 BUNDLE_REPORT = ROOT / "governance" / "reports" / "bundle-analysis.txt"
 OUT = ROOT / "governance" / "reports" / "engineering-health.txt"
@@ -105,8 +135,12 @@ def run_production() -> tuple[str, str]:
     # needs APP_URL or SUPABASE_URL/KEY to do anything serious.
 
     env = os.environ.copy()
+    # Use the shared canonical production host. This previously defaulted to
+    # avenize.riverwayse.com, which the certification allowlist refuses — so
+    # engineering health could never report HEALTHY for the real production
+    # host, and pointed at a host the gate considers non-production.
     if "APP_URL" not in env and "SUPABASE_URL" not in env:
-        env.setdefault("APP_URL", "https://avenize.riverwayse.com")
+        env.setdefault("APP_URL", APPROVED_PRODUCTION_URL)
 
     res = _run(["bash", str(script)], timeout=300, env=env)
     tail = "\n".join(res.stdout.strip().splitlines()[-8:])

@@ -5,6 +5,28 @@ set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
+fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
+
+# Certification target allowlist (default-DENY), shared with verify-production.sh.
+# Without this, this script printed "RESULT: E2E READY" and exited 0 for ANY
+# APP_URL — the same false-certification defect the production gate had. A
+# journey passing against a preview deployment is not a production result.
+_HOSTLIB="$(dirname "$0")/lib/production-hosts.sh"
+[ -r "$_HOSTLIB" ] || { printf 'ERROR: cannot read %s\n' "$_HOSTLIB"; exit 2; }
+# shellcheck source=lib/production-hosts.sh
+. "$_HOSTLIB"
+APP_HOST="$(avenize_host_of "$APP_URL")"
+if ! is_approved_production_host "$APP_URL"; then
+  printf 'Avenize Production Journey\n──────────────────────────\n\n'
+  fail "Certification target" "$APP_HOST is not an approved production host"
+  printf '\nRefused: this host cannot produce an E2E certification.\n'
+  printf 'Approved production host(s): %s\n' "$AVENIZE_APPROVED_HOSTS"
+  printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"
+  printf 'RESULT: E2E NOT READY (not an approved production host)\n'
+  exit 3
+fi
+
 cleanup(){
   if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
     curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
