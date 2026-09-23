@@ -27,6 +27,19 @@ Green only when **every** line below is true, verified against **production** (n
 | 17 | No-payment never grants | fresh/abandoned/failed payment exposes no paid entitlement | |
 | 18 | Production gates GREEN | `verify-production.sh` → `PRODUCTION READY`; `e2e-production.sh` → `CLIENT PAYMENT GATE PASS` | |
 
+
+> **Read the gate output in the context of the host you pointed it at.**
+> `verify-production.sh` self-calibrates its Supabase URL + key from whatever
+> `APP_URL` you pass, so `PRODUCTION READY` means *"this host, backed by the
+> schema it points at, is consistent"* — it does **not** by itself mean the
+> authoritative production host is current. The authoritative host is the
+> Cloudflare Worker (`wrangler.jsonc` -> `avenize.com`, `app.avenize.com`). A run
+> against a Vercel URL or a preview host certifies that host only. For row 18 to
+> mean production, `APP_URL` must be the Cloudflare production domain **and** the
+> served build must be shown to correspond to the commit under test. As of
+> 2026-09-23 no workflow deploys to production Cloudflare, so that last step is
+> manual and must be evidenced rather than assumed.
+
 **Final verdict:** `CLIENT PAYMENT GATE = GREEN` only when all 18 above hold, with the exact evidence appended (report artifact: `supabase/contract/verification_report.json` + `e2e-production.sh` output). Until then, the honest verdict is `NOT READY` — and every missing row names the exact object + its canonical migration.
 
 ## The P0 execution sequence (frozen)
