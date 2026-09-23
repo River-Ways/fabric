@@ -1,54 +1,69 @@
 # AVENIZE ENTITLEMENTS
 
-**Version:** 1.0 (2026-08-24). One centralized entitlement layer answers
-"can this user/business perform X?" — plan logic is never duplicated across pages.
+**Version:** 2.0 (2026-09-24)
 
-## The two flags (Session 8 architecture, still canonical)
+Avenize has one canonical commercial vocabulary and one server-side authorization
+boundary. Client feature helpers are compatibility adapters; they are not an
+authorization authority.
 
-A module renders ONLY when BOTH are true:
-- **entitled** — the business's plan tier includes the module
-  (`module_plan_tiers.min_plan_tier` vs `resolve_plan_tier(plan)`).
-- **ready** — the module is wired to real data (`module_status.ready`, service-role
-  writable only — the client can never flip readiness).
+## Canonical plans
 
-Authority: `can_access_module(p_business_id, p_module_key)` →
-`{can_access, entitled, ready}`. Unknown modules fail CLOSED.
-`list_accessible_modules(p_business_id)` drives the sidebar in one call.
+| Tier | Code | Public name |
+|---:|---|---|
+| 0 | `free` | Free |
+| 1 | `starter` | Starter |
+| 2 | `team` | Team |
+| 3 | `business` | Business |
+| 4 | `pro` | Pro |
+| 5 | `scale` | Scale |
 
-## Layers
+`professional`, `growth`, and `enterprise` are retired plan names. Existing
+records are normalized by migration and the database constraint rejects them
+after migration. Client code may recognize them only as read-only compatibility
+aliases while old sessions drain.
 
-| Layer | Mechanism | Scope |
-|---|---|---|
-| Plan tier | `business_entitlements.plan` (8 codes: free/starter/team/business/professional/pro/scale/enterprise) | business |
-| Module entitlement | `module_plan_tiers` | module × plan |
-| Module readiness | `module_status.ready` (service-role only) | module (global) |
-| Route enforcement | `RequireModule` wraps gated routes | UX (RLS remains the boundary) |
-| Role gate | `staff.role` via RLS + permissions.ts UX | user |
-| Workspace selection | `user_workspace_selections.selected_tools` (removal-only filter) | user UX |
+## Authorization layers
 
-Selection can never grant access; intersection only.
+A module renders only when both conditions are true:
 
-## Limits enforced server-side
+- **entitled** — `module_plan_tiers.min_plan_tier` is satisfied by the
+  canonical plan tier.
+- **ready** — `module_status.ready` is true and the module has been
+  production-verified.
 
-- AI copilot: daily per-business cap (100 user messages) in ask-avenize edge fn.
-- Payments: plan price from `pricing_tiers` server-side at checkout; the browser
-  NEVER supplies a price. Founding price honored via `business_subscriptions.price_locked`.
-- Subscriptions → entitlements sync via trigger (20260821170000).
+The authoritative database APIs are:
 
-## Plans & pricing
+- `can_access_module(p_business_id, p_module_key)`
+- `list_accessible_modules(p_business_id)`
 
-- `pricing_tiers` is the single source of truth: founding_* prices (current),
-  future_* prices (activated by setting `founding_period_ends_at`), seats,
-  is_popular. A price change is an UPDATE, not a code change.
-- `get_pricing_tiers()` RPC returns the ACTIVE price.
-- Plans: starter ₦15k/150k, team ₦48k/480k, business ₦112k/1.12M (monthly/yearly,
-  kobo units); scale/enterprise per `pricing_tiers` rows.
+Unknown modules fail closed. Workspace selection can remove a module from the
+client UI but can never grant access.
+
+## Client compatibility
+
+`src/lib/useEntitlement.ts` exposes only the six canonical `PlanKey` values.
+Legacy plan strings are normalized to their canonical equivalent and never
+returned as the UI plan value.
+
+Do not add plan-name checks to page components. New module gates must use the
+server-side module authorization contract.
+
+## Commercial authority
+
+- `pricing_tiers` is the pricing source of truth.
+- Checkout must resolve price server-side.
+- Subscription activation synchronizes `business_entitlements`.
+- Entitlement grants must follow the canonical plan vocabulary.
+- Payment success is not considered production-closed until the provider
+  transaction, webhook/idempotency record, subscription, entitlement, and
+  analytics chain are verified end-to-end.
 
 ## Rules
 
-1. New feature → add its module to `module_plan_tiers` + `module_status`
-   (ready=false until production-verified), gate the route with `RequireModule`,
-   and let `can_access_module` be the only answer.
-2. Never check plan names in page components. Never hardcode prices outside
-   `pricing_tiers` (fallback display constants must be labeled as fallbacks).
-3. Entitlement denials render honest upgrade or not-ready states — never a broken page.
+1. New module → register in `module_plan_tiers` and `module_status`.
+2. New module starts `ready=false` until production evidence exists.
+3. Never hardcode a price in a page or client checkout request.
+4. Never introduce a second plan vocabulary.
+5. Never treat a client feature flag as the authorization boundary.
+6. Denials must render an honest upgrade/not-ready state rather than a broken
+   page.
