@@ -1,3 +1,5 @@
+import { DEFAULT_BUSINESS_TIMEZONE } from './businessTimezone'
+
 export type SupportedLocale = 'en' | 'fr' | 'es' | 'pt' | 'de' | 'ar'
 
 export type RegionalSettings = {
@@ -16,7 +18,7 @@ export const DEFAULT_REGIONAL_SETTINGS: RegionalSettings = {
   countryCode: 'NG',
   currency: 'NGN',
   currencyDisplay: 'symbol',
-  timezone: 'Africa/Lagos',
+  timezone: DEFAULT_BUSINESS_TIMEZONE,
   dateFormat: 'dd/MM/yyyy',
   firstDayOfWeek: 1,
   numberSystem: 'latn',

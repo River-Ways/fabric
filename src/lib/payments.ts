@@ -2,9 +2,11 @@
 // The browser never supplies a price and never decides payment success.
 
 import { supabase } from './supabase'
+import { Capacitor } from '@capacitor/core'
 import { getStoredAttribution } from './attribution'
 import { trackPurchase as trackMetaPurchase } from './metaPixel'
 import { trackPurchase as trackGaPurchase, trackSubscriptionStarted } from './ga4'
+import { clearPendingCheckout, rememberPendingCheckout } from './nativeCheckoutReturn'
 
 export type CheckoutCurrency = 'NGN' | 'USD'
 
@@ -65,12 +67,18 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
     billingCycle,
     currency,
     attribution: attributionPayload(),
+    // Ask the server for a callback URL the native shell can be bounced back
+    // into. Only a boolean is sent — the URL itself is built server-side.
+    nativeApp: Capacitor.isNativePlatform(),
   })
   if (currency === 'USD') {
     if (!data?.transactionId || !data?.reference) throw new Error('Paddle checkout did not return a transaction')
   } else if (!data?.authorizationUrl || !data?.reference) {
     throw new Error('Paystack checkout did not return a payment URL')
   }
+  // Remember the reference so a return that loses the query string (or a
+  // user who simply reopens the app after paying) can still be reconciled.
+  if (data?.reference) rememberPendingCheckout(data.reference)
   return data
 }
 

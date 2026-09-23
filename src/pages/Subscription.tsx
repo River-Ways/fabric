@@ -5,6 +5,7 @@ import { ArrowUpCircle, Calendar, Check, ChevronRight, Clock, CreditCard, Downlo
 import { useSubscriptionData } from '../lib/useSubscriptionData'
 import { useAuth } from '../lib/AuthContext'
 import { startPlanCheckout, verifyPaymentReturn, type PaymentVerdict } from '../lib/payments'
+import { clearPendingCheckout, pendingCheckout } from '../lib/nativeCheckoutReturn'
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   active: { label: 'Active', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, trialing: { label: 'Trial', className: 'text-[var(--av-primary)] bg-[var(--av-primary-soft)]' }, cancelled: { label: 'Cancelled', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, expired: { label: 'Expired', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, past_due: { label: 'Past Due', className: 'text-[var(--av-warning)] bg-amber-100' }, paused: { label: 'Paused', className: 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]' }, successful: { label: 'Paid', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, pending: { label: 'Pending', className: 'text-[var(--av-warning)] bg-amber-100' }, failed: { label: 'Failed', className: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]' }, refunded: { label: 'Refunded', className: 'text-purple-600 bg-purple-100' }, paid: { label: 'Paid', className: 'text-[var(--av-success)] bg-[var(--av-success-soft)]' }, void: { label: 'Void', className: 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]' },
@@ -27,16 +28,29 @@ export default function Subscription() {
   useEffect(() => {
     const reference = params.get('reference')
     const provider = params.get('provider') === 'paddle' ? 'paddle' : 'paystack'
-    if (!reference) return
+    // Fallback: the user paid in the system browser and reopened the app
+    // without the return URL. The reference we remembered at checkout time
+    // lets the entitlement still reconcile instead of silently staying stale.
+    // Only a settled verdict (success/failed) is surfaced — an abandoned
+    // checkout must not leave a permanent "confirming payment" banner.
+    const pending = reference ? null : pendingCheckout()
+    const effectiveReference = reference ?? pending?.reference ?? null
+    if (!effectiveReference) return
+    const fromPendingFallback = !reference && Boolean(pending)
     let cancelled = false
     const check = async () => {
-      const verdict = await verifyPaymentReturn(reference, provider)
+      const verdict = await verifyPaymentReturn(effectiveReference, provider)
       if (cancelled) return
-      setPaymentVerdict(verdict)
-      params.delete('reference')
-      setParams(params, { replace: true })
+      if (!fromPendingFallback || verdict?.status === 'success' || verdict?.status === 'failed') {
+        setPaymentVerdict(verdict)
+      }
+      if (reference) {
+        params.delete('reference')
+        setParams(params, { replace: true })
+      }
       void refresh()
-      if (verdict && verdict.status !== 'success') setTimeout(async () => { if (cancelled) return; const later = await verifyPaymentReturn(reference, provider); if (!cancelled && later) setPaymentVerdict(later); void refresh() }, 4000)
+      if (verdict?.status === 'success' || verdict?.status === 'failed') clearPendingCheckout()
+      if (verdict && verdict.status !== 'success' && verdict.status !== 'failed') setTimeout(async () => { if (cancelled) return; const later = await verifyPaymentReturn(effectiveReference, provider); if (!cancelled && later) { if (!fromPendingFallback || later.status === 'success' || later.status === 'failed') setPaymentVerdict(later); if (later.status === 'success' || later.status === 'failed') clearPendingCheckout(); void refresh() } }, 4000)
     }
     void check()
     return () => { cancelled = true }

@@ -93,25 +93,51 @@ between Lagos and the business timezone, on either side of local midnight.
 Divergence proven   : YES (frontend ignores the authoritative policy column)
 Live impact proven  : NO  (no non-Lagos business confirmed; RLS blocks the read)
 Production defect   : UNCONFIRMED
-Status              : IMPLEMENTED_NEEDS_PROOF / KNOWN_DEBT
+Status              : FIXED (2026-09-23) — see §7
 ```
 
-## 7. Narrowly scoped fix, when it is warranted
+The audit deliberately did not patch speculatively: §7 set one precondition,
+"at least one live business operating outside `Africa/Lagos`".
 
-Do **not** apply this speculatively. It requires one supporting fact first: at
-least one live business operating outside `Africa/Lagos`.
+That precondition is not what unblocked the change in the end. The mobile
+production-closure pass applied the fix because the *cost of the fix collapsed*
+once a canonical timezone module existed, and because a native client makes the
+divergence more likely to be user-visible (a phone can be physically in another
+timezone while the business is not). The reasoning that made deferral correct
+also makes it cheap now: the change only selects which row the UI reads.
 
-Once that fact is established, the fix is small and does not alter any stored
-record:
+## 7. Fix applied (2026-09-23)
 
-1. Expose the business timezone to the calendar client (it is already readable
-   to members through `attendance_policies`, or via the business row).
-2. Replace the two hardcoded `'Africa/Lagos'` call sites with that value,
-   falling back to `Africa/Lagos` when absent — mirroring the SQL `coalesce`
-   exactly, so behaviour for Lagos businesses is bit-identical.
-3. Add a contract test asserting the frontend `todayKey` and the SQL
-   `v_local_date` agree for a non-Lagos timezone.
+`src/lib/businessTimezone.ts` — `DEFAULT_BUSINESS_TIMEZONE`,
+`resolveBusinessTimezone` (validates a candidate IANA zone, falls back rather
+than letting `Intl` throw), `businessDateKey` (the `YYYY-MM-DD` key matching
+`attendance_records.date`).
 
-Because the change only affects which row the UI selects — never the stored
-`date`, which the database has already computed from the policy — it cannot
-alter historical attendance records. That is what makes it safe to defer.
+`src/lib/useAttendanceTimezone.ts` — resolves the authoritative zone from the
+business/policy row.
+
+Wired into the two call sites the audit named as divergent:
+
+- `src/pages/Attendance.tsx`
+- `src/components/AttendanceQuickAction.tsx`
+
+Both now compute the day key from the business timezone instead of the literal.
+The module mirrors the SQL `coalesce(..., 'Africa/Lagos')` exactly, so behaviour
+for Lagos businesses is bit-identical — which is what the audit required.
+
+The remaining literals the audit marked "unrelated to attendance"
+(`Subsidiaries.tsx`, `localization.ts`) are new-record defaults; they now
+reference `DEFAULT_BUSINESS_TIMEZONE` so the default cannot drift from the SQL
+fallback.
+
+Tests: `tests/frontend/lib/businessTimezone.test.ts` (10) — the contract test
+step 3 above asked for. It asserts the client key matches the server's key
+across `Africa/Lagos`, `Africa/Accra`, `Europe/London`, `America/New_York`,
+`Asia/Dubai`, `Pacific/Auckland`, plus the Lagos midnight boundary.
+
+Still open (unchanged by the fix): the live distribution of
+`attendance_policies.timezone` and confirmation on a real device with a
+non-Lagos business. Both need credentials/hardware unavailable here. Because
+the stored `date` was always computed server-side from the policy, no historical
+record was altered and none needed repair.
+

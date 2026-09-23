@@ -85,11 +85,17 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync ios
       - name: Build iOS simulator target
-        run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        run: |
+          # Capacitor 8 resolves iOS plugins over Swift Package Manager, so
+          # `cap sync ios` writes ios/App/CapApp-SPM/Package.swift and no
+          # App.xcworkspace is ever generated (there is no Podfile). Build the
+          # project directly — `-workspace` would target a path that cannot exist.
+          test -d ios/App/App.xcodeproj
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Publish iOS simulator artifact
         run: |
           mkdir -p ios-artifact
-          APP_PATH="$(xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
+          APP_PATH="$(xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
           test -d "$APP_PATH"
           ditto "$APP_PATH" ios-artifact/Avenize.app
       - name: Publish iOS QA artifact

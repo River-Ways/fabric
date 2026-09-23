@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { DEFAULT_BUSINESS_TIMEZONE } from '../lib/businessTimezone'
 
 interface Subsidiary {
   business_id: string
@@ -28,7 +29,7 @@ interface Subsidiary {
 
 const EMPTY: Partial<Subsidiary> = {
   display_name: '', legal_name: '', description: '', industry: '', business_model: '',
-  target_customer: '', currency_code: 'NGN', country_code: 'NG', timezone: 'Africa/Lagos',
+  target_customer: '', currency_code: 'NGN', country_code: 'NG', timezone: DEFAULT_BUSINESS_TIMEZONE,
   logo_url: '', primary_color: '#2563EB', website_url: '', phone: '', email: '', address: '',
   revenue_target: null, sales_target: null,
 }
@@ -90,7 +91,7 @@ export default function Subsidiaries() {
       description: draft.description || null, industry: draft.industry || null,
       business_model: draft.business_model || null, target_customer: draft.target_customer || null,
       currency_code: draft.currency_code || 'NGN', country_code: draft.country_code || 'NG',
-      timezone: draft.timezone || 'Africa/Lagos', logo_url: draft.logo_url || null,
+      timezone: draft.timezone || DEFAULT_BUSINESS_TIMEZONE, logo_url: draft.logo_url || null,
       primary_color: draft.primary_color || null, website_url: draft.website_url || null,
       phone: draft.phone || null, email: draft.email || null, address: draft.address || null,
       revenue_target: draft.revenue_target ?? null, sales_target: draft.sales_target ?? null,

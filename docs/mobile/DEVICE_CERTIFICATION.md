@@ -1,0 +1,191 @@
+# Avenize mobile device certification
+
+Tracks what has actually been verified, on what, and what still needs hardware
+or credentials. Read with `MOBILE_PRODUCTION_CONTRACT.md`.
+
+The distinction this document exists to preserve:
+
+| Level | Means |
+|---|---|
+| IMPLEMENTED | The code/config exists in the repository. |
+| TESTED | Exercised locally/CI with reproducible evidence. |
+| REAL-DEVICE VERIFIED | Installed and operated on physical hardware. |
+| PRODUCTION VERIFIED | Exercised against the live production backend. |
+
+Passing build/typecheck/unit tests proves IMPLEMENTED and, at best, TESTED. It
+is not device evidence. No row below may be marked CLOSED on compile success.
+
+Environment used for this pass: Linux container, Node 22, JDK 21, Android SDK
+(platform-tools, android-36, build-tools 36.0.0) at `/opt/android-sdk`, no
+macOS host, no Xcode, no Apple account, no Android keystore, no physical
+device. Consequently every real-device row is `BLOCKED_EXTERNAL`.
+
+---
+
+## 1. Build evidence (TESTED)
+
+| Step | Command | Result |
+|---|---|---|
+| Dependencies | `npm ci` | ok |
+| Typecheck | `npx tsc -b --force` | 0 errors |
+| Unit tests | `npx vitest run` | 890 passed / 84 files |
+| Web build | `VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npx vite build` | exit 0 |
+| Bundle env gate | `node scripts/verify-native-bundle-env.mjs` | OK — real project URL, no placeholder |
+| Capacitor sync | `npx cap sync` | android + ios synced |
+| Android debug | `./gradlew assembleDebug` | `app-debug.apk` (~13.6 MB) |
+| Android release | `./gradlew assembleRelease` | `app-release-unsigned.apk` (~9.4 MB) |
+| Design constitution | `python3 scripts/check_design_constitution.py` | PASS (92 files, baseline 127) |
+| Schema drift | `python3 scripts/check_schema_drift.py` | OK (242 tables, 24 RPCs, 4 buckets) |
+
+Artifact facts read from the built release APK with `apkanalyzer`:
+
+- `debuggable=false`, `applicationId=com.avenize.app`, `versionName=1.0`,
+  `versionCode=1`, `minSdk=24`, `targetSdk=36`.
+- 5 permissions only (INTERNET, CAMERA, RECORD_AUDIO, FINE/COARSE_LOCATION) +
+  the runtime's own receiver permission.
+- Both deep-link intent-filters present (`auth/callback`, `checkout/return`).
+- 248 bundled web files; the embedded bundle carries the real Supabase project
+  URL and one publishable key, and zero `placeholder.supabase.co` references.
+
+## 2. Test matrix
+
+Every row needs evidence. Rows without hardware are not "probably fine".
+
+| Test | Android | iOS | Evidence | Status |
+|---|---|---|---|---|
+| Build | PASS | BLOCKED_EXTERNAL | `assembleRelease` / `assembleDebug`; iOS needs macOS+Xcode | TESTED |
+| Release build | PASS | BLOCKED_EXTERNAL | unsigned release APK produced; no iOS release build possible here | TESTED |
+| Install | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | no physical device / no signing | BLOCKED_EXTERNAL |
+| Login | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device; logic covered by unit tests + live RPC probes | BLOCKED_EXTERNAL |
+| Session persistence | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | Supabase `persistSession`; not device-verified | BLOCKED_EXTERNAL |
+| Logout | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
+| Dashboard | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
+| CRM | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
+| Projects | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
+| Finance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
+| HR | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
+| Clock In | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | date-key logic unit-tested; device path unverified | BLOCKED_EXTERNAL |
+| Clock Out | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | same | BLOCKED_EXTERNAL |
+| Overnight attendance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | server closes by policy timezone; device path unverified | BLOCKED_EXTERNAL |
+| Timezone | PARTIAL | PARTIAL | `businessTimezone` unit tests prove the client key matches the SQL key across zones; not device-verified | TESTED (logic) |
+| Camera | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | Capacitor grants `CAMERA`; needs hardware | BLOCKED_EXTERNAL |
+| Microphone | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | Capacitor grants `RECORD_AUDIO`; needs hardware | BLOCKED_EXTERNAL |
+| Files | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | `onShowFileChooser` present; needs hardware | BLOCKED_EXTERNAL |
+| Network loss | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | no durable offline queue exists — see §5 | BLOCKED_EXTERNAL |
+| Network recovery | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | same | BLOCKED_EXTERNAL |
+| Notifications | OPEN | OPEN | not implemented as OS push — contract §7 | OPEN |
+| Deep links | PARTIAL | PARTIAL | filters present in APK + URL parsing unit-tested; not device-verified | TESTED (config) |
+| Payment return | PARTIAL | PARTIAL | round-trip implemented + 17 contract tests; live device run pending | TESTED (logic) |
+| Error handling | PARTIAL | PARTIAL | in-app error capture wired; device crash path unverified | TESTED (logic) |
+| Performance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | needs real hardware to measure | BLOCKED_EXTERNAL |
+| Accessibility | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | needs device + assistive tooling | BLOCKED_EXTERNAL |
+
+## 3. Real-device evidence
+
+None. No physical Android device and no physical iPhone were available, and no
+signing credential exists to install on one.
+
+Per-device record format, to be filled when hardware is available:
+
+```
+Device:
+OS:
+App version:
+Build:
+Commit:
+Tests:
+Result:
+Evidence:
+```
+
+## 4. Attendance timezone
+
+The client previously computed "today" from a hardcoded `Africa/Lagos` while
+`clock_in_staff`/`clock_out_staff` compute the row date as
+`(now at time zone coalesce(policy.timezone,'Africa/Lagos'))::date`. For a
+non-Lagos business inside the offset window these disagreed, so a clock-in that
+succeeded could look like it never registered.
+
+Fixed by `src/lib/businessTimezone.ts` + `useAttendanceTimezone.ts`, now used by
+`Attendance.tsx` and `AttendanceQuickAction.tsx`. The client mirrors the SQL
+`coalesce(...)` exactly, so Lagos behaviour is unchanged and non-Lagos
+businesses agree with the server.
+
+Unit tests (`tests/frontend/lib/businessTimezone.test.ts`, 10) pin: Lagos
+default, valid/invalid IANA handling, and the midnight boundary for
+`Africa/Lagos`, `Pacific/Auckland` (UTC+13) and `America/Los_Angeles`.
+
+Still `BLOCKED_EXTERNAL`: confirming on a device with a non-Lagos business.
+The live distribution of `attendance_policies.timezone` cannot be read without
+a service-role credential (RLS correctly denies the publishable key), so
+prevalence remains unknown — see `ATTENDANCE_TIMEZONE_AUDIT.md`.
+
+The remaining `Africa/Lagos` literals in `Subsidiaries.tsx` and
+`localization.ts` were new-record defaults, not attendance logic; both now
+reference `DEFAULT_BUSINESS_TIMEZONE` so the default cannot drift from the SQL
+fallback.
+
+## 5. Offline behaviour — honest statement
+
+Avenize does **not** implement durable offline support. There is no request
+queue, no local write store, and no background sync. What exists is graceful
+network failure: best-effort callers degrade to empty states and errors are
+surfaced rather than silently reported as success.
+
+Do not describe this as offline support. Confirming the degradation behaviour on
+a device (airplane mode, mid-session loss, recovery) is `BLOCKED_EXTERNAL`.
+
+## 6. Blockers
+
+### Code blockers
+
+| Item | Status |
+|---|---|
+| Orphaned `src/components/capture/` (ImageCapture/VoiceCapture/AttachmentTray/useAttachmentUploads) — unreachable, implies a capability that isn't shipped | OPEN |
+| OS push notifications not implemented | OPEN |
+
+### External blockers
+
+| Item | Needs |
+|---|---|
+| Android signed APK/AAB | keystore + aliases/passwords (owner-held) |
+| iOS build/archive/signing | macOS + Xcode + Apple Developer account + provisioning |
+| Android real-device certification | physical Android device |
+| iOS real-device certification | physical iPhone + signing |
+| Real payment round-trip on device | device + live provider credentials |
+| OS push end-to-end | FCM/APNs project + credentials |
+| Performance / accessibility measurement | real hardware + tooling |
+| CI evidence | GitHub Actions runner allocation (see `CI_RUNNER_OUTAGE.md`; jobs currently fail with `runner=null`, `steps=0`) |
+| Live traffic verification behind Cloudflare | Cloudflare Under Attack Mode is active; a challenge response is not an application failure and security was not weakened |
+
+### Code blockers closed this pass
+
+| Item | Resolution |
+|---|---|
+| iOS CI built `App.xcworkspace`, which Capacitor 8 never generates (SPM, no Podfile, never tracked). The job could only fail at `xcodebuild`. | `mobile-native-build.yml` now builds `-project ios/App/App.xcodeproj` and asserts the project directory exists first. |
+| `VITE_GIT_SHA` was read by `BetaFeedbackButton` but never set, so every artifact self-reported "development". | `vite.config.ts` injects `GITHUB_SHA` → git → `unknown`. Verified: the release APK embeds `d26b9ba4…`, matching HEAD. |
+| Three copies of the `Africa/Lagos` default could drift from the SQL fallback. | `Subsidiaries.tsx` and `localization.ts` now import `DEFAULT_BUSINESS_TIMEZONE`. |
+
+## 7. Closure matrix
+
+| Area | Status | Evidence |
+|---|---|---|
+| Android build | CLOSED | `assembleDebug` + `assembleRelease` exit 0; APK facts via `apkanalyzer` |
+| Android release | BLOCKED_EXTERNAL | unsigned APK built; signing config absent by design |
+| Android real device | BLOCKED_EXTERNAL | no hardware |
+| iOS build | BLOCKED_EXTERNAL | no macOS/Xcode here; CI builds simulator only |
+| iOS release | BLOCKED_EXTERNAL | no Apple signing |
+| iOS real device | BLOCKED_EXTERNAL | no hardware/signing |
+| Authentication | TESTED | Supabase config verified in bundle; live RPCs reachable; device run pending |
+| Core navigation | TESTED | build + routes intact; device run pending |
+| Attendance | TESTED (logic) | timezone fix + 10 unit tests; device run pending |
+| Camera | TESTED (config) | `CAMERA` in APK; Capacitor grant path read; device run pending |
+| Microphone | TESTED (config) | `RECORD_AUDIO` in APK; device run pending |
+| Files | TESTED (config) | `onShowFileChooser` present; device run pending |
+| Offline/network handling | TESTED (logic) | graceful degradation only; no durable offline; device run pending |
+| Notifications | OPEN | not implemented as OS push |
+| Deep links | TESTED (config) | both filters in APK + parser unit tests; device run pending |
+| Payments | TESTED (logic) | round-trip implemented + 17 tests; live device run pending |
+| UX constitution | CLOSED | design gate PASS (92 files vs baseline 127) |
+| Security | CLOSED | clean secrets scan of the release APK bundle; client carries publishable key only |
+| Observability | TESTED | in-app error capture wired; commit SHA now embedded for traceability; device crash path pending |

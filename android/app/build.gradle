@@ -18,8 +18,17 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Ship a stripped, non-debuggable release. Without this the release
+            // APK is built debuggable with android:debuggable="true", which
+            // Play rejects and which lets any local process attach a debugger
+            // to a production session.
+            minifyEnabled true
+            shrinkResources true
+            debuggable false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            debuggable true
         }
     }
 }

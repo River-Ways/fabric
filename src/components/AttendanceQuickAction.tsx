@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
 import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { businessDateKey } from '../lib/businessTimezone'
+import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { MotionButton } from './OrganismMotion'
 
 type AttendanceRecord = {
@@ -12,10 +15,6 @@ type AttendanceRecord = {
   check_out_at: string | null
   work_hours: number | null
   verification_status: string
-}
-
-function todayKey() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
 }
 
 function formatTime(value: string | null) {
@@ -37,6 +36,8 @@ async function getPosition() {
 
 export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
   const { showToast } = useToast()
+  const { staff } = useAuth()
+  const timezone = useAttendanceTimezone(staff?.business_id)
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -48,7 +49,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (!staffId) return
     setLoading(true)
     try {
-      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', todayKey()).maybeSingle()
+      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', businessDateKey(new Date(), timezone)).maybeSingle()
       if (error) throw error
       setToday((data as AttendanceRecord | null) ?? null)
     } catch (error) {
@@ -56,7 +57,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     } finally {
       setLoading(false)
     }
-  }, [staffId])
+  }, [staffId, timezone])
 
   useEffect(() => { void load() }, [load])
 
