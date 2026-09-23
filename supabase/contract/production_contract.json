@@ -8738,7 +8738,7 @@
     {
       "kind": "function",
       "name": "resolve_plan_tier",
-      "defined_in": "20260821170000_payment_entitlement_sync.sql",
+      "defined_in": "20260923120000_entitlement_alignment_module_tiers.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

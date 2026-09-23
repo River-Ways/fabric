@@ -179,6 +179,25 @@ def check_pricing_constitution() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_module_tier_coherence() -> CheckResult:
+    """Module ↔ tier ↔ price coherence (commercial contract, P0).
+
+    `pricing_tiers` (what a customer is SOLD) and `module_plan_tiers` (what the
+    module gate ALLOWS) drifted apart unnoticed: Free got zero modules, a paid
+    Starter customer was denied CRM despite "Core CRM & deals" being a published
+    feature, and 'pro' shared a tier with 'team' so a 4x price bought an
+    identical product. A customer paying for a capability the product refuses to
+    open is a blocking release failure.
+    """
+    script = ROOT / "scripts/check_module_tier_coherence.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P0", True, {"missing": "check_module_tier_coherence.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P0", True, {"incoherent": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_design_constitution() -> CheckResult:
     code, out = _run([sys.executable, str(ROOT / "scripts/check_design_constitution.py")])
     if code != 0:
@@ -473,6 +492,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_pricing_constitution,
         "summary": "One Pricing Constitution: canonical plans + kobo prices identical everywhere",
+    },
+    "money.module_tier.coherence": {
+        "layer": "money",
+        "severity": "P0",
+        "blocking": True,
+        "fn": check_module_tier_coherence,
+        "summary": "Module tiers agree with the published price ladder (no sold-but-denied capability)",
     },
     "supabase.manifests": {
         "layer": "supabase",
