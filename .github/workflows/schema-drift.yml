@@ -17,8 +17,28 @@ on:
       - 'scripts/check_design_constitution.py'
       - 'scripts/design_constitution_baseline.json'
       - 'scripts/check_pricing_constitution.py'
+      - 'scripts/verify-production.sh'
+      - 'scripts/e2e-production.sh'
+      - 'scripts/lib/**'
+      - 'scripts/avenize_control_plane.py'
+      - 'scripts/engineering_health.py'
+      - 'tests/platform/**'
+      - '.github/workflows/contract-sentinel.yml'
 
 jobs:
+  # The certification gates are the last line between a preview deployment and
+  # a "PRODUCTION READY" claim, so their own behaviour is gated too. A path
+  # filter that omits these files is how a gate change lands unverified — the
+  # same class of miss that let a stale contract manifest skip its gate.
+  production-certification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Host gate refuses non-approved hosts
+        run: bash tests/platform/productionCertificationHostGate.sh
+      - name: Consumers propagate a refusal as blocking
+        run: python3 tests/platform/productionCertificationConsumers.py
+
   schema-drift:
     runs-on: ubuntu-latest
     steps:

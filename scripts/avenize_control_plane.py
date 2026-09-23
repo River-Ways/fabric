@@ -20,11 +20,18 @@ REPORT = ROOT / "governance" / "reports" / "control-plane.json"
 DEFAULT_APP_URL = "https://app.avenize.com"
 
 
-def run(name: str, command: list[str], *, required: bool = True, env: dict[str, str] | None = None) -> dict:
+def run(name: str, command: list[str], *, required: bool = True, env: dict[str, str] | None = None, blocked_on_refusal: bool = False) -> dict:
     started = time.time()
     try:
         proc = subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, text=True, capture_output=True, timeout=900)
         output = (proc.stdout + "\n" + proc.stderr).strip()
+        # Exit 3 means "refused: not an approved production host" — the gate
+        # declined to certify. That is a blocking state in its own right: it is
+        # neither a passing check nor an ordinary journey failure, and it must
+        # never be downgraded to a warning. Treating it as non-blocking is how
+        # a Vercel host could previously reach a passing overall verdict.
+        if blocked_on_refusal and proc.returncode == 3:
+            return {"name": name, "status": "BLOCKED", "exit_code": 3, "required": True, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
         return {"name": name, "status": "PASS" if proc.returncode == 0 else ("FAIL" if required else "WARN"), "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
     except Exception as exc:
         return {"name": name, "status": "FAIL" if required else "WARN", "exit_code": None, "duration_seconds": round(time.time() - started, 2), "output_tail": f"{type(exc).__name__}: {exc}"}
@@ -57,7 +64,7 @@ def main() -> int:
     app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
     e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
     if e2e_ready:
-        checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
+        checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}, blocked_on_refusal=True))
     else:
         checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Live E2E is not configured. Provide disposable-account credentials or dedicated E2E credentials; do not treat missing credentials as a passing journey."})
 
