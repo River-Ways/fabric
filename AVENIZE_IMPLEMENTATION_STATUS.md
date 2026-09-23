@@ -8,7 +8,7 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 
 | Capability | Status | Evidence | Commit | Deployment | Runtime | Blocker |
 |---|---|---|---|---|---|---|
-| Auth | CLOSED | `npm run typecheck` 0 · 856/856 unit · Auth health PASS live | local | `fabric-eta.vercel.app` serving | live probe 200 | — |
+| Auth | CLOSED | `npm run typecheck` 0 · 867/867 unit · Auth health PASS live | local | `fabric-eta.vercel.app` serving | live probe 200 | — |
 | Onboarding | CLOSED | `create_business_and_owner` + `resolve_current_user_context` contracted & present live | local | live | RPC present | — |
 | Dashboard | CLOSED | `business_brain` / `current_metrics` / `open_recommendations` present live | local | live | RPC present | — |
 | CRM | CLOSED | `contacts`, `deals`, `leads`, `quotes`, `sales_orders` tables PASS live (HTTP 401 = RLS) | local | live | live probe | — |
@@ -38,7 +38,7 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Gate | Command | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | PASS (0 errors) |
-| Unit tests | `npm run test:unit` | PASS (864/864, +17 across the two sessions) |
+| Unit tests | `npm run test:unit` | PASS (867/867) |
 | Build | `npm run build` | PASS (2 pre-existing documented warnings) |
 | Design constitution | `python3 scripts/check_design_constitution.py` | PASS (hex 801 vs baseline 1214, slop 40 vs 119) |
 | Schema drift | `python3 scripts/check_schema_drift.py` | PASS (242 tables, 24 RPCs, 4 buckets) |
@@ -47,8 +47,9 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Contract manifest | `python3 scripts/generate_contract_manifest.py` | PASS (1089 objects; byte-identical on re-run) |
 | Production contract | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **PRODUCTION READY — 44 PASS / 0 FAIL** |
 | E2E journey | `APP_URL=... bash scripts/e2e-production.sh` | BLOCKED — needs service-role / E2E account |
-| Migration chain (fresh) | full 320-file chain on `postgres:15` | **320/320 apply, 0 failures** (was 310/319). Pass 2: 84 pre-existing idempotency failures, none in a file touched by the fix |
+| Migration chain (fresh) | full 321-file chain on `postgres:15` | **321/321 apply, 0 failures** (was 310/319); re-measured on a clean DB with a single sequential job. Pass 2: 84 pre-existing idempotency failures, none in a file touched by the fix |
 | Migration idempotency | new migration applied 3x | PASS (exit 0, 26 rows stable) |
+| Overnight clock-out | `supabase/tests/clockout_overnight_shift.sql` | PASS both directions (shift closes, work_hours=16.89; stale 30-day session refused). Negative control: pre-fix body → exit 3 `NOT_CLOCKED_IN` |
 | Governance | `python3 scripts/governance/avenize_governance.py check` | 85.0% (17/20); 2 pre-existing blocking items (see below) |
 
 ## Entitlement fix (this session) — measured before/after

@@ -88,6 +88,15 @@ describe('Presence error + message contract', () => {
     expect(message).not.toMatch(/NOT_CLOCKED_IN/)
   })
 
+  // A shift opened before midnight and closed after it is legitimately
+  // closable (migration 20260923160000). The copy must not tell the user the
+  // session belongs to "today", which would send an overnight worker looking
+  // for a check-in that is filed under yesterday.
+  it('does not claim the clock-in is "today" — overnight shifts are closable', () => {
+    const message = presenceErrorMessage({ message: 'NOT_CLOCKED_IN' })
+    expect(message).not.toMatch(/today/i)
+  })
+
   it('maps each known server refusal to human copy', () => {
     expect(presenceErrorMessage({ message: 'LOCATION_REQUIRED' })).toMatch(/location/i)
     expect(presenceErrorMessage({ message: 'OUTSIDE_GEOFENCE' })).toMatch(/outside/i)

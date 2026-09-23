@@ -75,9 +75,49 @@ attendance_events => 2 rows {clock_in, clock_out}
 same-day re-check-in => duplicate=true (no duplicate-key wall)
 ```
 
-**Regression guard.** `tests/frontend/lib/attendanceSingleWriter.test.ts` (9 tests)
+**Regression guard.** `tests/frontend/lib/attendanceSingleWriter.test.ts` (10 tests)
 fails if any module other than `src/lib/presence.ts` writes `attendance_records`
 directly. Negative-tested: reintroducing a direct write fails the guard.
+
+**Second root cause, same symptom — overnight shifts (§67).** Fixing the writer
+divergence did not make clock-out correct for every shift. `clock_out_staff`
+resolved the open session by
+
+```sql
+where staff_id = v_staff.id and date = (now() at time zone policy.timezone)::date
+```
+
+so a shift opened at 23:50 and closed at 00:10 looked up *today*, found nothing,
+and raised `NOT_CLOCKED_IN`. Reproduced before the fix: a session dated
+`today - 1` with `check_in_at` 23:50 and `check_out_at` NULL produced
+`ERROR: NOT_CLOCKED_IN` and stayed open. This is a distinct cause with the
+identical user-visible message, which is why "the button is fixed" was not
+sufficient evidence.
+
+`20260923160000_attendance_overnight_shift_closure.sql` falls back — only when
+today's record is absent — to the most recent still-open session whose check-in
+falls within a plausible shift window (yesterday's `work_start` onward, derived
+from the existing `attendance_policies.work_start`; no new configuration is
+invented). Today's session still wins, so the ordinary same-day path is
+unchanged, and `for update` locking is preserved on both paths. Both functions
+were re-created from the **verbatim live bodies** (`pg_get_functiondef`) with
+only the lookup replaced, so no unrelated drift could enter.
+
+Two directions asserted in `supabase/tests/clockout_overnight_shift.sql`, because
+a fallback that is too greedy is as dangerous as one that is too narrow:
+
+```
+A) overnight shift (opened yesterday)  => closed, work_hours=16.89, clock_out evidence written
+B) 30-day-old abandoned session        => still refused, left open, no bogus work_hours
+```
+
+Negative-tested: reverting `clock_out_staff` to the pre-fix body makes the test
+abort with `NOT_CLOCKED_IN` (exit 3); restoring the fix returns it to PASS. The
+`NOT_CLOCKED_IN` user copy also stopped saying "for today", which would have sent
+an overnight worker hunting for a check-in filed under yesterday.
+
+Still `PARTIAL` overall: proven at the database layer on the full 321-file chain,
+not yet browser-verified against production (needs deploy credentials).
 
 ---
 

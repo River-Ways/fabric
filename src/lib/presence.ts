@@ -47,7 +47,7 @@ export function presenceErrorMessage(error: unknown): string {
   const message = String((error as { message?: string } | null)?.message ?? '')
   if (message.includes('LOCATION_REQUIRED')) return 'Location is required for this business. Enable location and try again.'
   if (message.includes('OUTSIDE_GEOFENCE')) return 'You are outside the allowed work location.'
-  if (message.includes('NOT_CLOCKED_IN')) return 'You do not have an active clock-in for today. Use "Check in" first.'
+  if (message.includes('NOT_CLOCKED_IN')) return 'You do not have an active clock-in to close. Use "Check in" first.'
   if (message.includes('STAFF_NOT_FOUND')) return 'Your staff profile could not be verified. Please sign in again.'
   return 'The action could not be completed. Nothing was silently discarded; try again or reconnect.'
 }

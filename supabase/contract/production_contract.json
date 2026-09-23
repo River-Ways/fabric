@@ -5095,7 +5095,7 @@
     {
       "kind": "function",
       "name": "clock_in_staff",
-      "defined_in": "20260817110100_presence_field_rpcs.sql",
+      "defined_in": "20260923160000_attendance_overnight_shift_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5106,7 +5106,7 @@
     {
       "kind": "function",
       "name": "clock_out_staff",
-      "defined_in": "20260817110100_presence_field_rpcs.sql",
+      "defined_in": "20260923160000_attendance_overnight_shift_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
