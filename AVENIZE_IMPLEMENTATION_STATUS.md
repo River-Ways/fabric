@@ -49,7 +49,7 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | E2E journey | `APP_URL=... bash scripts/e2e-production.sh` | BLOCKED — needs service-role / E2E account |
 | Migration chain (fresh) | full 321-file chain on `postgres:15` | **321/321 apply, 0 failures** (was 310/319); re-measured on a clean DB with a single sequential job. Pass 2: 84 pre-existing idempotency failures, none in a file touched by the fix |
 | Migration idempotency | new migration applied 3x | PASS (exit 0, 26 rows stable) |
-| Overnight clock-out | `supabase/tests/clockout_overnight_shift.sql` | PASS both directions (shift closes, work_hours=16.89; stale 30-day session refused). Negative control: pre-fix body → exit 3 `NOT_CLOCKED_IN` |
+| Overnight clock-out | `supabase/tests/clockout_overnight_shift.sql` | PASS all three directions (shift closes with work_hours; stale 30-day session refused; second clock-in reported duplicate without overwriting the original start). Negative control: pre-fix body → exit 3 `NOT_CLOCKED_IN` |
 | Governance | `python3 scripts/governance/avenize_governance.py check` | 85.0% (17/20); 2 pre-existing blocking items (see below) |
 
 ## Entitlement fix (this session) — measured before/after
@@ -82,7 +82,8 @@ blocking P0 check and 8 unit tests.
    - `supabase.migration.naming` — 5 duplicate migration-number pairs already present at `300bad8` (`20260909223000`, `20260909230000`, `20260909235900`, `20260910000500`, `20260910003000`). Recorded, not silently renumbered, because renumbering unapplied migrations is a live-data-risk operation.
    - `supabase.contract.deterministic` — the committed `production_contract.json` was stale relative to HEAD; regenerated in this session so the checked-in artifact matches the generator output.
    - `edge.functions` UNKNOWN — `deno` is not installed in this environment; the CI job installs it.
-6. **GitHub Actions** — account/runner-provisioning condition still active (`runner_id: 0`, `runner_name: ""`, zero steps on every job; confirmed on run `35871370780` at `2688864`). Infrastructure, not code. All gates were therefore executed locally and reported directly; no application code was changed to "fix" it.
+6. **GitHub Actions** — account/runner-provisioning condition still active. Re-confirmed 2026-09-23T15:51Z on HEAD `8ac34fc`: every job on run `35884526085` reports `runner_id: 0`, `runner_name: ""`, `steps: 0` (Migrations Apply Clean, Type Check, Schema Drift, UX Gate, Unit Tests, Lint, UI Contract, Edge Functions Type Check, Design Constitution), and `35884526142` fails identically. Zero steps executing means no gate actually ran — these are **not** application test failures. Infrastructure, not code. All gates were therefore executed locally and reported directly; no application code was changed to "fix" it.
+7. **Live DB apply** — `SUPABASE_DB_URL` still unavailable here, so the entitlement migration `20260923120000_entitlement_alignment_module_tiers.sql` cannot be applied from this environment. Production object checks (44 PASS) DO pass, so the live schema is current for everything the contract references; the tier-alignment migration's live effect remains unmeasured.
 
 ## Live users (§6)
 

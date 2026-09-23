@@ -103,13 +103,20 @@ unchanged, and `for update` locking is preserved on both paths. Both functions
 were re-created from the **verbatim live bodies** (`pg_get_functiondef`) with
 only the lookup replaced, so no unrelated drift could enter.
 
-Two directions asserted in `supabase/tests/clockout_overnight_shift.sql`, because
-a fallback that is too greedy is as dangerous as one that is too narrow:
+Three directions asserted in `supabase/tests/clockout_overnight_shift.sql` — a
+fallback that is too greedy is as dangerous as one that is too narrow:
 
 ```
-A) overnight shift (opened yesterday)  => closed, work_hours=16.89, clock_out evidence written
+A) overnight shift (opened yesterday)  => closed, work_hours computed, clock_out evidence written
 B) 30-day-old abandoned session        => still refused, left open, no bogus work_hours
+C) second "Check in" after midnight    => reported duplicate; the original 23:50 start is preserved
 ```
+
+C matters because adopting an open session also changes what `clock_in_staff`
+reaches: without the pre-existing duplicate guard sitting ahead of the UPDATE,
+a second press would re-stamp `check_in_at` to 00:10 and discard the real start
+(inflating `work_hours`). Verified the guard still precedes the write, so the
+fallback cannot overwrite a genuine check-in.
 
 Negative-tested: reverting `clock_out_staff` to the pre-fix body makes the test
 abort with `NOT_CLOCKED_IN` (exit 3); restoring the fix returns it to PASS. The

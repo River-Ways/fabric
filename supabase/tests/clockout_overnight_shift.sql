@@ -113,6 +113,44 @@ BEGIN
   END IF;
 
   RAISE NOTICE 'B) stale 30-day session correctly refused and left untouched';
+
+  -- ---------- C) the fallback must not let clock-in overwrite a real check-in ----------
+  -- Adopting an open session in clock_in_staff means a second "Check in" press
+  -- just after midnight now reaches that record. It must be reported as a
+  -- duplicate rather than re-stamping check_in_at to 00:10, which would discard
+  -- the genuine 23:50 start and inflate work_hours.
+  DELETE FROM public.attendance_records
+   WHERE staff_id = v_staff AND date IN (v_today, v_today - 1, v_today - 30);
+
+  INSERT INTO public.attendance_records
+    (business_id, staff_id, date, check_in_at, status, verification_status)
+  VALUES (v_biz, v_staff, v_today - 1,
+          ((v_today - 1)::timestamp + time '23:50') AT TIME ZONE v_tz,
+          'present', 'verified');
+
+  DECLARE
+    v_before timestamptz;
+    v_after  timestamptz;
+  BEGIN
+    SELECT check_in_at INTO v_before FROM public.attendance_records
+     WHERE staff_id = v_staff AND date = v_today - 1;
+
+    v_res := public.clock_in_staff();
+
+    IF v_res->>'duplicate' IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION 'ASSERT FAILED: second clock-in was not reported as duplicate (%).', v_res;
+    END IF;
+
+    SELECT check_in_at INTO v_after FROM public.attendance_records
+     WHERE staff_id = v_staff AND date = v_today - 1;
+
+    IF v_after IS DISTINCT FROM v_before THEN
+      RAISE EXCEPTION 'ASSERT FAILED: second clock-in OVERWROTE the original start (% -> %).', v_before, v_after;
+    END IF;
+  END;
+
+  RAISE NOTICE 'C) second clock-in reported duplicate; original start preserved';
+
   RAISE NOTICE 'CLOCK-OUT OVERNIGHT TRACE: all assertions PASS';
 END $$;
 
