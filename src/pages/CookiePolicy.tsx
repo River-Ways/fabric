@@ -85,13 +85,18 @@ export default function CookiePolicy() {
               <h2>3. Third-Party Cookies</h2>
               <p>We use services from third parties that may set their own cookies:</p>
               <ul>
-                <li><strong>Google Analytics 4:</strong> Website analytics and performance tracking</li>
-                <li><strong>Google Ads:</strong> Advertising and conversion tracking (only when you consent to marketing cookies)</li>
-                <li><strong>Meta:</strong> Advertising and conversion tracking (only when you consent to marketing cookies)</li>
-                <li><strong>Cloudflare:</strong> Security, load balancing and performance</li>
-                <li><strong>Supabase:</strong> Authentication and application data storage</li>
-                <li><strong>Resend:</strong> Transactional email delivery</li>
+                <li><strong>Google Analytics 4:</strong> Website analytics and performance tracking. Active in production today.</li>
+                <li><strong>Cloudflare:</strong> Edge hosting and delivery of the web application.</li>
+                <li><strong>Supabase:</strong> Database, authentication and file storage.</li>
+                <li><strong>Resend:</strong> Delivery of transactional email.</li>
+                <li><strong>Sentry:</strong> Error monitoring, only when enabled for the deployment.</li>
               </ul>
+              <p>
+                <strong>Advertising and conversion tags are not currently active.</strong> If we
+                begin using advertising or conversion tracking (for example a Meta pixel or a
+                Google Ads tag), we will list those providers here and will not load them until
+                you have consented to marketing cookies.
+              </p>
               <p>
                 These third parties have their own privacy policies and cookie policies. We recommend reviewing their policies for more information.
               </p>
