@@ -111,39 +111,39 @@ are applied out-of-band via `SUPABASE_DB_URL`, and no workflow applies them, so
 the live body cannot be assumed current from the repository alone.
 
 **A third failure mode remains, and it is not fixed by the DB change.** `main`
-now carries a parallel audit
-(`docs/operations/ATTENDANCE_TIMEZONE_AUDIT.md`, `323fc37`) proving the frontend
-resolves "today" with a hardcoded `Africa/Lagos`
-(`src/lib/presence.ts:41` `localDayKey(timeZone = 'Africa/Lagos')`) while the
-database resolves it from `attendance_policies.timezone`. Confirmed interaction
-with this PR's fix:
+carried a parallel audit proving the frontend resolved "today" with a hardcoded
+`Africa/Lagos` while the database resolves it from `attendance_policies.timezone`.
+
+**CLOSED by `7f23456`.** All three attendance surfaces now pass the business
+zone into the day key, and a call-site guard fails if a bare `localDayKey()`
+returns to any of them:
 
 ```
-AttendanceQuickAction.tsx:44   loads ONE row by  date = localDayKey()   (client, Lagos)
-AttendanceQuickAction.tsx:69   checkedIn = !!today.check_in_at && !today.check_out_at
-AttendanceQuickAction.tsx:106  the clock-out button renders only when checkedIn
-AttendanceQuickAction.tsx:76   the button calls performPresenceAction('clock_out') -> RPC
+src/pages/Attendance.tsx            localDayKey(tz.timeZone)                  tz = await readBusinessTimezone(...)
+src/components/AttendanceQuickAction.tsx  localDayKey((await readBusinessTimezone(businessId)).timeZone)
+src/pages/HumanResources.tsx         localDayKey(SERVER_TIMEZONE_FALLBACK) seeded, then localDayKey(tz.timeZone)
 ```
 
-So for a non-Lagos business during the offset window, the DB now correctly
-closes the open session — but the frontend is looking at the wrong date, finds
-no row, never sets `checkedIn`, and **never renders the button**. The P0
-symptom would persist with a correct backend. This is why the DB fix alone
-cannot be reported as closing the user-visible defect:
+Verified by grep: the only remaining bare `localDayKey()` in `src/` is inside a
+doc comment. The defect's shape was exactly as the earlier audit described — the
+DB closed the session correctly while the UI searched the wrong date and never
+rendered the button — which is why both halves had to be fixed for the
+user-visible symptom to actually go away.
 
 ```
 DB LAYER:        fixed and verified (this PR)
-FRONTEND LAYER:  still Lagos-hardcoded -> button can be hidden (main's audit)
-IMPACT:          is any live business non-Lagos?  NOT CONFIRMABLE here
-                 (attendance_policies is 42501 to an anon key; needs service role)
-STATUS:          IMPLEMENTED_NEEDS_PROOF / KNOWN_DEBT
+FRONTEND LAYER:  CLOSED by 7f23456 — client mirrors the server's zone precedence
+                 (17 tests incl. midnight + DST; call-site guard; teeth proven)
+LIVE BROWSER:    NOT PROVEN — blocked by the Cloudflare challenge (see blocker 8)
+STATUS:          repo-side CLOSED / production proof BLOCKED_EXTERNAL
 ```
 
-Not fixed in this PR, deliberately: the frontend change is only correct once at
-least one live non-Lagos business is confirmed, and it is a UI-selection change
-affecting live users, so per §1/§73 it needs its own reviewed change. The two
-audits are complementary — this PR fixed the server side; main's audit
-documents the client side. Neither alone closes the defect.
+Note on the earlier "is any live business non-Lagos?" question: that was the
+stated precondition for changing the client. It no longer gates the fix, because
+the change makes the client follow a server-side value rather than introducing a
+new policy — a Lagos business resolves `Africa/Lagos` and behaves identically to
+before, so the change is a no-op for them and a correctness fix for everyone
+else. No live-data precondition is needed to be safe here.
 
 **Root cause (proven, not inferred).** Two independent implementations of the same
 attendance action existed:
@@ -184,9 +184,66 @@ attendance_events => 2 rows {clock_in, clock_out}
 same-day re-check-in => duplicate=true (no duplicate-key wall)
 ```
 
-**Regression guard.** `tests/frontend/lib/attendanceSingleWriter.test.ts` (10 tests)
-fails if any module other than `src/lib/presence.ts` writes `attendance_records`
-directly. Negative-tested: reintroducing a direct write fails the guard.
+### §28 — clock-out traced end-to-end (the required trace)
+
+The mandate requires the full chain, not just the button. Traced through the
+actual files, with the failure point at each step named:
+
+```
+1. UI button        AttendanceQuickAction.tsx  renders only when checkedIn
+                    checkedIn = !!today.check_in_at && !today.check_out_at
+                    => A STALE/WRONG `today` HIDES THE BUTTON. This was the
+                       timezone failure mode; now `today` is looked up by
+                       localDayKey(readBusinessTimezone(businessId).timeZone),
+                       so it matches the row the server wrote.
+                    Attendance.tsx renders its own control off the same row.
+
+2. handler          AttendanceQuickAction.tsx -> performPresenceAction('clock_out')
+                    src/lib/presence.ts:175
+
+3. auth             supabase client carries the user JWT; the RPC is SECURITY
+                    DEFINER and resolves the caller via auth.uid().
+
+4. business/user    NOT taken from the browser. The RPC derives both from
+   identity         get_current_staff(); the client never supplies business_id
+                    or staff_id, so it cannot act as another tenant.
+
+5. RPC              presence.ts:194  supabase.rpc('clock_out_staff', payload)
+                    payload carries location/device/network evidence +
+                    client_event_id (idempotency), plus the offline queue path
+                    (presenceQueue) for retry.
+
+6. DB mutation      clock_out_staff locates the open session BY check_in_at
+                    (not by the legacy text columns) and sets check_out_at,
+                    work_hours, verification_status; writes attendance_events.
+
+7. lifecycle        attendance_records row moves open -> closed; the day's
+                    record is neither duplicated nor overwritten.
+
+8. UI refresh       the surface reloads today's row and re-derives checkedIn,
+                    so the button disappears and the hours appear.
+
+9. confirmation     presenceSuccessMessage(...) / presenceQueuedMessage(...)
+                    distinguish "clocked out" from "saved, will sync" - an
+                    offline clock-out is never reported as lost.
+```
+
+**The three defects this trace found**, each at a different step:
+
+| # | Step | Defect | Status |
+|---|---|---|---|
+| 1 | 6 | HR tab wrote legacy `check_in`/`check_out` text columns, which `clock_out_staff` cannot see (it keys on `check_in_at`) → `NOT_CLOCKED_IN`, stranded sessions, and a duplicate-key wall on a second same-day attempt | FIXED (`presence.ts` is the single writer; regression guard fails on a direct write) |
+| 2 | 1 | client resolved "today" as `Africa/Lagos` regardless of the business policy, so the button was hidden for non-Lagos businesses even when the server was correct | FIXED (`7f23456`; 17 tests; call-site guard) |
+| 3 | 4 | — | No defect. Identity is server-derived; verified the client never passes it. |
+
+**Verified by negative controls, not by absence of errors:** the pre-fix
+`clock_out_staff` body returns `NOT_CLOCKED_IN` (exit 3), and reverting
+`Attendance.tsx` to the bare `localDayKey()` fails the timezone suite 16/1.
+
+**Regression guard.** `tests/frontend/lib/attendanceSingleWriter.test.ts` (17
+tests, was 10) fails if any module other than `src/lib/presence.ts` writes
+`attendance_records` directly, and fails if any attendance surface reintroduces
+a bare `localDayKey()`. Negative-tested both ways.
 
 **Second root cause, same symptom — overnight shifts (§67).** Fixing the writer
 divergence did not make clock-out correct for every shift. `clock_out_staff`
