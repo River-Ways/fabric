@@ -29,12 +29,36 @@ the basis that code exists.
 |---|---|---|
 | Authentication / session | CLOSED | Auth health PASS on live; `src/lib/AuthContext.tsx` membership state machine; recovery + redirect contract tested |
 | RLS / tenant isolation | CLOSED | 242 tables + 24 RPCs backed; `scripts/check_schema_drift.py` exit 0; live probe returns HTTP 401 (RLS refusing anon) |
-| Attendance clock-out | CLOSED | Root cause fixed — see below; canonical flow proven end-to-end on Postgres 15 |
-| Critical module failures | CLOSED | Production gate 44/44 PASS |
+| Attendance clock-out | **DATABASE FAULT: fixed. PRODUCTION: open — verification required** | Root cause, code, DB test and regression coverage verified; live body/browser NOT proven. See the split status below. |
+| Critical module failures | `IMPLEMENTED_NEEDS_PROOF` | Vercel runtime probe 49/49 PASS — but that is **not** the production host (see Production certification target). |
 
-### Attendance clock-out — the P0 defect (fixed this session)
+### Attendance clock-out — the P0 defect
 
 **User-visible symptom:** "clock-out does not work".
+
+**Status is deliberately split. Do not collapse it into a single `CLOSED`:**
+
+```
+DATABASE IMPLEMENTATION:      VERIFIED
+REGRESSION COVERAGE:          VERIFIED
+LOCAL MIGRATION CHAIN:        VERIFIED
+LIVE RPC PRESENCE:            VERIFIED
+LIVE OVERNIGHT FUNCTION BODY: NOT PROVEN
+LIVE OVERNIGHT MIGRATION:     NOT APPLIED / UNKNOWN
+LIVE BROWSER CLOCK-IN:        NOT PROVEN
+LIVE BROWSER CLOCK-OUT:       NOT PROVEN
+
+ROOT CAUSE:   CLOSED
+CODE FIX:     CLOSED
+DATABASE TEST: CLOSED
+PRODUCTION:   OPEN — verification required
+```
+
+`clock_in_staff` / `clock_out_staff` are PRESENT in the live schema, but
+presence proves only that *a* function of that name and signature exists. It
+does **not** prove the deployed body contains the overnight lookup — migrations
+are applied out-of-band via `SUPABASE_DB_URL`, and no workflow applies them, so
+the live body cannot be assumed current from the repository alone.
 
 **Root cause (proven, not inferred).** Two independent implementations of the same
 attendance action existed:
@@ -134,7 +158,7 @@ not yet browser-verified against production (needs deploy credentials).
 |---|---|---|
 | Payments (Paystack) | CLOSED | Live: `subscription-management` 200, `paystack-webhook` 204, `paystack-verify` 204, `plan_price_cents` + `my_payment_request` RPCs present |
 | Pricing authority | CLOSED | `scripts/check_pricing_constitution.py` → **PRICING CONSTITUTION HOLDS**; one canonical vocabulary across seed, edge function, frontend, `paymentsCore` |
-| Entitlements | **PARTIAL → fixed this session** | Was marked CLOSED on the strength of the RPC surface merely *existing*. Reproduction on a fresh full chain proved the gate **denied paid capabilities** — see "Entitlement contradiction" below. Corrected by `20260923120000`; now guarded by a blocking P0 gate. |
+| Entitlements | **PARTIAL** | Local chain verified; live status NOT verified. Two server authorities remain un-reconciled (`get_plan_features` vs `module_plan_tiers`) — see "Entitlement authority" below. |
 | Subscription lifecycle | IMPLEMENTED_NEEDS_PROOF | State machine + ledger contracted; a genuine end-to-end paid transaction is still outstanding (see BLOCKED) |
 | Email rail | CLOSED | Live: `email-service` 200, `resend-webhook` 204, `send-welcome-email` 200, `queue_email` RPC present |
 | Dashboard / Business State | CLOSED | `business_brain`, `current_metrics`, `open_recommendations` present live; state machine + evidence tags implemented |
@@ -239,12 +263,78 @@ now that pins the two invariants that make it currently harmless (Starter still
 names `crm`; trial still returns the full set) so it cannot silently become
 harmful in the meantime.
 
+### Entitlement authority — the four-way analysis requested before any change
+
+Measured on the fully-migrated chain (`verify9`, fresh sequential apply):
+
+```
+CLIENT AUTHORITY:      src/lib/useEntitlement.ts  (PLANS + PAID_FEATURES)
+SERVER AUTHORITY:      business_entitlements.features (JSONB)  <- wins for features
+                        module_plan_tiers + resolve_plan_tier  <- wins for navigation
+WHICH ONE WINS:        they gate DIFFERENT things, so neither purely wins:
+                        - module visibility  -> module_plan_tiers (server)
+                        - feature access     -> features JSONB, because
+                          effectiveFeatures() spreads it OVER PAID_FEATURES
+                        - plan LABEL shown   -> the client PLANS table
+WHICH CAPABILITIES CAN DIFFER:
+                        three measured disagreements between the JSONB that the
+                        client reads and the module gate that issues navigation:
+
+                          plan      key          jsonb_says  gate_tier  plan_tier
+                          starter   inventory    true        3          1
+                          team      inventory    true        3          2
+                          pro       automations  true        5          4
+
+                        e.g. a Starter customer's `features.inventory` is `true`
+                        (client would consider it entitled) while
+                        `can_access_module('inventory')` is false (revealed value:
+                        (f,f,t,3,1)). The capability is advertised and simultaneously
+                        withheld, depending on which authority the screen asks.
+WHETHER A LIVE USER CAN CURRENTLY HIT THE DIFFERENCE:
+                        NOT for feature access — verified no consumer reads plan
+                        gating from PLANS: every consumer uses
+                        `EntitlementGate feature=...` (Social, Tickets,
+                        TimeTracking) or `useTeamLimit` (People), and
+                        `hasAccess` is JSONB-overridden.
+                        YES for two visible surfaces:
+                          (a) EntitlementGate.tsx:42 prints "Your current {plan}
+                              plan…", and normalizePlan() maps
+                              team/business/growth -> "professional" and
+                              scale -> "enterprise" (verified by executing the
+                              real function), so a Business customer on ₦112,000/mo
+                              is shown a plan name the One Pricing Constitution
+                              excludes; an unrecognised value falls back to "free".
+                          (b) the 3 module/feature disagreements above, which a
+                              customer reaches only if they open the module by URL
+                              rather than through the (correctly gated) sidebar.
+```
+
+**Smallest safe consolidation (proposed, not yet applied).** Do not rewrite
+`PLANS` while live users are active. Two changes, in order:
+
+1. **Label-only, zero gating risk:** make `EntitlementGate` render the canonical
+   `plan` string from `business_entitlements.plan` instead of the normalised
+   alias. This removes a wrong customer-facing label without touching any
+   entitlement decision.
+2. **Only then** reconcile the 3 JSONB/`module_plan_tiers` disagreements, as a
+   reviewed migration with its own regression test — because raising or lowering
+   either side changes what a paying customer can open.
+
+Both are P1 and neither is applied here. Requirement: no migration until this
+analysis is accepted.
 
 
-### Migration chain gaps — pre-existing, evidenced, not yet fixed
 
-Applying the full chain to a fresh `postgres:15` leaves **9 migrations failing**
-(310/319). One is mine to own in part; the rest are pre-existing. Each is a
+### Migration chain gaps — all 9 resolved; superseded by the RESOLUTION below
+
+> **HISTORICAL MEASUREMENT — do not read this as current state.** This section
+> recorded 9 failing migrations (310/319) at an earlier revision. The section
+> immediately following documents the root cause and the fix. The authoritative
+> current measurement, taken on one clean sequential run at `56e9131`, is
+> **321 files → 321 applied, 0 failures** (see "Authoritative measurement").
+
+Applying the full chain to a fresh `postgres:15` then left **9 migrations failing**
+(310/319). One was mine to own in part; the rest were pre-existing. Each was a
 *forward-reference* or *stale-column* defect that makes a security-hardening
 migration a no-op, so the hardening it claims never lands:
 
@@ -295,9 +385,96 @@ reconciliation — the live DB was built through a different path, so the chain
 applying clean does not by itself prove live matches. That needs
 `SUPABASE_DB_URL`.
 
+### Authoritative measurement (`56e9131`)
+
+The 319 / 320 / 321 figures above were taken at different revisions and are not
+comparable. One clean sequential run, single job, no concurrency:
+
+```
+MIGRATION FILE COUNT: 321
+APPLY ORDER:          glob supabase/migrations/*.sql, sorted ascending
+FIRST FAILURE:        none
+FAILURE COUNT:        0
+FINAL RESULT:         applied=321 failed=0
+PR #142 CAUSED FAILURES: NO
+```
+
+The count moved 319 → 321 because PR #142 itself adds two migrations
+(`20260923120000_entitlement_alignment_module_tiers`,
+`20260923160000_attendance_overnight_shift_closure`) alongside the
+`zzzzzzz_security_contract_assertions.sql` that the chain repair introduced.
+318 + 2 in this PR (the assertions file landed in an earlier commit on this
+branch) = 321. The `320/320` figure was measured before the overnight migration
+existed; it is historical, not wrong.
+
+An earlier run reported 300/321. That was an artifact of **two concurrent apply
+jobs sharing one database** — a measurement error, corrected here.
+
 Note: pass 2 (re-apply onto the same DB) still reports 84 pre-existing
 idempotency failures. None are in a file touched by this fix; that is
 unrelated carry-over debt and is recorded, not hidden.
+
+### Production certification target — corrected
+
+The authoritative production path is **Cloudflare Workers**, not Vercel:
+
+```
+wrangler.jsonc  name=avenize  routes: avenize.com, app.avenize.com (custom_domain)
+                assets: ./dist, run_worker_first /*  !/assets/*
+npm run deploy  -> build + verify:cloudflare-build + verify:cloudflare-config
+                   + npx wrangler deploy --config wrangler.jsonc
+```
+
+`https://fabric-eta.vercel.app` is a **Vercel** deployment. It runs the same
+codebase and is useful as a runtime probe, but it is **not** the production
+host, so a green run there certifies Vercel — not production. Reporting
+"PRODUCTION READY" from that gate was an overstatement. The figure is restated
+below as what it actually is: **a runtime probe against Vercel, 49 PASS / 0 FAIL.**
+
+Served-revision identification:
+
+| Host | Served | Evidence |
+|---|---|---|
+| `app.avenize.com` | **unverifiable** | HTTP 403 Cloudflare challenge (`server: cloudflare`, `cf-ray`). §71 forbids bypassing the challenge, so the served asset revision could not be read. |
+| Vercel prod | `index-CEaKOQEk.js` | local build at `56e9131` emits `index-CNs38BBu.js` — **different**, so the Vercel deployment does not correspond to the current branch head |
+| Local `56e9131` | `index-CNs38BBu.js` | `npm run build` |
+
+There is **no commit/build marker** in the bundle, response headers, or worker,
+so a served SHA cannot be derived by inspection. Establishing
+`CLOUDFLARE SHA` and `app.avenize.com SHA` requires either a deploy-history
+query with a Cloudflare API token or a build-version stamp added to the worker —
+neither is available in this environment.
+
+### Deployment gap: nothing deploys to production Cloudflare automatically
+
+`npm run deploy` (→ `deploy:cloudflare`) exists and is correct, but **no
+workflow invokes it**. The only Cloudflare workflow is
+`.github/workflows/cloudflare-preview.yml`, which is `on: pull_request` only —
+it deploys a per-PR preview worker (`--name avenize-pr-N`) and never runs on
+push to `main`. There is no `push:` trigger and no production deploy job
+anywhere in `.github/workflows/`.
+
+Consequence, stated precisely:
+
+```
+CLOUDFLARE SHA:            UNKNOWN — not derivable (token absent; no build stamp)
+APP.AVENIZE.COM SHA:       UNKNOWN — HTTP 403 challenge blocks asset inspection
+VERCEL SHA:                serves index-CEaKOQEk.js; local head 56e9131 builds
+                           index-CNs38BBu.js, so Vercel is NOT at this branch head
+MATCH:                     UNKNOWN — cannot be asserted either way
+```
+
+So production deployment is **manual** (`npm run deploy` with a
+`CLOUDFLARE_API_TOKEN`). Whether `56e9131` reached app.avenize.com is therefore
+**unverifiable from this environment**, and — importantly — there is no
+mechanism that would have deployed it. This is a deployment gap in the
+pipeline, not a build, test, configuration, or environment-variable failure:
+the workflow that would report such a failure does not exist. Classifying it
+as anything else would be guessing.
+
+Classification: `BLOCKED_EXTERNAL` (needs `CLOUDFLARE_API_TOKEN`) **and**
+`MISSING` (a production deploy workflow has never existed; the preview-only
+workflow cannot substitute for it).
 
 Context that matters for triage: `verify_business_os_journeys` **is** reachable
 live (`42501 permission denied`, i.e. it exists and its grant is correctly

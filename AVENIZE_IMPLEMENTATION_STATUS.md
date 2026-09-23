@@ -45,7 +45,8 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Pricing constitution | `python3 scripts/check_pricing_constitution.py` | PASS — PRICING CONSTITUTION HOLDS |
 | **Module tier coherence (new)** | `python3 scripts/check_module_tier_coherence.py` | **PASS — 26 modules coherent across 5 tiers; free unlocks 4** (negative-tested) |
 | Contract manifest | `python3 scripts/generate_contract_manifest.py` | PASS (1089 objects; byte-identical on re-run) |
-| Production contract | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **PRODUCTION READY — 49 PASS / 0 FAIL** (was 44; +5 attendance probes added this session) |
+| Production contract (Vercel runtime probe) | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **49 PASS / 0 FAIL** (was 44; +5 attendance probes added this session). **This is a Vercel probe, NOT production certification** — the authoritative host is Cloudflare (`wrangler.jsonc` → avenize.com, app.avenize.com). See "Production certification target" in the audit. |
+| Cloudflare production deploy | — | **NO AUTOMATED PATH.** `npm run deploy` exists but no workflow calls it; `cloudflare-preview.yml` is `on: pull_request` only and deploys per-PR preview workers. Production deploy is manual and its SHA is unverifiable here. `BLOCKED_EXTERNAL` + `MISSING`. |
 | E2E journey | `APP_URL=... bash scripts/e2e-production.sh` | BLOCKED — needs service-role / E2E account |
 | Migration chain (fresh) | full 321-file chain on `postgres:15` | **321/321 apply, 0 failures** (was 310/319); re-measured on a clean DB with a single sequential job. Pass 2: 84 pre-existing idempotency failures, none in a file touched by the fix |
 | Migration idempotency | new migration applied 3x | PASS (exit 0, 26 rows stable) |
