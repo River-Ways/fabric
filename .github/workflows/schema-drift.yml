@@ -19,6 +19,14 @@ on:
       - 'scripts/check_pricing_constitution.py'
       - 'scripts/verify-production.sh'
       - 'scripts/e2e-production.sh'
+      - 'scripts/verify-deployment-revision.mjs'
+      - 'scripts/build-revision.mjs'
+      - 'scripts/check_migration_coherence.py'
+      - 'scripts/migration_coherence_baseline.json'
+      - 'scripts/verify-cloudflare-production.mjs'
+      - 'cloudflare/**'
+      - 'wrangler.jsonc'
+      - 'supabase/migrations/**'
       - 'scripts/lib/**'
       - 'scripts/avenize_control_plane.py'
       - 'scripts/engineering_health.py'
@@ -38,6 +46,10 @@ jobs:
         run: bash tests/platform/productionCertificationHostGate.sh
       - name: Consumers propagate a refusal as blocking
         run: python3 tests/platform/productionCertificationConsumers.py
+      - name: Deployment revision ties host to commit
+        run: bash tests/platform/productionCertificationRevision.sh
+      - name: Migration-internal coherence holds
+        run: python3 scripts/check_migration_coherence.py
 
   schema-drift:
     runs-on: ubuntu-latest

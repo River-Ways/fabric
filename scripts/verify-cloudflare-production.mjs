@@ -35,6 +35,10 @@ requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*f
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
+// The revision marker is what lets deployment be tied to a commit. Assert the
+// plumbing exists in the build so it cannot be silently dropped.
+requireText('Build bakes a revision marker', pkg, /build-revision\.mjs/)
+requireText('Deployment revision checker exists', await read('scripts/verify-deployment-revision.mjs'), /MATCH:/)
 
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [

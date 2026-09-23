@@ -183,6 +183,20 @@ done
 body=$(curl -s --max-time 20 "$APP_URL" || true)
 if printf '%s' "$body" | grep -q '/assets/index-'; then pass "Frontend" "$APP_URL serves the SPA shell"; else fail "Frontend" "$APP_URL did not return the SPA shell"; fi
 
+# --- Deployment revision (commit -> host) ---
+# Proves the host serves the commit under test. Without this the gate can only
+# say "something is deployed", which is not the same as "my commit is live".
+if [ -f scripts/verify-deployment-revision.mjs ]; then
+  rev_out=$(APP_URL="$APP_URL" node scripts/verify-deployment-revision.mjs 2>&1); rev_code=$?
+  rev_served=$(printf '%s' "$rev_out" | sed -n 's/^LIVE SERVED REVISION: //p' | head -1)
+  rev_expected=$(printf '%s' "$rev_out" | sed -n 's/^EXPECTED COMMIT: //p' | head -1)
+  if [ "$rev_code" = "0" ]; then
+    pass "Deployment revision" "host serves the expected commit (${rev_served:0:12})"
+  else
+    fail "Deployment revision" "expected ${rev_expected:0:12}, served ${rev_served:-<none>} (exit $rev_code) - production is NOT this commit"
+  fi
+fi
+
 line ""; line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
 line "Certification target: $APP_HOST (approved production host)"
 if [ "$FAIL" = "0" ]; then line "RESULT: PRODUCTION READY"; exit 0; else line "RESULT: NOT READY ($FAIL failing checks)"; exit 1; fi
