@@ -332,7 +332,7 @@ function Navbar() {
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-[#111111]/90 backdrop-blur-xl border-b border-white/10">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-b border-black/10">
       <div className="max-w-6xl mx-auto px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -340,12 +340,12 @@ function Navbar() {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-[var(--av-primary)] via-[var(--av-primary)] to-[#7C3AED] flex items-center justify-center">
               <span className="text-white font-bold text-sm">A</span>
             </div>
-            <span className="font-semibold text-white text-lg">Avenize</span>
+            <span className="font-semibold text-[#111111] text-lg">Avenize</span>
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
-            <a href="#product" className="text-white/70 hover:text-white text-sm font-medium transition-colors">{tr('navProduct', 'Product')}</a>
+            <a href="#product" className="text-[#111111]/70 hover:text-[#111111] text-sm font-medium transition-colors">{tr('navProduct', 'Product')}</a>
             <a href="#pricing" className="text-white/70 hover:text-white text-sm font-medium transition-colors">{tr('navPricing', 'Pricing')}</a>
             <a href="#faq" className="text-white/70 hover:text-white text-sm font-medium transition-colors">{tr('navFAQ', 'FAQ')}</a>
           </div>
@@ -360,7 +360,7 @@ function Navbar() {
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden p-2 text-white"
+            className="md:hidden p-2 text-[#111111]"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -369,9 +369,9 @@ function Navbar() {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-white/10">
+          <div className="md:hidden py-4 border-t border-black/10">
             <div className="flex flex-col gap-4">
-              <a href="#product" className="text-white/70 hover:text-white text-sm font-medium">{tr('navProduct', 'Product')}</a>
+              <a href="#product" className="text-[#111111]/70 hover:text-[#111111] text-sm font-medium">{tr('navProduct', 'Product')}</a>
               <a href="#pricing" className="text-white/70 hover:text-white text-sm font-medium">{tr('navPricing', 'Pricing')}</a>
               <a href="#faq" className="text-white/70 hover:text-white text-sm font-medium">{tr('navFAQ', 'FAQ')}</a>
               <Link
