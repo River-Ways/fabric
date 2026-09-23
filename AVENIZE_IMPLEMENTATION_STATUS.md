@@ -8,22 +8,31 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 
 **Deployment column semantics (read this before quoting any row).** `live` in
 this table means *the object was reachable on the host that was probed* — it is
-a runtime observation, not a production-deployment claim, and it does **not**
-mean "deployed to Cloudflare production". Those are different facts:
+a runtime observation, not a production-deployment claim. Those are different
+facts:
 
 ```
-Cloudflare production deployment:  MANUAL, no workflow, revision UNVERIFIED
-Probed host used for most rows:    a Vercel deployment (not the production host)
-Vercel runtime PASS:               NOT production evidence
+Production host:          app.avenize.com  (Cloudflare worker, custom domain)
+Production deployment:    AUTOMATED — Cloudflare Workers Builds (platform Git
+                          integration). There is deliberately no deploy step in
+                          .github/workflows, so its absence is expected.
+Manual fallback:          npm run deploy -> wrangler deploy --config wrangler.jsonc
+Deployed revision:        UNKNOWN — needs Cloudflare API access
+Probed host for most rows: a Vercel deployment
+Vercel status:            DISABLED (deploymentEnabled:false + fail-closed ignore)
+                          — the probed Vercel host is a FROZEN legacy artifact
 ```
 
-Per the deployment audit, the only automated Cloudflare deploy is per-PR
-preview (`cloudflare-preview.yml`, `on: pull_request`); no workflow invokes
-`npm run deploy` on push to main, and production revision is unverifiable in
-this environment. So a row marked `live` is evidence that the subsystem answers
-when probed — it is **not** evidence that the current main revision is serving
-from the production host. Rows are left as measured rather than rewritten; the
-ambiguity is named here instead of being silently resolved either way.
+So `live` rows are evidence that a subsystem answers when probed. They are
+**not** evidence that the current head is serving from the production host, and
+a Vercel PASS is not production evidence in any sense. Rows are left as measured
+rather than rewritten; the ambiguity is named here instead of being silently
+resolved either way.
+
+`app.avenize.com` and `avenize.com` both answer **403 Cloudflare challenge** on
+`/healthz`, which is why the certification gate cannot self-calibrate against
+production: reading the bundle would require passing the challenge, which the
+gate correctly refuses to do.
 
 | Capability | Status | Evidence | Commit | Deployment | Runtime | Blocker |
 |---|---|---|---|---|---|---|

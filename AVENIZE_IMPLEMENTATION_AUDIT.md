@@ -638,6 +638,71 @@ open a module the plan excludes (reachable by URL, not shown as locked).
 Whether that is intended (owners see everything they own) or a revenue gap is
 **an owner decision, not a bug to unilaterally patch.**
 
+### Consolidated OWNER DECISIONS — the only remaining non-blocked items
+
+Four items cannot be closed by code without inventing a product decision. Each
+is a correctness-preserving choice between two defensible behaviours, so the
+honest action is to state both sides and wait rather than pick.
+
+| # | Decision | Option A | Option B | Recommendation |
+|---|---|---|---|---|
+| 1 | Inventory gate vs entitlement JSONB | gate says tier 3, JSONB says available at starter | treat JSONB as authoritative | **A** — the two-flag gate is the enforcement; leaving JSONB permissive is how bypasses appear |
+| 2 | Automations gate vs entitlement JSONB | gate says tier 5, JSONB says available at pro | treat JSONB as authoritative | **A** — same reason |
+| 3 | Owner/admin nav bypass | intended: owners see everything they own | revenue gap: owners can open unentitled modules by URL | **A** — but it must be stated, because the alternative changes what customers can open |
+| 4 | Nightly sentinel target host | `app.avenize.com` (the only production host) | a separate staging host if one is intended | **A** — already applied; flagging because it changes what nightly monitoring measures |
+
+Items 1–2 and 3 are documented in full above. Item 4 is applied
+(`contract-sentinel.yml` now falls back to `app.avenize.com` rather than the
+rejected legacy host) and is listed for visibility, not as an open question.
+
+**Not in this list, because they are not decisions — they are blocked or done:**
+live DB apply (needs `SUPABASE_DB_URL`), edge-function deploys + secrets,
+Cloudflare deployed-revision read (needs Cloudflare API access), real-device
+mobile verification (needs signing credentials + hardware).
+
+### Production-certification consumer audit (Task 2)
+
+Audit question: does every consumer of the certification gate turn a **refusal**
+(exit 3) into a blocking state, or can a refusal be laundered back into a pass?
+
+| Consumer | Mapping | Refusal blocking? |
+|---|---|---|
+| `scripts/governance/production_certification.py:114` | `release_pass = returncode == 0` → `VERDICT: BLOCKED` | **YES** |
+| `scripts/engineering_health.py` (`run_production`, `run_errors`) | `_ok() == False` → `ATTENTION REQUIRED` | **YES** |
+| `scripts/avenize_control_plane.py` (`run()`) | non-zero → `FAIL` (blocking set is `{FAIL, BLOCKED}`) | **YES** |
+| `.github/workflows/contract-sentinel.yml` | step fails → job fails → `verdict` job RED | **YES** |
+
+No consumer could launder a refusal into a pass. Exit 3 is `refused`, exit 1 is
+`checks failed`, exit 2 is `cannot run`; none reaches a green verdict.
+
+**A defect I claimed in this session did not exist — corrected here.** I asserted
+that `avenize_control_plane.py` invoked `production-e2e` without `required=True`,
+so exit 3 became `WARN`, `WARN` was not blocking, and the overall verdict came
+out `PASS` — and I "proved" it with a simulation. The simulation passed
+`required=False`, which is **not what the code does**: `run()`'s signature is
+`required: bool = True` and the call site never overrode it, so exit 3 already
+mapped to `FAIL`. There was no verdict hole. A comment recording this is left in
+the test file so the false premise cannot be re-derived as fact.
+
+What survived that episode is worth keeping for a different reason: an explicit
+`blocked_on_refusal` classification now distinguishes **"the host was refused"**
+from **"the checks failed"** in the control-plane report. Same verdict, more
+legible cause. That is a clarity change, not a bug fix, and is labelled as such.
+
+**Gap found and fixed in CI wiring:** `schema-drift.yml`'s `push.paths` filter
+omitted the certification gates themselves (`scripts/verify-production.sh`,
+`scripts/e2e-production.sh`, `scripts/lib/**`, `scripts/avenize_control_plane.py`,
+`scripts/engineering_health.py`, `tests/platform/**`). A change to a gate was
+therefore not guaranteed to re-run its own checks — the same class of miss that
+let a stale contract manifest skip its gate. All added, plus a
+`production-certification` job running both platform suites.
+
+**Tests:** `tests/platform/productionCertificationConsumers.py` (10 assertions)
+asserts the **call-site wiring** — not merely the function in isolation, which is
+what made the first version of this test vacuous. Verified to have teeth:
+deleting the refusal branch and downgrading non-zero to `WARN` produces 2
+failures and `RESULT: CONSUMER PROPAGATION BROKEN`.
+
 ### Deployment mechanism audit — CORRECTED (my earlier conclusion was wrong)
 
 An earlier pass of this audit concluded the production deploy automation was
