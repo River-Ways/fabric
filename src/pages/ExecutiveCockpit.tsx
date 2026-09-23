@@ -20,6 +20,7 @@ import {
   fetchProfitabilityBySegment, propagateImpact,
   type ProfitabilityLeakageResult, type PricingOpportunitiesResult, type GraphOverview,
   type ProfitabilityBySegmentResult, type PropagateImpactResult,
+  fetchMetricTargets, setMetricTarget, type MetricTargetRow,
 } from '../lib/businessOS'
 import {
   TrendingUp, DollarSign, Users, Activity, AlertTriangle, Target,
@@ -223,7 +224,21 @@ export default function ExecutiveCockpit() {
           <DiagnosisCard diagnoses={brain?.diagnoses} bid={bid} />
           <ValueLedgerCard ledger={brain?.value_ledger} />
 
-          <BusinessHealthCard health={health} />
+          <BusinessHealthCard
+            health={health}
+            businessId={bid}
+            onTargetChanged={() => {
+              // The target writer deliberately does not recompute the score:
+              // it runs with search_path = '' and that is inherited by nested
+              // calls, which breaks compute_business_health's unqualified table
+              // references. So recompute here (default search_path) then re-read
+              // the cached row — the card then leaves "not yet available"
+              // without a page reload.
+              if (bid) computeBusinessHealth(bid).finally(() => {
+                fetchBusinessHealth(bid).then(h => setHealth(h)).catch(() => {})
+              })
+            }}
+          />
           <EbitdaCard ebitda={ebitda} />
           <LeakageCard leakage={leakage} />
           <PricingOpportunitiesCard pricing={pricing} />
@@ -535,20 +550,129 @@ function EbitdaCard({ ebitda }: { ebitda: EbitdaResult | null }) {
   )
 }
 
-function BusinessHealthCard({ health }: { health: BusinessHealth | null }) {
+function BusinessHealthCard({ health, businessId, onTargetChanged }: { health: BusinessHealth | null; businessId?: string | null; onTargetChanged?: () => void }) {
   // §21: every score must be explainable + decomposable. This card shows the
   // overall score, the per-dimension breakdown, and the evidence (actual vs
   // target per metric). Honest "insufficient data" when no targets are set.
+  //
+  // The "not yet available" branch is no longer a dead end: the score is null
+  // precisely because no metric carries a target, so that branch now lets the
+  // user set one. Before this, the cockpit instructed users to "set targets"
+  // while offering no way to do it, and overall_score stayed null permanently
+  // (20260923120000_metric_target_governance.sql).
+  const [targets, setTargets] = useState<MetricTargetRow[] | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadTargets = useCallback(async () => {
+    const rows = await fetchMetricTargets(businessId)
+    setTargets(rows)
+  }, [businessId])
+
+  useEffect(() => { void loadTargets() }, [loadTargets])
+
+  const save = useCallback(async (metricKey: string) => {
+    const value = Number(draft)
+    if (!Number.isFinite(value) || value <= 0) {
+      setError('Enter a number greater than zero.')
+      return
+    }
+    setSaving(metricKey)
+    setError(null)
+    const ok = await setMetricTarget(metricKey, value, businessId)
+    setSaving(null)
+    if (!ok) {
+      setError('Could not save that target. Please try again.')
+      return
+    }
+    setEditing(null)
+    setDraft('')
+    await loadTargets()
+    onTargetChanged?.()
+  }, [draft, businessId, loadTargets, onTargetChanged])
+
+  const missingTargets = (targets ?? []).filter(t => t.target_value == null)
+
   if (!health || health.overall_score == null) {
     return (
-      <div className="av-card p-5 mb-6 flex items-center gap-3">
-        <HeartPulse size={20} className="text-[var(--av-text-muted)]" />
-        <div>
-          <p className="text-sm font-semibold text-[var(--av-text)]">Business Health — not yet available</p>
-          <p className="text-xs text-[var(--av-text-muted)]">
-            Set targets on your key metrics and the health score will appear here. <ClaimTag type="FACT" />
-          </p>
+      <div className="av-card p-5 mb-6">
+        <div className="flex items-center gap-3 mb-3">
+          <HeartPulse size={20} className="text-[var(--av-text-muted)]" />
+          <div>
+            <p className="text-sm font-semibold text-[var(--av-text)]">Business Health — not yet available</p>
+            <p className="text-xs text-[var(--av-text-muted)]">
+              A health score needs a target to measure against. Set one below and the score appears immediately. <ClaimTag type="FACT" />
+            </p>
+          </div>
         </div>
+
+        {targets === null ? (
+          <p className="text-xs text-[var(--av-text-muted)]">Reading your metrics…</p>
+        ) : missingTargets.length === 0 ? (
+          <p className="text-xs text-[var(--av-text-muted)]">
+            Your metrics already have targets. A score needs at least one metric with both an actual value and a
+            target — add business records and it will appear.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {error && <p className="text-xs text-[var(--av-danger)]">{error}</p>}
+            {missingTargets.slice(0, 6).map(t => (
+              <div key={t.metric_key} className="flex items-center gap-3 rounded-xl bg-[var(--av-surface-3)] px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-[var(--av-text)] truncate">{t.label}</div>
+                  <div className="text-[10px] text-[var(--av-text-muted)]">
+                    {t.current_value == null
+                      ? 'No value recorded yet'
+                      : `Current: ${t.current_value}${t.unit === 'currency' ? '' : ` ${t.unit}`}`}
+                  </div>
+                </div>
+                {editing === t.metric_key ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="number"
+                      min="1"
+                      value={draft}
+                      autoFocus
+                      onChange={e => setDraft(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') void save(t.metric_key) }}
+                      placeholder="Target"
+                      aria-label={`Target for ${t.label}`}
+                      className="w-24 rounded-md border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1 text-xs text-[var(--av-text)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void save(t.metric_key)}
+                      disabled={saving === t.metric_key}
+                      className="rounded-md bg-[var(--av-primary)] px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
+                    >
+                      {saving === t.metric_key ? 'Saving' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setEditing(null); setDraft(''); setError(null) }}
+                      className="text-[10px] text-[var(--av-text-muted)] hover:underline"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => { setEditing(t.metric_key); setDraft(''); setError(null) }}
+                    className="shrink-0 rounded-md border border-[var(--av-border)] px-2.5 py-1 text-xs font-medium text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]"
+                  >
+                    Set target
+                  </button>
+                )}
+              </div>
+            ))}
+            {missingTargets.length > 6 && (
+              <p className="text-[10px] text-[var(--av-text-muted)]">+{missingTargets.length - 6} more — set those in Monthly Review.</p>
+            )}
+          </div>
+        )}
       </div>
     )
   }

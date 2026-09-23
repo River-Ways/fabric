@@ -3238,3 +3238,83 @@ export async function businessSearch(
     return null
   }
 }
+
+// ------------------------------------------------------------
+// Metric targets (20260923120000_metric_target_governance.sql)
+//
+// The business health score only counts a metric that has BOTH an actual and a
+// target. Until this existed the cockpit asked users to "set targets" with no
+// surface to do so, so overall_score stayed null permanently. These wrappers
+// make that prompt actionable. Best-effort (§24): return null / false rather
+// than throw when the migration is not yet applied.
+// ------------------------------------------------------------
+
+export interface MetricTargetRow {
+  metric_key: string
+  label: string
+  category: string
+  unit: string
+  dimension: string | null
+  direction: string | null
+  weight: number | null
+  current_value: number | null
+  target_value: number | null
+  target_date: string | null
+  period_end: string | null
+  is_scored: boolean
+}
+
+export async function fetchMetricTargets(businessId?: string | null): Promise<MetricTargetRow[] | null> {
+  try {
+    const { data, error } = await supabase.rpc('list_metric_targets', {
+      p_business_id: businessId ?? null,
+    })
+    if (error) return null
+    return (data as MetricTargetRow[]) ?? []
+  } catch {
+    return null
+  }
+}
+
+export async function setMetricTarget(
+  metricKey: string,
+  targetValue: number,
+  businessId?: string | null
+): Promise<boolean> {
+  try {
+    const { error } = await supabase.rpc('set_metric_target', {
+      p_metric_key: metricKey,
+      p_target_value: targetValue,
+      p_business_id: businessId ?? null,
+    })
+    if (error) return false
+    // The writer cannot recompute the score itself (it runs with an empty
+    // search_path, inherited by nested calls, which breaks
+    // compute_business_health's unqualified table references). Recompute here
+    // so every caller gets a fresh cached score, not just the cockpit. Only
+    // possible when we know which business we wrote to.
+    if (businessId) await computeBusinessHealth(businessId)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function clearMetricTarget(
+  metricKey: string,
+  businessId?: string | null
+): Promise<boolean> {
+  try {
+    const { error } = await supabase.rpc('clear_metric_target', {
+      p_metric_key: metricKey,
+      p_business_id: businessId ?? null,
+    })
+    if (error) return false
+    // Same reasoning as setMetricTarget: the cached score must not keep
+    // reflecting a target the user just removed.
+    if (businessId) await computeBusinessHealth(businessId)
+    return true
+  } catch {
+    return false
+  }
+}

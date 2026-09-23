@@ -2,9 +2,9 @@
   "counts": {
     "tables": 514,
     "views": 6,
-    "functions": 561,
+    "functions": 565,
     "buckets": 8,
-    "edge_functions": 26
+    "edge_functions": 27
   },
   "objects": [
     {
@@ -5083,6 +5083,17 @@
     },
     {
       "kind": "function",
+      "name": "clear_metric_target",
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_metric_key text, p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "clock_in_staff",
       "defined_in": "20260817110100_presence_field_rpcs.sql",
       "repairable": false,
@@ -5205,7 +5216,7 @@
     {
       "kind": "function",
       "name": "compute_business_health",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzz_business_health_current_period.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7620,6 +7631,17 @@
     },
     {
       "kind": "function",
+      "name": "list_metric_targets",
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "list_platform_oncall",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
@@ -8168,6 +8190,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_start_type text, p_start_id uuid, p_scenario_delta numeric, p_scenario_label text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "propagate_metric_target",
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9540,6 +9573,17 @@
     },
     {
       "kind": "function",
+      "name": "set_metric_target",
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_metric_key text, p_target_value numeric, p_business_id uuid, p_target_date date"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "set_operational_intelligence_case_owner",
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
       "repairable": false,
@@ -10669,6 +10713,9 @@
     "clear_active_role": [
       "p_staff_id uuid"
     ],
+    "clear_metric_target": [
+      "p_metric_key text, p_business_id uuid"
+    ],
     "clock_in_staff": [
       "p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
     ],
@@ -11366,6 +11413,9 @@
     "list_capture_attachments": [
       "p_event_id uuid, p_limit int4"
     ],
+    "list_metric_targets": [
+      "p_business_id uuid"
+    ],
     "list_platform_oncall": [
       ""
     ],
@@ -11517,6 +11567,9 @@
     ],
     "propagate_impact": [
       "p_business_id uuid, p_start_type text, p_start_id uuid, p_scenario_delta numeric, p_scenario_label text"
+    ],
+    "propagate_metric_target": [
+      ""
     ],
     "provision_sso_user": [
       "p_connection_id uuid, p_provider_user_id text, p_email text, p_name text, p_provider_data jsonb"
@@ -11894,6 +11947,9 @@
     "set_member_kind": [
       "p_staff_id uuid, p_member_kind text"
     ],
+    "set_metric_target": [
+      "p_metric_key text, p_target_value numeric, p_business_id uuid, p_target_date date"
+    ],
     "set_operational_intelligence_case_owner": [
       "p_case_id uuid, p_owner_user_id uuid"
     ],
@@ -12131,6 +12187,7 @@
     "paddle-webhook",
     "parse-intent",
     "paystack-initialize",
+    "paystack-reconcile",
     "paystack-verify",
     "paystack-webhook",
     "platform-health-check",
@@ -12417,6 +12474,7 @@
       "check_auth_rate_limit",
       "classify_business_state",
       "clear_active_role",
+      "clear_metric_target",
       "clock_in_staff",
       "clock_out_staff",
       "compose_board_report",
@@ -12512,6 +12570,7 @@
       "link_meeting_to_crm",
       "list_accessible_modules",
       "list_capture_attachments",
+      "list_metric_targets",
       "list_platform_oncall",
       "list_platform_thresholds",
       "log_platform_error",
@@ -12603,6 +12662,7 @@
       "send_meeting_chat_guest",
       "set_active_role",
       "set_member_kind",
+      "set_metric_target",
       "set_recommendation_decision",
       "start_approval_protocol",
       "start_meeting",
@@ -12635,6 +12695,7 @@
       "campaign-send",
       "dispatch-webhooks",
       "execute-automation",
+      "paystack-reconcile",
       "portal-invitation-send",
       "sarah-adjudicate",
       "sarah-approval",

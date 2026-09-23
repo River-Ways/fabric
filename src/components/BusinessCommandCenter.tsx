@@ -85,6 +85,10 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   }, [actions, recommendations])
 
   const stateLabel = health?.overall_score == null ? 'building the picture' : health.overall_score >= 80 ? 'healthy' : health.overall_score >= 60 ? 'needs attention' : 'at risk'
+  // 'building the picture' means the score is null, which happens when no metric
+  // carries a target. Setting targets is now possible in the cockpit, so point
+  // there rather than leaving the state unexplained.
+  const needsTargets = health?.overall_score == null
   const stateVariant = health?.overall_score == null || health.overall_score >= 80 ? 'secondary' : 'destructive'
   const objectiveText = brain ? `${functionLabel} intelligence is connected to the next decision.` : `${functionLabel} intelligence is being assembled from your business data.`
   const reviewText = recommendations.length > 0 ? 'Review the evidence and recommendation before committing to the next move.' : 'Review the available business evidence before committing to the next move.'
@@ -109,6 +113,15 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
             </div>
             <div className="flex shrink-0 items-center gap-2 text-xs text-[var(--av-text-muted)]" aria-label={`Business state: ${stateLabel}`}><CircleDot size={13} aria-hidden="true" /><span>Your live state</span><Badge variant={stateVariant}>{stateLabel}</Badge></div>
           </div>
+          {needsTargets && (
+            <p className="mt-1 text-xs leading-6 text-[var(--av-text-muted)]">
+              A score needs one metric with both a value and a target.{' '}
+              <Link to="/app/cockpit" className="font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2">
+                Set a target
+              </Link>{' '}
+              and your score appears immediately.
+            </p>
+          )}
           <Tabs value={context.label} onValueChange={value => { const next = contexts.find(item => item.label === value); if (next) setContext(next) }}>
             <TabsList className="max-w-full overflow-x-auto">
               {contexts.map(item => <TabsTrigger key={item.label} value={item.label}>{item.label}</TabsTrigger>)}
