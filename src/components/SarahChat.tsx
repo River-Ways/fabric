@@ -190,6 +190,16 @@ export default function SarahChat() {
     } finally { setSending(false) }
   }
 
+  useEffect(() => {
+    const openForSupport = (event: Event) => {
+      const message = (event as CustomEvent<{ message?: string }>).detail?.message
+      setOpen(true)
+      if (message) void ask(message)
+    }
+    window.addEventListener('avenize:sarah-open', openForSupport)
+    return () => window.removeEventListener('avenize:sarah-open', openForSupport)
+  }, [ask])
+
   return <>
     {open && <div className="fixed inset-0 z-[70] bg-black/10 md:bg-transparent" onClick={() => setOpen(false)} />}
     {open && <section
