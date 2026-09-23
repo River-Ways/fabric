@@ -37,26 +37,50 @@ Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` �
 | Gate | Command | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | PASS (0 errors) |
-| Unit tests | `npm run test:unit` | PASS (856/856, +9 new) |
+| Unit tests | `npm run test:unit` | PASS (864/864, +17 across the two sessions) |
 | Build | `npm run build` | PASS (2 pre-existing documented warnings) |
-| Design constitution | `python3 scripts/check_design_constitution.py` | PASS (was FAIL at HEAD) |
+| Design constitution | `python3 scripts/check_design_constitution.py` | PASS (hex 801 vs baseline 1214, slop 40 vs 119) |
 | Schema drift | `python3 scripts/check_schema_drift.py` | PASS (242 tables, 24 RPCs, 4 buckets) |
 | Pricing constitution | `python3 scripts/check_pricing_constitution.py` | PASS — PRICING CONSTITUTION HOLDS |
+| **Module tier coherence (new)** | `python3 scripts/check_module_tier_coherence.py` | **PASS — 26 modules coherent across 5 tiers; free unlocks 4** (negative-tested) |
 | Contract manifest | `python3 scripts/generate_contract_manifest.py` | PASS (1089 objects; byte-identical on re-run) |
 | Production contract | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | **PRODUCTION READY — 44 PASS / 0 FAIL** |
 | E2E journey | `APP_URL=... bash scripts/e2e-production.sh` | BLOCKED — needs service-role / E2E account |
-| Governance | `python3 scripts/governance/avenize_governance.py` | 2 pre-existing blocking items (see below) |
+| Migration chain (fresh) | full 319-file chain on `postgres:15` | 310/319 apply; **9 pre-existing failures** documented in the audit |
+| Migration idempotency | new migration applied 3x | PASS (exit 0, 26 rows stable) |
+| Governance | `python3 scripts/governance/avenize_governance.py check` | 85.0% (17/20); 2 pre-existing blocking items (see below) |
+
+## Entitlement fix (this session) — measured before/after
+
+`module_plan_tiers` and `pricing_tiers` had drifted apart, so the gate denied
+capabilities the customer had been sold. Measured on one database, same fixtures:
+
+| Plan | Before: modules in nav | After: modules in nav |
+|---|---|---|
+| free (no trial) | 0 | 4 |
+| free (7-day trial) | 0 | 20 |
+| starter (₦15k/mo, publishes "Core CRM & deals") | 2 — CRM **denied** | 8 — CRM **allowed** |
+| team | 20 | 11 |
+| business | 20 | 14 |
+| pro | 20 | 20 |
+| scale | 20 | 20 |
+
+Plan→tier was also collapsed (`team` and `pro` both tier 2, so ~4x the price
+bought an identical product); it is now strictly monotonic 1→5. Shipped as
+`20260923120000_entitlement_alignment_module_tiers.sql`, guarded by the new
+blocking P0 check and 8 unit tests.
 
 ## Open blockers (genuinely external)
 
-1. **E2E production journey** — `e2e-production.sh` requires an E2E account or a service-role key; no credentials available in this environment.
-2. **Real-device mobile verification** — needs iOS/Android signing credentials and physical devices.
-3. **A genuine end-to-end paid transaction** — a controlled Paystack transaction must be performed against production to certify the full payment chain.
-4. **Governance residual (pre-existing, not introduced here):**
+1. **Live database apply** — `SUPABASE_DB_URL` is unavailable, so this session's entitlement migration (and the pending backlog) cannot be applied to production, and the fix cannot be re-measured against real tenants. This is the single highest-value unblock. Runbook: `scripts/apply_migrations_live.sh`, then `scripts/verify_live_db.sh`.
+2. **E2E production journey** — `e2e-production.sh` requires an E2E account or a service-role key; no credentials available in this environment.
+3. **Real-device mobile verification** — needs iOS/Android signing credentials and physical devices.
+4. **A genuine end-to-end paid transaction** — a controlled Paystack transaction must be performed against production to certify the full payment chain.
+5. **Governance residual (pre-existing, not introduced here):**
    - `supabase.migration.naming` — 5 duplicate migration-number pairs already present at `300bad8` (`20260909223000`, `20260909230000`, `20260909235900`, `20260910000500`, `20260910003000`). Recorded, not silently renumbered, because renumbering unapplied migrations is a live-data-risk operation.
    - `supabase.contract.deterministic` — the committed `production_contract.json` was stale relative to HEAD; regenerated in this session so the checked-in artifact matches the generator output.
    - `edge.functions` UNKNOWN — `deno` is not installed in this environment; the CI job installs it.
-5. **GitHub Actions** — account/runner-provisioning condition (`runner_id: 0`, zero steps). Infrastructure, not code. All gates were therefore executed locally and reported directly.
+6. **GitHub Actions** — account/runner-provisioning condition still active (`runner_id: 0`, `runner_name: ""`, zero steps on every job; confirmed on run `35871370780` at `2688864`). Infrastructure, not code. All gates were therefore executed locally and reported directly; no application code was changed to "fix" it.
 
 ## Live users (§6)
 

@@ -87,11 +87,139 @@ directly. Negative-tested: reintroducing a direct write fails the guard.
 |---|---|---|
 | Payments (Paystack) | CLOSED | Live: `subscription-management` 200, `paystack-webhook` 204, `paystack-verify` 204, `plan_price_cents` + `my_payment_request` RPCs present |
 | Pricing authority | CLOSED | `scripts/check_pricing_constitution.py` → **PRICING CONSTITUTION HOLDS**; one canonical vocabulary across seed, edge function, frontend, `paymentsCore` |
-| Entitlements | CLOSED | Live RPC surface present; two-flag gate (`can_access_module`) contracted |
+| Entitlements | **PARTIAL → fixed this session** | Was marked CLOSED on the strength of the RPC surface merely *existing*. Reproduction on a fresh full chain proved the gate **denied paid capabilities** — see "Entitlement contradiction" below. Corrected by `20260923120000`; now guarded by a blocking P0 gate. |
 | Subscription lifecycle | IMPLEMENTED_NEEDS_PROOF | State machine + ledger contracted; a genuine end-to-end paid transaction is still outstanding (see BLOCKED) |
 | Email rail | CLOSED | Live: `email-service` 200, `resend-webhook` 204, `send-welcome-email` 200, `queue_email` RPC present |
 | Dashboard / Business State | CLOSED | `business_brain`, `current_metrics`, `open_recommendations` present live; state machine + evidence tags implemented |
-| Module mode / Free tier | IMPLEMENTED_NEEDS_PROOF | Entitlement model centralised and contracted; Free-plan limit enforcement not yet exercised against real limit data |
+| Module mode / Free tier | **PARTIAL → fixed this session** | Entitlement model was **incoherent with the price ladder**, not merely unexercised: Free unlocked 0 modules. Corrected and now exercised against real fixtures — see below. |
+
+### Entitlement contradiction (§8/§10/§11) — P0, fixed this session
+
+The previous revision of this audit marked Entitlements `CLOSED` because the RPC
+surface existed live. That was an evidence error: existence is not correctness.
+Reproducing the journey on a fresh `postgres:15` with the **full 319-migration
+chain** applied proved the module gate refused capabilities the customer had
+been sold, because `module_plan_tiers` (what the gate ALLOWS) and
+`pricing_tiers` (what the customer is SOLD) were authored independently.
+
+Measured before the fix (`has_feature` = what gates check; `can_access_module` /
+`list_accessible_modules` = what the customer can actually open):
+
+| Plan | Price/mo | `has_feature('crm')` | `can_access_module('crm')` | Modules in nav |
+|---|---|---|---|---|
+| free (no trial) | ₦0 | true | false | **0** |
+| free (in 7-day trial) | ₦0 | true | false | **0** |
+| starter | ₦15,000 | true | **false** | 2 |
+| team | ₦48,000 | true | true | 20 |
+| business | ₦112,000 | true | true | 20 |
+| pro | ₦186,000 | true | true | 20 |
+| scale | ₦380,000 | true | true | 20 |
+
+Three distinct defects, all customer-visible:
+
+1. **Sold-but-denied capability.** Starter publishes "Core CRM & deals" and
+   "Invoicing with VAT & WHT" as *features on the pricing page*, yet the gate
+   returned `can_access_module('crm') = false`. The customer paid for CRM and
+   could not open it.
+2. **Free was not a product.** Plan `free` resolved to tier 0, and the minimum
+   tier in the map was 1 — so `list_accessible_modules` returned **zero** rows.
+   A free or trialling business saw an empty navigation while `has_feature()`
+   granted it the entire product. This directly violates mandate §11 ("Free must
+   be genuinely useful") and made the server-side 7-day trial unusable.
+3. **Price ladder collapsed.** `team` (₦48,000) and `pro` (₦186,000) both
+   resolved to tier 2, so roughly **4x the price bought an identical product**.
+
+Fix: `supabase/migrations/20260923120000_entitlement_alignment_module_tiers.sql`
+— one authoritative module→tier map derived from the *published* tier features,
+on a 0..5 ladder matching the price ladder one-for-one, plus a trial-aware
+`resolve_plan_tier` so the navigation gate agrees with `has_feature()`.
+
+Measured after the fix (same database, same fixtures):
+
+| Plan | tier | Modules unlocked |
+|---|---|---|
+| free (no trial) | 0 | 4 (`tasks`, `calendar`, `chat`, `knowledge`) |
+| free (in trial) | 5 | 20 |
+| starter | 1 | 8 (incl. **CRM**, finance) |
+| team | 2 | 11 |
+| business | 3 | 14 |
+| pro | 4 | 20 |
+| scale | 5 | 20 |
+
+Recurrence is now prevented by two machine-checked gates, both negative-tested:
+`scripts/check_module_tier_coherence.py` (fails if a published capability is
+denied at its own tier, if the ladder inverts, or if Free is unusable), registered
+as blocking P0 `money.module_tier.coherence`; and
+`tests/frontend/lib/moduleTierCoherence.test.ts` (10 tests).
+
+**Not yet proven:** no real customer account was exercised against the live
+database, because `SUPABASE_DB_URL` is unavailable. The fix is proven against
+the canonical migration chain on a real Postgres, which is the same environment
+the live database is meant to represent. This row stays
+`IMPLEMENTED_NEEDS_PROOF` until the migration is applied live and re-measured.
+
+### Residual: four competing tier scales still exist (§10 "one authoritative entitlement model")
+
+The mandate requires ONE authoritative entitlement model. The audit found
+**four** independent plan→capability tables. Three were reconciled to a single
+0..5 ladder this session; one remains unreconciled:
+
+| # | Authority | Scale | Reconciled? |
+|---|---|---|---|
+| 1 | `module_plan_tiers` (DB, module gate) | 0..1→5 after fix | **yes** — now the authoritative map |
+| 2 | `resolve_plan_tier` (DB) | 0..5 after fix | **yes** |
+| 3 | `resolve_plan_tier` output vs `pricing_tiers` ladder | — | **yes** — guarded by P0 check |
+| 4 | `src/lib/useEntitlement.ts` `PLANS` | 0..4, names `professional`/`enterprise` | **no** |
+
+Authority #4 (`PLANS`, also `PAID_FEATURES`) maps `team→professional`,
+`business→professional`, `scale→enterprise`, keeping a 0..4 scale and a plan
+vocabulary (`professional`) that the One Pricing Constitution explicitly
+excludes. It is a **latent** inconsistency rather than a live defect, because:
+
+- `useEntitlement.hasAccess` is `{...PAID_FEATURES[clientPlan], ...entitlement.features}`
+  — the server's `business_entitlements.features` JSONB overrides the local
+  table at every key it defines, so the client cannot re-deny a capability the
+  server granted; and
+- it grants `ALL_TRIAL_FEATURES` during an active trial, matching the server.
+
+It is nonetheless a fourth source of truth and should be collapsed onto the
+canonical vocabulary. That is a **behavioural change to gating** affecting live
+paid users, so per mandate §1/§73 it was deliberately *not* bundled into this
+remediation commit. Recorded as the next P1 item, with a regression test added
+now that pins the two invariants that make it currently harmless (Starter still
+names `crm`; trial still returns the full set) so it cannot silently become
+harmful in the meantime.
+
+
+
+### Migration chain gaps — pre-existing, evidenced, not yet fixed
+
+Applying the full chain to a fresh `postgres:15` leaves **9 migrations failing**
+(310/319). One is mine to own in part; the rest are pre-existing. Each is a
+*forward-reference* or *stale-column* defect that makes a security-hardening
+migration a no-op, so the hardening it claims never lands:
+
+| Migration | Failure | Impact |
+|---|---|---|
+| `20260913030000_sarah_action_approval_layer` | `column s.is_active does not exist` | Sarah action-approval layer does not apply |
+| `20260914172247_security_harden_financial_audit_sink_v1` | `record_financial_audit` never defined | Financial audit sink never locked down |
+| `20260916181000_security_redteam_closure` | `verify_business_os_journeys(uuid)` not defined | Red-team closure partially no-ops |
+| `20260916192000_security_remove_remaining_current_user_guards` | same missing function | Guard removal partially no-ops |
+| `20260916190000_security_internal_table_api_lockdown` | `relation integrity_dependencies does not exist` | Internal table lockdown partially no-ops |
+| `20260912223927`, `20260914165608`, `20260914165822`, `20260914165845` | silent (no ERROR captured) | Needs per-file tracing |
+
+Context that matters for triage: `verify_business_os_journeys` **is** reachable
+live (`42501 permission denied`, i.e. it exists and its grant is correctly
+revoked) while `record_financial_audit` is **absent live** (`PGRST202`). So the
+live database was built through a different path than the committed chain, and
+the committed chain cannot by itself reproduce live. That is the drift this
+mandate is meant to kill, and it cannot be closed without the live connection
+string.
+
+Status: `BLOCKED_EXTERNAL` for live reconciliation, `PARTIAL` for chain-internal
+repair. Next action is to fix forward-references to be guarded (`to_regprocedure`
+/ `to_regclass` existence checks, as other migrations in this repo already do)
+so a missing dependency degrades to a notice instead of aborting the file.
 
 ### Pricing model discrepancy (§9) — resolved as FUTURE_NOT_CURRENT
 

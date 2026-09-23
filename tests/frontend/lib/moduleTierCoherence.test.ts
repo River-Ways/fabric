@@ -98,4 +98,25 @@ describe('module tier ↔ pricing coherence (commercial contract)', () => {
     expect(tier('multi_company')).toBeGreaterThanOrEqual(5)
     expect(tier('cockpit')).toBeGreaterThanOrEqual(4)
   })
+
+  it('client feature gate does not deny CRM at Starter either', () => {
+    // The client's useEntitlement layer is a second authority. It unions the
+    // server's entitlement features with its own table, so it cannot re-deny a
+    // sold capability — but assert the PAID_FEATURES table still names crm so a
+    // future edit cannot silently contradict the price ladder.
+    // (Scoped to PAID_FEATURES: `PLANS` also has a `starter:` key, and matching
+    // that one first is how this assertion was initially mis-written.)
+    const client = read(resolve(ROOT, 'src/lib/useEntitlement.ts'))
+    const table = client.match(/const PAID_FEATURES[\s\S]*?\n\}/)![0]
+    const starter = table.match(/starter:\s*\{([^}]*)\}/)![1]
+    expect(starter).toMatch(/crm:\s*true/)
+    expect(starter).toMatch(/invoicing|support_tickets/)
+  })
+
+  it('client feature gate grants the whole product during the trial', () => {
+    // Mirrors has_feature() and resolve_plan_tier(): an active trial must not
+    // be denied by the client layer either.
+    const client = read(resolve(ROOT, 'src/lib/useEntitlement.ts'))
+    expect(client).toMatch(/trialIsActive\(entitlement\)\) return ALL_TRIAL_FEATURES/)
+  })
 })
