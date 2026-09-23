@@ -480,6 +480,150 @@ so a served SHA cannot be derived by inspection. Establishing
 query with a Cloudflare API token or a build-version stamp added to the worker —
 neither is available in this environment.
 
+### Gate host-safety — tested, and it FAILS the test
+
+`scripts/verify-production.sh` treats whatever `APP_URL` it is given as
+production. Measured, three values, same script, same commit:
+
+| `APP_URL` | exit | final line | correct? |
+|---|---|---|---|
+| `https://fabric-eta.vercel.app` | **0** | `RESULT: PRODUCTION READY` | **NO** — a Vercel host is certified as production |
+| `https://app.avenize.com` (authoritative) | **2** | `ERROR: set SUPABASE_URL/SUPABASE_KEY` | gate cannot run at all |
+| `https://avenize.riverwayse.com` (CI default) | **2** | same | gate cannot run at all |
+
+Three findings, in order of severity:
+
+1. **A wrong host still prints `PRODUCTION READY` and exits 0.** The verdict
+   string carries no host attribution beyond one `Frontend PASS` line. A human
+   skimming the tail, or `if verify-production.sh; then`, gets a green light
+   from a preview deployment. The prose in `CLIENT_PAYMENT_GATE.md` explains
+   this; the script does not enforce it. **Interpretation is still easy to get
+   wrong, which is what the documentation was supposed to prevent.**
+2. **The gate cannot certify the authoritative host.** `app.avenize.com` is
+   behind a Cloudflare challenge, so self-calibration cannot read the bundle and
+   the run aborts at exit 2. The one host that *is* production is the one host
+   the gate cannot check.
+3. **Three different hosts are "production" depending on entry point.**
+   `verify-production.sh` defaults to `app.avenize.com`;
+   `scripts/governance/production_certification.py:21` also defaults to
+   `app.avenize.com` (correct); but `contract-sentinel.yml` falls back to
+   `https://avenize.riverwayse.com`. Nightly automation therefore points at a
+   host that is neither of the other two.
+
+Not fixed here: adding host validation changes gate exit behaviour, which is
+itself a production-certification decision. Recorded as `REQUIRES OWNER DECISION`
+with the recommendation under Item 8 of the triage.
+
+### Live migration state — measured, not assumed
+
+Probed the live project (`kgsgqvatyleetyquffya`) with the publishable key
+self-calibrated from the deployed bundle. Method matters here: `PGRST202` on an
+**empty** body is not evidence of absence, because these functions take a
+required `p_business_id`. Probing `{}` returned "searched ... without
+parameters" for all three, which would have been a false-negative if read
+naively. Re-probed with correct arguments:
+
+| Object | Empty-body probe | Correct-argument probe | Verdict |
+|---|---|---|---|
+| `can_access_module(p_business_id, p_module_key)` | PGRST202 | **42501** permission denied | **EXISTS LIVE** |
+| `list_accessible_modules(p_business_id)` | PGRST202 | **42501** | **EXISTS LIVE** |
+| `resolve_plan_tier(p_business_id)` | PGRST202 | **42501** | **EXISTS LIVE** |
+| `clock_out_staff` | — | **42501** | **EXISTS LIVE** |
+
+`42501` is the informative answer: the function is in the schema cache and its
+grant is correctly revoked for anon. So the entitlement object surface **is**
+present live. What this still does **not** prove:
+
+```
+ENTITLEMENT OBJECT SURFACE LIVE:   YES (3 of 3 present)
+MODULE→TIER VALUES LIVE:           NOT PROVEN (42501 blocks reading the map)
+PR #142's MIGRATION APPLIED LIVE:  NOT PROVEN (see below)
+```
+
+This distinction is the whole point: `resolve_plan_tier` existing live does not
+mean `20260923120000` was applied. That migration's distinguishing artifact is
+the **0..5 ladder with trial→5 and the 26-row `module_plan_tiers` map**; neither
+value is readable through an anon key. Confirming the applied revision needs
+`SUPABASE_DB_URL` (query `schema_migrations` / `pg_proc` bodies) — it cannot be
+inferred from RPC presence, and an RPC-level probe cannot see it.
+
+### Entitlement ladder vs the published contract — all four agree
+
+Item 5 asks whether catalog = published features = module access = entitlement.
+Checked against the repository's actual published contract:
+
+| Tier | Catalog price (NGN/mo, monthly-cents) | Frontend catalog | `pricing_tiers` | Edge `VALID_PLANS` | Module gate |
+|---|---|---|---|---|---|
+| starter | 15,000 (1500000) | ✓ | ✓ | ✓ | tier 1 |
+| team | 48,000 (4800000) | ✓ | ✓ | ✓ | tier 2 |
+| business | 112,000 (11200000) | ✓ | ✓ | ✓ | tier 3 |
+| pro | 186,000 (18600000) | ✓ | ✓ | ✓ | tier 4 |
+| scale | 380,000 (38000000) | ✓ | ✓ | ✓ | tier 5 |
+
+`check_pricing_constitution.py` → **PRICING CONSTITUTION HOLDS**; plan names
+agree across all four sources; `plan_price_cents` present. The ladder is a
+**one-for-one match to the price ladder**, so it reflects the existing published
+contract rather than inventing a model. Free = tier 0 and an active trial = tier
+5 is a deliberate decision already present in the migration; it is consistent
+with the 7-day trial described in the constitution. Flagged for the owner only
+because "trial unlocks everything" is a commercial choice, not something to ratify
+by silence — but no discrepancy was found and no new pricing was invented.
+
+### Capability authority matrix (measured)
+
+For each capability: the pricing catalog text, the `features` JSONB the client
+reads, the `module_plan_tiers` min tier that issues navigation, and the
+consumers. Measured on `verify9`.
+
+| Capability | Catalog (scale tier text) | JSONB flags (starter..scale) | `module_plan_tiers` | UI consumer | Server consumer | Classification |
+|---|---|---|---|---|---|---|
+| CRM | Starter: "Core CRM & deals" | all **true** | 1 | `mg('crm')`, ROUTE_MODULE | `can_access_module`, `has_feature` | **consistent** |
+| Finance | Starter: "Invoicing with VAT & WHT" | **absent** from JSONB | 1 | `mg('finance')` | `can_access_module` | **DEAD/UNUSED** — JSONB never populated |
+| Projects | not named in catalog text | all **true** | 1 | `mg('projects')` | same | **consistent** |
+| HR | Business: "Approval workflows" (implied) | **absent** from JSONB | 2 | `mg('hr')` | same | **DEAD/UNUSED** |
+| Inventory | Business: "Multi-location inventory" | all **true** | 3 | `mg('inventory')` | same | **ACCESS CONTROL** — see below |
+| Reports | not named | **absent** | 2 | via self_audit | same | **DEAD/UNUSED** |
+| Automations | not named | `pro`/`scale` only | 5 | — | same | **ACCESS CONTROL** — gate stricter than JSONB |
+| Intelligence | Pro: "Advanced intelligence & risk" | **absent** | 4 | `mg('intelligence')` | same | **DEAD/UNUSED** |
+| API | Scale: "SSO & custom roles" (implied) | **absent** | 5 | — | `verify_api_key` | **DEAD/UNUSED** |
+| Multi-company | Scale: "Multi-subsidiary" | **absent** | 5 | `mg('multi_company')` | same | **DEAD/UNUSED** |
+| Security | not named | **absent** | 5 | — | same | **DEAD/UNUSED** |
+| SSO | Scale: "SSO & custom roles" | **absent** | 5 | — | same | **DEAD/UNUSED** |
+
+Only **3 of 12** capabilities have a JSONB flag at all. The JSONB is a
+**narrower** vocabulary (21 feature keys) than `module_plan_tiers` (26 module
+keys), so 9 capabilities fall through to `null` in the JSONB and are decided
+entirely by the module gate. That is why the client's `PAID_FEATURES` table
+exists — it is not redundant, it is the only client-side answer for the 9 keys
+the server never sends.
+
+Two classifications worth a decision:
+
+- **`Inventory` (Starter/Team) — ACCESS CONTROL.** `features.inventory = true`
+  for starter and team, but the gate requires tier 3 (business). Both sides are
+  reachable: the JSONB path via `has_feature`, the gate via navigation. A
+  starter customer is *told* inventory is included by one authority and refused
+  by the other.
+- **`Automations` (Pro) — ACCESS CONTROL, opposite direction.** `features`
+  says `true` at pro, the gate requires scale (tier 5). Pro pays ₦186,000/mo and
+  is refused a capability its own feature flag grants.
+
+Both are real access-control disagreements, not label noise. They are **not**
+live-reachable through the sidebar (`useModuleAccess` consults the server for
+routes and has no privileged bypass — verified), so today they surface only on
+a direct URL. They still need a decision because whichever side is corrected changes
+what a paying customer can open.
+
+**Sidebar/route asymmetry (found while building this matrix).**
+`Shell.tsx:203` is `return isPrivileged || accessibleModules.has(mod)` — an
+owner/admin bypasses the module gate **for navigation display** only.
+`RequireModule` and `useModuleAccess` have no such bypass and call
+`can_access_module` unconditionally. Net effect: how an owner/admin sees the
+*centrally integrated* surface can be larger than their entitlement — they can
+open a module the plan excludes (reachable by URL, not shown as locked).
+Whether that is intended (owners see everything they own) or a revenue gap is
+**an owner decision, not a bug to unilaterally patch.**
+
 ### Deployment gap: nothing deploys to production Cloudflare automatically
 
 `npm run deploy` (→ `deploy:cloudflare`) exists and is correct, but **no
