@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { formatPresenceTime, localDayKey, performPresenceAction, presenceQueuedMessage, presenceSuccessMessage, type PresenceKind } from '../lib/presence'
 import {
   Users, Calendar, Clock, Award, FileText, Briefcase,
   Plus, Loader2, Check, X, AlertCircle,
@@ -350,7 +351,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
 function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [checkingIn, setCheckingIn] = useState(false)
+  const [busy, setBusy] = useState(false)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -359,7 +360,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
 
   async function loadRecords() {
     setLoading(true)
-    
+
     const { data } = await supabase
       .from('attendance_records')
       .select('*')
@@ -370,41 +371,28 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     setLoading(false)
   }
 
-  async function handleCheckIn() {
-    setCheckingIn(true)
-    const now = new Date()
-    const today = now.toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const { error } = await supabase.from('attendance_records').insert({
-      staff_id: staffId,
-      date: today,
-      check_in: time,
-      status: 'present',
-    })
-    if (error) { alert('Failed to save: ' + error.message); return }
-    showToast('Checked in successfully!', 'success')
-    loadRecords()
-    setCheckingIn(false)
-  }
-
-  async function handleCheckOut() {
-    const now = new Date()
-    const today = new Date().toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const todayRecord = records.find(r => r.date === today)
-    if (todayRecord) {
-      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { alert('Failed to save: ' + error.message); return }
-      showToast('Checked out successfully!', 'success')
-      loadRecords()
+  // Attendance writes go through the canonical presence module so this tab and
+  // the Attendance page always operate on ONE session record. Writing the legacy
+  // text columns here previously left the canonical clock-out unable to find an
+  // open session, which surfaced to users as "clock-out is broken" (NOT_CLOCKED_IN).
+  async function handleClock(kind: PresenceKind) {
+    if (!staffId) return
+    setBusy(true)
+    try {
+      const outcome = await performPresenceAction(kind)
+      if (!outcome.ok) { showToast(outcome.message, 'error'); return }
+      if (outcome.queued) { showToast(presenceQueuedMessage(kind), 'info'); return }
+      showToast(presenceSuccessMessage(kind, outcome.data), 'success')
+      await loadRecords()
+    } finally {
+      setBusy(false)
     }
   }
 
-  const todayRecord = records[0]
-  const isCheckedIn = todayRecord?.date === new Date().toISOString().split('T')[0]
-  const isCheckedOut = isCheckedIn && todayRecord?.check_out
+  const today = localDayKey()
+  const todayRecord = records.find(r => r.date === today)
+  const isCheckedIn = Boolean(todayRecord?.check_in_at)
+  const isCheckedOut = Boolean(todayRecord?.check_in_at && todayRecord?.check_out_at)
 
   return (
     <div>
@@ -415,18 +403,19 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
           <div className="text-black mb-4">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
           {!isCheckedIn ? (
             <button
-              onClick={handleCheckIn}
-              disabled={checkingIn}
+              onClick={() => void handleClock('clock_in')}
+              disabled={busy}
               className="px-8 py-3 rounded-xl avenize-gradient text-white font-medium disabled:opacity-50"
             >
-              {checkingIn ? 'Checking in...' : 'Check In'}
+              {busy ? 'Checking in...' : 'Check In'}
             </button>
           ) : !isCheckedOut ? (
             <button
-              onClick={handleCheckOut}
-              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium"
+              onClick={() => void handleClock('clock_out')}
+              disabled={busy}
+              className="px-8 py-3 rounded-xl bg-[var(--av-danger)] text-white font-medium disabled:opacity-50"
             >
-              Check Out
+              {busy ? 'Checking out...' : 'Check Out'}
             </button>
           ) : (
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-success-soft)] text-[var(--av-success)] rounded-full">
@@ -441,11 +430,11 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div className="bg-white rounded-xl border border-black/[0.06] p-4 text-center">
             <div className="text-sm text-black">Check In</div>
-            <div className="text-lg font-semibold">{todayRecord.check_in || '--:--'}</div>
+            <div className="text-lg font-semibold">{formatPresenceTime(todayRecord.check_in_at)}</div>
           </div>
           <div className="bg-white rounded-xl border border-black/[0.06] p-4 text-center">
             <div className="text-sm text-black">Check Out</div>
-            <div className="text-lg font-semibold">{todayRecord.check_out || '--:--'}</div>
+            <div className="text-lg font-semibold">{formatPresenceTime(todayRecord.check_out_at)}</div>
           </div>
           <div className="bg-white rounded-xl border border-black/[0.06] p-4 text-center">
             <div className="text-sm text-black">Status</div>
@@ -471,8 +460,8 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
                 <span className="text-sm font-medium">{new Date(record.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
               </div>
               <div className="flex items-center gap-4 text-sm text-black">
-                <span>In: {record.check_in || '--'}</span>
-                <span>Out: {record.check_out || '--'}</span>
+                <span>In: {formatPresenceTime(record.check_in_at)}</span>
+                <span>Out: {formatPresenceTime(record.check_out_at)}</span>
                 <span className={`capitalize ${
                   record.status === 'present' ? 'text-[var(--av-success)]' :
                   record.status === 'late' ? 'text-[var(--av-warning)]' : 'text-[var(--av-danger)]'

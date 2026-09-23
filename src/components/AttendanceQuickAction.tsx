@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { getPresenceQueue } from '../lib/presenceQueue'
+import { localDayKey, performPresenceAction, presenceQueuedMessage, presenceSuccessMessage, type PresenceKind } from '../lib/presence'
 import { MotionButton } from './OrganismMotion'
 
 type AttendanceRecord = {
@@ -12,10 +13,6 @@ type AttendanceRecord = {
   check_out_at: string | null
   work_hours: number | null
   verification_status: string
-}
-
-function todayKey() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
 }
 
 function formatTime(value: string | null) {
@@ -28,11 +25,6 @@ function elapsedLabel(start: string, now: number) {
   const minutes = Math.floor((seconds % 3600) / 60)
   const secs = seconds % 60
   return `${hours}h ${String(minutes).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
-}
-
-async function getPosition() {
-  if (!navigator.geolocation) return null
-  return new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }))
 }
 
 export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
@@ -48,7 +40,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (!staffId) return
     setLoading(true)
     try {
-      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', todayKey()).maybeSingle()
+      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', localDayKey()).maybeSingle()
       if (error) throw error
       setToday((data as AttendanceRecord | null) ?? null)
     } catch (error) {
@@ -66,7 +58,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [])
 
   useEffect(() => {
-    const onOnline = () => { setOnline(true); void load() }
+    const onOnline = () => { setOnline(true); setQueued(getPresenceQueue().length); void load() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
@@ -78,42 +70,14 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const completed = Boolean(today?.check_in_at && today?.check_out_at)
   const elapsed = useMemo(() => today?.check_in_at && checkedIn ? elapsedLabel(today.check_in_at, now) : null, [today?.check_in_at, checkedIn, now])
 
-  const perform = async (kind: 'clock_in' | 'clock_out') => {
+  const perform = async (kind: PresenceKind) => {
     setBusy(true)
-    const clientEventId = crypto.randomUUID()
-    let position: GeolocationPosition | null = null
-    try { position = await getPosition() } catch { /* Server policy decides whether location is required. */ }
-    const payload = {
-      p_lat: position?.coords.latitude ?? null,
-      p_lng: position?.coords.longitude ?? null,
-      p_accuracy_meters: position?.coords.accuracy ?? null,
-      p_device: navigator.userAgent.slice(0, 240),
-      p_network_state: presenceNetworkState(),
-      p_client_event_id: clientEventId,
-    }
-
-    if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
-      setQueued(getPresenceQueue().length)
-      showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
-      setBusy(false)
-      return
-    }
-
     try {
-      const { data, error } = await supabase.rpc(kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff', payload)
-      if (error) throw error
-      showToast(data?.verification_status === 'verified' ? 'Work session recorded and location verified.' : 'Work session recorded.', 'success')
+      const outcome = await performPresenceAction(kind)
+      if (!outcome.ok) { showToast(outcome.message, 'error'); return }
+      if (outcome.queued) { setQueued(getPresenceQueue().length); showToast(presenceQueuedMessage(kind), 'info'); return }
+      showToast(presenceSuccessMessage(kind, outcome.data), 'success')
       await load()
-    } catch (error: any) {
-      const message = String(error?.message || '')
-      if (!navigator.onLine || /fetch|network|Failed to/i.test(message)) {
-        enqueuePresenceAction({ kind, payload, id: clientEventId })
-        setQueued(getPresenceQueue().length)
-        showToast('Network interrupted. The event is safely queued and will retry.', 'info')
-      } else {
-        showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
-      }
     } finally {
       setBusy(false)
     }
