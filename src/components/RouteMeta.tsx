@@ -4,10 +4,13 @@ import { useLocation } from 'react-router-dom';
 /** Runtime robots/canonical boundary for the SPA. */
 const PUBLIC_ROUTES = new Set([
   '/', '/v1', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
-  '/alternatives', '/answers', '/compare',
+  '/cookies', '/contact', '/knowledge',
+  '/alternatives', '/answers', '/compare', '/trust',
 ]);
-const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/'];
+// The legal documents are public, indexable content (robots.txt allows them and
+// the sitemap lists them), so the whole /legal/ namespace is public. Enumerating
+// each slug here instead would go stale the moment a document is added.
+const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/', '/legal/'];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_ROUTES.has(pathname)) return true;
