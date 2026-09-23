@@ -67,6 +67,22 @@ describe('Attendance single-writer contract', () => {
     }
   })
 
+  it('no module outside the canonical one re-issues the presence RPCs directly', () => {
+    // The first version of this guard only checked direct table writes, so it
+    // passed while Attendance.tsx re-issued `clock_in_staff` / `clock_out_staff`
+    // itself for offline replay — duplicating the RPC mapping, the
+    // network-failure classification and the queue-removal policy. That is the
+    // same "two implementations of one action" shape as the original defect, one
+    // layer up. Only src/lib/presence.ts may name the RPCs.
+    const offenders = walk(SRC)
+      .filter(file => !file.endsWith(`lib${sep}presence.ts`))
+      .filter(file => /\.rpc\(\s*['"](clock_in_staff|clock_out_staff)['"]/.test(readFileSync(file, 'utf8')))
+    expect(
+      offenders,
+      `Presence RPCs may only be called from src/lib/presence.ts (use performPresenceAction / performPresenceActionWithPayload). Offenders: ${offenders.join(', ')}`,
+    ).toEqual([])
+  })
+
   it('the legacy text columns are no longer read for session state', () => {
     const offenders = walk(SRC).filter(file => {
       const body = readFileSync(file, 'utf8')

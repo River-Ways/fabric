@@ -8,6 +8,9 @@ async function read(path) {
 
 function pass(label) { checks.push(`PASS: ${label}`) }
 function fail(label) { checks.push(`FAIL: ${label}`) }
+// A note records an observation that is neither a pass nor a failure. It exists
+// so an unverifiable-from-the-repo condition cannot be laundered into a PASS.
+function note(label) { checks.push(`NOTE: ${label}`) }
 function requireText(label, content, pattern) {
   if (!content || !pattern.test(content)) fail(label)
   else pass(label)
@@ -34,7 +37,31 @@ requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
-requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
+// Workers Builds commit context.
+//
+// This previously read:
+//     requireText('Workers Builds commit context',
+//                 process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
+// which PASSED with the variable unset — `'local'` matches /.+/ — so it was
+// vacuous and could never fail. It was then cited as "direct evidence" that
+// Workers Builds deploys production. That inference was circular: the only
+// thing the assertion proved was that the assertion existed.
+//
+// There is no Workers Builds configuration in this repository (wrangler.jsonc
+// has no `build` section, and `cloudflare-production.yml` has never existed on
+// any branch), and docs/operations/CLOUDFLARE_PRODUCTION.md states the opposite
+// of the earlier claim: "Cloudflare Workers Builds is NOT the current
+// production trigger."
+//
+// A repo-side assertion cannot prove a platform-side deploy exists. So this
+// check now reports an OBSERVATION instead of asserting a deploy mechanism, and
+// it never claims PASS on an empty variable.
+const workersCiSha = process.env.WORKERS_CI_COMMIT_SHA || '';
+if (workersCiSha) {
+  pass(`Workers Builds commit context (${workersCiSha.slice(0, 12)} — a Workers Builds run)`)
+} else {
+  note('Workers Builds commit context: ABSENT — this is not a Workers Builds run, so this process cannot witness the production deploy mechanism. The deploy path is stated in docs/operations/CLOUDFLARE_PRODUCTION.md and is not provable from repository contents.')
+}
 // The revision marker is what lets deployment be tied to a commit. Assert the
 // plumbing exists in the build so it cannot be silently dropped.
 requireText('Build bakes a revision marker', pkg, /build-revision\.mjs/)
@@ -95,6 +122,14 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 }
 
 const failures = checks.filter((line) => line.startsWith('FAIL:'))
+const passes = checks.filter((line) => line.startsWith('PASS:'))
+const notes = checks.filter((line) => line.startsWith('NOTE:'))
 console.log(checks.join('\n'))
-console.log(`\nCloudflare production configuration: ${checks.filter((line) => line.startsWith('PASS:')).length}/${checks.length} checks passing.`)
+// Report the three classes separately. Folding notes into the numerator would
+// let an unverifiable condition read as a pass, which is the defect this
+// script's Workers Builds check was fixed for.
+console.log(
+  `\nCloudflare production configuration: ${passes.length} passing, ` +
+  `${failures.length} failing, ${notes.length} unverifiable-from-repo.`,
+)
 if (failures.length) process.exit(1)

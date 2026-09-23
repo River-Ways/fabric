@@ -144,3 +144,77 @@ therefore remain **BLOCKED_EXTERNAL (needs service-role credentials)** rather th
 being estimated. The public production surface, the reference tables, and the
 payment/email rails were all verified anonymously, which is what the gate above
 covers.
+
+## Continuation (2026-09-23) — two false-green checks closed, one gap fixed
+
+Three defects were found by re-auditing the *gate scripts themselves* rather than
+the application. All three had the same shape: **a check that could not fail**,
+which is worse than no check because it reads as evidence.
+
+1. **`verify-cloudflare-production.mjs` — vacuous assertion, and a circular
+   conclusion built on it.** The check
+   `requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)`
+   passed with the variable **unset**, because `'local'` satisfies `/.+/`. Proven:
+   `env -u WORKERS_CI_COMMIT_SHA node scripts/verify-cloudflare-production.mjs`
+   printed `PASS: Workers Builds commit context`. That pass was then cited in the
+   audit as "direct evidence" that Cloudflare Workers Builds deploys production.
+   Both halves are now corrected: the check reports a `NOTE` (neither pass nor
+   fail) when the variable is absent, and the verdict line prints
+   `N passing, M failing, K unverifiable-from-repo` so an unverifiable condition
+   cannot be laundered into the numerator. Verified both ways: unset → `18 passing,
+   0 failing, 1 unverifiable`; set → `19 passing, 0 failing, 0 unverifiable`.
+   The audit section that asserted the Workers Builds mechanism has been replaced
+   (it was `NO` evidence + `NO` repo config + doc says the opposite).
+
+2. **Cloudflare production deploy path — mechanism status corrected to
+   `BLOCKED_EXTERNAL` at the mechanism layer, not just the read layer.**
+   `cloudflare-production.yml` (the workflow `CLOUDFLARE_PRODUCTION.md` names as
+   the manual production path) has **never existed on any branch** —
+   `git log --all --diff-filter=A` is empty. `wrangler.jsonc` has no `build`
+   section, so there is no Workers Builds config in-repo either. Which platform
+   process deploys `app.avenize.com`, and whether one runs at all, cannot be
+   determined from the repository without Cloudflare API access
+   (`CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` absent). This is now stated as
+   an external blocker instead of being reported as "automation verified".
+
+3. **Attendance — the single-writer fix had a second, unguarded entry point.**
+   `src/pages/Attendance.tsx` re-issued `clock_in_staff` / `clock_out_staff`
+   directly in its offline-replay path, duplicating the RPC mapping, the
+   network-failure classification and the queue-removal policy that
+   `src/lib/presence.ts` already owns. Same "two implementations of one action"
+   shape as the original clock-out defect, one layer up. **Fixed**: replay now
+   calls `performPresenceActionWithPayload` (the same function the live path
+   uses), so the two cannot disagree. A union-narrowing type error introduced by
+   this change was caught by `tsc` and fixed (`queued` exists only on the success
+   arm of `PresenceOutcome`).
+
+   **Regression guard added** to `tests/frontend/lib/attendanceSingleWriter.test.ts`:
+   "no module outside the canonical one re-issues the presence RPCs directly".
+   The pre-existing guard only matched direct *table* writes, which is why it
+   passed while this duplication existed. The new guard was **teeth-tested**:
+   injecting `supabase.rpc('clock_out_staff', ...)` into `Attendance.tsx` made it
+   fail with `Offenders: .../src/pages/Attendance.tsx`, then the file was restored.
+
+**Verified this continuation:** `tsc -b --noEmit` clean; `vitest run`
+**875/875 (83 files)**; `npm run build` succeeds (2 pre-existing
+`INEFFECTIVE_DYNAMIC_IMPORT` warnings in `SarahChat.tsx`/`businessOS.ts`, both
+untouched); design constitution `PASS: no design drift growth` (hex 801 vs
+baseline 1214); schema drift `OK: 242 tables, 24 RPCs, 4 buckets`; migration
+coherence `RESULT: MIGRATION COHERENCE HOLDS` (9 function / 3 table references
+unbacked, all baselined, 0 unguarded); deployment-revision verifier exits **6**
+(`BLOCKED_EXTERNAL`, Cloudflare challenge) as designed.
+
+**Additional finding recorded (P1, deliberately NOT applied):** a *fourth*
+entitlement authority exists in `src/lib/useToolAccess.ts` — `BASE_TOOLS` grants
+`crm` and `approvals` to every plan including Free, while
+`module_plan_tiers` (after `20260923120000`) places both at tier 1 (starter).
+Measured reachability: `/app/crm` and `/app/approvals` are both wrapped in
+`mg(...)`/`RequireModule`, so the server gate still stops a Free user; `/app/calendar`
+is unwrapped but is tier 0, so it agrees. Net effect is a *visible-but-gated* nav
+entry, **not** a data-exposure path. Not fixed because this session's mandate
+forbids entitlement-behaviour changes, and editing `BASE_TOOLS` would change what
+Free users see. Full analysis added to `AVENIZE_IMPLEMENTATION_AUDIT.md` under
+"a FOURTH authority layer".
+
+**PR #142 remains DRAFT/open/unmerged** (`draft=true`, `state=open`,
+`merged=false`, head `0fb2392`), as required.

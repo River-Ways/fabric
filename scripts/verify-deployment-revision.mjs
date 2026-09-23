@@ -63,6 +63,7 @@ console.log(`AUTHORITATIVE HOST: ${host}`);
 let live = null;
 let reachable = false;
 let challenged = false;
+let markerAbsent = false;
 try {
   // cache: no-store so a cached asset cannot report a stale-but-matching SHA.
   const res = await fetch(`${host}${REVISION_PATH}`, { cache: 'no-store' });
@@ -73,10 +74,36 @@ try {
   if (res.headers.get('cf-mitigated') === 'challenge') {
     challenged = true;
     console.log(`LIVE SERVED REVISION: (blocked by a Cloudflare challenge — HTTP ${res.status})`);
-  } else if (res.ok) {
-    live = JSON.parse(await res.text()).commit ?? null;
-  } else {
+  } else if (!res.ok) {
+    markerAbsent = true;
     console.log(`LIVE SERVED REVISION: (HTTP ${res.status} — marker not served)`);
+  } else {
+    // A 200 does NOT imply the marker exists. The worker is configured with
+    // not_found_handling: "single-page-application", so an absent path is served
+    // the SPA shell as text/html with status 200. Parsing that as JSON throws,
+    // which would be indistinguishable from a network failure if this parse sat
+    // in the fetch try-block — it would be reported as "unreachable" when the
+    // host is in fact reachable and simply has no marker. That is precisely the
+    // "could not check" vs "checked and it is wrong" confusion this script
+    // exists to prevent, so the parse is isolated and the content type is
+    // checked explicitly.
+    const contentType = res.headers.get('content-type') || '';
+    const text = await res.text();
+    if (!contentType.includes('json')) {
+      markerAbsent = true;
+      console.log(`LIVE SERVED REVISION: (absent — served ${contentType || 'unknown type'}, likely the SPA shell)`);
+    } else {
+      try {
+        live = JSON.parse(text).commit ?? null;
+      } catch {
+        markerAbsent = true;
+        console.log('LIVE SERVED REVISION: (absent — served malformed JSON)');
+      }
+      if (!live && !markerAbsent) {
+        markerAbsent = true;
+        console.log('LIVE SERVED REVISION: (absent — JSON served without a commit field)');
+      }
+    }
   }
 } catch (error) {
   console.log(`LIVE SERVED REVISION: (unreachable: ${String(error.message).slice(0, 80)})`);

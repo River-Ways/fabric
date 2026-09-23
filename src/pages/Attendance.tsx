@@ -4,7 +4,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { getPresenceQueue, removePresenceAction } from '../lib/presenceQueue'
-import { localDayKey, performPresenceAction, presenceErrorMessage, presenceQueuedMessage, presenceSuccessMessage, readBusinessTimezone, type PresenceKind } from '../lib/presence'
+import { localDayKey, performPresenceAction, performPresenceActionWithPayload, presenceQueuedMessage, presenceSuccessMessage, readBusinessTimezone, type PresenceKind } from '../lib/presence'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
 import PresencePolicyCard from '../components/PresencePolicyCard'
 
@@ -14,7 +14,17 @@ export default function AttendancePage() {
   const { staff } = useAuth(); const { showToast } = useToast()
   const [today,setToday]=useState<AttendanceRecord|null>(null); const [records,setRecords]=useState<AttendanceRecord[]>([]); const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(false); const [online,setOnline]=useState(typeof navigator==='undefined'?true:navigator.onLine); const [locationReady,setLocationReady]=useState(false); const [queued,setQueued]=useState(0)
   const load=useCallback(async()=>{ if(!staff?.id)return; setLoading(true); try { const {data,error}=await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,status,verification_status,verification_reason,check_in_distance_meters,check_out_distance_meters').eq('staff_id',staff.id).order('date',{ascending:false}).limit(31); if(error)throw error; const rows=(data||[]) as AttendanceRecord[]; setRecords(rows); const tz=await readBusinessTimezone(staff.business_id); setToday(rows.find(row=>row.date===localDayKey(tz.timeZone))||null) } catch(error){ console.error('attendance.load',error); showToast('Attendance could not be refreshed. Your existing records are unchanged.','error') } finally{setLoading(false)} },[showToast,staff?.id])
-  const syncQueue=useCallback(async()=>{ if(!navigator.onLine)return; const items=getPresenceQueue(); setQueued(items.length); for(const item of items){ try { if(item.kind==='clock_in'){const {error}=await supabase.rpc('clock_in_staff',item.payload);if(error)throw error}else if(item.kind==='clock_out'){const {error}=await supabase.rpc('clock_out_staff',item.payload);if(error)throw error}else continue; removePresenceAction(item.id) } catch(error:any){ const message=String(error?.message||''); if(message.includes('fetch')||message.includes('network')||message.includes('Failed to'))break; removePresenceAction(item.id); showToast(presenceErrorMessage(error),'error') } } setQueued(getPresenceQueue().length); await load() },[load,showToast])
+  // Offline replay goes through the SAME canonical path as a live action
+  // (performPresenceActionWithPayload) rather than re-issuing the RPC here. The
+  // previous version duplicated the RPC name, the network-failure classifier and
+  // the queue-removal policy in this component, which is exactly the divergence
+  // that produced the original clock-out defect: two implementations of one
+  // action that drift. Sharing the function means the RPC mapping, the retry
+  // classification and the error copy cannot disagree with the live path.
+  const syncQueue=useCallback(async()=>{ if(!navigator.onLine)return; const items=getPresenceQueue(); setQueued(items.length); for(const item of items){ if(item.kind!=='clock_in'&&item.kind!=='clock_out') continue; const outcome=await performPresenceActionWithPayload(item.kind,item.payload,item.id); // `queued` only exists on the success arm of the union, so it must be
+    // narrowed rather than read off the union.
+    if(outcome.ok&&outcome.queued) break; // still offline — stop draining, keep the item
+    removePresenceAction(item.id); if(!outcome.ok) showToast(outcome.message,'error') } setQueued(getPresenceQueue().length); await load() },[load,showToast])
   useEffect(()=>{ void load(); const onOnline=()=>{setOnline(true);void syncQueue()}; const onOffline=()=>setOnline(false); window.addEventListener('online',onOnline);window.addEventListener('offline',onOffline);setQueued(getPresenceQueue().length);return()=>{window.removeEventListener('online',onOnline);window.removeEventListener('offline',onOffline)} },[load,syncQueue])
   useEffect(()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(()=>setLocationReady(true),()=>setLocationReady(false),{enableHighAccuracy:true,timeout:5000,maximumAge:60000})},[])
   const perform=async(kind:PresenceKind)=>{if(!staff?.id)return;setBusy(true);try{const outcome=await performPresenceAction(kind);if(!outcome.ok){showToast(outcome.message,'error');return}if(outcome.queued){setQueued(getPresenceQueue().length);showToast(presenceQueuedMessage(kind),'info');return}showToast(presenceSuccessMessage(kind,outcome.data),outcome.data?.verification_status==='verified'?'success':'info');await load()}finally{setBusy(false)}}

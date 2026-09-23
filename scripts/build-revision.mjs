@@ -13,11 +13,24 @@
  * ---------------
  *   dist/build-revision.json  { "commit": "<sha>", "builtAt": "<iso>" }
  *
- * `commit` is the full 40-char SHA. Cloudflare's worker serves /assets/* from
- * the asset binding, so making the path end in `.json` keeps it in the immutable
- * asset surface — no worker change needed, and the file is content-hashed by
- * vite's manifest, so a stale deploy is detectable by comparing the value to the
- * expected SHA rather than by trusting a header.
+ * `commit` is the full 40-char SHA.
+ *
+ * WHY .json AND NOT A HASHED ASSET PATH
+ * -------------------------------------
+ * This file is written AFTER `vite build` has finished, so it is NOT
+ * content-hashed and has no place in vite's manifest — the earlier claim that
+ * "vite hashes it" was simply wrong. It is served verbatim from the assets
+ * directory (`dist/`) through the worker's ASSETS binding.
+ *
+ * Nothing about the verification depends on hashing: the verifier compares the
+ * VALUE of `commit` against the commit under test, so a stale deploy is detected
+ * by the value it serves rather than by trusting any header or filename. A plain
+ * `.json` path is used so the marker lands on the asset surface without needing a
+ * worker route.
+ *
+ * The app host sends `Cache-Control: private, no-cache, no-store, must-revalidate`
+ * (see cloudflare/worker.ts), so a verifier reads the deployed value freshly
+ * rather than from a shared cache.
  *
  * COMMIT RESOLUTION ORDER
  *   WORKERS_CI_COMMIT_SHA   (Cloudflare Workers Builds)

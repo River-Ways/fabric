@@ -465,6 +465,59 @@ WHETHER A LIVE USER CAN CURRENTLY HIT THE DIFFERENCE:
 Both are P1 and neither is applied here. Requirement: no migration until this
 analysis is accepted.
 
+### Addition — a FOURTH authority layer: the client `BASE_TOOLS` default
+
+The four-way analysis above compares `useEntitlement.ts` (PLANS/PAID_FEATURES)
+against the server. It omits a separate client constant that also decides
+navigation, in `src/lib/useToolAccess.ts`:
+
+```ts
+// Tools every plan (incl. free) gets — core chrome.
+const BASE_TOOLS: ToolKey[] = ['dashboard', 'crm', 'people', 'tasks', 'settings',
+                               'approvals', 'calendar', 'events', 'meetings']
+```
+
+`derivePlanTools()` **starts** from this set and then adds feature-flag tools, so
+these nine are granted to every plan regardless of `business_entitlements`, and
+`hasToolAccess(tool)` returns true for them before any server call. Its comment
+asserts "Tools every plan (incl. free) gets", which was consistent with the OLD
+`module_plan_tiers` but is NOT consistent with the corrected ladder in
+`20260923120000_entitlement_alignment_module_tiers.sql`:
+
+| `BASE_TOOLS` entry | server `module_plan_tiers` | contradiction |
+|---|---|---|
+| `crm` | tier 1 (starter) | client grants to **free**; server requires starter |
+| `approvals` | tier 1 (starter) | client grants to **free**; server requires starter |
+| `calendar` | tier 0 | agrees |
+| `tasks` | tier 0 | agrees |
+| `dashboard`, `people`, `settings`, `events`, `meetings` | not in the map | no module gate — agrees by default |
+
+So a **Free** business is told by `hasToolAccess` that CRM and Approvals are
+available, while `can_access_module` refuses them.
+
+**Reachability, measured rather than assumed — this is why it is P1, not P0:**
+
+- `/app/crm` is wrapped `mg('crm', <CRM/>)` (App.tsx:436) and mapped
+  `'/app/crm': 'crm'` in `ROUTE_MODULE`, so a free user clicking CRM is stopped
+  by `RequireModule` even though the sidebar may render the link. The server
+  still wins; the user sees a gate screen instead of the module.
+- `/app/approvals` is wrapped `mg('approvals', <Approvals/>)` (App.tsx:520).
+- `/app/calendar` is **not** wrapped (App.tsx:538 — `<Calendar />`), and calendar
+  is tier 0 anyway, so it agrees.
+- `Shell.itemVisible` also consults `isToolActive`, so the practical effect is a
+  visible-but-gated nav entry for free users, not unauthorized data access.
+
+**Verdict:** it is a **UX/consistency defect with no data-exposure path found** —
+the module gate and RLS remain authoritative. It is not applied here because the
+mandate for this session forbids entitlement-behaviour changes, and because
+changing `BASE_TOOLS` would change what free users see. The correct fix is to
+derive the base set from `module_plan_tiers` (or fold these entries into the
+existing `resolve_plan_tier` reconciliation) **together with** item 2 above, as
+one reviewed change with one regression test — not as a standalone edit.
+
+Recorded so the next session does not have to re-derive it, and so it is not
+mistaken for a fifth authority that "wins".
+
 
 
 ### Migration chain gaps — all 9 resolved; superseded by the RESOLUTION below
@@ -829,35 +882,80 @@ produced a Vercel deployment for as long as this config has existed. The
 legacy artifact**, which makes the original host-safety defect worse than first
 described: the gate was certifying a deployment that cannot change.
 
-**2. Production deployment is automated — by Cloudflare Workers Builds, not by GitHub Actions.**
+**2. CORRECTED AGAIN — the "Workers Builds" claim was circular reasoning, and the assertion behind it was vacuous.**
 
-`scripts/verify-cloudflare-production.mjs:37`:
+An earlier revision of this audit asserted that production deployment is
+automated by Cloudflare Workers Builds, citing
+`scripts/verify-cloudflare-production.mjs:37` as "direct evidence". Both halves
+of that were wrong, and this section is replaced rather than softened.
+
+**(a) The cited assertion could never fail.** It read:
 
 ```js
 requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
 ```
 
-`WORKERS_CI_COMMIT_SHA` is injected by **Cloudflare's own Git integration**
-(Workers Builds). Its presence in a repo-side assertion is direct evidence that
-production is built and deployed platform-side, on Cloudflare, from Git — which
-is precisely why searching `.github/workflows` for a deploy step finds nothing.
+`'local'` satisfies `/.+/`, so the check reported **PASS with the variable
+unset** — proven by running it: `env -u WORKERS_CI_COMMIT_SHA node
+scripts/verify-cloudflare-production.mjs` printed `PASS: Workers Builds commit
+context`. It asserted nothing about Workers Builds. FIXED: the check now reports
+a `NOTE` (neither pass nor fail) when the variable is absent, so an
+unverifiable-from-the-repo condition can no longer be laundered into a PASS.
+The verdict line now reports passes, failures and unverifiable-from-repo
+separately instead of a single ratio.
 
-| Question | Correction |
-|---|---|
-| (a) Is production deployment automated? | **YES** — Cloudflare Workers Builds (platform Git integration) |
-| (b) Which file performs it? | **None in `.github/workflows`** — it is Cloudflare-side config, not a repo file |
-| (c) Is a manual path also present? | **YES** — `npm run deploy` → `deploy:cloudflare` → `verify:cloudflare-build` → `verify:cloudflare-config` → `wrangler deploy --config wrangler.jsonc` |
-| (d) Is the deploy step in a repo workflow? | **NO** — and that is expected, not a gap |
+**(b) The inference was circular.** The reasoning was "the repo asserts on
+`WORKERS_CI_COMMIT_SHA`, and only Workers Builds injects it, therefore Workers
+Builds deploys production." But the only place that variable appears in the
+repository is that assertion and the two scripts written by this work — the
+claim was evidenced by the assertion that made it. A repo-side assertion cannot
+prove a platform-side deploy exists.
 
-**The actual gap is narrower and different:** the Cloudflare-side build/deploy
-configuration is external state. It is not visible, version-controlled, or
-auditable from the repository. That is `BLOCKED_EXTERNAL` (needs Cloudflare
-dashboard/API access) — **not** `MISSING`.
+**(c) The authoritative doc says the opposite.** `docs/operations/CLOUDFLARE_PRODUCTION.md`:
 
-Lesson recorded: absence of a deploy step in `.github/workflows` is not evidence
-that deployment is manual. I asserted it was; a single environment-variable
-reference disproved it. The repo tells you what *it* does, not what the platform
-does on its behalf.
+> Cloudflare Workers Builds is **not** the current production trigger. Do not
+> enable automatic Git-based production deploys unless the release-control policy
+> is intentionally changed.
+> Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`. The operator must run it from `main` and type `PROMOTE` to start a deployment.
+
+**(d) That workflow does not exist.** `cloudflare-production.yml` is absent from
+`.github/workflows/`, and `git log --all --diff-filter=A` confirms it has **never
+been committed on any branch**. `DEPLOY.md` likewise describes Workers Builds
+only as a conditional ("Workers Builds *or* an explicitly controlled Wrangler
+deployment"), which is not a verified mechanism.
+
+**What is actually true, stated at the strength the evidence supports:**
+
+| Question | Answer | Evidence |
+|---|---|---|
+| (a) Is a production deploy mechanism **configured in this repo**? | **PARTIALLY** — a manual Wrangler path exists (`npm run deploy` → `deploy:cloudflare` → `wrangler deploy --config wrangler.jsonc`), and `wrangler.jsonc` binds the real hostnames | `package.json`, `wrangler.jsonc` |
+| (b) Is it **automated**? | **NOT ESTABLISHED** — no `push`-to-`main` deploy step exists in any workflow, no Workers Builds config exists in `wrangler.jsonc` (no `build` section), and no Cloudflare API token is available in this environment to query the platform | `wrangler.jsonc` keys, `.github/workflows/`, `wrangler whoami` unavailable |
+| (c) Does the repo contain the promote workflow the doc names? | **NO** — it was never committed, so the documented manual path is not reproducible from the repository | `git log --all --diff-filter=A` empty |
+| (d) Is production's cutover described as complete? | **NO** — "the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion" | `CLOUDFLARE_PRODUCTION.md` |
+
+**Consequence for status:** the Cloudflare production deploy path is
+`OPEN`/`BLOCKED_EXTERNAL` at the mechanism layer, not merely blocked at the
+*revision-read* layer as previously recorded. Two distinct blockers:
+
+1. **Mechanism not established** — which platform-side process deploys
+   `app.avenize.com`, and whether one runs at all, cannot be determined from the
+   repository. Resolving it needs Cloudflare dashboard/API access
+   (`CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` are not present here).
+2. **Revision unreadable from this egress** — `app.avenize.com` answers
+   `403 + cf-mitigated: challenge` on every path (direct probe, below).
+
+Neither is fixable by editing the repository, and neither should have been
+reported as "automation verified".
+
+**Lesson recorded (twice wrong, both times in the same direction — inflating status):**
+First this section claimed no automation existed; then it claimed automation
+existed via Workers Builds. Both came from reasoning about a platform from
+repository contents alone. Absence of a deploy step in `.github/workflows` does
+not prove deployment is manual; a reference to `WORKERS_CI_COMMIT_SHA` does not
+prove Workers Builds is wired up. The repository describes what *it* does, not
+what the platform does on its behalf. When the evidence is a platform's external
+config, the honest status is `BLOCKED_EXTERNAL` until the platform is queried
+with credentials — not a guess in either direction.
 
 **3. Production routing, measured live.**
 
