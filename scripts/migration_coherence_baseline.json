@@ -1,0 +1,19 @@
+{
+  "note": "Objects referenced by the migration chain but never created in it. May only burn down. See scripts/check_migration_coherence.py",
+  "unbacked_functions": [
+    "derive_canonical_graph_links",
+    "emit_canonical_transaction_event",
+    "enforce_demand_state_transition",
+    "get_context_pricing",
+    "post_invoice_to_ledger",
+    "record_financial_audit",
+    "verify_business_os_downstream_effects",
+    "verify_business_os_journeys",
+    "verify_business_os_transaction_chains"
+  ],
+  "unbacked_tables": [
+    "deal_stage_suggestion_audit",
+    "financial_audit_events",
+    "platform_admin_audit_logs"
+  ]
+}
