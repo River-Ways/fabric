@@ -6,6 +6,25 @@
 
 Status legend: `CLOSED` · `IMPLEMENTED_NEEDS_PROOF` · `PARTIAL` · `MISSING` · `BLOCKED_EXTERNAL` · `FUTURE_NOT_CURRENT`
 
+**Deployment column semantics (read this before quoting any row).** `live` in
+this table means *the object was reachable on the host that was probed* — it is
+a runtime observation, not a production-deployment claim, and it does **not**
+mean "deployed to Cloudflare production". Those are different facts:
+
+```
+Cloudflare production deployment:  MANUAL, no workflow, revision UNVERIFIED
+Probed host used for most rows:    a Vercel deployment (not the production host)
+Vercel runtime PASS:               NOT production evidence
+```
+
+Per the deployment audit, the only automated Cloudflare deploy is per-PR
+preview (`cloudflare-preview.yml`, `on: pull_request`); no workflow invokes
+`npm run deploy` on push to main, and production revision is unverifiable in
+this environment. So a row marked `live` is evidence that the subsystem answers
+when probed — it is **not** evidence that the current main revision is serving
+from the production host. Rows are left as measured rather than rewritten; the
+ambiguity is named here instead of being silently resolved either way.
+
 | Capability | Status | Evidence | Commit | Deployment | Runtime | Blocker |
 |---|---|---|---|---|---|---|
 | Auth | CLOSED | `npm run typecheck` 0 · 867/867 unit · Auth health PASS live | local | `fabric-eta.vercel.app` serving | live probe 200 | — |
