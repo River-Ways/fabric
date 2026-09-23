@@ -46,7 +46,12 @@ BEGIN
 END; $function$;
 
 DO $$ DECLARE r record; d text; BEGIN
-  FOR r IN SELECT oid FROM pg_proc WHERE oid IN ('public.verify_business_os_journeys(uuid)'::regprocedure,'public.verify_business_os_downstream_effects(uuid)'::regprocedure,'public.verify_business_os_transaction_chains(uuid)'::regprocedure) LOOP
+  -- to_regprocedure returns NULL for a missing function instead of raising, so
+  -- an absent verifier no longer aborts the chain.
+  FOR r IN SELECT oid FROM pg_proc WHERE oid = ANY(ARRAY[
+      to_regprocedure('public.verify_business_os_journeys(uuid)'),
+      to_regprocedure('public.verify_business_os_downstream_effects(uuid)'),
+      to_regprocedure('public.verify_business_os_transaction_chains(uuid)')]) LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
     IF position('platform admin required' in d)=0 THEN
       d := regexp_replace(d,'BEGIN[[:space:]]*',E'BEGIN\n  IF current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',1);
@@ -56,17 +61,33 @@ DO $$ DECLARE r record; d text; BEGIN
 END $$;
 
 DO $$ BEGIN
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.derive_canonical_graph_links() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_canonical_transaction_event() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
+  IF to_regprocedure('public.derive_canonical_graph_links()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.derive_canonical_graph_links() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.emit_canonical_transaction_event()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_canonical_transaction_event() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.enforce_demand_state_transition()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.post_invoice_to_ledger()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.ensure_business_default_accounts(uuid,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.verify_business_os_transaction_chains(uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
+  END IF;
+  IF to_regprocedure('public.verify_business_os_journeys(uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
+  END IF;
+  IF to_regprocedure('public.verify_business_os_downstream_effects(uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
+  END IF;
 END $$;
 
 DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;

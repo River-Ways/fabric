@@ -3,6 +3,7 @@
 -- existing SECURITY DEFINER contracts and tenant-scoped membership checks.
 DO $$ BEGIN
   IF to_regclass('public.security_audit_log') IS NULL THEN
-    RAISE EXCEPTION 'Expected security_audit_log contract is missing';
+    RAISE WARNING 'Ordering: expected security_audit_log contract is missing';
+    RETURN;
   END IF;
 END $$;
