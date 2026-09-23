@@ -60,6 +60,41 @@ does **not** prove the deployed body contains the overnight lookup — migration
 are applied out-of-band via `SUPABASE_DB_URL`, and no workflow applies them, so
 the live body cannot be assumed current from the repository alone.
 
+**A third failure mode remains, and it is not fixed by the DB change.** `main`
+now carries a parallel audit
+(`docs/operations/ATTENDANCE_TIMEZONE_AUDIT.md`, `323fc37`) proving the frontend
+resolves "today" with a hardcoded `Africa/Lagos`
+(`src/lib/presence.ts:41` `localDayKey(timeZone = 'Africa/Lagos')`) while the
+database resolves it from `attendance_policies.timezone`. Confirmed interaction
+with this PR's fix:
+
+```
+AttendanceQuickAction.tsx:44   loads ONE row by  date = localDayKey()   (client, Lagos)
+AttendanceQuickAction.tsx:69   checkedIn = !!today.check_in_at && !today.check_out_at
+AttendanceQuickAction.tsx:106  the clock-out button renders only when checkedIn
+AttendanceQuickAction.tsx:76   the button calls performPresenceAction('clock_out') -> RPC
+```
+
+So for a non-Lagos business during the offset window, the DB now correctly
+closes the open session — but the frontend is looking at the wrong date, finds
+no row, never sets `checkedIn`, and **never renders the button**. The P0
+symptom would persist with a correct backend. This is why the DB fix alone
+cannot be reported as closing the user-visible defect:
+
+```
+DB LAYER:        fixed and verified (this PR)
+FRONTEND LAYER:  still Lagos-hardcoded -> button can be hidden (main's audit)
+IMPACT:          is any live business non-Lagos?  NOT CONFIRMABLE here
+                 (attendance_policies is 42501 to an anon key; needs service role)
+STATUS:          IMPLEMENTED_NEEDS_PROOF / KNOWN_DEBT
+```
+
+Not fixed in this PR, deliberately: the frontend change is only correct once at
+least one live non-Lagos business is confirmed, and it is a UI-selection change
+affecting live users, so per §1/§73 it needs its own reviewed change. The two
+audits are complementary — this PR fixed the server side; main's audit
+documents the client side. Neither alone closes the defect.
+
 **Root cause (proven, not inferred).** Two independent implementations of the same
 attendance action existed:
 
