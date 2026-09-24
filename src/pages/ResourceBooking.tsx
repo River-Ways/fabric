@@ -159,7 +159,7 @@ export default function ResourceBookingPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-info)] flex items-center justify-center">
             <Calendar size={24} className="text-white" />
           </div>
           <div>
