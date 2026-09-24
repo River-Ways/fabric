@@ -146,7 +146,7 @@ export default function Organogram() {
   const getNodeStyle = (level: number) => {
     const colors = [
       { bg: 'to-[#4285F4] to-[#8B5CF6]', border: 'border-[#4285F4]' },
-      { bg: 'from-blue-500 to-cyan-600', border: 'border-[var(--av-primary)]' },
+      { bg: 'from-[var(--av-primary)] to-[var(--av-primary)]', border: 'border-[var(--av-primary)]' },
       { bg: 'from-green-500 to-emerald-600', border: 'border-[var(--av-success)]' },
       { bg: 'from-white0 to-black', border: 'border-white0' },
     ]
@@ -182,7 +182,7 @@ export default function Organogram() {
             } ${selectedNode?.staff_id === node.staff_id ? 'ring-2 ring-[#4285F4]' : ''}`}
           >
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${style.bg} flex items-center justify-center text-white font-bold text-sm`}>
+              <div className={`w-10 h-10 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white font-bold text-sm`}>
                 {node.avatar_url ? (
                   <img src={node.avatar_url} alt={node.full_name} className="w-full h-full rounded-full object-cover" />
                 ) : (
@@ -459,7 +459,7 @@ export default function Organogram() {
                 {/* Department head */}
                 {head && (
                   <div className="flex items-center gap-3 p-3 rounded-xl bg-black/[0.02] mb-3">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br to-[#4285F4] to-[#8B5CF6]/50 flex items-center justify-center text-white text-xs font-bold">
+                    <div className="w-8 h-8 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-xs font-bold">
                       {head.full_name.split(' ').map((n) => n[0]).join('')}
                     </div>
                     <div>
@@ -576,7 +576,7 @@ export default function Organogram() {
             </div>
             <div className="p-6">
               <div className="flex items-center gap-4 mb-6">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br to-[#4285F4] to-[#8B5CF6]/50 flex items-center justify-center text-white text-xl font-bold">
+                <div className="w-16 h-16 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-xl font-bold">
                   {selectedNode.full_name.split(' ').map((n) => n[0]).join('')}
                 </div>
                 <div>
