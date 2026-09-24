@@ -343,13 +343,13 @@ export default function APISettings() {
           </div>
 
           {/* Info */}
-          <div className="bg-[var(--av-primary-subtle)] border border-purple-200 rounded-2xl p-6">
+          <div className="bg-[var(--av-primary-subtle)] border border-[var(--av-border)] rounded-2xl p-6">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center shrink-0">
                 <Webhook className="w-5 h-5 text-[var(--av-text)]" />
               </div>
               <div>
-                <h3 className="font-medium text-purple-900">Webhooks</h3>
+                <h3 className="font-medium text-[var(--av-text)]">Webhooks</h3>
                 <p className="text-sm text-[var(--av-primary)] mt-1">
                   Receive real-time notifications when events happen in Avenize.
                   Perfect for automation and connecting to other services.
