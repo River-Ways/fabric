@@ -60,7 +60,7 @@ export function hasPermission(userRole: UserRole, permission: string): boolean {
 
 export const ROLE_CONFIG: Record<UserRole, { label: string; color: string }> = {
   owner: { label: 'Owner', color: 'amber' },
-  admin: { label: 'Admin', color: 'purple' },
+  admin: { label: 'Admin', color: 'neutral' },
   manager: { label: 'Manager', color: 'blue' },
   team_lead: { label: 'Team Lead', color: 'emerald' },
   staff: { label: 'Staff', color: 'blue' },
@@ -71,7 +71,7 @@ export type MemberKind = 'owner' | 'staff' | 'consultant' | 'vendor' | 'expert' 
 export const MEMBER_KIND_CONFIG: Record<MemberKind, { label: string; classes: string }> = {
   owner: { label: 'Owner', classes: 'bg-amber-50 text-amber-700' },
   staff: { label: 'Staff', classes: 'bg-sky-50 text-sky-700' },
-  consultant: { label: 'Consultant', classes: 'bg-violet-50 text-violet-700' },
+  consultant: { label: 'Consultant', classes: 'bg-[var(--av-primary-subtle)] text-[var(--av-text)]' },
   vendor: { label: 'Vendor', classes: 'bg-teal-50 text-teal-700' },
   expert: { label: 'Expert', classes: 'bg-indigo-50 text-indigo-700' },
   partner: { label: 'Partner', classes: 'bg-emerald-50 text-emerald-700' },
