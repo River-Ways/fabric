@@ -5056,3 +5056,46 @@ Delta vs its #147 base is exactly 5 files / +140/-1: `App.tsx`, `ga4.ts`,
 source files to the #147 base while keeping the tests: **5 fail** (`2×
 trackSpaPageView is not a function`, `3× shouldTrackTrialStarted is not a
 function`) — tests have teeth. Restored; 9/9 green.
+
+### Session 63b (2026-09-24): Option A executed — D3/D3b closed on #147 (commit 0ddc6121)
+
+Owner chose Option A: complete #147 rather than ship it with an unreachable
+withdrawal path. Kept narrow — 3 files, no other work.
+
+**D3 (withdrawal reachable).** `showBanner` was only set true inside the
+no-stored-value branch, so after any choice the component rendered `null`
+forever with no entry point anywhere. Restored the affordance from the closed
+#146 (`CookiePolicy.tsx` button dispatching `avenize:open-cookie-preferences` +
+the `CookieConsent.tsx` listener) and seeded the panel from the stored decision
+so reopening shows the real choice. Opening emits NO gtag consent call — it
+reveals controls only, it is not a decision.
+
+**D3b (corrupt storage).** The malformed-value `catch` now shows the banner,
+still leaving Consent Mode `denied` and never fabricating a grant.
+
+**Correction to the earlier finding:** D3/D3b are PRE-EXISTING on `main` (same
+`if (!consent) setShowBanner(true)` structure + same false CookiePolicy copy).
+#147 did not introduce them — but #146, which owner-closed as "superseded", HAD
+found and fixed D3 while #147's test header narrowed from three defects to two,
+so the fix was silently lost in the supersession. LESSON (already logged as
+Session 63): diff a superseding branch against the old one for FEATURES, not
+just for the fix it carries.
+
+**Probe evidence (observed gtag calls):** fresh visitor banner → accept all
+(all four `granted`) → banner dismissed, no UI → reopened via the policy event
+(analytics `aria-checked=true`) → **no consent call on reopen** → toggled
+analytics+marketing off → save emitted all four `denied`. Corrupt storage:
+`banner reachable=true, consent calls before any click=0`.
+
+**Negative-tested:** source reverted to the previous head with the new tests
+kept → **all 5 fail**. Coverage added for exactly the owner's five required
+cases.
+
+**Gates:** tsc 0 · vitest **882/882** (84 files, +5) · build 0 · design PASS
+(hex 813/1214) · pricing HOLDS · migration 20260924120000 idempotent (2 applies,
+all 6 columns). PR #147: open/draft/unmerged, head `0ddc6121`, now
+`mergeable_state=clean`. #149 and #142 untouched.
+
+**NOT production verified** — Cloudflare 403 challenge persists on every
+production host; the probe is local jsdom against the real component. CI on
+this head: 0 steps, no runner (external).
