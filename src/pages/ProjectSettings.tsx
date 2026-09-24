@@ -20,7 +20,7 @@ const COLORS = [
   { id: 'indigo', value: '#111111', label: 'Indigo' },
   { id: 'green', value: '#10B981', label: 'Green' },
   { id: 'amber', value: '#F59E0B', label: 'Amber' },
-  { id: 'purple', value: '#111111', label: 'Purple' },
+  { id: 'neutral', value: '#111111', label: 'Neutral' },
   { id: 'red', value: '#EF4444', label: 'Red' },
   { id: 'blue', value: '#3B82F6', label: 'Blue' },
   { id: 'pink', value: '#71717A', label: 'Pink' },
@@ -174,7 +174,7 @@ export default function ProjectSettings() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
-                <Palette size={18} className="text-purple-500" />
+                <Palette size={18} className="text-[var(--av-text-secondary)]" />
               </div>
               <div>
                 <h2 className="font-medium">Job Types</h2>
