@@ -343,7 +343,7 @@ export default function PayrollPage() {
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-[var(--av-primary-soft)]">
-                <Wallet className="w-5 h-5 text-purple-600" />
+                <Wallet className="w-5 h-5 text-[var(--av-text)]" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(stats.totalPaid)}</p>
@@ -455,7 +455,7 @@ export default function PayrollPage() {
                           {run.status === 'approved' && canManage && (
                             <button
                               onClick={() => updateRunStatus(run, 'paid')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-purple-600 hover:bg-purple-50 rounded"
+                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-text)] hover:bg-[var(--av-primary-subtle)] rounded"
                               title="Mark as Paid"
                             >
                               <Wallet className="w-4 h-4" />
