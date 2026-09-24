@@ -198,7 +198,7 @@ export default function Chat() {
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
-  const sendMessage = async () =>
+  const sendMessage = async () => {
     if (!newMessage.trim() || !selectedChannel || !staff) return
 
     const { error } = await supabase.from('messages').insert({
