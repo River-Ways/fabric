@@ -2,7 +2,7 @@
   "counts": {
     "tables": 514,
     "views": 6,
-    "functions": 565,
+    "functions": 566,
     "buckets": 8,
     "edge_functions": 27
   },
@@ -4411,6 +4411,17 @@
     },
     {
       "kind": "function",
+      "name": "attendance_max_session_hours",
+      "defined_in": "20260925000000_overnight_clock_out_repair.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "attribution_revenue",
       "defined_in": "20260914153000_attribution_revenue_touch_rollup.sql",
       "repairable": false,
@@ -5106,7 +5117,7 @@
     {
       "kind": "function",
       "name": "clock_out_staff",
-      "defined_in": "20260817110100_presence_field_rpcs.sql",
+      "defined_in": "20260925000000_overnight_clock_out_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6882,9 +6893,9 @@
     {
       "kind": "function",
       "name": "get_plan_features",
-      "defined_in": "20260822125000_manual_payment_flow.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_plan text"
@@ -8738,9 +8749,9 @@
     {
       "kind": "function",
       "name": "resolve_plan_tier",
-      "defined_in": "20260821170000_payment_entitlement_sync.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -10528,6 +10539,9 @@
     ],
     "assess_four_reality_discrepancy": [
       "p_assessment_id uuid"
+    ],
+    "attendance_max_session_hours": [
+      ""
     ],
     "attribution_revenue": [
       "p_business_id uuid"

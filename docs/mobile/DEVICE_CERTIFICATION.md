@@ -65,8 +65,8 @@ Every row needs evidence. Rows without hardware are not "probably fine".
 | Finance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
 | HR | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | requires device | BLOCKED_EXTERNAL |
 | Clock In | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | date-key logic unit-tested; device path unverified | BLOCKED_EXTERNAL |
-| Clock Out | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | same | BLOCKED_EXTERNAL |
-| Overnight attendance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | server closes by policy timezone; device path unverified | BLOCKED_EXTERNAL |
+| Clock Out | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | server state-based lookup proven on Postgres; device path unverified | TESTED (logic) |
+| Overnight attendance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | server state-based lookup proven on Postgres (7 scenarios); device path unverified | TESTED (logic) |
 | Timezone | PARTIAL | PARTIAL | `businessTimezone` unit tests prove the client key matches the SQL key across zones; not device-verified | TESTED (logic) |
 | Camera | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | Capacitor grants `CAMERA`; needs hardware | BLOCKED_EXTERNAL |
 | Microphone | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | Capacitor grants `RECORD_AUDIO`; needs hardware | BLOCKED_EXTERNAL |
@@ -120,6 +120,54 @@ The live distribution of `attendance_policies.timezone` cannot be read without
 a service-role credential (RLS correctly denies the publishable key), so
 prevalence remains unknown — see `ATTENDANCE_TIMEZONE_AUDIT.md`.
 
+### Overnight clock-out — `CLOSED` (code), device run still `BLOCKED_EXTERNAL`
+
+The timezone fix above aligned the *date key*, but a separate defect remained:
+`clock_out_staff` located the open session by **today's local date**. An
+overnight shift is dated to the previous day, so after midnight there was no
+row for "today" and the function raised `NOT_CLOCKED_IN` — the shift could
+never be closed. This is a real P0: the employee is stranded with an open
+session and no way to end it.
+
+Reproduced against Postgres before the fix (same-day Lagos `CLOSED`; overnight
+Lagos and overnight New York both `NOT_CLOCKED_IN`, 1 row left open).
+
+Fixed in two places:
+
+- **Server** — `20260925000000_overnight_clock_out_repair.sql` resolves the open
+  session by *state* (`check_in_at IS NOT NULL AND check_out_at IS NULL`,
+  newest first) rather than by today's date, so the local-date boundary no
+  longer hides it. It keeps a bounded staleness guard
+  (`attendance_max_session_hours()`, 24h) so a genuinely abandoned session is
+  refused with `STALE_SESSION` instead of being silently closed at an absurd
+  duration, and duplicate clock-out stays idempotent.
+- **Client** — `src/lib/attendanceSession.ts` resolves the same state from the
+  rows already loaded, so the Check Out button is offered after midnight.
+  `Attendance.tsx` and `AttendanceQuickAction.tsx` use it. Overnight detection
+  compares the session date to the **business-local** today key, not to the
+  presence of a today row (which is exactly what is missing after midnight).
+
+Evidence (`CLOSED` = verified, not asserted):
+
+| Scenario | Result |
+|---|---|
+| Same-day Lagos (regression) | `CLOSED(9.00h)` |
+| Overnight Lagos (in 22:00, out 02:00) | `CLOSED(4.00h)`, 0 rows left open |
+| Overnight `America/New_York` | `CLOSED(5.00h)` |
+| Duplicate clock-out | `duplicate: true` (idempotent) |
+| Nothing open | `NOT_CLOCKED_IN` |
+| Abandoned 20-day session | `STALE_SESSION`, row stays open |
+| `anon` execute privilege | `f` (denied) / `authenticated` `t` |
+
+The migration applies clean and is idempotent on a fresh Postgres (applied
+twice, no errors) and is exercised through the real `clock_out_staff` rather
+than a paraphrase. Client resolution is covered by
+`tests/frontend/lib/attendanceSession.test.ts` (8 tests, including the
+after-midnight case where `today` is null).
+
+Device confirmation of the overnight path is still `BLOCKED_EXTERNAL` — the
+server logic is proven, the on-device journey is not.
+
 The remaining `Africa/Lagos` literals in `Subsidiaries.tsx` and
 `localization.ts` were new-record defaults, not attendance logic; both now
 reference `DEFAULT_BUSINESS_TIMEZONE` so the default cannot drift from the SQL
@@ -141,7 +189,7 @@ a device (airplane mode, mid-session loss, recovery) is `BLOCKED_EXTERNAL`.
 
 | Item | Status |
 |---|---|
-| Orphaned `src/components/capture/` (ImageCapture/VoiceCapture/AttachmentTray/useAttachmentUploads) — unreachable, implies a capability that isn't shipped | OPEN |
+| Orphaned `src/components/capture/` — unreachable second capture surface | CLOSED (deleted; guarded by `nativeConfigContract.test.ts`) |
 | OS push notifications not implemented | OPEN |
 
 ### External blockers
@@ -178,7 +226,7 @@ a device (airplane mode, mid-session loss, recovery) is `BLOCKED_EXTERNAL`.
 | iOS real device | BLOCKED_EXTERNAL | no hardware/signing |
 | Authentication | TESTED | Supabase config verified in bundle; live RPCs reachable; device run pending |
 | Core navigation | TESTED | build + routes intact; device run pending |
-| Attendance | TESTED (logic) | timezone fix + 10 unit tests; device run pending |
+| Attendance | TESTED (logic) | timezone fix + 10 unit tests; overnight clock-out fix + 8 resolver tests + 7 Postgres scenarios; device run pending |
 | Camera | TESTED (config) | `CAMERA` in APK; Capacitor grant path read; device run pending |
 | Microphone | TESTED (config) | `RECORD_AUDIO` in APK; device run pending |
 | Files | TESTED (config) | `onShowFileChooser` present; device run pending |

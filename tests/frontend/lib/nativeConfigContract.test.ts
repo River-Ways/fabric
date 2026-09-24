@@ -78,6 +78,45 @@ describe('native configuration contract', () => {
   describe('iOS configuration', () => {
     const plist = read('ios/App/App/Info.plist')
 
+    it('has exactly one capture surface', () => {
+      // Capture is a meeting capability. A second standalone capture surface was
+      // removed because it was unreachable and duplicated MeetingCapture/Receipts.
+      // This guards against it silently coming back as a competing surface.
+      expect(existsSync(join(ROOT, 'src/components/capture'))).toBe(false)
+      const appSource = read('src/App.tsx')
+      expect(appSource).not.toContain('components/capture')
+    })
+
+    it('keeps the version consistent across web, Android and iOS', () => {
+      // An artifact that reports a different version per platform cannot be
+      // traced back to a source commit during certification.
+      const pkgVersion = JSON.parse(read('package.json')).version
+      const androidName = /versionName\s+"([^"]+)"/.exec(read('android/app/build.gradle'))?.[1]
+      const iosMarketing = /MARKETING_VERSION = ([^;]+);/.exec(
+        read('ios/App/App.xcodeproj/project.pbxproj'),
+      )?.[1].trim()
+
+      expect(androidName).toBeDefined()
+      expect(iosMarketing).toBeDefined()
+      expect(androidName).toBe(pkgVersion)
+      expect(iosMarketing).toBe(pkgVersion)
+    })
+
+    it('keeps build numbers numeric and in step', () => {
+      const androidCode = Number(
+        /versionCode\s+(\d+)/.exec(read('android/app/build.gradle'))?.[1],
+      )
+      const iosBuild = Number(
+        /CURRENT_PROJECT_VERSION = (\d+);/.exec(
+          read('ios/App/App.xcodeproj/project.pbxproj'),
+        )?.[1],
+      )
+      // Both stores reject a non-numeric or decreasing build number.
+      expect(Number.isInteger(androidCode)).toBe(true)
+      expect(Number.isInteger(iosBuild)).toBe(true)
+      expect(androidCode).toBe(iosBuild)
+    })
+
     it('builds the xcodeproj that Capacitor 8 actually generates', () => {
       // Capacitor 8 uses Swift Package Manager; `cap sync ios` writes
       // CapApp-SPM/Package.swift and never an App.xcworkspace (no Podfile).

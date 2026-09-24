@@ -26,8 +26,16 @@ Derived from:
 | Web directory | `dist` |
 | `androidScheme` / `iosScheme` | `https` |
 | Package version | `1.0.0` |
+| Android `versionName` / `versionCode` | `1.0.0` / `1` |
+| iOS `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` | `1.0.0` / `1` |
 | Production backend | `https://kgsgqvatyleetyquffya.supabase.co` |
 | Production hostname (web funnel) | `app.avenize.com` / `avenize.com` |
+
+The three version declarations were **not** in step: `package.json` said `1.0.0`
+while both native projects said `1.0`. An artifact that reports a different
+version per platform cannot be traced to a source commit, so the natives were
+aligned to `1.0.0` and `nativeConfigContract.test.ts` now fails on any
+divergence (name and build number).
 
 `@capacitor/app` is the only native plugin, so camera, microphone, file
 selection, geolocation and preferences are **not** Capacitor plugins — they are
@@ -60,6 +68,29 @@ Verify an artifact against a commit:
 ```bash
 grep -ro '<commit-sha>' android/app/src/main/assets/public/assets/*.js
 ```
+
+Verified for the synced trees at `0f48215`: the HEAD SHA is present in
+`android/app/src/main/assets/public/assets/index-CKIrKp_4.js` and
+`ios/App/App/public/assets/index-CKIrKp_4.js`.
+
+### CI gates on this workflow
+
+Three defects were found in `.github/workflows/mobile-native-build.yml` and
+fixed:
+
+1. **No `pull_request` trigger.** The native gates ran only on push to `main`,
+   so a change that broke the Android or iOS build was first observed as a
+   broken `main`, not on the pull request that caused it. Added (with `src/**`
+   to the path filters, which were also missing — a web-only change could not
+   previously trigger a native rebuild at all).
+2. **Node 22 instead of `.nvmrc` (24.18.0).** The native artifacts were being
+   built on a different major than the one the Cloudflare/web build uses. Both
+   jobs now use `node-version-file: '.nvmrc'`.
+3. **iOS built a workspace that cannot exist.** Capacitor 8 resolves iOS plugins
+   over Swift Package Manager, so `cap sync ios` writes
+   `ios/App/CapApp-SPM/Package.swift` and never an `App.xcworkspace`. The job now
+   builds `ios/App/App.xcodeproj -scheme App`, and
+   `nativeConfigContract.test.ts` guards the invocation.
 
 ## 3. Android
 
@@ -179,18 +210,20 @@ Verified in `node_modules/@capacitor/android/.../BridgeWebChromeClient.java`:
 `RECORD_AUDIO`+`MODIFY_AUDIO_SETTINGS`, then grants or denies based on the
 user's answer. `onShowFileChooser` is present for file inputs.
 
-### Orphaned capture components — `OPEN`
+### Orphaned capture components — `CLOSED`
 
 `src/components/capture/` (`ImageCapture.tsx`, `VoiceCapture.tsx`,
-`AttachmentTray.tsx`, `useAttachmentUploads.ts`) has **no reachable importer**.
+`AttachmentTray.tsx`, `useAttachmentUploads.ts`) had **no reachable importer** —
 `grep -rn "ImageCapture\|VoiceCapture\|AttachmentTray\|useAttachmentUploads"
-src/` returns only references among those four files. `/app/capture` redirects
-to `/app/meetings`, and the live capture surface is inside `MeetingCapture`
-(typed note/decision/action, `SpeechRecognition`, `<input type="file">`).
+src/ tests/` matched only those four files. `/app/capture` redirects to
+`/app/meetings`, and the live capture surface is inside `MeetingCapture`
+(typed note/decision/action, `SpeechRecognition`, `<input type="file">`), with
+receipt OCR in `Receipts.tsx`.
 
-So the Quick Capture image/voice UI in that directory is not shipped to users.
-Either wire it into a real surface or delete it; leaving it implies a capability
-that does not exist.
+The directory was **deleted**: it was a second, unreachable capture surface, and
+`AICapture.tsx` documents the product decision that "capture is a meeting
+capability, not a standalone workspace". `nativeConfigContract.test.ts` now
+asserts the directory does not exist, so it cannot silently return.
 
 ## 6. Payment return contract
 
