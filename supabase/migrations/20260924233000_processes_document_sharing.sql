@@ -128,6 +128,7 @@ create policy "Channels visible to members"
   );
 
 drop policy if exists "Channel members join" on public.channel_members;
+drop policy if exists channel_members_select on public.channel_members;
 create policy "Members can join as themselves"
   on public.channel_members for insert to authenticated
   with check (staff_id = (select id from public.staff where user_id = (select auth.uid()) and is_active = true));
