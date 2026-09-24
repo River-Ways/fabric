@@ -158,7 +158,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260924193007_overnight_clock_out_repair.sql",
+      "defined_in": "20260924193504_harden_attendance_max_session_hours.sql",
       "frontend_referenced": false,
       "name": "attendance_max_session_hours",
       "security_sensitive": true,
