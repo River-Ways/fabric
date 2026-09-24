@@ -113,6 +113,70 @@ LIST_STATES = ("LOADING", "EMPTY", "ERROR")
 FORM_STATES_EXEMPT = ("EMPTY",)
 
 
+# Revenue/activation impact of a route gap. A mechanically detected gap is not
+# automatically worth fixing: the route-state rule is a release-quality control,
+# not permission to rewrite 176 routes before the product can acquire a paying
+# customer. Only REVENUE_CRITICAL and ACTIVATION_CRITICAL routes are fixed on
+# sight; CORE_PRODUCT and SECONDARY stay queued.
+IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    # Money path: pricing -> checkout -> payment -> entitlement -> plan state.
+    (
+        "REVENUE_CRITICAL",
+        (
+            "/signup",
+            "/login",
+            "/auth/callback",
+            "/pricing",
+            "/subscription",
+            "/upgrade",
+            "/checkout",
+            "/payment",
+            "/premium",
+        ),
+    ),
+    # Public conversion surfaces: quotes, signing, booking, lead capture.
+    (
+        "REVENUE_CRITICAL",
+        ("/quote", "/sign/", "/book", "/lead", "/portal"),
+    ),
+    # First-run activation: onboarding, business creation, the /app landing.
+    (
+        "ACTIVATION_CRITICAL",
+        ("/onboarding", "/app", "/settings/profile"),
+    ),
+)
+
+
+def classify_impact(route: dict) -> str:
+    """Return the business impact of a route gap.
+
+    Matched on the route path (and component name as a fallback) so a route that
+    reaches the money or activation path is fixed first, while mechanical
+    detections elsewhere stay queued rather than triggering a redesign.
+    """
+    path = (route.get("path") or "").strip()
+    comp = (route.get("component") or "").strip()
+    # Normalise a component-style key (e.g. "pricing") into a path-like probe.
+    probe = path if path.startswith("/") else f"/{path}"
+
+    for impact, prefixes in IMPACT_RULES:
+        for raw_prefix in prefixes:
+            # A trailing slash in a rule prefix must not break the boundary
+            # test ("/sign/" + "/" would never equal "/sign/:token").
+            prefix = raw_prefix.rstrip("/")
+            if probe == prefix or probe.startswith(f"{prefix}/"):
+                return impact
+            # Component-name match for routes recorded without a leading slash.
+            if comp and comp.lower() == prefix.strip("/").lower():
+                return impact
+
+    if any(k in probe.lower() for k in ("subscription", "billing", "invoice", "revenue", "sales")):
+        return "CORE_PRODUCT"
+    if any(k in probe.lower() for k in ("dashboard", "tasks", "crm", "people", "projects")):
+        return "CORE_PRODUCT"
+    return "SECONDARY"
+
+
 def classify_gap(route: dict) -> tuple[str, str]:
     """Classify a reported state gap so it becomes tracked work, not a score.
 
@@ -230,17 +294,18 @@ def main() -> int:
         "",
         "### Real gaps — data-driven surfaces missing explicit states",
         "",
-        "| Route | Component | Missing states | Classification | Evidence |",
-        "| --- | --- | --- | --- | --- |",
+        "| Route | Component | Missing states | Impact | Classification | Evidence |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in gaps:
         missing = ", ".join(s for s, ok in r["states"].items() if not ok)
         cls, why = classify_gap(r)
+        impact = classify_impact(r)
         lines.append(
-            f"| `{r['path']}` | `{r['component']}` | {missing} | {cls} | {why} |"
+            f"| `{r['path']}` | `{r['component']}` | {missing} | {impact} | {cls} | {why} |"
         )
     if not gaps:
-        lines.append("| _(none)_ | | | | |")
+        lines.append("| _(none)_ | | | | | |")
 
     # The gap count is a tracked queue, never a closed item. Without this
     # classification the table reads as a defect list with no owner and no
@@ -253,6 +318,18 @@ def main() -> int:
         lines += ["", "Gap queue tally:"]
         for key in sorted(tally):
             lines.append(f"- {key}: {tally[key]}")
+
+    # Impact tally drives the fix order: only REVENUE_CRITICAL and
+    # ACTIVATION_CRITICAL are closed now; the rest stay queued as tracked work.
+    impact_tally: dict[str, int] = {}
+    for r in gaps:
+        imp = classify_impact(r)
+        impact_tally[imp] = impact_tally.get(imp, 0) + 1
+    if impact_tally:
+        lines += ["", "Gap impact tally:"]
+        for key in ("REVENUE_CRITICAL", "ACTIVATION_CRITICAL", "CORE_PRODUCT", "SECONDARY"):
+            if key in impact_tally:
+                lines.append(f"- {key}: {impact_tally[key]}")
 
     lines += [
         "",
