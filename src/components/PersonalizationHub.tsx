@@ -214,7 +214,7 @@ export function LearningLoopIndicator() {
       <div className="flex -space-x-1">
         <div className="w-4 h-4 rounded-full bg-blue-400 flex items-center justify-center text-white text-[8px]">L</div>
         <div className="w-4 h-4 rounded-full bg-green-400 flex items-center justify-center text-white text-[8px]">L</div>
-        <div className="w-4 h-4 rounded-full bg-purple-400 flex items-center justify-center text-white text-[8px]">L</div>
+        <div className="w-4 h-4 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-[8px]">L</div>
       </div>
       <span>Learning from your patterns...</span>
     </div>
