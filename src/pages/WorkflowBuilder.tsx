@@ -22,6 +22,9 @@ interface Workflow {
   category?: string
   created_by?: string | null
   owner_id?: string | null
+  schedule_interval_minutes?: number | null
+  next_run_at?: string | null
+  last_scheduled_at?: string | null
   created_at: string
 }
 
@@ -34,6 +37,34 @@ interface WorkflowStep {
 
 const TRIGGER_TYPES = [
   { value: 'manual', label: 'Manual', desc: 'Start this process when you need it' },
+  { value: 'on_create', label: 'When it starts', desc: 'Run automatically when the selected business event happens' },
+  { value: 'on_update', label: 'When it changes', desc: 'Run automatically when the selected business event happens' },
+  { value: 'scheduled', label: 'On a schedule', desc: 'Run automatically at a repeat interval' },
+]
+
+const EVENT_OPTIONS = [
+  { value: 'EmployeeJoined', label: 'New employee is added', entity: 'staff' },
+  { value: 'EmployeeExited', label: 'Employee exits', entity: 'staff' },
+  { value: 'DealWon', label: 'A deal is won', entity: 'deals' },
+  { value: 'DealLost', label: 'A deal is lost', entity: 'deals' },
+  { value: 'PaymentReceived', label: 'A payment is received', entity: 'payments' },
+  { value: 'InvoiceOverdue', label: 'An invoice becomes overdue', entity: 'invoices' },
+  { value: 'TaskCompleted', label: 'A task is completed', entity: 'tasks' },
+  { value: 'TaskOverdue', label: 'A task becomes overdue', entity: 'tasks' },
+  { value: 'ProjectDelayed', label: 'A project is delayed', entity: 'projects' },
+  { value: 'ContractExpiring', label: 'A contract is nearing expiry', entity: 'contracts' },
+  { value: 'CustomerInactive', label: 'A customer becomes inactive', entity: 'customers' },
+  { value: 'CampaignConverted', label: 'A campaign converts', entity: 'campaigns' },
+  { value: 'InventoryLow', label: 'Inventory becomes low', entity: 'inventory' },
+  { value: 'PayrollDue', label: 'Payroll becomes due', entity: 'payroll' },
+]
+
+const SCHEDULE_OPTIONS = [
+  { value: 15, label: 'Every 15 minutes' },
+  { value: 30, label: 'Every 30 minutes' },
+  { value: 60, label: 'Every hour' },
+  { value: 240, label: 'Every 4 hours' },
+  { value: 1440, label: 'Every day' },
 ]
 
 const ACTION_TYPES = [
@@ -83,6 +114,8 @@ export default function WorkflowBuilderPage() {
     description: '',
     triggerType: 'manual',
     entityType: 'tasks',
+    eventType: 'EmployeeJoined',
+    scheduleIntervalMinutes: 60,
     steps: [] as WorkflowStep[],
   })
 
@@ -125,7 +158,14 @@ export default function WorkflowBuilderPage() {
         name: form.name,
         description: form.description,
         trigger_type: form.triggerType,
-        trigger_config: { entity_type: form.entityType },
+        trigger_config: {
+          entity_type: form.entityType,
+          ...(form.triggerType === 'on_create' || form.triggerType === 'on_update'
+            ? { event_type: form.eventType }
+            : {}),
+        },
+        schedule_interval_minutes: form.triggerType === 'scheduled' ? form.scheduleIntervalMinutes : null,
+        next_run_at: form.triggerType === 'scheduled' ? new Date().toISOString() : null,
         steps: form.steps,
         is_active: false,
         created_by: staff.id,
@@ -135,18 +175,20 @@ export default function WorkflowBuilderPage() {
       }
 
       if (editingWorkflow) {
-        await supabase
+        const { error } = await supabase
           .from('workflows')
           .update(workflowData)
           .eq('id', editingWorkflow.id)
+        if (error) throw error
       } else {
-        await supabase.from('workflows').insert(workflowData)
+        const { error } = await supabase.from('workflows').insert(workflowData)
+        if (error) throw error
       }
 
       setShowModal(false)
       setEditingWorkflow(null)
-      setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', steps: [] })
-      loadWorkflows()
+      setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: [] })
+      await loadWorkflows()
     } catch (e) {
       console.error('Failed to save workflow:', e)
     }
@@ -163,7 +205,17 @@ export default function WorkflowBuilderPage() {
         p_input: { idempotency_key: \`manual-\${workflow.id}-\${Date.now()}\` },
       })
       if (error) throw error
-      setRunMessage(\`Process started successfully. Run: \${runId}\`)
+      const { data: run, error: runError } = await supabase
+        .from('workflow_runs')
+        .select('status,error_message')
+        .eq('id', runId)
+        .maybeSingle()
+      if (runError) throw runError
+      if (run?.status === 'failed') {
+        setRunMessage(\`Process run failed: \${run.error_message || 'The process needs attention.'}\`)
+      } else {
+        setRunMessage(\`Process \${run?.status || 'started'} successfully. Run: \${runId}\`)
+      }
       await loadWorkflows()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'This process could not be started.'
@@ -177,11 +229,16 @@ export default function WorkflowBuilderPage() {
 
   async function handleToggleWorkflow(workflow: Workflow) {
     try {
-      await supabase
+      const activating = !workflow.is_active
+      const { error } = await supabase
         .from('workflows')
-        .update({ is_active: !workflow.is_active })
+        .update({
+          is_active: activating,
+          next_run_at: activating && workflow.trigger_type === 'scheduled' ? new Date().toISOString() : null,
+        })
         .eq('id', workflow.id)
-      loadWorkflows()
+      if (error) throw error
+      await loadWorkflows()
     } catch (e) {
       console.error('Failed to toggle workflow:', e)
     }
@@ -205,6 +262,8 @@ export default function WorkflowBuilderPage() {
       description: workflow.description || '',
       triggerType: workflow.trigger_type,
       entityType: workflow.trigger_config?.entity_type || 'tasks',
+      eventType: workflow.trigger_config?.event_type || 'EmployeeJoined',
+      scheduleIntervalMinutes: workflow.schedule_interval_minutes || 60,
       steps: workflow.steps || [],
     })
     setShowModal(true)
@@ -256,7 +315,7 @@ export default function WorkflowBuilderPage() {
 
       {runMessage && <div className="mb-4 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-sm">{runMessage}</div>}
 
-      <div className="mb-6"><div className="flex items-center justify-between mb-3"><div><h2 className="font-medium">Start from a template</h2><p className="text-xs text-black">You can change every step before saving.</p></div></div><div className="grid md:grid-cols-2 gap-3">{PROCESS_TEMPLATES.map(template => <button key={template.name} onClick={() => { setEditingWorkflow(null); setForm({ name: template.name, description: template.description, triggerType: 'manual', entityType: template.category, steps: template.steps as WorkflowStep[] }); setShowModal(true) }} className="text-left bg-white rounded-2xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/40"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)]"><GitBranch size={18}/></div><div><div className="font-medium text-sm">{template.name}</div><div className="text-xs text-black capitalize">{template.category}</div></div></div><p className="text-xs text-black mt-3">{template.description}</p></button>)}</div></div>
+      <div className="mb-6"><div className="flex items-center justify-between mb-3"><div><h2 className="font-medium">Start from a template</h2><p className="text-xs text-black">You can change every step before saving.</p></div></div><div className="grid md:grid-cols-2 gap-3">{PROCESS_TEMPLATES.map(template => <button key={template.name} onClick={() => { setEditingWorkflow(null); setForm({ name: template.name, description: template.description, triggerType: 'manual', entityType: template.category, eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: template.steps as WorkflowStep[] }); setShowModal(true) }} className="text-left bg-white rounded-2xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/40"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)]"><GitBranch size={18}/></div><div><div className="font-medium text-sm">{template.name}</div><div className="text-xs text-black capitalize">{template.category}</div></div></div><p className="text-xs text-black mt-3">{template.description}</p></button>)}</div></div>
 
       {/* Workflows List */}
       {loading ? (
@@ -501,7 +560,7 @@ export default function WorkflowBuilderPage() {
                 onClick={() => {
                   setShowModal(false)
                   setEditingWorkflow(null)
-                  setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', steps: [] })
+                  setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: [] })
                 }}
                 className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
               >
