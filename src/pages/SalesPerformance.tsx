@@ -108,7 +108,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
     <div>
       {/* Current Target Progress */}
       {currentTarget && (
-        <div className="bg-gradient-to-br from-purple-500 to-[#8B5CF6] rounded-2xl p-6 text-white mb-6">
+        <div className="to-[#8B5CF6] rounded-2xl p-6 text-white mb-6">
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="text-sm opacity-80">
@@ -249,11 +249,11 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
     <div>
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-4 text-white">
+        <div className="from-green-500 to-green-600 rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Pending Commission</p>
           <h2 className="text-2xl font-bold">₦{pendingCommission.toLocaleString()}</h2>
         </div>
-        <div className="bg-gradient-to-br from-purple-500 to-[#8B5CF6] rounded-2xl p-4 text-white">
+        <div className="to-[#8B5CF6] rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total Earned</p>
           <h2 className="text-2xl font-bold">₦{totalCommission.toLocaleString()}</h2>
         </div>
@@ -460,7 +460,7 @@ function WinLossTab({ businessId }: { businessId?: string }) {
     <div>
       {/* Win Rate Summary */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-6 text-white text-center">
+        <div className="from-green-500 to-green-600 rounded-2xl p-6 text-white text-center">
           <p className="text-sm opacity-80">Win Rate</p>
           <h2 className="text-4xl font-bold">{winRate.toFixed(0)}%</h2>
         </div>
