@@ -51,15 +51,37 @@ export default function CookieConsent() {
     // silently stops after the first visit.
     try {
       const parsed = JSON.parse(stored) as Partial<CookiePreferences>
-      applyConsentToGtag({
+      const restored: CookiePreferences = {
         essential: true,
         analytics: parsed.analytics === true,
         marketing: parsed.marketing === true,
         functional: parsed.functional === true,
-      })
+      }
+      // Seed the panel with the stored decision so reopening it shows what the
+      // visitor actually chose rather than defaults.
+      setPreferences(restored)
+      applyConsentToGtag(restored)
     } catch {
-      /* malformed stored value — leave Consent Mode at its denied default */
+      // Malformed stored value: fall back to ASKING. Consent Mode stays at its
+      // denied default, but suppressing the banner here would strand the
+      // visitor with no way to ever make or change a choice.
+      const timer = setTimeout(() => setShowBanner(true), 1000)
+      return () => clearTimeout(timer)
     }
+  }, [])
+
+  // Consent must be withdrawable, not merely grantable. The banner never
+  // returns once a choice is stored, so without an explicit entry point a
+  // visitor who accepted could never revoke — which the Cookie Policy promises
+  // they can. Opening the panel does NOT itself change consent: it only reveals
+  // the controls, and the stored decision still stands until the visitor saves.
+  useEffect(() => {
+    const open = () => {
+      setShowBanner(true)
+      setShowSettings(true)
+    }
+    window.addEventListener('avenize:open-cookie-preferences', open)
+    return () => window.removeEventListener('avenize:open-cookie-preferences', open)
   }, [])
 
   const handleAcceptAll = () => {
@@ -161,7 +183,7 @@ export default function CookieConsent() {
                     <p className="text-sm text-black">Help us understand how visitors use our site</p>
                   </div>
                   <button
-                    onClick={() => setPreferences(p => ({ ...p, analytics: !p.analytics }))}
+                    role="switch" aria-label="Analytics cookies" aria-checked={preferences.analytics} onClick={() => setPreferences(p => ({ ...p, analytics: !p.analytics }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
                       preferences.analytics ? 'bg-[var(--av-primary)]' : 'bg-white'
                     }`}
@@ -179,7 +201,7 @@ export default function CookieConsent() {
                     <p className="text-sm text-black">Used to deliver relevant advertisements</p>
                   </div>
                   <button
-                    onClick={() => setPreferences(p => ({ ...p, marketing: !p.marketing }))}
+                    role="switch" aria-label="Marketing cookies" aria-checked={preferences.marketing} onClick={() => setPreferences(p => ({ ...p, marketing: !p.marketing }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
                       preferences.marketing ? 'bg-[var(--av-primary)]' : 'bg-white'
                     }`}
@@ -197,7 +219,7 @@ export default function CookieConsent() {
                     <p className="text-sm text-black">Remember your preferences and settings</p>
                   </div>
                   <button
-                    onClick={() => setPreferences(p => ({ ...p, functional: !p.functional }))}
+                    role="switch" aria-label="Functional cookies" aria-checked={preferences.functional} onClick={() => setPreferences(p => ({ ...p, functional: !p.functional }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
                       preferences.functional ? 'bg-[var(--av-primary)]' : 'bg-white'
                     }`}

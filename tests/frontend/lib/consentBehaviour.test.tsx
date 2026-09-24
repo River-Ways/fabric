@@ -123,3 +123,128 @@ describe('consent — observed gtag behaviour', () => {
     expect(calls.some(c => c.kind === 'update' && c.payload.ad_storage === 'granted')).toBe(true)
   })
 })
+
+/**
+ * D3 (reachability). Observed on `main` and on the D1/D2 branch: `showBanner`
+ * was only ever set true in the "no stored value" branch, so once a visitor
+ * had made ANY choice the component rendered null forever and there was no
+ * entry point anywhere in the app. Consent was grantable but not withdrawable —
+ * while the component's own copy said "you can update your preferences at any
+ * time". D3b is the same class of stranding for malformed storage.
+ *
+ * These assert the OBSERVED result of reopening, not the presence of a
+ * listener: a listener alone proves nothing about whether the controls appear,
+ * nor whether reopening silently mutates consent.
+ */
+describe('consent — withdrawal must be reachable (D3)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    delete (window as unknown as { gtag?: unknown }).gtag
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** The exact event the Cookie Policy "Manage cookie preferences" button dispatches. */
+  const openPreferences = () =>
+    act(() => {
+      window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences'))
+    })
+
+  const renderStored = (prefs: Record<string, boolean>) => {
+    localStorage.setItem(
+      'cookie_consent',
+      JSON.stringify({ essential: true, ...prefs, timestamp: '2026-01-01T00:00:00.000Z' }),
+    )
+    const calls = installGtagSpy()
+    render(
+      <MemoryRouter>
+        <CookieConsent />
+      </MemoryRouter>,
+    )
+    return calls
+  }
+
+  it('D3: a visitor with a stored GRANT can reopen the preferences panel', () => {
+    renderStored({ analytics: true, marketing: true, functional: true })
+
+    // Before reopening there is no UI at all — this is the defect.
+    expect(screen.queryByRole('button', { name: /save preferences/i })).toBeNull()
+
+    openPreferences()
+
+    expect(
+      screen.getByRole('button', { name: /save preferences/i }),
+      'Consent must be withdrawable. Without a reopen path a visitor who accepted can never revoke.',
+    ).toBeTruthy()
+  })
+
+  it('D3: a visitor with a stored DENIAL can also reopen the preferences panel', () => {
+    renderStored({ analytics: false, marketing: false, functional: false })
+
+    openPreferences()
+
+    expect(screen.getByRole('button', { name: /save preferences/i })).toBeTruthy()
+  })
+
+  it('D3: reopening reflects the stored choice and does NOT itself grant consent', () => {
+    const calls = renderStored({ analytics: true, marketing: false, functional: false })
+    calls.length = 0
+
+    openPreferences()
+
+    // The panel shows what was actually chosen...
+    expect(screen.getByRole('switch', { name: /analytics cookies/i }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('switch', { name: /marketing cookies/i }).getAttribute('aria-checked')).toBe('false')
+
+    // ...and merely opening it must not emit any consent mutation.
+    expect(
+      calls.filter(c => c.kind === 'update').length,
+      'Opening the panel is not a consent decision. It must not push a grant.',
+    ).toBe(0)
+  })
+
+  it('D3: revoking through the reopened panel denies all four consent signals', () => {
+    const calls = renderStored({ analytics: true, marketing: true, functional: true })
+    openPreferences()
+    calls.length = 0
+
+    // Withdraw analytics and marketing, then save — the withdrawal journey.
+    fireEvent.click(screen.getByRole('switch', { name: /analytics cookies/i }))
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+
+    const update = calls.filter(c => c.kind === 'update').pop()
+    expect(update, 'Saving must push a consent update.').toBeTruthy()
+    expect(update!.payload).toEqual({
+      analytics_storage: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    })
+  })
+
+  it('D3b: malformed stored consent makes the UI reachable again', () => {
+    localStorage.setItem('cookie_consent', '{not valid json')
+    const calls = installGtagSpy()
+
+    vi.useFakeTimers()
+    render(
+      <MemoryRouter>
+        <CookieConsent />
+      </MemoryRouter>,
+    )
+    act(() => { vi.advanceTimersByTime(1200) })
+    vi.useRealTimers()
+
+    // Corrupt storage must fall back to ASKING, not to silently suppressing the
+    // banner forever (which leaves the visitor unable to ever consent).
+    expect(
+      screen.getByRole('button', { name: /accept all/i }),
+      'A corrupt stored value must not strand the visitor with no consent UI.',
+    ).toBeTruthy()
+    // And it must not fabricate a grant from an unparseable value.
+    expect(calls.some(c => c.payload.analytics_storage === 'granted')).toBe(false)
+  })
+})
