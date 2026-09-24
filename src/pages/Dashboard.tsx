@@ -130,7 +130,7 @@ export default function Dashboard() {
       // through unknown so Promise.all accepts the mixed conditional array.
       const fetches: Promise<any>[] = [
         supabase.from('tasks').select('id,title,due_date,priority,status,created_at')
-          .eq('business_id', bid).eq('status', 'pending')
+          .eq('business_id', bid).in('status', ['todo', 'in_progress'])
           .order('due_date', { ascending: true }).limit(8) as unknown as Promise<any>,
         supabase.from('staff').select('id').eq('business_id', bid) as unknown as Promise<any>,
       ]
@@ -505,7 +505,10 @@ export default function Dashboard() {
               </div>
               <div className="flex gap-2">
                 <ViewPicker value={view} onChange={setView} />
-                <button className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm hover:bg-[var(--av-surface-2)]">Explain</button>
+                <button
+                  onClick={() => window.dispatchEvent(new CustomEvent('avenize:sarah-open', { detail: { message: `Explain my current ${primaryMetric.label} and what I should do next.` } }))}
+                  className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm hover:bg-[var(--av-surface-2)]"
+                >Explain</button>
               </div>
             </div>
             <div className="mt-6 min-h-40 flex items-end gap-2 rounded-xl bg-[var(--av-surface-2)] p-5">
