@@ -73,14 +73,24 @@ serve(async (req) => {
   const data = event?.data ?? {}
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
-  const { error: ins } = await admin.from('payment_webhook_events').insert({
-    provider: 'paddle',
-    event_id: eventId,
-    event_type: eventType,
-    payload: event,
-  })
-  if (ins?.code === '23505') return json({ status: 'duplicate' })
-  if (ins) return json({ error: ins.message }, 500)
+  const { data: existingEvent, error: existingEventError } = await admin
+    .from('payment_webhook_events')
+    .select('processing_result, processed_at')
+    .eq('provider', 'paddle')
+    .eq('event_id', eventId)
+    .maybeSingle()
+  if (existingEventError) return json({ error: existingEventError.message }, 500)
+  if (existingEvent?.processing_result === 'processed') return json({ status: 'duplicate' })
+
+  if (!existingEvent) {
+    const { error: ins } = await admin.from('payment_webhook_events').insert({
+      provider: 'paddle',
+      event_id: eventId,
+      event_type: eventType,
+      payload: event,
+    })
+    if (ins?.code !== '23505' && ins) return json({ error: ins.message }, 500)
+  }
 
   const finish = async (result: string, error?: string) => {
     await admin.from('payment_webhook_events')
