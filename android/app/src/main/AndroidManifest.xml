@@ -29,6 +29,16 @@
                 <data android:scheme="com.avenize.app" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
 
+            <!-- Payment round-trip: the provider redirects the system browser to
+                 the app's callback page, which bounces here with only an opaque
+                 reference. The app re-verifies server-side before trusting it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.avenize.app" android:host="checkout" android:pathPrefix="/return" />
+            </intent-filter>
+
         </activity>
 
         <provider
