@@ -210,7 +210,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
 
         {/* Beta Request Banner */}
-        <div className="from-blue-800 to-blue-900 rounded-2xl p-8 mb-6 text-white">
+        <div className="bg-[var(--av-primary)] rounded-2xl p-8 mb-6 text-white">
           <div className="flex items-start gap-4">
             <div className="w-14 h-14 rounded-xl bg-white flex items-center justify-center">
               <Zap className="w-7 h-7 text-white" />
