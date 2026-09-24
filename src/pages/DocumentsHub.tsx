@@ -306,8 +306,8 @@ export default function DocumentsHub() {
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#8B5CF6]/10 flex items-center justify-center">
-              <Folder size={20} className="text-[#8B5CF6]" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center">
+              <Folder size={20} className="text-[var(--av-text)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.folders}</p>
@@ -394,8 +394,8 @@ export default function DocumentsHub() {
                 className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer group"
               >
                 <div className="flex items-start justify-between mb-2">
-                  <div className="w-12 h-12 rounded-xl bg-[#8B5CF6]/10 flex items-center justify-center">
-                    <Folder size={24} className="text-[#8B5CF6]" />
+                  <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
+                    <Folder size={24} className="text-[var(--av-text)]" />
                   </div>
                   <button className="p-1 opacity-0 group-hover:opacity-100 transition">
                     <MoreVertical size={16} className="text-black/40" />
@@ -462,7 +462,7 @@ export default function DocumentsHub() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Folder size={20} className="text-[#8B5CF6]" />
+                      <Folder size={20} className="text-[var(--av-text)]" />
                       <span className="font-medium text-black">{folder.name}</span>
                     </div>
                   </td>
