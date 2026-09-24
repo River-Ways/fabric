@@ -41,6 +41,18 @@ export default function CookieConsent() {
     w.__avenizeGtmLoaded = true
   }
 
+  const pushGtmConsentState = (prefs: CookiePreferences) => {
+    if (typeof window === 'undefined') return
+    const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
+    dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
+    dataLayerWindow.dataLayer.push({
+      event: 'avenizeConsentUpdate',
+      avenizeAnalyticsConsent: prefs.analytics,
+      avenizeMarketingConsent: prefs.marketing,
+      avenizeFunctionalConsent: prefs.functional,
+    })
+  }
+
   const applyConsentToGtag = (prefs: CookiePreferences) => {
     const gtag = (window as any).gtag
     if (typeof gtag !== 'function') return
@@ -76,6 +88,7 @@ export default function CookieConsent() {
       // visitor actually chose rather than defaults.
       setPreferences(restored)
       applyConsentToGtag(restored)
+      pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
@@ -143,6 +156,7 @@ export default function CookieConsent() {
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
+    pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
   }
 
