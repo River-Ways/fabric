@@ -95,6 +95,20 @@ data → metrics → intelligence → recommendation → action → outcome → 
 
 ---
 
+## Operational lifecycle events now emitted ✅
+
+Major operational creation and status-transition events now pass through the canonical `business_events` emitter and dispatcher, making them available to reusable processes without module-specific automation.
+
+- `lead_created`, `deal_created`
+- `invoice_created`, `invoice_sent`
+- `payment_failed`
+- `expense_created`, `expense_approved`, `expense_rejected`
+- `project_created`, `project_completed`
+- `task_created`, `task_overdue`
+- `purchase_created`, `purchase_approved`
+- `supplier_created`
+- `subscription_started`, `subscription_cancelled`
+
 ## Planned events (§5 examples — not yet emitted) ⏳
 
 The directive lists candidate events. Those below are NOT yet wired (no trigger
