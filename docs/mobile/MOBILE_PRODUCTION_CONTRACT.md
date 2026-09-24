@@ -328,3 +328,79 @@ credentials and remain `BLOCKED_EXTERNAL`:
 - Signed store artifacts (AAB / IPA).
 
 Covered in `docs/mobile/DEVICE_CERTIFICATION.md`.
+
+## 10. Attendance clock-out — verified against the real database
+
+`clock_out_staff` is the function behind the mobile Clock Out action, so its
+behaviour was reproduced against the full migration chain on `postgres:15`
+(313/322 migrations apply; see §11 for the 9 pre-existing failures). Results
+below are actual function output, not source inspection:
+
+| Case | Result | Verdict |
+| ---- | ------ | ------- |
+| Same-day, Lagos | `status=present`, `work_hours=9.00`, 0 rows left open | correct |
+| Overnight, Lagos (in yesterday 22:00) | `work_hours=4.00`, 0 rows left open | correct |
+| Overnight, America/New_York | `work_hours=5.00`, 0 rows left open | correct |
+| Overnight double-tap | `duplicate=true`, `work_hours=5.00`, same `attendance_id` | correct |
+| Nothing open | raises `NOT_CLOCKED_IN` | correct |
+| Abandoned 20 days | raises `STALE_SESSION`, row deliberately left open | correct |
+| Closed 5 days ago | raises `NOT_CLOCKED_IN` (not a false duplicate) | correct |
+| Cross-tenant (Lagos staff, NY row) | raises `NOT_CLOCKED_IN`, NY row untouched | correct |
+| Privileges | `anon=false`, `authenticated=true` | correct |
+
+The overnight double-tap case was a **real defect found in this pass**, not a
+hypothetical. The overnight repair resolved the *open* session by state but left
+the *duplicate* lookup date-keyed (`and date = v_local_date`). Because an
+overnight shift closes a row dated to the check-in day, the date-keyed duplicate
+lookup found nothing and raised `NOT_CLOCKED_IN` for exactly the shift the
+migration exists to fix. `src/pages/Attendance.tsx` renders that as "There is no
+active work session to check out." — a misleading error on a session that had
+just closed successfully.
+
+Fixed by resolving the duplicate by `check_out_at` recency, bounded by
+`v_max_hours` so a session closed days ago is honestly reported as
+`NOT_CLOCKED_IN` rather than as a duplicate. The now-unused `v_local_date` was
+removed so the date-keyed lookup cannot return.
+
+Business timezone: the client reads `attendance_policies.timezone` via
+`useAttendanceTimezone` and mirrors the SQL `coalesce(..., 'Africa/Lagos')`
+exactly (`src/lib/businessTimezone.ts`). It does not assume Lagos — the
+America/New_York case above exercises the non-Lagos path server-side.
+
+## 11. Migration chain — 9 pre-existing failures, not caused by mobile work
+
+Applying the full chain on a clean `postgres:15` + `ci_shim`:
+
+- this branch: **313 applied / 9 failed** (322 files)
+- `origin/main`: **312 applied / 9 failed** (321 files)
+
+The same 9 files fail on both. None is touched by this branch, and the objects
+they depend on are never created by any migration
+(`integrity_dependencies`, `record_financial_audit`,
+`verify_business_os_journeys` all have zero `create` statements across the
+chain). They are missing-dependency cascades, pre-existing on `main`.
+
+Two contributing conditions worth recording:
+
+- **Six duplicate migration timestamps** exist (`20260909223000`,
+  `20260909230000`, `20260909235900`, `20260910000500`, `20260910003000`, `zz`).
+  `supabase.migration.naming` is `severity: P3, blocking: false`, so this does
+  not gate CI. Renumbering was deliberately **not** attempted: the risk of
+  double-applying to the live database outweighs the benefit while the affected
+  files are unapplied.
+- The `migration-test` job runs with `ON_ERROR_STOP=1` and `exit $FAIL`, so any
+  migration error fails that job. This is a real standing red on `main`, not
+  something introduced here.
+
+## 12. Android release signing — verified absent
+
+`android/app/build.gradle` declares `applicationId "com.avenize.app"`,
+`versionCode 1`, `versionName "1.0.0"`, and takes `minSdk`/`targetSdk`/
+`compileSdk` from `variables.gradle` (24 / 36 / 36). It contains **no
+`signingConfigs` block at all** — the release build type is unsigned. Release
+signing therefore remains `BLOCKED_EXTERNAL` pending a keystore and its
+credentials; no keystore, password or key material is committed or requested.
+
+Build outputs (`android/app/build/`, `android/.gradle/`) are present in the
+working tree but **not tracked** (0 of 54 tracked Android files are artifacts),
+so no build output is shipped in the repository.
