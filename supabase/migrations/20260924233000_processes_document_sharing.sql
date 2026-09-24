@@ -106,12 +106,23 @@ create policy "Business members can update workflow runs"
       select business_id from public.staff where user_id = (select auth.uid()) and is_active = true))
   );
 
+create or replace function public.is_channel_member(p_channel_id uuid)
+returns boolean language sql security definer set search_path = public stable as $
+  select exists (
+    select 1 from public.channel_members cm
+    join public.staff s on s.id = cm.staff_id
+    where cm.channel_id = p_channel_id and s.user_id = (select auth.uid()) and s.is_active = true
+  );
+$;
+revoke execute on function public.is_channel_member(uuid) from public, anon;
+grant execute on function public.is_channel_member(uuid) to authenticated;
+
 drop policy if exists "Channels visible to business" on public.channels;
 create policy "Channels visible to members"
   on public.channels for select to authenticated
   using (
     (type = 'public' and business_id in (select business_id from public.staff where user_id = (select auth.uid()) and is_active = true))
-    or id in (select channel_id from public.channel_members where staff_id = (select id from public.staff where user_id = (select auth.uid()) and is_active = true))
+    or public.is_channel_member(id)
   );
 
 drop policy if exists "Channel members join" on public.channel_members;
