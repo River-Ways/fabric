@@ -116,11 +116,6 @@ export default function WorkflowBuilderPage() {
       setMembers(memberData || [])
       setDocuments(docData || [])
       setChannels(channelData || [])
-        .from('workflows')
-        .select('*')
-        .eq('business_id', staff.business_id)
-        .order('created_at', { ascending: false })
-
       setWorkflows(data || [])
     } catch (e) {
       console.error('Failed to load workflows:', e)
