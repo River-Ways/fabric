@@ -227,7 +227,7 @@ export default function LeaveManagementPage() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm"
         >
           <Plus size={16} />
           Request Leave
@@ -241,7 +241,7 @@ export default function LeaveManagementPage() {
             <div className="flex items-center gap-2 mb-3">
               <div 
                 className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: bal.leave_type.color || '#6366F1' }} 
+                style={{ backgroundColor: bal.leave_type.color || '#111111' }} 
               />
               <span className="font-medium text-sm">{bal.leave_type.name}</span>
             </div>
@@ -270,7 +270,7 @@ export default function LeaveManagementPage() {
               onClick={() => setTab(t.key as any)}
               className={`px-4 py-2 rounded-lg text-sm font-medium ${
                 tab === t.key 
-                  ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                  ? 'bg-[var(--av-primary, #111111)] text-white' 
                   : 'bg-white border border-black/10'
               }`}
             >
@@ -309,7 +309,7 @@ export default function LeaveManagementPage() {
                     <div className="flex items-start gap-4">
                       <div 
                         className="w-10 h-10 rounded-lg flex items-center justify-center text-white"
-                        style={{ backgroundColor: req.leave_type.color || '#6366F1' }}
+                        style={{ backgroundColor: req.leave_type.color || '#111111' }}
                       >
                         <Calendar size={18} />
                       </div>
@@ -377,7 +377,7 @@ export default function LeaveManagementPage() {
                           </div>
                           <div 
                             className="px-2 py-1 rounded-full text-xs font-medium text-white"
-                            style={{ backgroundColor: req.leave_type.color || '#6366F1' }}
+                            style={{ backgroundColor: req.leave_type.color || '#111111' }}
                           >
                             {req.leave_type.name}
                           </div>
@@ -568,7 +568,7 @@ function LeaveRequestModal({
                     onClick={() => setForm({ ...form, half_day_period: 'morning' })}
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'morning' 
-                        ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                        ? 'bg-[var(--av-primary, #111111)] text-white' 
                         : 'bg-black/10'
                     }`}
                   >
@@ -579,7 +579,7 @@ function LeaveRequestModal({
                     onClick={() => setForm({ ...form, half_day_period: 'afternoon' })}
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'afternoon' 
-                        ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                        ? 'bg-[var(--av-primary, #111111)] text-white' 
                         : 'bg-black/10'
                     }`}
                   >
@@ -614,7 +614,7 @@ function LeaveRequestModal({
             <button 
               type="submit" 
               disabled={submitting || totalDays === 0}
-              className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+              className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #111111)] text-white font-medium disabled:opacity-50"
             >
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>
