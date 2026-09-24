@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../../../src/lib/attendanceSession'
+
+function row(over: Partial<AttendanceSessionRow>): AttendanceSessionRow {
+  return { id: 'r1', date: '2026-09-21', check_in_at: '2026-09-21T08:00:00Z', check_out_at: null, work_hours: null, ...over }
+}
+
+describe('attendance session resolution', () => {
+  it('offers check-in when nothing is open and today is untouched', () => {
+    const d = resolveAttendanceDisplay(null, null, '2026-09-21')
+    expect(d.state).toBe('not_started')
+    expect(d.canCheckIn).toBe(true)
+    expect(d.canCheckOut).toBe(false)
+  })
+
+  it('same-day open session is active and closable', () => {
+    const today = row({ id: 'today' })
+    const d = resolveAttendanceDisplay(today, today, '2026-09-21')
+    expect(d.state).toBe('active')
+    expect(d.overnight).toBe(false)
+    expect(d.canCheckOut).toBe(true)
+    expect(d.canCheckIn).toBe(false)
+  })
+
+  // The defect this guards: after midnight the row is dated to the previous
+  // day, so today is null. Reading today alone would show "not started".
+  it('overnight session is active even though today has no row', () => {
+    const open = row({ id: 'overnight', date: '2026-09-21' })
+    const d = resolveAttendanceDisplay(null, open, '2026-09-22')
+    expect(d.state).toBe('overnight_active')
+    expect(d.overnight).toBe(true)
+    expect(d.canCheckOut).toBe(true)
+    // Must not offer a second check-in while a session is open.
+    expect(d.canCheckIn).toBe(false)
+    expect(d.active?.id).toBe('overnight')
+  })
+
+  it('overnight session is detected when today also has an unrelated row', () => {
+    const today = row({ id: 'today', date: '2026-09-22' })
+    const open = row({ id: 'overnight', date: '2026-09-21' })
+    const d = resolveAttendanceDisplay(today, open, '2026-09-22')
+    expect(d.state).toBe('overnight_active')
+    expect(d.active?.id).toBe('overnight')
+  })
+
+  it('reports completed once today is checked out', () => {
+    const today = row({ check_out_at: '2026-09-21T17:00:00Z', work_hours: 9 })
+    const d = resolveAttendanceDisplay(today, null, '2026-09-21')
+    expect(d.state).toBe('completed')
+    expect(d.canCheckIn).toBe(false)
+    expect(d.canCheckOut).toBe(false)
+    expect(d.active?.work_hours).toBe(9)
+  })
+
+  it('ignores a closed row passed as the open session', () => {
+    const closed = row({ check_out_at: '2026-09-21T17:00:00Z' })
+    const d = resolveAttendanceDisplay(null, closed, '2026-09-21')
+    expect(d.state).toBe('not_started')
+    expect(d.canCheckIn).toBe(true)
+  })
+
+  it('ignores a row with no check-in', () => {
+    const d = resolveAttendanceDisplay(null, row({ check_in_at: null }), '2026-09-21')
+    expect(d.state).toBe('not_started')
+    expect(d.canCheckIn).toBe(true)
+  })
+
+  it('never allows both check-in and check-out at once', () => {
+    const cases: Array<[AttendanceSessionRow | null, AttendanceSessionRow | null]> = [
+      [null, null],
+      [row({}), row({})],
+      [null, row({ date: '2026-09-20' })],
+      [row({ check_out_at: '2026-09-21T17:00:00Z' }), null],
+    ]
+    for (const [today, open] of cases) {
+      const d = resolveAttendanceDisplay(today, open, '2026-09-22')
+      expect(d.canCheckIn && d.canCheckOut).toBe(false)
+    }
+  })
+})
+
+// The server rule that the resolver above mirrors. These assert the shape of
+// clock_out_staff in the migration, because the failure mode is a *server*
+// branch that looks correct in isolation but contradicts the overnight fix.
+describe('clock_out_staff idempotency contract', () => {
+  const migration = readFileSync(
+    'supabase/migrations/20260925000000_overnight_clock_out_repair.sql',
+    'utf8',
+  )
+
+  it('resolves the open session by state, not by the current date', () => {
+    // The open-session lookup must not be date-keyed — that is the original bug.
+    const openLookup = migration.slice(migration.indexOf('The session to close is the OPEN one'))
+    expect(openLookup).toContain('check_out_at is null')
+    expect(openLookup.slice(0, 600)).not.toMatch(/and\s+date\s*=\s*v_local_date/)
+  })
+
+  it('resolves the duplicate case by recency, not by today\'s date', () => {
+    // The duplicate branch is the part that was date-keyed and therefore raised
+    // NOT_CLOCKED_IN for an overnight double-tap. It must key on check_out_at
+    // recency, bounded so a long-closed session is not reported as a duplicate.
+    const dupStart = migration.indexOf('A repeat clock-out on a session closed')
+    const dupEnd = migration.indexOf("message='NOT_CLOCKED_IN'", dupStart)
+    expect(dupStart).toBeGreaterThan(-1)
+    const dupBranch = migration.slice(dupStart, dupEnd)
+    expect(dupBranch).toContain('check_out_at is not null')
+    expect(dupBranch).toContain('check_out_at > v_now - make_interval(hours => v_max_hours)')
+    expect(dupBranch).not.toMatch(/and\s+date\s*=\s*v_local_date/)
+  })
+
+  it('no longer declares the date variable the buggy lookup depended on', () => {
+    // Leaving v_local_date in place invites the date-keyed lookup back.
+    expect(migration).not.toMatch(/^\s*v_local_date\s+date;/m)
+  })
+
+  it('keeps the abandoned-session guard distinct from the duplicate path', () => {
+    // A 20-day-old open session must be refused (STALE_SESSION), not closed with
+    // an invented duration and not silently reported as a duplicate.
+    expect(migration).toContain("message='STALE_SESSION'")
+    const staleAt = migration.indexOf("message='STALE_SESSION'")
+    const dupAt = migration.indexOf('A repeat clock-out on a session closed')
+    expect(dupAt).toBeLessThan(staleAt)
+  })
+})
