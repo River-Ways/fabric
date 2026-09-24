@@ -182,7 +182,7 @@ export default function OrganizationPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
             <Building2 size={24} className="text-white" />
           </div>
           <div>
@@ -365,7 +365,7 @@ function DepartmentRow({
 
         {/* Icon */}
         <div className="w-10 h-10 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center shrink-0">
-          <Building2 size={18} className="text-violet-500" />
+          <Building2 size={18} className="text-[var(--av-text)]" />
         </div>
 
         {/* Info */}
