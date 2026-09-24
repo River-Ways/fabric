@@ -34,6 +34,34 @@ interface WorkflowStep {
 
 const TRIGGER_TYPES = [
   { value: 'manual', label: 'Manual', desc: 'Start this process when you need it' },
+  { value: 'on_create', label: 'When it starts', desc: 'Run automatically when the selected business event happens' },
+  { value: 'on_update', label: 'When it changes', desc: 'Run automatically when the selected business event happens' },
+  { value: 'scheduled', label: 'On a schedule', desc: 'Run automatically at a repeat interval' },
+]
+
+const EVENT_OPTIONS = [
+  { value: 'EmployeeJoined', label: 'New employee is added', entity: 'staff' },
+  { value: 'EmployeeExited', label: 'Employee exits', entity: 'staff' },
+  { value: 'DealWon', label: 'A deal is won', entity: 'deals' },
+  { value: 'DealLost', label: 'A deal is lost', entity: 'deals' },
+  { value: 'PaymentReceived', label: 'A payment is received', entity: 'payments' },
+  { value: 'InvoiceOverdue', label: 'An invoice becomes overdue', entity: 'invoices' },
+  { value: 'TaskCompleted', label: 'A task is completed', entity: 'tasks' },
+  { value: 'TaskOverdue', label: 'A task becomes overdue', entity: 'tasks' },
+  { value: 'ProjectDelayed', label: 'A project is delayed', entity: 'projects' },
+  { value: 'ContractExpiring', label: 'A contract is nearing expiry', entity: 'contracts' },
+  { value: 'CustomerInactive', label: 'A customer becomes inactive', entity: 'customers' },
+  { value: 'CampaignConverted', label: 'A campaign converts', entity: 'campaigns' },
+  { value: 'InventoryLow', label: 'Inventory becomes low', entity: 'inventory' },
+  { value: 'PayrollDue', label: 'Payroll becomes due', entity: 'payroll' },
+]
+
+const SCHEDULE_OPTIONS = [
+  { value: 15, label: 'Every 15 minutes' },
+  { value: 30, label: 'Every 30 minutes' },
+  { value: 60, label: 'Every hour' },
+  { value: 240, label: 'Every 4 hours' },
+  { value: 1440, label: 'Every day' },
 ]
 
 const ACTION_TYPES = [
@@ -83,6 +111,8 @@ export default function WorkflowBuilderPage() {
     description: '',
     triggerType: 'manual',
     entityType: 'tasks',
+    eventType: 'EmployeeJoined',
+    scheduleIntervalMinutes: 60,
     steps: [] as WorkflowStep[],
   })
 
@@ -125,7 +155,14 @@ export default function WorkflowBuilderPage() {
         name: form.name,
         description: form.description,
         trigger_type: form.triggerType,
-        trigger_config: { entity_type: form.entityType },
+        trigger_config: {
+          entity_type: form.entityType,
+          ...(form.triggerType === 'on_create' || form.triggerType === 'on_update'
+            ? { event_type: form.eventType }
+            : {}),
+        },
+        schedule_interval_minutes: form.triggerType === 'scheduled' ? form.scheduleIntervalMinutes : null,
+        next_run_at: form.triggerType === 'scheduled' ? new Date().toISOString() : null,
         steps: form.steps,
         is_active: false,
         created_by: staff.id,
@@ -145,8 +182,8 @@ export default function WorkflowBuilderPage() {
 
       setShowModal(false)
       setEditingWorkflow(null)
-      setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', steps: [] })
-      loadWorkflows()
+      setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: [] })
+      await loadWorkflows()
     } catch (e) {
       console.error('Failed to save workflow:', e)
     }
@@ -177,11 +214,16 @@ export default function WorkflowBuilderPage() {
 
   async function handleToggleWorkflow(workflow: Workflow) {
     try {
-      await supabase
+      const activating = !workflow.is_active
+      const { error } = await supabase
         .from('workflows')
-        .update({ is_active: !workflow.is_active })
+        .update({
+          is_active: activating,
+          next_run_at: activating && workflow.trigger_type === 'scheduled' ? new Date().toISOString() : null,
+        })
         .eq('id', workflow.id)
-      loadWorkflows()
+      if (error) throw error
+      await loadWorkflows()
     } catch (e) {
       console.error('Failed to toggle workflow:', e)
     }
@@ -205,6 +247,8 @@ export default function WorkflowBuilderPage() {
       description: workflow.description || '',
       triggerType: workflow.trigger_type,
       entityType: workflow.trigger_config?.entity_type || 'tasks',
+      eventType: workflow.trigger_config?.event_type || 'EmployeeJoined',
+      scheduleIntervalMinutes: workflow.schedule_interval_minutes || 60,
       steps: workflow.steps || [],
     })
     setShowModal(true)
@@ -501,7 +545,7 @@ export default function WorkflowBuilderPage() {
                 onClick={() => {
                   setShowModal(false)
                   setEditingWorkflow(null)
-                  setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', steps: [] })
+                  setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: [] })
                 }}
                 className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
               >
