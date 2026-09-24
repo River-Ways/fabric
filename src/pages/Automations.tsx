@@ -210,7 +210,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
 
         {/* Beta Request Banner */}
-        <div className="bg-gradient-to-br from-blue-800 to-blue-900 rounded-2xl p-8 mb-6 text-white">
+        <div className="from-blue-800 to-blue-900 rounded-2xl p-8 mb-6 text-white">
           <div className="flex items-start gap-4">
             <div className="w-14 h-14 rounded-xl bg-white flex items-center justify-center">
               <Zap className="w-7 h-7 text-white" />
@@ -412,7 +412,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 }`}
               >
                 {/* Visual Flow Preview */}
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-blue-50 via-purple-50 to-green-50 mb-3">
+                <div className="flex items-center gap-3 p-3 rounded-xl from-blue-50 via-purple-50 to-green-50 mb-3">
                   {/* Trigger */}
                   <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg shadow-sm">
                     <span className="text-xl">{trigger?.icon || '⚡'}</span>
