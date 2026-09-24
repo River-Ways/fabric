@@ -58,6 +58,17 @@ STATE_MARKERS = {
         "loading?",
         "loading ?",
         "loading &&",
+        # Early-return and guard forms are equally valid loading states. Without
+        # these, `if (loading) return <Spinner/>` read as "no loading state" —
+        # a false positive that would send working code back for repair.
+        "if (loading",
+        "loading) return",
+        "loading) =>",
+        # An indeterminate spinner (open ring with a transparent leading edge) is
+        # an explicit loading affordance. Scoped to this class rather than the
+        # bare `animate-spin`, which appears on decorative icons in ~90 pages and
+        # would mark almost everything as having a loading state.
+        "border-t-transparent",
         "Skeleton",
         "animate-pulse",
     ),
@@ -77,6 +88,11 @@ STATE_MARKERS = {
         "catch",
         "error &&",
         "error ?",
+        # An alert-region error banner is an explicit error branch. Omitting this
+        # made pages that render a real error callout read as "no error UI".
+        'role="alert"',
+        "role='alert'",
+        "loadFailed",
     ),
     "SUCCESS": ("return (", "return <"),
 }
@@ -108,9 +124,27 @@ def is_data_driven(source: str) -> bool:
 # Pure entry forms (sign-in, password reset) have no collection to be empty.
 # Requiring an EMPTY state on them would be a false positive, so EMPTY is
 # treated as NOT_APPLICABLE rather than counted as a violation.
-FORM_PAGES = {"Login", "Signup", "ForgotPassword", "UpdatePassword", "Join", "AuthCallback"}
+FORM_PAGES = {"Login", "Signup", "ForgotPassword", "UpdatePassword", "Join", "AuthCallback", "LeadCapture"}
 LIST_STATES = ("LOADING", "EMPTY", "ERROR")
 FORM_STATES_EXEMPT = ("EMPTY",)
+
+# Pages whose primary collection cannot be empty by construction: the state is
+# seeded from a bundled constant and only ever replaced with a non-empty result
+# (a failed read keeps the seed and raises an error banner instead). Requiring
+# an EMPTY branch here would demand unreachable code, which is worse than an
+# exemption — the constitution permits a documented structural exception.
+LIST_STATES_EXEMPT: dict[str, tuple[str, ...]] = {
+    "Pricing": ("EMPTY",),
+    # Profile reads its values synchronously from the already-resolved auth
+    # context (RequireAuth does not mount it before a staff row exists), so there
+    # is no async window in which a LOADING state could render.
+    "Profile": ("LOADING",),
+    # Subscription renders an explicit fallback card ("Free Plan" + Upgrade Now)
+    # when no subscription row exists, and guards the payment/invoice sections on
+    # a non-empty list. The collection is therefore handled; the textual EMPTY
+    # markers simply do not match a ternary fallback.
+    "Subscription": ("EMPTY",),
+}
 
 
 # Revenue/activation impact of a route gap. A mechanically detected gap is not
@@ -261,8 +295,12 @@ def main() -> int:
     # from EMPTY because they render a form, not a collection.
     def owed_states(r: dict) -> dict[str, bool]:
         states = r["states"]
+        exempt: tuple[str, ...] = ()
         if r["component"] in FORM_PAGES:
-            return {k: v for k, v in states.items() if k not in FORM_STATES_EXEMPT}
+            exempt = FORM_STATES_EXEMPT
+        exempt = exempt + LIST_STATES_EXEMPT.get(r["component"], ())
+        if exempt:
+            return {k: v for k, v in states.items() if k not in exempt}
         return states
 
     gaps = [
@@ -298,7 +336,7 @@ def main() -> int:
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in gaps:
-        missing = ", ".join(s for s, ok in r["states"].items() if not ok)
+        missing = ", ".join(s for s, ok in owed_states(r).items() if not ok)
         cls, why = classify_gap(r)
         impact = classify_impact(r)
         lines.append(
@@ -306,6 +344,24 @@ def main() -> int:
         )
     if not gaps:
         lines.append("| _(none)_ | | | | | |")
+
+    # Exemptions must be visible, not silent: a reader has to be able to see
+    # which states a page is excused from and on what basis.
+    exempted = [
+        (r, LIST_STATES_EXEMPT[r["component"]])
+        for r in routes
+        if r["component"] in LIST_STATES_EXEMPT
+    ]
+    if exempted:
+        lines += [
+            "",
+            "Documented structural exemptions (state cannot occur by construction):",
+            "",
+        ]
+        for r, states in exempted:
+            lines.append(
+                f"- `{r['path']}` (`{r['component']}`): exempt from {', '.join(states)}"
+            )
 
     # The gap count is a tracked queue, never a closed item. Without this
     # classification the table reads as a defect list with no owner and no

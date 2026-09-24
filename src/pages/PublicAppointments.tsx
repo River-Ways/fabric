@@ -398,6 +398,12 @@ export default function PublicAppointmentsPage() {
               ))}
             </div>
 
+            {services.length === 0 && (
+              <p role="status" className="mt-4 rounded-xl bg-[var(--av-surface-2)] p-4 text-sm text-[var(--av-text-muted)]">
+                No services are available to book yet. Please contact the business directly, or try again later.
+              </p>
+            )}
+
             {form.service_id && (
               <div className="mt-6 flex justify-end">
                 <button

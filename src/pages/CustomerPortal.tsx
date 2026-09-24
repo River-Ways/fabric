@@ -33,6 +33,7 @@ export default function CustomerPortal() {
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [invitations, setInvitations] = useState<Invitation[]>([])
   const [contacts, setContacts] = useState<Contact[]>([])
   const [showInviteModal, setShowInviteModal] = useState(false)
@@ -49,18 +50,30 @@ export default function CustomerPortal() {
 
   const loadData = async () => {
     setLoading(true)
+    setLoadError(null)
 
-    const { data: invitesData } = await supabase
+    const { data: invitesData, error: invitesError } = await supabase
       .from('portal_invitations')
       .select('*')
       .eq('business_id', staff?.business_id)
       .order('created_at', { ascending: false })
 
-    const { data: contactsData } = await supabase
+    const { data: contactsData, error: contactsError } = await supabase
       .from('contacts')
       .select('id, name, email, company')
       .eq('business_id', staff?.business_id)
       .order('name')
+
+    // Both reads previously discarded their error, so a failed load rendered as
+    // an empty portal with no explanation.
+    if (invitesError || contactsError) {
+      setLoadError(
+        invitesError?.message || contactsError?.message ||
+        'We could not load your customer portal. Please try again.'
+      )
+      setLoading(false)
+      return
+    }
 
     setInvitations((invitesData as Invitation[]) ?? [])
     setContacts((contactsData as Contact[]) ?? [])
@@ -143,6 +156,18 @@ export default function CustomerPortal() {
       <div className="animate-pulse space-y-4">
         <div className="h-8 bg-black/10 rounded w-48" />
         <div className="h-64 bg-black/10 rounded" />
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="rounded-xl bg-[var(--av-danger-soft)] p-5 text-sm text-[var(--av-text)]">
+        <p className="font-medium text-[var(--av-danger)]">The customer portal could not load</p>
+        <p className="mt-1 text-[var(--av-text-secondary)]">{loadError}</p>
+        <button onClick={loadData} className="mt-4 rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white">
+          Try again
+        </button>
       </div>
     )
   }
