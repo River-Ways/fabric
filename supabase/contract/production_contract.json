@@ -5098,7 +5098,7 @@
       "defined_in": "20260923160000_attendance_overnight_shift_closure.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
       ]
@@ -5109,7 +5109,7 @@
       "defined_in": "20260923160000_attendance_overnight_shift_closure.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
       ]
@@ -6882,9 +6882,9 @@
     {
       "kind": "function",
       "name": "get_plan_features",
-      "defined_in": "20260822125000_manual_payment_flow.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_plan text"
@@ -8738,9 +8738,9 @@
     {
       "kind": "function",
       "name": "resolve_plan_tier",
-      "defined_in": "20260821170000_payment_entitlement_sync.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -12475,8 +12475,6 @@
       "classify_business_state",
       "clear_active_role",
       "clear_metric_target",
-      "clock_in_staff",
-      "clock_out_staff",
       "compose_board_report",
       "compose_business_digest",
       "compose_business_review",
