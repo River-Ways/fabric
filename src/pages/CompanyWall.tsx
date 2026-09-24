@@ -13,6 +13,7 @@ import {
   Cake, Award, Megaphone, CalendarDays, Vote, ThumbsUp, Plus,
   Loader2, Sparkles, MessageSquare,
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 function monthDay(d: string) {
   const dt = new Date(d)
@@ -43,6 +44,7 @@ export default function CompanyWall() {
   const [feed, setFeed] = useState<any[]>([])
   const [polls, setPolls] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [newPollQ, setNewPollQ] = useState('')
   const [newPollOpts, setNewPollOpts] = useState('Yes\nNo')
 
@@ -75,7 +77,8 @@ export default function CompanyWall() {
 
   async function loadPolls() {
     if (!bid) return
-    const { data } = await supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(10)
+    const { data, error } = await supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(10)
+    if (error) setLoadError('We could not load the company wall posts.')
     setPolls(data || [])
   }
 
@@ -134,7 +137,9 @@ export default function CompanyWall() {
         })}
       </div>
 
-      {loading ? (
+      {loadError ? (
+        <ErrorState title="Company wall unavailable" description={loadError} onRetry={() => { setLoadError(null); loadFeed() }} />
+      ) : loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : (
         <div className="space-y-3">

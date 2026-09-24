@@ -11,6 +11,7 @@ import {
   ShieldCheck, AlertTriangle, RefreshCw, Activity, Flag,
   Loader2, Play, Zap, Workflow
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 type Tab = 'audit' | 'reconciliation' | 'incidents' | 'anomalies' | 'flags' | 'drift'
 
@@ -61,12 +62,14 @@ export default function ControlAuditHub() {
 function AuditTab({ bid }: { bid?: string }) {
   const [findings, setFindings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
 
   async function load() {
     if (!bid) return
-    const { data } = await supabase.from('self_audit_findings').select('*')
+    const { data, error } = await supabase.from('self_audit_findings').select('*')
       .eq('business_id', bid).eq('resolved', false).order('created_at', { ascending: false })
+    if (error) setLoadError('We could not load the audit findings.')
     setFindings(data || []); setLoading(false)
   }
   useEffect(() => { load() }, [bid])
@@ -83,6 +86,7 @@ function AuditTab({ bid }: { bid?: string }) {
     } finally { setRunning(false) }
   }
 
+  if (loadError) return <ErrorState title="Control data unavailable" description={loadError} onRetry={load} />
   if (loading) return <Loading />
   return (
     <div className="space-y-3">
@@ -119,6 +123,7 @@ function AuditTab({ bid }: { bid?: string }) {
 function ReconTab({ bid }: { bid?: string }) {
   const [runs, setRuns] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [runningCheck, setRunningCheck] = useState<string | null>(null)
   const CHECKS = [
     { key: 'sales_finance_invoice_totals', label: 'Sales ↔ Finance (deal vs invoice totals)' },
@@ -140,6 +145,7 @@ function ReconTab({ bid }: { bid?: string }) {
     finally { setRunningCheck(null) }
   }
 
+  if (loadError) return <ErrorState title="Control data unavailable" description={loadError} onRetry={load} />
   if (loading) return <Loading />
   return (
     <div className="space-y-4">
@@ -177,6 +183,7 @@ function ReconTab({ bid }: { bid?: string }) {
 function IncidentsTab({ bid }: { bid?: string }) {
   const [incidents, setIncidents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
 
   async function load() {
@@ -196,6 +203,7 @@ function IncidentsTab({ bid }: { bid?: string }) {
     await supabase.rpc('advance_incident', { p_incident_id: id, p_stage: stage }); load()
   }
 
+  if (loadError) return <ErrorState title="Control data unavailable" description={loadError} onRetry={load} />
   if (loading) return <Loading />
   const STAGES = ['detected','classified','contained','escalated','recovered','verified','reported','learned']
   return (
@@ -237,17 +245,18 @@ function IncidentsTab({ bid }: { bid?: string }) {
 function AnomaliesTab({ bid }: { bid?: string }) {
   const [events, setEvents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
-  useEffect(() => {
+  async function load() {
     if (!bid) return
-    let active = true
-    ;(async () => {
-      const { data } = await supabase.from('anomaly_events').select('*')
+    const { data, error } = await supabase.from('anomaly_events').select('*')
         .eq('business_id', bid).order('created_at', { ascending: false }).limit(30)
-      if (active) { setEvents(data || []); setLoading(false) }
-    })()
-    return () => { active = false }
-  }, [bid])
+    setLoadError(error ? 'We could not load the anomalies.' : null)
+    setEvents(data || [])
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [bid])
+  if (loadError) return <ErrorState title="Control data unavailable" description={loadError} onRetry={load} />
   if (loading) return <Loading />
   return (
     <div className="space-y-3">
@@ -273,17 +282,18 @@ function AnomaliesTab({ bid }: { bid?: string }) {
 function FlagsTab({ bid }: { bid?: string }) {
   const [flags, setFlags] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
-  useEffect(() => {
+  async function load() {
     if (!bid) return
-    let active = true
-    ;(async () => {
-      const { data } = await supabase.from('feature_flags').select('*')
+    const { data, error } = await supabase.from('feature_flags').select('*')
         .or(`business_id.is.null,business_id.eq.${bid}`).order('created_at', { ascending: false })
-      if (active) { setFlags(data || []); setLoading(false) }
-    })()
-    return () => { active = false }
-  }, [bid])
+    setLoadError(error ? 'We could not load the feature flags.' : null)
+    setFlags(data || [])
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [bid])
+  if (loadError) return <ErrorState title="Control data unavailable" description={loadError} onRetry={load} />
   if (loading) return <Loading />
   return (
     <div className="space-y-3">
@@ -310,17 +320,18 @@ function FlagsTab({ bid }: { bid?: string }) {
 function DriftTab({ bid }: { bid?: string }) {
   const [findings, setFindings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
-  useEffect(() => {
+  async function load() {
     if (!bid) return
-    let active = true
-    ;(async () => {
-      const { data } = await supabase.from('process_drift_findings').select('*')
+    const { data, error } = await supabase.from('process_drift_findings').select('*')
         .eq('business_id', bid).eq('resolved', false).order('created_at', { ascending: false })
-      if (active) { setFindings(data || []); setLoading(false) }
-    })()
-    return () => { active = false }
-  }, [bid])
+    setLoadError(error ? 'We could not load the drift findings.' : null)
+    setFindings(data || [])
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [bid])
+  if (loadError) return <ErrorState title="Control data unavailable" description={loadError} onRetry={load} />
   if (loading) return <Loading />
   return (
     <div className="space-y-3">

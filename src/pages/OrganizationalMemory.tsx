@@ -13,6 +13,7 @@ import { ClaimTag, ClaimNote } from '../components/Evidence'
 import {
   Brain, Plus, Search, Loader2, BookOpen, Sparkles, X, Lightbulb,
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 export default function OrganizationalMemory() {
   const { staff } = useAuth()

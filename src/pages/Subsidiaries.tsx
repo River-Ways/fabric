@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import ErrorState from '../components/ErrorState'
 
 interface Subsidiary {
   business_id: string
@@ -42,6 +43,7 @@ export default function Subsidiaries() {
   const [selectedId, setSelectedId] = useState<string | null>(activeBusinessId)
   const [draft, setDraft] = useState<Partial<Subsidiary>>(EMPTY)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [createName, setCreateName] = useState('')
@@ -63,7 +65,9 @@ export default function Subsidiaries() {
     if (error) {
       console.error('Failed to load subsidiary profiles:', error)
       showToast('Could not load subsidiary profiles.', 'error')
+      setLoadError('We could not load your subsidiaries.')
     } else {
+      setLoadError(null)
       setProfiles((data ?? []) as Subsidiary[])
     }
     setLoading(false)

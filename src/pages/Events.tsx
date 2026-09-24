@@ -6,6 +6,7 @@ import {
   Calendar, Plus, Clock, MapPin, Users, Video, ChevronRight,
   Search, ChevronLeft, User, ExternalLink
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 type Event = {
   id: string
@@ -30,7 +31,8 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export default function Events() {
   const { staff } = useAuth()
   const { showToast } = useToast()
-  const [,setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [events, setEvents] = useState<Event[]>([])
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [,setSelectedDate] = useState<Date | null>(null)
@@ -62,12 +64,13 @@ export default function Events() {
   async function loadData() {
     setLoading(true)
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('events')
       .select('*')
       .eq('business_id', staff?.business_id)
       .order('start_date', { ascending: true })
 
+    setLoadError(error ? 'We could not load your events.' : null)
     if (data) {
       setEvents(data as Event[])
     } else {

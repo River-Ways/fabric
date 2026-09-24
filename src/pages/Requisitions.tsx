@@ -6,6 +6,7 @@ import {
   Plus, FileText, Clock, CheckCircle2, XCircle, AlertTriangle,
   Send, RefreshCw, Eye, Search, DollarSign, Calendar
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 type Requisition = {
   id: string
@@ -56,6 +57,7 @@ export default function Requisitions() {
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [requisitions, setRequisitions] = useState<Requisition[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [view, setView] = useState<'my' | 'pending' | 'all'>('my')
@@ -102,7 +104,9 @@ export default function Requisitions() {
       query = query.eq('status', 'pending_approval')
     }
 
-    const { data } = await query
+    const { data, error } = await query
+    if (error) setLoadError('We could not load your requisitions.')
+    else setLoadError(null)
     setRequisitions((data as any[]) ?? [])
     setLoading(false)
   }

@@ -10,6 +10,7 @@ import {
   UserPlus, ArrowUpRight, Crown, Briefcase, Building2, PlusCircle,
   Landmark, GitBranch,
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 type OrgNode = {
   staff_id: string
@@ -38,6 +39,7 @@ export default function Organogram() {
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [orgChart, setOrgChart] = useState<OrgNode[]>([])
   const [channels, setChannels] = useState<ReportingChannel[]>([])
   const [governance, setGovernance] = useState<GovernanceOverview | null>(null)
@@ -61,7 +63,7 @@ export default function Organogram() {
     setLoading(true)
 
     // Load org chart
-    const { data: orgData } = await supabase.rpc('get_org_chart')
+    const { data: orgData, error: orgError } = await supabase.rpc('get_org_chart')
 
     // Governance layer (board + committees) — best-effort, fails closed.
     if (staff?.business_id) {
@@ -88,6 +90,7 @@ export default function Organogram() {
 
     setChannels((channelData as ReportingChannel[]) || [])
 
+    if (orgError) setLoadError('We could not load the organisation chart.')
     setLoading(false)
   }
 
