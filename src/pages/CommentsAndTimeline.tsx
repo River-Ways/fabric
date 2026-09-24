@@ -370,7 +370,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                             : 'hover:bg-black/10'
                         }`}
                       >
-                        <div className="w-6 h-6 rounded-full from-blue-500 /50 flex items-center justify-center text-white text-xs">
+                        <div className="w-6 h-6 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-xs">
                           {user.user_name?.charAt(0) || '?'}
                         </div>
                         <div>
