@@ -73,6 +73,17 @@ jobs:
       - run: python3 scripts/check_design_constitution.py
         name: Enforce Avenize Design Constitution
 
+  ui-constitution:
+    name: UI/UX Constitution
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/check_ui_constitution.py
+        name: Enforce the unified UI/UX Constitution
+
   ui-contract:
     name: UI Contract
     runs-on: ubuntu-24.04
@@ -201,7 +212,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-24.04
-    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
