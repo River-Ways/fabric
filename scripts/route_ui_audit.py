@@ -33,6 +33,18 @@ ROUTE_RE = re.compile(r'<Route\s+path="([^"]+)"\s+element=\{(?:mg\([^,]+,\s*)?<(
 NAV_ROUTE_RE = re.compile(r'<Route\s+path="([^"]+)"\s+element=\{<Navigate\s+to="([^"]+)"')
 LAZY_RE = re.compile(r"const\s+([A-Za-z0-9_]+)\s*=\s*lazy\(")
 
+# Component name -> source text, so a reported state gap can be classified
+# against the real implementation rather than the marker heuristic alone.
+COMPONENT_SOURCES: dict[str, str] = {}
+for _base in (PAGES, COMPONENTS):
+    if not _base.is_dir():
+        continue
+    for _path in _base.rglob("*.tsx"):
+        COMPONENT_SOURCES.setdefault(
+            _path.stem, _path.read_text(encoding="utf-8", errors="ignore")
+        )
+
+
 # Each state is satisfied by an explicit primitive or an explicit branch.
 # Markers are matched against the page source, so they are deliberately
 # specific enough not to fire on prose (e.g. bare "loading" in a sentence).
@@ -99,6 +111,44 @@ def is_data_driven(source: str) -> bool:
 FORM_PAGES = {"Login", "Signup", "ForgotPassword", "UpdatePassword", "Join", "AuthCallback"}
 LIST_STATES = ("LOADING", "EMPTY", "ERROR")
 FORM_STATES_EXEMPT = ("EMPTY",)
+
+
+def classify_gap(route: dict) -> tuple[str, str]:
+    """Classify a reported state gap so it becomes tracked work, not a score.
+
+    The state markers are textual, so a page can miss a marker while genuinely
+    handling the state (or match one incidentally). This distinguishes a real
+    missing state from an audit artefact by reading the component: whether the
+    fetch discards its error, and whether an error/loading/empty branch exists.
+    """
+    comp = route.get("component") or ""
+    source = COMPONENT_SOURCES.get(comp)
+    if source is None:
+        return "OWNER_DECISION", "component source not located by name"
+
+    missing = {s for s, ok in route["states"].items() if not ok}
+    fetches = re.findall(r"const\s*\{([^}]*)\}\s*=\s*await\s+supabase", source)
+    discards = [f for f in fetches if "error" not in f]
+    err_ui = bool(re.search(r"(setError|ErrorState|error\s*&&|error\s*\?)", source))
+    has_loading = bool(
+        re.search(r"(isLoading|setLoading|loading\s*[?&]|Skeleton|animate-pulse)", source)
+    )
+    empty_ui = bool(re.search(r"(EmptyState|length === 0|No [A-Z]|Nothing)", source))
+
+    if "ERROR" in missing and discards and not err_ui:
+        return (
+            "REQUIRES_IMPLEMENTATION",
+            f"{len(discards)} fetch(es) discard error and no error UI",
+        )
+    if "ERROR" in missing and not err_ui:
+        return "REQUIRES_IMPLEMENTATION", "no error UI branch found"
+    if "LOADING" in missing and not has_loading:
+        return "REQUIRES_IMPLEMENTATION", "no loading state found"
+    if "EMPTY" in missing and not empty_ui:
+        return "REQUIRES_IMPLEMENTATION", "no empty state found"
+    if "AvenizeState" in source:
+        return "FALSE_POSITIVE", "uses AvenizeState primitive; marker heuristic missed it"
+    return "OWNER_DECISION", "markers absent; data dependency needs product judgement"
 
 
 def main() -> int:
@@ -180,14 +230,29 @@ def main() -> int:
         "",
         "### Real gaps — data-driven surfaces missing explicit states",
         "",
-        "| Route | Component | Missing states |",
-        "| --- | --- | --- |",
+        "| Route | Component | Missing states | Classification | Evidence |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for r in gaps:
         missing = ", ".join(s for s, ok in r["states"].items() if not ok)
-        lines.append(f"| `{r['path']}` | `{r['component']}` | {missing} |")
+        cls, why = classify_gap(r)
+        lines.append(
+            f"| `{r['path']}` | `{r['component']}` | {missing} | {cls} | {why} |"
+        )
     if not gaps:
-        lines.append("| _(none)_ | | |")
+        lines.append("| _(none)_ | | | | |")
+
+    # The gap count is a tracked queue, never a closed item. Without this
+    # classification the table reads as a defect list with no owner and no
+    # distinction between a genuinely missing state and an audit false positive.
+    tally: dict[str, int] = {}
+    for r in gaps:
+        cls, _ = classify_gap(r)
+        tally[cls] = tally.get(cls, 0) + 1
+    if tally:
+        lines += ["", "Gap queue tally:"]
+        for key in sorted(tally):
+            lines.append(f"- {key}: {tally[key]}")
 
     lines += [
         "",
