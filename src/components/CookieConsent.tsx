@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
 
@@ -12,6 +12,7 @@ type CookiePreferences = {
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const bannerRef = useRef<HTMLDivElement | null>(null)
   const [preferences, setPreferences] = useState<CookiePreferences>({
     essential: true,
     analytics: false,
@@ -28,6 +29,33 @@ export default function CookieConsent() {
       return () => clearTimeout(timer)
     }
   }, [])
+
+  // The banner is fixed to the viewport bottom. On a short screen it can cover
+  // the very controls a signed-out visitor needs (Sign in, Send reset link),
+  // and pages without spare scroll height cannot scroll clear of it. Reserve
+  // the banner's real height as bottom padding on <body> so every page stays
+  // reachable while consent is pending.
+  useEffect(() => {
+    if (!showBanner) return
+    const node = bannerRef.current
+    if (!node) return
+    const root = document.documentElement
+    const previous = root.style.getPropertyValue('--cookie-banner-space')
+    const sync = () => {
+      const h = Math.ceil(node.getBoundingClientRect().height)
+      root.style.setProperty('--cookie-banner-space', `${h}px`)
+    }
+    sync()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null
+    observer?.observe(node)
+    window.addEventListener('resize', sync)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', sync)
+      if (previous) root.style.setProperty('--cookie-banner-space', previous)
+      else root.style.removeProperty('--cookie-banner-space')
+    }
+  }, [showBanner, showSettings])
 
   const handleAcceptAll = () => {
     setPreferences({
@@ -93,8 +121,12 @@ export default function CookieConsent() {
       )}
 
       {/* Banner */}
-      <div className={`fixed bottom-0 left-0 right-0 z-50 p-4 ${showSettings ? 'pb-4' : 'pb-safe'}`}>
-        <div className="max-w-4xl mx-auto">
+      <div
+        ref={bannerRef}
+        className={`fixed bottom-0 left-0 right-0 z-50 p-4 ${showSettings ? 'pb-4' : 'pb-safe'}`}
+        style={{ maxHeight: 'calc(100dvh - 1rem)' }}
+      >
+        <div className="max-w-4xl mx-auto max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain">
           {showSettings ? (
             // Settings Panel
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">

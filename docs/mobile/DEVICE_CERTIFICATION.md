@@ -31,14 +31,22 @@ Xcode is macOS-only.
 |---|---|---|
 | Dependencies | `npm ci` | ok |
 | Typecheck | `npx tsc -b --force` | 0 errors |
-| Unit tests | `npx vitest run` | 890 passed / 84 files |
+| Unit tests | `npx vitest run` | 926 passed / 86 files |
 | Web build | `VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npx vite build` | exit 0 |
 | Bundle env gate | `node scripts/verify-native-bundle-env.mjs` | OK — real project URL, no placeholder |
 | Capacitor sync | `npx cap sync` | android + ios synced |
-| Android debug | `./gradlew assembleDebug` | `app-debug.apk` (~13.6 MB) |
-| Android release | `./gradlew assembleRelease` | `app-release-unsigned.apk` (~9.4 MB) |
+| Android debug | `./gradlew assembleDebug` | `app-debug.apk` (13,745,282 bytes) |
+| Android release | `./gradlew assembleRelease` | `app-release-unsigned.apk` (9,417,126 bytes) |
+| Release signature | `apksigner verify --print-certs` | DOES NOT VERIFY (unsigned) |
 | Design constitution | `python3 scripts/check_design_constitution.py` | PASS (92 files, baseline 127) |
 | Schema drift | `python3 scripts/check_schema_drift.py` | OK (242 tables, 24 RPCs, 4 buckets) |
+| Pricing constitution | `python3 scripts/check_pricing_constitution.py` | HOLDS |
+| Production backend | `APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh` | 44/44 PASS — PRODUCTION READY |
+| Store readiness | `node scripts/store-readiness.mjs` | 25/25 static checks |
+| Packaged bundle boot | `node scripts/apk-boot-smoke.mjs` | PASS — 7041 chars rendered, 0 console errors |
+| Mobile layout audit | `node scripts/mobile-ui-audit.mjs` (vs local dist server) | P0=0 P1=0 across 25 page/width combos |
+| Mobile tap targets | `npx playwright test tests/ux/tap-targets.spec.ts` | 4/5 pass (5th was the fixed occlusion defect) |
+| Cookie banner reachability | `npx playwright test tests/ux/cookie-banner-reachability.spec.ts` | 3/3 pass; negative-tested 3/3 fail |
 
 Artifact facts read from the built release APK with `apkanalyzer`:
 
@@ -109,6 +117,50 @@ the live database and edge functions are deployed and serving.
 This is backend verification against production. It is **not** device evidence
 — the app itself has still not run on physical hardware.
 
+## 1c. Mobile UX defect found and fixed (P1, real-device-equivalent evidence)
+
+Tapping the mobile audit properly (Playwright chromium installed, local SPA
+server) surfaced one genuine defect that source review had missed.
+
+**Symptom.** On a 375x667 viewport the cookie consent banner is 391px tall
+(~59% of the screen). Because it is `position: fixed` at the viewport bottom,
+it sat directly on top of the signed-out entry points:
+
+| Route | Previously blocked |
+|---|---|
+| `/login` | Sign in, Forgot password, Sign in with a passkey, Set up your business |
+| `/forgot-password` | Send reset link, Back to sign in |
+| `/signup` | Continue with GitHub |
+| `/pricing` | Nigeria/NGN, International/USD, Monthly, Yearly |
+
+On `/forgot-password` the page had **0px** of spare scroll height, so the
+controls could not be scrolled out from under the banner at all — a password
+reset was unreachable with cookie consent pending. `elementFromPoint` at the
+centre of "Sign in with a passkey" returned the banner's "Reject All" button,
+and Playwright's real click timed out: occlusion, not just visual overlap.
+
+**Fix.** `CookieConsent` now measures its own rendered height and publishes it
+as `--cookie-banner-space` on `<html>` (kept live via `ResizeObserver`, removed
+on dismissal). `body` consumes it as `padding-bottom`. The mobile media query in
+`index.css` previously overwrote `body { padding-bottom }` and silently
+discarded the reservation, so it is now additive
+(`calc(var(--cookie-banner-space, 0px) + env(safe-area-inset-bottom))`). The
+banner also carries `max-height: calc(100dvh - 1rem)` plus internal scrolling so
+it can never exceed the viewport on its own.
+
+**Result.** All previously blocked controls are clickable, and every page has
+scroll room past the banner: `/login` overflow 11px -> 402px,
+`/forgot-password` 0px -> 391px, `/signup` 476px -> 867px.
+
+**Regression guard.** `tests/ux/cookie-banner-reachability.spec.ts` (3 tests)
+asserts the reserved padding covers the banner height, that the page remains
+scrollable past it, and that each primary CTA passes a real
+`click({ trial: true })`. Negative-tested: with the reservation reverted the
+suite fails 3/3 and passes 3/3 once restored.
+
+This is browser-equivalent mobile evidence at a real phone viewport. It is still
+not physical-device evidence.
+
 ## 2. Test matrix
 
 Every row needs evidence. Rows without hardware are not "probably fine".
@@ -140,7 +192,7 @@ Every row needs evidence. Rows without hardware are not "probably fine".
 | Payment return | PARTIAL | PARTIAL | round-trip implemented + 17 contract tests; live device run pending | TESTED (logic) |
 | Error handling | PARTIAL | PARTIAL | in-app error capture wired; device crash path unverified | TESTED (logic) |
 | Performance | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | needs real hardware to measure | BLOCKED_EXTERNAL |
-| Accessibility | BLOCKED_EXTERNAL | BLOCKED_EXTERNAL | needs device + assistive tooling | BLOCKED_EXTERNAL |
+| Accessibility | PARTIAL | PARTIAL | tap-target spec 4/5 pass at 375x667 (44px minimums met); remaining failure was the cookie-banner occlusion defect, now fixed and guarded; full assistive-tool audit needs hardware | TESTED (automated) |
 
 ## 3. Real-device evidence
 
