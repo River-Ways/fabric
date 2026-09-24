@@ -231,7 +231,7 @@ export default function SSOSettings() {
               { name: 'Okta', color: 'bg-blue-600' },
               { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]' },
               { name: 'Google', color: 'bg-[var(--av-danger-soft)]' },
-              { name: 'OneLogin', color: 'bg-purple-600' },
+              { name: 'OneLogin', color: 'bg-[var(--av-primary)]' },
               { name: 'Ping Identity', color: 'bg-[var(--av-warning-soft)]500' },
               { name: 'Duo', color: 'bg-[var(--av-success-soft)]500' },
               { name: 'JumpCloud', color: 'bg-[var(--av-danger)]' },
