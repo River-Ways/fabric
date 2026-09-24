@@ -1,0 +1,126 @@
+name: Avenize Cloudflare Production
+
+# Production promotion for avenize.com / app.avenize.com.
+#
+# Deliberately manual: docs/operations/CLOUDFLARE_PRODUCTION.md requires an
+# operator to run this from main and type PROMOTE, so ordinary branch activity
+# can never become production traffic. Cloudflare Workers Builds (automatic
+# Git-based production deploys) stays disabled by policy.
+#
+# This workflow is the production path that CLOUDFLARE_PRODUCTION.md documents.
+# Do not add a push trigger without intentionally changing that release policy.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type PROMOTE to deploy to production'
+        required: true
+        type: string
+      ref:
+        description: 'Git ref to deploy (defaults to main)'
+        required: false
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+# One production promotion at a time. Never cancel a half-finished deploy —
+# cancelling between asset upload and Worker promotion can leave production
+# serving a mix of old and new assets.
+concurrency:
+  group: avenize-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Verify operator confirmation
+        run: |
+          if [[ "${{ inputs.confirm }}" != "PROMOTE" ]]; then
+            echo "::error::Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
+            exit 1
+          fi
+          echo "Production promotion confirmed."
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Record source identity
+        id: source
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Deploying commit: $(git rev-parse HEAD)"
+          git --no-pager log -1 --pretty='%h %s'
+
+      - name: Enforce main-only production promotion
+        run: |
+          # The release policy is that production deploys from main only.
+          # Enforce it rather than merely announcing it — an unenforced check is
+          # worse than none because it reads as a guarantee.
+          if [[ "${{ inputs.ref }}" != "main" ]]; then
+            echo "::error::Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'. Change the release policy deliberately if this must be overridden."
+            exit 1
+          fi
+          if [[ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]]; then
+            echo "::error::Checked-out branch is '$(git rev-parse --abbrev-ref HEAD)', expected 'main'."
+            exit 1
+          fi
+          echo "Deploying from main as required by the release policy."
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      # deploy:cloudflare runs the production build and the Cloudflare build
+      # integrity check before it publishes, so no separate build step here.
+      - name: Build and deploy to Cloudflare
+        id: deploy
+        run: |
+          npm run deploy:cloudflare 2>&1 | tee "$RUNNER_TEMP/wrangler-deploy.log"
+          # Wrangler prints the version/deployment identifiers; surface them so
+          # the deployment can be tied to the source SHA after the fact.
+          grep -Ei 'Version ID|Deployment ID|Uploaded|Published' "$RUNNER_TEMP/wrangler-deploy.log" >> "$GITHUB_STEP_SUMMARY" || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Intentionally fails the run when production cannot be verified. A red
+      # result here after a successful deploy means "deployed but not verified",
+      # which is the honest state. A BLOCKED verdict means Cloudflare's bot
+      # challenge shielded the probes — allowlist the verifier, or confirm the
+      # hosts manually in a browser, then record that as the verification.
+      - name: Verify production is live (fails if unverified)
+        run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
+        env:
+          WORKERS_CI_COMMIT_SHA: ${{ steps.source.outputs.sha }}
+
+      - name: Deployment summary
+        if: always()
+        run: |
+          {
+            echo "## Cloudflare Production Promotion"
+            echo ""
+            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
+            echo "- Ref: \`${{ inputs.ref }}\`"
+            echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
+            echo "- Hosts: avenize.com, app.avenize.com"
+          } >> "$GITHUB_STEP_SUMMARY"
