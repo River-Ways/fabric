@@ -320,7 +320,7 @@ export default function Budgets() {
           title="Total Allocated"
           value={budgets.reduce((sum, b) => sum + Number(b.allocated_amount), 0)}
           icon={<PieChart className="text-[var(--av-text)]" />}
-          color="purple"
+          color="neutral"
         />
         <SummaryCard
           title="Total Spent"
@@ -624,12 +624,12 @@ function SummaryCard({
   title: string
   value: number
   icon: React.ReactNode
-  color: 'blue' | 'purple' | 'green'
+  color: 'blue' | 'neutral' | 'green'
   subtitle?: string
 }) {
   const colorClasses = {
     blue: 'bg-[var(--av-primary-soft)] border-[var(--av-primary-soft)]',
-    purple: 'bg-[var(--av-primary-subtle)] border-[var(--av-border)]',
+    neutral: 'bg-[var(--av-primary-subtle)] border-[var(--av-border)]',
     green: 'bg-[var(--av-success-soft)] border-[var(--av-success-soft)]',
   }
 
