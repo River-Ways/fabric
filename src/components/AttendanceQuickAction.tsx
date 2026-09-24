@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
 import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { businessDateKey } from '../lib/businessTimezone'
+import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
+import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
 import { MotionButton } from './OrganismMotion'
 
 type AttendanceRecord = {
@@ -12,10 +16,6 @@ type AttendanceRecord = {
   check_out_at: string | null
   work_hours: number | null
   verification_status: string
-}
-
-function todayKey() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
 }
 
 function formatTime(value: string | null) {
@@ -37,7 +37,10 @@ async function getPosition() {
 
 export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
   const { showToast } = useToast()
+  const { staff } = useAuth()
+  const timezone = useAttendanceTimezone(staff?.business_id)
   const [today, setToday] = useState<AttendanceRecord | null>(null)
+  const [openSession, setOpenSession] = useState<AttendanceRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now())
@@ -48,15 +51,30 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (!staffId) return
     setLoading(true)
     try {
-      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', todayKey()).maybeSingle()
+      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', businessDateKey(new Date(), timezone)).maybeSingle()
       if (error) throw error
       setToday((data as AttendanceRecord | null) ?? null)
+
+      // Also fetch the OPEN session. After midnight an overnight shift's row is
+      // still dated to the previous day, so reading today's row alone would
+      // hide an in-progress session and offer a duplicate check-in.
+      const { data: open, error: openError } = await supabase
+        .from('attendance_records')
+        .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
+        .eq('staff_id', staffId)
+        .not('check_in_at', 'is', null)
+        .is('check_out_at', null)
+        .order('date', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (openError) throw openError
+      setOpenSession((open as AttendanceRecord | null) ?? null)
     } catch (error) {
       console.error('attendance.quick.load', error)
     } finally {
       setLoading(false)
     }
-  }, [staffId])
+  }, [staffId, timezone])
 
   useEffect(() => { void load() }, [load])
 
@@ -74,9 +92,22 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
   }, [load])
 
-  const checkedIn = Boolean(today?.check_in_at && !today?.check_out_at)
-  const completed = Boolean(today?.check_in_at && today?.check_out_at)
-  const elapsed = useMemo(() => today?.check_in_at && checkedIn ? elapsedLabel(today.check_in_at, now) : null, [today?.check_in_at, checkedIn, now])
+  const todayKey = businessDateKey(new Date(), timezone)
+  const display = useMemo(
+    () => resolveAttendanceDisplay(
+      today as AttendanceSessionRow | null,
+      openSession as AttendanceSessionRow | null,
+      todayKey,
+    ),
+    [today, openSession, todayKey],
+  )
+  const active = display.active
+  const checkedIn = display.canCheckOut
+  const completed = display.state === 'completed'
+  const elapsed = useMemo(
+    () => (active?.check_in_at && checkedIn ? elapsedLabel(active.check_in_at, now) : null),
+    [active?.check_in_at, checkedIn, now],
+  )
 
   const perform = async (kind: 'clock_in' | 'clock_out') => {
     setBusy(true)
@@ -112,7 +143,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         setQueued(getPresenceQueue().length)
         showToast('Network interrupted. The event is safely queued and will retry.', 'info')
       } else {
-        showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
+        showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('STALE_SESSION') ? 'That session is too old to close automatically. Ask an admin to correct it.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
       }
     } finally {
       setBusy(false)
@@ -130,21 +161,22 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
             {checkedIn ? <><span className="text-2xl font-bold tabular-nums text-[var(--av-text)]">{elapsed}</span><span className="text-xs text-[var(--av-text-muted)]">elapsed</span></> : completed ? <><span className="text-xl font-bold text-[var(--av-text)]">{Number(today?.work_hours || 0).toFixed(2)}h</span><span className="text-xs text-[var(--av-text-muted)]">worked today</span></> : <span className="text-base font-semibold text-[var(--av-text)]">Your workday has not started</span>}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--av-text-muted)]">
-            {today?.check_in_at && <span>In {formatTime(today.check_in_at)}</span>}
-            {today?.check_out_at && <span>Out {formatTime(today.check_out_at)}</span>}
+            {active?.check_in_at && <span>In {formatTime(active.check_in_at)}</span>}
+            {active?.check_out_at && <span>Out {formatTime(active.check_out_at)}</span>}
+            {display.overnight && <span className="font-medium text-[var(--av-text)]">Shift started {active?.date} — still open</span>}
             {!online && <span className="inline-flex items-center gap-1"><WifiOff size={12} /> Offline</span>}
             {queued > 0 && <span>{queued} pending sync</span>}
           </div>
         </div>
 
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-[190px]">
-          {!today?.check_in_at && <MotionButton onClick={() => void perform('clock_in')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-black px-5 font-semibold text-white shadow-sm disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
-          {checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-black px-5 font-semibold text-white shadow-sm disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : 'Check out & finish'}</MotionButton>}
+          {display.canCheckIn && <MotionButton onClick={() => void perform('clock_in')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-black px-5 font-semibold text-white shadow-sm disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
+          {checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-black px-5 font-semibold text-white shadow-sm disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
           {completed && <div className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 text-sm font-semibold text-[var(--av-text)]"><CheckCircle2 size={17} className="text-[var(--av-success)]" /> Workday complete</div>}
         </div>
       </div>
-      {!today?.check_in_at && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. Avenize records the session against today’s attendance record.</p>}
-      {checkedIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><ShieldCheck size={13} /> Session is open. The timer updates continuously until you check out.</p>}
+      {display.canCheckIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. Avenize records the session against today’s attendance record.</p>}
+      {checkedIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><ShieldCheck size={13} /> Session is open{display.overnight ? ' from the previous day — it will close against the correct shift' : ''}. The timer updates continuously until you check out.</p>}
     </section>
   )
 }
