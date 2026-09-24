@@ -17,13 +17,13 @@ type JobType = {
 }
 
 const COLORS = [
-  { id: 'indigo', value: '#6366F1', label: 'Indigo' },
+  { id: 'indigo', value: '#111111', label: 'Indigo' },
   { id: 'green', value: '#10B981', label: 'Green' },
   { id: 'amber', value: '#F59E0B', label: 'Amber' },
-  { id: 'purple', value: '#8B5CF6', label: 'Purple' },
+  { id: 'purple', value: '#111111', label: 'Purple' },
   { id: 'red', value: '#EF4444', label: 'Red' },
   { id: 'blue', value: '#3B82F6', label: 'Blue' },
-  { id: 'pink', value: '#EC4899', label: 'Pink' },
+  { id: 'pink', value: '#71717A', label: 'Pink' },
   { id: 'cyan', value: '#06B6D4', label: 'Cyan' },
 ]
 
@@ -35,7 +35,7 @@ export default function ProjectSettings() {
   const [jobTypes, setJobTypes] = useState<JobType[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [newLabel, setNewLabel] = useState('')
-  const [newColor, setNewColor] = useState('#6366F1')
+  const [newColor, setNewColor] = useState('#111111')
   const [showNewForm, setShowNewForm] = useState(false)
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export default function ProjectSettings() {
 
       await loadJobTypes()
       setNewLabel('')
-      setNewColor('#6366F1')
+      setNewColor('#111111')
       setShowNewForm(false)
       showToast('Job type added', 'success')
     } catch (err) {
@@ -184,7 +184,7 @@ export default function ProjectSettings() {
             {!showNewForm && (
               <button
                 onClick={() => setShowNewForm(true)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg text-sm font-medium"
+                className="flex items-center gap-2 px-3 py-1.5 bg-[var(--av-primary, #111111)] text-white rounded-lg text-sm font-medium"
               >
                 <Plus size={16} />
                 Add Type
@@ -230,7 +230,7 @@ export default function ProjectSettings() {
                 <Check size={18} />
               </button>
               <button
-                onClick={() => { setShowNewForm(false); setNewLabel(''); setNewColor('#6366F1'); }}
+                onClick={() => { setShowNewForm(false); setNewLabel(''); setNewColor('#111111'); }}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
               >
                 <X size={18} />
