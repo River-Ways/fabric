@@ -278,7 +278,7 @@ export default function LeadsPage() {
             { key: 'total', label: 'Total', icon: Users, color: 'gray' },
             { key: 'new', label: 'New', icon: Clock, color: 'blue' },
             { key: 'contacted', label: 'Contacted', icon: Phone, color: 'amber' },
-            { key: 'qualified', label: 'Qualified', icon: CheckCircle2, color: 'purple' },
+            { key: 'qualified', label: 'Qualified', icon: CheckCircle2, color: 'neutral' },
             { key: 'converted', label: 'Converted', icon: TrendingUp, color: 'green' },
           ].map(({ key, label, icon: Icon, color }) => (
             <div key={key} className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
