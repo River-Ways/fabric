@@ -49,6 +49,7 @@ create index if not exists idx_messages_shared_document on public.messages(share
 alter table public.workflow_runs enable row level security;
 
 drop policy if exists "Admins can manage workflows" on public.workflows;
+drop policy if exists avenize_business_member_access on public.workflows;
 create policy "Business members can view workflows"
   on public.workflows for select to authenticated
   using (business_id in (select business_id from public.staff where user_id = (select auth.uid()) and is_active = true));
@@ -118,6 +119,7 @@ revoke execute on function public.is_channel_member(uuid) from public, anon;
 grant execute on function public.is_channel_member(uuid) to authenticated;
 
 drop policy if exists "Channels visible to business" on public.channels;
+drop policy if exists channels_select_business on public.channels;
 create policy "Channels visible to members"
   on public.channels for select to authenticated
   using (
