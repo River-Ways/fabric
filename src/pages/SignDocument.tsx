@@ -280,15 +280,15 @@ export default function SignDocument() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
-        <div className="w-8 h-8 border-2 border-[#4285F4] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F5F5]">
+        <div className="w-8 h-8 border-2 border-[#111111] border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
 
   if (error && !signer) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F5F5] px-4">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 shadow-sm text-center">
           <FileSignature size={48} className="mx-auto text-[#9AA0A6] mb-4" />
           <h1 className="text-xl font-bold text-[#202124] mb-2">Unable to sign</h1>
@@ -304,10 +304,10 @@ export default function SignDocument() {
   const signerState = signer.status === 'signed' ? 'signed' : signer.status === 'declined' ? 'declined' : 'pending'
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[#F5F5F5]">
       <header className="bg-white border-b border-[#E8EAED]">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center gap-3">
-          <FileSignature size={24} className="text-[#4285F4]" />
+          <FileSignature size={24} className="text-[#111111]" />
           <span className="font-semibold text-[#202124]">Avenize Sign</span>
         </div>
       </header>
@@ -323,7 +323,7 @@ export default function SignDocument() {
               Thank you, {signer.name}. Your signature has been recorded for
               "{request.title}".
             </p>
-            <div className="bg-[#F8F9FA] rounded-xl p-4 text-left text-sm space-y-2">
+            <div className="bg-[#F5F5F5] rounded-xl p-4 text-left text-sm space-y-2">
               <div className="flex justify-between">
                 <span className="text-[#5F6368]">Signed at</span>
                 <span className="font-medium text-[#202124]">
@@ -345,7 +345,7 @@ export default function SignDocument() {
               <a
                 href={request.document_url}
                 download={request.document_name || 'signed-document.pdf'}
-                className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-[#4285F4] text-white rounded-lg font-medium hover:bg-[#3367D6] transition-colors"
+                className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-[#111111] text-white rounded-lg font-medium hover:bg-[#000000] transition-colors"
               >
                 <Download size={18} />
                 Download signed document
@@ -367,7 +367,7 @@ export default function SignDocument() {
                     <p className="text-sm text-[#5F6368] mt-1">{request.description}</p>
                   )}
                   {request.message && (
-                    <div className="mt-3 bg-[#F8F9FA] rounded-xl p-3 text-sm text-[#202124]">
+                    <div className="mt-3 bg-[#F5F5F5] rounded-xl p-3 text-sm text-[#202124]">
                       {request.message}
                     </div>
                   )}
@@ -385,7 +385,7 @@ export default function SignDocument() {
                       href={request.document_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#F8F9FA] rounded-xl text-[#4285F4] hover:bg-[#F1F3F4] transition"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#F5F5F5] rounded-xl text-[#111111] hover:bg-[#E7E7E7] transition"
                     >
                       <FileSignature size={16} />
                       {request.document_name}
@@ -409,7 +409,7 @@ export default function SignDocument() {
               ) : (
                 <div className="bg-white rounded-2xl p-6 shadow-sm">
                   <div className="flex items-center gap-2 mb-4">
-                    <Pen size={18} className="text-[#4285F4]" />
+                    <Pen size={18} className="text-[#111111]" />
                     <h2 className="font-semibold text-[#202124]">Add your signature</h2>
                   </div>
 
@@ -429,7 +429,7 @@ export default function SignDocument() {
                         onPointerMove={draw}
                         onPointerUp={endDraw}
                         onPointerLeave={endDraw}
-                        className="w-full bg-white rounded-xl border-2 border-[#DADCE0] touch-none cursor-crosshair"
+                        className="w-full bg-white rounded-xl border-2 border-[#E7E7E7] touch-none cursor-crosshair"
                       />
                       <button
                         onClick={clearCanvas}
@@ -447,7 +447,7 @@ export default function SignDocument() {
                         value={typedName}
                         onChange={(e) => setTypedName(e.target.value)}
                         placeholder="Type your full name"
-                        className="w-full px-4 py-3 rounded-xl border border-[#DADCE0] focus:ring-2 focus:ring-[#4285F4] transition"
+                        className="w-full px-4 py-3 rounded-xl border border-[#E7E7E7] focus:ring-2 focus:ring-[#111111] transition"
                         style={{ fontFamily: '"Segoe Script", "Bradley Hand", cursive', fontSize: '24px' }}
                       />
                       <p className="text-xs text-[#9AA0A6] mt-2">
@@ -458,7 +458,7 @@ export default function SignDocument() {
 
                   {mode === 'upload' && (
                     <div>
-                      <label className="flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed border-[#DADCE0] rounded-xl cursor-pointer hover:bg-[#F8F9FA] transition">
+                      <label className="flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed border-[#E7E7E7] rounded-xl cursor-pointer hover:bg-[#F5F5F5] transition">
                         <Upload size={24} className="text-[#9AA0A6]" />
                         <span className="text-sm text-[#5F6368]">
                           {uploadedUrl ? 'Signature uploaded ✓' : 'Click to upload an image of your signature'}
@@ -474,14 +474,14 @@ export default function SignDocument() {
                     <button
                       onClick={handleDecline}
                       disabled={submitting}
-                      className="px-4 py-2 border border-[#DADCE0] rounded-xl text-[#5F6368] hover:bg-[#F8F9FA] transition disabled:opacity-50"
+                      className="px-4 py-2 border border-[#E7E7E7] rounded-xl text-[#5F6368] hover:bg-[#F5F5F5] transition disabled:opacity-50"
                     >
                       Decline
                     </button>
                     <button
                       onClick={handleSign}
                       disabled={submitting}
-                      className="flex-1 px-4 py-2 bg-[#4285F4] text-white rounded-xl font-medium hover:bg-[#3367D6] transition disabled:opacity-50"
+                      className="flex-1 px-4 py-2 bg-[#111111] text-white rounded-xl font-medium hover:bg-[#000000] transition disabled:opacity-50"
                     >
                       {submitting ? 'Signing…' : 'Sign & Complete'}
                     </button>
@@ -500,7 +500,7 @@ export default function SignDocument() {
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${
                         s.status === 'signed' ? 'bg-[#34A853]/10 text-[#34A853]'
                         : s.status === 'declined' ? 'bg-[#EA4335]/10 text-[#EA4335]'
-                        : 'bg-[#F8F9FA] text-[#9AA0A6]'
+                        : 'bg-[#F5F5F5] text-[#9AA0A6]'
                       }`}>
                         {s.status === 'signed' ? <Check size={14} /> : s.order_index}
                       </div>
@@ -557,8 +557,8 @@ function ModeButton({ active, onClick, icon, label }: {
       onClick={onClick}
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition ${
         active
-          ? 'bg-[#4285F4] text-white'
-          : 'bg-[#F8F9FA] text-[#5F6368] hover:bg-[#F1F3F4]'
+          ? 'bg-[#111111] text-white'
+          : 'bg-[#F5F5F5] text-[#5F6368] hover:bg-[#E7E7E7]'
       }`}
     >
       {icon}
