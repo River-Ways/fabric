@@ -11,13 +11,13 @@ interface ChartData {
 
 // Color palette
 const COLORS = [
-  '#6366F1', // Indigo
+  '#3F3F46', // Avenize info
   '#10B981', // Green
   '#F59E0B', // Amber
   '#EF4444', // Red
   '#52525B', // Avenize neutral accent
   '#06B6D4', // Cyan
-  '#EC4899', // Pink
+  '#71717A', // Avenize muted
   '#F97316', // Orange
   '#14B8A6', // Teal
   '#84CC16', // Lime
@@ -263,7 +263,7 @@ function renderLineChart(
 
   // Draw line
   ctx.beginPath()
-  ctx.strokeStyle = '#6366F1'
+  ctx.strokeStyle = '#111111'
   ctx.lineWidth = 2
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
@@ -280,7 +280,7 @@ function renderLineChart(
       ctx.arc(p.x, p.y, 4, 0, Math.PI * 2)
       ctx.fillStyle = '#ffffff'
       ctx.fill()
-      ctx.strokeStyle = '#6366F1'
+      ctx.strokeStyle = '#111111'
       ctx.lineWidth = 2
       ctx.stroke()
     })
@@ -491,7 +491,7 @@ export function Sparkline({
   data, 
   width = 100, 
   height = 30,
-  color = '#6366F1',
+  color = '#111111',
 }: { 
   data: number[]
   width?: number
@@ -569,7 +569,7 @@ export function ProgressRing({
   progress, 
   size = 60,
   strokeWidth = 6,
-  color = '#6366F1',
+  color = '#111111',
   label,
 }: { 
   progress: number // 0-100
