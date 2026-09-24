@@ -337,7 +337,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       {/* Comment Input */}
       <div className="bg-white rounded-xl border border-black/[0.06] p-4 relative">
         <div className="flex gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--av-primary, #4285F4)] to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
+          <div className="w-10 h-10 rounded-full from-[var(--av-primary, #4285F4)] to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
             {staff?.full_name?.charAt(0) || 'U'}
           </div>
           <div className="flex-1">
@@ -370,7 +370,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                             : 'hover:bg-black/10'
                         }`}
                       >
-                        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-xs">
+                        <div className="w-6 h-6 rounded-full from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-xs">
                           {user.user_name?.charAt(0) || '?'}
                         </div>
                         <div>
@@ -431,7 +431,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
               
               return (
                 <div key={item.id} className="flex gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white text-sm font-medium shrink-0">
+                  <div className="w-10 h-10 rounded-full from-emerald-500 to-teal-500 flex items-center justify-center text-white text-sm font-medium shrink-0">
                     {commentItem.user_name?.charAt(0) || 'U'}
                   </div>
                   <div className="flex-1">
@@ -586,7 +586,7 @@ export function CommentsPage() {
           {comments.map(comment => (
             <div key={comment.id} className="bg-white rounded-xl border border-black/[0.06] p-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-sm font-medium shrink-0">
+                <div className="w-10 h-10 rounded-full to-pink-500 flex items-center justify-center text-white text-sm font-medium shrink-0">
                   {comment.user_name?.charAt(0) || 'U'}
                 </div>
                 <div className="flex-1">
