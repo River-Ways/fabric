@@ -7,7 +7,7 @@ export default function NotFound() {
       <main className="text-center max-w-md">
         {/* 404 Graphic */}
         <div className="mb-8">
-          <div className="text-[120px] font-bold text-transparent bg-clip-text bg-gradient-to-br to-[var(--av-primary)] to-[var(--av-accent)] leading-none" style={{ WebkitTextStroke: '2px #E0E7FF' }}>
+          <div className="text-[120px] font-bold text-transparent bg-clip-text leading-none" style={{ WebkitTextStroke: '2px #E0E7FF' }}>
             404
           </div>
           <div className="flex justify-center gap-2 -mt-4">
