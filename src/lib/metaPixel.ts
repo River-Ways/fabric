@@ -93,6 +93,10 @@ export function trackInitiateCheckout(value: number, currency: string): void { t
 
 /** Purchase — only with a server-verified successful payment verdict. */
 export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
+  // Do not consume the purchase dedupe key before consent. A payment can be
+  // verified before the visitor grants marketing consent; recording the key
+  // then would suppress the first permitted Purchase event.
+  if (!hasMarketingConsent()) return
   if (typeof window !== 'undefined') {
     try {
       const key = `avz_px_purchase_${dedupeKey}`
