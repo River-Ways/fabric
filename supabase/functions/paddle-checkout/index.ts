@@ -50,6 +50,37 @@ serve(async (req) => {
   const priceId = Deno.env.get(priceEnvKey(planCode, billingCycle))
   if (!priceId) return json({ error: `Paddle price is not configured for ${planCode} ${billingCycle}` }, 503)
 
+  const { data: tier, error: tierError } = await admin
+    .from('pricing_tiers')
+    .select('display_name,usd_founding_monthly_cents,usd_founding_yearly_cents,usd_future_monthly_cents,usd_future_yearly_cents,founding_period_ends_at,is_sellable')
+    .eq('plan_code', planCode)
+    .maybeSingle()
+  if (tierError || !tier?.is_sellable) return json({ error: 'Plan is not available' }, 400)
+
+  const foundingEnded = tier.founding_period_ends_at && new Date(tier.founding_period_ends_at) < new Date()
+  const catalogCents = billingCycle === 'yearly'
+    ? (foundingEnded ? tier.usd_future_yearly_cents : tier.usd_founding_yearly_cents)
+    : (foundingEnded ? tier.usd_future_monthly_cents : tier.usd_founding_monthly_cents)
+  if (typeof catalogCents !== 'number') return json({ error: 'USD pricing is not configured' }, 503)
+
+  let paddlePrice: any = null
+  try {
+    const priceResponse = await fetch(`${baseUrl}/prices/${encodeURIComponent(priceId)}`, {
+      headers: { Authorization: `Bearer ${apiKey}`, 'Paddle-Version': PADDLE_API_VERSION },
+    })
+    const pricePayload = await priceResponse.json().catch(() => null)
+    if (!priceResponse.ok || !pricePayload?.data) return json({ error: 'Paddle price could not be verified' }, 502)
+    paddlePrice = pricePayload.data
+  } catch {
+    return json({ error: 'Paddle price verification failed' }, 502)
+  }
+
+  const providerAmount = Number(paddlePrice?.unit_price?.amount)
+  const providerCurrency = String(paddlePrice?.unit_price?.currency_code || '').toUpperCase()
+  if (!Number.isFinite(providerAmount) || providerCurrency !== 'USD' || providerAmount !== catalogCents) {
+    return json({ error: 'Configured Paddle price does not match the Avenize USD catalog' }, 409)
+  }
+
   const reference = `avz_paddle_${crypto.randomUUID().replace(/-/g, '')}`
   const attribution = body.attribution && typeof body.attribution === 'object' ? body.attribution : null
   const customData = {
