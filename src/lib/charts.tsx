@@ -15,7 +15,7 @@ const COLORS = [
   '#10B981', // Green
   '#F59E0B', // Amber
   '#EF4444', // Red
-  '#8B5CF6', // Purple
+  '#52525B', // Avenize neutral accent
   '#06B6D4', // Cyan
   '#EC4899', // Pink
   '#F97316', // Orange
