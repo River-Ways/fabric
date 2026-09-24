@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Users, Search, Mail, UserCog, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
+import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -55,6 +55,10 @@ export default function People() {
   const [sendingBulk, setSendingBulk] = useState(false)
   const [editingRoles, setEditingRoles] = useState<string | null>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
+  const [showOffboard, setShowOffboard] = useState<TeamMember | null>(null)
+  const [offboardSuccessor, setOffboardSuccessor] = useState('')
+  const [offboardReason, setOffboardReason] = useState('')
+  const [offboarding, setOffboarding] = useState(false)
 
   useEffect(() => {
     loadData()
@@ -269,6 +273,49 @@ export default function People() {
 
   
 
+
+  const activeMembers = members.filter(m => m.is_active !== false && m.id !== showOffboard?.id && m.role !== 'owner')
+
+  const openOffboarding = (member: TeamMember) => {
+    setShowOffboard(member)
+    setOffboardSuccessor('')
+    setOffboardReason('')
+  }
+
+  const closeOffboarding = () => {
+    if (offboarding) return
+    setShowOffboard(null)
+    setOffboardSuccessor('')
+    setOffboardReason('')
+  }
+
+  const confirmOffboarding = async () => {
+    if (!showOffboard || !offboardSuccessor) {
+      showToast('Choose the person who will take over this staff member’s active responsibilities.', 'error')
+      return
+    }
+    setOffboarding(true)
+    try {
+      const { data, error } = await supabase.rpc('offboard_staff', {
+        p_staff_id: showOffboard.id,
+        p_successor_staff_id: offboardSuccessor,
+        p_reason: offboardReason || null,
+        p_effective_at: new Date().toISOString(),
+      })
+      if (error) throw error
+      const successor = members.find(m => m.id === offboardSuccessor)
+      showToast(`${showOffboard.name} has been offboarded. Historical records were preserved and active responsibilities transferred to ${successor?.name || 'the successor'}.`, 'success')
+      console.info('Staff offboarding completed', data)
+      closeOffboarding()
+      await loadData()
+    } catch (err) {
+      console.error('Failed to offboard staff:', err)
+      showToast((err as any)?.message || 'Could not complete staff offboarding.', 'error')
+    } finally {
+      setOffboarding(false)
+    }
+  }
+
   const getRoleLabels = (roleIds: string[] | undefined) => {
     if (!roleIds || roleIds.length === 0) return []
     return roleIds
@@ -447,7 +494,22 @@ export default function People() {
                   )}
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
-                  <span className="text-sm text-black">{new Date(member.joined_at || member.created_at || '').toLocaleDateString()}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-black">{new Date(member.joined_at || member.created_at || '').toLocaleDateString()}</span>
+                    {member.is_active === false && (
+                      <span className="text-xs px-2 py-1 rounded-full bg-black/[0.06] text-black/60">Former staff</span>
+                    )}
+                    {isAdmin && member.is_active !== false && member.role !== 'owner' && (
+                      <button
+                        onClick={() => openOffboarding(member)}
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"
+                        title="Offboard staff member"
+                        aria-label={`Offboard ${member.name}`}
+                      >
+                        <UserMinus size={15} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -460,6 +522,91 @@ export default function People() {
           </div>
         )}
       </div>
+
+
+      {/* Staff Offboarding Modal */}
+      {showOffboard && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 shadow-xl">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <UserMinus size={20} className="text-red-600" />
+                  <h2 className="text-lg font-bold">Offboard {showOffboard.name}</h2>
+                </div>
+                <p className="text-sm text-black/60 mt-1">
+                  Their access will be removed, but their organization’s history stays intact.
+                </p>
+              </div>
+              <button onClick={closeOffboarding} disabled={offboarding} className="p-1 hover:bg-black/[0.05] rounded">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-black/[0.08] p-4 mb-4 bg-black/[0.02]">
+              <p className="text-sm font-semibold mb-2">What Avenize will do</p>
+              <ul className="space-y-2 text-sm text-black/70">
+                <li>• Disable {showOffboard.name}’s organization access.</li>
+                <li>• Keep their historical CRM, finance, HR, attendance, documents, meetings and audit history.</li>
+                <li>• Keep historical authorship as “{showOffboard.name} · Former Staff”.</li>
+                <li>• Transfer active operational responsibilities to the successor below.</li>
+                <li>• Record an auditable offboarding case and transfer log.</li>
+              </ul>
+            </div>
+
+            {activeMembers.length === 0 ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                There is no eligible active successor in this organization. Add or reactivate another team member before offboarding {showOffboard.name}.
+              </div>
+            ) : (
+              <>
+                <label className="block text-sm font-medium mb-1">Who takes over active responsibilities?</label>
+                <select
+                  value={offboardSuccessor}
+                  onChange={(e) => setOffboardSuccessor(e.target.value)}
+                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-4"
+                  disabled={offboarding}
+                >
+                  <option value="">Choose a successor...</option>
+                  {activeMembers.map(m => (
+                    <option key={m.id} value={m.id}>{m.name} — {m.role}</option>
+                  ))}
+                </select>
+
+                <label className="block text-sm font-medium mb-1">Reason (optional)</label>
+                <textarea
+                  value={offboardReason}
+                  onChange={(e) => setOffboardReason(e.target.value)}
+                  placeholder="Resigned, contract ended, terminated, transferred..."
+                  rows={3}
+                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-5"
+                  disabled={offboarding}
+                />
+
+                <div className="rounded-xl border border-red-200 bg-red-50 p-4 mb-5">
+                  <p className="text-sm font-semibold text-red-900">This is an access change</p>
+                  <p className="text-xs text-red-800 mt-1">
+                    Avenize will not delete the employee’s business records. It will deactivate the staff identity and transfer active ownership where supported.
+                  </p>
+                </div>
+              </>
+            )}
+
+            <div className="flex gap-3">
+              <button onClick={closeOffboarding} disabled={offboarding} className="flex-1 px-4 py-2.5 rounded-lg border border-black/10 text-sm">
+                Cancel
+              </button>
+              <button
+                onClick={confirmOffboarding}
+                disabled={offboarding || !offboardSuccessor || activeMembers.length === 0}
+                className="flex-1 px-4 py-2.5 rounded-lg bg-red-600 text-white text-sm font-medium disabled:opacity-50"
+              >
+                {offboarding ? 'Securing records...' : 'Complete Offboarding'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Roles Modal */}
       {editingRoles && (
