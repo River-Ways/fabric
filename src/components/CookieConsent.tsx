@@ -26,6 +26,21 @@ export default function CookieConsent() {
    * so a rejection is only ever expressed by sending 'denied' — omitting it
    * leaves a visitor who previously granted analytics still granted.
    */
+  const ensureGtmLoaded = (prefs: CookiePreferences) => {
+    if (!prefs.analytics || typeof document === 'undefined') return
+    const w = window as Window & { __avenizeGtmLoaded?: boolean }
+    if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
+    const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
+    dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
+    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
+    script.dataset.avenizeGtm = 'true'
+    document.head.appendChild(script)
+    w.__avenizeGtmLoaded = true
+  }
+
   const applyConsentToGtag = (prefs: CookiePreferences) => {
     const gtag = (window as any).gtag
     if (typeof gtag !== 'function') return
@@ -61,6 +76,7 @@ export default function CookieConsent() {
       // visitor actually chose rather than defaults.
       setPreferences(restored)
       applyConsentToGtag(restored)
+      ensureGtmLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -127,6 +143,7 @@ export default function CookieConsent() {
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
+    ensureGtmLoaded(prefs)
   }
 
   if (!showBanner) return null
