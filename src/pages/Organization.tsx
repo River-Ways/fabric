@@ -253,7 +253,7 @@ export default function OrganizationPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <StatCard title="Departments" value={departments.length} icon={<Building2 size={18} />} color="bg-violet-500" />
+        <StatCard title="Departments" value={departments.length} icon={<Building2 size={18} />} color="bg-[var(--av-primary-subtle)]0" />
         <StatCard title="Teams" value={teams.length} icon={<Users size={18} />} color="bg-emerald-500" />
         <StatCard 
           title="Total Staff" 
@@ -364,7 +364,7 @@ function DepartmentRow({
         />
 
         {/* Icon */}
-        <div className="w-10 h-10 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center shrink-0">
           <Building2 size={18} className="text-violet-500" />
         </div>
 
