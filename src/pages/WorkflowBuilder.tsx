@@ -162,47 +162,25 @@ export default function WorkflowBuilderPage() {
 
   async function handleRunWorkflow(workflow: Workflow) {
     if (!staff?.business_id || runningWorkflowId) return
-    setRunningWorkflowId(workflow.id); setRunMessage(null)
-    const { data: run, error: runError } = await supabase.from('workflow_runs').insert({ workflow_id: workflow.id, status: 'running', input_data: { started_by: staff.id }, output_data: {} }).select('id').single()
-    if (runError || !run) { setRunningWorkflowId(null); setRunMessage(runError?.message || 'Could not start process'); return }
-    const results: any[] = []
+    setRunningWorkflowId(workflow.id)
+    setRunMessage(null)
     try {
-      for (const step of workflow.steps || []) {
-        if (step.type === 'delay') { results.push({ step: step.id, status: 'waiting' }); break }
-        if (step.type !== 'action') { results.push({ step: step.id, status: 'skipped' }); continue }
-        const config = step.config || {}
-        if (config.action_type === 'create_task') {
-          const { error } = await supabase.from('tasks').insert({ business_id: workflow.business_id, title: config.title || 'Process task', description: config.description || null, assignee_id: config.assignee_id || null, priority: config.priority || 'medium', due_date: new Date(Date.now() + Number(config.due_hours || 24) * 3600000).toISOString(), created_by: staff.id })
-          if (error) throw error
-        } else if (config.action_type === 'send_notification') {
-          if (!config.staff_id) throw new Error('Choose a notification recipient for this step.')
-          const { error } = await supabase.from('notifications').insert({ business_id: workflow.business_id, staff_id: config.staff_id, type: 'process', title: workflow.name, message: config.message || 'Process notification', source_type: 'workflow', source_id: workflow.id, read: false })
-          if (error) throw error
-        } else if (config.action_type === 'send_message') {
-          if (!config.channel_id) throw new Error('Choose a conversation for this step.')
-          const { error } = await supabase.from('messages').insert({ channel_id: config.channel_id, sender_id: staff.id, content: config.message || workflow.name, message_type: 'text' })
-          if (error) throw error
-        } else if (config.action_type === 'share_document') {
-          if (!config.channel_id || !config.document_id) throw new Error('Choose a document and conversation for this step.')
-          const doc = documents.find(d => d.id === config.document_id)
-          const { error } = await supabase.from('messages').insert({ channel_id: config.channel_id, sender_id: staff.id, content: config.message || ('Shared document: ' + (doc?.title || 'Document')), message_type: 'file', shared_document_id: config.document_id, shared_document_access: config.access || 'view' })
-          if (error) throw error
-        } else {
-          results.push({ step: step.id, status: 'unsupported', action: config.action_type }); continue
-        }
-        results.push({ step: step.id, status: 'completed' })
-      }
-      const waiting = results.some(x => x.status === 'waiting')
-      await supabase.from('workflow_runs').update({ status: waiting ? 'waiting' : 'completed', output_data: { steps: results }, completed_at: waiting ? null : new Date().toISOString() }).eq('id', run.id)
-      await supabase.from('workflows').update({ run_count: (workflow.run_count || 0) + 1, last_run_at: new Date().toISOString(), last_error: null }).eq('id', workflow.id)
-      setRunMessage(waiting ? 'Process paused at its wait step.' : 'Process completed successfully.')
-      loadWorkflows()
+      const { data: runId, error } = await supabase.rpc('execute_business_workflow', {
+        p_workflow_id: workflow.id,
+        p_actor_staff_id: staff.id,
+        p_input: { idempotency_key: \`manual-\${workflow.id}-\${Date.now()}\` },
+      })
+      if (error) throw error
+      setRunMessage(\`Process started successfully. Run: \${runId}\`)
+      await loadWorkflows()
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'A process step failed.'
-      await supabase.from('workflow_runs').update({ status: 'failed', error_message: message, output_data: { steps: results }, completed_at: new Date().toISOString() }).eq('id', run.id)
-      await supabase.from('workflows').update({ last_error: message }).eq('id', workflow.id)
-      setRunMessage(message); loadWorkflows()
-    } finally { setRunningWorkflowId(null) }
+      const message = error instanceof Error ? error.message : 'This process could not be started.'
+      console.error('Workflow execution failed:', error)
+      setRunMessage(message)
+      await loadWorkflows()
+    } finally {
+      setRunningWorkflowId(null)
+    }
   }
 
   async function handleToggleWorkflow(workflow: Workflow) {
