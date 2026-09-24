@@ -102,7 +102,7 @@ Generated imagery may support production but must not make the finished product 
 Reuse the canonical Avenize components before creating new visual primitives.
 
 <!-- canonical-components:start (parsed by scripts/check_ui_constitution.py) -->
-Shell, Modal, Dialog, EmptyState, Skeleton, ErrorBoundary, Toast,
+Shell, Modal, Dialog, EmptyState, ErrorState, Skeleton, ErrorBoundary, Toast,
 RepresentationEngine, BusinessHomeCards, Evidence, ClaimTag, MeetingComponents,
 MeetingChatPanel, CommandPalette, AskAvenize, AICapture
 <!-- canonical-components:end -->

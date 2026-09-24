@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import ErrorState from '../components/ErrorState'
 import {
   TrendingUp, Target, Award, BarChart3,
   Plus, Loader2, CheckCircle2,
@@ -62,6 +63,7 @@ export default function SalesPerformance() {
 function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
   const [targets, setTargets] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -79,11 +81,12 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
 
   async function loadTargets() {
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('sales_targets')
       .select('*')
       .eq('business_id', businessId)
       .order('period_start', { ascending: false })
+    setLoadError(error ? 'We could not load your sales targets.' : null)
     setTargets(data || [])
     setLoading(false)
   }
@@ -107,7 +110,15 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
   return (
     <div>
       {/* Current Target Progress */}
-      {currentTarget && (
+      {loadError && !loading && (
+        <ErrorState
+          title="Sales targets unavailable"
+          description={loadError}
+          onRetry={loadTargets}
+        />
+      )}
+
+      {!loadError && currentTarget && (
         <div className="bg-gradient-to-br from-[var(--av-accent)] to-[#8B5CF6] rounded-2xl p-6 text-white mb-6">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -204,6 +215,7 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
   const [commissions, setCommissions] = useState<any[]>([])
   const [rules, setRules] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showRuleForm, setShowRuleForm] = useState(false)
   const { showToast } = useToast()
 
@@ -224,6 +236,11 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
       supabase.from('staff_commissions').select('*').eq('staff_id', staffId).order('created_at', { ascending: false }),
       supabase.from('commission_rules').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
     ])
+    setLoadError(
+      commsRes.error || rulesRes.error
+        ? 'We could not load commission data.'
+        : null,
+    )
     setCommissions(commsRes.data || [])
     setRules(rulesRes.data || [])
     setLoading(false)
@@ -244,6 +261,16 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
 
   const pendingCommission = commissions.filter(c => c.status === 'pending').reduce((sum, c) => sum + (c.commission_amount || 0), 0)
   const totalCommission = commissions.reduce((sum, c) => sum + (c.commission_amount || 0), 0)
+
+  if (loadError && !loading) {
+    return (
+      <ErrorState
+        title="Commission data unavailable"
+        description={loadError}
+        onRetry={loadData}
+      />
+    )
+  }
 
   return (
     <div>
@@ -338,7 +365,8 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
 // Forecasting Tab
 function ForecastingTab({ businessId }: { businessId?: string }) {
   const [forecasts, setForecasts] = useState<any[]>([])
-  const [,setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     loadForecasts()
@@ -347,7 +375,7 @@ function ForecastingTab({ businessId }: { businessId?: string }) {
   async function loadForecasts() {
     setLoading(true)
     // Derive a forecast from open deals grouped by expected_close month.
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('deals')
       .select('value, stage, expected_close')
       .eq('business_id', businessId)
@@ -368,8 +396,19 @@ function ForecastingTab({ businessId }: { businessId?: string }) {
       entry.worst += value * Math.max(weight - 0.1, 0)
       byMonth.set(key, entry)
     }
+    setLoadError(error ? 'We could not build your forecast.' : null)
     setForecasts(Array.from(byMonth.entries()).map(([period, v]) => ({ period, ...v })))
     setLoading(false)
+  }
+
+  if (loadError && !loading) {
+    return (
+      <ErrorState
+        title="Forecast unavailable"
+        description={loadError}
+        onRetry={loadForecasts}
+      />
+    )
   }
 
   return (
