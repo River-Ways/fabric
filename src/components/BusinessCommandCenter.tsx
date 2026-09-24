@@ -172,8 +172,6 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
                 </Link>
               ))}
             </div>
-              ))}
-            </div>
           </CardContent>
         </div>
       </Card>
