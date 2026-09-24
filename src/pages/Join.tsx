@@ -181,7 +181,7 @@ export default function Join() {
             <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{info.email}</p>
           </div>
           
-          <div className="bg-gradient-to-br from-[var(--av-primary, #4285F4)]/5 to-[#4285F4]/5 rounded-2xl p-5 text-left">
+          <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-5 text-left">
             <p className="text-sm text-black/70">
               <strong>Next steps:</strong>
             </p>
@@ -361,7 +361,7 @@ export default function Join() {
         </div>
 
         {/* Invitation Card */}
-        <div className="bg-gradient-to-br from-[var(--av-primary, #4285F4)]/5 to-[#4285F4]/5 rounded-2xl p-6 space-y-4">
+        <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-6 space-y-4">
           <div className="text-center">
             <p className="text-sm text-black/60 mb-2">You've been invited to join</p>
             <h2 className="text-xl font-bold text-black">{info.business_name}</h2>
