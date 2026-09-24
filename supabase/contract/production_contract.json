@@ -2,7 +2,7 @@
   "counts": {
     "tables": 514,
     "views": 6,
-    "functions": 565,
+    "functions": 566,
     "buckets": 8,
     "edge_functions": 27
   },
@@ -12172,7 +12172,8 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ]
+    ],
+    "attendance_max_session_hours": []
   },
   "edge_functions": [
     "api-gateway",
