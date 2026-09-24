@@ -355,7 +355,9 @@ export default function Organogram() {
           {/* Org Chart */}
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6 overflow-x-auto">
             <div className="min-w-max">
-              {loading ? (
+              {loadError ? (
+                <ErrorState title="Organisation chart unavailable" description={loadError} onRetry={loadData} />
+              ) : loading ? (
                 <div className="animate-pulse space-y-4">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="h-20 bg-[var(--av-surface-3)] rounded-xl" />

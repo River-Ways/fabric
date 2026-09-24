@@ -1,7 +1,7 @@
 {
-  "_comment": "Ratchet baseline for §16 route/state coverage. `gaps` may only decrease and `covered` may only increase. Regenerate deliberately after real improvements with: python3 scripts/route_ui_audit.py",
-  "covered": 101,
-  "gaps": 34,
+  "_comment": "Ratchet baseline for §16 route/state coverage. `gaps` may only decrease and `covered` may only increase. Tightened 2026-09-24 after the ErrorState pass closed gaps 34 -> 12 and covered 101 -> 117; the previous values would have permitted 22 silent regressions.",
+  "covered": 117,
+  "gaps": 12,
   "routes": 176,
   "redirects": 13
 }

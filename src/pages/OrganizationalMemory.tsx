@@ -23,6 +23,7 @@ export default function OrganizationalMemory() {
   const [items, setItems] = useState<any[]>([])
   const [decisions, setDecisions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [showForm, setShowForm] = useState(false)
 
@@ -35,6 +36,8 @@ export default function OrganizationalMemory() {
       supabase.from('organizational_memory').select('*').eq('status','active').order('updated_at', { ascending: false }).limit(50),
       supabase.from('decision_log').select('*').order('decided_at', { ascending: false }).limit(20),
     ])
+    const failed = m.status === 'rejected' || d.status === 'rejected'
+    setLoadError(failed ? 'We could not load your organisational memory.' : null)
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
     setItems(pick(m)); setDecisions(pick(d)); setLoading(false)
   }
@@ -66,7 +69,9 @@ export default function OrganizationalMemory() {
           className="w-full rounded-lg border border-[var(--av-border)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" />
       </div>
 
-      {loading ? (
+      {loadError ? (
+        <ErrorState title="Memory unavailable" description={loadError} onRetry={load} />
+      ) : loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : (
         <>

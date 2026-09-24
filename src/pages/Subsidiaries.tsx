@@ -149,7 +149,9 @@ export default function Subsidiaries() {
       <div className="grid lg:grid-cols-[300px_1fr] gap-5">
         <aside className="bg-white border border-black/[0.07] rounded-2xl overflow-hidden h-fit">
           <div className="px-4 py-3 border-b border-black/[0.06] font-semibold text-sm">Business portfolio</div>
-          {loading ? <div className="p-6 text-sm text-black/50">Loading subsidiaries…</div> : profiles.map(p => (
+          {loadError ? (
+            <div className="p-4"><ErrorState title="Subsidiaries unavailable" description={loadError} onRetry={loadProfiles} /></div>
+          ) : loading ? <div className="p-6 text-sm text-[var(--av-text-muted)]">Loading subsidiaries…</div> : profiles.map(p => (
             <button key={p.business_id} onClick={() => selectSubsidiary(p.business_id)} className={`w-full text-left p-4 border-b border-black/[0.05] flex items-center gap-3 ${p.business_id === (selectedId ?? activeBusinessId) ? 'bg-[var(--av-primary-soft)]' : 'hover:bg-black/[0.02]'}`}>
               <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: p.primary_color || '#2563EB' }}><Building2 size={17} className="text-white" /></div>
               <div className="min-w-0 flex-1"><div className="font-medium truncate">{p.display_name}</div><div className="text-xs text-black/45 truncate">{p.industry || 'Business'} · {p.currency_code}</div></div>

@@ -98,11 +98,39 @@ STATE_MARKERS = {
 }
 
 
+# Markers must be evidence of a RENDERED state, not merely of a symbol being
+# in scope. A bare `import ErrorState from ...` satisfies a naive substring
+# test while rendering nothing, so an unused import earned the state — the
+# exact false-green class §21 forbids (found 2026-09-24: four pages scored
+# ERROR coverage on the import line alone). Markers in IMPORT_ONLY_MARKERS are
+# matched against the source with import statements stripped; every other
+# marker is matched against the full source.
+IMPORT_ONLY_MARKERS = ("ErrorState", "AvenizeState", "EmptyState", "Skeleton")
+
+_IMPORT_BLOCK = re.compile(
+    r"^\s*import\b[^;\n]*(?:\{[^}]*\})?[^;\n]*(?:;\s*)?$"
+    r"|^\s*import\s*\{[^}]*\}\s*from\s*['\"][^'\"]+['\"];?\s*$",
+    re.M,
+)
+
+
+def strip_imports(source: str) -> str:
+    """Remove import statements so an unused import cannot satisfy a marker."""
+    return _IMPORT_BLOCK.sub("", source)
+
+
 def state_coverage(source: str) -> dict[str, bool]:
-    return {
-        state: any(marker in source for marker in markers)
-        for state, markers in STATE_MARKERS.items()
-    }
+    body = strip_imports(source)
+    result = {}
+    for state, markers in STATE_MARKERS.items():
+        ok = False
+        for marker in markers:
+            haystack = body if marker in IMPORT_ONLY_MARKERS else source
+            if marker in haystack:
+                ok = True
+                break
+        result[state] = ok
+    return result
 
 
 # A page that owns no fetched data legitimately has no LOADING/EMPTY/ERROR state.

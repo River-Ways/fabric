@@ -316,7 +316,9 @@ export default function Requisitions() {
 
       {/* List */}
       <div className="space-y-3">
-        {loading ? (
+        {loadError ? (
+          <ErrorState title="Requisitions unavailable" description={loadError} onRetry={loadData} />
+        ) : loading ? (
           <div className="animate-pulse space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-24 bg-[var(--av-surface-3)] rounded-xl" />
