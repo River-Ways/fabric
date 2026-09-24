@@ -19,13 +19,46 @@ export default function CookieConsent() {
     functional: false,
   })
 
+  /**
+   * Push the full consent state to gtag on every change.
+   *
+   * Both grant AND deny are sent explicitly. Consent Mode v2 defaults to denied,
+   * so a rejection is only ever expressed by sending 'denied' — omitting it
+   * leaves a visitor who previously granted analytics still granted.
+   */
+  const applyConsentToGtag = (prefs: CookiePreferences) => {
+    const gtag = (window as any).gtag
+    if (typeof gtag !== 'function') return
+    gtag('consent', 'update', {
+      analytics_storage: prefs.analytics ? 'granted' : 'denied',
+      ad_storage: prefs.marketing ? 'granted' : 'denied',
+      ad_user_data: prefs.marketing ? 'granted' : 'denied',
+      ad_personalization: prefs.marketing ? 'granted' : 'denied',
+    })
+  }
+
   useEffect(() => {
     // Check if user has already made a choice
-    const consent = localStorage.getItem('cookie_consent')
-    if (!consent) {
+    const stored = localStorage.getItem('cookie_consent')
+    if (!stored) {
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
+    }
+    // Replay the stored decision into Consent Mode on every load. index.html
+    // starts every signal at 'denied'; without this replay a returning visitor
+    // who had granted analytics is treated as denied again, so measurement
+    // silently stops after the first visit.
+    try {
+      const parsed = JSON.parse(stored) as Partial<CookiePreferences>
+      applyConsentToGtag({
+        essential: true,
+        analytics: parsed.analytics === true,
+        marketing: parsed.marketing === true,
+        functional: parsed.functional === true,
+      })
+    } catch {
+      /* malformed stored value — leave Consent Mode at its denied default */
     }
   }, [])
 
@@ -69,15 +102,9 @@ export default function CookieConsent() {
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
-    // Enable/disable cookies based on preferences
-    if (prefs.analytics) {
-      // Enable analytics
-      ;(window as any).gtag?.('consent', 'update', { analytics_storage: 'granted' })
-    }
-    if (prefs.marketing) {
-      // Enable marketing
-      ;(window as any).gtag?.('consent', 'update', { ad_storage: 'granted' })
-    }
+    // Apply the full decision — grant AND revoke — so a changed or withdrawn
+    // preference is always reflected in Consent Mode.
+    applyConsentToGtag(prefs)
   }
 
   if (!showBanner) return null
