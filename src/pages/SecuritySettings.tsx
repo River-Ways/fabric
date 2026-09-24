@@ -353,7 +353,7 @@ Each code can only be used once!`
                         </p>
                       </div>
                     </div>
-                    <button className="text-sm text-[#8B5CF6] hover:underline">
+                    <button className="text-sm text-[var(--av-primary)] hover:underline">
                       View Codes
                     </button>
                   </div>
@@ -387,14 +387,14 @@ Each code can only be used once!`
                     <>
                       <div className="flex gap-4">
                         <div className="flex-1 p-4 rounded-xl bg-black/[0.02]">
-                          <Smartphone className="w-6 h-6 text-[#8B5CF6] mb-2" />
+                          <Smartphone className="w-6 h-6 text-[var(--av-primary)] mb-2" />
                           <h3 className="text-sm font-medium mb-1">Authenticator App</h3>
                           <p className="text-xs text-[var(--av-text)]">
                             Use Google Authenticator, Authy, or any TOTP app
                           </p>
                         </div>
                         <div className="flex-1 p-4 rounded-xl bg-black/[0.02]">
-                          <Key className="w-6 h-6 text-[#8B5CF6] mb-2" />
+                          <Key className="w-6 h-6 text-[var(--av-primary)] mb-2" />
                           <h3 className="text-sm font-medium mb-1">Backup Codes</h3>
                           <p className="text-xs text-[var(--av-text)]">
                             10 one-time use codes for emergency access
@@ -491,8 +491,8 @@ Each code can only be used once!`
             </div>
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 rounded-xl bg-black/[0.02]">
-                <div className="w-10 h-10 rounded-lg bg-[#8B5CF6]/10 flex items-center justify-center">
-                  <Smartphone className="w-5 h-5 text-[#8B5CF6]" />
+                <div className="w-10 h-10 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center">
+                  <Smartphone className="w-5 h-5 text-[var(--av-primary)]" />
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium">Current Device</p>
