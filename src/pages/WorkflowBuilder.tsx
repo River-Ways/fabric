@@ -33,11 +33,7 @@ interface WorkflowStep {
 }
 
 const TRIGGER_TYPES = [
-  { value: 'manual', label: 'Manual', desc: 'Start workflow with a button' },
-  { value: 'on_create', label: 'On Create', desc: 'When a record is created' },
-  { value: 'on_update', label: 'On Update', desc: 'When a record is updated' },
-  { value: 'on_delete', label: 'On Delete', desc: 'When a record is deleted' },
-  { value: 'scheduled', label: 'Scheduled', desc: 'Run at specific times' },
+  { value: 'manual', label: 'Manual', desc: 'Start this process when you need it' },
 ]
 
 const ACTION_TYPES = [
