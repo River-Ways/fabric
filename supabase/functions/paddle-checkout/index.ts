@@ -42,6 +42,7 @@ serve(async (req) => {
   if (!['owner', 'admin'].includes(staff.role)) return json({ error: 'Only a business owner or admin can change the plan' }, 403)
 
   const body = await req.json().catch(() => ({}))
+  const nativeApp = body.nativeApp === true
   const planCode = String(body.planCode || '')
   const billingCycle: BillingCycle = body.billingCycle === 'yearly' ? 'yearly' : 'monthly'
   if (!VALID_PLANS.includes(planCode)) return json({ error: 'Invalid plan' }, 400)
@@ -93,7 +94,7 @@ serve(async (req) => {
         collection_mode: 'automatic',
         enable_checkout: true,
         custom_data: customData,
-        checkout: { url: `${appUrl}/app/subscription?provider=paddle&reference=${encodeURIComponent(reference)}` },
+        checkout: { url: `${appUrl}/app/subscription?provider=paddle&reference=${encodeURIComponent(reference)}${nativeApp ? '&nativeReturn=1' : ''}` },
       }),
     })
   } catch {

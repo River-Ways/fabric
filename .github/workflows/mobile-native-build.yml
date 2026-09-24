@@ -9,6 +9,20 @@ on:
     paths:
       - 'android/**'
       - 'ios/**'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/mobile-native-build.yml'
+  # Without this the native gates only ran after a merge, so a change that
+  # broke the Android/iOS build was discovered by a broken main rather than by
+  # the pull request that caused it.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'src/**'
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
@@ -28,7 +42,10 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          # Match .nvmrc / the Cloudflare build image. A gate that typechecks
+          # and bundles on a different major than the one that ships cannot be
+          # trusted to predict the artifact.
+          node-version-file: '.nvmrc'
           cache: npm
       - name: Setup Java
         uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
@@ -69,7 +86,10 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          # Match .nvmrc / the Cloudflare build image. A gate that typechecks
+          # and bundles on a different major than the one that ships cannot be
+          # trusted to predict the artifact.
+          node-version-file: '.nvmrc'
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
@@ -85,11 +105,17 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync ios
       - name: Build iOS simulator target
-        run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        run: |
+          # Capacitor 8 resolves iOS plugins over Swift Package Manager, so
+          # `cap sync ios` writes ios/App/CapApp-SPM/Package.swift and no
+          # App.xcworkspace is ever generated (there is no Podfile). Build the
+          # project directly — `-workspace` would target a path that cannot exist.
+          test -d ios/App/App.xcodeproj
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Publish iOS simulator artifact
         run: |
           mkdir -p ios-artifact
-          APP_PATH="$(xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
+          APP_PATH="$(xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
           test -d "$APP_PATH"
           ditto "$APP_PATH" ios-artifact/Avenize.app
       - name: Publish iOS QA artifact

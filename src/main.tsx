@@ -18,6 +18,7 @@ import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
 import MarketingLaunchBridge from './components/MarketingLaunchBridge'
+import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -59,6 +60,11 @@ if (Capacitor.isNativePlatform()) {
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 }
+} else if (isNativeHandoffReturn(window.location.search)) {
+  const params = new URLSearchParams(window.location.search)
+  const reference = params.get('reference')
+  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
