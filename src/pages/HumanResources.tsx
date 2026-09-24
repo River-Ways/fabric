@@ -610,7 +610,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
   const statusColors: Record<string, string> = {
     new: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     screening: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    interview: 'bg-purple-100 text-purple-700',
+    interview: 'bg-[var(--av-surface-2)] text-[var(--av-text)]',
     offer: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     hired: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -1153,7 +1153,7 @@ function TrainingTab(_props: { businessId?: string }) {
 
   const typeColors: Record<string, string> = {
     internal: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-    external: 'bg-purple-100 text-purple-700',
+    external: 'bg-[var(--av-surface-2)] text-[var(--av-text)]',
     certification: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     workshop: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   }
