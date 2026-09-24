@@ -15,10 +15,13 @@ The distinction this document exists to preserve:
 Passing build/typecheck/unit tests proves IMPLEMENTED and, at best, TESTED. It
 is not device evidence. No row below may be marked CLOSED on compile success.
 
-Environment used for this pass: Linux container, Node 22, JDK 21, Android SDK
-(platform-tools, android-36, build-tools 36.0.0) at `/opt/android-sdk`, no
-macOS host, no Xcode, no Apple account, no Android keystore, no physical
-device. Consequently every real-device row is `BLOCKED_EXTERNAL`.
+Environment used for this pass: Linux container, Node 24 (`.nvmrc`), JDK 21,
+Android SDK (platform-tools, android-36, build-tools 36.0.0) installed into a
+user-writable root at `$HOME/android-sdk`, no macOS host, no Xcode, no Apple
+account, no Android keystore, no physical device. Android builds and APK
+inspection are therefore fully reproducible here; every real-device row is
+`BLOCKED_EXTERNAL`, and all iOS native steps are `BLOCKED_EXTERNAL` because
+Xcode is macOS-only.
 
 ---
 
@@ -39,13 +42,72 @@ device. Consequently every real-device row is `BLOCKED_EXTERNAL`.
 
 Artifact facts read from the built release APK with `apkanalyzer`:
 
-- `debuggable=false`, `applicationId=com.avenize.app`, `versionName=1.0`,
+- `debuggable=false`, `applicationId=com.avenize.app`, `versionName=1.0.0`,
   `versionCode=1`, `minSdk=24`, `targetSdk=36`.
 - 5 permissions only (INTERNET, CAMERA, RECORD_AUDIO, FINE/COARSE_LOCATION) +
   the runtime's own receiver permission.
 - Both deep-link intent-filters present (`auth/callback`, `checkout/return`).
 - 248 bundled web files; the embedded bundle carries the real Supabase project
   URL and one publishable key, and zero `placeholder.supabase.co` references.
+
+### 1a. Independently reproduced on this pass (not carried over)
+
+The figures above were re-derived from scratch rather than trusted. Toolchain
+installed for the purpose: OpenJDK 21.0.12 (`openjdk-21-jdk-headless`) to match
+CI's Java 21, Android SDK `platforms;android-36` + `build-tools;36.0.0` +
+`platform-tools` into a user-writable root.
+
+| Step | Command | Result |
+|---|---|---|
+| Debug APK | `./gradlew assembleDebug` | `BUILD SUCCESSFUL in 1m 8s`, 13,599,783 bytes |
+| Release APK | `./gradlew assembleRelease` | `BUILD SUCCESSFUL in 44s`, 9,417,114 bytes |
+| Application ID | `apkanalyzer manifest application-id` | `com.avenize.app` |
+| Version | `apkanalyzer manifest version-name` / `version-code` | `1.0.0` / `1` |
+| SDK levels | `apkanalyzer manifest min-sdk` / `target-sdk` | `24` / `36` |
+| Permissions | `apkanalyzer manifest permissions` | INTERNET, CAMERA, RECORD_AUDIO, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION + `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` |
+| Release signing | `apksigner verify --print-certs` | `DOES NOT VERIFY` — `Missing META-INF/MANIFEST.MF` |
+| Bundle backend | unzip APK, grep `assets/public/` | `https://kgsgqvatyleetyquffya.supabase.co`, zero placeholder refs |
+| Bundle secrets | grep for `service_role`, `sk_live_`, `PAYSTACK_SECRET`, `RESEND_API`, `whsec_` | 0 hits |
+| Provenance | grep the APK bundle for HEAD SHA | `c277d71f0921db9602f6b070e08c30140c6cd994` = HEAD |
+
+Two of these are worth stating plainly:
+
+- **Release signing is genuinely absent, not merely undocumented.** `apksigner`
+  rejects the artifact outright. The signing gap is proven by tool output, so
+  it stays `BLOCKED_EXTERNAL` rather than being assumed.
+- **A credential-less build silently ships the placeholder backend.** Building
+  without `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` produced an APK whose
+  bundle contained `https://placeholder.supabase.co` — an app that installs
+  cleanly and cannot reach any backend. `scripts/verify-native-bundle-env.mjs`
+  catches exactly this (`FAIL`, rc=1) and is wired into the native build jobs
+  ahead of Gradle, so the broken artifact cannot be published by CI.
+
+### 1b. Live production backend — PRODUCTION VERIFIED
+
+Run against the live deployment with no credentials supplied (the script
+self-calibrates the project URL and publishable key from the served bundle):
+
+```
+APP_URL=https://fabric-eta.vercel.app bash scripts/verify-production.sh
+```
+
+```
+Checks passed: 44 | Checks failed: 0 | Not confirmable: 0
+RESULT: PRODUCTION READY
+```
+
+Coverage: Auth, Database, RPC contracts, Client workflow tables, Ops
+intelligence, Payments (`request_plan_payment`, `plan_price_cents`,
+`plan_price_usd_cents`, `my_payment_request`; edge functions
+`subscription-management`, `paystack-webhook`, `paystack-verify`), Email
+(`queue_email`; `email-service`, `resend-webhook`, `send-welcome-email`),
+Platform functions (`api-gateway`, `ask-avenize`, `parse-intent`,
+`execute-automation`, `dispatch-webhooks`, `capture-process`), and the SPA
+shell. This supersedes the historical "live DB lags the migration chain" note:
+the live database and edge functions are deployed and serving.
+
+This is backend verification against production. It is **not** device evidence
+— the app itself has still not run on physical hardware.
 
 ## 2. Test matrix
 
