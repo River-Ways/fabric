@@ -11,7 +11,7 @@ import { Avatar } from './ImageComponents'
 
 // AVENIZE BRAND COLORS
 const BRAND = {
-  primary: '#4285F4',
+  primary: '#111111',
   success: '#34A853',
   warning: '#FBBC05',
   danger: '#EA4335',
@@ -476,7 +476,7 @@ export function MeetingDetailHeader({
   const statusColors: Record<string, {bg: string, color: string}> = {
     scheduled: { bg: 'rgba(66, 133, 244, 0.1)', color: BRAND.primary },
     in_progress: { bg: 'rgba(52, 168, 83, 0.1)', color: BRAND.success },
-    completed: { bg: 'rgba(139, 92, 246, 0.1)', color: '#8B5CF6' },
+    completed: { bg: 'rgba(63, 63, 70, 0.08)', color: '#3F3F46' },
     cancelled: { bg: 'rgba(234, 67, 53, 0.1)', color: BRAND.danger },
   }
   const statusStyle = statusColors[status] || statusColors.scheduled
