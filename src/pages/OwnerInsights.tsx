@@ -215,7 +215,7 @@ function MetricCard({ label, value, change, icon: Icon, color, loading }: { labe
   const colorClasses: Record<string, string> = {
     green: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     indigo: 'bg-[#4285F4]/5 text-[#4285F4]',
-    purple: 'bg-purple-50 text-purple-600',
+    purple: 'bg-[var(--av-primary-subtle)] text-[var(--av-text)]',
     blue: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     amber: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   }
