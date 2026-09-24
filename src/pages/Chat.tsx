@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
-import { Send, Hash, Plus, ArrowLeft, Smile, Trash2 } from 'lucide-react'
+import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink } from 'lucide-react'
 
 type Channel = {
   id: string
@@ -24,6 +24,9 @@ type Message = {
   parent_id: string | null
   created_at: string
   reactions?: Reaction[]
+  shared_document_id?: string | null
+  shared_document_access?: string | null
+  shared_document_expires_at?: string | null
 }
 
 type Reaction = {
@@ -36,7 +39,10 @@ type StaffMember = {
   id: string
   full_name: string | null
   name: string
+  email?: string | null
 }
+
+type SharedDocument = { id: string; title: string; file_url: string | null; mime_type: string | null; version: string | null }
 
 const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 
@@ -50,6 +56,10 @@ export default function Chat() {
   const [loading, setLoading] = useState(true)
   const [creatingChannel, setCreatingChannel] = useState(false)
   const [newChannelName, setNewChannelName] = useState('')
+  const [showDirectPicker, setShowDirectPicker] = useState(false)
+  const [showDocumentPicker, setShowDocumentPicker] = useState(false)
+  const [teamMembers, setTeamMembers] = useState<StaffMember[]>([])
+  const [documents, setDocuments] = useState<SharedDocument[]>([])
   const [showEmojiPicker, setShowEmojiPicker] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const channelListRef = useRef<HTMLDivElement>(null)
@@ -83,6 +93,12 @@ export default function Chat() {
       console.error('Failed to load channels:', err)
       setChannels([])
     }
+    const [{ data: team }, { data: docs }] = await Promise.all([
+      supabase.from('staff').select('id,full_name,name,email').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
+      supabase.from('company_documents').select('id,title,file_url,mime_type,version').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
+    ])
+    setTeamMembers((team ?? []) as StaffMember[])
+    setDocuments((docs ?? []) as SharedDocument[])
     setLoading(false)
   }
 
@@ -153,7 +169,36 @@ export default function Chat() {
     }
   }, [selectedChannel?.id])
 
-  const sendMessage = async () => {
+  const startDirectMessage = async (memberId: string) => {
+    if (!staff?.business_id || memberId === staff.id) return
+    const { data, error } = await supabase.rpc('create_direct_channel', { p_other_staff_id: memberId })
+    if (error || !data) { showToast(error?.message || 'Could not start conversation', 'error'); return }
+    await loadChannels()
+    const member = teamMembers.find(m => m.id === memberId)
+    setSelectedChannel({ id: data, name: `dm:${memberId}`, description: member?.full_name || member?.name || 'Direct message', type: 'direct', unread_count: 0, last_message_at: null })
+    setShowDirectPicker(false)
+  }
+
+  const shareDocument = async (doc: SharedDocument) => {
+    if (!selectedChannel || !staff) return
+    const { error } = await supabase.from('messages').insert({
+      channel_id: selectedChannel.id, sender_id: staff.id,
+      content: `Shared document: ${doc.title}`, message_type: 'file',
+      shared_document_id: doc.id, shared_document_access: 'view',
+    })
+    if (error) showToast(error.message, 'error')
+    else { setShowDocumentPicker(false); showToast('Document shared', 'success') }
+  }
+
+  const openSharedDocument = async (docId: string) => {
+    const doc = documents.find(d => d.id === docId)
+    if (!doc?.file_url) { showToast('This document has no stored file.', 'error'); return }
+    const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.file_url, 600)
+    if (error || !data?.signedUrl) { showToast(error?.message || 'Could not open document', 'error'); return }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const sendMessage = async () =>
     if (!newMessage.trim() || !selectedChannel || !staff) return
 
     const { error } = await supabase.from('messages').insert({
@@ -281,6 +326,7 @@ export default function Chat() {
         </div>
 
         <div className="p-3 border-t border-[var(--av-border-strong)]/[0.06]">
+          <button onClick={() => setShowDirectPicker(true)} className="flex items-center gap-2 text-xs text-[var(--av-text)] mb-3"><Users size={14}/> New direct message</button>
           {creatingChannel ? (
             <div className="flex gap-2">
               <input
@@ -320,7 +366,10 @@ export default function Chat() {
             </button>
             <div className="flex items-center gap-2">
               <Hash size={18} className="text-[var(--av-text)]" />
-              <span className="font-medium text-[var(--av-text)]">{selectedChannel.name}</span>
+              <span className="font-medium text-[var(--av-text)]">{selectedChannel.type === 'direct' ? (selectedChannel.description || 'Direct message') : selectedChannel.name}</span>
+            </div>
+            <div className="ml-auto flex items-center gap-1">
+              <button onClick={() => setShowDocumentPicker(true)} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Share document"><Paperclip size={17} /></button>
             </div>
             {selectedChannel.description && (
               <span className="text-sm text-[var(--av-text)] hidden md:inline">— {selectedChannel.description}</span>
@@ -374,6 +423,12 @@ export default function Chat() {
                               )}
                             </div>
                             <p className="text-sm text-[var(--av-text)] break-words">{msg.content}</p>
+                            {msg.shared_document_id && (
+                              <button onClick={() => void openSharedDocument(msg.shared_document_id!)} className="mt-2 flex items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-left hover:bg-[var(--av-surface-3)]">
+                                <span className="w-9 h-9 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] flex items-center justify-center"><FileText size={16} /></span>
+                                <span><span className="block text-sm font-medium">{documents.find(d => d.id === msg.shared_document_id)?.title || 'Shared document'}</span><span className="text-xs text-[var(--av-text-secondary)]">{msg.shared_document_access || 'view'} · Open document</span></span><ExternalLink size={14} className="ml-auto" />
+                              </button>
+                            )}
                             <div className="flex items-center gap-1 mt-1">
                               <button
                                 onClick={() => setShowEmojiPicker(showEmojiPicker === msg.id ? null : msg.id)}
@@ -456,6 +511,14 @@ export default function Chat() {
             </button>
           </div>
         </div>
+      )}
+
+      {showDirectPicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><div className="w-9 h-9 rounded-full avenize-gradient text-white flex items-center justify-center">{(m.full_name || m.name || 'U').charAt(0).toUpperCase()}</div><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+      )}
+
+      {showDocumentPicker && selectedChannel && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">Share a document</h3><p className="text-xs text-[var(--av-text-secondary)]">The document will appear inside this conversation.</p></div><button onClick={() => setShowDocumentPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{documents.length === 0 ? <div className="py-8 text-center text-sm text-[var(--av-text-secondary)]">No active company documents yet.</div> : documents.map(d => <button key={d.id} onClick={() => void shareDocument(d)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><FileText size={18} className="text-[var(--av-primary)]"/><div><div className="text-sm font-medium">{d.title}</div><div className="text-xs text-[var(--av-text-secondary)]">{d.version ? `v${d.version}` : 'Document'} · View</div></div></button>)}</div></div></div>
       )}
 
       {/* Contextual Feature Suggestions */}
