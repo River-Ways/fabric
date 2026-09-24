@@ -412,7 +412,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 }`}
               >
                 {/* Visual Flow Preview */}
-                <div className="flex items-center gap-3 p-3 rounded-xl from-blue-50 via-purple-50 to-green-50 mb-3">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface-2)] mb-3">
                   {/* Trigger */}
                   <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg shadow-sm">
                     <span className="text-xl">{trigger?.icon || '⚡'}</span>
