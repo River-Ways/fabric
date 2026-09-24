@@ -75,7 +75,6 @@ const TimeTracking = lazy(() => import('./pages/TimeTracking'))
 const Events = lazy(() => import('./pages/Events'))
 const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
-const Landing = lazy(() => import('./pages/Landing'))
 const LandingEnhanced = lazy(() => import('./pages/LandingEnhanced'))
 const CompanyHome = lazy(() => import('./pages/CompanyHome'))
 const BusinessHome = lazy(() => import('./pages/BusinessHome'))
@@ -370,7 +369,12 @@ function AppRoutes() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
         <Route path="/" element={<LandingEnhanced />} />
-        <Route path="/v1" element={<Landing />} />
+        {/* /v1 was a second marketing homepage with its own dark navbar
+            (bg-[#111111]/90, 43 untokenized white/black classes) served from a
+            separate 1214-line module. Nothing links to it and it is absent from
+            the sitemap, so it is retired to the canonical homepage rather than
+            kept as a competing visual philosophy a future reader must maintain. */}
+        <Route path="/v1" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
