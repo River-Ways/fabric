@@ -56,4 +56,36 @@ describe('ga4 funnel telemetry', () => {
       billing_cycle: 'yearly',
     })
   })
+
+  it('emits the terminal revenue-chain events (payment_verified, entitlement_granted, retained_usage)', async () => {
+    const mod = await import('../../../src/lib/ga4')
+
+    mod.trackPaymentVerified({ transactionId: 'avz_ngn_abc', provider: 'paystack', value: 5000, currency: 'NGN' })
+    mod.trackEntitlementGranted({ plan: 'team', previousPlan: 'free' })
+    mod.trackRetainedUsage({ module: 'crm', dayIndex: 3 })
+
+    expect(window.gtag).toHaveBeenNthCalledWith(1, 'event', 'payment_verified', {
+      transaction_id: 'avz_ngn_abc',
+      payment_provider: 'paystack',
+      value: 5000,
+      currency: 'NGN',
+    })
+    expect(window.gtag).toHaveBeenNthCalledWith(2, 'event', 'entitlement_granted', {
+      plan: 'team',
+      previous_plan: 'free',
+    })
+    expect(window.gtag).toHaveBeenNthCalledWith(3, 'event', 'retained_usage', { module: 'crm', day_index: 3 })
+
+    expect(JSON.stringify(vi.mocked(window.gtag).mock.calls)).not.toMatch(/@|email|phone|business_id/i)
+  })
+
+  it('never emits a terminal revenue event without the gtag bootstrap present', async () => {
+    delete (window as { gtag?: unknown }).gtag
+    const mod = await import('../../../src/lib/ga4')
+    expect(() => {
+      mod.trackPaymentVerified({ transactionId: 'ref', provider: 'paddle' })
+      mod.trackEntitlementGranted({ plan: 'pro' })
+      mod.trackRetainedUsage({ module: 'crm', dayIndex: 1 })
+    }).not.toThrow()
+  })
 })

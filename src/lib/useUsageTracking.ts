@@ -13,9 +13,12 @@ import { useLocation } from 'react-router-dom'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
-import { trackWorkspaceActivated } from './ga4'
+import { trackWorkspaceActivated, trackRetainedUsage } from './ga4'
 
 const Table = 'usage_events' as const
+// Date-only activation marker (no business/user identifier) so retained usage
+// can be measured as "returned on a later day than activation".
+const ACTIVATION_DAY_KEY = 'avenize_activation_day'
 
 // Route prefix → module key. Keep aligned with ROUTE_MODULE in Shell.tsx.
 const ROUTE_MODULE: Record<string, string> = {
@@ -48,6 +51,30 @@ const ROUTE_MODULE: Record<string, string> = {
 
 let sessionId: string | null = null
 const activationTracked = new Set<string>()
+const retainedTracked = new Set<string>()
+
+function readActivationDay(): string | null {
+  try {
+    return localStorage.getItem(ACTIVATION_DAY_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeActivationDay(day: string): void {
+  try {
+    localStorage.setItem(ACTIVATION_DAY_KEY, day)
+  } catch {
+    /* storage unavailable — retained-usage measurement is best-effort */
+  }
+}
+
+function dayIndexBetween(from: string, to: string): number | null {
+  const a = Date.parse(from)
+  const b = Date.parse(to)
+  if (Number.isNaN(a) || Number.isNaN(b)) return null
+  return Math.floor((b - a) / 86_400_000)
+}
 
 /**
  * Emit a structured usage event (#14 self-instrumentation). Use for the
@@ -96,6 +123,17 @@ export function useUsageTracking() {
     if (!activationTracked.has(staff.business_id)) {
       activationTracked.add(staff.business_id)
       trackWorkspaceActivated(moduleKey)
+      if (!readActivationDay()) writeActivationDay(new Date().toISOString())
+    } else if (!retainedTracked.has(staff.business_id)) {
+      // A later visit on a different day than activation is the retention
+      // signal. Fire once per business per page session, never on the
+      // activation visit itself.
+      const activationDay = readActivationDay()
+      const dayIndex = activationDay ? dayIndexBetween(activationDay, new Date().toISOString()) : null
+      if (dayIndex != null && dayIndex >= 1) {
+        retainedTracked.add(staff.business_id)
+        trackRetainedUsage({ module: moduleKey, dayIndex })
+      }
     }
 
     if (!sessionId) sessionId = crypto.randomUUID()

@@ -40,8 +40,11 @@ export function buildCheckoutMetadata(businessId: string, planCode: string, bill
 // browser is an untrusted source.
 
 export const ATTRIBUTION_KEYS = [
-  'source', 'medium', 'campaign', 'referrer', 'landingPath',
-  'firstSource', 'firstMedium', 'firstCampaign', 'firstReferrer', 'firstLandingPath',
+  'source', 'medium', 'campaign', 'term', 'content',
+  'gclid', 'fbclid', 'ttclid', 'msclkid', 'referrer', 'landingPath',
+  'firstSource', 'firstMedium', 'firstCampaign', 'firstTerm', 'firstContent',
+  'firstGclid', 'firstFbclid', 'firstTtclid', 'firstMsclkid',
+  'firstReferrer', 'firstLandingPath',
 ] as const
 
 export type AttributionMetadata = Partial<Record<(typeof ATTRIBUTION_KEYS)[number], string>>

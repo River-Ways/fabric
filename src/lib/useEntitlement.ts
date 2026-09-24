@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { trackEntitlementGranted } from './ga4'
 
 export const FEATURES = {
   time_tracking: { label: 'Time Tracking', category: 'productivity' },
@@ -130,6 +131,27 @@ function effectiveFeatures(entitlement: BusinessEntitlement | null) {
   return { ...PAID_FEATURES[plan], ...entitlement.features }
 }
 
+// Last plan this browser observed. Lets a real free→paid grant be reported even
+// across reloads, while a plain refresh on an already-paid plan stays silent.
+const LAST_PLAN_KEY = 'avenize_last_plan'
+
+function emitEntitlementGranted(plan: PlanKey): void {
+  let previous: string | null = null
+  try {
+    previous = localStorage.getItem(LAST_PLAN_KEY)
+  } catch {
+    /* storage unavailable — treat as a first observation */
+  }
+  if (plan !== 'free' && previous === 'free') {
+    trackEntitlementGranted({ plan, previousPlan: 'free' })
+  }
+  try {
+    localStorage.setItem(LAST_PLAN_KEY, plan)
+  } catch {
+    /* ignore */
+  }
+}
+
 export function useEntitlement(feature: FeatureKey) {
   const { staff } = useAuth()
   const [entitlement, setEntitlement] = useState<BusinessEntitlement | null>(null)
@@ -146,7 +168,9 @@ export function useEntitlement(feature: FeatureKey) {
         const { count } = await supabase.from('staff').select('*', { count: 'exact', head: true })
           .eq('business_id', staff.business_id)
         if (!cancelled) {
-          setEntitlement(data as BusinessEntitlement | null)
+          const next = (data as BusinessEntitlement | null)
+          if (next) emitEntitlementGranted(normalizePlan(next.plan))
+          setEntitlement(next)
           setTeamCount(count || 0)
         }
       } catch (err) {

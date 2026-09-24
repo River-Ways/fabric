@@ -110,4 +110,47 @@ export function trackPurchase(input: {
   })
 }
 
+/**
+ * The provider ledger reached a terminal success state (verified, not merely
+ * initialized). Distinct from `purchase`, which is the GA4 ecommerce event:
+ * this marks the server-side settlement so the payment chain is measurable
+ * separately from the browser's ecommerce conversion.
+ */
+export function trackPaymentVerified(input: {
+  transactionId: string
+  provider: 'paystack' | 'paddle'
+  value?: number | null
+  currency?: string | null
+}): void {
+  emit('payment_verified', {
+    transaction_id: input.transactionId,
+    payment_provider: input.provider,
+    value: input.value ?? undefined,
+    currency: input.currency ?? undefined,
+  })
+}
+
+/**
+ * An entitlement actually changed — the paid capability was granted. Fires on
+ * the transition into a paid plan, never on every entitlement read.
+ */
+export function trackEntitlementGranted(input: {
+  plan: string
+  previousPlan?: string | null
+}) {
+  emit('entitlement_granted', {
+    plan: input.plan,
+    previous_plan: input.previousPlan ?? undefined,
+  })
+}
+
+/**
+ * Retained usage — a business returning to a module on a later day than its
+ * activation. Marks the difference between "signed up" and "kept using it",
+ * which is the metric paid acquisition is judged on.
+ */
+export function trackRetainedUsage(input: { module: string; dayIndex: number }): void {
+  emit('retained_usage', { module: input.module, day_index: input.dayIndex })
+}
+
 export { MEASUREMENT_ID }
