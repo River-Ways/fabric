@@ -35,8 +35,8 @@ Xcode is macOS-only.
 | Web build | `VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npx vite build` | exit 0 |
 | Bundle env gate | `node scripts/verify-native-bundle-env.mjs` | OK — real project URL, no placeholder |
 | Capacitor sync | `npx cap sync` | android + ios synced |
-| Android debug | `./gradlew assembleDebug` | `app-debug.apk` (13,745,282 bytes) |
-| Android release | `./gradlew assembleRelease` | `app-release-unsigned.apk` (9,417,126 bytes) |
+| Android debug | `./gradlew assembleDebug` | `app-debug.apk` (13,745,277 bytes, sha256 231080aab48b2b95…) |
+| Android release | `./gradlew assembleRelease` | `app-release-unsigned.apk` (9,417,246 bytes, sha256 65b5eb55d1db841a…) |
 | Release signature | `apksigner verify --print-certs` | DOES NOT VERIFY (unsigned) |
 | Design constitution | `python3 scripts/check_design_constitution.py` | PASS (92 files, baseline 127) |
 | Schema drift | `python3 scripts/check_schema_drift.py` | OK (242 tables, 24 RPCs, 4 buckets) |
