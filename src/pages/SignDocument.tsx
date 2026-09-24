@@ -511,6 +511,11 @@ export default function SignDocument() {
                     </li>
                   ))}
                 </ol>
+                {allSigners.length === 0 && (
+                  <p role="status" className="text-sm text-[var(--av-text-muted)]">
+                    No signers are attached to this document yet.
+                  </p>
+                )}
               </div>
 
               <div className="bg-white rounded-2xl p-5 shadow-sm">
