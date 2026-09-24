@@ -43,6 +43,24 @@ def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
 
 
+
+def check_runtime_identity() -> list[str]:
+    """Scan shipped application source for retired visual identity patterns."""
+    failures: list[str] = []
+    runtime_dirs = [ROOT / "src/pages", ROOT / "src/components", ROOT / "src/lib", ROOT / "src/hooks"]
+    prohibited = ("#8B5CF6", "#6366F1", "bg-purple-", "text-purple-", "border-purple-", "from-purple-", "via-purple-", "to-purple-", "bg-violet-", "text-violet-", "border-violet-", "from-violet-", "via-violet-", "to-violet-")
+    for base in runtime_dirs:
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*.tsx")) + sorted(base.rglob("*.ts")):
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for token in prohibited:
+                if token.lower() in text.lower():
+                    failures.append(f"retired runtime identity token {token} found in {path.relative_to(ROOT)}")
+            if re.search(r"Google Sans", text, re.IGNORECASE):
+                failures.append(f"retired Google Sans runtime reference found in {path.relative_to(ROOT)}")
+    return sorted(set(failures))
+
 def main() -> int:
     failures: list[str] = []
 
@@ -136,6 +154,8 @@ def main() -> int:
     print("typeface: Geist (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
+
+    failures.extend(check_runtime_identity())
 
     if failures:
         print("\nBRAND CONSTITUTION VIOLATIONS:")
