@@ -14,7 +14,7 @@ SET search_path TO public, extensions, pg_temp
 AS $function$
 declare w record; actor record; run_id uuid; step jsonb; cfg jsonb;
 step_results jsonb:='[]'::jsonb; step_status text; waiting boolean:=false; idx integer:=0;
-target_staff uuid; doc_id uuid; channel_id uuid; idempotency text; existing_run uuid;
+target_staff uuid; doc_id uuid; v_channel_id uuid; idempotency text; existing_run uuid;
 begin
 select * into w from public.workflows where id=p_workflow_id;
 if not found then raise exception 'Workflow not found'; end if;
@@ -60,17 +60,17 @@ for step in select value from jsonb_array_elements(coalesce(w.steps,'[]'::jsonb)
       from public.staff s where s.id=target_staff and s.business_id=w.business_id and s.is_active=true;
       step_status:='completed';
     when 'send_message' then
-      channel_id:=nullif(cfg->>'channel_id','')::uuid;
-      if channel_id is null then raise exception 'Message step requires a conversation'; end if;
-      if not exists(select 1 from public.channel_members cm where cm.channel_id=channel_id and cm.staff_id=actor.id)
+      v_channel_id:=nullif(cfg->>'channel_id','')::uuid;
+      if v_channel_id is null then raise exception 'Message step requires a conversation'; end if;
+      if not exists(select 1 from public.channel_members cm where cm.channel_id=v_channel_id and cm.staff_id=actor.id)
       then raise exception 'You are not a member of the selected conversation'; end if;
       insert into public.messages(channel_id,sender_id,content,message_type)
-      values(channel_id,actor.id,coalesce(cfg->>'message',w.name),'text');
+      values(v_channel_id,actor.id,coalesce(cfg->>'message',w.name),'text');
       step_status:='completed';
     when 'share_document' then
       channel_id:=nullif(cfg->>'channel_id','')::uuid;
       doc_id:=nullif(cfg->>'document_id','')::uuid;
-      if channel_id is null or doc_id is null then raise exception 'Document sharing requires a document and conversation'; end if;
+      if v_channel_id is null or doc_id is null then raise exception 'Document sharing requires a document and conversation'; end if;
       if not exists(select 1 from public.company_documents d where d.id=doc_id and d.business_id=w.business_id and d.status='active')
       then raise exception 'Selected document does not belong to this business'; end if;
       if not exists(select 1 from public.channel_members cm where cm.channel_id=channel_id and cm.staff_id=actor.id)
