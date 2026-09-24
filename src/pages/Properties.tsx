@@ -450,7 +450,7 @@ export default function PropertiesPage() {
                   <div className="absolute top-3 left-3 flex gap-2">
                     <span className={`px-2 py-1 text-xs rounded-full ${
                       property.listing_type === 'sale' ? 'bg-[var(--av-success)]' :
-                      property.listing_type === 'rent' ? 'bg-purple-600' : 'bg-[var(--av-primary)]'
+                      property.listing_type === 'rent' ? 'bg-[var(--av-primary)]' : 'bg-[var(--av-primary)]'
                     } text-white`}>
                       {property.listing_type === 'sale' ? 'Sale' :
                        property.listing_type === 'rent' ? 'Rent' : 'Sale/Rent'}
