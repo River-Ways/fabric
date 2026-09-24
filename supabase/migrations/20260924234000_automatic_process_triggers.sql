@@ -144,7 +144,7 @@ begin
       next_retry_at=case
         when greatest(coalesce((p_input->>'retry_count')::integer,0),0) <
              greatest(coalesce((p_input->>'max_retries')::integer,3),0)
-        then now()+make_interval(minutes=>
+        then now()+make_interval(mins=>
           power(2,greatest(coalesce((p_input->>'retry_count')::integer,0),0))::integer*5)
         else null end,
       dead_lettered=greatest(coalesce((p_input->>'retry_count')::integer,0),0)>=
