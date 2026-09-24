@@ -265,7 +265,7 @@ begin
       'scheduled_at',now(),'retry_count',0,'max_retries',3));
 
     update public.workflows set last_scheduled_at=now(),
-      next_run_at=now()+make_interval(minutes=>greatest(schedule_interval_minutes,1))
+      next_run_at=now()+make_interval(mins=>greatest(schedule_interval_minutes,1))
       where id=w.id;
   end loop;
 end;
