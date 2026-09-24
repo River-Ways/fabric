@@ -185,7 +185,7 @@ export default function CustomerPortal() {
       </div>
 
       {/* Info Banner */}
-      <div className="bg-gradient-to-r from-[var(--av-accent-soft)] to-[var(--av-primary-soft)] border border-[var(--av-border)] rounded-2xl p-6 mb-6">
+      <div className="bg-[var(--av-surface-2)] border border-[var(--av-border)] rounded-2xl p-6 mb-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0">
             <Users className="w-6 h-6 text-[var(--av-primary)]" />
