@@ -111,7 +111,7 @@ export default function AdminAnalytics() {
   const categoryColors: Record<string, string> = {
     page_view: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     user_action: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    feature_usage: 'bg-[var(--av-primary-soft)] text-purple-600',
+    feature_usage: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
     payment: 'bg-emerald-100 text-emerald-600',
