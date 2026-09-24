@@ -99,13 +99,17 @@ export default function PublicAppointmentsPage() {
         .select('*')
         .limit(1)
 
+      let bizError: { message: string } | null = null
+
       if (slug) {
-        const { data: biz } = await supabase
+        const { data: biz, error: slugError } = await supabase
           .from('businesses')
           .select('*')
           .eq('slug', slug)
           .maybeSingle()
-        
+
+        if (slugError) bizError = slugError
+
         if (biz) {
           setBusiness(biz)
           businessQuery = supabase
@@ -114,8 +118,15 @@ export default function PublicAppointmentsPage() {
             .eq('id', biz.id)
         }
       } else {
-        const { data: defaultBiz } = await businessQuery.maybeSingle()
+        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
+        if (defaultError) bizError = defaultError
         setBusiness(defaultBiz)
+      }
+
+      if (bizError) {
+        setError('We could not load this booking page right now. Please try again shortly.')
+        setLoading(false)
+        return
       }
 
       // Load services
@@ -301,26 +312,38 @@ export default function PublicAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-[var(--av-primary)]" />
       </div>
     )
   }
 
+  if (error && !business) {
+    return (
+      <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center px-6">
+        <div role="alert" className="max-w-md rounded-2xl bg-white p-6 text-center shadow-sm">
+          <AlertCircle className="mx-auto h-8 w-8 text-[var(--av-danger)]" aria-hidden="true" />
+          <h1 className="mt-3 text-lg font-semibold text-[var(--av-text)]">Booking is unavailable</h1>
+          <p className="mt-2 text-sm text-[var(--av-text-muted)]">{error}</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-semibold text-gray-900">
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">
             {business?.business_name || 'Book an Appointment'}
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">Schedule your appointment online</p>
+          <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
         </div>
       </div>
 
       {/* Progress Steps */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-white border-b border-[var(--av-border)]">
         <div className="max-w-4xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             {[
@@ -333,18 +356,18 @@ export default function PublicAppointmentsPage() {
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step >= s.num
                     ? 'bg-[var(--av-primary-soft)] text-white'
-                    : 'bg-gray-200 text-gray-500'
+                    : 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]'
                 }`}>
                   {step > s.num ? <CheckCircle2 className="w-5 h-5" /> : s.num}
                 </div>
                 <span className={`ml-2 text-sm font-medium ${
-                  step >= s.num ? 'text-gray-900' : 'text-gray-400'
+                  step >= s.num ? 'text-[var(--av-text)]' : 'text-[var(--av-text-muted)]'
                 }`}>
                   {s.label}
                 </span>
                 {i < 3 && (
                   <div className={`w-12 h-0.5 mx-4 ${
-                    step > s.num ? 'bg-[var(--av-primary-soft)]' : 'bg-gray-200'
+                    step > s.num ? 'bg-[var(--av-primary-soft)]' : 'bg-[var(--av-surface-2)]'
                   }`} />
                 )}
               </div>
@@ -364,7 +387,7 @@ export default function PublicAppointmentsPage() {
         {/* Step 1: Service Selection */}
         {step === 1 && (
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Select a Service</h2>
+            <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Select a Service</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {services.map(service => (
                 <div
@@ -372,24 +395,24 @@ export default function PublicAppointmentsPage() {
                   onClick={() => setForm(prev => ({ ...prev, service_id: service.id }))}
                   className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
                     form.service_id === service.id
-                      ? 'border-blue-600 bg-[var(--av-primary-soft)]'
-                      : 'border-gray-200 hover:border-gray-300'
+                      ? 'border-[var(--av-border-strong)] bg-[var(--av-primary-soft)]'
+                      : 'border-[var(--av-border)] hover:border-[var(--av-border-strong)]'
                   }`}
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-medium text-gray-900">{service.name}</h3>
+                      <h3 className="font-medium text-[var(--av-text)]">{service.name}</h3>
                       {service.description && (
-                        <p className="text-sm text-gray-500 mt-1">{service.description}</p>
+                        <p className="text-sm text-[var(--av-text-muted)] mt-1">{service.description}</p>
                       )}
                     </div>
                     <div className="text-right">
                       {service.price && (
-                        <p className="font-semibold text-gray-900">
+                        <p className="font-semibold text-[var(--av-text)]">
                           ₦{service.price.toLocaleString()}
                         </p>
                       )}
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-[var(--av-text-muted)]">
                         {service.duration_minutes} min
                       </p>
                     </div>
@@ -397,6 +420,12 @@ export default function PublicAppointmentsPage() {
                 </div>
               ))}
             </div>
+
+            {services.length === 0 && (
+              <p role="status" className="mt-4 rounded-xl bg-[var(--av-surface-2)] p-4 text-sm text-[var(--av-text-muted)]">
+                No services are available to book yet. Please contact the business directly, or try again later.
+              </p>
+            )}
 
             {form.service_id && (
               <div className="mt-6 flex justify-end">
@@ -416,9 +445,9 @@ export default function PublicAppointmentsPage() {
         {step === 2 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Calendar */}
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-900">
+                <h3 className="font-semibold text-[var(--av-text)]">
                   {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
                 </h3>
                 <div className="flex gap-2">
@@ -428,7 +457,7 @@ export default function PublicAppointmentsPage() {
                       d.setMonth(d.getMonth() - 1)
                       setCurrentMonth(d)
                     }}
-                    className="p-2 hover:bg-gray-100 rounded-lg"
+                    className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -438,7 +467,7 @@ export default function PublicAppointmentsPage() {
                       d.setMonth(d.getMonth() + 1)
                       setCurrentMonth(d)
                     }}
-                    className="p-2 hover:bg-gray-100 rounded-lg"
+                    className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
@@ -447,7 +476,7 @@ export default function PublicAppointmentsPage() {
 
               <div className="grid grid-cols-7 gap-1 mb-2">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                  <div key={day} className="text-center text-xs font-medium text-gray-500 py-2">
+                  <div key={day} className="text-center text-xs font-medium text-[var(--av-text-muted)] py-2">
                     {day}
                   </div>
                 ))}
@@ -472,7 +501,7 @@ export default function PublicAppointmentsPage() {
                           ? 'bg-[var(--av-primary-soft)] text-white'
                           : isToday(date)
                           ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'
-                          : 'hover:bg-gray-100'
+                          : 'hover:bg-[var(--av-surface-2)]'
                       }`}
                     >
                       {date.getDate()}
@@ -483,8 +512,8 @@ export default function PublicAppointmentsPage() {
             </div>
 
             {/* Time Slots */}
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="font-semibold text-gray-900 mb-4">
+            <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
+              <h3 className="font-semibold text-[var(--av-text)] mb-4">
                 {selectedDate
                   ? `Available Times - ${selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`
                   : 'Select a date first'}
@@ -499,10 +528,10 @@ export default function PublicAppointmentsPage() {
                       disabled={!slot.available}
                       className={`py-2 px-3 rounded-lg text-sm font-medium ${
                         !slot.available
-                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed line-through'
+                          ? 'bg-gray-100 text-[var(--av-text-muted)] cursor-not-allowed line-through'
                           : form.time === slot.time
                           ? 'bg-[var(--av-primary-soft)] text-white'
-                          : 'bg-gray-100 hover:bg-gray-200'
+                          : 'bg-gray-100 hover:bg-[var(--av-surface-2)]'
                       }`}
                     >
                       {slot.time}
@@ -510,7 +539,7 @@ export default function PublicAppointmentsPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">Please select a date to see available times</p>
+                <p className="text-[var(--av-text-muted)] text-sm">Please select a date to see available times</p>
               )}
 
               {form.time && (
@@ -531,16 +560,16 @@ export default function PublicAppointmentsPage() {
         {/* Step 3: Contact Details */}
         {step === 3 && (
           <div className="max-w-lg mx-auto">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Your Details</h2>
+            <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Your Details</h2>
 
-            <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <div className="bg-white rounded-xl border border-[var(--av-border)] p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="John Doe"
                 />
               </div>
@@ -551,7 +580,7 @@ export default function PublicAppointmentsPage() {
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="john@example.com"
                 />
               </div>
@@ -562,7 +591,7 @@ export default function PublicAppointmentsPage() {
                   type="tel"
                   value={form.phone}
                   onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="+234..."
                 />
               </div>
@@ -573,7 +602,7 @@ export default function PublicAppointmentsPage() {
                   value={form.notes}
                   onChange={(e) => setForm(prev => ({ ...prev, notes: e.target.value }))}
                   rows={3}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                  className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                   placeholder="Any special requests or notes..."
                 />
               </div>
@@ -582,7 +611,7 @@ export default function PublicAppointmentsPage() {
             <div className="mt-6 flex justify-between">
               <button
                 onClick={() => setStep(2)}
-                className="px-6 py-2 border border-gray-200 rounded-lg font-medium hover:bg-gray-50 flex items-center gap-2"
+                className="px-6 py-2 border border-[var(--av-border)] rounded-lg font-medium hover:bg-[var(--av-surface-2)] flex items-center gap-2"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Back
@@ -611,34 +640,34 @@ export default function PublicAppointmentsPage() {
         {/* Step 4: Confirmation */}
         {step === 4 && (
           <div className="max-w-lg mx-auto text-center">
-            <div className="bg-white rounded-xl border border-gray-200 p-8">
+            <div className="bg-white rounded-xl border border-[var(--av-border)] p-8">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-8 h-8 text-[var(--av-success)]" />
               </div>
 
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">Booking Confirmed!</h2>
-              <p className="text-gray-500 mb-6">
+              <h2 className="text-xl font-semibold text-[var(--av-text)] mb-2">Booking Confirmed!</h2>
+              <p className="text-[var(--av-text-muted)] mb-6">
                 Your appointment has been scheduled successfully.
               </p>
 
-              <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                <p className="text-sm text-gray-500">Booking Reference</p>
-                <p className="text-2xl font-bold text-gray-900">{bookingRef}</p>
+              <div className="bg-[var(--av-surface-2)] rounded-lg p-4 mb-6">
+                <p className="text-sm text-[var(--av-text-muted)]">Booking Reference</p>
+                <p className="text-2xl font-bold text-[var(--av-text)]">{bookingRef}</p>
               </div>
 
-              <div className="text-left bg-gray-50 rounded-lg p-4 space-y-3">
+              <div className="text-left bg-[var(--av-surface-2)] rounded-lg p-4 space-y-3">
                 <div className="flex items-center gap-3">
-                  <Calendar className="w-5 h-5 text-gray-400" />
+                  <Calendar className="w-5 h-5 text-[var(--av-text-muted)]" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{selectedService?.name}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-medium text-[var(--av-text)]">{selectedService?.name}</p>
+                    <p className="text-xs text-[var(--av-text-muted)]">
                       {selectedDate?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at {form.time}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <p className="text-sm text-gray-500 mt-6">
+              <p className="text-sm text-[var(--av-text-muted)] mt-6">
                 A confirmation email has been sent to <strong>{form.email}</strong>
               </p>
             </div>
