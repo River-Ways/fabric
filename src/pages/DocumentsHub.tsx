@@ -84,7 +84,7 @@ export default function DocumentsHub() {
       .from('documents')
       .select('*')
       .eq('business_id', staff.business_id)
-      .is('folder_id', currentFolder ? undefined : null)
+      .match(currentFolder ? { folder_id: currentFolder } : {})
       .order('is_starred', { ascending: false })
       .order('updated_at', { ascending: false })
 
@@ -104,7 +104,7 @@ export default function DocumentsHub() {
       .from('document_folders')
       .select('*')
       .eq('business_id', staff.business_id)
-      .is('parent_id', currentFolder ? undefined : null)
+      .match(currentFolder ? { parent_id: currentFolder } : {})
       .order('name')
 
     if (error) {
@@ -130,29 +130,88 @@ export default function DocumentsHub() {
         parent_id: currentFolder,
       }
 
-      try {
-        const { error } = await supabase
-          .from('document_folders')
-          .insert([newFolder])
-
-        if (error) throw error
-      } catch (dbError) {
-        console.warn('DB insert failed:', dbError)
-        setFolders(prev => [...prev, { ...newFolder, id: Date.now().toString(), created_at: new Date().toISOString() } as FolderItem])
+      const { error } = await supabase.from('document_folders').insert([newFolder])
+      if (error) {
+        console.error('Error creating folder:', error)
+        return
       }
-
       setShowNewFolderModal(false)
       setNewFolderName('')
-      fetchFolders()
+      await fetchFolders()
     } catch (error) {
       console.error('Error creating folder:', error)
     }
   }
 
   const toggleStar = async (docId: string) => {
-    setDocuments(prev => prev.map(d => 
-      d.id === docId ? { ...d, is_starred: !d.is_starred } : d
-    ))
+    const doc = documents.find(d => d.id === docId)
+    if (!doc) return
+    const next = !doc.is_starred
+    const { error } = await supabase.from('documents').update({ is_starred: next }).eq('id', docId).eq('business_id', staff?.business_id)
+    if (error) {
+      console.error('Error updating document:', error)
+      return
+    }
+    setDocuments(prev => prev.map(d => d.id === docId ? { ...d, is_starred: next } : d))
+  }
+
+  const handleUpload = async (files: FileList | null) => {
+    if (!staff?.business_id || !files?.length) return
+    setLoading(true)
+    try {
+      for (const file of Array.from(files)) {
+        if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} is larger than the 50MB limit.`)
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        const path = `${staff.business_id}/${crypto.randomUUID()}-${safeName}`
+        const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
+          contentType: file.type || 'application/octet-stream',
+          upsert: false,
+        })
+        if (uploadError) throw uploadError
+        const { error: insertError } = await supabase.from('documents').insert({
+          business_id: staff.business_id,
+          name: file.name,
+          type: file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'file' : 'file',
+          size: file.size,
+          folder_id: currentFolder,
+          url: path,
+          mime_type: file.type || 'application/octet-stream',
+          is_starred: false,
+          category: 'business',
+        })
+        if (insertError) {
+          await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+          throw insertError
+        }
+      }
+      setShowUploadModal(false)
+      await fetchDocuments()
+    } catch (error) {
+      console.error('Document upload failed:', error)
+      window.alert(error instanceof Error ? error.message : 'Could not upload the document.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const openDocument = async (doc: Document) => {
+    const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300)
+    if (error || !data?.signedUrl) {
+      console.error('Could not open document:', error)
+      window.alert('This document could not be opened. Please try again.')
+      return
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const downloadDocument = async (doc: Document) => {
+    const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300, { download: doc.name })
+    if (error || !data?.signedUrl) {
+      console.error('Could not download document:', error)
+      window.alert('This document could not be downloaded. Please try again.')
+      return
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
   const toggleSelect = (docId: string) => {
@@ -439,10 +498,10 @@ export default function DocumentsHub() {
                     <td className="px-4 py-3 text-sm text-black/60">{formatDate(doc.updated_at)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button className="p-2 hover:bg-black/5 rounded-lg transition">
+                        <button onClick={() => openDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Open">
                           <Eye size={16} className="text-black/60" />
                         </button>
-                        <button className="p-2 hover:bg-black/5 rounded-lg transition">
+                        <button onClick={() => downloadDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Download">
                           <Download size={16} className="text-black/60" />
                         </button>
                         <button className="p-2 hover:bg-black/5 rounded-lg transition">
@@ -505,11 +564,12 @@ export default function DocumentsHub() {
         title="Upload Documents"
       >
         <div className="p-6">
-          <div className="border-2 border-dashed border-[var(--av-primary)]/30 rounded-xl p-8 text-center hover:border-[var(--av-primary)]/50 transition cursor-pointer">
+          <label className="block border-2 border-dashed border-[var(--av-primary)]/30 rounded-xl p-8 text-center hover:border-[var(--av-primary)]/50 transition cursor-pointer">
             <Upload size={48} className="mx-auto text-[var(--av-primary)] mb-4" />
-            <p className="font-medium text-black mb-2">Drop files here or click to upload</p>
-            <p className="text-sm text-black/60">Supports PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB</p>
-          </div>
+            <p className="font-medium text-black mb-2">Choose files to upload</p>
+            <p className="text-sm text-black/60">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB each</p>
+            <input type="file" multiple className="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif" onChange={(e) => handleUpload(e.target.files)} />
+          </label>
           <button
             onClick={() => setShowUploadModal(false)}
             className="w-full mt-4 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
