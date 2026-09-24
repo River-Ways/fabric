@@ -12,7 +12,7 @@ import { search, saveSearch, getSavedSearches, getSearchSuggestions, highlightMa
 const ENTITY_COLORS: Record<string, string> = {
   contacts: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   tasks: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-  staff: 'bg-[var(--av-primary-soft)] text-purple-600',
+  staff: 'bg-[var(--av-primary-soft)] text-[var(--av-text)]',
   invoices: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   quotes: 'bg-[var(--av-success-soft)]100 text-[var(--av-success)]600',
   projects: 'bg-pink-100 text-pink-600',
@@ -416,7 +416,7 @@ export default function SearchPage() {
                 { icon: FileText, label: 'Tasks', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
                 { icon: DollarSign, label: 'Invoices', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
                 { icon: Folder, label: 'Projects', color: 'bg-pink-50 text-pink-500' },
-                { icon: Briefcase, label: 'Staff', color: 'bg-purple-50 text-[var(--av-primary)]' },
+                { icon: Briefcase, label: 'Staff', color: 'bg-[var(--av-primary-subtle)] text-[var(--av-primary)]' },
                 { icon: Tag, label: 'Inventory', color: 'bg-[var(--av-warning-soft)]50 text-[var(--av-warning)]500' },
                 { icon: Calendar, label: 'Calendar', color: 'bg-[var(--av-success-soft)]50 text-[var(--av-success)]500' },
                 { icon: TrendingUp, label: 'Reports', color: 'bg-[var(--av-primary)]/5 text-[var(--av-primary)]' },
