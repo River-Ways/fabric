@@ -249,7 +249,7 @@ export default function OwnerIntelligence() {
       {/* Ignored automations */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
-          <Zap className="w-4 h-4 text-purple-600" />
+          <Zap className="w-4 h-4 text-[var(--av-text)]" />
           Ignored Automations
         </h2>
         <p className="text-xs text-gray-500 mb-3">Automations created but never (or rarely) triggered — candidates for cleanup or reconfiguration.</p>
