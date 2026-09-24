@@ -34,7 +34,7 @@ interface PurchaseOrder {
 const PO_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'var(--av-warning)' },
   { value: 'sent', label: 'Sent', color: 'var(--av-primary)' },
-  { value: 'acknowledged', label: 'Acknowledged', color: '#8B5CF6' },
+  { value: 'acknowledged', label: 'Acknowledged', color: '#3F3F46' },
   { value: 'partially_received', label: 'Partial', color: '#F97316' },
   { value: 'received', label: 'Received', color: 'var(--av-success)' },
   { value: 'closed', label: 'Closed', color: 'var(--av-success)' },
