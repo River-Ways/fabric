@@ -96,9 +96,9 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   const linkClass = 'inline-flex h-8 items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
 
   const decisionSteps = [
-    { label: 'Current state', value: stateLabel },
-    { label: 'Review', value: reviewText },
-    { label: 'Next move', value: nextMove },
+    { label: 'Current state', value: stateLabel, to: needsTargets ? '/app/cockpit' : '/app', detail: needsTargets ? 'Set one target to turn this into a measurable business state.' : 'See the live business picture.' },
+    { label: 'Review', value: reviewText, to: recommendations.length > 0 ? '/app/intelligence' : (actions[0]?.to || '/app'), detail: recommendations.length > 0 ? 'Open the evidence behind the recommendation.' : 'Open the available business evidence.' },
+    { label: 'Next move', value: nextMove, to: actions[0]?.to || homeConfig.primaryCta.to, detail: actions[0]?.detail || 'Take the next useful action from here.' },
   ]
 
   return (
@@ -155,11 +155,23 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
             <div className="mb-4 flex items-center justify-between gap-4"><div className="flex items-center gap-2"><Compass size={17} aria-hidden="true" className="text-[var(--av-primary)]" /><h3 className="font-semibold text-[var(--av-text)]">Decision path</h3></div><Link to={homeConfig.primaryCta.to} className={linkClass}>{homeConfig.primaryCta.label} <ArrowRight size={12} aria-hidden="true" /></Link></div>
             <div className="space-y-0">
               {decisionSteps.map((step, index) => (
-                <div key={step.label} className="relative flex gap-3 pb-5 last:pb-0">
+                <Link
+                  key={step.label}
+                  to={step.to}
+                  className="group relative flex gap-3 pb-5 last:pb-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
+                  aria-label={step.label + ': ' + step.value}
+                >
                   {index < decisionSteps.length - 1 && <span className="absolute left-[7px] top-5 h-full w-px bg-[var(--av-border)]" aria-hidden="true" />}
                   <span className={`relative z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${step.label === 'Review' ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/10' : 'border-[var(--av-border)] bg-[var(--av-surface)]'}`} aria-hidden="true" />
-                  <div className="min-w-0"><p className={`text-xs ${step.label === 'Review' ? 'font-semibold text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}>{step.label}</p><p className="mt-0.5 text-sm font-medium text-[var(--av-text)]">{step.value}</p></div>
-                </div>
+                  <span className="min-w-0 flex-1 pr-2">
+                    <span className={`text-xs ${step.label === 'Review' ? 'font-semibold text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}>{step.label}</span>
+                    <span className="mt-0.5 block text-sm font-medium text-[var(--av-text)] group-hover:text-[var(--av-primary)]">{step.value}</span>
+                    <span className="mt-1 block text-xs leading-5 text-[var(--av-text-muted)]">{step.detail}</span>
+                  </span>
+                  <ArrowRight size={14} className="mt-5 shrink-0 text-[var(--av-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--av-primary)]" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
               ))}
             </div>
           </CardContent>
