@@ -52,7 +52,7 @@ export default function CustomerPortal() {
     setLoading(true)
     setLoadError(null)
 
-    const { data: invitesData = await supabase
+    const { data: invitesData, error: invitesError } = await supabase
       .from('portal_invitations')
       .select('*')
       .eq('business_id', staff?.business_id)
