@@ -100,7 +100,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
       {/* Floating Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`fixed bottom-24 right-6 z-40 flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 ${className}`}
+        className={`fixed bottom-24 right-6 z-40 flex items-center gap-2 px-4 py-3 bg-[var(--av-warning)] text-white rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 ${className}`}
         title="Report a bug"
       >
         <Bug size={18} />
@@ -223,7 +223,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                 <button
                   onClick={submitFeedback}
                   disabled={submitting || !description.trim()}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-medium rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-4 py-2 bg-[var(--av-warning)] text-white text-sm font-medium rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submitting ? (
                     <>
