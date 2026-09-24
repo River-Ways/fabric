@@ -99,13 +99,17 @@ export default function PublicAppointmentsPage() {
         .select('*')
         .limit(1)
 
+      let bizError: { message: string } | null = null
+
       if (slug) {
-        const { data: biz } = await supabase
+        const { data: biz, error: slugError } = await supabase
           .from('businesses')
           .select('*')
           .eq('slug', slug)
           .maybeSingle()
-        
+
+        if (slugError) bizError = slugError
+
         if (biz) {
           setBusiness(biz)
           businessQuery = supabase
@@ -114,8 +118,18 @@ export default function PublicAppointmentsPage() {
             .eq('id', biz.id)
         }
       } else {
-        const { data: defaultBiz } = await businessQuery.maybeSingle()
+        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
+        if (defaultError) bizError = defaultError
         setBusiness(defaultBiz)
+      }
+
+      // supabase-js reports failures in the response rather than by throwing, so
+      // a failed lookup used to leave a near-blank booking page with no
+      // explanation. Surface it instead of rendering dead air.
+      if (bizError) {
+        setError('We could not load this booking page right now. Please try again shortly.')
+        setLoading(false)
+        return
       }
 
       // Load services
@@ -303,6 +317,21 @@ export default function PublicAppointmentsPage() {
     return (
       <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-[var(--av-primary)]" />
+      </div>
+    )
+  }
+
+  // A failed business lookup leaves nothing to book against, and the in-form
+  // banner below is unreachable without a business. Give the failure its own
+  // screen so a real visitor is never shown a blank page.
+  if (error && !business) {
+    return (
+      <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center px-6">
+        <div role="alert" className="max-w-md rounded-2xl bg-white p-6 text-center shadow-sm">
+          <AlertCircle className="mx-auto h-8 w-8 text-[var(--av-danger)]" aria-hidden="true" />
+          <h1 className="mt-3 text-lg font-semibold text-[var(--av-text)]">Booking is unavailable</h1>
+          <p className="mt-2 text-sm text-[var(--av-text-muted)]">{error}</p>
+        </div>
       </div>
     )
   }
