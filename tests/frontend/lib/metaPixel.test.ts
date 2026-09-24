@@ -18,6 +18,7 @@ function cleanup() {
   // @ts-expect-error test cleanup
   delete window._fbq
   window.sessionStorage.clear()
+  window.localStorage.clear()
   document.head.querySelectorAll('script[src*="fbevents"]').forEach((s) => s.remove())
 }
 
@@ -36,8 +37,17 @@ describe('metaPixel gating', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
   })
 
-  it('bootstraps fbq and fires PageView when a pixel id is configured', async () => {
+  it('does not bootstrap before marketing consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    const mod = await loadModule()
+    mod.trackPageView()
+    expect(window.fbq).toBeUndefined()
+    expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+  })
+
+  it('bootstraps fbq and fires PageView after marketing consent', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -51,6 +61,7 @@ describe('metaPixel gating', () => {
 
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -65,6 +76,7 @@ describe('metaPixel gating', () => {
 describe('Purchase dedupe (fires once per verified payment)', () => {
   it('fires once per reference even when verification re-polls', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
