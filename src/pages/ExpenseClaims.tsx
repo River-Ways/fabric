@@ -150,7 +150,7 @@ export default function ExpenseClaimsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-success)] flex items-center justify-center">
             <Receipt size={24} className="text-white" />
           </div>
           <div>
@@ -313,7 +313,7 @@ export default function ExpenseClaimsPage() {
               {pendingApprovals.map(claim => (
                 <div key={claim.id} className="p-4">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-sm font-medium shrink-0">
                       {claim.staff?.full_name?.charAt(0) || 'U'}
                     </div>
                     <div className="flex-1">
