@@ -83,6 +83,7 @@ export default function People() {
       const { data: staffData } = await supabase
         .from('staff')
         .select('*')
+        .eq('business_id', currentStaff?.business_id || '')
         .order('created_at', { ascending: false })
         .limit(50)
 
