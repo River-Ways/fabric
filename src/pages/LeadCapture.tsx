@@ -73,7 +73,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br to-[#4285F4] to-[#8B5CF6] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
           <div className="w-20 h-20 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={40} className="text-[var(--av-success)]" />
@@ -104,7 +104,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br to-[#4285F4] to-[#8B5CF6] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 max-w-md w-full shadow-2xl">
         <div className="text-center mb-8">
           <div className="w-12 h-12 rounded-xl bg-[#4285F4] flex items-center justify-center mx-auto mb-4">
@@ -204,7 +204,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-gradient-to-r to-[#4285F4] to-[#8B5CF6] text-white font-semibold rounded-xl hover:shadow-lg transition disabled:opacity-50"
+            className="w-full py-3 bg-[var(--av-primary)] text-white font-semibold rounded-xl hover:shadow-lg transition disabled:opacity-50"
           >
             {loading ? (
               <span className="flex items-center justify-center gap-2">
