@@ -527,7 +527,7 @@ export default function PlatformOpsDashboardPage() {
           and why. Drilling into a tenant's data is an explicit logged action; this
           panel makes that log visible so access is reviewable. */}
       {(investigations !== null || investigateError) && (
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', marginTop: 20, borderLeft: '4px solid #4285F4' }}>
+        <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)', marginTop: 20, borderLeft: '4px solid var(--av-primary)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--av-text)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
             <Search style={{ width: 18, height: 18, color: 'var(--av-info)' }} />
             Tenant investigation audit trail
