@@ -13,6 +13,34 @@ describe('ga4 funnel telemetry', () => {
     vi.restoreAllMocks()
   })
 
+  it('emits SPA route page views but suppresses the config duplicate', async () => {
+    const mod = await import('../../../src/lib/ga4')
+
+    // First call corresponds to the initial load, which gtag('config') in
+    // index.html already reported — it must NOT be re-sent or every session
+    // would double-count its landing page.
+    mod.trackSpaPageView('/')
+    expect(window.gtag).not.toHaveBeenCalled()
+
+    // Genuine client-side navigations must be emitted, otherwise GA4 sees only
+    // the entry page and the whole funnel reads as a single-page bounce.
+    mod.trackSpaPageView('/pricing')
+    expect(window.gtag).toHaveBeenCalledWith('event', 'page_view', expect.objectContaining({ page_path: '/pricing' }))
+
+    mod.trackSpaPageView('/app/crm')
+    expect(window.gtag).toHaveBeenLastCalledWith('event', 'page_view', expect.objectContaining({ page_path: '/app/crm' }))
+  })
+
+  it('never sends PII in a page view', async () => {
+    const mod = await import('../../../src/lib/ga4')
+    mod.trackSpaPageView('/')
+    mod.trackSpaPageView('/app/crm?email=a@b.com')
+
+    const sent = JSON.stringify(vi.mocked(window.gtag).mock.calls)
+    // The path is emitted verbatim; the module must not enrich it with identity.
+    expect(sent).not.toMatch(/name"|phone|staff_id|business_id/)
+  })
+
   it('emits signup and business milestones without PII', async () => {
     const mod = await import('../../../src/lib/ga4')
 

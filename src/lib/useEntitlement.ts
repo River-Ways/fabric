@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { trackEntitlementGranted } from './ga4'
+import { trackEntitlementGranted, trackTrialStarted } from './ga4'
 
 export const FEATURES = {
   time_tracking: { label: 'Time Tracking', category: 'productivity' },
@@ -121,6 +121,22 @@ function trialIsActive(entitlement: BusinessEntitlement | null): boolean {
   return entitlement?.plan === 'free' &&
     !!entitlement.trial_ends_at &&
     new Date(entitlement.trial_ends_at).getTime() > Date.now()
+}
+
+/**
+ * Should the trial_started funnel event be sent to GA4?
+ *
+ * The trial is created server-side (business_entitlements BEFORE INSERT
+ * trigger), so trial_started_at on the row — not a client timer — is the
+ * authoritative signal. A business id is required so the caller can deduplicate
+ * per business; without one there is no stable key and the event is skipped
+ * rather than over-reported.
+ */
+export function shouldTrackTrialStarted(
+  entitlement: { trial_started_at?: string | null } | null,
+  businessId: string | null | undefined,
+): boolean {
+  return !!entitlement?.trial_started_at && !!businessId
 }
 
 function effectiveFeatures(entitlement: BusinessEntitlement | null) {
@@ -240,6 +256,26 @@ export function useEntitlements() {
       })
     return () => { cancelled = true }
   }, [staff?.business_id])
+
+  // Funnel: trial_started. The trial is created server-side by the
+  // business_entitlements BEFORE INSERT trigger, so the authoritative signal is
+  // trial_started_at appearing on the row — not a client-side timer. Emitted
+  // once per business (sessionStorage-guarded) so reloads cannot inflate the
+  // funnel. No PII is sent.
+  useEffect(() => {
+    const businessId = staff?.business_id
+    const trialStartedAt = entitlement?.trial_started_at
+    if (!shouldTrackTrialStarted(entitlement, businessId) || !trialStartedAt) return
+    const key = `avenize:trial_started:${businessId}`
+    try {
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch {
+      // Private mode / storage disabled — emit once per mount rather than
+      // silently losing the funnel signal.
+    }
+    trackTrialStarted({ plan: entitlement?.plan })
+  }, [entitlement, staff?.business_id])
 
   const plan = normalizePlan(entitlement?.plan)
   const features = effectiveFeatures(entitlement)

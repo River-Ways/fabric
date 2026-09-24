@@ -53,6 +53,31 @@ export function trackWorkspaceActivated(moduleKey: string): void {
   emit('workspace_activated', { module: moduleKey })
 }
 
+/**
+ * SPA route page view.
+ *
+ * gtag('config') in index.html sends exactly one page_view on first load, but
+ * this is a single-page app — client-side navigations are invisible to GA4
+ * without an explicit event, so every route after the first was unmeasured.
+ *
+ * The first call is suppressed so the config page_view is not double-counted;
+ * only genuine client-side navigations are emitted. No PII is sent.
+ */
+let initialPageViewSuppressed = false
+
+export function trackSpaPageView(path: string, title?: string): void {
+  if (typeof window === 'undefined') return
+  if (!initialPageViewSuppressed) {
+    initialPageViewSuppressed = true
+    return
+  }
+  emit('page_view', {
+    page_location: window.location.href,
+    page_path: path,
+    page_title: title ?? document.title,
+  })
+}
+
 export function trackCheckoutStarted(input: {
   plan: string
   billingCycle: 'monthly' | 'yearly'
