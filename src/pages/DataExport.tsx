@@ -248,7 +248,7 @@ export default function DataExportPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-success)] flex items-center justify-center">
             <Download size={24} className="text-white" />
           </div>
           <div>
