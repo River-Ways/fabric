@@ -51,7 +51,7 @@ export default function HelpCenter() {
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-white">
+    <div className="min-h-screen bg-white">
       {/* Header */}
       <header className="bg-white border-b border-black">
         <div className="max-w-4xl mx-auto px-4 py-4">
