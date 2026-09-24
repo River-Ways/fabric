@@ -46,7 +46,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             style={{ background: 'var(--google-blue-light, rgba(66,133,244,0.08))' }}
           >
-            <Lightbulb size={18} style={{ color: 'var(--google-blue, #4285F4)' }} />
+            <Lightbulb size={18} style={{ color: 'var(--av-primary)' }} />
           </div>
           <div className="flex-1 min-w-0">
             <h3
@@ -81,7 +81,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
               onClick={dismiss}
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
               style={{
-                background: 'var(--google-blue, #4285F4)',
+                background: 'var(--av-primary)',
                 color: '#FFFFFF',
               }}
             >
