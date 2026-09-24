@@ -18,7 +18,7 @@ const BRAND = {
   textSecondary: 'var(--av-text-secondary)',
   border: 'var(--av-border)',
   success: 'var(--av-success)',
-  purple: 'var(--av-accent)',
+  neutral: 'var(--av-accent)',
   warm: 'var(--av-warning)',
 }
 
@@ -45,7 +45,7 @@ const ROLE_STORIES = [
     title: '“Just tell me what I need to do.”',
     body: 'You should not need a training session to find a task, request leave, submit an expense or understand why something is waiting for you.',
     answer: 'Your Avenize experience is shaped around your role. See what matters. Tap. Act. Move on.',
-    color: BRAND.purple,
+    color: BRAND.neutral,
   },
   {
     icon: WalletCards,
