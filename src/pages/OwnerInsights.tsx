@@ -134,7 +134,7 @@ export default function OwnerInsights() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <MetricCard label="Revenue This Month" value={fmtMoney(metrics.revenueThisMonth)} change={metrics.revenueChange} icon={DollarSign} color="green" loading={loading} />
             <MetricCard label="Active Deals" value={String(metrics.activeDeals)} icon={Target} color="indigo" loading={loading} />
-            <MetricCard label="Team Members" value={String(metrics.teamMembers)} icon={Users} color="purple" loading={loading} />
+            <MetricCard label="Team Members" value={String(metrics.teamMembers)} icon={Users} color="neutral" loading={loading} />
             <MetricCard label="Properties" value={String(metrics.propertyCount)} icon={BarChart3} color="blue" loading={loading} />
           </div>
 
@@ -215,7 +215,7 @@ function MetricCard({ label, value, change, icon: Icon, color, loading }: { labe
   const colorClasses: Record<string, string> = {
     green: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     indigo: 'bg-[#4285F4]/5 text-[#4285F4]',
-    purple: 'bg-[var(--av-primary-subtle)] text-[var(--av-text)]',
+    neutral: 'bg-[var(--av-primary-subtle)] text-[var(--av-text)]',
     blue: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     amber: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   }
