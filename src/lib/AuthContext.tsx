@@ -140,10 +140,11 @@ type CurrentStaffIdentity = {
   id: string
   business_id: string
   role: string
+  is_active: boolean
 }
 
 async function resolveStaffIdentity(_userId: string): Promise<CurrentStaffIdentity | null> {
-  const { data, error } = await supabase.rpc('get_current_staff')
+  const { data, error } = await supabase.rpc('get_current_membership')
   if (error) {
     if (isClockSkewError(error)) throw new ClockSkewError()
     throw error
@@ -283,7 +284,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               email: session?.user?.email,
               role: fallbackRole,
               job_title: null,
-              active: true,
+              active: identity.is_active,
+              is_active: identity.is_active,
               user: session?.user,
             }
             setStaff(fallback)
