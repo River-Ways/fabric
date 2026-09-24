@@ -422,7 +422,7 @@ export default function Dashboard() {
           Avenize notices "you haven't explored Inventory" and shows why it
           matters (₦X in trapped capital), with an Explore action. */}
       {discovery?.authorized && discovery.suggestions.length > 0 && (
-        <div className="rounded-2xl bg-gradient-to-br from-[#155BB4]/5 to-[#34A853]/5 p-4 ring-1 ring-[var(--av-border)]">
+        <div className="rounded-2xl bg-[var(--av-surface-2)] p-4 ring-1 ring-[var(--av-border)]">
           <div className="mb-3 flex items-center gap-2">
             <TrendingUp size={15} className="text-[#155BB4]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Worth exploring</h2>
