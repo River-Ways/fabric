@@ -161,6 +161,29 @@ suite fails 3/3 and passes 3/3 once restored.
 This is browser-equivalent mobile evidence at a real phone viewport. It is still
 not physical-device evidence.
 
+## 1d. Additional closure evidence re-derived at HEAD 10d06d6
+
+Re-checked rather than carried over, because the previous report predates the
+cookie-banner fix and the artifact rebuild.
+
+| Fact | How verified | Result |
+|---|---|---|
+| Release signing absent | `grep signingConfig android/app/build.gradle` | no `signingConfig` block at all — release uses no key; `apksigner verify` = `DOES NOT VERIFY` / `Missing META-INF/MANIFEST.MF` |
+| Release hardening real | `aapt2 dump badging` on release APK | `com.avenize.app` 1.0.0/1, `targetSdk 36`, not `application-debuggable`; `minifyEnabled true`, `shrinkResources true`, `debuggable false`, `proguard-android-optimize.txt` |
+| iOS project facts | `grep` project.pbxproj / Info.plist | bundle `com.avenize.app`, `MARKETING_VERSION 1.0.0`, `CURRENT_PROJECT_VERSION 1`, `IPHONEOS_DEPLOYMENT_TARGET 15.0`, URL scheme `com.avenize.app`, **no** `.entitlements` file, **no** `aps-environment` |
+| iOS toolchain | `which xcodebuild swift` | neither present — cannot build or sign iOS here |
+| Notifications | search `src/`, manifest, Info.plist for push/FCM/APNs | no `PushNotifications` plugin, no APNs entitlement, no FCM config → genuinely not implemented; `OPEN` is the honest state, not a fake pass |
+| Deep links | `AndroidManifest.xml` + Info.plist | Android filters for scheme `com.avenize.app` host `auth` prefix `/callback` and host `checkout` prefix `/return`; iOS declares the same scheme. Custom-scheme only — no App Links / Universal Links, so the doc must not claim HTTPS link support |
+| Shipped secrets | regex scan of 12,365,715 chars of APK text assets | 0 service-role tokens, 0 provider keys (Paystack `sk_*`, Resend, OpenAI, Anthropic), 0 private-key blocks, 0 Vercel preview hosts. Only the intended public `sb_publishable_…` (4 refs) |
+| `localhost` in bundle | traced each hit to its chunk | 3 hits, all third-party library internals (tesseract npm-script string, react-router origin fallback, supabase-js dev default `http://localhost:9999`) — not a shipped endpoint |
+| Attendance RPCs live | `POST /rest/v1/rpc/clock_{in,out}_staff` with publishable key | `42501 permission denied` — functions exist on production and correctly refuse anon, rather than being absent |
+| Timezone/overnight logic | `vitest run businessTimezone attendanceSession` | 22/22 pass; `20260925000000_overnight_clock_out_repair.sql` keys the close on the check-in row, not today's date, so a cross-midnight shift closes correctly |
+| Artifact provenance | embedded SHA vs `git rev-parse HEAD` | both APKs embed `b2ae472` and were rebuilt after that commit landed |
+
+iOS facts above are configuration inspection only. Without Xcode there is no
+compiled iOS artifact of any kind, so no iOS row can be more than
+`BLOCKED_EXTERNAL` on build.
+
 ## 2. Test matrix
 
 Every row needs evidence. Rows without hardware are not "probably fine".
