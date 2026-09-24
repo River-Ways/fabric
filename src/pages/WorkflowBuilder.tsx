@@ -22,6 +22,9 @@ interface Workflow {
   category?: string
   created_by?: string | null
   owner_id?: string | null
+  schedule_interval_minutes?: number | null
+  next_run_at?: string | null
+  last_scheduled_at?: string | null
   created_at: string
 }
 
