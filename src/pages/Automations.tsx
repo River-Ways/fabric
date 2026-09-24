@@ -302,21 +302,12 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   return (
     <div className="pb-20">
-      {/* BETA STATUS BANNER */}
       <div className="mb-6 p-4 bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-xl">
         <div className="flex items-start gap-3">
-          <div className="p-2 bg-[var(--av-primary-soft)] rounded-lg shrink-0">
-            <Zap size={20} className="text-[var(--av-primary)]" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-bold text-[var(--av-primary)]">Automations</h3>
-              <BetaBadge />
-            </div>
-            <p className="text-sm text-[var(--av-primary)]">
-              <strong>Creating and saving automations works.</strong> Execution triggers when events occur 
-              (deal won, task completed, etc.) require the Edge Function to be deployed. 
-            </p>
+          <div className="p-2 bg-[var(--av-primary-soft)] rounded-lg shrink-0"><Zap size={20} className="text-[var(--av-primary)]" /></div>
+          <div>
+            <h3 className="font-bold text-[var(--av-primary)]">Automations are live</h3>
+            <p className="text-sm text-[var(--av-primary)] mt-1">Triggers, scheduled runs, actions, execution logs and automatic retries are available for your business.</p>
           </div>
         </div>
       </div>
