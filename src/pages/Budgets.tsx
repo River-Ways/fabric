@@ -319,7 +319,7 @@ export default function Budgets() {
         <SummaryCard
           title="Total Allocated"
           value={budgets.reduce((sum, b) => sum + Number(b.allocated_amount), 0)}
-          icon={<PieChart className="text-purple-600" />}
+          icon={<PieChart className="text-[var(--av-text)]" />}
           color="purple"
         />
         <SummaryCard
@@ -629,7 +629,7 @@ function SummaryCard({
 }) {
   const colorClasses = {
     blue: 'bg-[var(--av-primary-soft)] border-[var(--av-primary-soft)]',
-    purple: 'bg-purple-50 border-purple-100',
+    purple: 'bg-[var(--av-primary-subtle)] border-[var(--av-border)]',
     green: 'bg-[var(--av-success-soft)] border-[var(--av-success-soft)]',
   }
 
