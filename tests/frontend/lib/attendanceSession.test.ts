@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../../../src/lib/attendanceSession'
 
 function row(over: Partial<AttendanceSessionRow>): AttendanceSessionRow {
@@ -76,5 +77,49 @@ describe('attendance session resolution', () => {
       const d = resolveAttendanceDisplay(today, open, '2026-09-22')
       expect(d.canCheckIn && d.canCheckOut).toBe(false)
     }
+  })
+})
+
+// The server rule that the resolver above mirrors. These assert the shape of
+// clock_out_staff in the migration, because the failure mode is a *server*
+// branch that looks correct in isolation but contradicts the overnight fix.
+describe('clock_out_staff idempotency contract', () => {
+  const migration = readFileSync(
+    'supabase/migrations/20260925000000_overnight_clock_out_repair.sql',
+    'utf8',
+  )
+
+  it('resolves the open session by state, not by the current date', () => {
+    // The open-session lookup must not be date-keyed — that is the original bug.
+    const openLookup = migration.slice(migration.indexOf('The session to close is the OPEN one'))
+    expect(openLookup).toContain('check_out_at is null')
+    expect(openLookup.slice(0, 600)).not.toMatch(/and\s+date\s*=\s*v_local_date/)
+  })
+
+  it('resolves the duplicate case by recency, not by today\'s date', () => {
+    // The duplicate branch is the part that was date-keyed and therefore raised
+    // NOT_CLOCKED_IN for an overnight double-tap. It must key on check_out_at
+    // recency, bounded so a long-closed session is not reported as a duplicate.
+    const dupStart = migration.indexOf('A repeat clock-out on a session closed')
+    const dupEnd = migration.indexOf("message='NOT_CLOCKED_IN'", dupStart)
+    expect(dupStart).toBeGreaterThan(-1)
+    const dupBranch = migration.slice(dupStart, dupEnd)
+    expect(dupBranch).toContain('check_out_at is not null')
+    expect(dupBranch).toContain('check_out_at > v_now - make_interval(hours => v_max_hours)')
+    expect(dupBranch).not.toMatch(/and\s+date\s*=\s*v_local_date/)
+  })
+
+  it('no longer declares the date variable the buggy lookup depended on', () => {
+    // Leaving v_local_date in place invites the date-keyed lookup back.
+    expect(migration).not.toMatch(/^\s*v_local_date\s+date;/m)
+  })
+
+  it('keeps the abandoned-session guard distinct from the duplicate path', () => {
+    // A 20-day-old open session must be refused (STALE_SESSION), not closed with
+    // an invented duration and not silently reported as a duplicate.
+    expect(migration).toContain("message='STALE_SESSION'")
+    const staleAt = migration.indexOf("message='STALE_SESSION'")
+    const dupAt = migration.indexOf('A repeat clock-out on a session closed')
+    expect(dupAt).toBeLessThan(staleAt)
   })
 })

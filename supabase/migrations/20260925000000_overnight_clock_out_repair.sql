@@ -22,8 +22,11 @@
 -- Behaviour preserved deliberately:
 --   * NOT_CLOCKED_IN is still raised when there is genuinely nothing to close,
 --     so the client's existing error handling is unchanged.
---   * A repeat clock-out on an already-closed session still returns
---     duplicate:true (idempotent), so double-taps stay safe.
+--   * A repeat clock-out on a session closed within the last v_max_hours still
+--     returns duplicate:true (idempotent), so double-taps stay safe. This
+--     deliberately does NOT key on today's date: an overnight shift closes a
+--     row dated to the check-in day, so a date-keyed lookup raised
+--     NOT_CLOCKED_IN for exactly the shift this migration fixes.
 --   * Lagos same-day behaviour is bit-identical.
 --
 -- Security unchanged: SECURITY DEFINER, search_path pinned, staff resolved from
@@ -53,7 +56,6 @@ declare
   v_reason text := 'No business location configured';
   v_event_id uuid;
   v_hours numeric;
-  v_local_date date;
   v_max_hours integer := public.attendance_max_session_hours();
 begin
   select * into v_staff from public.staff where user_id=(select auth.uid()) limit 1;
@@ -62,7 +64,6 @@ begin
   end if;
 
   select * into v_policy from public.attendance_policies where business_id=v_staff.business_id;
-  v_local_date := (v_now at time zone coalesce(v_policy.timezone,'Africa/Lagos'))::date;
 
   -- The session to close is the OPEN one, not "today's row". This is what makes
   -- an overnight shift closable: the row is dated to the check-in day.
@@ -76,12 +77,23 @@ begin
    for update;
 
   if v_record.id is null then
-    -- Nothing open. If today's session is already closed, a repeat clock-out is
-    -- idempotent; otherwise the caller genuinely was not clocked in.
+    -- Nothing open. A repeat clock-out on a session closed moments ago is
+    -- idempotent (double-tap, or a retry after a failed request), so the caller
+    -- gets the same attendance_id instead of a misleading error.
+    --
+    -- This must NOT be keyed on today's date: an overnight shift closes a row
+    -- dated to the check-in day, so a date-keyed lookup raises NOT_CLOCKED_IN
+    -- for exactly the shift this migration exists to fix. Bounded by
+    -- v_max_hours so a session closed days ago is reported honestly as
+    -- "not clocked in" rather than as a duplicate.
     select * into v_record
       from public.attendance_records
-     where staff_id=v_staff.id and date=v_local_date;
-    if v_record.id is not null and v_record.check_out_at is not null then
+     where staff_id=v_staff.id
+       and check_out_at is not null
+       and check_out_at > v_now - make_interval(hours => v_max_hours)
+     order by check_out_at desc
+     limit 1;
+    if v_record.id is not null then
       return jsonb_build_object(
         'ok',true,'duplicate',true,'attendance_id',v_record.id,
         'status',v_record.status,'work_hours',v_record.work_hours
