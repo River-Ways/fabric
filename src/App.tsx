@@ -9,6 +9,7 @@ import { BrandingProvider } from './lib/BrandingContext'
 import { LocaleProvider } from './lib/LocaleContext'
 import Shell from './components/Shell'
 import { RouteMeta } from './components/RouteMeta'
+import { trackSpaPageView } from './lib/ga4'
 import BetaFeedbackButton from './components/BetaFeedbackButton'
 import QCDashboard from './components/QCDashboard'
 import PersonalizationHub from './components/PersonalizationHub'
@@ -585,6 +586,16 @@ function AppShell() {
   const { CommandPaletteComponent } = useCommandPalette(globalCommands)
   const { isOffline } = useOnlineStatus()
   const [showShortcuts, setShowShortcuts] = useState(false)
+  const location = useLocation()
+
+  // GA4 receives no page_view on client-side navigation — this is a SPA, so
+  // every route after the initial load was unmeasured. Observed here (above
+  // both the marketing routes and the authenticated shell) so the whole funnel
+  // is covered. trackSpaPageView suppresses the first call so the page_view
+  // that gtag('config') already sent is not double-counted.
+  useEffect(() => {
+    trackSpaPageView(location.pathname)
+  }, [location.pathname])
 
   // Global keyboard shortcut to show shortcuts modal
   useEffect(() => {
