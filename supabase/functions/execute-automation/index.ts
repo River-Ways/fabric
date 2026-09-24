@@ -252,7 +252,7 @@ async function executeSendNotification(
     throw new Error('No target user specified for notification')
   }
 
-  await supabase.from('notifications').insert({
+  const { error } = await supabase.from('notifications').insert({
     user_id: targetUserId,
     business_id: automation.business_id,
     title: notificationTitle,
@@ -262,6 +262,7 @@ async function executeSendNotification(
     related_type: getRelatedType(automation.trigger_type),
     read: false,
   })
+  if (error) throw error
 }
 
 async function executeCreateTask(
@@ -280,7 +281,7 @@ async function executeCreateTask(
   const taskTitle = config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`
   const taskDescription = config.description || getDefaultNotificationMessage(automation.trigger_type, payload)
 
-  await supabase.from('tasks').insert({
+  const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
@@ -290,6 +291,7 @@ async function executeCreateTask(
     status: 'todo',
     created_by: automation.created_by,
   })
+  if (error) throw error
 }
 
 async function executePostToChat(
@@ -307,12 +309,13 @@ async function executePostToChat(
   if (!channelId) throw new Error('No target channel for chat action')
   const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
-  await supabase.from('messages').insert({
+  const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
     sender_id: automation.created_by,
     content: `[🤖 Automation] ${message}`,
     message_type: 'text',
   })
+  if (error) throw error
 }
 
 async function executeAwardMerit(
@@ -330,13 +333,14 @@ async function executeAwardMerit(
     throw new Error('No target user for merit award')
   }
 
-  await supabase.from('recognition').insert({
+  const { error } = await supabase.from('recognition').insert({
     user_id: targetUserId,
     business_id: automation.business_id,
     points: config.points || 10,
     reason: config.reason || getDefaultNotificationTitle(automation.trigger_type, payload),
     awarded_by: automation.created_by,
   })
+  if (error) throw error
 }
 
 async function executeAddToCashflow(
@@ -399,7 +403,8 @@ async function executeUpdateDeal(
   }
 
   if (Object.keys(updates).length > 0) {
-    await supabase.from('deals').update(updates).eq('id', dealId)
+    const { error } = await supabase.from('deals').update(updates).eq('id', dealId).eq('business_id', automation.business_id)
+    if (error) throw error
   }
 }
 
