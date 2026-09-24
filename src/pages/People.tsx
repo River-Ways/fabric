@@ -28,10 +28,13 @@ type TeamMember = {
   joined_at: string
   created_at?: string
   functional_roles?: string[] // Array of role IDs
+  is_active?: boolean
+  deactivated_at?: string
+  deactivation_reason?: string
 }
 
 export default function People() {
-  const { staff: currentStaff } = useAuth()
+  const { staff: currentStaff, canManageStaff } = useAuth()
   const { showToast } = useToast()
   const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading } = useTeamLimit()
   const [members, setMembers] = useState<TeamMember[]>([])
@@ -136,7 +139,7 @@ export default function People() {
   })
 
   
-  const isAdmin = currentStaff?.role === 'owner' || currentStaff?.role === 'admin'
+  const isAdmin = canManageStaff
 
   if (loading) return <AvenizeState kind="loading" title="Preparing your people" description="Loading your team, roles and invitations." />
   if (loadError) return <AvenizeState kind="error" title="Your people directory is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
@@ -274,7 +277,7 @@ export default function People() {
   
 
 
-  const activeMembers = members.filter(m => m.is_active !== false && m.id !== showOffboard?.id && m.role !== 'owner')
+  const activeMembers = members.filter(m => m.is_active !== false && m.id !== showOffboard?.id)
 
   const openOffboarding = (member: TeamMember) => {
     setShowOffboard(member)
@@ -418,10 +421,16 @@ export default function People() {
               <tr key={member.id} className="hover:bg-black/10">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
+                    {member.is_active === false && (
+                      <span className="w-2 h-2 rounded-full bg-black/30" title="Former staff" />
+                    )}
                     <div className="w-10 h-10 rounded-full bg-[var(--av-primary, #4285F4)] flex items-center justify-center text-white font-medium">
                       {member.name.charAt(0).toUpperCase()}
                     </div>
-                    <span className="font-medium">{member.name}</span>
+                    <div>
+                      <span className="font-medium">{member.name}</span>
+                      {member.is_active === false && <div className="text-xs text-black/50">Former staff</div>}
+                    </div>
                   </div>
                 </td>
                 <td className="px-4 py-3 hidden md:table-cell">
@@ -496,9 +505,6 @@ export default function People() {
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-black">{new Date(member.joined_at || member.created_at || '').toLocaleDateString()}</span>
-                    {member.is_active === false && (
-                      <span className="text-xs px-2 py-1 rounded-full bg-black/[0.06] text-black/60">Former staff</span>
-                    )}
                     {isAdmin && member.is_active !== false && member.role !== 'owner' && (
                       <button
                         onClick={() => openOffboarding(member)}
