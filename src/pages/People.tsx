@@ -357,7 +357,7 @@ export default function People() {
           )}
           <button
             onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
           >
             <Plus size={16} />
             Invite Team
@@ -440,7 +440,7 @@ export default function People() {
                     {member.is_active === false && (
                       <span className="w-2 h-2 rounded-full bg-black/30" title="Former staff" />
                     )}
-                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary, #4285F4)] flex items-center justify-center text-white font-medium">
+                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white font-medium">
                       {member.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -688,7 +688,7 @@ export default function People() {
               <button
                 onClick={() => saveRoles(editingRoles)}
                 disabled={saving}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save'}
               </button>
@@ -738,7 +738,7 @@ export default function People() {
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="text-xs flex-1 truncate">{lastInviteUrl}</code>
-                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary, #4285F4)]">
+                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary)]">
                     <Copy size={14} />
                   </button>
                 </div>
@@ -754,7 +754,7 @@ export default function People() {
               <button
                 onClick={sendInvite}
                 disabled={sendingInvite || !inviteEmail}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
               >
                 {sendingInvite ? 'Creating...' : 'Create Invite'}
               </button>
@@ -795,7 +795,7 @@ export default function People() {
                     {r.ok ? <Check size={12} style={{ color: 'var(--av-success, #34A853)' }} /> : <X size={12} style={{ color: 'var(--av-danger, #EA4335)' }} />}
                     <span className="flex-1 truncate">{r.email}</span>
                     {r.ok && r.url && (
-                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary, #4285F4)]">
+                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary)]">
                         <Copy size={12} />
                       </button>
                     )}
@@ -810,7 +810,7 @@ export default function People() {
               <button
                 onClick={sendBulkInvites}
                 disabled={sendingBulk || !bulkEmails.trim()}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
               >
                 {sendingBulk ? 'Creating invites...' : `Create Invites`}
               </button>
@@ -836,7 +836,7 @@ export default function People() {
                     {inv.role} {inv.expires_at && `• expires ${new Date(inv.expires_at).toLocaleDateString()}`}
                   </p>
                 </div>
-                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary, #4285F4)] p-1" title="Copy join link">
+                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary)] p-1" title="Copy join link">
                   <Copy size={14} />
                 </button>
                 {isAdmin && (
