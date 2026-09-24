@@ -78,7 +78,7 @@ begin
         insert into public.tasks(business_id,title,description,status,priority,assignee_id,due_date,created_by)
         values (
           w.business_id,coalesce(cfg->>'title',w.name || ' — process task'),nullif(cfg->>'description',''),
-          'pending',coalesce(cfg->>'priority','medium'),target_staff,
+          'todo',coalesce(cfg->>'priority','medium'),target_staff,
           now() + make_interval(hours => greatest(coalesce(nullif(cfg->>'due_hours','')::integer,24),1)),actor.id
         );
         step_status := 'completed';
