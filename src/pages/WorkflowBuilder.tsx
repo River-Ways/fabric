@@ -205,7 +205,17 @@ export default function WorkflowBuilderPage() {
         p_input: { idempotency_key: \`manual-\${workflow.id}-\${Date.now()}\` },
       })
       if (error) throw error
-      setRunMessage(\`Process started successfully. Run: \${runId}\`)
+      const { data: run, error: runError } = await supabase
+        .from('workflow_runs')
+        .select('status,error_message')
+        .eq('id', runId)
+        .maybeSingle()
+      if (runError) throw runError
+      if (run?.status === 'failed') {
+        setRunMessage(\`Process run failed: \${run.error_message || 'The process needs attention.'}\`)
+      } else {
+        setRunMessage(\`Process \${run?.status || 'started'} successfully. Run: \${runId}\`)
+      }
       await loadWorkflows()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'This process could not be started.'
