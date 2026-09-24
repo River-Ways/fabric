@@ -177,7 +177,7 @@ export default function More() {
         ))}
       </div>
 
-      <div className="mt-8 rounded-[var(--av-radius-xl)] bg-gradient-to-r from-[#4285F4] to-[#8B5CF6] p-6 text-white flex items-center gap-4">
+      <div className="mt-8 rounded-[var(--av-radius-xl)] bg-[var(--av-primary)] p-6 text-white flex items-center gap-4">
         <Crown size={28} />
         <div className="flex-1"><p className="font-semibold">Get more from Avenize</p><p className="text-sm text-white/80">Unlock automations, advanced reports, and every module with Pro.</p></div>
         <Link to="/upgrade" className="bg-white text-[var(--av-primary)] text-sm font-medium px-4 py-2 rounded-lg hover:bg-white/90 transition">Upgrade</Link>
