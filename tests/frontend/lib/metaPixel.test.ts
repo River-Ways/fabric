@@ -73,6 +73,22 @@ describe('metaPixel gating', () => {
   })
 })
 
+describe('Purchase consent boundary', () => {
+  it('does not consume the dedupe key before consent', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+
+    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
+  })
+})
+
 describe('Purchase dedupe (fires once per verified payment)', () => {
   it('fires once per reference even when verification re-polls', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
