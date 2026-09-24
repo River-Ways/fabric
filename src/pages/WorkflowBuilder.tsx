@@ -43,6 +43,23 @@ const TRIGGER_TYPES = [
 ]
 
 const EVENT_OPTIONS = [
+  { value: 'lead_created', label: 'A new lead is created', entity: 'leads' },
+  { value: 'deal_created', label: 'A new deal is created', entity: 'deals' },
+  { value: 'invoice_created', label: 'A new invoice is created', entity: 'invoices' },
+  { value: 'invoice_sent', label: 'An invoice is sent', entity: 'invoices' },
+  { value: 'payment_failed', label: 'A payment fails', entity: 'payments' },
+  { value: 'expense_created', label: 'An expense is submitted', entity: 'expense_claims' },
+  { value: 'expense_approved', label: 'An expense is approved', entity: 'expense_claims' },
+  { value: 'expense_rejected', label: 'An expense is rejected', entity: 'expense_claims' },
+  { value: 'project_created', label: 'A project is created', entity: 'projects' },
+  { value: 'project_completed', label: 'A project is completed', entity: 'projects' },
+  { value: 'task_created', label: 'A task is created', entity: 'tasks' },
+  { value: 'task_overdue', label: 'A task becomes overdue', entity: 'tasks' },
+  { value: 'purchase_created', label: 'A purchase order is created', entity: 'purchase_orders' },
+  { value: 'purchase_approved', label: 'A purchase order is approved', entity: 'purchase_orders' },
+  { value: 'supplier_created', label: 'A supplier is created', entity: 'avenize_suppliers' },
+  { value: 'subscription_started', label: 'A subscription starts', entity: 'business_subscriptions' },
+  { value: 'subscription_cancelled', label: 'A subscription is cancelled', entity: 'business_subscriptions' },
   { value: 'EmployeeJoined', label: 'New employee is added', entity: 'staff' },
   { value: 'EmployeeExited', label: 'Employee exits', entity: 'staff' },
   { value: 'DealWon', label: 'A deal is won', entity: 'deals' },
