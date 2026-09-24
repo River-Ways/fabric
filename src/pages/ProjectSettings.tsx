@@ -173,7 +173,7 @@ export default function ProjectSettings() {
         <div className="p-4 border-b border-black/[0.06]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
                 <Palette size={18} className="text-purple-500" />
               </div>
               <div>
