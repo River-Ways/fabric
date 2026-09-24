@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 561
+    "functions": 562
   },
   "functions": [
     {
@@ -154,6 +154,13 @@
       "defined_in": "069_four_reality_persona_intelligence.sql",
       "frontend_referenced": false,
       "name": "assess_four_reality_discrepancy",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260924193007_overnight_clock_out_repair.sql",
+      "frontend_referenced": false,
+      "name": "attendance_max_session_hours",
       "security_sensitive": true,
       "signature": ""
     },
