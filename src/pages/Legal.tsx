@@ -13,6 +13,7 @@ import {
   Scale, FileText, Gavel, ClipboardCheck, AlertTriangle,
   Plus, Loader2, CalendarClock, X,
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 type Tab = 'contracts' | 'cases' | 'obligations'
 
@@ -26,6 +27,7 @@ export default function Legal() {
   const [cases, setCases] = useState<any[]>([])
   const [obligations, setObligations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
 
   useEffect(() => { if (bid) loadAll() }, [bid])
@@ -39,6 +41,8 @@ export default function Legal() {
       supabase.from('legal_obligations').select('*').order('due_date', { ascending: true }).limit(50),
     ])
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
+    const failed = [c, k, o].some(x => x.status === 'rejected' || (x.status === 'fulfilled' && x.value.error))
+    setLoadError(failed ? 'We could not load your legal records.' : null)
     setContracts(pick(c)); setCases(pick(k)); setObligations(pick(o))
     setLoading(false)
   }
@@ -91,6 +95,12 @@ export default function Legal() {
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+      ) : loadError ? (
+        <ErrorState
+          title="Legal records unavailable"
+          description={loadError}
+          onRetry={loadAll}
+        />
       ) : tab === 'contracts' ? (
         <ContractList items={contracts} expiring={expiring} expired={expired} onAction={loadAll} showToast={showToast} />
       ) : tab === 'cases' ? (

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import ErrorState from '../components/ErrorState'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -11,6 +12,7 @@ export default function Equipment() {
   const businessId = staff?.business_id
   const [equipment, setEquipment] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const { showToast } = useToast()
 
@@ -32,11 +34,12 @@ export default function Equipment() {
       return
     }
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('equipment')
       .select('*')
       .eq('business_id', businessId)
       .order('created_at', { ascending: false })
+    setLoadError(error ? 'We could not load your equipment.' : null)
     setEquipment(data || [])
     setLoading(false)
   }
@@ -154,6 +157,12 @@ export default function Equipment() {
 
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
+      ) : loadError ? (
+        <ErrorState
+          title="Equipment unavailable"
+          description={loadError}
+          onRetry={loadEquipment}
+        />
       ) : equipment.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
           <Wrench size={48} className="mx-auto text-black/50 mb-3" />

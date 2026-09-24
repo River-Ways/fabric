@@ -13,6 +13,7 @@ import {
   ShoppingCart, Plus, Loader2, ArrowRight, Trophy,
   X, FileText, Package,
 } from 'lucide-react'
+import ErrorState from '../components/ErrorState'
 
 type Stage = 'requests' | 'rfqs'
 
@@ -26,6 +27,7 @@ export default function Procurement() {
   const [rfqs, setRfqs] = useState<any[]>([])
   const [vendors, setVendors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
@@ -40,6 +42,8 @@ export default function Procurement() {
       supabase.from('vendors').select('id, name').limit(100),
     ])
     const pick = (x: any) => x.status === 'fulfilled' ? (x.value.data || []) : []
+    const failed = [r, q, v].some(x => x.status === 'rejected' || (x.status === 'fulfilled' && x.value.error))
+    setLoadError(failed ? 'We could not load your procurement data.' : null)
     setRequests(pick(r)); setRfqs(pick(q)); setVendors(pick(v))
     setLoading(false)
   }
@@ -89,6 +93,12 @@ export default function Procurement() {
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+      ) : loadError ? (
+        <ErrorState
+          title="Procurement unavailable"
+          description={loadError}
+          onRetry={loadAll}
+        />
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
       ) : (
