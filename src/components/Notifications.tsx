@@ -18,7 +18,7 @@ interface Notification {
 }
 
 const categoryConfig: Record<NotificationCategory, { icon: typeof Bell; color: string; bg: string }> = {
-  onboarding: { icon: Sparkles, color: 'text-purple-500', bg: 'bg-purple-100' },
+  onboarding: { icon: Sparkles, color: 'text-purple-500', bg: 'bg-[var(--av-surface-2)]' },
   task: { icon: Check, color: 'text-[var(--av-success)]', bg: 'bg-green-100' },
   payment: { icon: CreditCard, color: 'text-blue-500', bg: 'bg-blue-100' },
   reminder: { icon: Clock, color: 'text-[var(--av-warning)]', bg: 'bg-amber-100' },
