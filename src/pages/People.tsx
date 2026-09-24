@@ -62,6 +62,7 @@ export default function People() {
   const [offboardSuccessor, setOffboardSuccessor] = useState('')
   const [offboardReason, setOffboardReason] = useState('')
   const [offboarding, setOffboarding] = useState(false)
+  const [reactivating, setReactivating] = useState<string | null>(null)
 
   useEffect(() => {
     loadData()
@@ -278,6 +279,21 @@ export default function People() {
 
 
   const activeMembers = members.filter(m => m.is_active !== false && m.id !== showOffboard?.id)
+
+  const reactivateMember = async (member: TeamMember) => {
+    setReactivating(member.id)
+    try {
+      const { error } = await supabase.rpc('reactivate_staff', { p_staff_id: member.id })
+      if (error) throw error
+      showToast(`${member.name} is active again. Previous responsibilities remain with the successor until reassigned.`, 'success')
+      await loadData()
+    } catch (err) {
+      console.error('Failed to reactivate staff:', err)
+      showToast((err as any)?.message || 'Could not reactivate this staff member.', 'error')
+    } finally {
+      setReactivating(null)
+    }
+  }
 
   const openOffboarding = (member: TeamMember) => {
     setShowOffboard(member)
@@ -505,6 +521,16 @@ export default function People() {
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-black">{new Date(member.joined_at || member.created_at || '').toLocaleDateString()}</span>
+                    {isAdmin && member.is_active === false && (
+                      <button
+                        onClick={() => reactivateMember(member)}
+                        disabled={reactivating === member.id}
+                        className="text-xs px-2 py-1 rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                        title="Reactivate staff member"
+                      >
+                        {reactivating === member.id ? 'Reactivating…' : 'Reactivate'}
+                      </button>
+                    )}
                     {isAdmin && member.is_active !== false && member.role !== 'owner' && (
                       <button
                         onClick={() => openOffboarding(member)}
