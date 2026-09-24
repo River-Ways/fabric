@@ -499,7 +499,7 @@ export default function People() {
                     <div className="flex items-center gap-2 flex-wrap">
                       {getRoleLabels(member.functional_roles).length > 0 ? (
                         getRoleLabels(member.functional_roles).map((label, i) => (
-                          <span key={i} className="text-xs px-2 py-1 rounded-full bg-purple-50 text-purple-600">
+                          <span key={i} className="text-xs px-2 py-1 rounded-full bg-[var(--av-primary-subtle)] text-[var(--av-text)]">
                             {label}
                           </span>
                         ))
