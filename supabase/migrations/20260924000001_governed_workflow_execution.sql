@@ -79,7 +79,7 @@ begin
         values (
           w.business_id,coalesce(cfg->>'title',w.name || ' — process task'),nullif(cfg->>'description',''),
           'pending',coalesce(cfg->>'priority','medium'),target_staff,
-          now() + make_interval(hours => greatest(coalesce(nullif(cfg->>'due_hours','')::numeric,24),1)),actor.id
+          now() + make_interval(hours => greatest(coalesce(nullif(cfg->>'due_hours','')::integer,24),1)),actor.id
         );
         step_status := 'completed';
 
@@ -122,7 +122,7 @@ begin
           channel_id,actor.id,coalesce(cfg->>'message','Shared a business document with you.'),
           'file',doc_id,coalesce(cfg->>'access','view'),
           case when nullif(cfg->>'expires_hours','') is null then null
-               else now() + make_interval(hours => greatest((cfg->>'expires_hours')::numeric,1)) end
+               else now() + make_interval(hours => greatest((cfg->>'expires_hours')::integer,1)) end
         );
         step_status := 'completed';
 
