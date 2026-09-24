@@ -175,12 +175,14 @@ export default function WorkflowBuilderPage() {
       }
 
       if (editingWorkflow) {
-        await supabase
+        const { error } = await supabase
           .from('workflows')
           .update(workflowData)
           .eq('id', editingWorkflow.id)
+        if (error) throw error
       } else {
-        await supabase.from('workflows').insert(workflowData)
+        const { error } = await supabase.from('workflows').insert(workflowData)
+        if (error) throw error
       }
 
       setShowModal(false)
