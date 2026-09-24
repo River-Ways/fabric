@@ -10,12 +10,16 @@ const cors = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors })
 
 function parseSignature(header: string | null) {
-  const parts = new Map<string, string>()
+  let timestamp = ''
+  const signatures: string[] = []
   for (const piece of String(header || '').split(';')) {
     const [key, ...rest] = piece.split('=')
-    if (key && rest.length) parts.set(key.trim(), rest.join('=').trim())
+    if (!key || !rest.length) continue
+    const value = rest.join('=').trim()
+    if (key.trim() === 'ts') timestamp = value
+    if (key.trim() === 'h1') signatures.push(value)
   }
-  return { timestamp: parts.get('ts') || '', signature: parts.get('h1') || '' }
+  return { timestamp, signatures }
 }
 
 function timingSafeEqualHex(a: string, b: string) {
@@ -26,14 +30,17 @@ function timingSafeEqualHex(a: string, b: string) {
 }
 
 async function signatureOk(raw: string, header: string | null, secret: string) {
-  const { timestamp, signature } = parseSignature(header)
-  if (!timestamp || !signature) return false
+  const { timestamp, signatures } = parseSignature(header)
+  if (!timestamp || !signatures.length) return false
   const timestampSeconds = Number(timestamp)
-  if (!Number.isFinite(timestampSeconds) || Math.abs(Date.now() / 1000 - timestampSeconds) > 5) return false
+  // Paddle delivery can legitimately be delayed by network/edge retries.
+  // Keep replay protection tight enough for a webhook while avoiding false
+  // negatives caused by clock skew or queueing.
+  if (!Number.isFinite(timestampSeconds) || Math.abs(Date.now() / 1000 - timestampSeconds) > 300) return false
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestamp}:${raw}`))
   const hex = Array.from(new Uint8Array(digest)).map((x) => x.toString(16).padStart(2, '0')).join('')
-  return timingSafeEqualHex(hex, signature.toLowerCase())
+  return signatures.some((signature) => timingSafeEqualHex(hex, signature.toLowerCase()))
 }
 
 const PLAN_NAMES: Record<string, string> = {
