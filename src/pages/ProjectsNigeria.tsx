@@ -199,7 +199,7 @@ export default function ProjectsNigeria() {
       '#111111': 'bg-[#111111]/10 text-[#111111]', // indigo
       '#10B981': 'bg-[var(--av-success-soft)] text-[var(--av-success)]',   // green
       '#F59E0B': 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',  // amber
-      '#111111': 'bg-[var(--av-surface-2)] text-[var(--av-text)]', // purple
+      '#111111': 'bg-[var(--av-surface-2)] text-[var(--av-text)]', // neutral
       '#EF4444': 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',       // red
       '#3B82F6': 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',     // blue
     }
