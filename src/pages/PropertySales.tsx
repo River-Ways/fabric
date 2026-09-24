@@ -26,7 +26,7 @@ interface PropertySale {
 const SALE_STATUSES = [
   { value: 'offer', label: 'Offer', color: 'var(--av-warning)' },
   { value: 'accepted', label: 'Accepted', color: 'var(--av-primary)' },
-  { value: 'contract', label: 'Contract', color: '#8B5CF6' },
+  { value: 'contract', label: 'Contract', color: '#3F3F46' },
   { value: 'completed', label: 'Completed', color: 'var(--av-success)' },
   { value: 'fell_through', label: 'Fell Through', color: 'var(--av-danger)' },
 ]
@@ -261,7 +261,7 @@ export default function PropertySales() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard icon={TrendingUp} label="Pipeline" value={String(stats.pipeline)} color="var(--av-primary)" />
         <StatCard icon={CheckCircle2} label="Completed" value={String(stats.completed)} color="var(--av-success)" />
-        <StatCard icon={Building} label="Total Sales" value={String(stats.total)} color="#8B5CF6" />
+        <StatCard icon={Building} label="Total Sales" value={String(stats.total)} color="#3F3F46" />
         <StatCard icon={DollarSign} label="Closed Volume" value={fmtMoney(stats.volume)} color="var(--av-success)" />
       </div>
 
