@@ -41,12 +41,8 @@ const TRIGGER_TYPES = [
 ]
 
 const ACTION_TYPES = [
-  { value: 'send_email', label: 'Send Email', icon: Mail, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'send_notification', label: 'Send Notification', icon: Bell, color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
-  { value: 'update_record', label: 'Update Record', icon: Database, color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
-  { value: 'create_task', label: 'Create Task', icon: FileText, color: 'bg-purple-100 text-purple-600' },
-  { value: 'assign_user', label: 'Assign User', icon: User, color: 'bg-pink-100 text-pink-600' },
-  { value: 'webhook', label: 'Webhook', icon: Zap, color: 'bg-[#4285F4]/10 text-[#4285F4]' },
+  { value: 'create_task', label: 'Create Task', icon: FileText, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'send_message', label: 'Send Message', icon: Bell, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'share_document', label: 'Share Document', icon: FileText, color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
 ]
@@ -465,7 +461,6 @@ export default function WorkflowBuilderPage() {
                           {step.type === 'action' && step.config.action_type === 'create_task' && <div className="grid md:grid-cols-3 gap-2 mt-2"><input value={step.config.title || ''} onChange={e => updateStep(step.id,{title:e.target.value})} placeholder="Task title" className="md:col-span-2 w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/><select value={step.config.assignee_id || ''} onChange={e => updateStep(step.id,{assignee_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Unassigned</option>{members.map(m => <option key={m.id} value={m.id}>{m.full_name || m.name}</option>)}</select><input type="number" value={step.config.due_hours || '24'} onChange={e => updateStep(step.id,{due_hours:e.target.value})} placeholder="Due in hours" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/></div>}
                           {step.type === 'action' && (step.config.action_type === 'send_message' || step.config.action_type === 'share_document') && <div className="grid md:grid-cols-2 gap-2 mt-2"><select value={step.config.channel_id || ''} onChange={e => updateStep(step.id,{channel_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Choose conversation</option>{channels.map(ch => <option key={ch.id} value={ch.id}>{ch.type === 'direct' ? (ch.description || 'Direct message') : '#' + ch.name}</option>)}</select>{step.config.action_type === 'share_document' && <select value={step.config.document_id || ''} onChange={e => updateStep(step.id,{document_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Choose document</option>{documents.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select>}<input value={step.config.message || ''} onChange={e => updateStep(step.id,{message:e.target.value})} placeholder="Message" className="md:col-span-2 w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/></div>}
                           {step.type === 'action' && step.config.action_type === 'share_document' && <select value={step.config.access || 'view'} onChange={e => updateStep(step.id,{access:e.target.value})} className="mt-2 w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="view">View</option><option value="download">Download</option><option value="edit">Edit</option><option value="sign">Sign</option><option value="approve">Approve</option></select>}
-                          )}
                         </div>
                         <button
                           onClick={() => removeStep(step.id)}
