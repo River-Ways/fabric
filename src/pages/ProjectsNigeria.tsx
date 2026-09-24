@@ -100,7 +100,7 @@ const PIPELINE_STAGES: { key: PipelineStage; label: string; color: string }[] = 
   { key: 'quoted', label: 'Quoted', color: 'yellow' },
   { key: 'approved', label: 'Approved', color: 'blue' },
   { key: 'materials_allocated', label: 'Materials Ready', color: 'indigo' },
-  { key: 'in_progress', label: 'In Progress', color: 'purple' },
+  { key: 'in_progress', label: 'In Progress', color: 'neutral' },
   { key: 'inspection', label: 'Inspection', color: 'orange' },
   { key: 'completed', label: 'Completed', color: 'green' },
   { key: 'invoiced', label: 'Invoiced', color: 'cyan' },
@@ -188,7 +188,7 @@ export default function ProjectsNigeria() {
   const getJobTypeColor = (typeId: string): string => {
     const found = jobTypes.find(jt => jt.id === typeId)
     if (found) return found.color
-    return '#6366F1' // Default indigo
+    return '#111111' // Default indigo
   }
 
   // Helper function to get job type color classes for badges
@@ -196,10 +196,10 @@ export default function ProjectsNigeria() {
     const color = getJobTypeColor(typeId)
     // Map colors to Tailwind bg/text classes
     const colorMap: Record<string, string> = {
-      '#6366F1': 'bg-[#4285F4]/10 text-[#4285F4]', // indigo
+      '#111111': 'bg-[#111111]/10 text-[#111111]', // indigo
       '#10B981': 'bg-[var(--av-success-soft)] text-[var(--av-success)]',   // green
       '#F59E0B': 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',  // amber
-      '#8B5CF6': 'bg-[var(--av-surface-2)] text-[var(--av-text)]', // purple
+      '#111111': 'bg-[var(--av-surface-2)] text-[var(--av-text)]', // purple
       '#EF4444': 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',       // red
       '#3B82F6': 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',     // blue
     }
@@ -379,7 +379,7 @@ export default function ProjectsNigeria() {
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Value</p>
-          <p className="text-lg font-bold text-[var(--av-primary, #4285F4)]">{formatCurrency(stats.value)}</p>
+          <p className="text-lg font-bold text-[var(--av-primary, #111111)]">{formatCurrency(stats.value)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -466,7 +466,7 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #4285F4)]/20 transition-colors cursor-pointer"
+              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #111111)]/20 transition-colors cursor-pointer"
               onClick={() => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
@@ -481,7 +481,7 @@ export default function ProjectsNigeria() {
                   <p className="text-sm text-black">{job.client_name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(job.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(job.value)}</p>
                   <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium mt-1 ${
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'green' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'red' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
@@ -715,7 +715,7 @@ export default function ProjectsNigeria() {
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Value</p>
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(selectedJob.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(selectedJob.value)}</p>
                 </div>
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Type</p>
