@@ -132,8 +132,16 @@ export default function CookiePolicy() {
 
               <h3>Privacy Settings</h3>
               <p>
-                You can also manage your preferences in your account settings.
+                You can change or withdraw your cookie consent at any time — including after you
+                have already accepted. Use the button below to reopen your cookie preferences.
               </p>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences'))}
+                className="mt-3 rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--av-primary-hover)]"
+              >
+                Manage cookie preferences
+              </button>
             </section>
 
             <section>

@@ -4,7 +4,7 @@
 import { supabase } from './supabase'
 import { getStoredAttribution } from './attribution'
 import { trackPurchase as trackMetaPurchase } from './metaPixel'
-import { trackPurchase as trackGaPurchase, trackSubscriptionStarted } from './ga4'
+import { trackPurchase as trackGaPurchase, trackSubscriptionStarted, trackPaymentVerified } from './ga4'
 
 export type CheckoutCurrency = 'NGN' | 'USD'
 
@@ -47,11 +47,26 @@ async function callPaymentFunction<T>(functionName: string, body: Record<string,
 function attributionPayload() {
   const stored = getStoredAttribution()
   if (!stored) return null
+  const touch = (t: typeof stored.lastTouch) => ({
+    ...t,
+    term: t.term ?? undefined,
+    content: t.content ?? undefined,
+    gclid: t.gclid ?? undefined,
+    fbclid: t.fbclid ?? undefined,
+    ttclid: t.ttclid ?? undefined,
+    msclkid: t.msclkid ?? undefined,
+  })
   return {
-    ...stored.lastTouch,
+    ...touch(stored.lastTouch),
     firstSource: stored.firstTouch.source,
     firstMedium: stored.firstTouch.medium,
     firstCampaign: stored.firstTouch.campaign,
+    firstTerm: stored.firstTouch.term,
+    firstContent: stored.firstTouch.content,
+    firstGclid: stored.firstTouch.gclid,
+    firstFbclid: stored.firstTouch.fbclid,
+    firstTtclid: stored.firstTouch.ttclid,
+    firstMsclkid: stored.firstTouch.msclkid,
     firstReferrer: stored.firstTouch.referrer,
     firstLandingPath: stored.firstTouch.landingPath,
   }
@@ -81,6 +96,7 @@ export async function verifyPaymentReturn(reference: string, provider: 'paystack
       trackedSuccessfulPayments.add(verdict.reference)
       trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
       trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
+      trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
       if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
     }
     return verdict

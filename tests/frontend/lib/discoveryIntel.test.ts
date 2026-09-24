@@ -162,4 +162,31 @@ describe('parseAttribution (B14 provenance capture)', () => {
     const a = parseAttribution('not a url', null)
     expect(a.source).toBeNull()
   })
+
+  it('captures utm_term and utm_content — the ad keyword and creative', () => {
+    const a = parseAttribution(
+      'https://avenize.com/pricing?utm_source=google&utm_medium=cpc&utm_campaign=launch&utm_term=hr%20software&utm_content=ad_variant_b',
+      null,
+    )
+    expect(a.term).toBe('hr software')
+    expect(a.content).toBe('ad_variant_b')
+  })
+
+  it('captures ad-platform click ids (gclid/fbclid/ttclid/msclkid)', () => {
+    const a = parseAttribution(
+      'https://avenize.com/?gclid=g123&fbclid=f456&ttclid=t789&msclkid=m012',
+      null,
+    )
+    expect(a).toMatchObject({ gclid: 'g123', fbclid: 'f456', ttclid: 't789', msclkid: 'm012' })
+  })
+
+  it('leaves term/content/click ids null when absent — never invents them', () => {
+    const a = parseAttribution('https://avenize.com/pricing', null)
+    expect(a.term).toBeNull()
+    expect(a.content).toBeNull()
+    expect(a.gclid).toBeNull()
+    expect(a.fbclid).toBeNull()
+    expect(a.ttclid).toBeNull()
+    expect(a.msclkid).toBeNull()
+  })
 })

@@ -19,14 +19,69 @@ export default function CookieConsent() {
     functional: false,
   })
 
+  /**
+   * Push the full consent state to gtag on every change.
+   *
+   * Both grant AND deny are sent explicitly. Consent Mode v2 defaults to denied,
+   * so a rejection is only ever expressed by sending 'denied' — omitting it
+   * leaves a visitor who previously granted analytics still granted.
+   */
+  const applyConsentToGtag = (prefs: CookiePreferences) => {
+    const gtag = (window as any).gtag
+    if (typeof gtag !== 'function') return
+    gtag('consent', 'update', {
+      analytics_storage: prefs.analytics ? 'granted' : 'denied',
+      ad_storage: prefs.marketing ? 'granted' : 'denied',
+      ad_user_data: prefs.marketing ? 'granted' : 'denied',
+      ad_personalization: prefs.marketing ? 'granted' : 'denied',
+    })
+  }
+
   useEffect(() => {
     // Check if user has already made a choice
-    const consent = localStorage.getItem('cookie_consent')
-    if (!consent) {
+    const stored = localStorage.getItem('cookie_consent')
+    if (!stored) {
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
     }
+    // Replay the stored decision into Consent Mode on every load. index.html
+    // starts every signal at 'denied'; without this replay a returning visitor
+    // who had granted analytics is treated as denied again, so measurement
+    // silently stops after the first visit.
+    try {
+      const parsed = JSON.parse(stored) as Partial<CookiePreferences>
+      const restored: CookiePreferences = {
+        essential: true,
+        analytics: parsed.analytics === true,
+        marketing: parsed.marketing === true,
+        functional: parsed.functional === true,
+      }
+      // Seed the panel with the stored decision so reopening it shows what the
+      // visitor actually chose rather than defaults.
+      setPreferences(restored)
+      applyConsentToGtag(restored)
+    } catch {
+      // Malformed stored value: fall back to ASKING. Consent Mode stays at its
+      // denied default, but suppressing the banner here would strand the
+      // visitor with no way to ever make or change a choice.
+      const timer = setTimeout(() => setShowBanner(true), 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [])
+
+  // Consent must be withdrawable, not merely grantable. The banner never
+  // returns once a choice is stored, so without an explicit entry point a
+  // visitor who accepted could never revoke — which the Cookie Policy promises
+  // they can. Opening the panel does NOT itself change consent: it only reveals
+  // the controls, and the stored decision still stands until the visitor saves.
+  useEffect(() => {
+    const open = () => {
+      setShowBanner(true)
+      setShowSettings(true)
+    }
+    window.addEventListener('avenize:open-cookie-preferences', open)
+    return () => window.removeEventListener('avenize:open-cookie-preferences', open)
   }, [])
 
   const handleAcceptAll = () => {
@@ -69,15 +124,9 @@ export default function CookieConsent() {
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
-    // Enable/disable cookies based on preferences
-    if (prefs.analytics) {
-      // Enable analytics
-      ;(window as any).gtag?.('consent', 'update', { analytics_storage: 'granted' })
-    }
-    if (prefs.marketing) {
-      // Enable marketing
-      ;(window as any).gtag?.('consent', 'update', { ad_storage: 'granted' })
-    }
+    // Apply the full decision — grant AND revoke — so a changed or withdrawn
+    // preference is always reflected in Consent Mode.
+    applyConsentToGtag(prefs)
   }
 
   if (!showBanner) return null
@@ -134,7 +183,7 @@ export default function CookieConsent() {
                     <p className="text-sm text-black">Help us understand how visitors use our site</p>
                   </div>
                   <button
-                    onClick={() => setPreferences(p => ({ ...p, analytics: !p.analytics }))}
+                    role="switch" aria-label="Analytics cookies" aria-checked={preferences.analytics} onClick={() => setPreferences(p => ({ ...p, analytics: !p.analytics }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
                       preferences.analytics ? 'bg-[var(--av-primary)]' : 'bg-white'
                     }`}
@@ -152,7 +201,7 @@ export default function CookieConsent() {
                     <p className="text-sm text-black">Used to deliver relevant advertisements</p>
                   </div>
                   <button
-                    onClick={() => setPreferences(p => ({ ...p, marketing: !p.marketing }))}
+                    role="switch" aria-label="Marketing cookies" aria-checked={preferences.marketing} onClick={() => setPreferences(p => ({ ...p, marketing: !p.marketing }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
                       preferences.marketing ? 'bg-[var(--av-primary)]' : 'bg-white'
                     }`}
@@ -170,7 +219,7 @@ export default function CookieConsent() {
                     <p className="text-sm text-black">Remember your preferences and settings</p>
                   </div>
                   <button
-                    onClick={() => setPreferences(p => ({ ...p, functional: !p.functional }))}
+                    role="switch" aria-label="Functional cookies" aria-checked={preferences.functional} onClick={() => setPreferences(p => ({ ...p, functional: !p.functional }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
                       preferences.functional ? 'bg-[var(--av-primary)]' : 'bg-white'
                     }`}

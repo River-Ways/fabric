@@ -20,6 +20,12 @@ export interface StoredAttributionTouch {
   source: string | null
   medium: string | null
   campaign: string | null
+  term: string | null
+  content: string | null
+  gclid: string | null
+  fbclid: string | null
+  ttclid: string | null
+  msclkid: string | null
   landingPath: string | null
   referrer: string | null
   capturedAt: string
@@ -32,6 +38,12 @@ export interface StoredAttribution {
   source: string | null
   medium: string | null
   campaign: string | null
+  term: string | null
+  content: string | null
+  gclid: string | null
+  fbclid: string | null
+  ttclid: string | null
+  msclkid: string | null
   landingPath: string | null
   referrer: string | null
 }
@@ -43,6 +55,12 @@ function withLatestAliases(firstTouch: StoredAttributionTouch, lastTouch: Stored
     source: lastTouch.source,
     medium: lastTouch.medium,
     campaign: lastTouch.campaign,
+    term: lastTouch.term,
+    content: lastTouch.content,
+    gclid: lastTouch.gclid,
+    fbclid: lastTouch.fbclid,
+    ttclid: lastTouch.ttclid,
+    msclkid: lastTouch.msclkid,
     landingPath: lastTouch.landingPath,
     referrer: lastTouch.referrer,
   }
@@ -51,7 +69,7 @@ function withLatestAliases(firstTouch: StoredAttributionTouch, lastTouch: Stored
 function captureTouch(): StoredAttributionTouch | null {
   if (typeof window === 'undefined') return null
   const parsed = parseAttribution(window.location.href, document.referrer || null)
-  if (!parsed.source && !parsed.campaign && !parsed.referrer) return null
+  if (!parsed.source && !parsed.campaign && !parsed.referrer && !parsed.gclid && !parsed.fbclid && !parsed.ttclid && !parsed.msclkid) return null
   return { ...parsed, capturedAt: new Date().toISOString() }
 }
 
@@ -85,6 +103,12 @@ export function getStoredAttribution(): StoredAttribution | null {
       source: parsed.source ?? null,
       medium: parsed.medium ?? null,
       campaign: parsed.campaign ?? null,
+      term: parsed.term ?? null,
+      content: parsed.content ?? null,
+      gclid: parsed.gclid ?? null,
+      fbclid: parsed.fbclid ?? null,
+      ttclid: parsed.ttclid ?? null,
+      msclkid: parsed.msclkid ?? null,
       landingPath: parsed.landingPath ?? null,
       referrer: parsed.referrer ?? null,
       capturedAt: parsed.capturedAt ?? new Date().toISOString(),

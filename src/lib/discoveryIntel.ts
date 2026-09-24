@@ -159,6 +159,12 @@ export function parseAttribution(url: string, referrer?: string | null): {
   source: string | null
   medium: string | null
   campaign: string | null
+  term: string | null
+  content: string | null
+  gclid: string | null
+  fbclid: string | null
+  ttclid: string | null
+  msclkid: string | null
   landingPath: string | null
   referrer: string | null
 } {
@@ -167,6 +173,14 @@ export function parseAttribution(url: string, referrer?: string | null): {
     const source = u.searchParams.get('utm_source')
     const medium = u.searchParams.get('utm_medium')
     const campaign = u.searchParams.get('utm_campaign')
+    // utm_term/content carry the ad keyword and creative; the *clid keys carry
+    // the ad-platform click id. All are non-PII campaign provenance.
+    const term = u.searchParams.get('utm_term')
+    const content = u.searchParams.get('utm_content')
+    const gclid = u.searchParams.get('gclid')
+    const fbclid = u.searchParams.get('fbclid')
+    const ttclid = u.searchParams.get('ttclid')
+    const msclkid = u.searchParams.get('msclkid')
     // Known AI answer engines → classify as ai-citation when no explicit UTM.
     const ref = referrer || null
     let derivedSource = source
@@ -185,10 +199,16 @@ export function parseAttribution(url: string, referrer?: string | null): {
       source: derivedSource,
       medium: derivedMedium,
       campaign,
+      term,
+      content,
+      gclid,
+      fbclid,
+      ttclid,
+      msclkid,
       landingPath: u.pathname,
       referrer: ref,
     }
   } catch {
-    return { source: null, medium: null, campaign: null, landingPath: null, referrer: referrer || null }
+    return { source: null, medium: null, campaign: null, term: null, content: null, gclid: null, fbclid: null, ttclid: null, msclkid: null, landingPath: null, referrer: referrer || null }
   }
 }
