@@ -18,6 +18,15 @@ for (const pageConfig of PAGES_TO_TEST) {
     await page.goto(pageConfig.path)
     await page.waitForLoadState('networkidle')
 
+    // Scan the settled interface, not a frame mid-animation. Entrance
+    // animations fade opacity from 0, so axe would otherwise measure
+    // semi-transparent text composited over its background and report a
+    // contrast failure that does not exist once the animation finishes
+    // (e.g. black at ~9% opacity reads as #e8e8e8 on white). Reduced motion
+    // is honoured by the app, so emulating it settles every entrance.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForTimeout(300)
+
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze()

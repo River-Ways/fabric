@@ -335,10 +335,26 @@ def main() -> int:
             "cannot execute Playwright here"
         )
     else:
-        resp.verdict = NA
-        resp.evidence = (
-            f"{len(ux_specs)} spec(s) present; execution belongs to the ux-tests workflow"
+        # The specs exist AND the runtime is present, so run them. Reporting
+        # NOT_APPLICABLE here would be the exact false-green the constitution
+        # forbids: the check would look settled while nothing was measured.
+        # Playwright boots its own dev server (playwright.config webServer).
+        resp = script_check(
+            resp,
+            [
+                "npx",
+                "playwright",
+                "test",
+                "tests/ux/accessibility.spec.ts",
+                "tests/ux/tap-targets.spec.ts",
+                "--project=chromium",
+                "--reporter=line",
+            ],
         )
+        if resp.verdict == BLOCKED:
+            resp.evidence = (
+                f"{len(ux_specs)} spec(s) present; runtime unavailable — {resp.evidence}"
+            )
     rules.append(resp)
 
     # --- Motion governance -------------------------------------------------
