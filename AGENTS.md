@@ -4977,3 +4977,82 @@ stale bundle also makes even an existing RPC look missing.
    `20260923120000_metric_target_governance.sql` +
    `zzzzzzz_business_health_current_period.sql` to the live DB. Until then the
    health card stays honest-empty; nothing else regresses.
+
+---
+
+## Session 63 (2026-09-24): PR #147 correctness audit — D3 reachability defect found + funnel evidence audit
+
+User directive: audit #147 (consent/attribution/terminal events) by OBSERVED
+behaviour, report, do NOT merge, do NOT widen. #142 untouched.
+
+### D3 — consent is correct but UNREACHABLE after the first decision (new finding)
+`CookieConsent.tsx` sets `showBanner` `true` ONLY inside `if (!stored)`. After
+any stored choice the component renders `null` forever, and there is NO other
+entry point (`cookie_consent` / `Cookie Preferences` appear only in
+`CookieConsent.tsx` + `CookiePolicy.tsx`; no settings page references cookies).
+So a visitor who accepts can never withdraw — the exact scenario the directive
+asks to verify. Proved with 3 jsdom probes against the real component:
+`banner after stored grant? false`; `banner reopened by avenize:open-cookie-
+preferences? false`; control `fresh visitor banner? true / reject emits
+explicit denied? true`.
+
+**This is a REGRESSION vs the closed #146**, which DID have the fix: a
+`window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences'))`
+button in CookiePolicy.tsx + the matching listener in CookieConsent.tsx.
+Neither exists on #147, and #147's test header narrowed from #146's THREE
+defects (D1/D2/**D3**) to two — so D3 silently left the branch when #146 was
+closed as "superseded". LESSON: when a PR is closed as "superseded by X",
+diff the NEW branch against the OLD one for FEATURES, not just for the fix
+being carried — a superseding branch can drop a defect the old one had solved
+(here because #147 never took the CookiePolicy.tsx hunk that #146's owner
+rejected as "unrelated").
+
+**D3b:** the malformed-storage `catch` does not call `setShowBanner(true)`, so
+corrupted storage suppresses the banner permanently — only clearing site data
+recovers. (Two copy promises then become false: CookieConsent.tsx:228 "update
+your preferences at any time", CookiePolicy.tsx:135 "manage your preferences in
+your account settings".)
+
+### Verified PASS on #147 (by observation, not source presence)
+- Consent: accept analytics/marketing, reject, revoke (explicit `denied` on all
+  four signals), returning-grant replay on mount, returning-denial silent,
+  legacy `analytics:"yes"` correctly coerced to denied (strict `=== true`).
+- Attribution: all 11 params (`utm_source/medium/campaign/content/term` +
+  `gclid/fbclid/ttclid/msclkid`) on first AND last touch; server
+  `sanitizeAttribution` is a strict `ATTRIBUTION_KEYS` allowlist (string-only,
+  trimmed, 200-char cap, browser untrusted); migration additive/nullable,
+  applies clean.
+- Terminal events: `payment_verified` gated on server verdict + non-null
+  amountCents/currency; `entitlement_granted` needs a real free→paid transition
+  (conservative, under-reports); `retained_usage` needs a pre-existing
+  activation day AND dayIndex>=1. Reload inflation on payment is blocked
+  because Subscription.tsx:36 strips `?reference=` via `setParams(...,
+  {replace:true})` before render — documented as the residual risk.
+
+### Funnel audit — trackTrialStarted had ZERO call sites on #147
+Confirms the #149 fixes are still needed on this base: `ga4.ts` exports
+`trackTrialStarted` and `trackCheckoutStarted` with 0 call sites, and there is
+no GA4 `page_view` emitter (the internal `page_view:*` in eventTracker.ts goes
+to `analytics_events`, NOT GA4 — grep hits there are not a fix).
+
+### NEW findings (not in #147, flagged for the ads closeout)
+- **No revision probe:** repo produces no `build-revision.json` (not in
+  `public/`, no generator) and the host returns the SPA shell for that path, so
+  deployed-revision cannot be verified from outside Cloudflare.
+- **Internal analytics has NO consent gate and carries identifiers:**
+  `analyticsSafe.ts` / `analytics.tsx` / `eventTracker.ts` never read
+  `cookie_consent`, and `record_analytics_event` receives `p_business_id` +
+  `p_user_id`. §47 says analytics must stop when required; the GA4 path is
+  gated but the internal path is not. Not a #147 defect (out of scope) — record
+  for the legal/growth audit.
+
+### Gates on #147 head 036b6604
+tsc -b --force 0; vitest **877/877** (84 files); build 0; design PASS; pricing
+HOLDS; migration applies clean. CI on this head: 0 steps, no runner (external).
+
+### #149 re-verified, NOT merged (per directive)
+Delta vs its #147 base is exactly 5 files / +140/-1: `App.tsx`, `ga4.ts`,
+`useEntitlement.ts`, + 2 test files. Negative-tested by reverting ONLY the
+source files to the #147 base while keeping the tests: **5 fail** (`2×
+trackSpaPageView is not a function`, `3× shouldTrackTrialStarted is not a
+function`) — tests have teeth. Restored; 9/9 green.
