@@ -44,6 +44,7 @@ interface Automation {
   action_config: Record<string, unknown>
   enabled: boolean
   business_id: string
+  created_by: string
 }
 
 serve(async (req) => {
@@ -146,6 +147,10 @@ serve(async (req) => {
               
             case 'award_merit':
               await executeAwardMerit(supabase, automation, payload)
+              break
+
+            case 'add_to_cashflow':
+              await executeAddToCashflow(supabase, automation, payload)
               break
               
             case 'update_deal':
@@ -279,11 +284,11 @@ async function executeCreateTask(
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assigned_to: config.assignee_id || (payload.assigned_to as string),
+    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
-    created_by: 'automation',
+    created_by: automation.created_by,
   })
 }
 
@@ -298,13 +303,15 @@ async function executePostToChat(
   }
 
   const message = config.message || getDefaultNotificationMessage(automation.trigger_type, payload)
-  const channelId = config.channel_id || (payload.channel_id as string) || 'general'
-
+  const channelId = config.channel_id || (payload.channel_id as string)
+  if (!channelId) throw new Error('No target channel for chat action')
+  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   await supabase.from('messages').insert({
     channel_id: channelId,
-    sender_id: 'system',
+    sender_id: automation.created_by,
     content: `[🤖 Automation] ${message}`,
-    is_system: true,
+    message_type: 'text',
   })
 }
 
@@ -328,8 +335,31 @@ async function executeAwardMerit(
     business_id: automation.business_id,
     points: config.points || 10,
     reason: config.reason || getDefaultNotificationTitle(automation.trigger_type, payload),
-    awarded_by: 'automation',
+    awarded_by: automation.created_by,
   })
+}
+
+async function executeAddToCashflow(
+  supabase: SupabaseClient,
+  automation: Automation,
+  payload: Record<string, unknown>
+) {
+  const config = automation.action_config as { type?: string; category?: string; amount?: number; description?: string }
+  const direction = config.type
+  if (direction !== 'income' && direction !== 'expense') throw new Error('Cashflow action requires income or expense')
+  const amount = Number(config.amount ?? payload.amount ?? payload.value ?? 0)
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('Cashflow action requires a positive amount')
+  const { error } = await supabase.from('cashflow_entries').insert({
+    business_id: automation.business_id,
+    type: direction,
+    category: config.category || 'Automation',
+    amount,
+    description: config.description || getDefaultNotificationMessage(automation.trigger_type, payload),
+    date: new Date().toISOString().slice(0, 10),
+    reference_id: (payload.id || payload.deal_id || payload.invoice_id || null) as string | null,
+    staff_id: automation.created_by,
+  })
+  if (error) throw error
 }
 
 async function executeUpdateDeal(
