@@ -211,4 +211,19 @@ describe('native configuration contract', () => {
       }
     })
   })
+
+  describe('the native shell is not classified as the marketing surface', () => {
+    it('checks isNativePlatform before the localhost host branch', () => {
+      // Capacitor serves the native app from https://localhost, so a hostname
+      // check alone labels the shipped app as the public marketing surface.
+      // The native test must come first, or the app-only visual system never
+      // applies on device.
+      const main = read('src/main.tsx')
+      const nativeCheck = main.indexOf("Capacitor.isNativePlatform() || host === 'app.avenize.com'")
+      const localhostBranch = main.indexOf("host === 'localhost'")
+      expect(nativeCheck).toBeGreaterThan(-1)
+      expect(localhostBranch).toBeGreaterThan(-1)
+      expect(nativeCheck).toBeLessThan(localhostBranch)
+    })
+  })
 })

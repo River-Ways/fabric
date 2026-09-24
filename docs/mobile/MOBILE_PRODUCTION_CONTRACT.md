@@ -41,6 +41,19 @@ divergence (name and build number).
 selection, geolocation and preferences are **not** Capacitor plugins — they are
 WebView/Web-platform APIs. See §5.
 
+### Surface classification on device
+
+`main.tsx` sets `data-avenize-surface` so the app-only visual system never leaks
+into the public marketing site. It previously decided this from the hostname
+alone, and Capacitor serves the native shell from `https://localhost`
+(`androidScheme`/`iosScheme` are `https`) — so a shipped app would have been
+classified as the **public** surface and the app-only styling would never apply
+on device. It now tests `Capacitor.isNativePlatform()` first.
+
+The attribute currently has no CSS consumer, so this was latent rather than a
+visible break; it is fixed and pinned by `nativeConfigContract.test.ts` so it
+cannot return once the surface styling does land.
+
 ## 2. Web → native pipeline
 
 ```

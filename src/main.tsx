@@ -24,7 +24,11 @@ import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeChec
 // changes the public Avenize marketing site.
 if (typeof document !== 'undefined') {
   const host = window.location.hostname
-  if (host === 'app.avenize.com') {
+  // Capacitor serves the native shell from https://localhost (androidScheme /
+  // iosScheme are 'https'), so the host alone cannot distinguish the native app
+  // from local development — it would classify the shipped app as the public
+  // marketing surface.
+  if (Capacitor.isNativePlatform() || host === 'app.avenize.com') {
     document.documentElement.dataset.avenizeSurface = 'app'
   } else if (host === 'avenize.com' || host === 'www.avenize.com' || host === 'localhost' || host === '127.0.0.1') {
     document.documentElement.dataset.avenizeSurface = 'public'
