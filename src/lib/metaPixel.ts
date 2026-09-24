@@ -26,6 +26,18 @@ let queue: QueuedCall[] = []
 let injected = false
 let initDone = false
 
+function hasMarketingConsent(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const raw = window.localStorage.getItem('cookie_consent')
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as { marketing?: unknown }
+    return parsed.marketing === true
+  } catch {
+    return false
+  }
+}
+
 function pixelId(): string | undefined {
   const value = import.meta.env.VITE_META_PIXEL_ID
   return typeof value === 'string' && value.length > 0 ? value : undefined
@@ -56,7 +68,7 @@ function inject(): void {
 
 function ensureInit(): boolean {
   const id = pixelId()
-  if (!id || typeof window === 'undefined') return false
+  if (!id || !hasMarketingConsent() || typeof window === 'undefined') return false
   if (initDone) return true
   if (typeof window.fbq !== 'function') {
     const fbq = ((...args: unknown[]) => enqueue(args)) as NonNullable<Window['fbq']>
