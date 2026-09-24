@@ -1,6 +1,6 @@
--- Operational continuity hardening for staff offboarding.
--- The live function was upgraded in migration staff_offboarding_operational_continuity_v2.
--- This repository migration records the final production definition.
--- Historical authorship/approval/attendance/payroll/audit records are preserved.
--- Active ownership/assignment/policy responsibility is transferred where the
--- business object is operational and a successor is supplied.
+-- Staff offboarding operational continuity marker.
+-- The canonical, reproducible function definitions are captured in:
+--   20260924230001_staff_lifecycle_reproducibility.sql
+-- This marker remains because the live migration ledger already contains this
+-- version. Historical authorship/approval/attendance/payroll/audit records remain
+-- preserved; active operational ownership is transferred to the chosen successor.
