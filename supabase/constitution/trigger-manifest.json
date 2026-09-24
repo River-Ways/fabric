@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 229
+    "triggers": 230
   },
   "triggers": [
     {
@@ -522,6 +522,11 @@
       "defined_in": "019_reports_analytics.sql",
       "table": "kpi_metrics",
       "trigger": "kpi_metrics_updated_at"
+    },
+    {
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "table": "kpi_metrics",
+      "trigger": "propagate_metric_target_trg"
     },
     {
       "defined_in": "zzzaaa_demand_capture.sql",

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 561
+    "functions": 566
   },
   "functions": [
     {
@@ -154,6 +154,13 @@
       "defined_in": "069_four_reality_persona_intelligence.sql",
       "frontend_referenced": false,
       "name": "assess_four_reality_discrepancy",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260925000000_overnight_clock_out_repair.sql",
+      "frontend_referenced": false,
+      "name": "attendance_max_session_hours",
       "security_sensitive": true,
       "signature": ""
     },
@@ -585,6 +592,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "frontend_referenced": true,
+      "name": "clear_metric_target",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260817110100_presence_field_rpcs.sql",
       "frontend_referenced": true,
       "name": "clock_in_staff",
@@ -592,7 +606,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260817110100_presence_field_rpcs.sql",
+      "defined_in": "20260925000000_overnight_clock_out_repair.sql",
       "frontend_referenced": true,
       "name": "clock_out_staff",
       "security_sensitive": true,
@@ -662,7 +676,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzz_business_health_current_period.sql",
       "frontend_referenced": true,
       "name": "compute_business_health",
       "security_sensitive": true,
@@ -1719,10 +1733,10 @@
       "signature": ""
     },
     {
-      "defined_in": "20260822125000_manual_payment_flow.sql",
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
       "frontend_referenced": false,
       "name": "get_plan_features",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -2195,6 +2209,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "frontend_referenced": true,
+      "name": "list_metric_targets",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "frontend_referenced": true,
       "name": "list_platform_oncall",
@@ -2545,6 +2566,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "frontend_referenced": false,
+      "name": "propagate_metric_target",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "014_sso_auth.sql",
       "frontend_referenced": false,
       "name": "provision_sso_user",
@@ -2881,10 +2909,10 @@
       "signature": ""
     },
     {
-      "defined_in": "20260821170000_payment_entitlement_sync.sql",
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
       "frontend_referenced": false,
       "name": "resolve_plan_tier",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3409,6 +3437,13 @@
       "defined_in": "20260914172122_security_harden_member_kind_escalation_v1.sql",
       "frontend_referenced": true,
       "name": "set_member_kind",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260923120000_metric_target_governance.sql",
+      "frontend_referenced": true,
+      "name": "set_metric_target",
       "security_sensitive": true,
       "signature": ""
     },
