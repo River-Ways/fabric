@@ -2,12 +2,15 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 /** Runtime robots/canonical boundary for the SPA. */
+// Every entry here must correspond to a real registered route. A path that has
+// no route is served the NotFound surface, so listing it as public would invite
+// crawlers to index a 404. '/v1', '/alternatives', '/answers' and '/compare'
+// were listed here with no matching route in App.tsx and were removed.
 const PUBLIC_ROUTES = new Set([
-  '/', '/v1', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
+  '/', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
   '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
-  '/alternatives', '/answers', '/compare',
 ]);
-const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/'];
+const PUBLIC_PREFIXES = ['/book/'];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_ROUTES.has(pathname)) return true;

@@ -174,8 +174,8 @@ export default function Subsidiaries() {
               <Field label="Email" value={draft.email ?? ''} onChange={v => setDraft({ ...draft, email: v })} />
               <Field label="Revenue target" type="number" value={draft.revenue_target?.toString() ?? ''} onChange={v => setDraft({ ...draft, revenue_target: v ? Number(v) : null })} />
               <Field label="Sales target" type="number" value={draft.sales_target?.toString() ?? ''} onChange={v => setDraft({ ...draft, sales_target: v ? Number(v) : null })} />
-              <div className="md:col-span-2"><label className="block text-xs font-medium text-black/60 mb-1.5">Description</label><textarea value={draft.description ?? ''} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={3} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
-              <div className="md:col-span-2"><label className="block text-xs font-medium text-black/60 mb-1.5">Address</label><input value={draft.address ?? ''} onChange={e => setDraft({ ...draft, address: e.target.value })} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
+              <div className="md:col-span-2"><label className="block text-xs font-medium text-black/60 mb-1.5">Description</label><textarea value={draft.description ?? ''} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={3} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[var(--av-border-strong)]" /></div>
+              <div className="md:col-span-2"><label className="block text-xs font-medium text-black/60 mb-1.5">Address</label><input value={draft.address ?? ''} onChange={e => setDraft({ ...draft, address: e.target.value })} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[var(--av-border-strong)]" /></div>
             </div>
 
             <div className="grid sm:grid-cols-3 gap-3 mt-7">
@@ -204,7 +204,7 @@ export default function Subsidiaries() {
 }
 
 function Field({ label, value, onChange, placeholder, type = 'text' }: { label: string; value?: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {
-  return <div><label className="block text-xs font-medium text-black/60 mb-1.5">{label}</label><input type={type} value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
+  return <div><label className="block text-xs font-medium text-black/60 mb-1.5">{label}</label><input type={type} value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-[var(--av-border-strong)]" /></div>
 }
 
 function InfoCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {

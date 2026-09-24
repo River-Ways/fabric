@@ -391,7 +391,7 @@ export default function TimeTracking() {
               timesheet.status === 'approved' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
               timesheet.status === 'submitted' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
               timesheet.status === 'rejected' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
-              'bg-gray-100 text-gray-600'
+              'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]'
             }`}>
               {timesheet.status === 'reopened' ? 'needs edits' : timesheet.status}
             </span>

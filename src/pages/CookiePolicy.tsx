@@ -21,7 +21,7 @@ export default function CookiePolicy() {
         <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-warning-soft)] rounded-full mb-4">
               <Cookie className="w-8 h-8 text-[var(--av-warning)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Cookie Policy</h1>
@@ -30,7 +30,7 @@ export default function CookiePolicy() {
 
           {/* Quick Summary */}
           <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 mb-8">
-            <p className="text-blue-800 text-sm">
+            <p className="text-[var(--av-primary)] text-sm">
               <strong>TL;DR:</strong> We use cookies to improve your experience. You can manage your preferences below.
               We don't sell cookies to third parties.
             </p>

@@ -45,7 +45,7 @@ type StaffMember = {
 const STATUS_CONFIG = {
   open: { label: 'Open', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]', icon: Inbox },
   in_progress: { label: 'In Progress', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]', icon: RefreshCw },
-  waiting: { label: 'Waiting', color: 'bg-orange-100 text-orange-700', icon: Clock },
+  waiting: { label: 'Waiting', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]', icon: Clock },
   resolved: { label: 'Resolved', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]', icon: CheckCircle2 },
   closed: { label: 'Closed', color: 'bg-[var(--av-surface)] text-[var(--av-text)]', icon: CheckCircle2 },
 }
@@ -53,7 +53,7 @@ const STATUS_CONFIG = {
 const PRIORITY_CONFIG = {
   low: { label: 'Low', color: 'text-[var(--av-text)]' },
   medium: { label: 'Medium', color: 'text-[var(--av-primary)]' },
-  high: { label: 'High', color: 'text-orange-500' },
+  high: { label: 'High', color: 'text-[var(--av-warning)]' },
   urgent: { label: 'Urgent', color: 'text-[var(--av-danger)]' },
 }
 

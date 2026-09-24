@@ -182,7 +182,7 @@ export default function OrganizationPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-accent)] to-[#8B5CF6] flex items-center justify-center">
             <Building2 size={24} className="text-white" />
           </div>
           <div>
@@ -194,7 +194,7 @@ export default function OrganizationPage() {
           <div className="flex gap-2">
             <button
               onClick={() => { setEditingItem(null); setShowModal('dept') }}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
             >
               <Plus size={16} />
               Add Department
@@ -253,8 +253,8 @@ export default function OrganizationPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <StatCard title="Departments" value={departments.length} icon={<Building2 size={18} />} color="bg-violet-500" />
-        <StatCard title="Teams" value={teams.length} icon={<Users size={18} />} color="bg-emerald-500" />
+        <StatCard title="Departments" value={departments.length} icon={<Building2 size={18} />} color="bg-[var(--av-accent)]" />
+        <StatCard title="Teams" value={teams.length} icon={<Users size={18} />} color="bg-[var(--av-success)]" />
         <StatCard 
           title="Total Staff" 
           value={departments.reduce((sum, d) => sum + (d.staff?.length || 0), 0)} 
@@ -364,8 +364,8 @@ function DepartmentRow({
         />
 
         {/* Icon */}
-        <div className="w-10 h-10 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
-          <Building2 size={18} className="text-violet-500" />
+        <div className="w-10 h-10 rounded-lg bg-[var(--av-accent-soft)] flex items-center justify-center shrink-0">
+          <Building2 size={18} className="text-[var(--av-accent)]" />
         </div>
 
         {/* Info */}
@@ -426,7 +426,7 @@ function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () =
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
-      <Users size={16} className="text-emerald-500" />
+      <Users size={16} className="text-[var(--av-success)]" />
       <div className="flex-1 font-medium text-sm">{team.name}</div>
       {team.code && <span className="text-xs text-black">{team.code}</span>}
       {isAdmin && (
@@ -435,7 +435,7 @@ function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () =
             <Edit2 size={14} className="text-black" />
           </button>
           <button onClick={onDelete} className="p-1 hover:bg-[var(--av-danger-soft)] rounded">
-            <Trash2 size={14} className="text-red-400" />
+            <Trash2 size={14} className="text-[var(--av-danger)]" />
           </button>
         </div>
       )}
@@ -560,7 +560,7 @@ function OrgModal({
             <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
               Cancel
             </button>
-            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium">
+            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium">
               {data ? 'Update' : 'Create'}
             </button>
           </div>

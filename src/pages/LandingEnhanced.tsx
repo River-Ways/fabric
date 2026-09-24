@@ -106,10 +106,10 @@ function Navbar() {
             <span className="font-semibold text-lg" style={{ color: BRAND.text }}>Avenize</span>
           </Link>
           <div className="hidden lg:flex items-center gap-1">
-            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>See yourself</a>
-            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>How it works</a>
-            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>What you can run</a>
-            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>Pricing</a>
+            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-[var(--av-surface-2)]" style={{ color: BRAND.textSecondary }}>See yourself</a>
+            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-[var(--av-surface-2)]" style={{ color: BRAND.textSecondary }}>How it works</a>
+            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-[var(--av-surface-2)]" style={{ color: BRAND.textSecondary }}>What you can run</a>
+            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-[var(--av-surface-2)]" style={{ color: BRAND.textSecondary }}>Pricing</a>
           </div>
           <div className="flex items-center gap-3">
             <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm" style={{ color: BRAND.textSecondary }}>Sign in</Link>
@@ -150,7 +150,7 @@ function HeroSection() {
               <Link to="/signup" className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl text-white font-semibold text-lg shadow-sm hover:shadow-lg transition" style={{ backgroundColor: BRAND.primary }}>
                 Get started <ArrowRight size={20} />
               </Link>
-              <a href="#stories" className="inline-flex items-center justify-center px-7 py-4 rounded-xl font-semibold text-lg bg-white border hover:bg-slate-50 transition" style={{ color: BRAND.text, borderColor: BRAND.border }}>
+              <a href="#stories" className="inline-flex items-center justify-center px-7 py-4 rounded-xl font-semibold text-lg bg-white border hover:bg-[var(--av-surface-2)] transition" style={{ color: BRAND.text, borderColor: BRAND.border }}>
                 See how it feels
               </a>
             </div>
@@ -248,13 +248,13 @@ function OrganizationSection() {
     <section className="py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-[.8fr_1.2fr] gap-14 items-center">
-          <div className="rounded-[2rem] p-6 bg-slate-950 text-white shadow-xl">
+          <div className="rounded-[2rem] p-6 bg-[var(--av-chrome-surface)] text-white shadow-xl">
             <p className="text-xs uppercase tracking-wider text-white/50 mb-6">Your organization</p>
             <div className="flex justify-center"><div className="px-5 py-3 rounded-xl bg-white/10 border border-white/10 text-sm font-semibold">Board / Leadership</div></div>
             <div className="h-8 w-px bg-white/15 mx-auto" />
             <div className="grid grid-cols-2 gap-3"><div className="p-4 rounded-xl bg-white/10 border border-white/10 text-sm">Operations</div><div className="p-4 rounded-xl bg-white/10 border border-white/10 text-sm">Finance</div></div>
             <div className="h-8 w-px bg-white/15 mx-auto" />
-            <div className="p-4 rounded-xl bg-[var(--av-primary-soft)]/20 border border-blue-400/20 text-sm">Procurement Committee · cross-functional</div>
+            <div className="p-4 rounded-xl bg-[var(--av-primary-soft)]/20 border border-[var(--av-border-strong)]/20 text-sm">Procurement Committee · cross-functional</div>
           </div>
           <div>
             <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Your shape. Your rules.</p>
@@ -283,8 +283,8 @@ function RepresentationSection() {
           <div className="rounded-3xl bg-white border p-3" style={{ borderColor: BRAND.border }}>{VIEWS.map((view, i) => { const Icon = view.icon; return <button key={view.title} onClick={() => setSelected(i)} className="w-full text-left p-4 rounded-2xl mb-1 last:mb-0 transition" style={{ backgroundColor: selected === i ? BRAND.primarySoft : 'transparent' }}><div className="flex gap-3 items-center"><Icon size={19} style={{ color: selected === i ? BRAND.primary : BRAND.textSecondary }} /><div><p className="font-semibold text-sm">{view.title}</p><p className="text-xs mt-0.5" style={{ color: BRAND.textSecondary }}>{view.desc}</p></div></div></button> })}</div>
           <div className="rounded-3xl bg-white border p-6 sm:p-8 min-h-[280px]" style={{ borderColor: BRAND.border }}>
             <div className="flex items-center justify-between mb-7"><div><p className="text-xs uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Business performance</p><p className="text-2xl font-semibold mt-1">{VIEWS[selected].title} view</p></div><div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: BRAND.primarySoft }}><SelectedIcon size={20} style={{ color: BRAND.primary }} /></div></div>
-            <div className="grid grid-cols-3 gap-3 mb-5"><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Open work</p><p className="text-2xl font-semibold mt-2">24</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">On track</p><p className="text-2xl font-semibold mt-2">18</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Needs you</p><p className="text-2xl font-semibold mt-2">3</p></div></div>
-            <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-slate-50">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: BRAND.gradient }} />)}</div>
+            <div className="grid grid-cols-3 gap-3 mb-5"><div className="p-4 rounded-2xl bg-[var(--av-surface-2)]"><p className="text-xs">Open work</p><p className="text-2xl font-semibold mt-2">24</p></div><div className="p-4 rounded-2xl bg-[var(--av-surface-2)]"><p className="text-xs">On track</p><p className="text-2xl font-semibold mt-2">18</p></div><div className="p-4 rounded-2xl bg-[var(--av-surface-2)]"><p className="text-xs">Needs you</p><p className="text-2xl font-semibold mt-2">3</p></div></div>
+            <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-[var(--av-surface-2)]">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: BRAND.gradient }} />)}</div>
           </div>
         </div>
       </div>

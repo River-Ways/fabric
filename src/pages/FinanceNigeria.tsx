@@ -352,7 +352,7 @@ export default function FinanceNigeria() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Receivable</p>
-          <p className="text-xl font-bold text-[var(--av-primary, #4285F4)]">{formatCurrency(stats.totalReceivable)}</p>
+          <p className="text-xl font-bold text-[var(--av-primary)]">{formatCurrency(stats.totalReceivable)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -427,8 +427,8 @@ export default function FinanceNigeria() {
           </div>
         ) : filteredInvoices.length === 0 ? (
           <div className="text-center py-12">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center mx-auto mb-4">
-              <Receipt size={24} className="text-[var(--av-primary, #4285F4)]" />
+            <div className="w-16 h-16 rounded-2xl bg-[var(--av-primary)]/10 flex items-center justify-center mx-auto mb-4">
+              <Receipt size={24} className="text-[var(--av-primary)]" />
             </div>
             <h3 className="font-semibold mb-2">No invoices found</h3>
             <p className="text-sm text-black mb-4">Create your first invoice to get started</p>
@@ -450,7 +450,7 @@ export default function FinanceNigeria() {
                 <div
                   key={inv.id}
                   onClick={() => setSelectedInvoice(inv)}
-                  className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #4285F4)]/20 cursor-pointer transition-colors"
+                  className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/20 cursor-pointer transition-colors"
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div>
@@ -523,7 +523,7 @@ export default function FinanceNigeria() {
           ) : (
             payments.map((pay) => (
               <div key={pay.id} className="p-4 flex items-center gap-3">
-                <span className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+                <span className="w-8 h-8 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center">
                   <CheckCircle2 size={14} className="text-[var(--av-success)]" />
                 </span>
                 <div className="flex-1">
@@ -619,7 +619,7 @@ export default function FinanceNigeria() {
                   <button
                     type="button"
                     onClick={addInvoiceItem}
-                    className="text-xs text-[var(--av-primary, #4285F4)] font-medium"
+                    className="text-xs text-[var(--av-primary)] font-medium"
                   >
                     + Add Item
                   </button>
@@ -678,7 +678,7 @@ export default function FinanceNigeria() {
                 )}
                 <div className="flex justify-between font-semibold text-lg pt-2 border-t border-black/10">
                   <span>Total</span>
-                  <span className="text-[var(--av-primary, #4285F4)]">{formatCurrency(totals.total)}</span>
+                  <span className="text-[var(--av-primary)]">{formatCurrency(totals.total)}</span>
                 </div>
               </div>
 
@@ -715,7 +715,7 @@ export default function FinanceNigeria() {
                 <p className="font-medium">{selectedInvoice.client_name}</p>
                 <p className="text-sm text-black">{selectedInvoice.invoice_number}</p>
                 <p className="text-sm mt-2">
-                  Balance Due: <span className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(selectedInvoice.balance)}</span>
+                  Balance Due: <span className="font-semibold text-[var(--av-primary)]">{formatCurrency(selectedInvoice.balance)}</span>
                 </p>
               </div>
               

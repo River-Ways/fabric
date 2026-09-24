@@ -161,7 +161,7 @@ export default function NotificationSettings() {
           <button
             onClick={savePreferences}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
           >
             <Save size={16} />
             {saving ? 'Saving...' : 'Save Changes'}
@@ -306,7 +306,7 @@ export default function NotificationSettings() {
       {/* SMS Notifications */}
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center">
             <MessageSquare size={20} className="text-[var(--av-success)]" />
           </div>
           <div>
@@ -356,7 +356,7 @@ function PreferenceToggle({
         />
         <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${
           checked 
-            ? 'bg-[var(--av-primary, #4285F4)] border-[var(--av-primary, #4285F4)]' 
+            ? 'bg-[var(--av-primary)] border-[var(--av-primary)]' 
             : 'border-black/20'
         }`}>
           {checked && <Check size={12} className="text-white" />}

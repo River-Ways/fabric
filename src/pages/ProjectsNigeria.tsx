@@ -199,7 +199,7 @@ export default function ProjectsNigeria() {
       '#6366F1': 'bg-[#4285F4]/10 text-[#4285F4]', // indigo
       '#10B981': 'bg-[var(--av-success-soft)] text-[var(--av-success)]',   // green
       '#F59E0B': 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',  // amber
-      '#8B5CF6': 'bg-purple-100 text-purple-700', // purple
+      '#8B5CF6': 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]', // purple
       '#EF4444': 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',       // red
       '#3B82F6': 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',     // blue
     }
@@ -375,11 +375,11 @@ export default function ProjectsNigeria() {
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Active</p>
-          <p className="text-2xl font-bold text-purple-600">{stats.active}</p>
+          <p className="text-2xl font-bold text-[var(--av-accent)]">{stats.active}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Value</p>
-          <p className="text-lg font-bold text-[var(--av-primary, #4285F4)]">{formatCurrency(stats.value)}</p>
+          <p className="text-lg font-bold text-[var(--av-primary)]">{formatCurrency(stats.value)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -466,7 +466,7 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #4285F4)]/20 transition-colors cursor-pointer"
+              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/20 transition-colors cursor-pointer"
               onClick={() => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
@@ -481,7 +481,7 @@ export default function ProjectsNigeria() {
                   <p className="text-sm text-black">{job.client_name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(job.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary)]">{formatCurrency(job.value)}</p>
                   <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium mt-1 ${
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'green' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'red' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
@@ -715,7 +715,7 @@ export default function ProjectsNigeria() {
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Value</p>
-                  <p className="font-semibold text-[var(--av-primary, #4285F4)]">{formatCurrency(selectedJob.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary)]">{formatCurrency(selectedJob.value)}</p>
                 </div>
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Type</p>

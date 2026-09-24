@@ -5,7 +5,7 @@ type AlertVariant = 'default' | 'destructive'
 
 const variants: Record<AlertVariant, string> = {
   default: 'border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)]',
-  destructive: 'border-red-200 bg-red-50 text-red-900',
+  destructive: 'border-[var(--av-border)] bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
 
 export const Alert = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & { variant?: AlertVariant }>(

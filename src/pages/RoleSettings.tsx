@@ -184,7 +184,7 @@ export default function RoleSettings() {
         <div className="flex items-start gap-3">
           <UserCog size={20} className="text-[var(--av-primary)] shrink-0 mt-0.5" />
           <div>
-            <p className="font-medium text-blue-800">Functional Role Management</p>
+            <p className="font-medium text-[var(--av-primary)]">Functional Role Management</p>
             <p className="text-sm text-[var(--av-primary)] mt-1">
               Define roles (like Sales, Marketing, Finance) and assign which tools each role can access. 
               Staff members can hold multiple roles - they'll see the union of all tools.
@@ -223,7 +223,7 @@ export default function RoleSettings() {
         ) : (
           <button
             onClick={() => setShowNewForm(true)}
-            className="flex items-center gap-2 text-[var(--av-primary, #4285F4)] font-medium text-sm"
+            className="flex items-center gap-2 text-[var(--av-primary)] font-medium text-sm"
           >
             <Plus size={18} />
             Add Role
@@ -250,8 +250,8 @@ export default function RoleSettings() {
                 onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
-                    <Shield size={18} className="text-purple-500" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--av-accent-soft)] flex items-center justify-center">
+                    <Shield size={18} className="text-[var(--av-accent)]" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ export default function RoleSettings() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteRole(role.id); }}
-                    className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-red-400"
+                    className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                     title="Delete role"
                   >
                     <Trash2 size={16} />
@@ -304,7 +304,7 @@ export default function RoleSettings() {
                                   checked={hasTool}
                                   onChange={() => toggleTool(role.id, toolKey, role.tools)}
                                   disabled={saving}
-                                  className="w-4 h-4 rounded border-black/20 text-[var(--av-primary, #4285F4)] focus:ring-[var(--av-primary, #4285F4)]"
+                                  className="w-4 h-4 rounded border-black/20 text-[var(--av-primary)] focus:ring-[var(--av-primary)]"
                                 />
                                 <span className="text-sm">{tool?.label || toolKey}</span>
                               </label>

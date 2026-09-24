@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import {
-  Truck, MapPin, Phone, Clock, Loader2
+  Truck, MapPin, Phone, Clock, Loader2, AlertCircle
 } from 'lucide-react'
 
 export default function Logistics() {
@@ -10,7 +10,8 @@ export default function Logistics() {
   const businessId = staff?.business_id
   const [deliveries, setDeliveries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  
+  const [loadError, setLoadError] = useState<string | null>(null)
+
 
   useEffect(() => {
     loadDeliveries()
@@ -18,11 +19,20 @@ export default function Logistics() {
 
   async function loadDeliveries() {
     setLoading(true)
-    const { data } = await supabase
+    setLoadError(null)
+    const { data, error } = await supabase
       .from('delivery_orders')
       .select('*')
       .eq('business_id', businessId)
       .order('created_at', { ascending: false })
+    // A failed read must not render as "no deliveries" — that would report an
+    // empty pipeline when the data simply could not be fetched.
+    if (error) {
+      setLoadError(error.message)
+      setDeliveries([])
+      setLoading(false)
+      return
+    }
     setDeliveries(data || [])
     setLoading(false)
   }
@@ -59,6 +69,18 @@ export default function Logistics() {
       {/* Deliveries List */}
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
+      ) : loadError ? (
+        <div role="alert" className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-error)]/20">
+          <AlertCircle size={48} className="mx-auto text-[var(--av-error)] mb-3" />
+          <p className="text-[var(--av-text)]">We could not load your deliveries</p>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">{loadError}</p>
+          <button
+            onClick={() => void loadDeliveries()}
+            className="mt-4 px-4 py-2 rounded-xl text-sm font-medium bg-[var(--av-primary)] text-white"
+          >
+            Try again
+          </button>
+        </div>
       ) : deliveries.length === 0 ? (
         <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06]">
           <Truck size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />

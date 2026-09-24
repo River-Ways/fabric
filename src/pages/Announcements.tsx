@@ -304,7 +304,7 @@ function AnnouncementCard({
   return (
     <div 
       className={`bg-white rounded-xl border ${priority.border} overflow-hidden ${
-        !isViewed ? 'ring-2 ring-blue-100' : ''
+        !isViewed ? 'ring-2 ring-[var(--av-primary)]' : ''
       }`}
       onClick={() => !isViewed && onView()}
     >
@@ -315,7 +315,7 @@ function AnnouncementCard({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              {announcement.is_pinned && <Pin size={14} className="text-[var(--av-warning)] fill-amber-500" />}
+              {announcement.is_pinned && <Pin size={14} className="text-[var(--av-warning)] text-[var(--av-warning)]" />}
               <span className={`px-2 py-0.5 rounded text-xs font-medium uppercase ${priority.bg} ${priority.text}`}>
                 {announcement.priority}
               </span>

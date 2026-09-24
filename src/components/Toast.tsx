@@ -15,7 +15,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const success = useCallback((message:string) => addToast('success',message),[addToast])
   const error = useCallback((message:string) => addToast('error',message),[addToast])
   const info = useCallback((message:string) => addToast('info',message),[addToast])
-  return <ToastContext.Provider value={{toast,showToast,success,error,info}}><>{children}<div className="av-feedback-region" aria-label="Notifications">{toasts.map(t => <ToastItem key={t.id} toast={t} onDismiss={() => removeToast(t.id)} />)}</div></></ToastContext.Provider>
+  return <ToastContext.Provider value={{toast,showToast,success,error,info}}><>{children}<div className="av-feedback-region" role="region" aria-label="Notifications">{toasts.map(t => <ToastItem key={t.id} toast={t} onDismiss={() => removeToast(t.id)} />)}</div></></ToastContext.Provider>
 }
 function ToastItem({ toast,onDismiss }: { toast:Toast; onDismiss:()=>void }) {
   const duration=toast.duration ?? 4000; const [isExiting,setIsExiting]=useState(false); const exitTimerRef=useRef<number|null>(null); const dismissedRef=useRef(false)

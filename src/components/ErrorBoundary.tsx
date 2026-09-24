@@ -74,7 +74,7 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-[400px] flex items-center justify-center p-8">
           <div className="text-center max-w-md">
-            <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto mb-4">
               <AlertTriangle size={32} className="text-[var(--av-danger)]" />
             </div>
             <h2 className="text-xl font-bold text-black mb-2">Something went wrong</h2>

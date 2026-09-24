@@ -173,7 +173,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               </div>
             </div>
             <div className="flex items-center gap-3 p-3 bg-[var(--av-primary-soft)] rounded-xl">
-              <Award size={20} className="text-blue-500" />
+              <Award size={20} className="text-[var(--av-primary)]" />
               <div>
                 <div className="text-sm font-medium">Performance Review</div>
                 <div className="text-xs text-black">Due in 5 days</div>
@@ -256,7 +256,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
         <h2 className="font-medium">My Leave Requests</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} /> Request Leave
         </button>
@@ -308,7 +308,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
               placeholder="Brief reason for leave..."
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Submit Request
           </button>
         </form>
@@ -523,7 +523,7 @@ function PerformanceTab(_props: { businessId?: string }) {
                 <span className="font-medium">{review.review_period || 'Review'}</span>
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={16} className={n <= (review.rating_overall || 0) ? 'text-amber-400 fill-amber-400' : 'text-white'} />
+                    <Star key={n} size={16} className={n <= (review.rating_overall || 0) ? 'text-[var(--av-warning)] text-[var(--av-warning)]' : 'text-white'} />
                   ))}
                 </div>
               </div>
@@ -610,7 +610,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
   const statusColors: Record<string, string> = {
     new: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     screening: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    interview: 'bg-purple-100 text-purple-700',
+    interview: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]',
     offer: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     hired: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -622,7 +622,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
         <h2 className="font-medium">Open Positions ({jobs.filter(j => j.status === 'open').length})</h2>
         <button
           onClick={() => setShowJobForm(!showJobForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} /> Post Job
         </button>
@@ -678,7 +678,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             onChange={(e) => setJobForm({ ...jobForm, salary_range: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Publish Job
           </button>
         </form>
@@ -853,7 +853,7 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
           {employees.map((emp) => (
             <div key={emp.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-[var(--av-primary, #4285F4)] flex items-center justify-center text-white font-semibold">
+                <div className="w-12 h-12 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white font-semibold">
                   {(emp.full_name || emp.name || 'U').charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1">
@@ -1033,7 +1033,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
               </div>
 
               {/* Download Button */}
-              <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium">
+              <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium">
                 <Download size={18} />
                 Download Payslip PDF
               </button>
@@ -1079,9 +1079,9 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
           <div key={benefit.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
             <div className="flex items-center gap-3 mb-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                benefit.id === 'health' ? 'bg-red-100 text-[var(--av-danger)]' :
-                benefit.id === 'pension' ? 'bg-blue-100 text-blue-500' :
-                'bg-green-100 text-[var(--av-success)]'
+                benefit.id === 'health' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
+                benefit.id === 'pension' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
+                'bg-[var(--av-success-soft)] text-[var(--av-success)]'
               }`}>
                 {benefit.id === 'health' ? <Heart size={20} /> :
                  benefit.id === 'pension' ? <Wallet size={20} /> :
@@ -1153,7 +1153,7 @@ function TrainingTab(_props: { businessId?: string }) {
 
   const typeColors: Record<string, string> = {
     internal: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-    external: 'bg-purple-100 text-purple-700',
+    external: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]',
     certification: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     workshop: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   }
@@ -1164,7 +1164,7 @@ function TrainingTab(_props: { businessId?: string }) {
         <h2 className="font-medium">Training & Development</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} /> Add Training
         </button>
@@ -1229,7 +1229,7 @@ function TrainingTab(_props: { businessId?: string }) {
             onChange={(e) => setForm({ ...form, certificate: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
             Save Training
           </button>
         </form>

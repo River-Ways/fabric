@@ -372,7 +372,7 @@ Each code can only be used once!`
                       <div className="flex items-start gap-3">
                         <Clock4 className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium text-amber-800 flex items-center gap-2">
+                          <p className="text-sm font-medium text-[var(--av-warning)] flex items-center gap-2">
                             Beta Feature
                             <BetaBadge />
                           </p>
@@ -471,7 +471,7 @@ Each code can only be used once!`
                       <button
                         onClick={() => handleRevokePasskey(pk.credential_id)}
                         title="Remove passkey"
-                        className="p-1.5 rounded-lg text-[var(--av-danger)] hover:bg-[var(--av-danger-soft,#FDECEA)]"
+                        className="p-1.5 rounded-lg text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)]"
                       >
                         <Trash2 size={14} />
                       </button>

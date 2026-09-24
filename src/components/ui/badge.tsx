@@ -7,7 +7,7 @@ const variants: Record<Variant, string> = {
   default: 'border-transparent bg-[var(--av-primary)] text-white',
   secondary: 'border-transparent bg-[var(--av-surface-muted)] text-[var(--av-text)]',
   outline: 'border-[var(--av-border)] text-[var(--av-text-muted)]',
-  destructive: 'border-transparent bg-red-100 text-red-700',
+  destructive: 'border-transparent bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
 
 export function Badge({ className, variant = 'default', ...props }: HTMLAttributes<HTMLSpanElement> & { variant?: Variant }) {

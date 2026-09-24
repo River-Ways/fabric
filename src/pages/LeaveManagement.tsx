@@ -217,7 +217,7 @@ export default function LeaveManagementPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-warning)] to-[var(--av-warning)] flex items-center justify-center">
             <CalendarDays size={24} className="text-white" />
           </div>
           <div>
@@ -227,7 +227,7 @@ export default function LeaveManagementPage() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} />
           Request Leave
@@ -270,7 +270,7 @@ export default function LeaveManagementPage() {
               onClick={() => setTab(t.key as any)}
               className={`px-4 py-2 rounded-lg text-sm font-medium ${
                 tab === t.key 
-                  ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                  ? 'bg-[var(--av-primary)] text-white' 
                   : 'bg-white border border-black/10'
               }`}
             >
@@ -366,7 +366,7 @@ export default function LeaveManagementPage() {
                 return (
                   <div key={pending.id} className="p-4">
                     <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--av-primary)] to-[#8B5CF6]/50 flex items-center justify-center text-white text-sm font-medium">
                         {pending.requester?.full_name?.charAt(0) || 'U'}
                       </div>
                       <div className="flex-1">
@@ -568,7 +568,7 @@ function LeaveRequestModal({
                     onClick={() => setForm({ ...form, half_day_period: 'morning' })}
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'morning' 
-                        ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                        ? 'bg-[var(--av-primary)] text-white' 
                         : 'bg-black/10'
                     }`}
                   >
@@ -579,7 +579,7 @@ function LeaveRequestModal({
                     onClick={() => setForm({ ...form, half_day_period: 'afternoon' })}
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'afternoon' 
-                        ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                        ? 'bg-[var(--av-primary)] text-white' 
                         : 'bg-black/10'
                     }`}
                   >
@@ -614,7 +614,7 @@ function LeaveRequestModal({
             <button 
               type="submit" 
               disabled={submitting || totalDays === 0}
-              className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+              className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
             >
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>

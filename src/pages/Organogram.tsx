@@ -146,8 +146,8 @@ export default function Organogram() {
   const getNodeStyle = (level: number) => {
     const colors = [
       { bg: 'to-[#4285F4] to-[#8B5CF6]', border: 'border-[#4285F4]' },
-      { bg: 'from-blue-500 to-cyan-600', border: 'border-[var(--av-primary)]' },
-      { bg: 'from-green-500 to-emerald-600', border: 'border-[var(--av-success)]' },
+      { bg: 'from-[var(--av-primary)] to-[var(--av-primary)]', border: 'border-[var(--av-primary)]' },
+      { bg: 'from-[var(--av-success)] to-[var(--av-success)]', border: 'border-[var(--av-success)]' },
       { bg: 'from-white0 to-black', border: 'border-white0' },
     ]
     return colors[Math.min(level, colors.length - 1)]

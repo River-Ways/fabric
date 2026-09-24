@@ -162,7 +162,7 @@ export default function CurrencyExchangePage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-success)] to-[var(--av-success)] flex items-center justify-center">
             <DollarSign size={24} className="text-white" />
           </div>
           <div>
@@ -173,7 +173,7 @@ export default function CurrencyExchangePage() {
         {isAdmin && (
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
           >
             <TrendingUp size={16} />
             Add Rate
@@ -217,7 +217,7 @@ export default function CurrencyExchangePage() {
           <div className="flex items-center justify-center">
             <button
               onClick={swapCurrencies}
-              className="w-12 h-12 rounded-full bg-[var(--av-primary, #4285F4)] text-white flex items-center justify-center hover:scale-110 transition"
+              className="w-12 h-12 rounded-full bg-[var(--av-primary)] text-white flex items-center justify-center hover:scale-110 transition"
             >
               <ArrowRightLeft size={20} />
             </button>
@@ -240,7 +240,7 @@ export default function CurrencyExchangePage() {
             </div>
             <div className="mt-2 px-4 py-3 rounded-xl border border-black/10 text-2xl font-bold bg-black/[0.02]">
               {convertedAmount !== null ? (
-                <span className="text-emerald-600">
+                <span className="text-[var(--av-success)]">
                   {toCurrencyData?.symbol}{convertedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               ) : (
@@ -273,7 +273,7 @@ export default function CurrencyExchangePage() {
               onClick={() => setSelectedBase(currency)}
               className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
                 selectedBase === currency 
-                  ? 'border-[var(--av-primary, #4285F4)] text-[var(--av-primary, #4285F4)]' 
+                  ? 'border-[var(--av-primary)] text-[var(--av-primary)]' 
                   : 'border-transparent text-black hover:text-black/70'
               }`}
             >
@@ -404,7 +404,7 @@ export default function CurrencyExchangePage() {
               <button
                 onClick={handleAddRate}
                 disabled={!newRate.rate}
-                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
               >
                 Save Rate
               </button>

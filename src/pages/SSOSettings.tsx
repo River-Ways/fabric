@@ -139,7 +139,7 @@ export default function SSOSettings() {
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]/20 text-amber-300 text-xs font-medium">
+                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]/20 text-[var(--av-warning)] text-xs font-medium">
                   Beta Feature
                 </span>
                 <span className="px-3 py-1 rounded-full bg-white text-white/70 text-xs">
@@ -185,8 +185,8 @@ export default function SSOSettings() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-                <Users className="w-5 h-5 text-emerald-600" />
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)] flex items-center justify-center">
+                <Users className="w-5 h-5 text-[var(--av-success)]" />
               </div>
               <h3 className="font-medium">Auto-Provisioning</h3>
             </div>
@@ -198,7 +198,7 @@ export default function SSOSettings() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center">
                 <Lock className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <h3 className="font-medium">Enforced Security</h3>
@@ -211,7 +211,7 @@ export default function SSOSettings() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
                 <Building2 className="w-5 h-5 text-[var(--av-primary)]" />
               </div>
               <h3 className="font-medium">Multi-Domain</h3>
@@ -228,10 +228,10 @@ export default function SSOSettings() {
           <h3 className="font-medium mb-4">Supported Identity Providers</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { name: 'Okta', color: 'bg-blue-600' },
+              { name: 'Okta', color: 'bg-[var(--av-primary)]' },
               { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]' },
               { name: 'Google', color: 'bg-[var(--av-danger-soft)]' },
-              { name: 'OneLogin', color: 'bg-purple-600' },
+              { name: 'OneLogin', color: 'bg-[var(--av-accent)]' },
               { name: 'Ping Identity', color: 'bg-[var(--av-warning-soft)]500' },
               { name: 'Duo', color: 'bg-[var(--av-success-soft)]500' },
               { name: 'JumpCloud', color: 'bg-[var(--av-danger)]' },
@@ -255,7 +255,7 @@ export default function SSOSettings() {
           <div className="flex items-start gap-3">
             <Clock4 className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-amber-800 flex items-center gap-2">
+              <p className="text-sm font-medium text-[var(--av-warning)] flex items-center gap-2">
                 Beta Access <BetaBadge />
               </p>
               <p className="text-xs text-[var(--av-warning)] mt-1">
@@ -358,7 +358,7 @@ export default function SSOSettings() {
                     value={row.label}
                     onChange={e => updateRow(row.provider, { label: e.target.value })}
                     placeholder={PROVIDER_LABELS[row.provider]}
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                   />
                 </div>
                 <div>
@@ -368,7 +368,7 @@ export default function SSOSettings() {
                     value={row.domain_hint || ''}
                     onChange={e => updateRow(row.provider, { domain_hint: e.target.value || null })}
                     placeholder="acme.com"
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                   />
                 </div>
 
@@ -381,7 +381,7 @@ export default function SSOSettings() {
                         value={row.metadata_url || ''}
                         onChange={e => updateRow(row.provider, { metadata_url: e.target.value || null })}
                         placeholder="https://your-idp.com/metadata.xml"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                     <div className="md:col-span-2">
@@ -391,7 +391,7 @@ export default function SSOSettings() {
                         value={row.entity_id || ''}
                         onChange={e => updateRow(row.provider, { entity_id: e.target.value || null })}
                         placeholder="urn:amazon:cognito:sp:..."
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                   </>
@@ -406,7 +406,7 @@ export default function SSOSettings() {
                         value={row.client_id || ''}
                         onChange={e => updateRow(row.provider, { client_id: e.target.value || null })}
                         placeholder="your-client-id"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                     <div>
@@ -416,7 +416,7 @@ export default function SSOSettings() {
                         value={row.issuer || ''}
                         onChange={e => updateRow(row.provider, { issuer: e.target.value || null })}
                         placeholder="https://login.microsoftonline.com/.../v2.0"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
+                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20"
                       />
                     </div>
                   </>
@@ -429,7 +429,7 @@ export default function SSOSettings() {
             <button
               onClick={save}
               disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary)] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
             >
               {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {saving ? 'Saving…' : 'Save SSO configuration'}

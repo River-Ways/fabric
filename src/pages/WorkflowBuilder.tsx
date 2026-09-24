@@ -40,8 +40,8 @@ const ACTION_TYPES = [
   { value: 'send_email', label: 'Send Email', icon: Mail, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'send_notification', label: 'Send Notification', icon: Bell, color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
   { value: 'update_record', label: 'Update Record', icon: Database, color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
-  { value: 'create_task', label: 'Create Task', icon: FileText, color: 'bg-purple-100 text-purple-600' },
-  { value: 'assign_user', label: 'Assign User', icon: User, color: 'bg-pink-100 text-pink-600' },
+  { value: 'create_task', label: 'Create Task', icon: FileText, color: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]' },
+  { value: 'assign_user', label: 'Assign User', icon: User, color: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]' },
   { value: 'webhook', label: 'Webhook', icon: Zap, color: 'bg-[#4285F4]/10 text-[#4285F4]' },
 ]
 
@@ -188,7 +188,7 @@ export default function WorkflowBuilderPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-accent)] to-[#8B5CF6] flex items-center justify-center">
             <GitBranch size={24} className="text-white" />
           </div>
           <div>
@@ -198,7 +198,7 @@ export default function WorkflowBuilderPage() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
         >
           <Plus size={16} />
           New Workflow
@@ -218,7 +218,7 @@ export default function WorkflowBuilderPage() {
           <p className="text-black mb-4">Create your first workflow to automate tasks</p>
           <button
             onClick={() => setShowModal(true)}
-            className="px-6 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium"
+            className="px-6 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium"
           >
             Create Workflow
           </button>
@@ -259,8 +259,8 @@ export default function WorkflowBuilderPage() {
                     onClick={() => handleToggleWorkflow(workflow)}
                     className={`p-2 rounded-lg ${
                       workflow.is_active 
-                        ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)] hover:bg-amber-100' 
-                        : 'bg-[var(--av-success-soft)] text-[var(--av-success)] hover:bg-green-100'
+                        ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)]' 
+                        : 'bg-[var(--av-success-soft)] text-[var(--av-success)] hover:bg-[var(--av-success-soft)]'
                     }`}
                     title={workflow.is_active ? 'Pause' : 'Activate'}
                   >
@@ -338,7 +338,7 @@ export default function WorkflowBuilderPage() {
                       onClick={() => setForm({ ...form, triggerType: trigger.value })}
                       className={`p-3 rounded-xl border-2 text-left transition ${
                         form.triggerType === trigger.value
-                          ? 'border-[var(--av-primary, #4285F4)] bg-[var(--av-primary, #4285F4)]/5'
+                          ? 'border-[var(--av-primary)] bg-[var(--av-primary)]/5'
                           : 'border-black/10 hover:border-black/20'
                       }`}
                     >
@@ -376,7 +376,7 @@ export default function WorkflowBuilderPage() {
                     
                     return (
                       <div key={step.id} className="p-4 bg-black/[0.02] rounded-xl flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center text-[var(--av-primary, #4285F4)]">
+                        <div className="w-8 h-8 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center text-[var(--av-primary)]">
                           <span className="text-sm font-bold">{index + 1}</span>
                         </div>
                         <div className="flex-1">
@@ -445,7 +445,7 @@ export default function WorkflowBuilderPage() {
               <button
                 onClick={handleSaveWorkflow}
                 disabled={!form.name}
-                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium disabled:opacity-50"
+                className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
               >
                 {editingWorkflow ? 'Update' : 'Create'} Workflow
               </button>

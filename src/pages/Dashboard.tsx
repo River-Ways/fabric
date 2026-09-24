@@ -290,7 +290,7 @@ export default function Dashboard() {
     kpiCards.push({
       label: 'Revenue', value: money(stats.revenue), icon: Wallet,
       sub: `${stats.revenueChange >= 0 ? '+' : ''}${stats.revenueChange}% vs last month`,
-      subColor: 'text-emerald-600',
+      subColor: 'text-[var(--av-success)]',
     })
   }
   if (hasCRM) {
@@ -309,7 +309,7 @@ export default function Dashboard() {
     kpiCards.push({
       label: 'Low Stock', value: String(stats.lowStock), icon: Package,
       sub: stats.lowStock > 0 ? 'Needs reorder' : 'All healthy',
-      subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
+      subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]',
     })
   }
   if (hasPeople && !isSolo) {
@@ -325,7 +325,7 @@ export default function Dashboard() {
   kpiCards.push({
     label: 'Needs attention', value: String(totalAttention), icon: AlertTriangle,
     sub: totalAttention > 0 ? 'Across your tools' : 'All caught up',
-    subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
+    subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]',
   })
 
   // ── Adaptive primary metric (the pulse card) ────────────────────────
@@ -552,7 +552,7 @@ export default function Dashboard() {
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Attention</p>
                 <h2 className="mt-1 text-lg font-semibold">What needs you</h2>
               </div>
-              <CircleAlert size={19} className={attentionItems.length > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-500'} />
+              <CircleAlert size={19} className={attentionItems.length > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]'} />
             </div>
             <div className="mt-4 space-y-2">
               {attentionItems.slice(0, 5).map(a => (

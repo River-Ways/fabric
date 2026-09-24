@@ -2247,7 +2247,7 @@ Ran the full audit-and-repair protocol. Read-only discovery (Phase 1) found the 
 
 ### Architectural risks (documented, not fixed ŌĆö feature-sized)
 1. **Subscription checkout is Paystack-only.** Flutterwave edge fns exist for invoices but subscription-management only calls Paystack -> no fallback if Paystack is down. Recommendation: route subscription checkout through a provider abstraction that can fall back to Flutterwave.
-2. **Duplicate EmptyState pair** (EmptyState.tsx default + EmptyStates.tsx named). Not merged ŌĆö would touch 9+ pages with visual-regression risk.
+2. **Duplicate EmptyState pair — RESOLVED.** `EmptyStates.tsx` (the plural, non-canonical variant) has been deleted; `src/components/EmptyState.tsx` is the single canonical primitive with zero consumers of the old import. Verified by `scripts/route_ui_audit.py` component inventory (no duplicate module names).
 3. **useModuleAccess ineffective dynamic import** (build warning) ŌĆö deliberate (avoids AuthContext<->useModuleAccess circular dep, Session 8); cosmetic.
 
 ### Deploy note

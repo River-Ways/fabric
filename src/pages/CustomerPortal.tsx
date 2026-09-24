@@ -167,7 +167,7 @@ export default function CustomerPortal() {
       </div>
 
       {/* Info Banner */}
-      <div className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-2xl p-6 mb-6">
+      <div className="bg-gradient-to-r from-[var(--av-accent-soft)] to-[var(--av-primary-soft)] border border-[var(--av-border)] rounded-2xl p-6 mb-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0">
             <Users className="w-6 h-6 text-[var(--av-primary)]" />
@@ -212,9 +212,9 @@ export default function CustomerPortal() {
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                       invitation.status === 'accepted'
-                        ? 'bg-green-100'
+                        ? 'bg-[var(--av-success-soft)]'
                         : invitation.status === 'pending'
-                        ? 'bg-yellow-100'
+                        ? 'bg-[var(--av-warning-soft)]'
                         : 'bg-black/[0.05]'
                     }`}>
                       {invitation.status === 'accepted' ? (

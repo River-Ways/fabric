@@ -186,6 +186,17 @@ def check_design_constitution() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_ui_constitution() -> CheckResult:
+    """The unified UI/UX Constitution gate (§20)."""
+    path = ROOT / "scripts" / "check_ui_constitution.py"
+    if not path.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"detail": "check_ui_constitution.py missing"})
+    code, out = _run([sys.executable, str(path)], timeout=600)
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"violations": out[-800:]})
+    return CheckResult("PASS")
+
+
 def check_typescript() -> CheckResult:
     code, out = _run(["npx", "tsc", "-b", "--noEmit"], timeout=420)
     if code == 127:
@@ -494,6 +505,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_design_constitution,
         "summary": "Design constitution gate passes (baseline-ratchet)",
+    },
+    "ui.constitution": {
+        "layer": "design",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_ui_constitution,
+        "summary": "Unified UI/UX Constitution gate passes (tokens, legacy UI, states, routes)",
     },
     "types.clean": {
         "layer": "developer",

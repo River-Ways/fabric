@@ -159,7 +159,7 @@ export default function ResourceBookingPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-primary)] to-[var(--av-primary)] flex items-center justify-center">
             <Calendar size={24} className="text-white" />
           </div>
           <div>
@@ -179,7 +179,7 @@ export default function ResourceBookingPage() {
             <div className="text-lg font-semibold">
               {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </div>
-            {today && <span className="text-xs text-[var(--av-primary, #4285F4)]">Today</span>}
+            {today && <span className="text-xs text-[var(--av-primary)]">Today</span>}
           </div>
           <button onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-black/10">
             <ChevronRight size={20} />
@@ -188,7 +188,7 @@ export default function ResourceBookingPage() {
         <div className="flex justify-center gap-2 mt-3">
           <button
             onClick={() => setSelectedDate(new Date())}
-            className="px-3 py-1.5 rounded-lg text-sm bg-[var(--av-primary, #4285F4)] text-white"
+            className="px-3 py-1.5 rounded-lg text-sm bg-[var(--av-primary)] text-white"
           >
             Today
           </button>
@@ -206,7 +206,7 @@ export default function ResourceBookingPage() {
         <button
           onClick={() => setFilterType('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
-            filterType === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filterType === 'all' ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
           }`}
         >
           All
@@ -216,7 +216,7 @@ export default function ResourceBookingPage() {
             key={type}
             onClick={() => setFilterType(type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap capitalize ${
-              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              filterType === type ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
             }`}
           >
             {type}s
@@ -236,13 +236,13 @@ export default function ResourceBookingPage() {
               onClick={() => setSelectedResource(isSelected ? null : resource.id)}
               className={`bg-white rounded-xl border p-4 cursor-pointer transition ${
                 isSelected 
-                  ? 'border-[var(--av-primary, #4285F4)] ring-2 ring-[var(--av-primary, #4285F4)]/20' 
-                  : 'border-black/[0.06] hover:border-[var(--av-primary, #4285F4)]'
+                  ? 'border-[var(--av-primary)] ring-2 ring-[var(--av-primary)]/20' 
+                  : 'border-black/[0.06] hover:border-[var(--av-primary)]'
               }`}
             >
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-xl bg-cyan-50 flex items-center justify-center shrink-0">
-                  <Icon size={24} className="text-cyan-500" />
+                <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center shrink-0">
+                  <Icon size={24} className="text-[var(--av-primary)]" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">{resource.name}</div>
@@ -315,7 +315,7 @@ export default function ResourceBookingPage() {
                             <div 
                               className={`p-2 rounded-lg text-center ${
                                 booking.booked_by?.id === staff?.id 
-                                  ? 'bg-cyan-100 text-cyan-700' 
+                                  ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' 
                                   : 'bg-white text-black'
                               }`}
                             >
@@ -337,7 +337,7 @@ export default function ResourceBookingPage() {
                           ) : (
                             <button
                               onClick={() => handleBook(resource.id, hour)}
-                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary, #4285F4)] hover:bg-[var(--av-primary, #4285F4)]/5 text-xs text-black hover:text-[var(--av-primary, #4285F4)] transition"
+                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary)] hover:bg-[var(--av-primary)]/5 text-xs text-black hover:text-[var(--av-primary)] transition"
                             >
                               +
                             </button>
@@ -361,7 +361,7 @@ export default function ResourceBookingPage() {
         ) : (
           <div className="space-y-2">
             {bookings.filter(b => b.booked_by?.id === staff?.id).map(booking => (
-              <div key={booking.id} className="flex items-center justify-between p-3 bg-cyan-50 rounded-lg">
+              <div key={booking.id} className="flex items-center justify-between p-3 bg-[var(--av-primary-soft)] rounded-lg">
                 <div>
                   <div className="font-medium">{booking.resource?.name}</div>
                   <div className="text-sm text-black">

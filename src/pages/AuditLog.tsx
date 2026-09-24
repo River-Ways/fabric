@@ -178,7 +178,7 @@ export default function AuditLogPage() {
     create: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     update: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     delete: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    login: 'bg-[var(--av-primary-soft)] text-purple-600',
+    login: 'bg-[var(--av-primary-soft)] text-[var(--av-accent)]',
     logout: 'bg-white text-black',
     export: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     import: 'bg-[var(--av-success-soft)]100 text-[var(--av-success)]600',
@@ -274,7 +274,7 @@ export default function AuditLogPage() {
           {(filter.action || filter.entityType || filter.dateFrom || filter.dateTo) && (
             <button
               onClick={() => setFilter({})}
-              className="px-3 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm hover:bg-red-100"
+              className="px-3 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm hover:bg-[var(--av-danger-soft)]"
             >
               Clear Filters
             </button>

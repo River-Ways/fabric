@@ -421,8 +421,8 @@ export const APPROVAL_TYPE_LABELS: Record<ApprovalType, string> = {
 
 // Status colors
 export const APPROVAL_STATUS_COLORS: Record<ApprovalStatus, { bg: string; text: string }> = {
-  pending: { bg: 'bg-yellow-100', text: 'text-yellow-700' },
-  approved: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
-  rejected: { bg: 'bg-red-100', text: 'text-red-700' },
-  escalated: { bg: 'bg-blue-100', text: 'text-blue-700' },
+  pending: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]' },
+  approved: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]' },
+  rejected: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]' },
+  escalated: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
 }

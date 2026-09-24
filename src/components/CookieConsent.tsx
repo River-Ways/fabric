@@ -205,7 +205,7 @@ export default function CookieConsent() {
             // Main Banner
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
               <div className="flex items-start gap-4">
-                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
+                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-[var(--av-warning-soft)] rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
                 </div>
                 <div className="flex-1">

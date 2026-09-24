@@ -89,11 +89,11 @@ export default function AssetManagementPage() {
   })
 
   const statusConfig: Record<string, { bg: string; text: string }> = {
-    active: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
-    in_maintenance: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
+    active: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]' },
+    in_maintenance: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]' },
     retired: { bg: 'bg-white', text: 'text-black' },
-    disposed: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
-    lost: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
+    disposed: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]' },
+    lost: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]' },
   }
 
   // Stats

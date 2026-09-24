@@ -2,6 +2,13 @@
 
 **Status:** Governing design law. **Version:** 3.0 (2026-09-17)
 
+**Canonical source for UX/UI:** `AVENIZE-DESIGN-CONSTITUTION.md` (repo root,
+v4.0) is the canonical **UX/UI** constitution and explicitly supersedes the
+product-UX portions of this document. This file remains authoritative for the
+brand-expression and visual-language rules it states; where the two differ on
+UX/UI behaviour, the v4.0 root document wins. Do not add a third competing
+statement of design law — extend one of these two.
+
 The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
 ---
@@ -94,7 +101,18 @@ Generated imagery may support production but must not make the finished product 
 
 Reuse the canonical Avenize components before creating new visual primitives.
 
-Existing canonical systems include Shell, Modal/Dialog, EmptyState, Skeleton, ErrorBoundary/Toast, RepresentationEngine, BusinessHomeCards, Evidence/ClaimTag, ApprovalRouter/Reversal, MeetingComponents/VideoRoom, CommandPalette, AskAvenize and AICapture.
+<!-- canonical-components:start (parsed by scripts/check_ui_constitution.py) -->
+Shell, Modal, Dialog, EmptyState, Skeleton, ErrorBoundary, Toast,
+RepresentationEngine, BusinessHomeCards, Evidence, ClaimTag, MeetingComponents,
+MeetingChatPanel, CommandPalette, AskAvenize, AICapture
+<!-- canonical-components:end -->
+
+`ApprovalRouter`/`Reversal` and `VideoRoom` were previously listed here but no
+such modules have ever existed in the repository (not tracked on `main`, no
+add-commit in history). They were removed rather than left as phantom
+primitives that invite a second implementation. Approval routing is currently
+performed inline by the Approvals surface; a shared primitive remains an open
+opportunity, not an existing canonical component.
 
 New canonical components require a documented reason and an inventory update.
 

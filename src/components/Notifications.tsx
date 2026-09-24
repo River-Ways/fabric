@@ -18,11 +18,11 @@ interface Notification {
 }
 
 const categoryConfig: Record<NotificationCategory, { icon: typeof Bell; color: string; bg: string }> = {
-  onboarding: { icon: Sparkles, color: 'text-purple-500', bg: 'bg-purple-100' },
-  task: { icon: Check, color: 'text-[var(--av-success)]', bg: 'bg-green-100' },
-  payment: { icon: CreditCard, color: 'text-blue-500', bg: 'bg-blue-100' },
-  reminder: { icon: Clock, color: 'text-[var(--av-warning)]', bg: 'bg-amber-100' },
-  marketing: { icon: Sparkles, color: 'text-pink-500', bg: 'bg-pink-100' },
+  onboarding: { icon: Sparkles, color: 'text-[var(--av-accent)]', bg: 'bg-[var(--av-accent-soft)]' },
+  task: { icon: Check, color: 'text-[var(--av-success)]', bg: 'bg-[var(--av-success-soft)]' },
+  payment: { icon: CreditCard, color: 'text-[var(--av-primary)]', bg: 'bg-[var(--av-primary-soft)]' },
+  reminder: { icon: Clock, color: 'text-[var(--av-warning)]', bg: 'bg-[var(--av-warning-soft)]' },
+  marketing: { icon: Sparkles, color: 'text-[var(--av-accent)]', bg: 'bg-[var(--av-accent-soft)]' },
   social: { icon: Users, color: 'text-[#4285F4]', bg: 'bg-[#4285F4]/10' },
   system: { icon: AlertCircle, color: 'text-black', bg: 'bg-white' },
 }
@@ -134,7 +134,7 @@ export default function NotificationBell() {
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-lg hover:bg-black/10 transition"
       >
-        <Bell size={20} className={unreadCount > 0 ? 'text-[var(--av-primary, #0891B2)]' : 'text-black'} />
+        <Bell size={20} className={unreadCount > 0 ? 'text-[var(--av-primary)]' : 'text-black'} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-[var(--av-danger-soft)]0 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -156,7 +156,7 @@ export default function NotificationBell() {
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="text-xs text-[var(--av-primary, #0891B2)] hover:underline flex items-center gap-1"
+                className="text-xs text-[var(--av-primary)] hover:underline flex items-center gap-1"
               >
                 <CheckCheck size={14} />
                 Mark all read
@@ -188,7 +188,7 @@ export default function NotificationBell() {
                     <div
                       key={notification.id}
                       className={`p-4 hover:bg-black/10 transition ${
-                        !notification.read ? 'bg-[var(--av-primary, #0891B2)]/5' : ''
+                        !notification.read ? 'bg-[var(--av-primary)]/5' : ''
                       }`}
                       onClick={() => !notification.read && markAsRead(notification.id)}
                     >
@@ -202,7 +202,7 @@ export default function NotificationBell() {
                               {notification.title}
                             </p>
                             {!notification.read && (
-                              <span className="w-2 h-2 bg-[var(--av-primary, #0891B2)] rounded-full shrink-0 mt-1" />
+                              <span className="w-2 h-2 bg-[var(--av-primary)] rounded-full shrink-0 mt-1" />
                             )}
                           </div>
                           <p className="text-xs text-black mt-0.5 line-clamp-2">
@@ -216,7 +216,7 @@ export default function NotificationBell() {
                               <Link
                                 to={notification.action_url}
                                 onClick={(e) => e.stopPropagation()}
-                                className="text-xs text-[var(--av-primary, #0891B2)] hover:underline"
+                                className="text-xs text-[var(--av-primary)] hover:underline"
                               >
                                 {notification.action_text || 'View'}
                               </Link>
@@ -237,7 +237,7 @@ export default function NotificationBell() {
               <Link
                 to="/app/notifications"
                 onClick={() => setIsOpen(false)}
-                className="text-xs text-[var(--av-primary, #0891B2)] hover:underline"
+                className="text-xs text-[var(--av-primary)] hover:underline"
               >
                 View all notifications
               </Link>

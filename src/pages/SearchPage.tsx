@@ -12,12 +12,12 @@ import { search, saveSearch, getSavedSearches, getSearchSuggestions, highlightMa
 const ENTITY_COLORS: Record<string, string> = {
   contacts: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   tasks: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-  staff: 'bg-[var(--av-primary-soft)] text-purple-600',
+  staff: 'bg-[var(--av-primary-soft)] text-[var(--av-accent)]',
   invoices: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   quotes: 'bg-[var(--av-success-soft)]100 text-[var(--av-success)]600',
-  projects: 'bg-pink-100 text-pink-600',
+  projects: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]',
   documents: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
-  payments: 'bg-emerald-100 text-emerald-600',
+  payments: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
   inventory: 'bg-[var(--av-warning-soft)]100 text-[var(--av-warning)]600',
 }
 
@@ -325,7 +325,7 @@ export default function SearchPage() {
                       </span>
                       {result.rank > 0.8 && (
                         <span className="flex items-center gap-1 text-xs text-[var(--av-warning)]">
-                          <Star size={10} className="fill-amber-500" />
+                          <Star size={10} className="text-[var(--av-warning)]" />
                           Relevant
                         </span>
                       )}
@@ -334,7 +334,7 @@ export default function SearchPage() {
                       {highlighted ? (
                         <>
                           {highlighted.before}
-                          <mark className="bg-yellow-200">{highlighted.match}</mark>
+                          <mark className="bg-[var(--av-warning)]">{highlighted.match}</mark>
                           {highlighted.after}
                         </>
                       ) : (
@@ -415,8 +415,8 @@ export default function SearchPage() {
                 { icon: User, label: 'Contacts', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]500' },
                 { icon: FileText, label: 'Tasks', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
                 { icon: DollarSign, label: 'Invoices', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
-                { icon: Folder, label: 'Projects', color: 'bg-pink-50 text-pink-500' },
-                { icon: Briefcase, label: 'Staff', color: 'bg-purple-50 text-[var(--av-primary)]' },
+                { icon: Folder, label: 'Projects', color: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]' },
+                { icon: Briefcase, label: 'Staff', color: 'bg-[var(--av-accent-soft)] text-[var(--av-primary)]' },
                 { icon: Tag, label: 'Inventory', color: 'bg-[var(--av-warning-soft)]50 text-[var(--av-warning)]500' },
                 { icon: Calendar, label: 'Calendar', color: 'bg-[var(--av-success-soft)]50 text-[var(--av-success)]500' },
                 { icon: TrendingUp, label: 'Reports', color: 'bg-[var(--av-primary)]/5 text-[var(--av-primary)]' },

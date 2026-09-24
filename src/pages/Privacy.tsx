@@ -32,7 +32,7 @@ export default function Privacy() {
           <div className="grid md:grid-cols-3 gap-4 mb-12">
             <div className="bg-[var(--av-success-soft)] rounded-xl p-4 text-center">
               <Lock className="w-6 h-6 text-[var(--av-success)] mx-auto mb-2" />
-              <h3 className="font-semibold text-green-800">Your Data is Secure</h3>
+              <h3 className="font-semibold text-[var(--av-success)]">Your Data is Secure</h3>
               <p className="text-sm text-[var(--av-success)] mt-1">256-bit encryption protects all data</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">

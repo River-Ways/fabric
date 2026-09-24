@@ -69,12 +69,12 @@ export const ROLE_CONFIG: Record<UserRole, { label: string; color: string }> = {
 export type MemberKind = 'owner' | 'staff' | 'consultant' | 'vendor' | 'expert' | 'partner'
 
 export const MEMBER_KIND_CONFIG: Record<MemberKind, { label: string; classes: string }> = {
-  owner: { label: 'Owner', classes: 'bg-amber-50 text-amber-700' },
-  staff: { label: 'Staff', classes: 'bg-sky-50 text-sky-700' },
-  consultant: { label: 'Consultant', classes: 'bg-violet-50 text-violet-700' },
-  vendor: { label: 'Vendor', classes: 'bg-teal-50 text-teal-700' },
-  expert: { label: 'Expert', classes: 'bg-indigo-50 text-indigo-700' },
-  partner: { label: 'Partner', classes: 'bg-emerald-50 text-emerald-700' },
+  owner: { label: 'Owner', classes: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
+  staff: { label: 'Staff', classes: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
+  consultant: { label: 'Consultant', classes: 'bg-[var(--av-accent-soft)] text-[var(--av-accent)]' },
+  vendor: { label: 'Vendor', classes: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
+  expert: { label: 'Expert', classes: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
+  partner: { label: 'Partner', classes: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
 }
 
 export const INVITABLE_KINDS: MemberKind[] = ['staff', 'consultant', 'vendor', 'expert', 'partner']

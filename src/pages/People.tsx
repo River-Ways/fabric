@@ -283,15 +283,15 @@ export default function People() {
         <div className="flex items-center gap-3">
           {!teamLimitLoading && (
             <span className="text-xs px-2 py-1 rounded" style={{
-              color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
-              background: canAddTeamMember ? 'var(--av-surface-2, #F1F3F4)' : 'rgba(180,83,9,0.08)',
+              color: canAddTeamMember ? 'var(--av-text-muted)' : 'var(--av-warning)',
+              background: canAddTeamMember ? 'var(--av-surface-2)' : 'rgba(180,83,9,0.08)',
             }}>
               {teamCount}{teamLimit >= 1000000 ? '' : `/${teamLimit}`} seats
             </span>
           )}
           <button
             onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
           >
             <Plus size={16} />
             Invite Team
@@ -299,7 +299,7 @@ export default function People() {
           <button
             onClick={() => setShowBulk(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium"
-            style={{ borderColor: 'var(--av-border, #E8EAED)', color: 'var(--av-text, #202124)' }}
+            style={{ borderColor: 'var(--av-border)', color: 'var(--av-text)' }}
           >
             <Upload size={16} />
             Bulk Invite
@@ -371,7 +371,7 @@ export default function People() {
               <tr key={member.id} className="hover:bg-black/10">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary, #4285F4)] flex items-center justify-center text-white font-medium">
+                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white font-medium">
                       {member.name.charAt(0).toUpperCase()}
                     </div>
                     <span className="font-medium">{member.name}</span>
@@ -427,7 +427,7 @@ export default function People() {
                     <div className="flex items-center gap-2 flex-wrap">
                       {getRoleLabels(member.functional_roles).length > 0 ? (
                         getRoleLabels(member.functional_roles).map((label, i) => (
-                          <span key={i} className="text-xs px-2 py-1 rounded-full bg-purple-50 text-purple-600">
+                          <span key={i} className="text-xs px-2 py-1 rounded-full bg-[var(--av-accent-soft)] text-[var(--av-accent)]">
                             {label}
                           </span>
                         ))
@@ -509,7 +509,7 @@ export default function People() {
               <button
                 onClick={() => saveRoles(editingRoles)}
                 disabled={saving}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save'}
               </button>
@@ -540,7 +540,7 @@ export default function People() {
               <option value="manager">Manager</option>
               <option value="admin">Admin</option>
             </select>
-            <label className="block text-xs mb-1" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+            <label className="block text-xs mb-1" style={{ color: 'var(--av-text-muted)' }}>
               Member kind — who this person is to your business
             </label>
             <select
@@ -553,13 +553,13 @@ export default function People() {
               ))}
             </select>
             {lastInviteUrl && (
-              <div className="mb-4 p-3 rounded-lg" style={{ background: 'var(--av-surface-2, #F1F3F4)' }}>
-                <p className="text-xs mb-1" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+              <div className="mb-4 p-3 rounded-lg" style={{ background: 'var(--av-surface-2)' }}>
+                <p className="text-xs mb-1" style={{ color: 'var(--av-text-muted)' }}>
                   Invite link (share via WhatsApp, email, or SMS):
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="text-xs flex-1 truncate">{lastInviteUrl}</code>
-                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary, #4285F4)]">
+                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary)]">
                     <Copy size={14} />
                   </button>
                 </div>
@@ -575,7 +575,7 @@ export default function People() {
               <button
                 onClick={sendInvite}
                 disabled={sendingInvite || !inviteEmail}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
               >
                 {sendingInvite ? 'Creating...' : 'Create Invite'}
               </button>
@@ -589,7 +589,7 @@ export default function People() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
             <h2 className="text-lg font-bold mb-1">Bulk Invite Team</h2>
-            <p className="text-xs mb-4" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+            <p className="text-xs mb-4" style={{ color: 'var(--av-text-muted)' }}>
               Paste one email per line (or comma-separated). Each invite creates a join link you can share. Seats are enforced per invite.
             </p>
             <select
@@ -612,11 +612,11 @@ export default function People() {
             {bulkResults.length > 0 && (
               <div className="mb-3 max-h-40 overflow-y-auto space-y-1">
                 {bulkResults.map((r, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs p-2 rounded" style={{ background: 'var(--av-surface-2, #F1F3F4)' }}>
-                    {r.ok ? <Check size={12} style={{ color: 'var(--av-success, #34A853)' }} /> : <X size={12} style={{ color: 'var(--av-danger, #EA4335)' }} />}
+                  <div key={i} className="flex items-center gap-2 text-xs p-2 rounded" style={{ background: 'var(--av-surface-2)' }}>
+                    {r.ok ? <Check size={12} style={{ color: 'var(--av-success)' }} /> : <X size={12} style={{ color: 'var(--av-danger)' }} />}
                     <span className="flex-1 truncate">{r.email}</span>
                     {r.ok && r.url && (
-                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary, #4285F4)]">
+                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary)]">
                         <Copy size={12} />
                       </button>
                     )}
@@ -631,7 +631,7 @@ export default function People() {
               <button
                 onClick={sendBulkInvites}
                 disabled={sendingBulk || !bulkEmails.trim()}
-                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
               >
                 {sendingBulk ? 'Creating invites...' : `Create Invites`}
               </button>
@@ -644,24 +644,24 @@ export default function People() {
       {pendingInvites.length > 0 && (
         <div className="mt-6 bg-white rounded-xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-2 mb-3">
-            <Clock size={16} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
+            <Clock size={16} style={{ color: 'var(--av-text-muted)' }} />
             <h3 className="text-sm font-semibold">Pending Invites ({pendingInvites.length})</h3>
           </div>
           <div className="space-y-2">
             {pendingInvites.map(inv => (
               <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-black/[0.04] last:border-0">
-                <Mail size={14} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
+                <Mail size={14} style={{ color: 'var(--av-text-muted)' }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{inv.email}</p>
-                  <p className="text-xs" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
+                  <p className="text-xs" style={{ color: 'var(--av-text-muted)' }}>
                     {inv.role} {inv.expires_at && `• expires ${new Date(inv.expires_at).toLocaleDateString()}`}
                   </p>
                 </div>
-                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary, #4285F4)] p-1" title="Copy join link">
+                <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary)] p-1" title="Copy join link">
                   <Copy size={14} />
                 </button>
                 {isAdmin && (
-                  <button onClick={() => handleRevokeInvite(inv.id)} className="p-1" style={{ color: 'var(--av-danger, #EA4335)' }} title="Revoke invite">
+                  <button onClick={() => handleRevokeInvite(inv.id)} className="p-1" style={{ color: 'var(--av-danger)' }} title="Revoke invite">
                     <Trash2 size={14} />
                   </button>
                 )}

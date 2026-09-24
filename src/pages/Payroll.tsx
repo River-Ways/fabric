@@ -282,7 +282,7 @@ export default function PayrollPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -320,7 +320,7 @@ export default function PayrollPage() {
           </div>
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100">
+              <div className="p-2 rounded-lg bg-[var(--av-warning-soft)]">
                 <Clock className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <div>
@@ -343,7 +343,7 @@ export default function PayrollPage() {
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-[var(--av-primary-soft)]">
-                <Wallet className="w-5 h-5 text-purple-600" />
+                <Wallet className="w-5 h-5 text-[var(--av-accent)]" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(stats.totalPaid)}</p>
@@ -364,7 +364,7 @@ export default function PayrollPage() {
                   placeholder="Search payroll runs..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
             </div>
@@ -372,7 +372,7 @@ export default function PayrollPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-[var(--av-border)]">
+              <thead className="bg-[var(--av-surface-2)] border-b border-[var(--av-border)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Period</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Status</th>
@@ -382,7 +382,7 @@ export default function PayrollPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y border-[var(--av-border)]">
                 {loading ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center">
@@ -397,7 +397,7 @@ export default function PayrollPage() {
                   </tr>
                 ) : (
                   payrollRuns.map((run) => (
-                    <tr key={run.id} className="hover:bg-gray-50">
+                    <tr key={run.id} className="hover:bg-[var(--av-surface-2)]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-[var(--av-text-disabled)]" />
@@ -455,7 +455,7 @@ export default function PayrollPage() {
                           {run.status === 'approved' && canManage && (
                             <button
                               onClick={() => updateRunStatus(run, 'paid')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-purple-600 hover:bg-purple-50 rounded"
+                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-accent)] hover:bg-[var(--av-accent-soft)] rounded"
                               title="Mark as Paid"
                             >
                               <Wallet className="w-4 h-4" />
@@ -496,7 +496,7 @@ export default function PayrollPage() {
                   required
                   value={formData.period_start}
                   onChange={(e) => setFormData({ ...formData, period_start: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div>
@@ -506,14 +506,14 @@ export default function PayrollPage() {
                   required
                   value={formData.period_end}
                   onChange={(e) => setFormData({ ...formData, period_end: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>
@@ -551,7 +551,7 @@ export default function PayrollPage() {
             <div className="p-6">
               {/* Summary */}
               <div className="grid grid-cols-3 gap-4 mb-6">
-                <div className="bg-gray-50 rounded-lg p-4">
+                <div className="bg-[var(--av-surface-2)] rounded-lg p-4">
                   <p className="text-xs text-[var(--av-text-muted)] uppercase">Gross Pay</p>
                   <p className="text-xl font-bold text-[var(--av-text)]">{formatCurrency(selectedRun.total_gross || 0)}</p>
                 </div>
@@ -569,7 +569,7 @@ export default function PayrollPage() {
               <h3 className="text-sm font-medium text-[var(--av-text-secondary)] mb-3">Employee Breakdown</h3>
               <div className="border border-[var(--av-border)] rounded-lg overflow-hidden">
                 <table className="w-full">
-                  <thead className="bg-gray-50">
+                  <thead className="bg-[var(--av-surface-2)]">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Employee</th>
                       <th className="px-4 py-2 text-right text-xs font-medium text-[var(--av-text-muted)] uppercase">Basic</th>
@@ -579,7 +579,7 @@ export default function PayrollPage() {
                       <th className="px-4 py-2 text-right text-xs font-medium text-[var(--av-text-muted)] uppercase">Net</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200">
+                  <tbody className="divide-y border-[var(--av-border)]">
                     {selectedItems.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-4 text-center text-[var(--av-text-muted)]">

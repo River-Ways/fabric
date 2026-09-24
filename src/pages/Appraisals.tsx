@@ -271,7 +271,7 @@ export default function AppraisalsPage() {
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
-            className={`w-4 h-4 ${star <= rating ? 'text-amber-400 fill-amber-400' : 'text-[var(--av-text-disabled)]'}`}
+            className={`w-4 h-4 ${star <= rating ? 'text-[var(--av-warning)] text-[var(--av-warning)]' : 'text-[var(--av-text-disabled)]'}`}
           />
         ))}
       </div>
@@ -301,7 +301,7 @@ export default function AppraisalsPage() {
                 onClick={() => onChange(star)}
                 className="focus:outline-none"
               >
-                <Star className={`w-5 h-5 ${star <= value ? 'text-amber-400 fill-amber-400' : 'text-[var(--av-text-disabled)]'}`} />
+                <Star className={`w-5 h-5 ${star <= value ? 'text-[var(--av-warning)] text-[var(--av-warning)]' : 'text-[var(--av-text-disabled)]'}`} />
               </button>
             ))}
           </div>
@@ -311,7 +311,7 @@ export default function AppraisalsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -349,7 +349,7 @@ export default function AppraisalsPage() {
           </div>
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100">
+              <div className="p-2 rounded-lg bg-[var(--av-warning-soft)]">
                 <Star className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <div>
@@ -382,7 +382,7 @@ export default function AppraisalsPage() {
                   placeholder="Search reviews..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 />
               </div>
             </div>
@@ -390,7 +390,7 @@ export default function AppraisalsPage() {
             <select
               value={periodFilter}
               onChange={(e) => setPeriodFilter(e.target.value)}
-              className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
             >
               <option value="all">All Periods</option>
               {uniquePeriods.map(period => (
@@ -424,7 +424,7 @@ export default function AppraisalsPage() {
             filteredReviews.map((review) => (
               <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                 <div
-                  className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
+                  className="p-4 flex items-center gap-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
                   onClick={() => setExpandedReview(expandedReview === review.id ? null : review.id)}
                 >
                   <div className="w-10 h-10 rounded-full bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)] font-medium">
@@ -450,7 +450,7 @@ export default function AppraisalsPage() {
                 </div>
 
                 {expandedReview === review.id && (
-                  <div className="border-t border-[var(--av-border)] p-4 bg-gray-50">
+                  <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-2)]">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {/* Ratings */}
                       <div>
@@ -507,7 +507,7 @@ export default function AppraisalsPage() {
                       <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
                         <button
                           onClick={() => openModal(review)}
-                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                         >
                           <Edit2 className="w-4 h-4" /> Edit
                         </button>
@@ -544,7 +544,7 @@ export default function AppraisalsPage() {
                     required
                     value={formData.staff_id}
                     onChange={(e) => setFormData({ ...formData, staff_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="">Select employee</option>
                     {allStaff.map(s => (
@@ -558,7 +558,7 @@ export default function AppraisalsPage() {
                     type="text"
                     value={formData.review_period}
                     onChange={(e) => setFormData({ ...formData, review_period: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Q1 2024"
                   />
                 </div>
@@ -569,7 +569,7 @@ export default function AppraisalsPage() {
                 <select
                   value={formData.reviewer_id}
                   onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                 >
                   <option value="">Select reviewer</option>
                   {allStaff.map(s => (
@@ -616,7 +616,7 @@ export default function AppraisalsPage() {
                     rows={2}
                     value={formData.strengths}
                     onChange={(e) => setFormData({ ...formData, strengths: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Key strengths and accomplishments..."
                   />
                 </div>
@@ -626,7 +626,7 @@ export default function AppraisalsPage() {
                     rows={2}
                     value={formData.improvements}
                     onChange={(e) => setFormData({ ...formData, improvements: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Areas where the employee can improve..."
                   />
                 </div>
@@ -636,7 +636,7 @@ export default function AppraisalsPage() {
                     rows={2}
                     value={formData.goals_achieved}
                     onChange={(e) => setFormData({ ...formData, goals_achieved: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Goals accomplished during this period..."
                   />
                 </div>
@@ -646,7 +646,7 @@ export default function AppraisalsPage() {
                     rows={2}
                     value={formData.goals_next_period}
                     onChange={(e) => setFormData({ ...formData, goals_next_period: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Goals for the upcoming period..."
                   />
                 </div>
@@ -656,7 +656,7 @@ export default function AppraisalsPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>

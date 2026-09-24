@@ -38,7 +38,7 @@ const notificationColors: Record<string, string> = {
   leave: 'bg-[var(--av-primary)]',
   task: 'bg-[var(--av-warning-soft)]',
   mention: 'bg-[#4285F4]',
-  reminder: 'bg-cyan-500',
+  reminder: 'bg-[var(--av-primary)]',
   alert: 'bg-[var(--av-danger-soft)]',
   staff: 'bg-[var(--av-danger-soft)]500',
 }
@@ -123,7 +123,7 @@ export default function NotificationsCenterPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-[#8B5CF6] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--av-accent)] to-[#8B5CF6] flex items-center justify-center">
             <Bell size={24} className="text-white" />
           </div>
           <div>
@@ -137,7 +137,7 @@ export default function NotificationsCenterPage() {
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
             >
               <CheckCheck size={16} />
               Mark all read
@@ -154,7 +154,7 @@ export default function NotificationsCenterPage() {
         <button
           onClick={() => setFilter('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
-            filter === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filter === 'all' ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
           }`}
         >
           All
@@ -162,7 +162,7 @@ export default function NotificationsCenterPage() {
         <button
           onClick={() => setFilter('unread')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
-            filter === 'unread' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filter === 'unread' ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
           }`}
         >
           Unread {unreadCount > 0 && `(${unreadCount})`}
@@ -173,7 +173,7 @@ export default function NotificationsCenterPage() {
             key={type}
             onClick={() => setFilterType(filterType === type ? 'all' : type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
-              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              filterType === type ? 'bg-[var(--av-primary)] text-white' : 'bg-white border border-black/10'
             }`}
           >
             {type}

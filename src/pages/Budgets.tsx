@@ -263,9 +263,9 @@ export default function Budgets() {
     switch (status) {
       case 'active': return 'text-[var(--av-success)] bg-[var(--av-success-soft)]'
       case 'draft': return 'text-[var(--av-warning)] bg-[var(--av-warning-soft)]'
-      case 'closed': return 'text-[var(--av-text-muted)] bg-gray-50'
+      case 'closed': return 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]'
       case 'overbudget': return 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]'
-      default: return 'text-[var(--av-text-muted)] bg-gray-50'
+      default: return 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]'
     }
   }
 
@@ -319,7 +319,7 @@ export default function Budgets() {
         <SummaryCard
           title="Total Allocated"
           value={budgets.reduce((sum, b) => sum + Number(b.allocated_amount), 0)}
-          icon={<PieChart className="text-purple-600" />}
+          icon={<PieChart className="text-[var(--av-accent)]" />}
           color="purple"
         />
         <SummaryCard
@@ -346,7 +346,7 @@ export default function Budgets() {
               {/* Year Header */}
               <button
                 onClick={() => toggleYear(year)}
-                className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition"
+                className="w-full flex items-center justify-between p-4 hover:bg-[var(--av-surface-2)] transition"
               >
                 <div className="flex items-center gap-3">
                   {isExpanded ? (
@@ -401,7 +401,7 @@ export default function Budgets() {
                       </button>
                     </div>
                   ) : (
-                    <div className="divide-y divide-gray-100">
+                    <div className="divide-y border-[var(--av-border)]">
                       {yearBudgets.map(budget => {
                         const utilization = getUtilizationPercent(
                           Number(budget.spent_amount),
@@ -409,7 +409,7 @@ export default function Budgets() {
                         )
                         
                         return (
-                          <div key={budget.id} className="p-4 hover:bg-gray-50 transition">
+                          <div key={budget.id} className="p-4 hover:bg-[var(--av-surface-2)] transition">
                             <div className="flex items-center justify-between">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
@@ -516,7 +516,7 @@ export default function Budgets() {
                   required
                   value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-[var(--av-primary)]"
+                  className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-[var(--av-primary)] focus:border-[var(--av-primary)]"
                   placeholder="e.g., Marketing Budget 2025"
                 />
               </div>
@@ -527,7 +527,7 @@ export default function Budgets() {
                   <select
                     value={form.fiscal_year}
                     onChange={e => setForm({ ...form, fiscal_year: Number(e.target.value) })}
-                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     {[2024, 2025, 2026, 2027, 2028].map(year => (
                       <option key={year} value={year}>{year}</option>
@@ -539,7 +539,7 @@ export default function Budgets() {
                   <select
                     value={form.period_type}
                     onChange={e => setForm({ ...form, period_type: e.target.value as any })}
-                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="yearly">Yearly</option>
                     <option value="quarterly">Quarterly</option>
@@ -556,7 +556,7 @@ export default function Budgets() {
                   min="0"
                   value={form.total_amount}
                   onChange={e => setForm({ ...form, total_amount: Number(e.target.value) })}
-                  className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-[var(--av-primary)]"
                   placeholder="0.00"
                 />
               </div>
@@ -567,7 +567,7 @@ export default function Budgets() {
                   <select
                     value={form.department_id}
                     onChange={e => setForm({ ...form, department_id: e.target.value })}
-                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="">No department</option>
                     {departments.map(d => (
@@ -580,7 +580,7 @@ export default function Budgets() {
                   <select
                     value={form.cost_center_id}
                     onChange={e => setForm({ ...form, cost_center_id: e.target.value })}
-                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border border-[var(--av-border-strong)] rounded-lg focus:ring-2 focus:ring-[var(--av-primary)]"
                   >
                     <option value="">No cost center</option>
                     {costCenters.map(cc => (
@@ -629,7 +629,7 @@ function SummaryCard({
 }) {
   const colorClasses = {
     blue: 'bg-[var(--av-primary-soft)] border-[var(--av-primary-soft)]',
-    purple: 'bg-purple-50 border-purple-100',
+    purple: 'bg-[var(--av-accent-soft)] border-[var(--av-border)]',
     green: 'bg-[var(--av-success-soft)] border-[var(--av-success-soft)]',
   }
 

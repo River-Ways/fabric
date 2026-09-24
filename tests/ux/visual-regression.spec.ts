@@ -1,16 +1,22 @@
 import { test, expect } from '@playwright/test'
-import path from 'path'
 
 /**
- * Visual regression tests
- * Compares screenshots against baselines to catch unintended UI changes
+ * Visual regression tests.
+ *
+ * Uses Playwright's canonical `toHaveScreenshot` pixel comparison. The previous
+ * hand-rolled byte comparison returned 0 whenever the two PNG byte lengths
+ * differed -- i.e. essentially always -- so its assertion could never pass and
+ * the visual check was effectively dead (a false-green, the exact class the
+ * constitution forbids). Baselines are refreshed deliberately with:
+ *
+ *   npx playwright test tests/ux/visual-regression.spec.ts --update-snapshots
  */
 
 const PAGES_TO_SNAPSHOT = [
   { name: 'Login', path: '/login' },
   { name: 'Signup', path: '/signup' },
-  { name: 'Dashboard', path: '/app/dashboard' },
-  { name: 'CRM', path: '/app/crm' },
+  // Auth-gated routes are intentionally absent: without a session they render a
+  // login redirect, so a baseline of them would assert nothing real.
 ]
 
 test.describe('Visual Regression', () => {
@@ -18,58 +24,14 @@ test.describe('Visual Regression', () => {
     test(`[Visual] ${pageConfig.name} matches baseline`, async ({ page }) => {
       await page.goto(pageConfig.path)
       await page.waitForLoadState('networkidle')
-      
-      // Wait for any animations to complete
+
+      // Settle entrance animation before sampling pixels.
       await page.waitForTimeout(500)
-      
-      const screenshot = await page.screenshot({
-        fullPage: false,
+
+      await expect(page).toHaveScreenshot(`${pageConfig.name.toLowerCase()}.png`, {
+        maxDiffPixelRatio: 0.02,
+        animations: 'disabled',
       })
-      
-      // Store baseline hash for comparison
-      const screenshotHash = await page.evaluate((buffer) => {
-        // Simple hash for comparison
-        let hash = 0
-        for (let i = 0; i < Math.min(buffer.length, 1000); i++) {
-          hash = ((hash << 5) - hash) + buffer[i]
-          hash = hash & hash
-        }
-        return hash.toString(16)
-      }, Buffer.from(screenshot))
-      
-      // In CI, compare against baseline
-      if (process.env.CI) {
-        const baselinePath = path.join(__dirname, 'baselines', `${pageConfig.name.toLowerCase()}.png`)
-        const fs = await import('fs')
-        
-        if (fs.existsSync(baselinePath)) {
-          const baseline = fs.readFileSync(baselinePath)
-          const baselineHash = await page.evaluate((buffer) => {
-            let hash = 0
-            for (let i = 0; i < Math.min(buffer.length, 1000); i++) {
-              hash = ((hash << 5) - hash) + buffer[i]
-              hash = hash & hash
-            }
-            return hash.toString(16)
-          }, baseline)
-          
-          // Screenshots should be similar (allow for some variance due to dynamic content)
-          const similarity = calculateSimilarity(screenshot, baseline)
-          expect(similarity, 'Screenshot similarity should be > 90%').toBeGreaterThan(0.9)
-        }
-      }
-      
-      // Always save screenshot for review
-      const fs = await import('fs')
-      const screenshotsDir = path.join(__dirname, 'screenshots')
-      if (!fs.existsSync(screenshotsDir)) {
-        fs.mkdirSync(screenshotsDir, { recursive: true })
-      }
-      
-      const outputPath = path.join(screenshotsDir, `${pageConfig.name.toLowerCase()}-${Date.now()}.png`)
-      fs.writeFileSync(outputPath, screenshot)
-      
-      console.log(`Screenshot saved to: ${outputPath}`)
     })
   }
 })
@@ -158,14 +120,3 @@ test.describe('Layout Tests', () => {
   })
 })
 
-// Simple similarity calculation
-async function calculateSimilarity(img1: Buffer, img2: Buffer): Promise<number> {
-  if (img1.length !== img2.length) return 0
-  
-  let matches = 0
-  for (let i = 0; i < img1.length; i += 100) {
-    if (img1[i] === img2[i]) matches++
-  }
-  
-  return matches / (img1.length / 100)
-}

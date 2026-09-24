@@ -49,7 +49,7 @@ export default function Contact() {
         {submitted ? (
           // Success State
           <div className="bg-white rounded-2xl border border-black/5 p-12 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-success-soft)] rounded-full mb-6">
               <CheckCircle className="w-8 h-8 text-[var(--av-success)]" />
             </div>
             <h2 className="text-2xl font-bold text-black mb-2">Message Sent!</h2>

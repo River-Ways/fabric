@@ -111,10 +111,10 @@ export default function AdminAnalytics() {
   const categoryColors: Record<string, string> = {
     page_view: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     user_action: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    feature_usage: 'bg-[var(--av-primary-soft)] text-purple-600',
+    feature_usage: 'bg-[var(--av-primary-soft)] text-[var(--av-accent)]',
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-    payment: 'bg-emerald-100 text-emerald-600',
+    payment: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     notification: 'bg-[#4285F4]/10 text-[#4285F4]',
     auth: 'bg-white text-black',
     performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
@@ -166,7 +166,7 @@ export default function AdminAnalytics() {
           </select>
           <button
             onClick={loadAnalytics}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             Refresh
@@ -329,7 +329,7 @@ export default function AdminAnalytics() {
               {analytics?.topFeatures.map((feature, i) => (
                 <div key={feature.action} className="flex items-center gap-4 p-3 bg-black/[0.02] rounded-xl">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${
-                    i === 0 ? 'bg-[var(--av-warning-soft)]' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-black'
+                    i === 0 ? 'bg-[var(--av-warning-soft)]' : i === 1 ? 'bg-black' : i === 2 ? 'bg-[var(--av-warning)]' : 'bg-black/10 text-black'
                   }`}>
                     #{i + 1}
                   </div>
@@ -362,7 +362,7 @@ export default function AdminAnalytics() {
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1 rounded-full text-xs font-medium ${
                 selectedCategory === 'all' 
-                  ? 'bg-[var(--av-primary, #4285F4)] text-white' 
+                  ? 'bg-[var(--av-primary)] text-white' 
                   : 'bg-black/10 text-black/60'
               }`}
             >
@@ -376,7 +376,7 @@ export default function AdminAnalytics() {
                   onClick={() => setSelectedCategory(cat.category)}
                   className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
                     selectedCategory === cat.category
-                      ? 'bg-[var(--av-primary, #4285F4)] text-white'
+                      ? 'bg-[var(--av-primary)] text-white'
                       : 'bg-black/10 text-black/60'
                   }`}
                 >

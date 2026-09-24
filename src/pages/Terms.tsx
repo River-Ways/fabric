@@ -31,7 +31,7 @@ export default function Terms() {
           {/* Important Notice */}
           <div className="bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-amber-800">
+            <p className="text-sm text-[var(--av-warning)]">
               <strong>Important:</strong> By using Avenize, you agree to these Terms of Service. Please read them carefully before using our platform.
             </p>
           </div>

@@ -231,7 +231,7 @@ export default function APIKeysPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -259,7 +259,7 @@ export default function APIKeysPage() {
           <div className="flex gap-3">
             <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-amber-900">Security Notice</p>
+              <p className="text-sm font-medium text-[var(--av-warning)]">Security Notice</p>
               <p className="text-sm text-[var(--av-warning)] mt-1">
                 API keys are only shown once when created. Store them securely and never share them publicly.
               </p>
@@ -271,7 +271,7 @@ export default function APIKeysPage() {
         <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)]">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-[var(--av-border)]">
+              <thead className="bg-[var(--av-surface-2)] border-b border-[var(--av-border)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Name</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Key</th>
@@ -281,7 +281,7 @@ export default function APIKeysPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y border-[var(--av-border)]">
                 {loading ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center">
@@ -306,7 +306,7 @@ export default function APIKeysPage() {
                   </tr>
                 ) : (
                   apiKeys.map((apiKey) => (
-                    <tr key={apiKey.id} className="hover:bg-gray-50">
+                    <tr key={apiKey.id} className="hover:bg-[var(--av-surface-2)]">
                       <td className="px-4 py-3">
                         <div>
                           <p className="text-sm font-medium text-[var(--av-text)]">{apiKey.name}</p>
@@ -444,7 +444,7 @@ export default function APIKeysPage() {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="e.g., Production API Key"
                   />
                 </div>
@@ -454,7 +454,7 @@ export default function APIKeysPage() {
                     type="text"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Optional description"
                   />
                 </div>
@@ -468,7 +468,7 @@ export default function APIKeysPage() {
                           type="checkbox"
                           checked={formData.permissions.includes(perm.value)}
                           onChange={() => togglePermission(perm.value)}
-                          className="mt-1 w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-blue-500"
+                          className="mt-1 w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-[var(--av-primary)]"
                         />
                         <div>
                           <p className="text-sm font-medium text-[var(--av-text)]">{perm.label}</p>
@@ -483,12 +483,12 @@ export default function APIKeysPage() {
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-2">Scopes</label>
                   <div className="grid grid-cols-2 gap-2">
                     {SCOPE_OPTIONS.map(scope => (
-                      <label key={scope.value} className="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-gray-50">
+                      <label key={scope.value} className="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-[var(--av-surface-2)]">
                         <input
                           type="checkbox"
                           checked={formData.scopes.includes(scope.value)}
                           onChange={() => toggleScope(scope.value)}
-                          className="w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-blue-500"
+                          className="w-4 h-4 text-[var(--av-primary)] border-[var(--av-border-strong)] rounded focus:ring-[var(--av-primary)]"
                         />
                         <span className="text-sm text-[var(--av-text-secondary)]">{scope.label}</span>
                       </label>
@@ -502,7 +502,7 @@ export default function APIKeysPage() {
                     type="text"
                     value={formData.allowed_ips}
                     onChange={(e) => setFormData({ ...formData, allowed_ips: e.target.value })}
-                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                     placeholder="Comma-separated IPs (leave empty for all)"
                   />
                 </div>
@@ -513,7 +513,7 @@ export default function APIKeysPage() {
                     type="datetime-local"
                     value={formData.expires_at}
                     onChange={(e) => setFormData({ ...formData, expires_at: e.target.value })}
-                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-3 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                   />
                 </div>
 
@@ -521,7 +521,7 @@ export default function APIKeysPage() {
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                    className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                   >
                     Cancel
                   </button>

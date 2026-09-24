@@ -260,7 +260,7 @@ export default function Approvals() {
                   className="bg-[var(--av-surface-elevated)] rounded-xl hover:shadow-md transition-shadow"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center flex-shrink-0">
                       <TypeIcon size={24} className="text-[var(--av-warning)]" />
                     </div>
                     
@@ -295,7 +295,7 @@ export default function Approvals() {
                         <button
                           onClick={() => handleApprove(request)}
                           disabled={processing}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 disabled:opacity-50"
+                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--av-success)] text-white rounded-xl font-medium text-sm hover:bg-[var(--av-success)] disabled:opacity-50"
                         >
                           <Check size={18} />
                           Approve
@@ -363,7 +363,7 @@ export default function Approvals() {
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                         request.status === 'approved' 
-                          ? 'bg-emerald-100 text-emerald-700'
+                          ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]'
                           : 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]'
                       }`}>
                         {request.status === 'approved' ? 'Approved' : 'Rejected'}
@@ -447,7 +447,7 @@ export default function Approvals() {
               </button>
               <button
                 onClick={() => handleApprove(selectedRequest)}
-                className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
+                className="flex-1 px-4 py-3 bg-[var(--av-success)] text-white rounded-xl font-medium hover:bg-[var(--av-success)]"
               >
                 Approve
               </button>

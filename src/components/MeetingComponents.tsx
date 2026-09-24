@@ -133,7 +133,7 @@ export function AttendeeSelector({ allStaff, selectedAttendees, onAttendeesChang
               <button
                 key={staff.id}
                 onClick={() => addAttendee(staff)}
-                className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 text-left"
+                className="w-full flex items-center gap-3 p-3 hover:bg-[var(--av-surface-2)] text-left"
               >
                 <Avatar name={staff.full_name} size={32} style="adventurer" />
                 <div>

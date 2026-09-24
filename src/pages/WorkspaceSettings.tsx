@@ -57,7 +57,7 @@ export default function WorkspaceSettings() {
   if (ctxLoading || selLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="animate-spin text-[var(--av-primary,#0891B2)]" size={28} />
+        <Loader2 className="animate-spin text-[var(--av-primary)]" size={28} />
       </div>
     )
   }
@@ -65,8 +65,8 @@ export default function WorkspaceSettings() {
   return (
     <div className="max-w-3xl mx-auto p-6">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[var(--av-text,#202124)]">Your Workspace</h1>
-        <p className="text-sm text-[var(--av-text-muted,#5F6368)] mt-1">
+        <h1 className="text-2xl font-bold text-[var(--av-text)]">Your Workspace</h1>
+        <p className="text-sm text-[var(--av-text-muted)] mt-1">
           Choose which tools appear in your sidebar and dashboard. You can change this anytime.
           Tools you don't select stay available by direct link, just out of your way.
         </p>
@@ -81,7 +81,7 @@ export default function WorkspaceSettings() {
       <div className="space-y-6">
         {grouped.map(({ cat, tools }) => (
           <section key={cat}>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted,#5F6368)]">
+            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted)]">
               {CATEGORY_LABELS[cat] || cat}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -97,16 +97,16 @@ export default function WorkspaceSettings() {
                     onClick={() => handleToggle(tool.key)}
                     className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all ${
                       locked
-                        ? 'border-[var(--av-border,#E8EAED)] bg-[var(--av-surface,#F8F9FA)] opacity-60 cursor-not-allowed'
+                        ? 'border-[var(--av-border)] bg-[var(--av-surface)] opacity-60 cursor-not-allowed'
                         : selected
-                          ? 'border-[var(--av-primary,#0891B2)] bg-[var(--av-primary-soft,rgba(8,145,178,0.08))]'
-                          : 'border-[var(--av-border,#E8EAED)] hover:border-[var(--av-border-strong,#DADCE0)]'
+                          ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft,rgba(8,145,178,0.08))]'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-border-strong)]'
                     }`}
                   >
                     <span
                       className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded ${
                         selected && !locked
-                          ? 'bg-[var(--av-primary,#0891B2)] text-white'
+                          ? 'bg-[var(--av-primary)] text-white'
                           : 'bg-black/5 text-transparent'
                       }`}
                     >
@@ -114,10 +114,10 @@ export default function WorkspaceSettings() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-medium text-[var(--av-text,#202124)]">{tool.label}</p>
-                        {locked && <span className="text-[10px] uppercase tracking-wide text-[var(--av-text-muted,#9AA0A6)]">Not in your plan</span>}
+                        <p className="text-sm font-medium text-[var(--av-text)]">{tool.label}</p>
+                        {locked && <span className="text-[10px] uppercase tracking-wide text-[var(--av-text-muted)]">Not in your plan</span>}
                       </div>
-                      <p className="mt-0.5 text-xs text-[var(--av-text-muted,#5F6368)] leading-snug">{tool.description}</p>
+                      <p className="mt-0.5 text-xs text-[var(--av-text-muted)] leading-snug">{tool.description}</p>
                     </div>
                   </button>
                 )
@@ -128,7 +128,7 @@ export default function WorkspaceSettings() {
       </div>
 
       <div className="mt-6 flex items-center justify-between">
-        <p className="text-xs text-[var(--av-text-muted,#5F6368)]">
+        <p className="text-xs text-[var(--av-text-muted)]">
           {selectionCompleted && selectedTools.length > 0
             ? `${selectedTools.length} tools pinned to your workspace.`
             : "Showing all tools you're authorized for."}
@@ -136,7 +136,7 @@ export default function WorkspaceSettings() {
         {selectionCompleted && selectedTools.length > 0 && (
           <button
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--av-primary,#0891B2)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--av-primary)] hover:underline"
           >
             <RotateCcw size={14} /> Reset to all
           </button>

@@ -294,7 +294,7 @@ export default function LiveChatPage() {
   }
 
   return (
-    <div className="av-full-height av-full-height-shell flex bg-gray-50">
+    <div className="av-full-height av-full-height-shell flex bg-[var(--av-surface-2)]">
       {/* Conversations List */}
       <div className={`${selectedConversation && isMinimized ? 'hidden' : 'w-80'} bg-[var(--av-surface)] border-r border-[var(--av-border)] flex flex-col`}>
         {/* Header */}
@@ -313,11 +313,11 @@ export default function LiveChatPage() {
           {/* Stats */}
           <div className="flex gap-4 mb-3 text-sm">
             <div className="flex items-center gap-1">
-              <Circle className="w-2 h-2 text-[var(--av-success)] fill-green-500" />
+              <Circle className="w-2 h-2 text-[var(--av-success)] text-[var(--av-success)]" />
               <span className="text-[var(--av-text-muted)]">{stats.open} open</span>
             </div>
             <div className="flex items-center gap-1">
-              <Circle className="w-2 h-2 text-[var(--av-warning)] fill-amber-500" />
+              <Circle className="w-2 h-2 text-[var(--av-warning)] text-[var(--av-warning)]" />
               <span className="text-[var(--av-text-muted)]">{stats.pending} pending</span>
             </div>
           </div>
@@ -330,7 +330,7 @@ export default function LiveChatPage() {
               placeholder="Search conversations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
             />
           </div>
         </div>
@@ -368,7 +368,7 @@ export default function LiveChatPage() {
               <div
                 key={conversation.id}
                 onClick={() => setSelectedConversation(conversation)}
-                className={`p-4 border-b border-[var(--av-border)] cursor-pointer hover:bg-gray-50 ${
+                className={`p-4 border-b border-[var(--av-border)] cursor-pointer hover:bg-[var(--av-surface-2)] ${
                   selectedConversation?.id === conversation.id ? 'bg-[var(--av-primary-soft)]' : ''
                 }`}
               >
@@ -437,7 +437,7 @@ export default function LiveChatPage() {
               {selectedConversation.status === 'open' && canManage && (
                 <button
                   onClick={() => closeConversation(selectedConversation)}
-                  className="px-3 py-1.5 text-sm border border-[var(--av-border)] rounded-lg hover:bg-gray-50"
+                  className="px-3 py-1.5 text-sm border border-[var(--av-border)] rounded-lg hover:bg-[var(--av-surface-2)]"
                 >
                   Close
                 </button>
@@ -513,7 +513,7 @@ export default function LiveChatPage() {
                         }}
                         placeholder="Type your message..."
                         rows={1}
-                        className="w-full px-4 py-3 border border-[var(--av-border)] rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border border-[var(--av-border)] rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]"
                       />
                     </div>
                     <button
@@ -531,7 +531,7 @@ export default function LiveChatPage() {
               )}
 
               {selectedConversation.status === 'closed' && (
-                <div className="p-4 bg-gray-50 text-center">
+                <div className="p-4 bg-[var(--av-surface-2)] text-center">
                   <p className="text-sm text-[var(--av-text-muted)]">This conversation has been closed</p>
                 </div>
               )}
@@ -539,7 +539,7 @@ export default function LiveChatPage() {
           )}
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center bg-gray-50">
+        <div className="flex-1 flex items-center justify-center bg-[var(--av-surface-2)]">
           <div className="text-center">
             <MessageSquare className="w-16 h-16 text-[var(--av-text-disabled)] mx-auto" />
             <p className="mt-4 text-[var(--av-text-muted)]">Select a conversation to start chatting</p>

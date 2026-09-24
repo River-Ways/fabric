@@ -243,7 +243,7 @@ export default function APISettings() {
           {/* Info */}
           <div className="bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-2xl p-6">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center shrink-0">
                 <Zap className="w-5 h-5 text-[var(--av-primary)]" />
               </div>
               <div>
@@ -326,13 +326,13 @@ export default function APISettings() {
           {/* BETA STATUS BANNER */}
           <div className="bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-2xl p-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center shrink-0">
                 <Webhook className="w-5 h-5 text-[var(--av-primary)]" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <h3 className="font-bold text-[var(--av-primary)]900">🚀 Webhooks: Beta</h3>
-                  <span className="px-2 py-0.5 bg-blue-200 text-[var(--av-primary)]800 text-xs rounded-full">BETA</span>
+                  <span className="px-2 py-0.5 bg-[var(--av-primary)] text-[var(--av-primary)]800 text-xs rounded-full">BETA</span>
                 </div>
                 <p className="text-sm text-[var(--av-primary)]800">
                   <strong>Creating and saving webhooks works.</strong> Event dispatching requires 
@@ -343,13 +343,13 @@ export default function APISettings() {
           </div>
 
           {/* Info */}
-          <div className="bg-purple-50 border border-purple-200 rounded-2xl p-6">
+          <div className="bg-[var(--av-accent-soft)] border border-[var(--av-border)] rounded-2xl p-6">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center shrink-0">
-                <Webhook className="w-5 h-5 text-purple-600" />
+                <Webhook className="w-5 h-5 text-[var(--av-accent)]" />
               </div>
               <div>
-                <h3 className="font-medium text-purple-900">Webhooks</h3>
+                <h3 className="font-medium text-[var(--av-accent)]">Webhooks</h3>
                 <p className="text-sm text-[var(--av-primary)] mt-1">
                   Receive real-time notifications when events happen in Avenize.
                   Perfect for automation and connecting to other services.
@@ -389,7 +389,7 @@ export default function APISettings() {
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          webhook.is_active ? 'bg-green-100' : 'bg-black/[0.05]'
+                          webhook.is_active ? 'bg-[var(--av-success-soft)]' : 'bg-black/[0.05]'
                         }`}>
                           {webhook.is_active ? (
                             <CheckCircle2 size={18} className="text-[var(--av-success)]" />
@@ -487,7 +487,7 @@ export default function APISettings() {
               {newKey ? (
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30">
-                    <div className="flex items-center gap-2 text-amber-800">
+                    <div className="flex items-center gap-2 text-[var(--av-warning)]">
                       <AlertTriangle size={16} />
                       <span className="font-medium">Save this key securely</span>
                     </div>

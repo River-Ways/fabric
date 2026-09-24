@@ -118,10 +118,12 @@ def main() -> int:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
-    # The deployed Worker is named `fabric` (the Cloudflare service name); keep it
-    # aligned with wrangler.jsonc and the promotion/verification scripts.
-    if '"name": "fabric"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
-        fail("wrangler.jsonc must keep the canonical Worker entrypoint", failures)
+    # The deployed Worker is named `avenize`; keep it aligned with wrangler.jsonc,
+    # the Cloudflare docs and scripts/verify-cloudflare-production.mjs. The
+    # config is the authority — accepting a second name here would let the
+    # branding gate pass while production routing pointed somewhere else.
+    if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
+        fail("wrangler.jsonc must keep the canonical Worker entrypoint (name \"avenize\")", failures)
     # Production promotion is delegated to Cloudflare Workers Builds, so the
     # manual PROMOTE workflow is optional. When present it must stay manual and
     # restricted to main.

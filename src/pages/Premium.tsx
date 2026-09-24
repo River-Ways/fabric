@@ -78,7 +78,7 @@ export default function Premium() {
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Your plan activates only after Avenize verifies the successful transaction server-side.</p>
               {currency === 'NGN' ? <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p> : <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Paddle handles international tax calculation at checkout where applicable.</p>}
             </div>
-            {error && <div className="rounded-xl bg-red-50 text-red-700 p-4 text-sm mb-5">{error}</div>}
+            {error && <div className="rounded-xl bg-[var(--av-danger-soft)] text-[var(--av-danger)] p-4 text-sm mb-5">{error}</div>}
             <button onClick={startCheckout} disabled={busy} className="w-full py-3.5 rounded-xl bg-[var(--av-primary)] text-white font-semibold disabled:opacity-60 flex items-center justify-center gap-2">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Continue to {provider} <Zap size={18} /></>}</button>
             <div className="mt-5 flex items-center justify-center gap-2 text-xs text-black/45"><CheckCircle2 size={14} className="text-[var(--av-success)]" /> Secure payment verification by Avenize</div>
           </section>
