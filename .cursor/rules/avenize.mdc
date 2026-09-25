@@ -1,0 +1,20 @@
+# Avenize agent rules
+
+- Avenize is a production Business OS; treat every change as production-impacting.
+- Read `AGENTS.md` and the relevant constitution/gate before editing.
+- Establish the current implementation and authoritative data/write path before fixing anything.
+- Do not duplicate business authority, tier vocabulary, state machines, event writers, or payment logic.
+- Keep diffs narrow and add regression coverage for every defect.
+- Verify with the smallest relevant test first, then typecheck/build and affected E2E journeys.
+- For browser work, test desktop and mobile-sized viewports and check console/runtime errors.
+- For production work, verify the actual configured production host and deployed revision; preview success is not production proof.
+- Treat 401/403/security challenges, unavailable CI runners, missing provider credentials, and other external constraints as explicit blockers, never as green results.
+- Never bypass security controls to obtain evidence.
+- Do not alter secrets or production data as part of ordinary implementation.
+- Before declaring done, report: changed files, tests, browser evidence, deployment evidence, blockers, and exact next action if any.
+
+## Preferred workflow
+
+Investigate -> define authority -> implement -> regression test -> typecheck -> build -> browser verify -> production verify -> review diff -> release.
+
+If a required gate cannot execute, stop the readiness claim at that gate and record the blocker.
