@@ -1,4 +1,4 @@
-export type SupportedLocale = 'en' | 'yo' | 'ha' | 'ig' | 'fr' | 'es' | 'pt' | 'de' | 'ar' | 'zh' | 'hi'
+export type SupportedLocale = 'en' | 'yo' | 'ha' | 'ig' | 'fr' | 'es' | 'pt' | 'ar' | 'zh' | 'hi'
 
 export type RegionalSettings = {
   locale: SupportedLocale
