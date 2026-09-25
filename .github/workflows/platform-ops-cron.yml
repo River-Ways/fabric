@@ -85,3 +85,16 @@ jobs:
             2[0-9][0-9]) ;;
             *) echo "platform-health-check returned HTTP $http_code"; exit 1 ;;
           esac
+
+      - name: Reconcile stale Paystack checkouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          http_code="$(curl -sS -o "$response_file" -w '%{http_code}'             -X POST             -H "x-cron-secret: $CRON_SECRET"             -H "Content-Type: application/json"             "$SUPABASE_URL/functions/v1/paystack-reconcile-cron")"
+          cat "$response_file"
+          echo
+          case "$http_code" in
+            2[0-9][0-9]) ;;
+            *) echo "paystack-reconcile-cron returned HTTP $http_code"; exit 1 ;;
+          esac
