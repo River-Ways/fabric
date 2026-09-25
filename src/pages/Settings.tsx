@@ -18,7 +18,6 @@ export default function Settings() {
     { to: '/app/settings/api-keys', icon: KeyRound, label: 'API Keys', desc: 'Developer API access', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
     { to: '/app/settings/webhooks', icon: Zap, label: 'Webhooks', desc: 'Outbound event delivery', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
     { to: '/app/portal', icon: Users, label: 'Customer Portal', desc: 'Client self-service', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
-    { to: '/app/settings/profile', icon: Globe, label: 'Language', desc: 'i18n, timezone', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
   ]
 
   return (
