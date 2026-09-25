@@ -219,7 +219,7 @@ export default function WorkflowBuilderPage() {
       const { data: runId, error } = await supabase.rpc('execute_business_workflow', {
         p_workflow_id: workflow.id,
         p_actor_staff_id: staff.id,
-        p_input: { idempotency_key: \`manual-\${workflow.id}-\${Date.now()}\` },
+        p_input: { idempotency_key: `manual-${workflow.id}-${Date.now()}` },
       })
       if (error) throw error
       const { data: run, error: runError } = await supabase
@@ -229,9 +229,9 @@ export default function WorkflowBuilderPage() {
         .maybeSingle()
       if (runError) throw runError
       if (run?.status === 'failed') {
-        setRunMessage(\`Process run failed: \${run.error_message || 'The process needs attention.'}\`)
+        setRunMessage(`Process run failed: ${run.error_message || 'The process needs attention.'}`)
       } else {
-        setRunMessage(\`Process \${run?.status || 'started'} successfully. Run: \${runId}\`)
+        setRunMessage(`Process ${run?.status || 'started'} successfully. Run: ${runId}`)
       }
       await loadWorkflows()
     } catch (error) {
