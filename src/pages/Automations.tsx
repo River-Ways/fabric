@@ -94,6 +94,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
   const [actionType, setActionType] = useState('')
   const [triggerConfig, setTriggerConfig] = useState<Record<string, string>>({})
   const [actionConfig, setActionConfig] = useState<Record<string, string>>({})
+  const [chatChannels, setChatChannels] = useState<{ id: string; name: string }[]>([])
+
+  useEffect(() => {
+    if (!showBuilder || !staff?.business_id) return
+    supabase.rpc('get_my_channels').then(({ data }) => {
+      if (Array.isArray(data)) setChatChannels(data.map((c: any) => ({ id: c.id, name: c.name })))
+    })
+  }, [showBuilder, staff?.business_id])
 
   const load = async () => {
     setLoading(true)
@@ -678,7 +686,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       />
                     </>
                   )}
-                  {actionType === 'send_notification' && (
+                  {actionType === 'update_deal' && (\n                    <>\n                      <input\n                        value={actionConfig.stage || ''}\n                        onChange={(e) => setActionConfig({ ...actionConfig, stage: e.target.value })}\n                        placeholder="New deal stage (e.g. Won)"\n                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"\n                      />\n                      <textarea\n                        value={actionConfig.notes || ''}\n                        onChange={(e) => setActionConfig({ ...actionConfig, notes: e.target.value })}\n                        placeholder="Notes to add (optional)"\n                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"\n                        rows={2}\n                      />\n                      <input\n                        value={actionConfig.value_change || ''}\n                        onChange={(e) => setActionConfig({ ...actionConfig, value_change: e.target.value })}\n                        placeholder="Value change (optional)"\n                        type="number"\n                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"\n                      />\n                    </>\n                  )}\n                  {actionType === 'send_notification' && (
                     <input
                       value={actionConfig.message || ''}
                       onChange={(e) => setActionConfig({ ...actionConfig, message: e.target.value })}
