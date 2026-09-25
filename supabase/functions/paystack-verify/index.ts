@@ -100,9 +100,21 @@ Deno.serve(async (req) => {
   const p = verifyBody.data || {}
   const providerStatus = String(p.status || '')
   const amount = Number(p.amount || 0)
+  const requestedAmount = Number(p.requested_amount || 0)
+  const fees = Number(p.fees || 0)
   const currency = String(p.currency || '')
 
-  if (amount !== Number(ledger.amount_cents) || currency !== String(ledger.currency)) {
+  // Avenize's ledger amount is the amount owed to Avenize (plan + tax).
+  // Paystack may add its transaction fee to the customer's checkout total
+  // when "Pass fees to customers" is enabled. In that case data.amount is
+  // the gross customer charge while data.requested_amount remains Avenize's
+  // requested amount. Validate the requested amount, currency, and fee
+  // relationship instead of rejecting a legitimate customer-paid fee.
+  if (
+    requestedAmount !== Number(ledger.amount_cents) ||
+    amount < requestedAmount ||
+    currency !== String(ledger.currency)
+  ) {
     return json({ error: 'Payment amount or currency mismatch', reference }, 409, origin)
   }
 
@@ -112,6 +124,8 @@ Deno.serve(async (req) => {
       ...((ledger.metadata || {}) as Record<string, unknown>),
       paystack_status: 'success',
       paystack_channel: p.channel ?? null,
+      gateway_response: p.gateway_response ?? null,
+      fees: p.fees ?? null,
       verification_source: 'browser_return',
     }
 
@@ -270,6 +284,9 @@ Deno.serve(async (req) => {
         metadata: {
           ...((ledger.metadata || {}) as Record<string, unknown>),
           paystack_status: providerStatus,
+          gateway_response: p.gateway_response ?? null,
+          paystack_channel: p.channel ?? null,
+          fees: p.fees ?? null,
         },
         updated_at: new Date().toISOString(),
       })
