@@ -30,7 +30,7 @@ serve(async(req)=>{
       const matches=amount===Number(tx.amount_cents)&&currency===tx.currency
       if(providerStatus==='success' && matches){
         const paidAt=body?.data?.paid_at||new Date().toISOString()
-        const {error:e}=await admin.from('payment_transactions').update({status:'success',verified_at:new Date().toISOString(),paid_at:paidAt,metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus}}).eq('id',tx.id).eq('status','processing')
+        const {error:e}=await admin.from('payment_transactions').update({status:'success',verified_at:new Date().toISOString(),paid_at:paidAt,metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus,paystack_status:providerStatus,gateway_response:body?.data?.gateway_response??null,channel:body?.data?.channel??null,fees:body?.data?.fees??null}}).eq('id',tx.id).eq('status','processing')
         if(!e && (tx.kind==='subscription'||tx.kind==='subscription_checkout')){
           const names:Record<string,string>={starter:'Starter',team:'Team',business:'Business',pro:'Pro',scale:'Scale'}
           const cycle=tx.billing_cycle==='yearly'?'yearly':'monthly'
