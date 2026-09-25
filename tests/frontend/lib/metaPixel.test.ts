@@ -76,6 +76,7 @@ describe('metaPixel gating', () => {
 describe('Purchase consent boundary', () => {
   it('does not consume the dedupe key before consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
