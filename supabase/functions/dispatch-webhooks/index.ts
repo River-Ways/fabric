@@ -38,7 +38,7 @@ function isPrivateIp(host: string): boolean {
   const value = host.toLowerCase().replace(/^\[|\]$/g, '')
   if (value === 'localhost' || value === '127.0.0.1' || value === '0.0.0.0' || value === '::1') return true
   if (/^127\./.test(value) || /^10\./.test(value) || /^192\.168\./.test(value)) return true
-  if (/^172\.(1[6-9]|2[0-9]|3[01])\./.test(value) || /^169\.254\./.test(value)) return true
+  if (/^172\.(1[6-9]|2[0-9]|3[01])\./.test(value) || value.startsWith('169.254.')) return true
   if (/^(fc|fd)[0-9a-f]{2}:/i.test(value) || /^fe8[0-9a-f]:/i.test(value)) return true
   if (/^::ffff:(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/i.test(value)) return true
   return false
