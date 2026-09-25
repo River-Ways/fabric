@@ -1,0 +1,76 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, beforeEach } from 'vitest'
+import { LocaleProvider, useLocale } from '../../../src/lib/LocaleContext'
+
+function Probe() {
+  const { locale, setLanguage, t } = useLocale()
+  return (
+    <div>
+      <span data-testid="language">{locale.language}</span>
+      <span data-testid="dashboard">{t('dashboard')}</span>
+      <button onClick={() => setLanguage('fr')}>French</button>
+    </div>
+  )
+}
+
+describe('LocaleProvider runtime foundation', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    document.documentElement.lang = 'en'
+    document.documentElement.dir = 'ltr'
+  })
+
+  it('changes language, direction and persists the selection', async () => {
+    const user = userEvent.setup()
+    render(
+      <LocaleProvider>
+        <Probe />
+      </LocaleProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'French' }))
+
+    expect(screen.getByTestId('language')).toHaveTextContent('fr')
+    expect(screen.getByTestId('dashboard')).toHaveTextContent('Tableau de bord')
+    expect(document.documentElement.lang).toBe('fr')
+    expect(document.documentElement.dir).toBe('ltr')
+    expect(JSON.parse(window.localStorage.getItem('avenize.locale') || '{}').language).toBe('fr')
+  })
+
+  it('restores a persisted supported language', () => {
+    window.localStorage.setItem('avenize.locale', JSON.stringify({ language: 'ar' }))
+
+    render(
+      <LocaleProvider>
+        <Probe />
+      </LocaleProvider>,
+    )
+
+    expect(screen.getByTestId('language')).toHaveTextContent('ar')
+    expect(document.documentElement.lang).toBe('ar')
+    expect(document.documentElement.dir).toBe('rtl')
+  })
+
+  it('rejects unsupported language codes without changing the active locale', async () => {
+    function InvalidProbe() {
+      const { locale, setLanguage } = useLocale()
+      return (
+        <>
+          <span data-testid="language">{locale.language}</span>
+          <button onClick={() => setLanguage('xx')}>Invalid</button>
+        </>
+      )
+    }
+
+    const user = userEvent.setup()
+    render(
+      <LocaleProvider>
+        <InvalidProbe />
+      </LocaleProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Invalid' }))
+    expect(screen.getByTestId('language')).toHaveTextContent('en')
+  })
+})
