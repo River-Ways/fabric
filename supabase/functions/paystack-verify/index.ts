@@ -112,6 +112,8 @@ Deno.serve(async (req) => {
       ...((ledger.metadata || {}) as Record<string, unknown>),
       paystack_status: 'success',
       paystack_channel: p.channel ?? null,
+      gateway_response: p.gateway_response ?? null,
+      fees: p.fees ?? null,
       verification_source: 'browser_return',
     }
 
@@ -270,6 +272,9 @@ Deno.serve(async (req) => {
         metadata: {
           ...((ledger.metadata || {}) as Record<string, unknown>),
           paystack_status: providerStatus,
+          gateway_response: p.gateway_response ?? null,
+          paystack_channel: p.channel ?? null,
+          fees: p.fees ?? null,
         },
         updated_at: new Date().toISOString(),
       })
