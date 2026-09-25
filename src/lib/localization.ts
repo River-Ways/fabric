@@ -1,4 +1,4 @@
-export type SupportedLocale = 'en' | 'fr' | 'es' | 'pt' | 'de' | 'ar'
+export type SupportedLocale = 'en' | 'fr' | 'es' | 'pt' | 'ar'
 
 export type RegionalSettings = {
   locale: SupportedLocale
