@@ -3,8 +3,8 @@
  * 
  * Supports: English, Yoruba, Hausa, Igbo, French, Spanish, Arabic, Portuguese, Chinese, Hindi
  * 
- * Status: Scaffolded - Translation strings need completion
- * To enable: Set multiLanguage: true in features.ts and add translations
+ * Runtime foundation: language selection, persistence, direction and translation fallback.
+ * Product coverage is expanded incrementally; untranslated keys safely fall back to English.
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
@@ -38,6 +38,8 @@ type Locale = {
   currency_display: string
   timezone: string
 }
+
+const LOCALE_STORAGE_KEY = 'avenize.locale'
 
 const DEFAULT_LOCALE: Locale = {
   language: 'en',
@@ -486,7 +488,20 @@ type LocaleContextType = {
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined)
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE)
+  const [locale, setLocale] = useState<Locale>(() => {
+    if (typeof window === 'undefined') return DEFAULT_LOCALE
+    try {
+      const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)
+      if (!stored) return DEFAULT_LOCALE
+      const parsed = JSON.parse(stored) as Partial<Locale>
+      const code = typeof parsed.language === 'string' ? parsed.language : DEFAULT_LOCALE.language
+      return LANGUAGES.some((item) => item.code === code)
+        ? { ...DEFAULT_LOCALE, ...parsed, language: code }
+        : DEFAULT_LOCALE
+    } catch {
+      return DEFAULT_LOCALE
+    }
+  })
   const [loading] = useState(false)
 
   const language = LANGUAGES.find((l) => l.code === locale.language) || LANGUAGES[0]
@@ -497,8 +512,17 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, [language])
 
   const setLanguage = useCallback((code: string) => {
+    if (!LANGUAGES.some((item) => item.code === code)) return
     setLocale(prev => ({ ...prev, language: code }))
   }, [])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, JSON.stringify(locale))
+    } catch {
+      // Storage can be unavailable in private/restricted browser contexts.
+    }
+  }, [locale])
 
   const t = useCallback((key: keyof TranslationKeys, fallback?: string): string => {
     const langTranslations = translations[locale.language]
