@@ -85,7 +85,7 @@ describe('attendance session resolution', () => {
 // branch that looks correct in isolation but contradicts the overnight fix.
 describe('clock_out_staff idempotency contract', () => {
   const migration = readFileSync(
-    'supabase/migrations/20260925000000_overnight_clock_out_repair.sql',
+    'supabase/migrations/20260924193007_overnight_clock_out_repair.sql',
     'utf8',
   )
 
