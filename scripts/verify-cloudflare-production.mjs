@@ -8,6 +8,7 @@ async function read(path) {
 
 function pass(label) { checks.push(`PASS: ${label}`) }
 function fail(label) { checks.push(`FAIL: ${label}`) }
+function note(label) { checks.push(`NOTE: ${label}`) }
 function requireText(label, content, pattern) {
   if (!content || !pattern.test(content)) fail(label)
   else pass(label)
@@ -34,7 +35,15 @@ requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
-requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA || 'local', /.+/)
+
+// A Workers Builds commit context is only available inside the Cloudflare build
+// environment. Never substitute a local sentinel: that turns a missing release
+// identity into a false-green production gate.
+if (process.env.WORKERS_CI_COMMIT_SHA) {
+  requireText('Workers Builds commit context', process.env.WORKERS_CI_COMMIT_SHA, /^[0-9a-f]{7,64}$/i)
+} else {
+  note('Workers Builds commit context is unavailable outside the Cloudflare build environment')
+}
 
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
@@ -91,6 +100,8 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 }
 
 const failures = checks.filter((line) => line.startsWith('FAIL:'))
+const passes = checks.filter((line) => line.startsWith('PASS:'))
+const notes = checks.filter((line) => line.startsWith('NOTE:'))
 console.log(checks.join('\n'))
-console.log(`\nCloudflare production configuration: ${checks.filter((line) => line.startsWith('PASS:')).length}/${checks.length} checks passing.`)
+console.log(`\nCloudflare production configuration: ${passes.length}/${checks.length - notes.length} checks passing; ${notes.length} non-blocking note(s).`)
 if (failures.length) process.exit(1)
