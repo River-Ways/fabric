@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
-import { useLocale } from '../lib/LocaleContext'
+import { LANGUAGES, useLocale } from '../lib/LocaleContext'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const { translations } = useLocale()
+  const { locale, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
   const SETTINGS_ITEMS = [
@@ -18,7 +18,6 @@ export default function Settings() {
     { to: '/app/settings/api-keys', icon: KeyRound, label: 'API Keys', desc: 'Developer API access', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
     { to: '/app/settings/webhooks', icon: Zap, label: 'Webhooks', desc: 'Outbound event delivery', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' },
     { to: '/app/portal', icon: Users, label: 'Customer Portal', desc: 'Client self-service', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
-    { to: '/settings?lang', icon: Globe, label: 'Language', desc: 'i18n, timezone', color: 'bg-[var(--av-success-soft)] text-[var(--av-success)]' },
   ]
 
   return (
@@ -62,6 +61,29 @@ export default function Settings() {
             </Link>
           )
         })}
+      </div>
+      <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-success-soft)] text-[var(--av-success)]">
+            <Globe size={18} />
+          </div>
+          <div className="flex-1">
+            <p className="font-medium">{tr('language', 'Language')}</p>
+            <p className="text-xs text-[var(--av-text)]">{tr('language_desc', 'Choose the language used by Avenize where translations are available.')}</p>
+          </div>
+          <select
+            value={locale.language}
+            onChange={(event) => setLanguage(event.target.value)}
+            aria-label={tr('language', 'Language')}
+            className="rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+          >
+            {LANGUAGES.map((language) => (
+              <option key={language.code} value={language.code}>
+                {language.nativeName}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   )

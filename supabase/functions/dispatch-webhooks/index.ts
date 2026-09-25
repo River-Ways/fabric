@@ -15,6 +15,13 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
+const MAX_BODY_BYTES = 256 * 1024
+const MAX_PAYLOAD_KEYS = 100
+const MAX_EVENT_LENGTH = 200
+const MAX_RESPONSE_BYTES = 8 * 1024
+const WEBHOOK_TIMEOUT_MS = 30000
+const WEBHOOK_REQUESTS_PER_MINUTE = 60
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -27,20 +34,42 @@ interface DispatchRequest {
   secret?: string
 }
 
-// SSRF protection — block internal/private IPs and localhost
+function isPrivateIp(host: string): boolean {
+  const value = host.toLowerCase().replace(/^\[|\]$/g, '')
+  if (value === 'localhost' || value === '127.0.0.1' || value === '0.0.0.0' || value === '::1') return true
+  if (/^127\./.test(value) || /^10\./.test(value) || /^192\.168\./.test(value)) return true
+  if (/^172\.(1[6-9]|2[0-9]|3[01])\./.test(value) || value.startsWith('169.254.')) return true
+  if (/^(fc|fd)[0-9a-f]{2}:/i.test(value) || /^fe8[0-9a-f]:/i.test(value)) return true
+  if (/^::ffff:(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/i.test(value)) return true
+  return false
+}
+
 function isInternalUrl(urlStr: string): boolean {
   try {
     const url = new URL(urlStr)
     const host = url.hostname
-    if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0') return true
-    if (host.startsWith('10.') || host.startsWith('192.168.')) return true
-    if (host.match(/^172\.(1[6-9]|2[0-9]|3[01])\./)) return true
-    if (host.startsWith('169.254.')) return true // link-local
+    if (url.protocol !== 'https:') return true
+    if (isPrivateIp(host)) return true
     if (host.endsWith('.local') || host.endsWith('.internal')) return true
-    if (host === '0' || host === '::1' || host === '[::1]') return true
     return false
   } catch {
-    return true // invalid URL = treat as internal (block)
+    return true
+  }
+}
+
+async function resolvedPublicHost(hostname: string): Promise<boolean> {
+  if (isPrivateIp(hostname) || hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return !isPrivateIp(hostname)
+  try {
+    const [a, aaaa] = await Promise.all([
+      Deno.resolveDns(hostname, 'A').catch(() => [] as string[]),
+      Deno.resolveDns(hostname, 'AAAA').catch(() => [] as string[]),
+    ])
+    const addresses = [...a, ...aaaa]
+    if (addresses.length === 0) return false
+    return addresses.every((address) => !isPrivateIp(address))
+  } catch {
+    return false
   }
 }
 
@@ -77,14 +106,29 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Parse request body
-    const { event, payload, business_id, secret }: DispatchRequest = await req.json()
+    const contentLength = Number(req.headers.get('content-length') || 0)
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return new Response(JSON.stringify({ error: 'Request body is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    const rawBody = await req.text()
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+      return new Response(JSON.stringify({ error: 'Request body is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    let parsed: DispatchRequest
+    try { parsed = JSON.parse(rawBody) as DispatchRequest } catch {
+      return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    const { event, payload, business_id, secret } = parsed
 
-    if (!event) {
+    if (!event || event.length > MAX_EVENT_LENGTH) {
       return new Response(
         JSON.stringify({ error: 'Missing event parameter' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
+    }
+
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length > MAX_PAYLOAD_KEYS) {
+      return new Response(JSON.stringify({ error: 'payload is invalid or too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
     if (!business_id || !secret) {
@@ -118,6 +162,10 @@ serve(async (req) => {
       )
     }
 
+    const { data: allowed, error: rateError } = await supabase.rpc('check_edge_rate_limit', { p_identifier: business_id, p_action: 'webhook_dispatch', p_max_attempts: WEBHOOK_REQUESTS_PER_MINUTE, p_window_seconds: 60 })
+    if (rateError) throw new Error('Webhook rate limit unavailable')
+    if (allowed !== true) return new Response(JSON.stringify({ error: 'Webhook dispatch rate limit exceeded' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } })
+
     const timestamp = new Date().toISOString()
     const webhookPayload = { event, payload, timestamp }
 
@@ -150,7 +198,7 @@ serve(async (req) => {
         const startTime = Date.now()
 
         // SSRF check
-        if (isInternalUrl(webhook.url)) {
+        if (isInternalUrl(webhook.url) || !(await resolvedPublicHost(new URL(webhook.url).hostname))) {
           await supabase.from('webhook_logs').insert({
             webhook_id: webhook.id,
             event,
@@ -167,7 +215,7 @@ serve(async (req) => {
             method: 'POST',
             headers: buildOutboundHeaders(webhook, event, timestamp),
             body: JSON.stringify(webhookPayload),
-            signal: AbortSignal.timeout(30000),
+            signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
           })
 
           const duration = Date.now() - startTime
@@ -178,7 +226,25 @@ serve(async (req) => {
             event,
             status: success ? 'success' : 'failed',
             response_status: response.status,
-            response_body: success ? null : await response.text().catch(() => 'Unable to read response'),
+            response_body: success ? null : await (async () => {
+              const length = Number(response.headers.get('content-length') || 0)
+              if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) return '[response body truncated: size limit exceeded]'
+              if (!response.body) return ''
+              const reader = response.body.getReader()
+              const decoder = new TextDecoder()
+              let total = 0
+              let body = ''
+              try {
+                while (true) {
+                  const { done, value } = await reader.read()
+                  if (done) break
+                  total += value.byteLength
+                  if (total > MAX_RESPONSE_BYTES) { await reader.cancel(); return '[response body truncated: size limit exceeded]' }
+                  body += decoder.decode(value, { stream: true })
+                }
+                return body + decoder.decode()
+              } finally { reader.releaseLock() }
+            })(),
             duration_ms: duration,
           })
 
