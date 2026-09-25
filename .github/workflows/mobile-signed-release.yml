@@ -7,10 +7,10 @@ jobs:
   android-release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_KEYSTORE_BASE64: ${ secrets.ANDROID_KEYSTORE_BASE64 @@}
-      ANDROID_KEYSTORE_PASSWORD: ${ secrets.ANDROID_KEYSTORE_PASSWORD @@}
-      ANDROID_KEY_ALIAS: ${ secrets.ANDROID_KEY_ALIAS @@}
-      ANDROID_KEY_PASSWORD: ${ secrets.ANDROID_KEY_PASSWORD @@}
+      ANDROID_KEYSTORE_BASE64: ${ secrets.ANDROID_KEYSTORE_BASE64 }
+      ANDROID_KEYSTORE_PASSWORD: ${ secrets.ANDROID_KEYSTORE_PASSWORD }
+      ANDROID_KEY_ALIAS: ${ secrets.ANDROID_KEY_ALIAS }
+      ANDROID_KEY_PASSWORD: ${ secrets.ANDROID_KEY_PASSWORD }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -25,8 +25,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${ secrets.VITE_SUPABASE_URL @@}
-          VITE_SUPABASE_ANON_KEY: ${ secrets.VITE_SUPABASE_ANON_KEY @@}
+          VITE_SUPABASE_URL: ${ secrets.VITE_SUPABASE_URL }
+          VITE_SUPABASE_ANON_KEY: ${ secrets.VITE_SUPABASE_ANON_KEY }
       - run: node scripts/verify-native-bundle-env.mjs
       - run: npx cap sync android
       - name: Configure signing
@@ -53,7 +53,7 @@ jobs:
           }
       }
       buildTypes {""")
-          if "releaseKeystoreProperties" not in s:
+          if "def releaseKeystoreProperties" not in s:
               s=s.replace("android {", """def releaseKeystoreProperties = new Properties()
       def releaseKeystoreFile = rootProject.file('keystore.properties')
       releaseKeystoreFile.withInputStream { releaseKeystoreProperties.load(it) }
@@ -77,12 +77,12 @@ jobs:
   ios-release:
     runs-on: macos-latest
     env:
-      IOS_CERT_B64: ${ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 @@}
-      IOS_CERT_PASSWORD: ${ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD @@}
-      IOS_PROFILE_B64: ${ secrets.IOS_PROVISIONING_PROFILE_BASE64 @@}
-      IOS_KEYCHAIN_PASSWORD: ${ secrets.IOS_KEYCHAIN_PASSWORD @@}
-      IOS_TEAM_ID: ${ secrets.IOS_TEAM_ID @@}
-      IOS_BUNDLE_ID: ${ secrets.IOS_BUNDLE_ID @@}
+      IOS_CERT_B64: ${ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }
+      IOS_CERT_PASSWORD: ${ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }
+      IOS_PROFILE_B64: ${ secrets.IOS_PROVISIONING_PROFILE_BASE64 }
+      IOS_KEYCHAIN_PASSWORD: ${ secrets.IOS_KEYCHAIN_PASSWORD }
+      IOS_TEAM_ID: ${ secrets.IOS_TEAM_ID }
+      IOS_BUNDLE_ID: ${ secrets.IOS_BUNDLE_ID }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -92,8 +92,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${ secrets.VITE_SUPABASE_URL @@}
-          VITE_SUPABASE_ANON_KEY: ${ secrets.VITE_SUPABASE_ANON_KEY @@}
+          VITE_SUPABASE_URL: ${ secrets.VITE_SUPABASE_URL }
+          VITE_SUPABASE_ANON_KEY: ${ secrets.VITE_SUPABASE_ANON_KEY }
       - run: node scripts/verify-native-bundle-env.mjs
       - run: npx cap sync ios
       - name: Import Apple signing assets
