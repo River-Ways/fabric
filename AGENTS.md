@@ -4977,3 +4977,78 @@ stale bundle also makes even an existing RPC look missing.
    `20260923120000_metric_target_governance.sql` +
    `zzzzzzz_business_health_current_period.sql` to the live DB. Until then the
    health card stays honest-empty; nothing else regresses.
+
+## Session (2026-09-25): Payment closeout — E2E/test classification vs production revenue
+
+Directive: the 31 `e2e-...@example.com` accounts are confirmed automated
+test/trial identities, NOT 31 real customers. The N1,602,625 on those
+transactions is not outstanding customer revenue and not a production payment
+failure. Certify the LIVE payment system without treating test activity as
+customer failure, without deleting financial evidence, and without touching the
+already-closed payment-fee implementation beyond a real defect.
+
+### What the evidence actually is
+- `scripts/e2e-production.sh` provisions `e2e-<stamp>@example.com` and drives
+  REAL Paystack checkouts. `example.com` is IANA-reserved and non-routable, so a
+  genuine customer cannot hold such an address. That makes the payer identity
+  durable EVIDENCE, not a behavioural inference.
+- Classifier requires a POSITIVE signal (reserved domain, explicit `test` flag,
+  or `production_e2e` source). Absence of evidence leaves a row PRODUCTION.
+  Never infer test status to make a number smaller.
+
+### The one real production defect found
+`paystack-reconcile-cron` (the 5-minute reconciler) still compared the provider
+amount EXACTLY to the ledger amount. With "Pass fees to customers" enabled,
+`data.amount` is the gross customer charge while `data.requested_amount` is
+Avenize's amount — so the cron rejected/never-reconciled every legitimately
+fee-passed transaction. Fixed to use fee-aware amount sufficiency
+(`matchesLedgerWithCustomerFee`). `paystack-verify` and `paystack-webhook` were
+ALREADY correct (closed work) and were left intact.
+
+### Rule for "Pass fees to customers"
+Ledger `amount_cents` = Avenize requested amount (base + tax). Provider
+`requested_amount` must equal it; provider gross `amount` must be >= it. The
+excess is the customer-paid fee and is NOT revenue. Verified from the Paystack
+merchant dashboard (no API credential for merchant settings exists in repo/CI).
+`paystack-verify`/`paystack-webhook` (closed work) already validate this way and
+were deliberately NOT touched; only the cron was brought into line.
+
+### Deliverables
+- Migration `20260925160000_payment_e2e_test_classification.sql`:
+  `payment_is_e2e_test(jsonb)`, in-place `metadata.test=true` tagging (no
+  deletion, no status change), production-only `payment_funnel_summary` with
+  separate `test_*` totals, E2E-excluded `attribution_revenue` (`test_revenue`
+  split out), admin-gated `payment_closeout_report(days)` with disjoint buckets
+  (production / E2E / failed-abandoned / reconciled / unresolved).
+- Checkout metadata now stamps `payer_email`, `payer_ip`, `payer_user_agent`.
+- Recovery queries skip `metadata->>'test' = 'true'`.
+- Tests: `tests/database/06_payment_e2e_closeout.sql` (wired into 3 CI
+  workflows) + `tests/frontend/lib/paymentCloseout.test.ts`.
+- Report: `docs/billing/PAYMENT_CLOSEOUT_E2E_CLASSIFICATION.md`.
+
+### Gotchas hit
+- Full migration chain permanently fails on UNRELATED pre-existing breakage
+  (`create_direct_channel`, `channel_id`, etc.), and `staff.is_active` is
+  absent in the bare-postgres chain. `06_payment_e2e_closeout.sql` therefore
+  does `alter table public.staff add column if not exists is_active boolean
+  default true` at the top to match live Supabase. Do NOT "fix" that by
+  rewriting unrelated upstream migrations.
+- Keep the SQL predicate and the TS `isTestPayment` byte-for-byte consistent:
+  an earlier draft treated any `e2e-*` local part as test, which would have
+  hidden a real customer on a non-reserved domain. The reserved-domain check is
+  the only email signal.
+- The committed contract manifest was ALREADY stale on `main`; regenerating
+  it (`scripts/generate_contract_manifest.py`) is required or the
+  `contract-manifest` CI job fails.
+- Pre-existing failures NOT caused by payment work: `WorkflowBuilder.tsx` has
+  61 syntax errors (breaks `npm run typecheck`), `attendanceSession.test.ts` /
+  `metaPixel.test.ts` fail, and `audit-webhook-egress.mjs` fails. All reproduce
+  on `main`.
+- PR #177 is already MERGED. This work is parked on local branch
+  `fix/payment-e2e-test-closeout` (commit not pushed — owner action).
+
+### Live totals still to confirm
+No service-role/DB credential is available (RLS denies direct reads, `42501`),
+so live row contents could not be read. Run as a Riverways admin (or
+service-role) to certify the live numbers before quoting them:
+`select public.payment_closeout_report(90);`

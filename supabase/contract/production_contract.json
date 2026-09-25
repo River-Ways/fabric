@@ -1,10 +1,10 @@
 {
   "counts": {
-    "tables": 514,
+    "tables": 516,
     "views": 6,
-    "functions": 566,
+    "functions": 585,
     "buckets": 8,
-    "edge_functions": 27
+    "edge_functions": 28
   },
   "objects": [
     {
@@ -3569,6 +3569,22 @@
     },
     {
       "kind": "table",
+      "name": "staff_offboarding_cases",
+      "defined_in": "20260924230000_staff_offboarding_data_continuity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "staff_offboarding_items",
+      "defined_in": "20260924230000_staff_offboarding_data_continuity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "staff_secondary_roles",
       "defined_in": "20260818250000_multi_role_switching.sql",
       "repairable": true,
@@ -4090,10 +4106,10 @@
     {
       "kind": "table",
       "name": "workflow_runs",
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "20260924233000_processes_document_sharing.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4411,8 +4427,19 @@
     },
     {
       "kind": "function",
+      "name": "attendance_max_session_hours",
+      "defined_in": "20260924193504_harden_attendance_max_session_hours.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "attribution_revenue",
-      "defined_in": "20260914153000_attribution_revenue_touch_rollup.sql",
+      "defined_in": "20260925160000_payment_e2e_test_classification.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5084,7 +5111,7 @@
     {
       "kind": "function",
       "name": "clear_metric_target",
-      "defined_in": "20260923120000_metric_target_governance.sql",
+      "defined_in": "20260924210420_metric_target_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5106,7 +5133,7 @@
     {
       "kind": "function",
       "name": "clock_out_staff",
-      "defined_in": "20260817110100_presence_field_rpcs.sql",
+      "defined_in": "20260924193007_overnight_clock_out_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5464,6 +5491,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_user_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_direct_channel",
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_other_staff_id uuid"
       ]
     },
     {
@@ -6031,6 +6069,17 @@
     },
     {
       "kind": "function",
+      "name": "emit_business_lifecycle_event",
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "emit_campaign_converted",
       "defined_in": "109_event_catalog_completion_and_repairs.sql",
       "repairable": false,
@@ -6055,6 +6104,17 @@
       "kind": "function",
       "name": "emit_deal_won",
       "defined_in": "090_event_catalog_completion.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "emit_due_operational_events",
+      "defined_in": "20260925003000_due_event_automation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6328,6 +6388,17 @@
     },
     {
       "kind": "function",
+      "name": "ensure_scheduled_automation_first_run",
+      "defined_in": "20260925144315_ensure_scheduled_automation_first_run.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "evaluate_platform_alerts",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
@@ -6350,8 +6421,31 @@
     },
     {
       "kind": "function",
+      "name": "execute_business_workflow",
+      "defined_in": "20260925000001_scheduled_business_workflows.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb",
+        "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb, p_system_run boolean"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "execute_business_workflow_core",
+      "defined_in": "20260924234000_automatic_process_triggers.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "execute_due_automations",
-      "defined_in": "073_automation_secret.sql",
+      "defined_in": "20260925000005_fix_scheduled_automation_execution.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6681,6 +6775,17 @@
     },
     {
       "kind": "function",
+      "name": "get_current_membership",
+      "defined_in": "20260924230500_staff_membership_state_resolver.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_current_organization_memberships",
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "repairable": false,
@@ -6693,7 +6798,7 @@
     {
       "kind": "function",
       "name": "get_current_staff",
-      "defined_in": "045_purchase_vendor_workflow.sql",
+      "defined_in": "20260924230000_staff_offboarding_data_continuity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6882,9 +6987,9 @@
     {
       "kind": "function",
       "name": "get_plan_features",
-      "defined_in": "20260822125000_manual_payment_flow.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_plan text"
@@ -6904,7 +7009,7 @@
     {
       "kind": "function",
       "name": "get_pricing_tiers",
-      "defined_in": "20260915000000_international_usd_pricing.sql",
+      "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7466,6 +7571,17 @@
     },
     {
       "kind": "function",
+      "name": "is_channel_member",
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_channel_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "is_feature_enabled",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -7632,7 +7748,7 @@
     {
       "kind": "function",
       "name": "list_metric_targets",
-      "defined_in": "20260923120000_metric_target_governance.sql",
+      "defined_in": "20260924210420_metric_target_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7963,6 +8079,17 @@
     },
     {
       "kind": "function",
+      "name": "offboard_staff",
+      "defined_in": "20260924230001_staff_lifecycle_reproducibility.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_staff_id uuid, p_successor_staff_id uuid, p_reason text, p_effective_at timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "on_business_created",
       "defined_in": "026_job_types.sql",
       "repairable": false,
@@ -8047,6 +8174,39 @@
       "frontend_referenced": false,
       "signatures": [
         "p_incident_id uuid, p_severity text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "payment_closeout_report",
+      "defined_in": "20260925160000_payment_e2e_test_classification.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_days int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "payment_funnel_summary",
+      "defined_in": "20260925160000_payment_e2e_test_classification.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_days int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "payment_is_e2e_test",
+      "defined_in": "20260925160000_payment_e2e_test_classification.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_metadata jsonb"
       ]
     },
     {
@@ -8151,12 +8311,23 @@
     {
       "kind": "function",
       "name": "process_business_event",
-      "defined_in": "058_business_event_bus.sql",
+      "defined_in": "20260924234000_automatic_process_triggers.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         "p_event_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "process_due_business_workflows",
+      "defined_in": "20260925000001_scheduled_business_workflows.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -8195,7 +8366,7 @@
     {
       "kind": "function",
       "name": "propagate_metric_target",
-      "defined_in": "20260923120000_metric_target_governance.sql",
+      "defined_in": "20260924210420_metric_target_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8283,10 +8454,10 @@
     {
       "kind": "function",
       "name": "reactivate_staff",
-      "defined_in": "20260914172144_security_harden_staff_lifecycle_authority_v1.sql",
+      "defined_in": "20260924230001_staff_lifecycle_reproducibility.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_staff_id uuid"
       ]
@@ -8344,6 +8515,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_timesheet_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reconcile_staff_offboarding_active_configuration",
+      "defined_in": "20260925002000_staff_offboarding_active_configuration_continuity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -8738,9 +8920,9 @@
     {
       "kind": "function",
       "name": "resolve_plan_tier",
-      "defined_in": "20260821170000_payment_entitlement_sync.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -8777,6 +8959,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_requisition_id uuid, p_changes jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "retry_failed_workflows",
+      "defined_in": "20260924234000_automatic_process_triggers.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9155,6 +9348,17 @@
     },
     {
       "kind": "function",
+      "name": "run_scheduled_workflows",
+      "defined_in": "20260924234000_automatic_process_triggers.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "run_simulation",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -9173,6 +9377,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "run_workflows_for_business_event",
+      "defined_in": "20260924234000_automatic_process_triggers.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_event_id uuid"
       ]
     },
     {
@@ -9574,7 +9789,7 @@
     {
       "kind": "function",
       "name": "set_metric_target",
-      "defined_in": "20260923120000_metric_target_governance.sql",
+      "defined_in": "20260924210420_metric_target_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9822,6 +10037,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_legacy_attendance_writer",
+      "defined_in": "20260925143900_bridge_legacy_attendance_writer.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -10377,6 +10603,17 @@
     },
     {
       "kind": "function",
+      "name": "verify_full_app_readiness",
+      "defined_in": "20260924230100_full_app_readiness_gate.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "verify_portal_session",
       "defined_in": "016_customer_portal.sql",
       "repairable": false,
@@ -10528,6 +10765,9 @@
     ],
     "assess_four_reality_discrepancy": [
       "p_assessment_id uuid"
+    ],
+    "attendance_max_session_hours": [
+      ""
     ],
     "attribution_revenue": [
       "p_business_id uuid"
@@ -10818,6 +11058,9 @@
     "create_default_notification_preferences": [
       "p_user_id uuid"
     ],
+    "create_direct_channel": [
+      "p_other_staff_id uuid"
+    ],
     "create_field_visit": [
       "p_assigned_staff_id uuid, p_customer_name text, p_customer_phone text, p_customer_address text, p_lat numeric, p_lng numeric, p_radius_meters numeric, p_scheduled_at timestamptz, p_notes text"
     ],
@@ -10973,6 +11216,9 @@
     "emit_business_event": [
       "p_business_id uuid, p_event_type text, p_entity_type text, p_entity_id uuid, p_payload jsonb, p_related_entities jsonb, p_source text, p_actor_id uuid, p_capture_mode text, p_confidence numeric"
     ],
+    "emit_business_lifecycle_event": [
+      ""
+    ],
     "emit_campaign_converted": [
       ""
     ],
@@ -10980,6 +11226,9 @@
       ""
     ],
     "emit_deal_won": [
+      ""
+    ],
+    "emit_due_operational_events": [
       ""
     ],
     "emit_inventory_low": [
@@ -11054,11 +11303,21 @@
     "ensure_meeting_analytics_contract": [
       ""
     ],
+    "ensure_scheduled_automation_first_run": [
+      ""
+    ],
     "evaluate_platform_alerts": [
       ""
     ],
     "execute_automation_action": [
       "p_automation_id uuid, p_trigger_event jsonb"
+    ],
+    "execute_business_workflow": [
+      "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb",
+      "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb, p_system_run boolean"
+    ],
+    "execute_business_workflow_core": [
+      "p_workflow_id uuid, p_actor_staff_id uuid, p_input jsonb"
     ],
     "execute_due_automations": [
       ""
@@ -11149,6 +11408,9 @@
       "p_tags text[]"
     ],
     "get_current_accessible_businesses": [
+      ""
+    ],
+    "get_current_membership": [
       ""
     ],
     "get_current_organization_memberships": [
@@ -11368,6 +11630,9 @@
     "is_business_member": [
       "p_business_id uuid"
     ],
+    "is_channel_member": [
+      "p_channel_id uuid"
+    ],
     "is_feature_enabled": [
       "p_business_id uuid, p_flag_key text"
     ],
@@ -11505,6 +11770,9 @@
     "observer_snapshot": [
       "p_business_id uuid"
     ],
+    "offboard_staff": [
+      "p_staff_id uuid, p_successor_staff_id uuid, p_reason text, p_effective_at timestamptz"
+    ],
     "on_business_created": [
       ""
     ],
@@ -11528,6 +11796,15 @@
     ],
     "page_platform_oncall": [
       "p_incident_id uuid, p_severity text"
+    ],
+    "payment_closeout_report": [
+      "p_days int4"
+    ],
+    "payment_funnel_summary": [
+      "p_business_id uuid, p_days int4"
+    ],
+    "payment_is_e2e_test": [
+      "p_metadata jsonb"
     ],
     "pending_payment_requests": [
       ""
@@ -11558,6 +11835,9 @@
     ],
     "process_business_event": [
       "p_event_id uuid"
+    ],
+    "process_due_business_workflows": [
+      ""
     ],
     "profitability_by_segment": [
       "p_business_id uuid, p_segment text, p_period_start date, p_period_end date"
@@ -11609,6 +11889,9 @@
     ],
     "recompute_timesheet_totals": [
       "p_timesheet_id uuid"
+    ],
+    "reconcile_staff_offboarding_active_configuration": [
+      ""
     ],
     "record_analytics_event": [
       "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
@@ -11731,6 +12014,9 @@
     "resubmit_requisition": [
       "p_requisition_id uuid, p_changes jsonb"
     ],
+    "retry_failed_workflows": [
+      ""
+    ],
     "revenue_forecast": [
       "p_business_id uuid, p_horizon_months int4"
     ],
@@ -11833,11 +12119,17 @@
     "run_report": [
       "p_report_id uuid"
     ],
+    "run_scheduled_workflows": [
+      ""
+    ],
     "run_simulation": [
       "p_business_id uuid, p_scenario text, p_inputs jsonb"
     ],
     "run_system_health_audit": [
       "p_business_id uuid"
+    ],
+    "run_workflows_for_business_event": [
+      "p_event_id uuid"
     ],
     "said_vs_used": [
       "p_business_id uuid"
@@ -12016,6 +12308,9 @@
     "sync_kr_from_metric": [
       "p_business_id uuid"
     ],
+    "sync_legacy_attendance_writer": [
+      ""
+    ],
     "sync_notification_message": [
       ""
     ],
@@ -12167,13 +12462,15 @@
     "verify_custom_domain": [
       "p_domain text"
     ],
+    "verify_full_app_readiness": [
+      ""
+    ],
     "verify_portal_session": [
       "p_token text"
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "attendance_max_session_hours": []
+    ]
   },
   "edge_functions": [
     "api-gateway",
@@ -12189,6 +12486,7 @@
     "parse-intent",
     "paystack-initialize",
     "paystack-reconcile",
+    "paystack-reconcile-cron",
     "paystack-verify",
     "paystack-webhook",
     "platform-health-check",
@@ -12446,6 +12744,7 @@
       "webhook_logs",
       "webhooks",
       "wht_records",
+      "workflow_runs",
       "workflows"
     ],
     "rpcs": [
@@ -12492,6 +12791,7 @@
       "create_business_and_owner",
       "create_capture",
       "create_capture_attachment",
+      "create_direct_channel",
       "create_field_visit",
       "create_incident",
       "create_invite",
@@ -12527,6 +12827,7 @@
       "end_meeting",
       "enforce_approval",
       "enqueue_avenize_workflow",
+      "execute_business_workflow",
       "feature_discovery",
       "finalize_capture_attachment",
       "finalize_receipt_extraction",
@@ -12540,6 +12841,7 @@
       "get_active_time_entry",
       "get_alert_actions",
       "get_current_accessible_businesses",
+      "get_current_membership",
       "get_current_staff",
       "get_events_in_range",
       "get_exchange_rate",
@@ -12588,6 +12890,7 @@
       "objective_gap_analysis",
       "objective_progress",
       "observer_snapshot",
+      "offboard_staff",
       "open_recommendations",
       "owner_intelligence",
       "platform_ops",
@@ -12596,6 +12899,7 @@
       "profitability_by_segment",
       "profitability_leakage",
       "propagate_impact",
+      "reactivate_staff",
       "recall_similar_problems",
       "recommend_plan",
       "recommendation_effectiveness",

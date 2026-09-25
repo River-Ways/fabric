@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { matchesLedgerWithCustomerFee } from '../_shared/paymentsCore.ts'
 const getCorsHeaders = (origin?: string | null) => ({
   'Access-Control-Allow-Origin': origin === 'https://app.avenize.com' || origin === 'https://avenize.com' || origin === 'https://www.avenize.com' ? origin : 'https://app.avenize.com',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -47,8 +48,20 @@ serve(async (req) => {
       const body = await res.json().catch(() => null)
       const providerStatus = String(body?.data?.status || 'unknown').toLowerCase()
       const amount = Number(body?.data?.amount || 0)
+      const requestedAmount = Number(body?.data?.requested_amount || 0)
       const currency = String(body?.data?.currency || '')
-      const matches = amount === Number(tx.amount_cents) && currency === tx.currency
+      // "Pass fees to customers" makes data.amount the gross customer charge
+      // while data.requested_amount stays the amount Avenize asked for. Compare
+      // the ledger against the requested amount and require the gross charge to
+      // cover it; comparing against the gross charge would reject every
+      // legitimately fee-passed transaction.
+      const matches = matchesLedgerWithCustomerFee({
+        requestedAmount,
+        chargedAmount: amount,
+        ledgerAmountCents: tx.amount_cents,
+        providerCurrency: currency,
+        ledgerCurrency: tx.currency,
+      })
       const metadata = {
         ...(tx.metadata || {}),
         reconciled: true,
@@ -56,6 +69,8 @@ serve(async (req) => {
         gateway_response: body?.data?.gateway_response ?? null,
         channel: body?.data?.channel ?? null,
         fees: body?.data?.fees ?? null,
+        provider_amount: amount || null,
+        provider_requested_amount: requestedAmount || null,
       }
 
       if (providerStatus === 'success' && matches) {

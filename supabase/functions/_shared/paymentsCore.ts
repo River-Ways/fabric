@@ -100,6 +100,82 @@ export function isAmountSufficient(providerAmountKobo: number, ledgerAmountCents
   return providerAmountKobo >= ledgerAmountCents
 }
 
+// --- Customer-paid transaction fees ---
+// When the merchant setting "Pass fees to customers" is enabled, Paystack
+// charges the customer the requested amount PLUS its transaction fee. The
+// provider then reports data.amount as the gross customer charge and
+// data.requested_amount as the amount Avenize asked for. A reconciliation that
+// compares the ledger amount against data.amount therefore rejects legitimate
+// transactions; the ledger must be compared against the requested amount, with
+// the gross charge only required to be at least the requested amount.
+
+export interface ProviderReconcileAmounts {
+  /** Amount Avenize asked the customer to pay (kobo/cents). */
+  requestedAmount: number
+  /** Gross amount Paystack charged the customer (kobo/cents). */
+  chargedAmount: number
+  ledgerAmountCents: number | null | undefined
+  providerCurrency: string
+  ledgerCurrency: string | null | undefined
+}
+
+/**
+ * Verify a provider transaction settles the ledger when the customer may be
+ * paying the transaction fee. The requested amount and currency must match the
+ * ledger exactly; the gross charge must cover the requested amount (the excess
+ * is the customer-paid fee).
+ */
+export function matchesLedgerWithCustomerFee(a: ProviderReconcileAmounts): boolean {
+  if (a.ledgerAmountCents === null || a.ledgerAmountCents === undefined) return false
+  return (
+    a.requestedAmount === Number(a.ledgerAmountCents) &&
+    a.chargedAmount >= a.requestedAmount &&
+    a.providerCurrency === String(a.ledgerCurrency ?? '')
+  )
+}
+
+// --- Test / E2E transaction classification ---
+// Production gates (`scripts/e2e-production.sh`, `production_certification.py`)
+// provision disposable `e2e-<stamp>@example.com` identities and drive real
+// Paystack checkouts. Those transactions are real provider activity but they
+// are NOT customer revenue and must never be reported as production payment
+// health. Classification is evidence-based: it requires a positive E2E/test
+// signal (reserved example.com identity, explicit test flag, or the
+// provisioning source marker). Absence of evidence leaves a row classified as
+// production — test rows are never inferred away.
+
+const RESERVED_EXAMPLE_DOMAIN = /@(?:[a-z0-9-]+\.)*example\.(?:com|org|net)$/i
+
+export interface PaymentTestSignals {
+  providerEmail?: string | null
+  metadata?: Record<string, unknown> | null
+  kind?: string | null
+}
+
+/**
+ * Whether a payment row is automated test / E2E activity. `example.com` is an
+ * IANA-reserved, non-routable domain — a real customer cannot own such an
+ * address, so an `e2e-...@example.com` initiator is durable evidence of test
+ * activity rather than an inference from behaviour.
+ */
+export function isTestPayment(signals: PaymentTestSignals): boolean {
+  const metadata = signals.metadata ?? {}
+  if (metadata.test === true || metadata.is_test === true) return true
+  if (typeof metadata.source === 'string' && metadata.source === 'production_e2e') return true
+  if (signals.kind === 'test') return true
+  const email = (signals.providerEmail ?? '').trim().toLowerCase()
+  if (!email) return false
+  return RESERVED_EXAMPLE_DOMAIN.test(email)
+}
+
+/** SQL predicate mirroring isTestPayment and the payment_is_e2e_test() function. */
+export const SQL_IS_E2E_TEST = `(
+  coalesce(metadata->>'test','') in ('true','t') or
+  coalesce(metadata->>'is_test','') in ('true','t') or
+  coalesce(metadata->>'source','') = 'production_e2e' or
+  lower(coalesce(metadata->>'payer_email', metadata->>'customer_email', '')) ~ '@([a-z0-9-]+\\.)*example\\.(com|org|net)$'
+)`
+
 export function nextBillingDate(fromIso: string, cycle: BillingCycle): string {
   const d = new Date(fromIso)
   if (cycle === 'yearly') d.setFullYear(d.getFullYear() + 1)
