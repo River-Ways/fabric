@@ -43,7 +43,6 @@ def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
 
 
-
 def check_runtime_identity() -> list[str]:
     """Scan shipped application source for retired visual identity patterns."""
     failures: list[str] = []
@@ -60,6 +59,7 @@ def check_runtime_identity() -> list[str]:
             if re.search(r"Google Sans", text, re.IGNORECASE):
                 failures.append(f"retired Google Sans runtime reference found in {path.relative_to(ROOT)}")
     return sorted(set(failures))
+
 
 def main() -> int:
     failures: list[str] = []
@@ -83,7 +83,6 @@ def main() -> int:
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
-    # Typography: Geist is the only Avenize family in the effective runtime layer.
     deps = package.get("dependencies", {})
     if deps.get("@fontsource-variable/geist") != "5.3.0":
         fail("package.json must pin @fontsource-variable/geist to 5.3.0", failures)
@@ -100,15 +99,11 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    # Brand meaning and public identity.
     if "The Avenue for Business" not in index_html:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
-        # Keep the descriptive product category available for search/clarity,
-        # but do not allow it to replace the brand meaning entirely.
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
-    # Neutral-first canonical visual layer.
     required_css_fragments = [
         "--av-primary: #111111",
         "--av-surface: #FFFFFF",
@@ -125,24 +120,17 @@ def main() -> int:
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
 
-    # Canonical layer must be imported after legacy CSS so its identity wins.
     if main_ts.find("./styles/avenize-brand-final.css") < main_ts.find("./index.css"):
         fail("avenize-brand-final.css must load after index.css", failures)
 
-    # Cloudflare is the production route; Vercel is not a Git deployment target.
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
         fail("vercel.json must set git.deploymentEnabled=false", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
-    # The deployed Worker is named `fabric` (the Cloudflare service name); keep it
-    # aligned with wrangler.jsonc and the promotion/verification scripts.
-    if '"name": "fabric"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
-        fail("wrangler.jsonc must keep the canonical Worker entrypoint", failures)
-    # Production promotion is delegated to Cloudflare Workers Builds, so the
-    # manual PROMOTE workflow is optional. When present it must stay manual and
-    # restricted to main.
+    if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
+        fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
     if cloudflare_workflow:
         if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
             fail("Cloudflare production promotion must remain explicit/manual", failures)
