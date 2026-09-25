@@ -242,8 +242,8 @@ async function executeSendNotification(
   }
 
   // Generate notification content based on trigger
-  const notificationTitle = title || getDefaultNotificationTitle(automation.trigger_type, payload)
-  const notificationMessage = message || getDefaultNotificationMessage(automation.trigger_type, payload)
+  const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
+  const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
   // Get user from payload or use specified user
   const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
@@ -278,8 +278,8 @@ async function executeCreateTask(
     priority?: string
   }
 
-  const taskTitle = config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`
-  const taskDescription = config.description || getDefaultNotificationMessage(automation.trigger_type, payload)
+  const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
+  const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
@@ -304,7 +304,7 @@ async function executePostToChat(
     message?: string
   }
 
-  const message = config.message || getDefaultNotificationMessage(automation.trigger_type, payload)
+  const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
   if (!channelId) throw new Error('No target channel for chat action')
   const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
@@ -337,7 +337,7 @@ async function executeAwardMerit(
     user_id: targetUserId,
     business_id: automation.business_id,
     points: config.points || 10,
-    reason: config.reason || getDefaultNotificationTitle(automation.trigger_type, payload),
+    reason: interpolate(config.reason || getDefaultNotificationTitle(automation.trigger_type, payload), payload),
     awarded_by: automation.created_by,
   })
   if (error) throw error
@@ -358,7 +358,7 @@ async function executeAddToCashflow(
     type: direction,
     category: config.category || 'Automation',
     amount,
-    description: config.description || getDefaultNotificationMessage(automation.trigger_type, payload),
+    description: interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload),
     date: new Date().toISOString().slice(0, 10),
     reference_id: (payload.id || payload.deal_id || payload.invoice_id || null) as string | null,
     staff_id: automation.created_by,
@@ -388,7 +388,7 @@ async function executeUpdateDeal(
     updates.stage = config.stage
   }
   if (config.notes) {
-    updates.notes = config.notes
+    updates.notes = interpolate(config.notes, payload)
   }
   if (config.value_change) {
     const { data: current } = await supabase
@@ -420,6 +420,16 @@ async function executeUpdateDeal(
 }
 
 // HELPERS
+
+function interpolate(template: string, payload: Record<string, unknown>): string {
+  return template.replace(/\\{\\{\\s*([a-zA-Z0-9_.-]+)\\s*\\}\\}/g, (_match, key) => {
+    const value = key.split('.').reduce<unknown>((current, part) => {
+      if (current && typeof current === 'object') return (current as Record<string, unknown>)[part]
+      return undefined
+    }, payload)
+    return value == null ? '' : String(value)
+  })
+}
 
 function getDefaultNotificationTitle(trigger: string, payload: Record<string, unknown>): string {
   const titles: Record<string, string> = {
