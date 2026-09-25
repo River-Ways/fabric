@@ -168,20 +168,35 @@ export default function DocumentsHub() {
           upsert: false,
         })
         if (uploadError) throw uploadError
-        const { error: insertError } = await supabase.from('documents').insert({
+        const documentType = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'file' : 'file'
+        const { data: insertedDocument, error: insertError } = await supabase.from('documents').insert({
           business_id: staff.business_id,
           name: file.name,
-          type: file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'file' : 'file',
+          type: documentType,
           size: file.size,
           folder_id: currentFolder,
           url: path,
           mime_type: file.type || 'application/octet-stream',
           is_starred: false,
           category: 'business',
-        })
-        if (insertError) {
+        }).select('id').single()
+        if (insertError || !insertedDocument) {
           await supabase.storage.from('documents').remove([path]).catch(() => undefined)
-          throw insertError
+          throw insertError || new Error('Could not create the document record.')
+        }
+
+        // Keep uploaded business files available to the person-to-person document sharing flow.
+        const { error: shareableInsertError } = await supabase.from('company_documents').insert({
+          business_id: staff.business_id,
+          title: file.name,
+          document_type: documentType,
+          file_url: path,
+          status: 'active',
+        })
+        if (shareableInsertError) {
+          await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
+          await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+          throw shareableInsertError
         }
       }
       setShowUploadModal(false)
