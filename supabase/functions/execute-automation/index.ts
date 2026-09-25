@@ -402,10 +402,21 @@ async function executeUpdateDeal(
     }
   }
 
-  if (Object.keys(updates).length > 0) {
-    const { error } = await supabase.from('deals').update(updates).eq('id', dealId).eq('business_id', automation.business_id)
-    if (error) throw error
+  if (Object.keys(updates).length === 0) {
+    throw new Error('Update deal action requires at least one field to change')
   }
+
+  const { data: deal, error: dealLookupError } = await supabase
+    .from('deals')
+    .select('id, business_id')
+    .eq('id', dealId)
+    .eq('business_id', automation.business_id)
+    .maybeSingle()
+  if (dealLookupError) throw dealLookupError
+  if (!deal) throw new Error('Deal not found in the automation business')
+
+  const { error } = await supabase.from('deals').update(updates).eq('id', dealId).eq('business_id', automation.business_id)
+  if (error) throw error
 }
 
 // HELPERS
