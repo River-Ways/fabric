@@ -42,7 +42,7 @@ type StaffMember = {
   email?: string | null
 }
 
-type SharedDocument = { id: string; title: string; file_url: string | null; mime_type: string | null; version: string | null }
+type SharedDocument = { id: string; title: string; file_url: string | null; document_type: string | null }
 
 const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 
@@ -95,7 +95,7 @@ export default function Chat() {
     }
     const [{ data: team }, { data: docs }] = await Promise.all([
       supabase.from('staff').select('id,full_name,name,email').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('company_documents').select('id,title,file_url,mime_type,version').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
+      supabase.from('company_documents').select('id,title,file_url,document_type').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
     ])
     setTeamMembers((team ?? []) as StaffMember[])
     setDocuments((docs ?? []) as SharedDocument[])
@@ -518,7 +518,7 @@ export default function Chat() {
       )}
 
       {showDocumentPicker && selectedChannel && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">Share a document</h3><p className="text-xs text-[var(--av-text-secondary)]">The document will appear inside this conversation.</p></div><button onClick={() => setShowDocumentPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{documents.length === 0 ? <div className="py-8 text-center text-sm text-[var(--av-text-secondary)]">No active company documents yet.</div> : documents.map(d => <button key={d.id} onClick={() => void shareDocument(d)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><FileText size={18} className="text-[var(--av-primary)]"/><div><div className="text-sm font-medium">{d.title}</div><div className="text-xs text-[var(--av-text-secondary)]">{d.version ? `v${d.version}` : 'Document'} · View</div></div></button>)}</div></div></div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">Share a document</h3><p className="text-xs text-[var(--av-text-secondary)]">The document will appear inside this conversation.</p></div><button onClick={() => setShowDocumentPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{documents.length === 0 ? <div className="py-8 text-center text-sm text-[var(--av-text-secondary)]">No active company documents yet.</div> : documents.map(d => <button key={d.id} onClick={() => void shareDocument(d)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><FileText size={18} className="text-[var(--av-primary)]"/><div><div className="text-sm font-medium">{d.title}</div><div className="text-xs text-[var(--av-text-secondary)]">{d.document_type || 'Document'} · View</div></div></button>)}</div></div></div>
       )}
 
       {/* Contextual Feature Suggestions */}
