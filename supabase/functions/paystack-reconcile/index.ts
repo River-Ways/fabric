@@ -26,8 +26,9 @@ serve(async(req)=>{
       const body=await res.json().catch(()=>null)
       const providerStatus=String(body?.data?.status||'unknown')
       const amount=Number(body?.data?.amount||0)
+      const requestedAmount=Number(body?.data?.requested_amount||0)
       const currency=String(body?.data?.currency||'')
-      const matches=amount===Number(tx.amount_cents)&&currency===tx.currency
+      const matches=requestedAmount===Number(tx.amount_cents)&&amount>=requestedAmount&&currency===tx.currency
       if(providerStatus==='success' && matches){
         const paidAt=body?.data?.paid_at||new Date().toISOString()
         const {error:e}=await admin.from('payment_transactions').update({status:'success',verified_at:new Date().toISOString(),paid_at:paidAt,metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus,paystack_status:providerStatus,gateway_response:body?.data?.gateway_response??null,channel:body?.data?.channel??null,fees:body?.data?.fees??null}}).eq('id',tx.id).eq('status','processing')
