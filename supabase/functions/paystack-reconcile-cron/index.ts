@@ -1,6 +1,11 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { getCorsHeaders } from '../_shared/security.ts'
+const getCorsHeaders = (origin?: string | null) => ({
+  'Access-Control-Allow-Origin': origin === 'https://app.avenize.com' || origin === 'https://avenize.com' || origin === 'https://www.avenize.com' ? origin : 'https://app.avenize.com',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
+})
 
 const json = (body: unknown, status = 200, headers: Record<string,string> = getCorsHeaders()) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
