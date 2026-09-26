@@ -77,13 +77,6 @@ const VIEWS = [
 ]
 
 // Mirrors the canonical tiers on /pricing (Pricing.tsx). Update both together.
-const PRICING = [
-  { name: 'Starter', price: '₦15,000', desc: 'For getting your business organized.', features: ['Core workspace', 'CRM & contacts', 'Tasks & basic approvals', 'Up to 5 seats'], cta: 'Get started' },
-  { name: 'Team', price: '₦48,000', desc: 'For teams ready to work together.', features: ['Everything in Starter', 'Team collaboration', 'Projects & meetings', 'Up to 15 seats'], cta: 'Get started' },
-  { name: 'Business', price: '₦112,000', desc: 'For departments that need one system.', features: ['Everything in Team', 'Finance workflows', 'Approval workflows', 'Up to 30 seats'], cta: 'Get started', popular: true },
-  { name: 'Pro', price: '₦186,000', desc: 'For a growing, complex organization.', features: ['Everything in Business', 'Committees & OKRs', 'Advanced intelligence & risk', 'Up to 60 seats'], cta: 'Get started' },
-  { name: 'Scale', price: '₦380,000', desc: 'For large or multi-subsidiary operations.', features: ['Everything in Pro', 'SSO & custom roles', 'Multi-subsidiary & audit trail', 'Dedicated support'], cta: 'Talk to us' },
-]
 
 const FAQS = [
   { q: 'Will Avenize force our organization into a fixed structure?', a: 'No. Your organization can define its own hierarchy, departments, teams, branches, committees, reporting lines and approval paths. The system should reflect how your organization actually works.' },
@@ -154,8 +147,7 @@ function HeroSection() {
                 See how it feels
               </a>
             </div>
-            <p className="text-sm mb-4" style={{ color: BRAND.textSecondary }}>Plans for growing businesses · Local and international billing options · Start with what you need</p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" style={{ color: BRAND.textSecondary }}>
+            <p className="text-sm mb-4" style={{ color: BRAND.textSecondary }}>Plans for growing businesses · Local and international billing options · Start with what you need</p><div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" style={{ color: BRAND.textSecondary }}>
               <span className="flex items-center gap-2"><Shield size={15} style={{ color: BRAND.success }} />Business data isolation</span>
               <span className="flex items-center gap-2"><Check size={15} style={{ color: BRAND.success }} />Role-based access</span>
               <span className="flex items-center gap-2"><Clock size={15} style={{ color: BRAND.success }} />Audit history</span>
@@ -330,6 +322,7 @@ function PricingSection() {
     </section>
   )
 }
+
 function FAQSection() {
   const [open, setOpen] = useState<number | null>(null)
   return <section className="py-24 px-4 sm:px-6 bg-white"><div className="max-w-3xl mx-auto"><div className="text-center mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Before you start</p><h2 className="text-4xl font-bold" style={{ color: BRAND.text }}>Questions you may be asking.</h2></div><div className="space-y-3">{FAQS.map((faq, i) => <div key={faq.q} className="rounded-2xl border p-5" style={{ borderColor: BRAND.border }}><button className="w-full min-h-11 flex items-center justify-between text-left gap-4" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}><span className="font-semibold">{faq.q}</span><ChevronDown size={19} className={`shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} /></button>{open === i && <p className="mt-4 text-sm leading-relaxed pr-8" style={{ color: BRAND.textSecondary }}>{faq.a}</p>}</div>)}</div></div></section>
