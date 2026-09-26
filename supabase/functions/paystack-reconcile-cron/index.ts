@@ -16,16 +16,17 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405, corsHeaders)
 
-  const cronSecret = Deno.env.get('PLATFORM_HEALTH_CRON_SECRET')
   const supplied = req.headers.get('x-cron-secret')
-  if (!cronSecret || !supplied || supplied !== cronSecret) return json({ error: 'Unauthorized' }, 401, corsHeaders)
-
   const url = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const secret = Deno.env.get('PAYSTACK_SECRET_KEY')
   if (!url || !serviceKey || !secret) return json({ error: 'Payments are not configured' }, 503, corsHeaders)
 
   const admin = createClient(url, serviceKey)
+  if (!supplied) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+  const { data: authorized, error: authzError } = await admin.rpc('paystack_reconcile_cron_authorized', { p_secret: supplied })
+  if (authzError || authorized !== true) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+
   const cutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString()
   const { data: rows, error } = await admin
     .from('payment_transactions')
