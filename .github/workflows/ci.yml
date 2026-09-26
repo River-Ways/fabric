@@ -98,6 +98,20 @@ jobs:
       - run: npm run test:ui-contract
         name: Protect Saturday-approved taskbar interface
 
+  localization-gate:
+    name: Localization Catalog Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npm run avenize:localization:gate
+        name: Enforce complete catalogs for every exposed language
+
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-24.04
@@ -215,7 +229,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-24.04
-    needs: [typecheck, lint, unit-tests, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
