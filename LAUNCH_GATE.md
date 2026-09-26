@@ -63,14 +63,14 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 - Supabase project is **ACTIVE_HEALTHY**.
 - Meeting recording upload-path RPC reconciliation is verified in production: `create_recording_upload_path(uuid, uuid, text)` exists, is `SECURITY DEFINER`, denies `anon`, and permits `authenticated` execution; the repository reconciliation migration is present on `main`.
 - Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
-- Live payment data currently contains **31 `payment_transactions` rows: 0 success, 0 failed, 31 processing**. Therefore no successful production Paystack transaction has been independently evidenced.
+- Live payment data currently contains **31 `payment_transactions` rows: 0 success, 0 failed, 31 processing**. Direct production SQL recheck on 2026-09-26 confirmed all 31 remain processing; the oldest rows are from 2026-09-02/09-12. The `paystack-reconcile-cron` Edge Function is ACTIVE, but the production `pg_cron` inventory contains no Paystack reconciliation job. Therefore no successful production Paystack transaction has been independently evidenced and the automated reconciliation path is not currently proven to run.
 - Required Paystack Edge Functions are active, including `subscription-checkout`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`.
 - Current production verification is blocked by the external production delivery layer: the authoritative `app.avenize.com` host has previously returned a Cloudflare-managed `403` challenge, and the latest Cloudflare deployment associated with the meeting Stage 1 commit reported failure. Until that delivery path is resolved, browser-based live auth and funnel certification cannot be completed honestly.
 - The marketing homepage conversion cleanup is now on `main`: duplicated pricing authority was removed, stale six-plan copy was removed, and the homepage pricing CTA points to `/pricing`.
 
 ## Current verdict
 
-- **Controlled beta: NO-GO for certification** until production delivery is reachable and the remaining live auth/payment checks can actually execute. The live RLS attack suite is now independently green.
+- **Controlled beta: NO-GO for certification** until production delivery is reachable and the remaining live auth/payment checks can actually execute. The live RLS attack suite is independently green.
 - **Paid acquisition: NO-GO** until every row above is ✅.
 
 ### Remaining closure sequence
@@ -92,3 +92,12 @@ The continuous closeout pass independently rechecked the repository and landed t
 These changes are source-verified on main. They do not close live gates that require access to the authoritative Cloudflare delivery path, real payment provider settlement, production-authenticated E2E, or physical mobile devices.
 
 The certification rule remains fail-closed: code-side completion is not promoted to paid-acquisition GO until live evidence exists for those gates.
+
+
+## Continuous execution evidence — 2026-09-26 (latest pass)
+
+- Supabase production recheck: project ACTIVE_HEALTHY; migration chain current through `20260926152940`.
+- Payment recheck: 31/31 `payment_transactions` are still `processing`; no production success or failure rows are present.
+- Reconciliation infrastructure recheck: `paystack-reconcile-cron` Edge Function is ACTIVE, but production `cron.job` contains no Paystack reconciliation schedule. This is an operational scheduling gap, not a reason to fabricate settlement evidence.
+- RLS production attack suite remains recorded as passed and is no longer a pending closure step.
+- Static store-readiness, localization, SEO discovery assets, payment closeout contract, and public auth matrix remain source-verifiable; physical device/store-console checks remain external.
