@@ -58,16 +58,25 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 | 4 | Mobile UX production pass | 🟡 | [code] Responsive shell + mobile app builds green; device pass pending |
 | 5 | Support/help readiness | 🟡 | [code] Help Guide + support tickets module exist; launch runbook pending |
 
+## Current verified production state — 2026-09-26
+
+- Supabase project is **ACTIVE_HEALTHY**.
+- Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
+- Live payment data currently contains **31 `payment_transactions` rows: 0 success, 0 failed, 31 processing**. Therefore no successful production Paystack transaction has been independently evidenced.
+- Required Paystack Edge Functions are active, including `subscription-checkout`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`.
+- Current production verification is blocked by the external production delivery layer: the authoritative `app.avenize.com` host has previously returned a Cloudflare-managed `403` challenge, and the latest Cloudflare deployment associated with the meeting Stage 1 commit reported failure. Until that delivery path is resolved, browser-based live auth and funnel certification cannot be completed honestly.
+- The marketing homepage conversion cleanup is now on `main`: duplicated pricing authority was removed, stale six-plan copy was removed, and the homepage pricing CTA points to `/pricing`.
+
 ## Current verdict
 
-- **Controlled beta (10–30 ICP users): GO** — once the two `[live]` P0 rows
-  (real Paystack transaction + live auth matrix) are executed.
+- **Controlled beta: NO-GO for certification** until production delivery is reachable and the live auth/payment/security checks can actually execute.
 - **Paid acquisition: NO-GO** until every row above is ✅.
 
-### How to close the remaining live rows
-1. Apply pending migrations to production Supabase (`scripts/apply_migrations_live.sh`).
-2. Run one real Paystack transaction (small amount, refund after) and watch:
-   checkout → attempt row → webhook → subscription active → entitlement plan
-   → module gate opens.
-3. Run the 7-leg auth matrix in an incognito window against production.
-4. Re-run `tests/database/04_rls_attack_suite.sql` against the live DB.
+### Remaining closure sequence
+1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
+2. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
+3. Run the 7-leg auth matrix against production.
+4. Run the live RLS attack suite against production.
+5. Run the mobile/device pass.
+6. Run the final SEO/content and support runbooks.
+7. Re-run this gate from fresh production evidence and only then permit paid acquisition.
