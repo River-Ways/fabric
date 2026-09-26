@@ -77,10 +77,9 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
 2. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
 3. Run the 7-leg auth matrix against production. The repository now exposes `npm run test:ux:production`, which targets `https://app.avenize.com` without starting a local server.
-4. Run the live RLS attack suite against production.
-5. Run the mobile/device pass.
-6. Run the final SEO/content and support runbooks.
-7. Re-run this gate from fresh production evidence and only then permit paid acquisition.
+4. Run the mobile/device pass.
+5. Run the final SEO/content and support runbooks.
+6. Re-run this gate from fresh production evidence and only then permit paid acquisition.
 
 ## Execution closeout — 2026-09-26
 
