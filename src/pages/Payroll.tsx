@@ -267,8 +267,6 @@ export default function PayrollPage() {
     }
   }
 
-  function formatCurrencyValue(amount: number): string { return formatCurrencyLocale(amount,'NGN') }
-
   function formatDateValue(dateStr: string): string { return formatDateLocale(dateStr) }
 
   return (
