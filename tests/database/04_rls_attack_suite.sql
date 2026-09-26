@@ -99,7 +99,9 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 -- Deterministic UUIDs so the test is reproducible.
 -- Runs as the connection owner (superuser): bypasses RLS for seeding.
 -- ------------------------------------------------------------------
-DO $$
+DO $
+DECLARE
+  trigger_row record;
 BEGIN
   -- Seed fixtures directly: temporarily disable only the current
   -- business-created side-effect triggers. Trigger names changed during the
