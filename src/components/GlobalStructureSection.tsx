@@ -29,6 +29,7 @@ export default function GlobalStructureSection() {
   const [membershipRole, setMembershipRole] = useState<string | null>(null)
   const canManage = membershipRole === 'group_owner' || membershipRole === 'group_admin'
   const [organizationId, setOrganizationId] = useState<string | null>(null)
+  const [orgConfig, setOrgConfig] = useState<{ country_code: string | null; default_currency_code: string | null; default_timezone: string | null }>({ country_code: null, default_currency_code: null, default_timezone: null })
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -51,6 +52,12 @@ export default function GlobalStructureSection() {
       return
     }
     setOrganizationId(business.organization_id)
+    const { data: organization } = await supabase
+      .from('organizations')
+      .select('country_code, default_currency_code, default_timezone')
+      .eq('id', business.organization_id)
+      .maybeSingle()
+    setOrgConfig(organization ?? { country_code: null, default_currency_code: null, default_timezone: null })
     if (session?.user?.id) {
       const { data: membership } = await supabase
         .from('organization_memberships')
@@ -88,9 +95,9 @@ export default function GlobalStructureSection() {
       legal_name: String(form.get('legal_name') || '').trim(),
       registration_number: String(form.get('registration_number') || '').trim() || null,
       tax_identifier: String(form.get('tax_identifier') || '').trim() || null,
-      country_code: String(form.get('country_code') || '').trim().toUpperCase() || null,
-      currency_code: String(form.get('currency_code') || '').trim().toUpperCase() || null,
-      timezone: String(form.get('timezone') || '').trim() || null,
+      country_code: String(form.get('country_code') || orgConfig.country_code || 'NG').trim().toUpperCase(),
+      currency_code: String(form.get('currency_code') || orgConfig.default_currency_code || 'NGN').trim().toUpperCase(),
+      timezone: String(form.get('timezone') || orgConfig.default_timezone || 'Africa/Lagos').trim(),
     })
     setSaving(false)
     if (saveError) setError(saveError.message)
