@@ -80,3 +80,14 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 5. Run the mobile/device pass.
 6. Run the final SEO/content and support runbooks.
 7. Re-run this gate from fresh production evidence and only then permit paid acquisition.
+
+## Execution closeout — 2026-09-26
+
+The continuous closeout pass independently rechecked the repository and landed two final QA corrections after the marketing conversion work:
+
+- PR #196 — homepage conversion foundation: removed duplicated homepage pricing authority, corrected stale plan-count language, added global billing/trust messaging, and made /pricing the canonical commercial destination.
+- PR #197 — launch QA hardening: updated the marketing smoke test to assert the current LandingEnhanced surface and canonical /pricing CTA; corrected the production payment matrix so NGN uses Paystack response semantics while USD uses Paddle transaction/reference semantics; added verify/reconcile/Paddle function probes.
+
+These changes are source-verified on main. They do not close live gates that require access to the authoritative Cloudflare delivery path, real payment provider settlement, production-authenticated E2E, live RLS attack execution, or physical mobile devices.
+
+The certification rule remains fail-closed: code-side completion is not promoted to paid-acquisition GO until live evidence exists for those gates.
