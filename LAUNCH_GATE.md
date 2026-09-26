@@ -76,7 +76,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 ### Remaining closure sequence
 1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
 2. Resolve the two non-E2E processing transactions through provider verification; never infer settlement from the local ledger.
-3. Restore/verify the Paystack reconciliation scheduler using the existing authenticated Edge Function; do not weaken its secret boundary merely to make the scheduler appear green.
+3. Verify successful execution of the existing Paystack reconciliation scheduler; the schedule is registered and active, but execution history is not yet independently proven.
 4. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
 5. Run the 7-leg auth matrix against production. The repository exposes `npm run test:ux:production`, targeting `https://app.avenize.com` without starting a local server.
 6. Run the mobile/device pass.
@@ -98,7 +98,7 @@ The certification rule remains fail-closed: code-side completion is not promoted
 
 - Supabase production recheck: project ACTIVE_HEALTHY; migration chain current through `20260926152940`.
 - Payment recheck: 31/31 `payment_transactions` are still `processing`; no production success or failure rows are present.
-- Reconciliation infrastructure recheck: `paystack-reconcile-cron` Edge Function is ACTIVE, but production `cron.job` contains no Paystack reconciliation schedule. This is an operational scheduling gap, not a reason to fabricate settlement evidence.
+- Reconciliation infrastructure recheck: `paystack-reconcile-cron` Edge Function is ACTIVE and production `cron.job` contains an active `avenize-paystack-reconcile` schedule every 5 minutes, posting to the authenticated reconciliation Edge Function with the Vault-backed `paystack_reconcile_cron_secret`. Current `cron.job_run_details` has no retained run rows for this job, so scheduler registration is verified but successful execution is not yet independently proven.
 - RLS production attack suite remains recorded as passed and is no longer a pending closure step.
 - Static store-readiness, localization, SEO discovery assets, payment closeout contract, and public auth matrix remain source-verifiable; physical device/store-console checks remain external.
 
