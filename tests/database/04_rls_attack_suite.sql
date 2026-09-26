@@ -101,9 +101,21 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 -- ------------------------------------------------------------------
 DO $$
 BEGIN
-  -- Seed fixtures directly: disable the business-insert side-effect trigger
-  -- (auto-create #general channel) which expects staff to already exist.
-  ALTER TABLE public.businesses DISABLE TRIGGER on_business_created;
+  -- Seed fixtures directly: temporarily disable only the current
+  -- business-created side-effect triggers. Trigger names changed during the
+  -- schema evolution; discover them instead of hard-coding a retired name.
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
@@ -155,7 +167,18 @@ BEGIN
           'INV-B-001', 'Business B Client', 'b@biz-b.test', 1000, 'draft', CURRENT_DATE)
   ON CONFLICT (id) DO NOTHING;
 
-  ALTER TABLE public.businesses ENABLE TRIGGER on_business_created;
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
 END $$;
 
 -- ------------------------------------------------------------------
