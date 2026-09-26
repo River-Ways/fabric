@@ -64,7 +64,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 - Meeting recording upload-path RPC reconciliation is verified in production: `create_recording_upload_path(uuid, uuid, text)` exists, is `SECURITY DEFINER`, denies `anon`, and permits `authenticated` execution; the repository reconciliation migration is present on `main`.
 - Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
 Live payment data was rechecked after the reconciliation scheduler became active: the previously observed processing backlog is no longer present in the direct `processing` query. The scheduler's latest retained run is `succeeded` at `2026-09-26 22:35:00 UTC`. No row was manually marked successful. This evidence supports that automated reconciliation is executing, but it does not by itself constitute the required real Paystack purchase/refund certification.
-- Required Paystack Edge Functions include `subscription-management`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`. The legacy `subscription-checkout` deployment is independently retired in production: direct POST verification returned HTTP 410 Gone, matching the repository retirement contract.
+- Required Paystack Edge Functions include `subscription-management`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`. The legacy `subscription-checkout` deployment is independently reconciled in production: deployed version 13 contains the self-contained HTTP 410 retirement runtime, with no checkout logic or dependency on shared runtime imports.
 - Current production verification is blocked by the external production delivery layer: the authoritative `app.avenize.com` host has previously returned a Cloudflare-managed `403` challenge, and the latest Cloudflare deployment associated with the meeting Stage 1 commit reported failure. Until that delivery path is resolved, browser-based live auth and funnel certification cannot be completed honestly.
 - The marketing homepage conversion cleanup is now on `main`: duplicated pricing authority was removed, stale six-plan copy was removed, and the homepage pricing CTA points to `/pricing`.
 
@@ -108,7 +108,7 @@ The earlier statement that all 31 processing rows represented production payment
 
 ## Canonical checkout correction — 2026-09-26
 
-The repository contract is explicit: `subscription-management` is the sole production checkout entrypoint. `subscription-checkout` is retired and must return HTTP 410 if reached. A production deployment that still exposes the legacy function is a deployment-drift defect and remains a live closure item until independently verified retired.
+The repository contract is explicit: `subscription-management` is the sole production checkout entrypoint. The legacy `subscription-checkout` deployment was reconciled directly in production on 2026-09-26: deployed version 13 is the self-contained retirement runtime and the deployment metadata matches the repository retirement contract. It must remain HTTP 410 if reached and must not be used as a checkout path.
 
 
 ## Paystack reconciliation closeout — 2026-09-26
