@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 
@@ -266,12 +267,7 @@ export default function PayrollPage() {
     }
   }
 
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-    }).format(amount)
-  }
+  function formatCurrencyValue(amount: number): string { return formatCurrencyLocale(amount,'NGN') }
 
   function formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString('en-NG', {
