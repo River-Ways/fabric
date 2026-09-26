@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Building2, Globe2, Landmark, MapPin, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
+import { useAuth } from '../lib/AuthContext'
 import { AvenizeState } from './AvenizeState'
 
 type Row = {
@@ -24,10 +25,15 @@ type Row = {
 
 export default function GlobalStructureSection() {
   const { activeBusinessId } = useBusiness()
+  const { staff } = useAuth()
+  const canManage = staff?.role === 'owner' || staff?.role === 'admin'
   const [organizationId, setOrganizationId] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showEntityForm, setShowEntityForm] = useState(false)
+  const [showUnitForm, setShowUnitForm] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   async function load() {
     if (!activeBusinessId) return
@@ -58,6 +64,43 @@ export default function GlobalStructureSection() {
   const operatingUnits = useMemo(() => new Map(rows.filter(r => r.operating_unit_id).map(r => [r.operating_unit_id, r.operating_unit_name])), [rows])
   const locations = useMemo(() => new Map(rows.filter(r => r.location_id).map(r => [r.location_id, r.location_name])), [rows])
 
+  async function saveLegalEntity(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!organizationId || !canManage) return
+    const form = new FormData(e.currentTarget)
+    setSaving(true); setError(null)
+    const { error: saveError } = await supabase.from('legal_entities').insert({
+      organization_id: organizationId,
+      business_id: activeBusinessId,
+      legal_name: String(form.get('legal_name') || '').trim(),
+      registration_number: String(form.get('registration_number') || '').trim() || null,
+      tax_identifier: String(form.get('tax_identifier') || '').trim() || null,
+      country_code: String(form.get('country_code') || 'NG').trim().toUpperCase(),
+      currency_code: String(form.get('currency_code') || 'NGN').trim().toUpperCase(),
+      timezone: String(form.get('timezone') || 'Africa/Lagos').trim(),
+    })
+    setSaving(false)
+    if (saveError) setError(saveError.message)
+    else { setShowEntityForm(false); await load() }
+  }
+
+  async function saveOperatingUnit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!organizationId || !canManage) return
+    const form = new FormData(e.currentTarget)
+    setSaving(true); setError(null)
+    const { error: saveError } = await supabase.from('operating_units').insert({
+      organization_id: organizationId,
+      business_id: activeBusinessId,
+      code: String(form.get('code') || '').trim().toUpperCase(),
+      name: String(form.get('name') || '').trim(),
+      unit_type: String(form.get('unit_type') || 'branch'),
+    })
+    setSaving(false)
+    if (saveError) setError(saveError.message)
+    else { setShowUnitForm(false); await load() }
+  }
+
   if (loading) return <AvenizeState kind="loading" title="Loading global structure" description="Resolving your organization, legal entities and operating units." />
   if (error) return <AvenizeState kind="error" title="Global structure unavailable" description={error} action={{ label: 'Retry', onClick: load }} />
 
@@ -76,6 +119,38 @@ export default function GlobalStructureSection() {
         </button>
       </div>
 
+      {(showEntityForm || showUnitForm) && canManage && (
+        <div className="grid md:grid-cols-2 gap-4">
+          {showEntityForm && (
+            <form onSubmit={saveLegalEntity} className="rounded-2xl border border-black/[0.07] bg-white p-4 space-y-3">
+              <h3 className="font-semibold text-sm">New legal entity</h3>
+              <input name="legal_name" required placeholder="Legal name" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" />
+              <div className="grid grid-cols-2 gap-2">
+                <input name="registration_number" placeholder="Registration number" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                <input name="tax_identifier" placeholder="Tax identifier" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <input name="country_code" defaultValue="NG" placeholder="Country" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                <input name="currency_code" defaultValue="NGN" placeholder="Currency" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                <input name="timezone" defaultValue="Africa/Lagos" placeholder="Timezone" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+              </div>
+              <button disabled={saving} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm">{saving ? 'Saving…' : 'Create legal entity'}</button>
+            </form>
+          )}
+          {showUnitForm && (
+            <form onSubmit={saveOperatingUnit} className="rounded-2xl border border-black/[0.07] bg-white p-4 space-y-3">
+              <h3 className="font-semibold text-sm">New operating unit</h3>
+              <input name="name" required placeholder="Unit name" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" />
+              <input name="code" required placeholder="Code, e.g. LAGOS-HQ" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" />
+              <select name="unit_type" defaultValue="branch" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm">
+                <option value="business">Business</option><option value="division">Division</option><option value="department">Department</option><option value="branch">Branch</option><option value="cost_center">Cost center</option><option value="profit_center">Profit center</option>
+              </select>
+              <button disabled={saving} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm">{saving ? 'Saving…' : 'Create operating unit'}</button>
+            </form>
+          )}
+        </div>
+      )}
+
       <div className="grid sm:grid-cols-3 gap-3">
         <Summary icon={<Landmark size={17} />} label="Legal entities" value={legalEntities.size} />
         <Summary icon={<Building2 size={17} />} label="Operating units" value={operatingUnits.size} />
@@ -93,7 +168,7 @@ export default function GlobalStructureSection() {
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {rows.map((row) => (
-              <div key={row.business_id} className="p-4 grid md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-4 items-center">
+              <div key={row.operating_unit_id ?? `${row.business_id}-business`} className="p-4 grid md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-4 items-center">
                 <div>
                   <div className="font-medium">{row.business_name}</div>
                   <div className="text-xs text-black/45 mt-0.5 capitalize">{row.entity_type.replace('_', ' ')}</div>
