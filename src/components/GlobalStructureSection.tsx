@@ -25,12 +25,14 @@ type Row = {
 
 export default function GlobalStructureSection() {
   const { activeBusinessId } = useBusiness()
-  const { staff, session } = useAuth()
+  const { session } = useAuth()
   const [membershipRole, setMembershipRole] = useState<string | null>(null)
   const canManage = membershipRole === 'group_owner' || membershipRole === 'group_admin'
   const [organizationId, setOrganizationId] = useState<string | null>(null)
   const [orgConfig, setOrgConfig] = useState<{ country_code: string | null; default_currency_code: string | null; default_timezone: string | null }>({ country_code: null, default_currency_code: null, default_timezone: null })
   const [rows, setRows] = useState<Row[]>([])
+  const [legalEntityOptions, setLegalEntityOptions] = useState<Array<{ id: string; legal_name: string }>>([])
+  const [unitOptions, setUnitOptions] = useState<Array<{ id: string; name: string; code: string }>>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showEntityForm, setShowEntityForm] = useState(false)
@@ -70,6 +72,12 @@ export default function GlobalStructureSection() {
     } else {
       setMembershipRole(null)
     }
+    const [{ data: legalEntitiesData }, { data: unitData }] = await Promise.all([
+      supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
+      supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
+    ])
+    setLegalEntityOptions(legalEntitiesData ?? [])
+    setUnitOptions(unitData ?? [])
     const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
       p_organization_id: business.organization_id,
     })
@@ -112,6 +120,8 @@ export default function GlobalStructureSection() {
     const { error: saveError } = await supabase.from('operating_units').insert({
       organization_id: organizationId,
       business_id: activeBusinessId,
+      legal_entity_id: String(form.get('legal_entity_id') || '').trim() || null,
+      parent_operating_unit_id: String(form.get('parent_operating_unit_id') || '').trim() || null,
       code: String(form.get('code') || '').trim().toUpperCase(),
       name: String(form.get('name') || '').trim(),
       unit_type: String(form.get('unit_type') || 'branch'),
@@ -163,6 +173,14 @@ export default function GlobalStructureSection() {
               <h3 className="font-semibold text-sm">New operating unit</h3>
               <input name="name" required placeholder="Unit name" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" />
               <input name="code" required placeholder="Code, e.g. LAGOS-HQ" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" />
+              <select name="legal_entity_id" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" defaultValue="">
+                <option value="">No legal entity mapping</option>
+                {legalEntityOptions.map((entity) => <option key={entity.id} value={entity.id}>{entity.legal_name}</option>)}
+              </select>
+              <select name="parent_operating_unit_id" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" defaultValue="">
+                <option value="">Top-level unit</option>
+                {unitOptions.map((unit) => <option key={unit.id} value={unit.id}>{unit.name} ({unit.code})</option>)}
+              </select>
               <select name="unit_type" defaultValue="branch" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm">
                 <option value="business">Business</option><option value="division">Division</option><option value="department">Department</option><option value="branch">Branch</option><option value="cost_center">Cost center</option><option value="profit_center">Profit center</option>
               </select>
