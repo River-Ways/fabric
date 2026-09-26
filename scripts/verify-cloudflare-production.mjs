@@ -83,7 +83,10 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
     try {
       const response = await fetch(check.url, { redirect: 'manual' })
       if (response.status !== check.status) {
-        fail(`${check.label} (got HTTP ${response.status})`)
+        const mitigation = response.headers.get('cf-mitigated')
+        const ray = response.headers.get('cf-ray')
+        const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
+        fail(`${check.label} (got HTTP ${response.status}${suffix ? `; ${suffix}` : ''})`)
         continue
       }
       let ok = true
@@ -104,4 +107,7 @@ const passes = checks.filter((line) => line.startsWith('PASS:'))
 const notes = checks.filter((line) => line.startsWith('NOTE:'))
 console.log(checks.join('\n'))
 console.log(`\nCloudflare production configuration: ${passes.length}/${checks.length - notes.length} checks passing; ${notes.length} non-blocking note(s).`)
+if (process.env.VERIFY_CLOUDFLARE_LIVE === '1' && failures.some(line => line.includes('cf-mitigated=challenge'))) {
+  console.log('LIVE BLOCKER: Cloudflare challenge shielded at least one production probe. This requires a Cloudflare-side verifier allowlist/bypass or an operator browser verification; the application cannot safely override this from source code.')
+}
 if (failures.length) process.exit(1)
