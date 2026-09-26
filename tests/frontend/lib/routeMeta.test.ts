@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 // Mirror of the logic in src/components/RouteMeta.tsx (pure function copy —
 // kept in lockstep so the boundary is test-covered without a DOM).
 const PUBLIC_ROUTES = new Set([
-  '/', '/v1', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
+  '/', '/pricing', '/signup', '/book', '/leads', '/lead',
   '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
 ]);
 const PUBLIC_PREFIXES = ['/book/'];
@@ -18,8 +18,8 @@ const isPublic = (pathname: string): boolean =>
   PUBLIC_ROUTES.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 
 describe('RouteMeta public/private boundary', () => {
-  it('marketing + signup/login + legal/help routes are indexable', () => {
-    for (const p of ['/', '/v1', '/pricing', '/signup', '/login', '/privacy', '/terms', '/cookies', '/contact', '/knowledge']) {
+  it('marketing + signup + legal/help routes are indexable', () => {
+    for (const p of ['/', '/pricing', '/signup', '/privacy', '/terms', '/cookies', '/contact', '/knowledge']) {
       expect(isPublic(p)).toBe(true);
     }
   });
@@ -29,6 +29,12 @@ describe('RouteMeta public/private boundary', () => {
     expect(isPublic('/book/acme-roofing')).toBe(true);
     expect(isPublic('/leads')).toBe(true);
     expect(isPublic('/lead')).toBe(true);
+  });
+
+  it('auth utility routes are never indexable', () => {
+    for (const p of ['/login', '/v1', '/forgot-password', '/update-password']) {
+      expect(isPublic(p)).toBe(false);
+    }
   });
 
   it('the app shell is never indexable', () => {
@@ -50,7 +56,7 @@ describe('RouteMeta public/private boundary', () => {
   });
 
   it('auth flow utility routes are never indexable', () => {
-    for (const p of ['/onboarding', '/forgot-password', '/update-password', '/auth/callback', '/upgrade']) {
+    for (const p of ['/onboarding', '/auth/callback', '/upgrade']) {
       expect(isPublic(p)).toBe(false);
     }
   });
