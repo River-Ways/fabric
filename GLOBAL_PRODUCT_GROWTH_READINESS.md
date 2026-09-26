@@ -527,7 +527,7 @@ This closes the missing structural distinction between business tenant, legal en
 ### Stage 2 continuation — management surface and integrity hardening
 Status: **IMPLEMENTED / DATABASE VERIFIED; DEPLOYMENT CERTIFICATION PENDING**
 
-The Organization → Global Structure surface now supports authorized creation of legal entities and operating units, while preserving organization-scoped RLS. The global tab selector was corrected so Structure, Global Structure and Governance remain distinct routes. Display keys now support multiple operating units per business.
+The Organization → Global Structure surface now supports organization-membership-authorized creation of legal entities and operating units, while preserving organization-scoped RLS. Legal entities can be created at organization level instead of incorrectly forcing a duplicate mapping to the active business; organization defaults provide the country/currency/timezone context. The global tab selector was corrected so Structure, Global Structure and Governance remain distinct routes. Display keys now support multiple operating units per business.
 
 Production verification after the Stage 2 continuation:
 - 38 businesses
@@ -538,5 +538,6 @@ Production verification after the Stage 2 continuation:
 - legal_entities and operating_units: RLS + FORCE RLS enabled
 - structure/consolidation SECURITY DEFINER RPCs: fixed search_path, authenticated execution only
 - structural cross-organization insert probes rejected by integrity triggers
+- operating-unit parent links now reject cross-organization parents and self-parenting
 
 The authoritative production host remains Cloudflare, so this stage is not marked fully certified until the source/build gate and Cloudflare live verification can execute successfully.
