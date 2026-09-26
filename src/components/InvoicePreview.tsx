@@ -13,8 +13,6 @@ interface InvoicePreviewProps {
 export default function InvoicePreview({ invoice, onClose, onSendEmail, onDownloadPDF, onGeneratePaymentLink }: InvoicePreviewProps) {
   const { branding } = useBranding()
   const companyName = branding.custom_name || 'Your Business'
-  
-  const formatCurrencyValue = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
   const statusColors: Record<string, string> = {
     draft: 'bg-white text-black',
