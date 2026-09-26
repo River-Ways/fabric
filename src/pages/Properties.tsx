@@ -491,11 +491,11 @@ export default function PropertiesPage() {
                   {/* Price */}
                   <div className="mt-3 flex items-baseline gap-2">
                     {property.listing_type !== 'rent' && property.price && (
-                      <span className="text-lg font-bold text-[var(--av-text)]">{formatCurrency(property.price)}</span>
+                      <span className="text-lg font-bold text-[var(--av-text)]">{formatCurrencyLocale(property.price)}</span>
                     )}
                     {property.listing_type !== 'sale' && property.rent_amount && (
                       <span className="text-lg font-bold text-[var(--av-text)]">
-                        {formatCurrency(property.rent_amount)}
+                        {formatCurrencyLocale(property.rent_amount)}
                         <span className="text-sm font-normal text-[var(--av-text-muted)]">/mo</span>
                       </span>
                     )}
@@ -575,8 +575,8 @@ export default function PropertiesPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-[var(--av-text)]">
-                      {property.listing_type !== 'rent' && property.price ? formatCurrency(property.price) : ''}
-                      {property.listing_type !== 'sale' && property.rent_amount ? formatCurrency(property.rent_amount) + '/mo' : ''}
+                      {property.listing_type !== 'rent' && property.price ? formatCurrencyLocale(property.price) : ''}
+                      {property.listing_type !== 'sale' && property.rent_amount ? formatCurrencyLocale(property.rent_amount) + '/mo' : ''}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -700,14 +700,14 @@ export default function PropertiesPage() {
                   {selectedProperty.listing_type !== 'rent' && selectedProperty.price && (
                     <div>
                       <p className="text-xs text-[var(--av-text-muted)]">Sale Price</p>
-                      <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(selectedProperty.price)}</p>
+                      <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrencyLocale(selectedProperty.price)}</p>
                     </div>
                   )}
                   {selectedProperty.listing_type !== 'sale' && selectedProperty.rent_amount && (
                     <div>
                       <p className="text-xs text-[var(--av-text-muted)]">Monthly Rent</p>
                       <p className="text-2xl font-bold text-[var(--av-text)]">
-                        {formatCurrency(selectedProperty.rent_amount)}
+                        {formatCurrencyLocale(selectedProperty.rent_amount)}
                         <span className="text-sm font-normal text-[var(--av-text-muted)]">/month</span>
                       </p>
                     </div>
