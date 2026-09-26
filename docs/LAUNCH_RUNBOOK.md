@@ -46,3 +46,47 @@ Operational closeout sequence for paid acquisition. This runbook is intentionall
 ## Final certification
 
 Paid acquisition is permitted only when every P0/P1 launch-gate row is green with fresh evidence. A code change, deployment, test file, or previous AI-dev report does not substitute for live evidence.
+
+
+## Meeting smoke
+
+Verify a real native Avenize meeting through:
+
+`join attempt → joined → disconnect/reconnect → left → recording → upload → transcription → report → attendance receipt`
+
+Confirm staff and guest identity are meaningful. Attendance must remain durable even if recording or transcription fails.
+
+## Incident handling
+
+### Payment failure
+- Do not manually grant entitlement.
+- Capture provider reference and transaction status.
+- Inspect webhook, verify and reconcile paths.
+- Retry only through the supported payment flow.
+
+### Authentication failure
+- Preserve affected user and timestamp.
+- Check auth/service evidence.
+- Do not disable tenant or role controls as a workaround.
+- Reproduce with a dedicated test account.
+
+### Meeting capture failure
+- Preserve attendance independently of recording.
+- Check recording-media status and upload path.
+- Check transcription invocation/status.
+- Do not fabricate a transcript or meeting report.
+
+## Acquisition monitoring
+
+Monitor landing visits, signup starts/completions, onboarding completion, activated workspaces, checkout starts, successful/failed payments, entitlement activation, support tickets, authentication errors, meeting/recording failures, and attribution source/campaign.
+
+Any metric without an independently verified source is unknown.
+
+## Human-only actions
+
+Only request these after all repository/database work has been exhausted:
+
+- approve/promote the controlled Cloudflare production release;
+- complete any Cloudflare challenge/allowlist action required by the account;
+- perform the authorized real Paystack transaction/refund;
+- run the physical iOS/Android device pass.
