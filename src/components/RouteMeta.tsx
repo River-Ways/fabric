@@ -1,63 +1,123 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/** Runtime robots/canonical boundary for the SPA. */
-const PUBLIC_ROUTES = new Set([
-  '/', '/v1', '/pricing', '/signup', '/login', '/book', '/leads', '/lead',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
-  '/alternatives', '/answers', '/compare',
-]);
-const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/'];
-
-function isPublic(pathname: string): boolean {
-  if (PUBLIC_ROUTES.has(pathname)) return true;
-  return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+type RouteSeo = {
+  title: string
+  description: string
 }
 
-function setUrlMeta(selector: string, url: string, attribute: 'href' | 'content') {
-  const element = document.querySelector<HTMLLinkElement | HTMLMetaElement>(selector);
-  if (element) element.setAttribute(attribute, url);
+const PUBLIC_ROUTES = new Set([
+  '/', '/v1', '/pricing', '/signup', '/book', '/leads', '/lead',
+  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/alternatives', '/answers', '/compare',
+])
+const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/']
+
+const SEO: Record<string, RouteSeo> = {
+  '/': {
+    title: 'Avenize — The Avenue for Business',
+    description: 'Avenize is the Business Operating System for bringing people, customers, money and work together and moving the business forward.',
+  },
+  '/pricing': {
+    title: 'Avenize Pricing — Business Operating System Plans',
+    description: 'Compare Avenize plans for CRM, sales, finance, people, projects and connected business operations.',
+  },
+  '/signup': {
+    title: 'Create Your Avenize Account',
+    description: 'Create your Avenize workspace and bring your customer, people, money and work into one connected business system.',
+  },
+  '/book': {
+    title: 'Book an Avenize Business Consultation',
+    description: 'Talk with Avenize about bringing your business operations, customers, money and work into one connected system.',
+  },
+  '/alternatives': {
+    title: 'Avenize Alternatives — Business Software Comparisons',
+    description: 'Explore factual Avenize alternatives and understand how connected business operations compare across common software categories.',
+  },
+  '/answers': {
+    title: 'Avenize Answers — Business Operating System Guide',
+    description: 'Clear answers about Avenize, business operating systems, security, CRM and connected business operations.',
+  },
+  '/compare': {
+    title: 'Avenize Comparisons — Business Software',
+    description: 'Compare Avenize with popular CRM, work management and business software platforms using factual evaluation criteria.',
+  },
+  '/privacy': { title: 'Avenize Privacy Policy', description: 'Read the Avenize privacy policy and understand how information is handled.' },
+  '/terms': { title: 'Avenize Terms of Service', description: 'Read the Avenize terms of service governing use of the platform.' },
+  '/cookies': { title: 'Avenize Cookie Policy', description: 'Read the Avenize cookie policy and manage your cookie preferences.' },
+  '/contact': { title: 'Contact Avenize', description: 'Contact Avenize for product, support and business enquiries.' },
+  '/knowledge': { title: 'Avenize Knowledge', description: 'Explore Avenize guidance and practical business operating information.' },
+}
+
+function isPublic(pathname: string): boolean {
+  if (PUBLIC_ROUTES.has(pathname)) return true
+  return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+function routeSeo(pathname: string): RouteSeo {
+  if (SEO[pathname]) return SEO[pathname]
+  for (const prefix of PUBLIC_PREFIXES) {
+    if (pathname.startsWith(prefix)) {
+      const section = prefix.slice(1, -1)
+      return {
+        title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Software`,
+        description: `Explore Avenize ${section} information for connected business operations.`,
+      }
+    }
+  }
+  return SEO['/']
+}
+
+function setMeta(selector: string, value: string, attribute = 'content'): void {
+  const element = document.querySelector<HTMLMetaElement>(selector)
+  if (element) element.setAttribute(attribute, value)
+}
+
+function ensureMeta(name: string, value: string): void {
+  let element = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
+  if (!element) {
+    element = document.createElement('meta')
+    element.setAttribute('name', name)
+    document.head.appendChild(element)
+  }
+  element.setAttribute('content', value)
 }
 
 export function RouteMeta() {
-  const location = useLocation();
+  const location = useLocation()
 
   useEffect(() => {
-    const isAppHost = window.location.hostname === 'app.avenize.com';
-    const appUrl = `https://app.avenize.com${location.pathname}${location.search}`;
-    const marketingUrl = `https://avenize.com${location.pathname}`;
+    const isAppHost = window.location.hostname === 'app.avenize.com'
+    const seo = routeSeo(location.pathname)
+    const appUrl = `https://app.avenize.com${location.pathname}`
+    const marketingUrl = `https://avenize.com${location.pathname}`
     const content = isAppHost
       ? 'noindex, nofollow'
       : isPublic(location.pathname)
         ? 'index, follow, max-image-preview:large, max-snippet:-1'
-        : 'noindex, nofollow';
+        : 'noindex, nofollow'
+    const canonical = isAppHost ? appUrl : marketingUrl
 
-    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (!robots) {
-      robots = document.createElement('meta');
-      robots.setAttribute('name', 'robots');
-      document.head.appendChild(robots);
-    }
-    robots.setAttribute('content', content);
+    ensureMeta('robots', content)
+    ensureMeta('googlebot', content)
+    ensureMeta('description', isAppHost ? 'Avenize App | Business Operating System' : seo.description)
 
-    const canonical = isAppHost ? appUrl : marketingUrl;
-    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonicalLink) {
-      canonicalLink = document.createElement('link');
-      canonicalLink.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalLink);
+      canonicalLink = document.createElement('link')
+      canonicalLink.setAttribute('rel', 'canonical')
+      document.head.appendChild(canonicalLink)
     }
-    canonicalLink.setAttribute('href', canonical);
-    setUrlMeta('meta[property="og:url"]', canonical, 'content');
-    setUrlMeta('meta[name="twitter:url"]', canonical, 'content');
-    if (isAppHost) {
-      document.title = 'Avenize App | Business Operating System';
-      setUrlMeta('meta[name="googlebot"]', 'noindex, nofollow', 'content');
-    } else {
-      document.title = 'Avenize - The Business Operating System | CRM, Projects, Finance in One Platform';
-      setUrlMeta('meta[name="googlebot"]', content, 'content');
-    }
-  }, [location.pathname, location.search]);
+    canonicalLink.setAttribute('href', canonical)
 
-  return null;
+    document.title = isAppHost ? 'Avenize App | Business Operating System' : seo.title
+    setMeta('meta[property="og:url"]', canonical)
+    setMeta('meta[name="twitter:url"]', canonical)
+    setMeta('meta[property="og:title"]', isAppHost ? 'Avenize App | Business Operating System' : seo.title)
+    setMeta('meta[property="og:description"]', isAppHost ? 'Avenize App | Business Operating System' : seo.description)
+    setMeta('meta[name="twitter:title"]', isAppHost ? 'Avenize App | Business Operating System' : seo.title)
+    setMeta('meta[name="twitter:description"]', isAppHost ? 'Avenize App | Business Operating System' : seo.description)
+  }, [location.pathname, location.search])
+
+  return null
 }
