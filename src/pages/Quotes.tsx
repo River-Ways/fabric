@@ -337,7 +337,7 @@ export default function Quotes() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-xl font-bold text-[var(--av-primary)]">{formatCurrency(quote.total)}</p>
+                    <p className="text-xl font-bold text-[var(--av-primary)]">{formatCurrencyLocale(quote.total)}</p>
                   </div>
                 </div>
 
@@ -435,15 +435,15 @@ export default function Quotes() {
               <div className="bg-[var(--av-surface-elevated)] rounded-lg p-4">
                 <div className="flex justify-between text-sm mb-2">
                   <span className="text-[var(--av-text)]">Subtotal</span>
-                  <span>{formatCurrency(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0))}</span>
+                  <span>{formatCurrencyLocale(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0))}</span>
                 </div>
                 <div className="flex justify-between text-sm mb-2">
                   <span className="text-[var(--av-text)]">VAT (7.5%)</span>
-                  <span>{formatCurrency(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0) * 0.075)}</span>
+                  <span>{formatCurrencyLocale(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0) * 0.075)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-2 border-t border-[var(--av-border-strong)]">
                   <span>Total</span>
-                  <span className="text-[var(--av-primary)]">{formatCurrency(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0) * 1.075)}</span>
+                  <span className="text-[var(--av-primary)]">{formatCurrencyLocale(newQuote.items.reduce((sum, i) => sum + (i.unit_price * i.quantity), 0) * 1.075)}</span>
                 </div>
               </div>
             </div>
