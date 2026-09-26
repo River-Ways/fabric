@@ -61,6 +61,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 ## Current verified production state — 2026-09-26
 
 - Supabase project is **ACTIVE_HEALTHY**.
+- Meeting recording upload-path RPC reconciliation is verified in production: `create_recording_upload_path(uuid, uuid, text)` exists, is `SECURITY DEFINER`, denies `anon`, and permits `authenticated` execution; the repository reconciliation migration is present on `main`.
 - Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
 - Live payment data currently contains **31 `payment_transactions` rows: 0 success, 0 failed, 31 processing**. Therefore no successful production Paystack transaction has been independently evidenced.
 - Required Paystack Edge Functions are active, including `subscription-checkout`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`.
@@ -88,6 +89,6 @@ The continuous closeout pass independently rechecked the repository and landed t
 - PR #196 — homepage conversion foundation: removed duplicated homepage pricing authority, corrected stale plan-count language, added global billing/trust messaging, and made /pricing the canonical commercial destination.
 - PR #197 — launch QA hardening: updated the marketing smoke test to assert the current LandingEnhanced surface and canonical /pricing CTA; corrected the production payment matrix so NGN uses Paystack response semantics while USD uses Paddle transaction/reference semantics; added verify/reconcile/Paddle function probes.
 
-These changes are source-verified on main. They do not close live gates that require access to the authoritative Cloudflare delivery path, real payment provider settlement, production-authenticated E2E, live RLS attack execution, or physical mobile devices.
+These changes are source-verified on main. They do not close live gates that require access to the authoritative Cloudflare delivery path, real payment provider settlement, production-authenticated E2E, or physical mobile devices.
 
 The certification rule remains fail-closed: code-side completion is not promoted to paid-acquisition GO until live evidence exists for those gates.
