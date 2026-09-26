@@ -278,9 +278,7 @@ export default function PropertiesPage() {
 
   function formatCurrencyValue(amount?: number): string {
     if (!amount) return '-'
-    return formatCurrencyLocale(amount,'NGN',{ maximumFractionDigits: 0 })
-  /*
-    }).format(amount)
+    return formatCurrencyLocale(amount, 'NGN', { maximumFractionDigits: 0 })
   }
 
   return (
