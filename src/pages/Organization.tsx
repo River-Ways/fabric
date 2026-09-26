@@ -4,12 +4,13 @@ import { useSearchParams } from 'react-router-dom'
 import {
   Building2, Users, Plus, Edit2, Trash2, ChevronRight,
   ChevronDown, User, RefreshCw,
-  Crown, Landmark
+  Crown, Landmark, Globe2
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import GovernanceSection from '../components/GovernanceSection'
+import GlobalStructureSection from '../components/GlobalStructureSection'
 
 interface Department {
   id: string
@@ -37,7 +38,8 @@ export default function OrganizationPage() {
   const { staff } = useAuth()
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab = searchParams.get('tab') === 'governance' ? 'governance' : 'structure'
+  const rawTab = searchParams.get('tab')
+  const tab = rawTab === 'governance' || rawTab === 'global' ? rawTab : 'structure'
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
@@ -213,7 +215,7 @@ export default function OrganizationPage() {
       {/* Tabs: Structure = organogram (departments/teams). Governance = the
           Board, committees, resolutions, cascade — structure, not a module. */}
       <div className="flex gap-1 mb-6">
-        {([['structure', 'Structure', Building2], ['governance', 'Governance & Board', Landmark]] as const).map(([key, label, Icon]) => (
+        {([['structure', 'Structure', Building2], ['global', 'Global Structure', Globe2], ['governance', 'Governance & Board', Landmark]] as const).map(([key, label, Icon]) => (
           <button
             key={key}
             onClick={() => setSearchParams(key === 'structure' ? {} : { tab: 'governance' })}
@@ -231,6 +233,8 @@ export default function OrganizationPage() {
 
       {tab === 'governance' ? (
         <GovernanceSection />
+      ) : tab === 'global' ? (
+        <GlobalStructureSection />
       ) : (
       <>
       {/* Governance organogram anchor: the Board sits ABOVE departments. */}
