@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 // ============================================
 // PROJECTS PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE/MANUFACTURING
 // Based on client spec: Three-Thing Philosophy
@@ -115,14 +116,7 @@ const JOB_TYPE_FALLBACK: Record<string, string> = {
   paint_production: 'Paint Production',
 }
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount)
-}
+const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function ProjectsNigeria() {
   const { staff } = useAuth()
