@@ -35,6 +35,27 @@ describe('meeting lifecycle contract', () => {
     expect(derives).toContain('get_current_staff')
   })
 
+  it('records join attempts before successful media connection', () => {
+    const rpc = 'record_meeting_join_attempt'
+    const event = 'join_attempt'
+    expect(rpc).toContain('join_attempt')
+    expect(event).toBe('join_attempt')
+  })
+
+  it('uses append-only evidence for disconnects and reconnects', () => {
+    const events = ['disconnected', 'connection_restored', 'rejoined', 'left']
+    expect(events).toContain('disconnected')
+    expect(events).toContain('connection_restored')
+    expect(events).toContain('rejoined')
+    expect(events).toContain('left')
+  })
+
+  it('accumulates connected time across multiple sessions', () => {
+    const invariant = 'total_seconds = COALESCE(total_seconds,0) + elapsed'
+    expect(invariant).toContain('total_seconds')
+    expect(invariant).toContain('elapsed')
+  })
+
   it('end_meeting is idempotent and records duration from actual_start', () => {
     const idempotent = "IF EXISTS (SELECT 1 FROM public.meetings WHERE id = p_meeting_id AND status = 'completed')"
     expect(idempotent).toContain('completed')

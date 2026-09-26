@@ -1735,6 +1735,52 @@ export async function startMeeting(meetingId: string): Promise<boolean> {
   }
 }
 
+export async function recordMeetingJoinAttempt(
+  meetingId: string,
+  guestToken?: string
+): Promise<{ participantId: string; authorized: boolean } | null> {
+  try {
+    const { data, error } = await supabase.rpc('record_meeting_join_attempt', {
+      p_meeting_id: meetingId,
+      p_guest_token: guestToken ?? null,
+    })
+    if (error) {
+      console.warn('[meetings] record_meeting_join_attempt failed:', error.message)
+      return null
+    }
+    const row = data as { participant_id: string; authorized: boolean } | null
+    if (!row || !row.authorized || !row.participant_id) return null
+    return { participantId: row.participant_id, authorized: true }
+  } catch (e) {
+    console.warn('[meetings] record_meeting_join_attempt error:', e)
+    return null
+  }
+}
+
+export async function recordMeetingParticipantEvent(
+  meetingId: string,
+  participantId: string,
+  eventType: 'disconnected' | 'connection_restored' | 'muted' | 'unmuted',
+  metadata?: Record<string, unknown>
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('record_meeting_participant_event', {
+      p_meeting_id: meetingId,
+      p_participant_id: participantId,
+      p_event_type: eventType,
+      p_metadata: metadata ?? {},
+    })
+    if (error) {
+      console.warn('[meetings] record_meeting_participant_event failed:', error.message)
+      return false
+    }
+    return data === true
+  } catch (e) {
+    console.warn('[meetings] record_meeting_participant_event error:', e)
+    return false
+  }
+}
+
 export async function joinMeeting(
   meetingId: string,
   guestToken?: string

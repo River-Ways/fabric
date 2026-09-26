@@ -85,7 +85,7 @@ Source of truth for object existence/signatures: `supabase/contract/production_c
 | Brain | `business_brain`, `classify_business_state`, `diagnose_business`, `next_best_action`, `business_value_ledger` |
 | Metrics | `refresh_business_metrics`, `current_metrics`, `compute_business_health`, `current_business_health` |
 | Recommendations | `run_recommendation_rules`, `run_behavior_recommendation_rules`, `open_recommendations`, `recommendation_effectiveness` |
-| Meeting | `create_meeting`, `start_meeting`, `join_meeting`, `leave_meeting`, `end_meeting`, `generate_meeting_token`, `send_meeting_chat(_guest)` |
+| Meeting | `create_meeting`, `start_meeting`, `join_meeting`, `leave_meeting`, `end_meeting`, `generate_meeting_token`, `record_meeting_join_attempt`, `record_meeting_participant_event`, `send_meeting_chat(_guest)` |
 | Capture | `create_capture_attachment`, `finalize_capture_attachment`, `generate_capture_attachment_url`, `save_capture_transcript`, `save_capture_ocr`, `link_capture_to_event/_entity` |
 | Search | `business_search` |
 | Email | `queue_email` (write), `email-service` process (edge), `resend-webhook` (edge) |

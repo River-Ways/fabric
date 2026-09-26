@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
-import { joinMeeting, leaveMeeting, endMeeting as endMeetingRpc, generateMeetingReport } from '../lib/businessOS'
+import { joinMeeting, leaveMeeting, endMeeting as endMeetingRpc, generateMeetingReport, recordMeetingJoinAttempt, recordMeetingParticipantEvent } from '../lib/businessOS'
 import MeetingChatPanel from '../components/meeting/MeetingChatPanel'
 import { saveMeetingDecision, saveMeetingAction, promoteMeetingActionToTask, fetchMeetingDecisions, fetchMeetingActions, type MeetingAction, type MeetingDecision } from '../lib/businessOS'
 import { useToast } from '../components/Toast'
@@ -19,13 +19,13 @@ export default function MeetingCapture(){
  const [params]=useSearchParams(); const meetingId=params.get('meeting'); const {staff,}=useAuth(); const {showToast}=useToast()
  const [meeting,setMeeting]=useState<any|null>(null); const [captures,setCaptures]=useState<Capture[]>([]); const [participants,setParticipants]=useState<Participant[]>([]); const [loading,setLoading]=useState(true)
  const [sideTab,setSideTab]=useState<'chat'|'capture'>('capture'); const [chatUnread,setChatUnread]=useState(0)
- const [micOn,setMicOn]=useState(true); const [cameraOn,setCameraOn]=useState(true); const [sharing,setSharing]=useState(false); const [recording,setRecording]=useState(false); const [recordingSeconds,setRecordingSeconds]=useState(0)
+ const [micOn,setMicOn]=useState(true); const [cameraOn,setCameraOn]=useState(true); const [sharing,setSharing]=useState(false); const [recording,setRecording]=useState(false); const [recordingSeconds,setRecordingSeconds]=useState(0); const [connectionState,setConnectionState]=useState<'online'|'offline'|'reconnecting'>('online')
  const [captureKind,setCaptureKind]=useState<'note'|'decision'|'action'>('note')
  const [decisions,setDecisions]=useState<MeetingDecision[]>([])
  const [actions,setActions]=useState<MeetingAction[]>([])
  const [note,setNote]=useState(''); const [voiceText,setVoiceText]=useState(''); const [voiceListening,setVoiceListening]=useState(false); const [remoteStreams,setRemoteStreams]=useState<Record<string,MediaStream>>({})
  const participantIdRef=useRef<string|null>(null)
- const localVideoRef=useRef<HTMLVideoElement|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
+ const localVideoRef=useRef<HTMLVideoElement|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
 
  const load=useCallback(async()=>{
   if(!meetingId||!staff?.business_id){setLoading(false);return}
@@ -66,28 +66,55 @@ export default function MeetingCapture(){
   if(sig.kind==='candidate'&&sig.candidate){if(pc.remoteDescription)await pc.addIceCandidate(sig.candidate);else(candidateQueueRef.current[sig.from]??=[]).push(sig.candidate)}
  },[makePeer,participants,sendSignal,staff?.user_id])
 
- useEffect(()=>{
-  if(!meetingId||!staff?.user_id||!meeting)return
-  const myId=staff.user_id
-  let mounted=true
-  const ch=supabase.channel(`meeting:${meetingId}`,{config:{private:true,presence:{enabled:true,key:myId}}})
-  channelRef.current=ch
-  ch.on('broadcast',{event:'signal'},({payload}:{payload:Signal})=>void handleSignal(payload))
-   .on('presence',{event:'sync'},()=>{
-    const state=ch.presenceState();const list:Participant[]=[]
-    Object.values(state).forEach((entries:any)=>entries.forEach((e:any)=>{if(e.user_id!==myId&&!list.some(p=>p.user_id===e.user_id))list.push(e)}))
-    setParticipants(list)
-    list.filter(p=>myId<p.user_id).forEach(p=>void negotiate(p))
+  useEffect(()=>{
+   if(!meetingId||!staff?.user_id||!meeting)return
+   const myId=staff.user_id
+   let mounted=true
+   const ch=supabase.channel(`meeting:${meetingId}`,{config:{private:true,presence:{enabled:true,key:myId}}})
+   channelRef.current=ch
+   channelConnectedRef.current=false
+   setConnectionState(navigator.onLine?'reconnecting':'offline')
+   ch.on('broadcast',{event:'signal'},({payload}:{payload:Signal})=>void handleSignal(payload))
+    .on('presence',{event:'sync'},()=>{
+     const state=ch.presenceState();const list:Participant[]=[]
+     Object.values(state).forEach((entries:any)=>entries.forEach((e:any)=>{if(e.user_id!==myId&&!list.some(p=>p.user_id===e.user_id))list.push(e)}))
+     setParticipants(list)
+     list.filter(p=>myId<p.user_id).forEach(p=>void negotiate(p))
+    })
+    .on('presence',{event:'join'},()=>{})
+    .on('presence',{event:'leave'},({key}:{key:string})=>closePeer(key))
+   void recordMeetingJoinAttempt(meetingId).then(a=>{if(a?.participantId)participantIdRef.current=a.participantId})
+   ch.subscribe(async status=>{
+     if(status==='SUBSCRIBED'){
+       channelConnectedRef.current=true
+       setConnectionState('online')
+       await ch.track({user_id:staff.user_id,name:staff.full_name||staff.name||staff.email||'Participant',staff_id:staff.id})
+       const j=await joinMeeting(meetingId)
+       if(j?.participantId){participantIdRef.current=j.participantId}
+       else{setConnectionState('offline');showToast('Your meeting connection could not be registered. Reconnect and try again.','error')}
+     } else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+       channelConnectedRef.current=false
+       setConnectionState('offline')
+     }
    })
-   .on('presence',{event:'join'},()=>{})
-   .on('presence',{event:'leave'},({key}:{key:string})=>closePeer(key))
-  ch.subscribe(async status=>{if(status==='SUBSCRIBED'){await ch.track({user_id:staff.user_id,name:staff.full_name||staff.name||staff.email||'Participant',staff_id:staff.id});
-    // Canonical lifecycle: join (writes participant + evidence). Falls back to a
-    // direct status update only if the lifecycle RPC isn't deployed yet (best-effort).
-    const j=await joinMeeting(meetingId);if(j?.participantId){participantIdRef.current=j.participantId}
-    else{const { error: statusErr } = await supabase.from('meetings').update({status:'in_progress'}).eq('id',meetingId);if(statusErr)console.error(statusErr)}}})
-  return()=>{mounted=false;Object.keys(peersRef.current).forEach(closePeer);void ch.untrack();void supabase.removeChannel(ch);channelRef.current=null;if(meetingId&&participantIdRef.current)void leaveMeeting(meetingId,participantIdRef.current);screenStreamRef.current?.getTracks().forEach(t=>t.stop());if(localStreamRef.current)localStreamRef.current.getTracks().forEach(t=>t.stop());if(recordTimerRef.current)clearInterval(recordTimerRef.current);if(recognitionRef.current)recognitionRef.current.stop();if(!mounted)return}
- },[closePeer,handleSignal,meeting,meetingId,negotiate,staff?.email,staff?.full_name,staff?.id,staff?.name,staff?.user_id])
+   const onOffline=()=>{
+     setConnectionState('offline')
+     const pid=participantIdRef.current
+     if(pid)void recordMeetingParticipantEvent(meetingId,pid,'disconnected',{reason:'browser_offline'})
+   }
+   const onOnline=async()=>{
+     setConnectionState('reconnecting')
+     const pid=participantIdRef.current
+     if(pid)await recordMeetingParticipantEvent(meetingId,pid,'connection_restored',{reason:'browser_online'})
+     if(!channelConnectedRef.current){
+       const j=await joinMeeting(meetingId)
+       if(j?.participantId){participantIdRef.current=j.participantId;setConnectionState('online')}
+     }
+   }
+   window.addEventListener('offline',onOffline)
+   window.addEventListener('online',onOnline)
+   return()=>{mounted=false;window.removeEventListener('offline',onOffline);window.removeEventListener('online',onOnline);channelConnectedRef.current=false;Object.keys(peersRef.current).forEach(closePeer);void ch.untrack();void supabase.removeChannel(ch);channelRef.current=null;if(meetingId&&participantIdRef.current)void leaveMeeting(meetingId,participantIdRef.current);screenStreamRef.current?.getTracks().forEach(t=>t.stop());if(localStreamRef.current)localStreamRef.current.getTracks().forEach(t=>t.stop());if(recordTimerRef.current)clearInterval(recordTimerRef.current);if(recognitionRef.current)recognitionRef.current.stop();if(!mounted)return}
+  },[closePeer,handleSignal,meeting,meetingId,negotiate,showToast,staff?.email,staff?.full_name,staff?.id,staff?.name,staff?.user_id])
 
  useEffect(()=>{Object.entries(remoteStreams).forEach(([id,stream])=>{const el=remoteVideoRefs.current[id];if(el&&el.srcObject!==stream)el.srcObject=stream})},[remoteStreams])
 
@@ -153,7 +180,7 @@ export default function MeetingCapture(){
  if(loading)return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]"/></div>
  if(!meeting)return <div className="min-h-screen flex items-center justify-center p-6"><div className="text-center"><h1 className="text-xl font-semibold">Meeting not found</h1><Link to="/app/meetings" className="text-[var(--av-primary)] mt-3 inline-block">Back to Meetings</Link></div></div>
 
- return <div className="min-h-screen bg-[#111827] text-white flex flex-col"><header className="h-16 px-4 md:px-6 flex items-center justify-between border-b border-white/10"><div><p className="text-xs text-white/50">Avenize Meeting</p><h1 className="font-semibold truncate max-w-[45vw]">{meeting.title}</h1></div><div className="flex items-center gap-3"><span className="hidden md:inline text-xs text-white/60">{participants.length+1} participant{participants.length===0?'':'s'}</span>{recording&&<span className="text-xs text-red-300">● REC {formatDuration(recordingSeconds)}</span>}<button onClick={endMeeting} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium"><PhoneOff size={16}/> End</button></div></header>
+ return <div className="min-h-screen bg-[#111827] text-white flex flex-col"><header className="h-16 px-4 md:px-6 flex items-center justify-between border-b border-white/10"><div><p className="text-xs text-white/50">Avenize Meeting</p><h1 className="font-semibold truncate max-w-[45vw]">{meeting.title}</h1></div><div className="flex items-center gap-3"><span className={`text-xs ${connectionState==='online'?'text-emerald-300':connectionState==='reconnecting'?'text-amber-300':'text-red-300'}`}>{connectionState==='online'?'Connected':connectionState==='reconnecting'?'Reconnecting…':'Connection lost — attendance saved'}</span><span className="hidden md:inline text-xs text-white/60">{participants.length+1} participant{participants.length===0?'':'s'}</span>{recording&&<span className="text-xs text-red-300">● REC {formatDuration(recordingSeconds)}</span>}<button onClick={endMeeting} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium"><PhoneOff size={16}/> End</button></div></header>
  <main className="flex-1 grid lg:grid-cols-[1fr_360px] min-h-0"><section className="p-3 md:p-5 flex flex-col min-h-0"><div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-3 min-h-[420px]"> <div className="relative rounded-2xl overflow-hidden bg-black col-span-2"><video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full object-cover"/><div className="absolute bottom-3 left-3 rounded-lg bg-black/50 px-2 py-1 text-xs">You</div></div>{Object.entries(remoteStreams).map(([id,stream])=><div key={id} className="relative rounded-2xl overflow-hidden bg-black"><video ref={el=>{remoteVideoRefs.current[id]=el;if(el)el.srcObject=stream}} autoPlay playsInline className="w-full h-full object-cover"/><div className="absolute bottom-3 left-3 rounded-lg bg-black/50 px-2 py-1 text-xs">{participants.find(p=>p.user_id===id)?.name||'Participant'}</div></div>)}{participants.length===0&&<div className="rounded-2xl border border-dashed border-white/10 flex items-center justify-center text-white/45">Waiting for participants to join…</div>}</div><div className="mt-4 flex items-center justify-center gap-2 flex-wrap"><button onClick={toggleMic} className={`p-3 rounded-full ${micOn?'bg-white/10':'bg-red-600'}`}>{micOn?<Mic size={20}/>:<MicOff size={20}/>}</button><button onClick={toggleCamera} className={`p-3 rounded-full ${cameraOn?'bg-white/10':'bg-red-600'}`}>{cameraOn?<Camera size={20}/>:<CameraOff size={20}/>}</button><button onClick={toggleScreen} className={`p-3 rounded-full ${sharing?'bg-[var(--av-primary)]':'bg-white/10'}`}><MonitorUp size={20}/></button><button onClick={recording?stopRecording:startRecording} className={`inline-flex items-center gap-2 rounded-full px-4 py-3 ${recording?'bg-red-600':'bg-white/10'}`}>{recording?<><Square size={16}/> Stop recording</>:<><span className="w-3 h-3 rounded-sm bg-red-500"/> Record</>}</button></div></section>
  <aside className="bg-white text-black border-l border-black/10 flex flex-col min-h-0"><div className="border-b border-black/5 flex"><button onClick={()=>{setSideTab('chat')}} className={`flex-1 px-4 py-3 text-sm font-semibold flex items-center justify-center gap-2 ${sideTab==='chat'?'text-[var(--av-primary)] border-b-2 border-[var(--av-primary)]':'text-black/50'}`}><MessageSquare size={16}/> Chat{chatUnread>0&&<span className="rounded-full bg-red-600 text-white text-[10px] px-1.5 py-0.5">{chatUnread}</span>}</button><button onClick={()=>{setSideTab('capture')}} className={`flex-1 px-4 py-3 text-sm font-semibold ${sideTab==='capture'?'text-[var(--av-primary)] border-b-2 border-[var(--av-primary)]':'text-black/50'}`}>Capture</button></div>{sideTab==='chat'?(<MeetingChatPanel meetingId={meetingId!} businessId={staff!.business_id} visible={sideTab==='chat'} onUnread={handleChatUnread}/>):(<><div className="p-4 border-b border-black/5"><p className="text-xs text-black/50">Everything captured here stays attached to this meeting.</p></div><div className="p-4 border-b border-black/5 space-y-2"><div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.04] p-1">{(['note','decision','action'] as const).map(k=><button key={k} onClick={()=>setCaptureKind(k)} className={`rounded-lg py-1.5 text-xs font-semibold capitalize ${captureKind===k?'bg-white shadow-sm text-[var(--av-primary)]':'text-black/50'}`}>{k==='note'?'Note':k==='decision'?'Decision':'Action item'}</button>)}</div><textarea value={note} onChange={e=>setNote(e.target.value)} rows={3} className="w-full rounded-xl border border-black/10 p-3 text-sm" placeholder={captureKind==='note'?'Capture a customer request or note…':captureKind==='decision'?'Record a decision (what was decided, and why)…':'Record an action item (what must happen next)…'}/><button onClick={()=>{void saveTypedCapture()}} disabled={!note.trim()} className="w-full rounded-xl bg-[var(--av-primary)] text-white py-2.5 text-sm font-semibold disabled:opacity-40"><Send size={15} className="inline mr-2"/>{captureKind==='note'?'Save capture':captureKind==='decision'?'Record decision':'Record action'}</button><div className="grid grid-cols-2 gap-2"><button onClick={voiceListening?stopVoice:startVoice} className={`rounded-xl border border-black/10 py-2 text-sm ${voiceListening?'bg-red-50 text-red-600':''}`}><Mic size={15} className="inline mr-1"/>{voiceListening?'Stop voice':'Voice capture'}</button><label className="rounded-xl border border-black/10 py-2 text-sm text-center cursor-pointer"><Paperclip size={15} className="inline mr-1"/>Attach<input type="file" className="hidden" onChange={e=>{const f=e.target.files?.[0];if(f)void addAttachment(f);e.currentTarget.value=''}}/></label></div>{voiceText&&<div className="rounded-xl bg-black/[0.03] p-3 text-xs text-black/60">{voiceText}</div>}</div><div className="flex-1 overflow-y-auto p-4"><div className="flex items-center justify-between mb-3"><h3 className="text-sm font-semibold">Meeting captures</h3><span className="text-xs text-black/40">{captures.length}</span></div>{captures.length===0?<p className="text-xs text-black/40">No captures yet.</p>:<div className="space-y-2">{captures.map(c=><div key={c.id} className="rounded-xl border border-black/5 bg-[#F8F9FA] p-3"><div className="flex items-center justify-between gap-2"><span className="text-[10px] uppercase tracking-wide text-[var(--av-primary)]">{c.capture_type}</span><span className="text-[10px] text-black/35">{new Date(c.created_at).toLocaleTimeString('en-NG',{hour:'2-digit',minute:'2-digit'})}</span></div><p className="text-sm font-medium mt-1">{c.title||'Capture'}</p>{c.body&&<p className="text-xs text-black/60 mt-1 whitespace-pre-wrap">{c.body}</p>}{c.storage_path&&<p className="text-[10px] text-black/40 mt-1">Attachment stored securely</p>}</div>)}</div>}
 
