@@ -25,8 +25,9 @@ type Row = {
 
 export default function GlobalStructureSection() {
   const { activeBusinessId } = useBusiness()
-  const { staff } = useAuth()
-  const canManage = staff?.role === 'owner' || staff?.role === 'admin'
+  const { staff, session } = useAuth()
+  const [membershipRole, setMembershipRole] = useState<string | null>(null)
+  const canManage = membershipRole === 'group_owner' || membershipRole === 'group_admin'
   const [organizationId, setOrganizationId] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
@@ -50,6 +51,18 @@ export default function GlobalStructureSection() {
       return
     }
     setOrganizationId(business.organization_id)
+    if (session?.user?.id) {
+      const { data: membership } = await supabase
+        .from('organization_memberships')
+        .select('role')
+        .eq('organization_id', business.organization_id)
+        .eq('user_id', session.user.id)
+        .eq('is_active', true)
+        .maybeSingle()
+      setMembershipRole(membership?.role ?? null)
+    } else {
+      setMembershipRole(null)
+    }
     const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
       p_organization_id: business.organization_id,
     })
@@ -58,7 +71,7 @@ export default function GlobalStructureSection() {
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [activeBusinessId])
+  useEffect(() => { load() }, [activeBusinessId, session?.user?.id])
 
   const legalEntities = useMemo(() => new Map(rows.filter(r => r.legal_entity_id).map(r => [r.legal_entity_id, r.legal_name])), [rows])
   const operatingUnits = useMemo(() => new Map(rows.filter(r => r.operating_unit_id).map(r => [r.operating_unit_id, r.operating_unit_name])), [rows])
@@ -71,13 +84,13 @@ export default function GlobalStructureSection() {
     setSaving(true); setError(null)
     const { error: saveError } = await supabase.from('legal_entities').insert({
       organization_id: organizationId,
-      business_id: activeBusinessId,
+      business_id: null,
       legal_name: String(form.get('legal_name') || '').trim(),
       registration_number: String(form.get('registration_number') || '').trim() || null,
       tax_identifier: String(form.get('tax_identifier') || '').trim() || null,
-      country_code: String(form.get('country_code') || 'NG').trim().toUpperCase(),
-      currency_code: String(form.get('currency_code') || 'NGN').trim().toUpperCase(),
-      timezone: String(form.get('timezone') || 'Africa/Lagos').trim(),
+      country_code: String(form.get('country_code') || '').trim().toUpperCase() || null,
+      currency_code: String(form.get('currency_code') || '').trim().toUpperCase() || null,
+      timezone: String(form.get('timezone') || '').trim() || null,
     })
     setSaving(false)
     if (saveError) setError(saveError.message)
@@ -124,15 +137,16 @@ export default function GlobalStructureSection() {
           {showEntityForm && (
             <form onSubmit={saveLegalEntity} className="rounded-2xl border border-black/[0.07] bg-white p-4 space-y-3">
               <h3 className="font-semibold text-sm">New legal entity</h3>
+              <p className="text-xs text-black/50">Create the legal identity first; map it to a business through its operating unit.</p>
               <input name="legal_name" required placeholder="Legal name" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm" />
               <div className="grid grid-cols-2 gap-2">
                 <input name="registration_number" placeholder="Registration number" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
                 <input name="tax_identifier" placeholder="Tax identifier" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <input name="country_code" defaultValue="NG" placeholder="Country" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
-                <input name="currency_code" defaultValue="NGN" placeholder="Currency" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
-                <input name="timezone" defaultValue="Africa/Lagos" placeholder="Timezone" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                <input name="country_code" placeholder="Country (ISO 3166-1)" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                <input name="currency_code" placeholder="Currency (ISO 4217)" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                <input name="timezone" placeholder="IANA timezone" className="px-3 py-2 rounded-lg border border-black/10 text-sm" />
               </div>
               <button disabled={saving} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm">{saving ? 'Saving…' : 'Create legal entity'}</button>
             </form>
