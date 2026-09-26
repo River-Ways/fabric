@@ -47,7 +47,7 @@ export default function MeetingReportView() {
     const [{data:media},{data:tx},{data:participants}] = await Promise.all([
       supabase.from('meeting_media').select('storage_path,duration_seconds,processing_status,created_at').eq('meeting_id',meetingId).eq('media_type','recording').eq('processing_status','available').is('deleted_at',null).order('created_at',{ascending:false}).limit(1),
       supabase.from('meeting_transcripts').select('full_text,language,duration_seconds,created_at').eq('meeting_id',meetingId).eq('processing_status','completed').order('created_at',{ascending:false}).limit(1).maybeSingle(),
-      supabase.from('meeting_participants').select('id,staff_id,guest_token,status,joined_at,left_at,total_seconds').eq('meeting_id',meetingId).order('joined_at',{ascending:true})
+      supabase.from('meeting_participants').select('id,staff_id,guest_token,guest_name,guest_email,status,joined_at,left_at,total_seconds,staff:staff_id(name,full_name,email)').eq('meeting_id',meetingId).order('joined_at',{ascending:true)}
     ])
     setTranscript(tx ?? null)
     setAttendance(participants ?? [])
@@ -223,7 +223,11 @@ export default function MeetingReportView() {
                     <div className="space-y-2">
                       {attendance.map((a:any)=>(
                         <div key={a.id} className="flex items-center justify-between text-xs">
-                          <span style={{ color: BRAND.textSecondary }}>{a.staff_id ? 'Staff attendee' : 'Guest attendee'}</span>
+                          <span style={{ color: BRAND.textSecondary }}>
+                            {a.staff_id
+                              ? (a.staff?.full_name || a.staff?.name || a.staff?.email || 'Staff attendee')
+                              : (a.guest_name || a.guest_email || 'Guest attendee')}
+                          </span>
                           <span style={{ color: BRAND.textMuted }}>{a.total_seconds ?? 0}s · {a.status}</span>
                         </div>
                       ))}
