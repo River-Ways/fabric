@@ -34,10 +34,10 @@ describe('LocaleProvider runtime foundation', () => {
 
     expect(screen.getByTestId('language')).toHaveTextContent('fr')
     expect(screen.getByTestId('dashboard')).toHaveTextContent('Tableau de bord')
-    expect(document.documentElement.lang).toBe('fr')
+    expect(document.documentElement.lang).toBe('fr-FR')
     expect(document.documentElement.dir).toBe('ltr')
     expect(JSON.parse(window.localStorage.getItem('avenize.locale') || '{}').language).toBe('fr')
-    expect(getActiveLocale()).toBe('fr')
+    expect(getActiveLocale()).toBe('fr-FR')
   })
 
   it('restores a persisted supported language', () => {
@@ -50,9 +50,9 @@ describe('LocaleProvider runtime foundation', () => {
     )
 
     expect(screen.getByTestId('language')).toHaveTextContent('ar')
-    expect(document.documentElement.lang).toBe('ar')
+    expect(document.documentElement.lang).toBe('ar-SA')
     expect(document.documentElement.dir).toBe('rtl')
-    expect(getActiveLocale()).toBe('ar')
+    expect(getActiveLocale()).toBe('ar-SA')
   })
 
   it('rejects unsupported language codes without changing the active locale', async () => {
