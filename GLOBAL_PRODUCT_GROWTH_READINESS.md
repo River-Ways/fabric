@@ -539,5 +539,7 @@ Production verification after the Stage 2 continuation:
 - structure/consolidation SECURITY DEFINER RPCs: fixed search_path, authenticated execution only
 - structural cross-organization insert probes rejected by integrity triggers
 - operating-unit parent links now reject cross-organization parents and self-parenting
+- the operating-structure read contract now exposes parent operating-unit relationships
+- management UI authorization now follows active organization membership role (`group_owner` / `group_admin`) instead of the weaker local staff-role check
 
 The authoritative production host remains Cloudflare, so this stage is not marked fully certified until the source/build gate and Cloudflare live verification can execute successfully.
