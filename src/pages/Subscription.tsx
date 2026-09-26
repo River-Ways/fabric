@@ -1,4 +1,4 @@
-import { formatDate, formatDate as formatDateLocale } from '../lib/format'
+import { formatDate as formatDateLocale } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
