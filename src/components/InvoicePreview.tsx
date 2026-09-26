@@ -113,8 +113,8 @@ export default function InvoicePreview({ invoice, onClose, onSendEmail, onDownlo
                   <tr key={i} className="border-b border-white">
                     <td className="py-3 text-sm text-black">{item.description}</td>
                     <td className="py-3 text-sm text-black text-center">{item.quantity}</td>
-                    <td className="py-3 text-sm text-black text-right">{formatCurrency(item.unit_price)}</td>
-                    <td className="py-3 text-sm text-black text-right font-medium">{formatCurrency(item.total)}</td>
+                    <td className="py-3 text-sm text-black text-right">{formatCurrencyLocale(item.unit_price)}</td>
+                    <td className="py-3 text-sm text-black text-right font-medium">{formatCurrencyLocale(item.total)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -124,31 +124,31 @@ export default function InvoicePreview({ invoice, onClose, onSendEmail, onDownlo
               <div className="w-64">
                 <div className="flex justify-between py-2 text-sm">
                   <span className="text-black">Subtotal</span>
-                  <span className="text-black">{formatCurrency(invoice.subtotal)}</span>
+                  <span className="text-black">{formatCurrencyLocale(invoice.subtotal)}</span>
                 </div>
                 <div className="flex justify-between py-2 text-sm">
                   <span className="text-black">VAT (7.5%)</span>
-                  <span className="text-black">{formatCurrency(invoice.vat_amount)}</span>
+                  <span className="text-black">{formatCurrencyLocale(invoice.vat_amount)}</span>
                 </div>
                 {invoice.wht_amount > 0 && (
                   <div className="flex justify-between py-2 text-sm">
                     <span className="text-black">WHT ({invoice.wht_rate * 100}%)</span>
-                    <span className="text-black">-{formatCurrency(invoice.wht_amount)}</span>
+                    <span className="text-black">-{formatCurrencyLocale(invoice.wht_amount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between py-3 border-t-2 border-black font-bold text-lg">
                   <span>Total</span>
-                  <span className="text-[var(--av-primary)]">{formatCurrency(invoice.total)}</span>
+                  <span className="text-[var(--av-primary)]">{formatCurrencyLocale(invoice.total)}</span>
                 </div>
                 {invoice.amount_paid > 0 && (
                   <>
                     <div className="flex justify-between py-2 text-sm">
                       <span className="text-black">Paid</span>
-                      <span className="text-[var(--av-success)]">-{formatCurrency(invoice.amount_paid)}</span>
+                      <span className="text-[var(--av-success)]">-{formatCurrencyLocale(invoice.amount_paid)}</span>
                     </div>
                     <div className="flex justify-between py-2 text-sm font-bold">
                       <span>Balance Due</span>
-                      <span className="text-[var(--av-danger)]">{formatCurrency(invoice.balance)}</span>
+                      <span className="text-[var(--av-danger)]">{formatCurrencyLocale(invoice.balance)}</span>
                     </div>
                   </>
                 )}
