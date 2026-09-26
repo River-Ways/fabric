@@ -13,7 +13,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 | # | Item | Status | Verification |
 |---|------|--------|--------------|
 | 1 | No free-trial path in paid checkout | ✅ | [code] Pricing.tsx + Premium.tsx — all plans paid, explicit "No free trial" |
-| 2 | Checkout creation works | ✅ | [code+db] `subscription-checkout` edge fn; `subscription_provider_attempts` table created 20260821170000 (was missing → every checkout would 500) |
+| 2 | Checkout creation works | ✅ | [code+db] `subscription-management` is the canonical checkout function; `subscription-checkout` is retired and deployed as HTTP 410; `subscription_provider_attempts` table exists |
 | 3 | Server-side pricing (client can't set amount) | ✅ | [code] Edge fn reads `pricing_tiers`/FALLBACK server-side |
 | 4 | Payment → entitlement | ✅ | [db] `sync_entitlement_from_subscription` trigger (20260821170000): pay→plan+features+tier sync; lifecycle matrix passed |
 | 5 | Failed payment → no entitlement | ✅ | [code] Webhook `charge.failed` closes attempt, no activation; activation is webhook-only |
@@ -64,7 +64,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 - Meeting recording upload-path RPC reconciliation is verified in production: `create_recording_upload_path(uuid, uuid, text)` exists, is `SECURITY DEFINER`, denies `anon`, and permits `authenticated` execution; the repository reconciliation migration is present on `main`.
 - Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
 Live payment data was rechecked after the reconciliation scheduler became active: the previously observed processing backlog is no longer present in the direct `processing` query. The scheduler's latest retained run is `succeeded` at `2026-09-26 22:35:00 UTC`. No row was manually marked successful. This evidence supports that automated reconciliation is executing, but it does not by itself constitute the required real Paystack purchase/refund certification.
-- Required Paystack Edge Functions include `subscription-management`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`. The legacy subscription-checkout deployment is now independently retired in production: direct POST verification returned HTTP 410 Gone, matching the repository retirement contract.
+- Required Paystack Edge Functions include `subscription-management`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`. The legacy `subscription-checkout` deployment is independently retired in production: direct POST verification returned HTTP 410 Gone, matching the repository retirement contract.
 - Current production verification is blocked by the external production delivery layer: the authoritative `app.avenize.com` host has previously returned a Cloudflare-managed `403` challenge, and the latest Cloudflare deployment associated with the meeting Stage 1 commit reported failure. Until that delivery path is resolved, browser-based live auth and funnel certification cannot be completed honestly.
 - The marketing homepage conversion cleanup is now on `main`: duplicated pricing authority was removed, stale six-plan copy was removed, and the homepage pricing CTA points to `/pricing`.
 
@@ -75,12 +75,10 @@ Live payment data was rechecked after the reconciliation scheduler became active
 
 ### Remaining closure sequence
 1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
-2. Resolve the two non-E2E processing transactions through provider verification; never infer settlement from the local ledger.
-3. Verify successful execution of the existing Paystack reconciliation scheduler; the schedule is registered and active, but execution history is not yet independently proven.
-4. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
-5. Run the 7-leg auth matrix against production. The repository exposes `npm run test:ux:production`, targeting `https://app.avenize.com` without starting a local server.
-6. Run the mobile/device pass.
-7. Re-run this gate from fresh production evidence and only then permit paid acquisition.
+2. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
+3. Run the 7-leg auth matrix against production. The repository exposes `npm run test:ux:production`, targeting `https://app.avenize.com` without starting a local server.
+4. Run the mobile/device pass.
+5. Re-run this gate from fresh production evidence and only then permit paid acquisition.
 
 ## Execution closeout — 2026-09-26
 
@@ -105,7 +103,7 @@ The certification rule remains fail-closed: code-side completion is not promoted
 
 ### Payment evidence correction — 2026-09-26
 
-The earlier statement that all 31 processing rows represented production payment activity was incorrect. Directly joining `payment_transactions.user_id` to `auth.users.email` showed 29 rows belong to reserved `e2e-*@example.com` identities. Those rows were retained and tagged `metadata.test=true`; they were not deleted, failed, or converted to success. Two rows remain associated with non-E2E identities and are still unresolved. This correction keeps financial evidence intact while preventing automated test activity from being reported as customer revenue or payment failure.
+The earlier statement that all 31 processing rows represented production payment activity was incorrect. Directly joining `payment_transactions.user_id` to `auth.users.email` showed 29 rows belong to reserved `e2e-*@example.com` identities. Those rows were retained and tagged `metadata.test=true`. Reconciliation subsequently resolved all 31 rows to `failed`: 29 E2E rows were provider-abandoned, one non-E2E row was provider-abandoned, and one non-E2E row failed with a Paystack fraud-system denial. No row was manually promoted to success.
 
 
 ## Canonical checkout correction — 2026-09-26
