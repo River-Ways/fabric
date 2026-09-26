@@ -64,7 +64,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 - Meeting recording upload-path RPC reconciliation is verified in production: `create_recording_upload_path(uuid, uuid, text)` exists, is `SECURITY DEFINER`, denies `anon`, and permits `authenticated` execution; the repository reconciliation migration is present on `main`.
 - Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
 - Live payment data contains **31 processing rows**. Direct production recheck classified **29 rows as E2E identities** (`e2e-*@example.com`) and tagged those rows with durable `metadata.test=true` evidence; **2 rows belong to non-E2E identities** and remain unresolved processing transactions. No row was manually marked successful. The `paystack-reconcile-cron` Edge Function is ACTIVE, but production `pg_cron` has no Paystack reconciliation schedule, so automated reconciliation is not proven to run.
-- Required Paystack Edge Functions are active, including `subscription-checkout`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`.
+- Required Paystack Edge Functions include `subscription-management`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`. The legacy `subscription-checkout` deployment is treated as stale and must be retired before live payment certification.
 - Current production verification is blocked by the external production delivery layer: the authoritative `app.avenize.com` host has previously returned a Cloudflare-managed `403` challenge, and the latest Cloudflare deployment associated with the meeting Stage 1 commit reported failure. Until that delivery path is resolved, browser-based live auth and funnel certification cannot be completed honestly.
 - The marketing homepage conversion cleanup is now on `main`: duplicated pricing authority was removed, stale six-plan copy was removed, and the homepage pricing CTA points to `/pricing`.
 
@@ -106,3 +106,8 @@ The certification rule remains fail-closed: code-side completion is not promoted
 ### Payment evidence correction — 2026-09-26
 
 The earlier statement that all 31 processing rows represented production payment activity was incorrect. Directly joining `payment_transactions.user_id` to `auth.users.email` showed 29 rows belong to reserved `e2e-*@example.com` identities. Those rows were retained and tagged `metadata.test=true`; they were not deleted, failed, or converted to success. Two rows remain associated with non-E2E identities and are still unresolved. This correction keeps financial evidence intact while preventing automated test activity from being reported as customer revenue or payment failure.
+
+
+## Canonical checkout correction — 2026-09-26
+
+The repository contract is explicit: `subscription-management` is the sole production checkout entrypoint. `subscription-checkout` is retired and must return HTTP 410 if reached. A production deployment that still exposes the legacy function is a deployment-drift defect and remains a live closure item until independently verified retired.

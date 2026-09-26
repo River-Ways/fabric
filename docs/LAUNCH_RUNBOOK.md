@@ -90,3 +90,8 @@ Only request these after all repository/database work has been exhausted:
 - complete any Cloudflare challenge/allowlist action required by the account;
 - perform the authorized real Paystack transaction/refund;
 - run the physical iOS/Android device pass.
+
+
+## Deployment-drift gate — canonical checkout
+
+Before payment certification, verify the deployed Edge Function state directly. `subscription-management` is the only checkout creation path. `subscription-checkout` is retired and must not remain an active production checkout endpoint. A stale deployment is a blocking deployment-drift condition; do not weaken authentication or infer retirement from repository source alone.
