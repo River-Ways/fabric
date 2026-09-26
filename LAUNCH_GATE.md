@@ -46,7 +46,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 | 1 | Cross-tenant RLS (all business tables) | ✅ | [code] 080 rewrote 111 policies to get_current_staff(); 33b sweep found zero leaks |
 | 2 | Role self-escalation blocked | ✅ | [db] Role immutability trigger (20260819060000) |
 | 3 | SECURITY DEFINER RPCs membership-guarded | ✅ | [code] zz closure migration; owner_intelligence/business_brain/riverways_* all gated |
-| 4 | Live RLS attack suite against production | ⬜ | [live] tests/database/04_rls_attack_suite.sql against live DB |
+| 4 | Live RLS attack suite against production | ✅ | [live] `tests/database/04_rls_attack_suite.sql` executed against production; cross-tenant read/write/RPC isolation and role controls passed; rollback left zero fixture rows |
 
 ## P1 — Observability, analytics, discoverability, mobile
 
@@ -69,7 +69,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 
 ## Current verdict
 
-- **Controlled beta: NO-GO for certification** until production delivery is reachable and the live auth/payment/security checks can actually execute.
+- **Controlled beta: NO-GO for certification** until production delivery is reachable and the remaining live auth/payment checks can actually execute. The live RLS attack suite is now independently green.
 - **Paid acquisition: NO-GO** until every row above is ✅.
 
 ### Remaining closure sequence
