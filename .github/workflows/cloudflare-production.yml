@@ -90,6 +90,9 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      - name: Localization catalog gate
+        run: npm run avenize:localization:gate
+
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
       - name: Build and deploy to Cloudflare
