@@ -22,10 +22,10 @@ Operational closeout sequence for paid acquisition. This runbook is intentionall
 - Verify ledger status changes to success only from provider evidence.
 - Verify subscription and entitlement synchronization.
 - Verify failed/abandoned payments do not grant entitlement.
-- Verify the Paystack reconciliation scheduler is actually running; an ACTIVE Edge Function alone is not evidence of scheduling.
+- Verify the Paystack reconciliation scheduler is actually running; the production schedule and a retained successful `cron.job_run_details` execution are now required evidence.
 - If scheduler credentials are not available to the database scheduler, keep the gate NO-GO rather than weakening the Edge Function's authentication boundary.
 - Classify E2E rows only from durable evidence (reserved `e2e-*@example.com` identity, explicit test metadata, or production-E2E source marker); retain the financial rows and exclude them from customer-revenue reporting.
-- Investigate every non-E2E stale processing transaction before launch. Never manually mark a transaction successful.
+- Investigate every non-E2E stale processing transaction before launch. Never manually mark a transaction successful. The two previously stale non-E2E rows are now provider-resolved as failed.
 
 ## Gate 4 — Auth/security
 - Run the seven-leg production auth matrix with authorized test identities.
