@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
 import {
   FileText, ArrowLeft, Loader2, Send, Printer,
-  Gavel, ListChecks, Calendar, MapPin, Clock, Users, CheckCircle2,
+  Gavel, ListChecks, Calendar, MapPin, Clock, Users, CheckCircle2, Video, ScrollText, UserCheck,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import {
