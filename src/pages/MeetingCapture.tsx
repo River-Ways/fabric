@@ -146,7 +146,7 @@ export default function MeetingCapture(){
   if(!track||recordAudioSourcesRef.current.has(track))return
   try{const source=ctx.createMediaStreamSource(new MediaStream([track]));source.connect(dest);recordAudioSourcesRef.current.add(track)}catch{}
  }
- const startRecording=()=>{
+ const startRecording=async()=>{
   const stream=localStreamRef.current
   if(!stream||typeof MediaRecorder==='undefined'){showToast('Meeting recording is not supported on this device','error');return}
   if(recorderRef.current?.state==='recording')return
@@ -160,12 +160,12 @@ export default function MeetingCapture(){
    recordAnimationRef.current=requestAnimationFrame(draw)
   }
   draw()
-  const videoStream=canvas.captureStream(15)
-  const audioCtx=new AudioContext();const audioDest=audioCtx.createMediaStreamDestination()
+  const videoStream=typeof canvas.captureStream==='function'?canvas.captureStream(15):stream
+  const audioCtx=new AudioContext();if(audioCtx.state==='suspended')await audioCtx.resume().catch(()=>{});const audioDest=audioCtx.createMediaStreamDestination()
   recordAudioContextRef.current=audioCtx;recordAudioDestinationRef.current=audioDest;recordAudioSourcesRef.current=new Set()
   addRecordAudioStream(stream);Object.values(remoteStreams).forEach(addRecordAudioStream)
-  const recordStream=new MediaStream([...videoStream.getVideoTracks(),...audioDest.stream.getAudioTracks()])
-  const candidates=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];const mime=candidates.find(type=>MediaRecorder.isTypeSupported(type))
+  const recordStream=new MediaStream([...videoStream.getVideoTracks(),...audioDest.stream.getAudioTracks()]);if(recordStream.getVideoTracks().length===0){showToast('Meeting video capture is not available on this device','error');await audioCtx.close().catch(()=>{});return}
+  const candidates=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];const mime=candidates.find(type=>MediaRecorder.isTypeSupported(type))
   let r:MediaRecorder
   try{r=mime?new MediaRecorder(recordStream,{mimeType:mime}):new MediaRecorder(recordStream)}catch(e){console.error(e);showToast('This browser cannot start the meeting recorder','error');return}
   const resolvedMime=mime||r.mimeType||'video/webm';recordChunks.current=[]
