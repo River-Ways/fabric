@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach } from 'vitest'
-import { LocaleProvider, useLocale } from '../../../src/lib/LocaleContext'
+import { LocaleProvider, useLocale, getLiveTranslationCoverage } from '../../../src/lib/LocaleContext'
 
 function Probe() {
   const { locale, setLanguage, t } = useLocale()
@@ -83,5 +83,17 @@ describe('LocaleProvider runtime foundation', () => {
     render(<LocaleProvider><PlannedProbe /></LocaleProvider>)
     await user.click(screen.getByRole('button', { name: 'German' }))
     expect(screen.getByTestId('language')).toHaveTextContent('en')
+  })
+})
+
+
+describe('live catalog coverage', () => {
+  it('has a complete catalog for every exposed language', () => {
+    const coverage = getLiveTranslationCoverage()
+    expect(coverage.length).toBeGreaterThan(0)
+    for (const item of coverage) {
+      expect(item.missing, item.languageCode).toEqual([])
+      expect(item.translated).toBe(item.total)
+    }
   })
 })
