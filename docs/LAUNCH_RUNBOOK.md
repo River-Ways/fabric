@@ -1,0 +1,46 @@
+# Avenize Launch Runbook
+
+## Purpose
+
+Operational closeout sequence for paid acquisition. This runbook is intentionally fail-closed: no production evidence is inferred from source code, test fixtures, or prior reports.
+
+## Gate 1 — Delivery
+- Confirm `https://avenize.com/` returns the expected marketing response.
+- Confirm `https://app.avenize.com/login` is reachable and not Cloudflare challenge-shielded.
+- Confirm `assets.avenize.com` serves the production asset path.
+- If Cloudflare returns `cf-mitigated=challenge`, classify as an external delivery blocker and keep launch NO-GO.
+
+## Gate 2 — Acquisition funnel
+- Verify consent before marketing pixels fire.
+- Verify UTM/first-touch/last-touch persistence.
+- Verify landing → signup → business creation → activation events.
+- Verify purchase events are emitted only after server-side payment verification.
+
+## Gate 3 — Payments
+- Verify Paystack checkout creation with a controlled real transaction.
+- Verify provider webhook signature and idempotency.
+- Verify ledger status changes to success only from provider evidence.
+- Verify subscription and entitlement synchronization.
+- Verify failed/abandoned payments do not grant entitlement.
+- Verify the Paystack reconciliation scheduler is actually running; an ACTIVE Edge Function alone is not evidence of scheduling.
+- Investigate every stale processing transaction before launch. Never manually mark a transaction successful.
+
+## Gate 4 — Auth/security
+- Run the seven-leg production auth matrix with authorized test identities.
+- Re-run the production RLS attack suite after any schema/security change.
+- Verify role escalation and cross-tenant access remain blocked.
+
+## Gate 5 — Global/mobile
+- Test exposed languages and locale switching.
+- Test dates, numbers, currency and RTL where applicable.
+- Test signed Android and iOS builds on physical devices.
+- Verify camera, microphone, location, notifications and deep links where used.
+
+## Gate 6 — Support/discoverability
+- Verify public privacy/terms/support surfaces.
+- Verify robots, sitemap, llms.txt, canonical metadata and JSON-LD.
+- Verify support escalation and payment-failure recovery paths.
+
+## Final certification
+
+Paid acquisition is permitted only when every P0/P1 launch-gate row is green with fresh evidence. A code change, deployment, test file, or previous AI-dev report does not substitute for live evidence.
