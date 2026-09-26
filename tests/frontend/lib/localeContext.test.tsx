@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { LocaleProvider, useLocale, getLiveTranslationCoverage } from '../../../src/lib/LocaleContext'
+import { getActiveLocale } from '../../../src/lib/localizationRuntime'
 
 function Probe() {
   const { locale, setLanguage, t } = useLocale()
@@ -36,6 +37,7 @@ describe('LocaleProvider runtime foundation', () => {
     expect(document.documentElement.lang).toBe('fr')
     expect(document.documentElement.dir).toBe('ltr')
     expect(JSON.parse(window.localStorage.getItem('avenize.locale') || '{}').language).toBe('fr')
+    expect(getActiveLocale()).toBe('fr')
   })
 
   it('restores a persisted supported language', () => {
@@ -50,6 +52,7 @@ describe('LocaleProvider runtime foundation', () => {
     expect(screen.getByTestId('language')).toHaveTextContent('ar')
     expect(document.documentElement.lang).toBe('ar')
     expect(document.documentElement.dir).toBe('rtl')
+    expect(getActiveLocale()).toBe('ar')
   })
 
   it('rejects unsupported language codes without changing the active locale', async () => {
