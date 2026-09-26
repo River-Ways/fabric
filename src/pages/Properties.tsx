@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 // Properties Page
 // Real estate property listings and management
 
@@ -275,12 +276,10 @@ export default function PropertiesPage() {
     }
   }
 
-  function formatCurrency(amount?: number): string {
+  function formatCurrencyValue(amount?: number): string {
     if (!amount) return '-'
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-      maximumFractionDigits: 0,
+    return formatCurrencyLocale(amount,'NGN',{ maximumFractionDigits: 0 })
+  /*
     }).format(amount)
   }
 
