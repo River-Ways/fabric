@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
 import { useToast } from '../components/Toast'
@@ -23,13 +24,7 @@ type Quote = {
   created_at: string
 }
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-  }).format(amount)
-}
+const formatCurrencyValue = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function Quotes() {
   const { success, error } = useToast()
