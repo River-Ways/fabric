@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Building2, Globe2, Landmark, MapPin, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
@@ -121,7 +121,7 @@ export default function GlobalStructureSection() {
   )
 }
 
-function Summary({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+function Summary({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
   return (
     <div className="rounded-xl border border-black/[0.07] bg-white p-4">
       <div className="w-8 h-8 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center text-[var(--av-primary)] mb-3">{icon}</div>
