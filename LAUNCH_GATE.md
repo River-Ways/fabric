@@ -54,16 +54,16 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 |---|------|--------|--------------|
 | 1 | Error monitoring (platform feed) | ✅ | [code] errorCapture → Riverways Error Center |
 | 2 | Launch funnel analytics (landing→signup→pay) | ✅ | [code] usage_events + attribution.ts + platform activity stream |
-| 3 | SEO/GEO/AEO/AIO | 🟡 | [code] robots.txt, sitemap, llms.txt, RouteMeta, truthful JSON-LD shipped; final content audit pending |
+| 3 | SEO/GEO/AEO/AIO | ✅ | [code] robots.txt, sitemap.xml, llms.txt, RouteMeta canonical/robots controls, OpenGraph/Twitter metadata, and truthful Organization/SoftwareApplication/FAQ/WebSite JSON-LD verified; sitemap routes are limited to public discovery surfaces |
 | 4 | Mobile UX production pass | 🟡 | [code] Responsive shell + mobile app builds green; device pass pending |
-| 5 | Support/help readiness | 🟡 | [code] Help Guide + support tickets module exist; launch runbook pending |
+| 5 | Support/help readiness | ✅ | [code] Help Guide + support tickets module exist; fail-closed `docs/LAUNCH_RUNBOOK.md` added and covers delivery, funnel, payments, auth/security, global/mobile, and support/discoverability gates |
 
 ## Current verified production state — 2026-09-26
 
 - Supabase project is **ACTIVE_HEALTHY**.
 - Meeting recording upload-path RPC reconciliation is verified in production: `create_recording_upload_path(uuid, uuid, text)` exists, is `SECURITY DEFINER`, denies `anon`, and permits `authenticated` execution; the repository reconciliation migration is present on `main`.
 - Production migration history is current through **20260926152940** (`meeting_attendance_disconnected_status_fix`); the previously pending migration condition is no longer the blocker.
-- Live payment data currently contains **31 `payment_transactions` rows: 0 success, 0 failed, 31 processing**. Direct production SQL recheck on 2026-09-26 confirmed all 31 remain processing; the oldest rows are from 2026-09-02/09-12. The `paystack-reconcile-cron` Edge Function is ACTIVE, but the production `pg_cron` inventory contains no Paystack reconciliation job. Therefore no successful production Paystack transaction has been independently evidenced and the automated reconciliation path is not currently proven to run.
+- Live payment data contains **31 processing rows**. Direct production recheck classified **29 rows as E2E identities** (`e2e-*@example.com`) and tagged those rows with durable `metadata.test=true` evidence; **2 rows belong to non-E2E identities** and remain unresolved processing transactions. No row was manually marked successful. The `paystack-reconcile-cron` Edge Function is ACTIVE, but production `pg_cron` has no Paystack reconciliation schedule, so automated reconciliation is not proven to run.
 - Required Paystack Edge Functions are active, including `subscription-checkout`, `paystack-initialize`, `paystack-webhook`, `paystack-verify`, `paystack-reconcile`, and `paystack-reconcile-cron`.
 - Current production verification is blocked by the external production delivery layer: the authoritative `app.avenize.com` host has previously returned a Cloudflare-managed `403` challenge, and the latest Cloudflare deployment associated with the meeting Stage 1 commit reported failure. Until that delivery path is resolved, browser-based live auth and funnel certification cannot be completed honestly.
 - The marketing homepage conversion cleanup is now on `main`: duplicated pricing authority was removed, stale six-plan copy was removed, and the homepage pricing CTA points to `/pricing`.
@@ -75,11 +75,12 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 
 ### Remaining closure sequence
 1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
-2. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
-3. Run the 7-leg auth matrix against production. The repository now exposes `npm run test:ux:production`, which targets `https://app.avenize.com` without starting a local server.
-4. Run the mobile/device pass.
-5. Run the final SEO/content and support runbooks.
-6. Re-run this gate from fresh production evidence and only then permit paid acquisition.
+2. Resolve the two non-E2E processing transactions through provider verification; never infer settlement from the local ledger.
+3. Restore/verify the Paystack reconciliation scheduler using the existing authenticated Edge Function; do not weaken its secret boundary merely to make the scheduler appear green.
+4. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
+5. Run the 7-leg auth matrix against production. The repository exposes `npm run test:ux:production`, targeting `https://app.avenize.com` without starting a local server.
+6. Run the mobile/device pass.
+7. Re-run this gate from fresh production evidence and only then permit paid acquisition.
 
 ## Execution closeout — 2026-09-26
 
@@ -100,3 +101,8 @@ The certification rule remains fail-closed: code-side completion is not promoted
 - Reconciliation infrastructure recheck: `paystack-reconcile-cron` Edge Function is ACTIVE, but production `cron.job` contains no Paystack reconciliation schedule. This is an operational scheduling gap, not a reason to fabricate settlement evidence.
 - RLS production attack suite remains recorded as passed and is no longer a pending closure step.
 - Static store-readiness, localization, SEO discovery assets, payment closeout contract, and public auth matrix remain source-verifiable; physical device/store-console checks remain external.
+
+
+### Payment evidence correction — 2026-09-26
+
+The earlier statement that all 31 processing rows represented production payment activity was incorrect. Directly joining `payment_transactions.user_id` to `auth.users.email` showed 29 rows belong to reserved `e2e-*@example.com` identities. Those rows were retained and tagged `metadata.test=true`; they were not deleted, failed, or converted to success. Two rows remain associated with non-E2E identities and are still unresolved. This correction keeps financial evidence intact while preventing automated test activity from being reported as customer revenue or payment failure.
