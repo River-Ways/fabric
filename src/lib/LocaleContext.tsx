@@ -4,7 +4,7 @@
  * Supports: English, Yoruba, Hausa, Igbo, French, Spanish, Arabic, Portuguese, Chinese, Hindi
  * 
  * Runtime foundation: language selection, persistence, direction and translation fallback.
- * Product coverage is expanded incrementally; untranslated keys safely fall back to English.
+ * Product coverage is expanded only when a complete catalog is available; untranslated keys safely fall back to English during development.
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
@@ -35,7 +35,6 @@ export const LANGUAGES: Language[] = GLOBAL_LANGUAGE_REGISTRY
       : language.code === 'hi' ? '🇮🇳'
       : '🌐',
   }))
-  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', dir: 'ltr', flag: '🇮🇳' },
 ]
 
 type Locale = {
@@ -102,6 +101,12 @@ type TranslationKeys = {
   ctaSubtext: string
   footerTagline: string
 }
+
+export const TRANSLATION_KEYS: readonly (keyof TranslationKeys)[] = [
+  'dashboard','crm','finance','tasks','projects','chat','people','settings','logout','save','cancel','delete','edit','search',
+  'welcome','todayOverview','deals','contacts','pipeline','hotDeal','invoices','payments','myTasks','completed','pending',
+  'pricingEyebrow','pricingHeadline','pricingSubheadline','monthly','yearly','save2months','startFree','ctaQuote','ctaSubtext','footerTagline',
+]
 
 const translations: Record<string, Partial<TranslationKeys>> = {
   en: {
@@ -563,4 +568,14 @@ export function useLocale() {
 // Alias for compatibility with i18n.tsx conventions
 export function useTranslation() {
   return useLocale()
+}
+
+export function getTranslationCoverage(languageCode: string) {
+  const catalog = translations[languageCode] || {}
+  const translated = TRANSLATION_KEYS.filter((key) => typeof catalog[key] === 'string' && catalog[key]!.trim().length > 0)
+  return { languageCode, total: TRANSLATION_KEYS.length, translated: translated.length, missing: TRANSLATION_KEYS.filter((key) => !translated.includes(key)) }
+}
+
+export function getLiveTranslationCoverage() {
+  return LIVE_LANGUAGE_CODES.map(getTranslationCoverage)
 }
