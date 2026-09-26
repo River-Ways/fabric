@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -41,8 +42,7 @@ const PO_STATUSES = [
   { value: 'cancelled', label: 'Cancelled', color: 'var(--av-danger)' },
 ]
 
-const fmtMoney = (n: number, currency = 'NGN') =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(n)
+const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ maximumFractionDigits: 2 })
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
