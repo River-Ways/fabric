@@ -50,8 +50,6 @@ const entries = [
   ['ro','ro','Romanian','Română','ltr','Latn','planned',3],
   ['el','el','Greek','Ελληνικά','ltr','Grek','planned',3],
   ['sv','sv','Swedish','Svenska','ltr','Latn','planned',3],
-  ['da','da','Danish','Dansk','ltr','Latn','planned',3],
-  ['fi','fi','Finnish','Suomi','ltr','Latn','planned',3],
   ['no','no','Norwegian','Norsk','ltr','Latn','planned',3],
   ['he','he','Hebrew','עברית','rtl','Hebr','planned',3],
 ] as const
