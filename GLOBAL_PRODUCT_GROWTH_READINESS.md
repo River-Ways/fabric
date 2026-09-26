@@ -506,3 +506,20 @@ Each capability must move through:
 **Implemented → configured → deployed → live-tested → measurable → supportable.**
 
 Only the final state counts as closed for global growth readiness.
+
+
+## Stage 2 execution update — 2026-09-26
+
+### Global business architecture
+Status: **FOUNDATION IMPLEMENTED**
+
+Implemented in production migration `20260926224005_global_business_structure_v1`:
+- explicit `organizations` configuration for legal name, country, default currency, timezone, fiscal-year start and lifecycle status;
+- `legal_entities` for legal/tax identity distinct from runtime business tenancy;
+- `operating_units` for reporting/operational hierarchy with parent unit, legal entity and physical location links;
+- additional global location metadata on `business_locations`;
+- authorization-scoped operating-structure and consolidation-scope RPCs;
+- RLS + forced RLS on the new structure tables;
+- one legal entity and one default operating unit backfilled for each of the existing 38 businesses, preserving current runtime tenancy.
+
+This closes the missing structural distinction between business tenant, legal entity, operating unit and physical location at the data-model foundation. Module-level consolidation calculations remain governed by each module's own ledger/RLS contracts; the consolidation scope RPC is not a permission bypass.
