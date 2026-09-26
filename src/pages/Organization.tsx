@@ -218,7 +218,7 @@ export default function OrganizationPage() {
         {([['structure', 'Structure', Building2], ['global', 'Global Structure', Globe2], ['governance', 'Governance & Board', Landmark]] as const).map(([key, label, Icon]) => (
           <button
             key={key}
-            onClick={() => setSearchParams(key === 'structure' ? {} : { tab: 'governance' })}
+            onClick={() => setSearchParams(key === 'structure' ? {} : { tab: key })}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm"
             style={{
               background: tab === key ? 'var(--av-primary-soft)' : 'transparent',
