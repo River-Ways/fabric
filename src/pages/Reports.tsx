@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -5,7 +6,7 @@ import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
 
 const iso=(d:Date)=>d.toISOString().slice(0,10)
-const money=(n:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(n)
+const money=(n:number)=>formatCurrency(n,'NGN')
 
 export default function Reports(){
  const {staff}=useAuth();const [from,setFrom]=useState(()=>iso(new Date(new Date().getFullYear(),new Date().getMonth(),1)));const [to,setTo]=useState(()=>iso(new Date()));const [loading,setLoading]=useState(true);const [error,setError]=useState<string|null>(null);const [stats,setStats]=useState({dealsWon:0,revenueClosed:0,invoicesPaid:0,invoicesOutstanding:0,totalTasks:0,completedTasks:0})
