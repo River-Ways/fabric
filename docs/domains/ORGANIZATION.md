@@ -66,3 +66,8 @@ postgres:15.
 **Definition of Done:** one structure Board → executives → departments → teams;
 cross-tenant and cross-subsidiary isolation proven; cascade works from resolution to
 team target.
+
+
+## Global structure foundation — 2026-09-26
+
+The organization model now distinguishes the existing business/runtime tenant from legal and operating structure. `legal_entities` stores legal/tax identity per organization/business, while `operating_units` stores reporting/operational units and can reference a legal entity and physical `business_locations`. Organization-level operating structure and consolidation scope are exposed through authorization-checked RPCs. Existing 38 businesses were backfilled one-to-one so the new model is additive and preserves current tenant behavior. Country, currency, timezone and fiscal-year configuration are explicit at organization/legal-entity level; no global workflow should assume Nigeria beyond seeded defaults.
