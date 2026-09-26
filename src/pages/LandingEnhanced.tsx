@@ -90,11 +90,12 @@ function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   return (
     <nav
-      className="fixed top-0 left-0 right-0 z-50 border-b border-white/10"
+      className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200/80"
       style={{
-        backgroundColor: 'rgba(9, 15, 28, 0.94)',
+        backgroundColor: 'rgba(255, 255, 255, 0.92)',
         backdropFilter: 'blur(18px)',
         WebkitBackdropFilter: 'blur(18px)',
+        boxShadow: '0 1px 16px rgba(15, 23, 42, 0.05)',
       }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -103,21 +104,22 @@ function Navbar() {
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style={{ background: BRAND.gradient }}>
               <span className="text-white font-bold">A</span>
             </div>
-            <span className="font-semibold text-lg text-white tracking-tight">Avenize</span>
+            <span className="font-semibold text-lg tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
           </Link>
 
           <div className="hidden lg:flex items-center gap-1">
-            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">See yourself</a>
-            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">How it works</a>
-            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">What you can run</a>
-            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">Pricing</a>
+            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>See yourself</a>
+            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>How it works</a>
+            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>What you can run</a>
+            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>Pricing</a>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm text-white/75 hover:text-white transition-colors">Sign in</Link>
+            <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm transition-colors" style={{ color: BRAND.textSecondary }}>Sign in</Link>
             <Link to="/signup" className="inline-flex items-center min-h-11 px-5 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started</Link>
             <button
-              className="lg:hidden p-2 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition"
+              className="lg:hidden p-2 min-h-11 min-w-11 flex items-center justify-center rounded-lg transition"
+              style={{ color: BRAND.textSecondary }}
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle navigation"
               aria-expanded={mobileOpen}
@@ -129,7 +131,7 @@ function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-white/10 px-4 py-3 space-y-1 bg-[#090f1c]/98">
+        <div className="lg:hidden border-t border-slate-200 px-4 py-3 space-y-1 bg-white/98">
           {[
             ['#stories', 'See yourself'], ['#experience', 'How it works'], ['#capabilities', 'What you can run'], ['#pricing', 'Pricing'],
           ].map(([href, label]) => (
@@ -137,7 +139,8 @@ function Navbar() {
               key={href}
               href={href}
               onClick={() => setMobileOpen(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+              className="block px-3 py-2.5 rounded-lg text-sm transition-colors"
+              style={{ color: BRAND.textSecondary }}
             >
               {label}
             </a>
@@ -147,7 +150,6 @@ function Navbar() {
     </nav>
   )
 }
-
 function HeroSection() {
   return (
     <section className="av-public-hero av-public-section pt-32 pb-20 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#FBFCFE' }}>
