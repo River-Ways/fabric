@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 // ============================================
 // FINANCE PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE
 // Naira (₦), VAT, WHT, Multi-bank, Nigerian payment methods
@@ -87,14 +88,7 @@ const VAT_RATE = 0.075 // 7.5%
 const WHT_RATE_RESIDENT = 0.05 // 5% for resident companies
  // 10% for non-resident
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount)
-}
+const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
   const { staff } = useAuth()
