@@ -154,7 +154,12 @@ function HeroSection() {
                 See how it feels
               </a>
             </div>
-            <p className="text-sm" style={{ color: BRAND.textSecondary }}>Paid plans from ₦15,000/month · Cancel anytime · Start with what you need</p>
+            <p className="text-sm mb-4" style={{ color: BRAND.textSecondary }}>Plans for growing businesses · Local and international billing options · Start with what you need</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" style={{ color: BRAND.textSecondary }}>
+              <span className="flex items-center gap-2"><Shield size={15} style={{ color: BRAND.success }} />Business data isolation</span>
+              <span className="flex items-center gap-2"><Check size={15} style={{ color: BRAND.success }} />Role-based access</span>
+              <span className="flex items-center gap-2"><Clock size={15} style={{ color: BRAND.success }} />Audit history</span>
+            </div>
           </div>
 
           <div className="relative">
@@ -304,17 +309,27 @@ function CapabilitiesSection() {
 }
 
 function PricingSection() {
+  const plans = ['Starter', 'Team', 'Business', 'Pro', 'Scale']
   return (
     <section id="pricing" className="av-public-section av-public-divider py-24 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}>
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center max-w-3xl mx-auto mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Choose your starting point</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Start where you are. Grow when you are ready.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Six paths for six stages of organizational complexity. The right plan should feel like a natural next step, not a forced jump.</p></div>
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">{PRICING.map((p) => <div key={p.name} className="relative rounded-3xl bg-white p-6 border flex flex-col" style={{ borderColor: p.popular ? BRAND.primary : BRAND.border, borderWidth: p.popular ? 2 : 1, boxShadow: p.popular ? '0 20px 50px rgba(21,91,180,.12)' : 'var(--av-shadow-sm)' }}>{p.popular && <span className="absolute -top-3 left-6 px-3 py-1 rounded-full text-xs font-semibold text-white" style={{ backgroundColor: BRAND.primary }}>Most chosen</span>}<p className="text-sm font-semibold" style={{ color: BRAND.primary }}>{p.name}</p><p className="text-3xl font-bold mt-3" style={{ color: BRAND.text }}>{p.price}{p.price !== 'Custom' && <span className="text-sm font-normal" style={{ color: BRAND.textSecondary }}>/month</span>}</p><p className="text-sm leading-relaxed mt-3 min-h-[42px]" style={{ color: BRAND.textSecondary }}>{p.desc}</p><div className="h-px my-5" style={{ backgroundColor: BRAND.border }} /> <ul className="space-y-3 flex-1 mb-7">{p.features.map(f => <li key={f} className="flex gap-2 text-sm"><Check size={16} className="shrink-0 mt-0.5" style={{ color: BRAND.success }} />{f}</li>)}</ul><Link to={p.cta === 'Talk to us' ? '/contact' : '/signup'} className="w-full text-center py-3 rounded-xl font-semibold text-sm transition" style={{ backgroundColor: p.popular ? BRAND.primary : '#F3F6FA', color: p.popular ? 'white' : BRAND.text }}>{p.cta}</Link></div>)}</div>
-        <p className="text-center text-sm mt-8" style={{ color: BRAND.textSecondary }}>Need a different shape? <Link to="/contact" className="font-semibold" style={{ color: BRAND.primary }}>Tell us how your organization works.</Link></p>
+      <div className="max-w-5xl mx-auto">
+        <div className="text-center max-w-3xl mx-auto mb-10">
+          <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Choose your starting point</p>
+          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Start where you are. Grow when you are ready.</h2>
+          <p className="text-lg leading-relaxed" style={{ color: BRAND.textSecondary }}>Five plans cover different stages of organizational complexity. See current prices, currencies, billing cycles and what is included on the dedicated pricing page.</p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
+          {plans.map((plan) => <div key={plan} className="rounded-2xl bg-white border p-4 text-center" style={{ borderColor: BRAND.border }}><p className="font-semibold text-sm" style={{ color: BRAND.text }}>{plan}</p><p className="text-xs mt-1" style={{ color: BRAND.textSecondary }}>View plan</p></div>)}
+        </div>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <Link to="/pricing" className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl text-white font-semibold shadow-sm hover:shadow-lg transition" style={{ backgroundColor: BRAND.primary }}>See pricing <ArrowRight size={18} /></Link>
+          <Link to="/signup" className="inline-flex items-center justify-center px-7 py-4 rounded-xl font-semibold border bg-white hover:bg-slate-50 transition" style={{ color: BRAND.text, borderColor: BRAND.border }}>Get started</Link>
+        </div>
+        <p className="text-center text-sm mt-6" style={{ color: BRAND.textSecondary }}>Pricing is maintained centrally so the amount you see at checkout matches the commercial catalog.</p>
       </div>
     </section>
   )
 }
-
 function FAQSection() {
   const [open, setOpen] = useState<number | null>(null)
   return <section className="py-24 px-4 sm:px-6 bg-white"><div className="max-w-3xl mx-auto"><div className="text-center mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Before you start</p><h2 className="text-4xl font-bold" style={{ color: BRAND.text }}>Questions you may be asking.</h2></div><div className="space-y-3">{FAQS.map((faq, i) => <div key={faq.q} className="rounded-2xl border p-5" style={{ borderColor: BRAND.border }}><button className="w-full min-h-11 flex items-center justify-between text-left gap-4" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}><span className="font-semibold">{faq.q}</span><ChevronDown size={19} className={`shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} /></button>{open === i && <p className="mt-4 text-sm leading-relaxed pr-8" style={{ color: BRAND.textSecondary }}>{faq.a}</p>}</div>)}</div></div></section>
