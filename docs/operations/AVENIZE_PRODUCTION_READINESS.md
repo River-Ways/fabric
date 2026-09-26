@@ -1,11 +1,11 @@
 # AVENIZE PRODUCTION READINESS
 
-**Version:** 1.2 (2026-09-26). This document records current evidence, not aspirational readiness.
+**Version:** 1.3 (2026-09-26). This document records current evidence, not aspirational readiness.
 
 ## Current verified state
 
 ```text
-Repository main ........ PASS  (current main: 9f7ca9d336bfec2078229b8b4d73e59aac7f00c6)
+Repository main ........ PASS  (current main: aa30e7fd5df5e6221bb1181750d17e5d6fea5c62)
 Database tables ....... PASS  (512 public base tables; 512/512 have RLS enabled)
 Database views ........ PASS  (8 public views)
 Database functions .... PASS  (619 public functions)
