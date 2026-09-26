@@ -523,3 +523,20 @@ Implemented in production migration `20260926224005_global_business_structure_v1
 - one legal entity and one default operating unit backfilled for each of the existing 38 businesses, preserving current runtime tenancy.
 
 This closes the missing structural distinction between business tenant, legal entity, operating unit and physical location at the data-model foundation. Module-level consolidation calculations remain governed by each module's own ledger/RLS contracts; the consolidation scope RPC is not a permission bypass.
+
+### Stage 2 continuation — management surface and integrity hardening
+Status: **IMPLEMENTED / DATABASE VERIFIED; DEPLOYMENT CERTIFICATION PENDING**
+
+The Organization → Global Structure surface now supports authorized creation of legal entities and operating units, while preserving organization-scoped RLS. The global tab selector was corrected so Structure, Global Structure and Governance remain distinct routes. Display keys now support multiple operating units per business.
+
+Production verification after the Stage 2 continuation:
+- 38 businesses
+- 38 active legal entities
+- 38 active operating units
+- 0 businesses missing a legal entity
+- 0 businesses missing an operating unit
+- legal_entities and operating_units: RLS + FORCE RLS enabled
+- structure/consolidation SECURITY DEFINER RPCs: fixed search_path, authenticated execution only
+- structural cross-organization insert probes rejected by integrity triggers
+
+The authoritative production host remains Cloudflare, so this stage is not marked fully certified until the source/build gate and Cloudflare live verification can execute successfully.
