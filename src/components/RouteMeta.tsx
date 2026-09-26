@@ -7,7 +7,7 @@ type RouteSeo = {
 }
 
 const PUBLIC_ROUTES = new Set([
-  '/', '/v1', '/pricing', '/signup', '/book', '/leads', '/lead',
+  '/', '/pricing', '/signup', '/book', '/leads', '/lead',
   '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
   '/alternatives', '/answers', '/compare',
 ])
