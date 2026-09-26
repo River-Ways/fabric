@@ -1,0 +1,508 @@
+# Avenize Global Product & Growth Readiness Assessment
+## Critical engineering, market, expansion and acquisition gap map — 2026-09-26
+
+## Purpose
+This document is the execution baseline for closing Avenize engineering and marketing readiness before 2026-10-01.
+
+"Global" means more than translating the interface. A global Business Operating System must support different business structures, currencies, tax/accounting conventions, languages, payment rails, legal/privacy expectations, connectivity conditions, mobile workflows, integrations and operating models without forcing every business into a Nigeria-first model.
+
+## Evidence baseline
+
+Repository/current-state evidence:
+- Main production serving path is Cloudflare Workers; Vercel is not authoritative.
+- Live Supabase is reported ACTIVE_HEALTHY with 512/512 public tables RLS-enabled and 31 active Edge Functions.
+- Repository closure state reports 10 exposed locales with the same 35 translation keys, but only a small fraction of application pages are actually using the locale system.
+- Native mobile workflows exist, but signed production artifacts and real-device verification remain unverified.
+- Multi-currency is partial/end-to-end incomplete.
+- Multi-entity consolidation is not implemented.
+- Data residency is not implemented.
+- Data retention/deletion controls are not implemented.
+- Enterprise SSO is partial/not wired; provisioning/deprovisioning is not implemented.
+- Webhook dispatch still has a production infrastructure dependency.
+- Manufacturing/BOM, POS, barcode scanning, receipt printing and offline transaction capture are not implemented.
+- Task dependencies and project templates are not implemented.
+- Natural-language business querying is deferred; generative intelligence is not yet the primary operating interface.
+- Campaign ROI attribution is partial.
+- Public marketing content/discovery data is not yet populated at a launch-quality scale: live DB currently reports 0 discovery_content rows and 1 discovery_referrals row; discovery_targets has 5 rows, including previously observed placeholder/test data.
+- Launch gate still requires live payment, live auth, live RLS attack suite, SEO content audit, mobile device pass and support runbook before paid acquisition can be certified.
+- Production reachability is not independently certified because the Cloudflare challenge path has blocked external verification.
+
+## Global-market assessment
+
+### 1. P0 — Trustworthy money everywhere
+Status: CRITICAL GAP
+
+Required:
+- End-to-end multi-currency ledger, not merely display currency.
+- FX rates, FX gain/loss, rounding and currency conversion auditability.
+- Country/region-aware tax configuration: VAT/GST/sales tax/withholding and exemptions.
+- Tax-inclusive/exclusive pricing modes.
+- Local invoice numbering and fiscal requirements where applicable.
+- Local payment methods and provider routing by market.
+- Failed-payment recovery, retries, dunning and payment-method update.
+- Refunds, partial refunds, credits and chargebacks represented in the ledger.
+- Payout/reconciliation visibility.
+- Clear distinction between Avenize subscription billing and customer invoices collected by an Avenize customer.
+- Country-specific billing address and tax identity fields.
+- Strong payment-provider abstraction so Avenize is not structurally dependent on one regional rail.
+
+Why this matters: payment localization is a conversion and trust requirement. Global checkout guidance emphasizes local payment methods, local currencies, language/conventions, mobile optimization and compliance as material parts of localization. [External benchmark: Stripe payment-localization guidance, 2025.]
+
+### 2. P0 — Global business identity / organization model
+Status: CRITICAL GAP
+
+Current architecture is still fundamentally single-business.
+
+Required:
+- One account/user can belong to multiple organizations.
+- Parent company → subsidiary → branch/location hierarchy.
+- Legal entity vs operating unit distinction.
+- Consolidated and entity-level reporting.
+- Inter-company transactions.
+- Entity-specific currencies, tax identities, fiscal calendars and numbering.
+- Cross-entity permissions and segregation of duties.
+- Global location model with address/timezone/country.
+- Entity lifecycle: active, suspended, archived, merged.
+- Consolidated dashboard without leaking restricted subsidiary data.
+
+This is foundational for international expansion and larger customers. It should be solved before adding many country-specific features.
+
+### 3. P0 — Localization must become a platform primitive
+Status: CRITICAL GAP
+
+The 10-locale catalog is a start, not global readiness.
+
+Required:
+- Centralized translation coverage across the application, not only selected pages.
+- Translation key linting/build gate.
+- Pluralization and grammatical gender where required.
+- Regional locale variants (e.g. language + country).
+- Date/time/number/measurement conventions.
+- First day of week and working-week configuration.
+- Timezone per user and per business location.
+- Currency formatting independent of business base currency.
+- RTL layout verification.
+- Localized validation/error/help content.
+- Localized public SEO metadata and content architecture where justified.
+- Locale-aware PDFs/emails/notifications.
+- Import/export of translation catalogs.
+- Missing-translation telemetry and safe fallback.
+- Avoid hard-coded Nigeria-specific copy in globally shared components.
+
+Global principle: do not choose "10 languages" as the definition of global. Build the localization system so languages can be added without engineering each screen.
+
+### 4. P0 — Compliance, privacy and data controls
+Status: CRITICAL GAP
+
+Required:
+- Data export for customers.
+- Account/business deletion workflow with dependency handling.
+- Retention policies by data class.
+- Legal hold support where relevant.
+- Processor/subprocessor inventory.
+- DPA/privacy workflow.
+- Consent/preference management beyond a single marketing toggle.
+- Regional privacy controls.
+- Data residency strategy.
+- Data-processing location disclosure.
+- Audit trail retention policy.
+- Security incident process.
+- Access/request workflow.
+- Customer-visible security/trust center.
+- Enterprise security questionnaire evidence.
+- Formal compliance roadmap (SOC 2 / ISO 27001 or equivalent controls, depending on target market).
+
+Do not claim certification unless independently certified.
+
+### 5. P0 — Security for a worldwide business system
+Status: HIGH RISK / PARTIAL
+
+Already strong areas include RLS coverage, MFA/TOTP, audit logging and permission boundaries.
+
+Still required:
+- Production RLS attack suite.
+- Session revocation/expiry testing.
+- Abuse/rate limiting across public APIs and sensitive operations.
+- Brute-force and credential-stuffing defenses.
+- File upload security.
+- Malware/content scanning strategy for user documents.
+- Secret/key rotation process.
+- Dependency/SBOM/security scanning.
+- Backup restoration test, not only backup existence.
+- Disaster-recovery RPO/RTO targets and evidence.
+- Security headers and CSP review.
+- Webhook replay protection across every inbound provider.
+- Fraud/abuse monitoring.
+- Admin/platform access audit.
+- Security event alerting.
+- Formal vulnerability disclosure/security contact.
+
+### 6. P0 — Mobile + low-connectivity operating model
+Status: CRITICAL GAP
+
+A global business app cannot assume permanent fast connectivity.
+
+Required:
+- Offline-first/poor-network mode for field workflows.
+- Durable local queue.
+- Conflict resolution.
+- Idempotent replay.
+- Offline drafts for quotes, invoices, tasks, attendance, inventory and notes.
+- Camera/document capture.
+- Barcode/QR scanning.
+- Push notifications.
+- Deep links.
+- Background synchronization where platform permits.
+- Device/session management.
+- App update/version compatibility.
+- Real-device Android and iOS certification.
+- Production signed artifacts.
+- Store submission readiness.
+- Accessibility testing on mobile.
+- Performance budgets for low-end devices.
+
+### 7. P0 — Core operating workflows must be complete, not merely modules
+Status: HIGH
+
+Avenize already contains many modules. The next growth lever is cross-module completion.
+
+Critical end-to-end journeys:
+1. Lead → opportunity → quote → acceptance → order → delivery → invoice → payment → revenue.
+2. Customer → project → task → time → invoice → payment.
+3. Request → approval → procurement → PO → receipt → stock → supplier payment.
+4. Employee → attendance → leave → payroll → expense → approval.
+5. Product → stock → reorder → procurement → receipt → sale.
+6. Meeting → transcript/notes → actions → CRM → quote/task.
+7. Campaign → lead → conversion → customer → revenue attribution.
+8. Business owner → recommendation → action → measurable outcome.
+
+Every journey needs:
+- permissions
+- audit trail
+- notifications
+- error/retry states
+- analytics
+- mobile behavior
+- export
+- cancellation/rollback behavior
+- human-readable explanation
+
+### 8. P1 — Industry coverage
+Status: OPPORTUNITY + PRODUCT-MARKET GAP
+
+Do not try to build every vertical before proving the horizontal core.
+
+Horizontal core should support:
+- services/professional services
+- construction/field operations
+- retail
+- distribution
+- manufacturing
+- agencies
+- property/real estate
+- hospitality
+- education
+- healthcare-adjacent non-clinical operations
+- nonprofit/association
+- technology/startups
+
+Vertical packs should be configuration + workflows + terminology + templates, not forks of the product.
+
+Immediate missing depth:
+- Manufacturing: BOM, work orders, production planning, yield/waste, batch/lot traceability.
+- Retail: POS, barcode, receipt printing, offline sales.
+- Field services/construction: offline jobs, site reports, materials, job costing, timesheets, mobile approvals.
+- Professional services: utilization, retainers, recurring billing, resource planning.
+- Property: leases, units, maintenance, owner/tenant accounting.
+- Distribution: warehouse/bin locations, transfers, batch/serial tracking.
+- Education: admissions/student lifecycle/fees where strategically targeted.
+
+### 9. P1 — Integrations and ecosystem
+Status: HIGH OPPORTUNITY
+
+A global operating system cannot require customers to abandon every tool they already use.
+
+Required integration strategy:
+- Accounting exports/imports and major accounting platforms.
+- Banks/payment reconciliation where feasible.
+- Google/Microsoft calendars and identity.
+- Email synchronization.
+- Storage/document providers.
+- Messaging channels.
+- Ecommerce/POS connectors.
+- Payroll providers by market.
+- CRM migration/import.
+- CSV/Excel migration with mapping and validation.
+- Public API expansion beyond read-only coverage.
+- Reliable outbound webhooks.
+- OAuth app connections.
+- Integration health dashboard.
+- Import/export portability.
+
+The integration gallery should become a growth asset, not a settings page.
+
+### 10. P1 — AI-native operating layer
+Status: STRATEGIC OPPORTUNITY
+
+The world is moving from "software with AI" toward AI embedded in business workflows. OECD's 2026 SME work reports rapid adoption of off-the-shelf AI while strategic, secure operational integration remains uneven.
+
+Avenize opportunity:
+- Business questions in natural language.
+- Explainable answers with source records.
+- "What changed?" daily briefing.
+- "What needs attention?" proactive agent.
+- Meeting → decisions → tasks → CRM actions.
+- Quote/invoice/document extraction.
+- Automated reconciliation suggestions.
+- Workflow creation from plain language.
+- Industry-specific agents.
+- AI-generated reports with traceable source data.
+- Permission-aware AI.
+- Human approval for consequential actions.
+- AI action audit log.
+- Model/provider abstraction.
+- AI cost controls.
+- Prompt-injection and untrusted-document defenses.
+- Clear AI disclosure and data-use controls.
+
+Do not make the chatbot the product. Make the business system itself AI-operable.
+
+### 11. P1 — Marketing acquisition machine
+Status: CRITICAL GAP
+
+Technical SEO is not a marketing strategy.
+
+Required growth system:
+- ICP definition by market and business maturity.
+- Market/industry landing pages.
+- Problem-led pages.
+- Competitor alternative pages with factual, maintained comparisons.
+- Country/localized pages only where actual demand/support exists.
+- Answer/knowledge content program.
+- Programmatic content only where content quality is controlled.
+- Search Console and analytics ownership.
+- GA4 event validation.
+- Meta/Google/TikTok/LinkedIn conversion validation as applicable.
+- Server-side conversion/attribution where browser loss materially affects measurement.
+- First-touch + last-touch + campaign + landing page attribution.
+- Signup → activation → paid → retained customer funnel.
+- CAC, activation rate, conversion rate, payback, retention and LTV measurement.
+- Lead source quality, not just traffic volume.
+- Creative/landing-page experiment framework.
+- Referral program measurement.
+- Lifecycle email/onboarding sequences.
+- Abandoned checkout recovery.
+- Customer proof/testimonial system with consent.
+- Partner/channel strategy.
+- Migration/import-led acquisition.
+- Product-led referral loops.
+
+Current evidence is not sufficient to claim this machine is operating: discovery content is currently empty in the live database and only one discovery referral record exists.
+
+### 12. P1 — Sales and customer success
+Status: PARTIAL
+
+Required:
+- Guided demo flow.
+- Qualification.
+- Lead routing.
+- Sales pipeline automation.
+- Proposal/contract lifecycle.
+- Onboarding checklist.
+- Health score.
+- Renewal/expansion alerts.
+- Churn-risk signals.
+- Support SLA.
+- Customer-visible status/incident communication.
+- In-product feedback.
+- Feature-request pipeline.
+- Migration concierge for larger accounts.
+
+### 13. P1 — Pricing architecture
+Status: HIGH
+
+Required:
+- Country/market pricing strategy.
+- Currency-aware pricing without misleading FX.
+- Tax handling.
+- Purchasing-power/market segmentation only where commercially justified.
+- Seat vs usage vs module pricing decision.
+- Enterprise/custom pricing mechanism.
+- Upgrade/downgrade/proration.
+- Invoice history.
+- Refund/cancellation policy.
+- Failed-payment recovery.
+- Annual contract support.
+- Multi-entity pricing.
+- Partner/reseller pricing if channel strategy is adopted.
+
+### 14. P1 — Performance and reliability
+Status: HIGH
+
+Required production SLOs:
+- Public marketing page performance budget.
+- App shell performance budget.
+- Time-to-interactive on low-end mobile.
+- Error-rate budget.
+- API latency budgets.
+- Edge function timeout/retry policy.
+- Queue/retry visibility.
+- Background job health.
+- Database connection/resource monitoring.
+- Storage growth monitoring.
+- Deployment rollback procedure.
+- Canary/controlled release strategy.
+
+### 15. P1 — Accessibility and inclusive UX
+Status: PARTIAL / NEEDS GLOBAL TESTING
+
+Current accessibility work is positive, but global readiness requires:
+- WCAG 2.2 AA target.
+- Keyboard-complete workflows.
+- Screen-reader testing, not only Lighthouse.
+- RTL testing.
+- Text expansion testing for translated UI.
+- High zoom/reflow testing.
+- Reduced-motion support.
+- Color/contrast.
+- Touch target compliance.
+- Captions/transcripts for audio/video.
+- Accessible PDFs and emails.
+
+## SWOT
+
+### Strengths
+- Broad Business OS surface across CRM, work, finance, HR, inventory, procurement, support and marketing.
+- Strong tenant isolation/RLS investment.
+- Adaptive workspace/progressive complexity aligns with small-business adoption barriers.
+- Deterministic business intelligence already exists.
+- Public API/webhook foundation.
+- Payments, attribution and acquisition telemetry have been considered architecturally.
+- Mobile/PWA/native foundation exists.
+- Localization foundation exists and can be expanded.
+- Product can differentiate around connected business context rather than another isolated departmental tool.
+
+### Weaknesses
+- Too much breadth with several incomplete end-to-end workflows.
+- Single-business architecture blocks the next tier of international/enterprise expansion.
+- Multi-currency, tax and global accounting are not sufficiently end-to-end.
+- Localization is still incomplete at application scale.
+- Mobile is not yet independently certified on real devices.
+- Offline field operation is missing.
+- Data residency and retention/deletion controls are missing.
+- Enterprise identity/provisioning is incomplete.
+- Marketing content/discovery infrastructure exists but is not populated/operational at scale.
+- Production verification remains blocked by Cloudflare reachability and unavailable CI runners.
+- Real payment success is not independently verified.
+- Many capabilities are "implemented" but not yet proven in live customer conditions.
+
+### Opportunities
+- Serve digitally underserved SMEs with a simpler operating layer.
+- Use AI to compress the complexity of business software.
+- Win through migration from spreadsheets + fragmented tools.
+- Become particularly strong in field/mobile/low-connectivity businesses.
+- Localize payment + tax + workflow infrastructure for emerging markets.
+- Expand through industry packs rather than rebuilding the platform.
+- Build an integration ecosystem.
+- Use business-data intelligence as a retention moat.
+- Partner with accountants, consultants, agencies, banks, telcos and payment providers.
+- Turn public knowledge/answer content into durable acquisition.
+
+### Threats
+- Established suites have deeper integrations, ecosystems and enterprise trust.
+- Local software can outperform on country-specific tax/payment workflows.
+- AI-native entrants can make traditional SaaS interfaces feel obsolete.
+- Payment/regulatory differences create operational and legal complexity.
+- Cybersecurity incidents have disproportionate impact on SMEs.
+- Global cloud/payment provider outages can block customer operations.
+- Localization without native-quality translations can damage trust.
+- Broad product scope can create shallow experiences and slow iteration.
+- Aggressive paid acquisition before activation/retention proof can destroy unit economics.
+
+## Critical opportunity thesis
+
+Avenize should not attempt to win the world by having the most modules.
+
+The strongest global product thesis is:
+
+> **One understandable operating system that turns a business's people, money, customers, work and decisions into one connected system — localized to the way that business actually operates.**
+
+The defensible architecture is therefore:
+1. Global core.
+2. Regional configuration.
+3. Industry packs.
+4. Integrations.
+5. AI operating layer.
+6. Business intelligence/data moat.
+
+## October 1 closure order
+
+### Wave 0 — Stop-the-line blockers
+1. Restore/verify authoritative production reachability.
+2. Execute real production auth matrix.
+3. Execute live RLS attack suite.
+4. Execute one real payment end-to-end and reconcile it.
+5. Verify production deployment revision.
+6. Verify monitoring/alerts.
+
+### Wave 1 — Global foundation
+7. Complete locale platform and audit all hard-coded public/user-facing strings.
+8. Build timezone/country/region model.
+9. Complete end-to-end multi-currency ledger.
+10. Define and implement tax abstraction.
+11. Implement multi-location.
+12. Start multi-entity architecture.
+13. Implement export/deletion/retention controls.
+14. Establish data-residency strategy.
+15. Complete mobile real-device certification.
+16. Add offline queue for the highest-value field workflows.
+
+### Wave 2 — Revenue engine
+17. Complete attribution from landing → signup → activation → checkout → verified payment → retained usage.
+18. Validate every paid-channel conversion event.
+19. Populate and QA SEO/discovery content.
+20. Build market/industry acquisition pages.
+21. Implement lifecycle email and abandoned-checkout recovery.
+22. Add referral/partner attribution.
+23. Define CAC/activation/retention/LTV dashboards.
+
+### Wave 3 — Product expansion
+24. Complete integration framework and highest-value integrations.
+25. Complete enterprise identity/provisioning.
+26. Add AI business query + explainable recommendations.
+27. Add industry packs.
+28. Add manufacturing/POS/offline capabilities only according to validated market demand.
+29. Establish customer-success/retention system.
+
+## Global readiness gates
+
+Avenize should not be labelled "global" merely because it supports multiple languages.
+
+A market is considered launchable only when:
+- language is usable,
+- currency is correct,
+- tax/billing behavior is correct,
+- payment method works,
+- timezone/date/number conventions work,
+- legal/privacy disclosures are appropriate,
+- core workflow works,
+- mobile experience works,
+- support exists,
+- analytics measure the funnel,
+- customer data can be exported/deleted according to policy,
+- and production evidence exists.
+
+## External benchmark context
+
+OECD's 2025 SME digitalisation research emphasizes digitalisation as a competitiveness lever and highlights AI, fintech and digital security as important areas. OECD's 2026 D4SME survey reports that SME AI adoption is increasing, while secure and strategic operational integration remains uneven. The World Bank's 2025 AI foundations report similarly identifies connectivity, compute, context/data and competency as critical foundations, especially where digital infrastructure and skills are uneven.
+
+These benchmarks reinforce the product direction but do not replace Avenize-specific customer research.
+
+## Execution rule
+
+Do not close a gap because a component, page, table or migration exists.
+
+Each capability must move through:
+**Implemented → configured → deployed → live-tested → measurable → supportable.**
+
+Only the final state counts as closed for global growth readiness.
