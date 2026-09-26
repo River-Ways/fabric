@@ -17,7 +17,7 @@ const packageJson = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 
 requireText('Capacitor bundle id', capacitor, /appId:\s*['"]com\.avenize\.app['"]/)
-requireText('Capacitor web output', capacitor, /webDir:\s*['"]dist['"]/) 
+requireText('Capacitor web output', capacitor, /webDir:\s*['"]dist['"]/)
 requireText('Android compileSdk 36', androidVars, /compileSdkVersion\s*=\s*36/)
 requireText('Android targetSdk 36', androidVars, /targetSdkVersion\s*=\s*36/)
 requireText('Android internet permission', androidManifest, /android\.permission\.INTERNET/)
@@ -32,6 +32,14 @@ requireText('iOS microphone purpose string', iosInfo, /NSMicrophoneUsageDescript
 requireText('iOS photo library purpose string', iosInfo, /NSPhotoLibraryUsageDescription/)
 requireText('iOS location purpose string', iosInfo, /NSLocationWhenInUseUsageDescription/)
 requireText('iOS privacy manifest exists', privacyManifest, /NSPrivacyTracking/)
+// A privacy manifest file is not sufficient by itself: it must be part of the
+// application target's Resources build phase or it can disappear from the
+// signed app bundle. Fail closed when target membership is missing.
+requireText(
+  'iOS privacy manifest target membership',
+  iosProject,
+  /A11CE0000FAD202600000001\s*\/\* PrivacyInfo\.xcprivacy in Resources \*\//,
+)
 requireText('Cloudflare Worker config exists', wrangler, /\"name\"\s*:\s*\"avenize\"/)
 requireText('Cloudflare SPA asset routing', wrangler, /\"not_found_handling\"\s*:\s*\"single-page-application\"/)
 requireText('Cloudflare production domains', wrangler, /avenize\.com|app\.avenize\.com/)
@@ -44,7 +52,6 @@ requireText('Native Capacitor iOS dependency', packageJson, /\"@capacitor\/ios\"
 requireText('Native Capacitor Android dependency', packageJson, /\"@capacitor\/android\"/)
 
 if (privacyManifest && /<key>NSPrivacyAccessedAPITypes<\/key>\s*<array\/>/.test(privacyManifest)) warnings.push('WARN: PrivacyInfo.xcprivacy has no app-level required-reason API entries; audit the final app and every bundled SDK before App Store submission.')
-if (iosProject && !/PrivacyInfo\.xcprivacy/.test(iosProject)) warnings.push('WARN: PrivacyInfo.xcprivacy is not referenced in the Xcode project file; verify it is included in the App target resources.')
 warnings.push('WARN: iOS App Store submission must use the currently required Xcode/SDK level and final signing metadata.')
 warnings.push('WARN: Paid iOS/Android plans must follow the applicable platform billing rules before native purchase flows are enabled.')
 warnings.push('WARN: Store screenshots, descriptions, age/content ratings, Data Safety/App Privacy, support URLs, reviewer notes and production test credentials remain console-side launch items.')
