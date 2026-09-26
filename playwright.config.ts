@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL?.trim()
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -9,7 +11,7 @@ export default defineConfig({
   reporter: [['html', { open: 'never' }], ['list']],
   
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: externalBaseURL || 'http://localhost:5173',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -27,12 +29,14 @@ export default defineConfig({
     },
   ],
 
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: false,
-    timeout: 180 * 1000,
-    stdout: 'ignore',
-    stderr: 'pipe',
-  },
+  ...(externalBaseURL ? {} : {
+    webServer: {
+      command: 'npm run dev',
+      url: 'http://localhost:5173',
+      reuseExistingServer: false,
+      timeout: 180 * 1000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+  }),
 })
