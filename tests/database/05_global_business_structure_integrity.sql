@@ -22,7 +22,7 @@ end
 $test$;
 
 do $test$
-declare a record; b record; ok boolean := false;
+declare a record; b record; parent record; ok boolean := false;
 begin
   select id, organization_id into a from public.businesses order by id limit 1;
   select id, organization_id into b from public.businesses where organization_id <> a.organization_id order by id limit 1;
@@ -33,6 +33,21 @@ begin
     ok := true;
   end;
   if not ok then raise exception 'Cross-organization operating unit link was accepted'; end if;
+
+  select id, organization_id into parent from public.operating_units order by id limit 1;
+  ok := false;
+  begin
+    insert into public.operating_units(organization_id,business_id,parent_operating_unit_id,code,name)
+    values (a.organization_id,a.id,parent.id,'__self_parent_probe__','__self_parent_probe__');
+    -- This row is not self-parenting; it proves same-org parent is allowed.
+    delete from public.operating_units where code='__self_parent_probe__';
+    insert into public.operating_units(organization_id,business_id,parent_operating_unit_id,code,name)
+    values (a.organization_id,a.id,parent.id,'__parent_probe__','__parent_probe__');
+    delete from public.operating_units where code='__parent_probe__';
+  exception when sqlstate '23514' then
+    ok := true;
+  end;
+  if ok then raise exception 'Valid same-organization operating unit parent was rejected'; end if;
 end
 $test$;
 
