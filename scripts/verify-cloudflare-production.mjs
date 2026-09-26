@@ -105,9 +105,14 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 const failures = checks.filter((line) => line.startsWith('FAIL:'))
 const passes = checks.filter((line) => line.startsWith('PASS:'))
 const notes = checks.filter((line) => line.startsWith('NOTE:'))
+const externalBlocker = failures.some(line => line.includes('cf-mitigated=challenge'))
 console.log(checks.join('\n'))
 console.log(`\nCloudflare production configuration: ${passes.length}/${checks.length - notes.length} checks passing; ${notes.length} non-blocking note(s).`)
-if (process.env.VERIFY_CLOUDFLARE_LIVE === '1' && failures.some(line => line.includes('cf-mitigated=challenge'))) {
+if (process.env.VERIFY_CLOUDFLARE_LIVE === '1' && externalBlocker) {
   console.log('LIVE BLOCKER: Cloudflare challenge shielded at least one production probe. This requires a Cloudflare-side verifier allowlist/bypass or an operator browser verification; the application cannot safely override this from source code.')
 }
-if (failures.length) process.exit(1)
+// Keep certification fail-closed, but distinguish an external delivery blocker
+// from a repository/configuration failure. Continuous execution can safely
+// continue autonomous work when the blocker is outside the application,
+// while launch certification still remains NO-GO until the blocker clears.
+if (failures.length) process.exit(externalBlocker ? 2 : 1)
