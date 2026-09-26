@@ -34,7 +34,7 @@ rpc(){ curl -sS -X POST "$BASE/rest/v1/rpc/$1" "${AUTH[@]}" -H "Authorization: B
 rest(){ curl -sS -X "$1" "$BASE/rest/v1/$2" "${AUTH[@]}" -H "Authorization: Bearer $3" -H "Prefer: return=representation" -d "${4:-}"; }
 printf '\nAvenize Production Journey\n──────────────────────────\n'
 CODE=$(curl -sS -L -o /dev/null -w '%{http_code}' "$FRONTEND_URL"); [ "$CODE" = "200" ] && pass "frontend" "$FRONTEND_URL returned 200" || fail "frontend" "returned final HTTP $CODE"
-for FN in subscription-management paystack-webhook email-service campaign-send; do CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$BASE/functions/v1/$FN" -H "apikey: $KEY"); [ "$CODE" != "404" ] && pass "edge/$FN" "deployed (HTTP $CODE)" || fail "edge/$FN" "function missing"; done
+for FN in subscription-management paystack-webhook paystack-verify paystack-reconcile paddle-checkout paddle-verify email-service campaign-send; do CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$BASE/functions/v1/$FN" -H "apikey: $KEY"); [ "$CODE" != "404" ] && pass "edge/$FN" "deployed (HTTP $CODE)" || fail "edge/$FN" "function missing"; done
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
   CREATED=$(curl -sS -X POST "$BASE/auth/v1/admin/users" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Content-Type: application/json" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"email_confirm\":true,\"user_metadata\":{\"source\":\"production_e2e\"}}")
@@ -76,7 +76,11 @@ if [ -n "$TOKEN" ]; then
   for SPEC in 'my_payment_request|{}' 'resolve_current_user_context|{}'; do FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY"); if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi; done
   for CURRENCY in NGN USD; do
     CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
-    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl'; then pass "payments/$CURRENCY" "canonical Paystack checkout initialized"; else fail "payments/$CURRENCY" "canonical checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
+    if [ "$CURRENCY" = "USD" ]; then
+      if printf '%s' "$CHECKOUT" | grep -q 'transactionId' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then pass "payments/$CURRENCY" "canonical Paddle checkout initialized"; else fail "payments/$CURRENCY" "canonical Paddle checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
+    else
+      if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then pass "payments/$CURRENCY" "canonical Paystack checkout initialized"; else fail "payments/$CURRENCY" "canonical Paystack checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
+    fi
   done
 fi
 printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1
