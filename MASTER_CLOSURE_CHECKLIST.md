@@ -7,16 +7,22 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - **Business-owner** — what the business owner/admin controls + sees (gating, analytics, configuration, permissions)
 - **Builder** — what the platform operator needs (deployment, cross-business intelligence, infra, the production bar)
 
-**Current closure state — 2026-09-18**
+**Current closure state — 2026-09-26 (verified against repository + live Supabase)**
 
 - Repository PR queue: **0 open**
 - Repository issue queue: **0 open**
-- Production web release path: **Cloudflare Workers**; obsolete Vercel production workflow removed
-- Vercel Git deployment guard: **fail-closed**
-- Production Supabase: **ACTIVE_HEALTHY**; 384 recorded migrations, latest `20260917000006`, 509 public tables with RLS enabled
-- Production Edge Functions: active production function set verified through Supabase
-- Public DNS: `avenize.com`, `app.avenize.com`, and `assets.avenize.com` resolve through Cloudflare
-- Remaining evidence that cannot be executed from this environment: authenticated live HTTP/E2E/payment browser journey and real ad-platform measurement confirmation
+- Current main includes the operational/localization closeout merge `9f1b7656`; a follow-up Spanish translation correction was committed as `dce3c0cf`.
+- Production web release path: **Cloudflare Workers**; Vercel is not the authoritative production serving dependency.
+- Live Supabase: **ACTIVE_HEALTHY**; **417 recorded migrations**, latest `20260925231353`; **512/512 public tables have RLS enabled**.
+- Live Edge Functions: **31 active functions**; payment, email, webhook, Paystack and Paddle functions are present and active.
+- Payment closeout functions exist in live Postgres, but `payment_closeout_report(90)` is admin-gated and returned `authorized:false` from the current non-admin verification context; live customer totals therefore remain **UNVERIFIED** here.
+- Localization runtime: **10 exposed locales** are represented in the supported locale type; all 10 now contain the same 35 translation keys in `LocaleContext`. Locale persistence/validation and RTL handling are covered by regression tests.
+- Production web certification: **NOT VERIFIED**. Cloudflare live HTTP/authenticated E2E/payment verification remains blocked by the external production reachability/challenge path.
+- GitHub Actions: **NOT CERTIFIABLE** from the repository because the documented runner-allocation outage remains external; workflow jobs have been failing before step execution.
+- Native release: signed Android/iOS workflow is implemented and merged, but **real signed artifacts and real-device verification are UNVERIFIED** because the release workflow has not successfully executed.
+- Ads readiness therefore remains **PARTIAL** until live Cloudflare access, authenticated E2E, controlled payment/revenue attribution, and native release evidence are closed.
+
+> The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
 
 **Status legend:**
 - ✅ Done — implemented + verified (tsc/build/tests/CI green)
