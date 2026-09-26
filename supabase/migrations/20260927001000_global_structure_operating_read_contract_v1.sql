@@ -12,14 +12,16 @@ LANGUAGE sql SECURITY DEFINER SET search_path=''
 AS $function$
   SELECT
     b.organization_id,b.id,b.name,b.entity_type,b.parent_business_id,
-    le.id,le.legal_name,
+    COALESCE(le_unit.id,le_business.id),
+    COALESCE(le_unit.legal_name,le_business.legal_name),
     ou.id,ou.code,ou.name,ou.unit_type,ou.parent_operating_unit_id,
     bl.id,bl.name,
-    COALESCE(bl.country_code,le.country_code,b.operating_country_code),
-    COALESCE(bl.timezone,le.timezone,b.timezone)
+    COALESCE(bl.country_code,le_unit.country_code,le_business.country_code,b.operating_country_code),
+    COALESCE(bl.timezone,le_unit.timezone,le_business.timezone,b.timezone)
   FROM public.businesses b
-  LEFT JOIN public.legal_entities le ON le.business_id=b.id
+  LEFT JOIN public.legal_entities le_business ON le_business.business_id=b.id
   LEFT JOIN public.operating_units ou ON ou.business_id=b.id AND ou.status='active'
+  LEFT JOIN public.legal_entities le_unit ON le_unit.id=ou.legal_entity_id
   LEFT JOIN public.business_locations bl ON bl.id=ou.location_id
   WHERE b.organization_id=p_organization_id
     AND EXISTS (
