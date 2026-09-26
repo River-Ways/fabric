@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale, formatDate as formatDateLocale } from '../lib/format'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 
@@ -266,20 +267,7 @@ export default function PayrollPage() {
     }
   }
 
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-    }).format(amount)
-  }
-
-  function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-NG', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
-  }
+  function formatDateValue(dateStr: string): string { return formatDateLocale(dateStr) }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -403,7 +391,7 @@ export default function PayrollPage() {
                           <Calendar className="w-4 h-4 text-[var(--av-text-disabled)]" />
                           <div>
                             <p className="text-sm font-medium text-[var(--av-text)]">
-                              {formatDate(run.period_start)} - {formatDate(run.period_end)}
+                              {formatDateValue(run.period_start)} - {formatDateValue(run.period_end)}
                             </p>
                             <p className="text-xs text-[var(--av-text-muted)]">
                               {(run as any).payroll_items?.[0]?.count || 0} employees
@@ -537,7 +525,7 @@ export default function PayrollPage() {
               <div>
                 <h2 className="text-lg font-semibold">Payroll Details</h2>
                 <p className="text-sm text-[var(--av-text-muted)]">
-                  {formatDate(selectedRun.period_start)} - {formatDate(selectedRun.period_end)}
+                  {formatDateValue(selectedRun.period_start)} - {formatDateValue(selectedRun.period_end)}
                 </p>
               </div>
               <button

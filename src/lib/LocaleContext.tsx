@@ -8,7 +8,8 @@
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
-import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES } from './languageRegistry'
+import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES, REGIONAL_LOCALES } from './languageRegistry'
+import { setActiveLocale } from './localizationRuntime'
 
 export type Language = {
   code: string
@@ -44,6 +45,7 @@ type Locale = {
   number_format: string
   currency_display: string
   timezone: string
+  regional_locale: string
 }
 
 const DEFAULT_LOCALE: Locale = {
@@ -53,6 +55,7 @@ const DEFAULT_LOCALE: Locale = {
   number_format: 'comma_dot',
   currency_display: 'symbol',
   timezone: 'Africa/Lagos',
+  regional_locale: 'en-NG',
 }
 
 const LOCALE_STORAGE_KEY = 'avenize.locale'
@@ -509,9 +512,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       if (!stored) return DEFAULT_LOCALE
       const parsed = JSON.parse(stored) as Partial<Locale>
       const code = typeof parsed.language === 'string' ? parsed.language : DEFAULT_LOCALE.language
-      return LANGUAGES.some((item) => item.code === code)
-        ? { ...DEFAULT_LOCALE, ...parsed, language: code }
-        : DEFAULT_LOCALE
+      if (!LANGUAGES.some((item) => item.code === code)) return DEFAULT_LOCALE
+      const regional = typeof parsed.regional_locale === 'string' && parsed.regional_locale.startsWith(code + '-')
+        ? parsed.regional_locale
+        : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
+      return { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional }
     } catch {
       return DEFAULT_LOCALE
     }
@@ -522,12 +527,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dir = language.dir
-    document.documentElement.lang = language.code
-  }, [language])
+    document.documentElement.lang = locale.regional_locale || language.code
+    setActiveLocale(locale.regional_locale || language.code)
+  }, [language, locale.regional_locale])
 
   const setLanguage = useCallback((code: string) => {
     if (!LANGUAGES.some((item) => item.code === code)) return
-    setLocale(prev => ({ ...prev, language: code }))
+    const regional = REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
+    setLocale(prev => ({ ...prev, language: code, regional_locale: regional }))
   }, [])
 
   useEffect(() => {

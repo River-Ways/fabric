@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, Package, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -23,9 +24,7 @@ type Movement = {
   created_at: string
 }
 
-const money = (n: number) => new Intl.NumberFormat('en-NG', {
-  style: 'currency', currency: 'NGN', maximumFractionDigits: 0,
-}).format(n)
+const money = (n: number) => formatCurrency(n,'NGN')
 
 export default function InventoryNigeria() {
   const { staff } = useAuth()

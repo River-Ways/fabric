@@ -5,7 +5,12 @@
  * to prevent the 20+ duplicate implementations that existed before.
  */
 
-const NG_LOCALE = 'en-NG'
+import { getActiveLocale, toIntlLocale } from './localizationRuntime'
+
+
+function currentIntlLocale(countryCode = 'NG') {
+  return toIntlLocale(getActiveLocale(), countryCode)
+}
 
 export function formatDate(
   dateStr: string | Date,
@@ -13,7 +18,7 @@ export function formatDate(
 ): string {
   const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr
   if (isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat(NG_LOCALE, {
+  return new Intl.DateTimeFormat(currentIntlLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -36,7 +41,7 @@ export function formatCurrency(
   currency = 'NGN',
   opts: Intl.NumberFormatOptions = {},
 ): string {
-  return new Intl.NumberFormat(NG_LOCALE, {
+  return new Intl.NumberFormat(currentIntlLocale(), {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,
@@ -51,7 +56,7 @@ export function formatCompactCurrency(amount: number, currency = 'NGN'): string 
   const symbol = currency === 'NGN' ? '₦' : '$'
   if (abs >= 1_000_000) return `${symbol}${(amount / 1_000_000).toFixed(1)}M`
   if (abs >= 1_000) return `${symbol}${(amount / 1_000).toFixed(1)}K`
-  return `${symbol}${(amount || 0).toLocaleString()}`
+  return `${symbol}${new Intl.NumberFormat(currentIntlLocale()).format(amount || 0)}`
 }
 
 export function timeAgo(iso: string): string {
@@ -70,4 +75,10 @@ export function timeAgo(iso: string): string {
   const months = Math.floor(days / 30)
   if (months < 12) return `${months}mo ago`
   return `${Math.floor(days / 365)}y ago`
+}
+
+export function formatTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(currentIntlLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 }

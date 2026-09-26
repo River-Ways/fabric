@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
@@ -91,8 +92,7 @@ export default function OwnerInsights() {
     setLoading(false)
   }
 
-  const fmtMoney = (n: number) =>
-    new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n)
+  const fmtMoney = (n: number) => formatCurrency(n,'NGN')
 
   return (
     <div>

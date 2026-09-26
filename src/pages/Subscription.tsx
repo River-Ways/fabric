@@ -1,3 +1,4 @@
+import { formatDate as formatDateLocale, formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -49,8 +50,8 @@ export default function Subscription() {
   }, [])
 
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
-  const formatDate = (value: string | null) => value ? new Date(value).toLocaleDateString('en-NG', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
-  const formatCurrency = (amount: number, currency = 'NGN') => new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency, minimumFractionDigits: 0 }).format(amount)
+  const formatDate = (value: string | null) => value ? formatDateLocale(value, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
+  const formatCurrency = (amount: number, currency = 'NGN') => formatCurrencyLocale(amount, currency)
   const startUpgrade = (planCode: string) => { setProcessingPlan(planCode); void trackEvent('payment_checkout_selected', { plan: planCode, billingCycle, currency: 'NGN' }, { businessId: staff?.business_id, staffId: staff?.id }); window.location.href = `/upgrade?plan=${encodeURIComponent(planCode)}&billing=${billingCycle}` }
   const reconcilePayments = async () => {
     setReconcilingPayments(true); setReconcileMessage('')

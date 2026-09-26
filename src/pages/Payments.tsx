@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -6,7 +7,7 @@ import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 
 type Payment={id:string;type:'income'|'expense';amount:number;method:string;reference:string|null;description:string;category:string|null;invoice_id:string|null;invoice_number:string|null;client_name:string|null;date:string;status:string;provider:string|null;provider_reference:string|null;currency:string|null;reconciled_at:string|null}
-const money=(n:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(n)
+const money=(n:number)=>formatCurrency(n,'NGN')
 const startOfMonth=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).toISOString().slice(0,10)}
 
 export default function Payments(){
