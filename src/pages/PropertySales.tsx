@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Edit, Trash2, TrendingUp, DollarSign, CheckCircle2, Building } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -31,8 +32,7 @@ const SALE_STATUSES = [
   { value: 'fell_through', label: 'Fell Through', color: 'var(--av-danger)' },
 ]
 
-const fmtMoney = (n: number, currency = 'NGN') =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n)
+const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency)
 
 export default function PropertySales() {
   const { staff } = useAuth()
