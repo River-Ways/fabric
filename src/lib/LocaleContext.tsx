@@ -9,6 +9,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES } from './languageRegistry'
+import { setActiveLocale } from './localizationRuntime'
 
 export type Language = {
   code: string
@@ -523,6 +524,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dir = language.dir
     document.documentElement.lang = language.code
+    setActiveLocale(language.code)
   }, [language])
 
   const setLanguage = useCallback((code: string) => {
