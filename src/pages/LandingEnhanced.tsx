@@ -89,33 +89,59 @@ const FAQS = [
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b" style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: BRAND.border, backdropFilter: 'blur(14px)' }}>
+    <nav
+      className="fixed top-0 left-0 right-0 z-50 border-b border-white/10"
+      style={{
+        backgroundColor: 'rgba(9, 15, 28, 0.94)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
+      }}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2.5 min-h-11 -my-1">
+          <Link to="/" className="flex items-center gap-2.5 min-h-11 -my-1 group">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style={{ background: BRAND.gradient }}>
               <span className="text-white font-bold">A</span>
             </div>
-            <span className="font-semibold text-lg" style={{ color: BRAND.text }}>Avenize</span>
+            <span className="font-semibold text-lg text-white tracking-tight">Avenize</span>
           </Link>
+
           <div className="hidden lg:flex items-center gap-1">
-            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>See yourself</a>
-            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>How it works</a>
-            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>What you can run</a>
-            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg hover:bg-slate-50" style={{ color: BRAND.textSecondary }}>Pricing</a>
+            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">See yourself</a>
+            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">How it works</a>
+            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">What you can run</a>
+            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors">Pricing</a>
           </div>
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm" style={{ color: BRAND.textSecondary }}>Sign in</Link>
-            <Link to="/signup" className="inline-flex items-center min-h-11 px-5 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md transition" style={{ backgroundColor: BRAND.primary }}>Get started</Link>
-            <button className="lg:hidden p-2 min-h-11 min-w-11 flex items-center justify-center" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation" aria-expanded={mobileOpen}>{mobileOpen ? <X size={21} /> : <Menu size={21} />}</button>
+
+          <div className="flex items-center gap-2.5">
+            <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm text-white/75 hover:text-white transition-colors">Sign in</Link>
+            <Link to="/signup" className="inline-flex items-center min-h-11 px-5 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started</Link>
+            <button
+              className="lg:hidden p-2 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label="Toggle navigation"
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
           </div>
         </div>
       </div>
+
       {mobileOpen && (
-        <div className="lg:hidden border-t px-4 py-3 space-y-1 bg-white" style={{ borderColor: BRAND.border }}>
+        <div className="lg:hidden border-t border-white/10 px-4 py-3 space-y-1 bg-[#090f1c]/98">
           {[
             ['#stories', 'See yourself'], ['#experience', 'How it works'], ['#capabilities', 'What you can run'], ['#pricing', 'Pricing'],
-          ].map(([href, label]) => <a key={href} href={href} onClick={() => setMobileOpen(false)} className="block px-3 py-2.5 rounded-lg text-sm" style={{ color: BRAND.textSecondary }}>{label}</a>)}
+          ].map(([href, label]) => (
+            <a
+              key={href}
+              href={href}
+              onClick={() => setMobileOpen(false)}
+              className="block px-3 py-2.5 rounded-lg text-sm text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              {label}
+            </a>
+          ))}
         </div>
       )}
     </nav>
