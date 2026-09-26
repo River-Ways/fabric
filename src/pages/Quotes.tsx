@@ -24,8 +24,6 @@ type Quote = {
   created_at: string
 }
 
-const formatCurrencyValue = (amount: number) => formatCurrencyLocale(amount,'NGN')
-
 export default function Quotes() {
   const { success, error } = useToast()
   const { staff } = useAuth()
