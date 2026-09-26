@@ -8,6 +8,7 @@
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
+import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES } from './languageRegistry'
 
 export type Language = {
   code: string
@@ -17,16 +18,23 @@ export type Language = {
   flag: string
 }
 
-export const LANGUAGES: Language[] = [
-  { code: 'en', name: 'English', nativeName: 'English', dir: 'ltr', flag: '🇺🇸' },
-  { code: 'yo', name: 'Yoruba', nativeName: 'Èdè Yorùbá', dir: 'ltr', flag: '🇳🇬' },
-  { code: 'ha', name: 'Hausa', nativeName: 'Harshen Hausa', dir: 'ltr', flag: '🇳🇬' },
-  { code: 'ig', name: 'Igbo', nativeName: 'Asụsụ Igbo', dir: 'ltr', flag: '🇳🇬' },
-  { code: 'fr', name: 'French', nativeName: 'Français', dir: 'ltr', flag: '🇫🇷' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', dir: 'ltr', flag: '🇪🇸' },
-  { code: 'ar', name: 'Arabic', nativeName: 'العربية', dir: 'rtl', flag: '🇸🇦' },
-  { code: 'pt', name: 'Portuguese', nativeName: 'Português', dir: 'ltr', flag: '🇵🇹' },
-  { code: 'zh', name: 'Chinese', nativeName: '中文', dir: 'ltr', flag: '🇨🇳' },
+export const LANGUAGES: Language[] = GLOBAL_LANGUAGE_REGISTRY
+  .filter((language) => LIVE_LANGUAGE_CODES.includes(language.code))
+  .map((language) => ({
+    code: language.code,
+    name: language.name,
+    nativeName: language.nativeName,
+    dir: language.dir,
+    flag: language.code === 'en' ? '🇺🇸'
+      : language.code === 'yo' || language.code === 'ha' || language.code === 'ig' ? '🇳🇬'
+      : language.code === 'fr' ? '🇫🇷'
+      : language.code === 'es' ? '🇪🇸'
+      : language.code === 'ar' ? '🇸🇦'
+      : language.code === 'pt' ? '🇵🇹'
+      : language.code === 'zh' ? '🇨🇳'
+      : language.code === 'hi' ? '🇮🇳'
+      : '🌐',
+  }))
   { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', dir: 'ltr', flag: '🇮🇳' },
 ]
 

@@ -73,4 +73,15 @@ describe('LocaleProvider runtime foundation', () => {
     await user.click(screen.getByRole('button', { name: 'Invalid' }))
     expect(screen.getByTestId('language')).toHaveTextContent('en')
   })
+
+  it('does not expose planned languages before their catalogs are live', async () => {
+    function PlannedProbe() {
+      const { locale, setLanguage } = useLocale()
+      return <><span data-testid="language">{locale.language}</span><button onClick={() => setLanguage('de')}>German</button></>
+    }
+    const user = userEvent.setup()
+    render(<LocaleProvider><PlannedProbe /></LocaleProvider>)
+    await user.click(screen.getByRole('button', { name: 'German' }))
+    expect(screen.getByTestId('language')).toHaveTextContent('en')
+  })
 })
