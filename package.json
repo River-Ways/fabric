@@ -50,7 +50,8 @@
     "verify:cloudflare-build": "node scripts/verify-cloudflare-build.mjs",
     "verify:migrations": "python3 scripts/check_migration_apply.py",
     "verify:cloudflare-config": "node scripts/verify-cloudflare-production.mjs",
-    "avenize:localization:gate": "node scripts/localization-catalog-gate.mjs"
+    "avenize:localization:gate": "node scripts/localization-catalog-gate.mjs",
+    "verify:cloudflare-live": "VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
