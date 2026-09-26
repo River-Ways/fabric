@@ -7,7 +7,6 @@
 
 import { getActiveLocale, toIntlLocale } from './localizationRuntime'
 
-const NG_LOCALE = 'en-NG'
 
 function currentIntlLocale(countryCode = 'NG') {
   return toIntlLocale(getActiveLocale(), countryCode)
