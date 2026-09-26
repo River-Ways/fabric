@@ -5,7 +5,7 @@
 ## Current verified state
 
 ```text
-Repository main ........ PASS  (current main: c867c323ead59b007eceeff09fb67e2878c5ef6e)
+Repository main ........ PASS  (current main verified at commit inspection time)
 Database tables ....... PASS  (512 public base tables; 512/512 have RLS enabled)
 Database views ........ PASS  (8 public views)
 Database functions .... PASS  (619 public functions)
