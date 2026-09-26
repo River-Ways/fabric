@@ -1,3 +1,4 @@
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { Invoice } from '../pages/FinanceNigeria'
 import { useBranding } from '../lib/BrandingContext'
 
@@ -13,9 +14,7 @@ export default function InvoicePreview({ invoice, onClose, onSendEmail, onDownlo
   const { branding } = useBranding()
   const companyName = branding.custom_name || 'Your Business'
   
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount)
-  }
+  const formatCurrencyValue = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
   const statusColors: Record<string, string> = {
     draft: 'bg-white text-black',
