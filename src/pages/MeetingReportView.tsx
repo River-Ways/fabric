@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
 import {
   FileText, ArrowLeft, Loader2, Send, Printer,
-  Gavel, ListChecks, Calendar, MapPin, Clock, Users, CheckCircle2,
+  Gavel, ListChecks, Calendar, MapPin, Clock, Users, CheckCircle2, Video, ScrollText, UserCheck,
 } from 'lucide-react'
+import { supabase } from '../lib/supabase'
 import {
   fetchMeetingReports, generateMeetingReport,
   type MeetingReport,
@@ -33,6 +34,9 @@ export default function MeetingReportView() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [selectedReport, setSelectedReport] = useState<MeetingReport | null>(null)
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null)
+  const [transcript, setTranscript] = useState<{full_text:string;language:string;duration_seconds:number|null;created_at:string} | null>(null)
+  const [attendance, setAttendance] = useState<any[]>([])
 
   const load = useCallback(async () => {
     if (!meetingId) return
@@ -40,6 +44,20 @@ export default function MeetingReportView() {
     const list = await fetchMeetingReports(meetingId)
     setReports(list)
     setSelectedReport(list[0] ?? null)
+    const [{data:media},{data:tx},{data:participants}] = await Promise.all([
+      supabase.from('meeting_media').select('storage_path,duration_seconds,processing_status,created_at').eq('meeting_id',meetingId).eq('media_type','recording').eq('processing_status','available').is('deleted_at',null).order('created_at',{ascending:false}).limit(1),
+      supabase.from('meeting_transcripts').select('full_text,language,duration_seconds,created_at').eq('meeting_id',meetingId).eq('processing_status','completed').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('meeting_participants').select('id,staff_id,guest_token,status,joined_at,left_at,total_seconds').eq('meeting_id',meetingId).order('joined_at',{ascending:true})
+    ])
+    setTranscript(tx ?? null)
+    setAttendance(participants ?? [])
+    if(media?.[0]?.storage_path){
+      const {data:authorizedPath} = await supabase.rpc('generate_recording_signed_url',{p_storage_path:media[0].storage_path,p_expires_seconds:3600})
+      if(authorizedPath){
+        const {data:signed}=await supabase.storage.from('meeting-recordings').createSignedUrl(String(authorizedPath),3600)
+        setRecordingUrl(signed?.signedUrl ?? null)
+      }
+    }
     setLoading(false)
   }, [meetingId])
 
@@ -185,6 +203,46 @@ export default function MeetingReportView() {
                 )}
               </div>
             </div>
+
+            {/* Recording + attendance evidence */}
+            {(recordingUrl || transcript || attendance.length > 0) && (
+              <div className="mb-6 grid gap-4 md:grid-cols-2">
+                {recordingUrl && (
+                  <div className="rounded-xl border p-4" style={{ borderColor: BRAND.border }}>
+                    <h2 className="flex items-center gap-2 text-sm font-semibold mb-3" style={{ color: BRAND.text }}>
+                      <Video size={16} style={{ color: BRAND.primary }} /> Meeting recording
+                    </h2>
+                    <video controls playsInline className="w-full rounded-lg bg-black" src={recordingUrl} />
+                  </div>
+                )}
+                {attendance.length > 0 && (
+                  <div className="rounded-xl border p-4" style={{ borderColor: BRAND.border }}>
+                    <h2 className="flex items-center gap-2 text-sm font-semibold mb-3" style={{ color: BRAND.text }}>
+                      <UserCheck size={16} style={{ color: BRAND.primary }} /> Attendance receipt
+                    </h2>
+                    <div className="space-y-2">
+                      {attendance.map((a:any)=>(
+                        <div key={a.id} className="flex items-center justify-between text-xs">
+                          <span style={{ color: BRAND.textSecondary }}>{a.staff_id ? 'Staff attendee' : 'Guest attendee'}</span>
+                          <span style={{ color: BRAND.textMuted }}>{a.total_seconds ?? 0}s · {a.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {transcript && (
+              <div className="mb-6">
+                <h2 className="flex items-center gap-2 text-lg font-semibold mb-3" style={{ color: BRAND.text }}>
+                  <ScrollText size={18} style={{ color: BRAND.primary }} /> Transcript
+                </h2>
+                <div className="rounded-xl p-4 whitespace-pre-wrap text-sm leading-6 max-h-[520px] overflow-y-auto" style={{ backgroundColor: BRAND.surface2, color: BRAND.textSecondary }}>
+                  {transcript.full_text}
+                </div>
+              </div>
+            )}
 
             {/* Summary */}
             {selectedReport.report_data.summary && (
