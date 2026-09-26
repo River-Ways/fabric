@@ -99,7 +99,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 -- Deterministic UUIDs so the test is reproducible.
 -- Runs as the connection owner (superuser): bypasses RLS for seeding.
 -- ------------------------------------------------------------------
-DO $
+DO $fixture$
 DECLARE
   trigger_row record;
 BEGIN
@@ -181,7 +181,7 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
   END LOOP;
-END $$;
+END $fixture$;
 
 -- ------------------------------------------------------------------
 -- From here on, act as the `authenticated` role (RLS enforced).
