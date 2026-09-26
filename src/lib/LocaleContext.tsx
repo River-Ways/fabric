@@ -517,7 +517,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         ? parsed.regional_locale
         : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
       return { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional }
-        : DEFAULT_LOCALE
     } catch {
       return DEFAULT_LOCALE
     }
@@ -528,7 +527,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dir = language.dir
-    document.documentElement.lang = language.code
+    document.documentElement.lang = locale.regional_locale || language.code
     setActiveLocale(locale.regional_locale || language.code)
   }, [language, locale.regional_locale])
 
