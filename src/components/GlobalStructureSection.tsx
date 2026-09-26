@@ -34,6 +34,7 @@ export default function GlobalStructureSection() {
   const [rows, setRows] = useState<Row[]>([])
   const [legalEntityOptions, setLegalEntityOptions] = useState<Array<{ id: string; legal_name: string }>>([])
   const [unitOptions, setUnitOptions] = useState<Array<{ id: string; name: string; code: string }>>([])
+  const [consolidationCount, setConsolidationCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showEntityForm, setShowEntityForm] = useState(false)
@@ -73,10 +74,12 @@ export default function GlobalStructureSection() {
     } else {
       setMembershipRole(null)
     }
-    const [{ data: legalEntitiesData }, { data: unitData }] = await Promise.all([
+    const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }] = await Promise.all([
       supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
       supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
+      supabase.rpc('get_organization_consolidation_scope', { p_organization_id: business.organization_id }),
     ])
+    setConsolidationCount(consolidationData?.length ?? 0)
     setLegalEntityOptions(legalEntitiesData ?? [])
     setUnitOptions(unitData ?? [])
     const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
@@ -191,10 +194,11 @@ export default function GlobalStructureSection() {
         </div>
       )}
 
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Summary icon={<Landmark size={17} />} label="Legal entities" value={legalEntities.size} />
         <Summary icon={<Building2 size={17} />} label="Operating units" value={operatingUnits.size} />
         <Summary icon={<MapPin size={17} />} label="Mapped locations" value={locations.size} />
+        <Summary icon={<Globe2 size={17} />} label="Reporting scope" value={consolidationCount} />
       </div>
 
       <div className="rounded-2xl border border-black/[0.07] overflow-hidden bg-white">
