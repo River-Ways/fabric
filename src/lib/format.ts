@@ -77,3 +77,9 @@ export function timeAgo(iso: string): string {
   if (months < 12) return `${months}mo ago`
   return `${Math.floor(days / 365)}y ago`
 }
+
+export function formatTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(currentIntlLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
+}
