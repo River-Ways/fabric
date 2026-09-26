@@ -17,6 +17,7 @@ type Row = {
   operating_unit_code: string | null
   operating_unit_name: string | null
   unit_type: string | null
+  parent_operating_unit_id: string | null
   location_id: string | null
   location_name: string | null
   country_code: string | null
@@ -220,6 +221,7 @@ export default function GlobalStructureSection() {
                   <div className="text-[10px] uppercase tracking-wider text-black/40">Operating unit</div>
                   <div className="text-sm mt-0.5">{row.operating_unit_name ?? 'Not mapped'}</div>
                   {row.operating_unit_code && <div className="text-[10px] text-black/40 font-mono">{row.operating_unit_code}</div>}
+                  {row.parent_operating_unit_id && <div className="text-[10px] text-black/40">Parent unit linked</div>}
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-wider text-black/40">Location</div>
