@@ -24,8 +24,8 @@ Repository/current-state evidence:
 - Natural-language business querying is deferred; generative intelligence is not yet the primary operating interface.
 - Campaign ROI attribution is partial.
 - Public marketing content/discovery data is not yet populated at a launch-quality scale: live DB currently reports 0 discovery_content rows and 1 discovery_referrals row; discovery_targets has 5 rows, including previously observed placeholder/test data.
-- Launch gate still requires live payment, live auth, live RLS attack suite, SEO content audit, mobile device pass and support runbook before paid acquisition can be certified.
-- Production reachability is not independently certified because the Cloudflare challenge path has blocked external verification.
+- Launch gate still requires live payment, live auth, mobile device pass and final live production verification before paid acquisition can be certified; the live RLS attack suite is independently green, and code-side SEO/support readiness has been closed.
+- Production reachability is not independently certified because the Cloudflare challenge path has blocked external verification. The production launch operations runbook is committed at `docs/operations/LAUNCH_OPERATIONS_RUNBOOK.md`.
 
 ## Global-market assessment
 
