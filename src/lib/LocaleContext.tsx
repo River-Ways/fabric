@@ -311,6 +311,7 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     payments: 'Pagos',
     myTasks: 'Mis tareas',
     completed: 'Completadas',
+    pending: 'Pendientes',
     // Pricing
     pricingEyebrow: 'Precios — AV-2026',
     pricingHeadline: 'Deja de gestionar tu negocio desde la memoria.',
