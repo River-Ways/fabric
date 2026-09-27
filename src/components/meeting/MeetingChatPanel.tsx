@@ -18,8 +18,7 @@ interface Props {
  * Native meeting chat (M2). Persists against meeting_chat_messages (never the
  * general-purpose chat tables). Rehydrates history on mount, delivers new
  * messages over postgres_changes realtime, and tracks an unread count while
- * the panel is not the active tab. Best-effort: degrades to an honest empty
- * state if the migration isn't deployed yet.
+ * the panel is not the active tab.
  */
 export default function MeetingChatPanel({ meetingId, businessId, onUnread, visible }: Props) {
   const { staff } = useAuth()
@@ -62,7 +61,7 @@ export default function MeetingChatPanel({ meetingId, businessId, onUnread, visi
 
   useEffect(() => {
     const channel = supabase
-      .channel(`meeting-chat:${meetingId}:${Math.random().toString(36).slice(2)}`)
+      .channel(`meeting-chat:${meetingId}`)
       .on(
         'postgres_changes',
         {
@@ -95,44 +94,47 @@ export default function MeetingChatPanel({ meetingId, businessId, onUnread, visi
     const body = draft.trim()
     if (!body || sending) return
     setSending(true)
-    const id = await sendMeetingChat(meetingId, body)
-    setSending(false)
-    if (!id) return
-    setDraft('')
-    setMessages((prev) =>
-      prev.some((m) => m.id === id)
-        ? prev
-        : [
-            ...prev,
-            {
-              id,
-              meeting_id: meetingId,
-              business_id: businessId,
-              staff_id: staff?.id ?? null,
-              guest_token: null,
-              guest_name: null,
-              body,
-              created_at: new Date().toISOString(),
-              edited_at: null,
-            },
-          ]
-    )
-    scrollToBottom()
+    try {
+      const id = await sendMeetingChat(meetingId, body)
+      if (!id) return
+      setDraft('')
+      setMessages((prev) =>
+        prev.some((m) => m.id === id)
+          ? prev
+          : [
+              ...prev,
+              {
+                id,
+                meeting_id: meetingId,
+                business_id: businessId,
+                staff_id: staff?.id ?? null,
+                guest_token: null,
+                guest_name: null,
+                body,
+                created_at: new Date().toISOString(),
+                edited_at: null,
+              },
+            ]
+      )
+      scrollToBottom()
+    } finally {
+      setSending(false)
+    }
   }, [draft, sending, meetingId, businessId, staff?.id, scrollToBottom])
 
   const senderName = (m: MeetingChatMessage) =>
     m.guest_name ?? (m.staff_id === staff?.id ? 'You' : 'Participant')
 
   const timeLabel = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })
+    new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 
   if (!available) {
     return (
       <div className="flex-1 flex items-center justify-center p-6 text-center">
         <div>
-          <p className="text-sm font-medium text-black/70">Meeting chat is not available yet</p>
+          <p className="text-sm font-medium text-black/70">Meeting chat is temporarily unavailable</p>
           <p className="text-xs text-black/40 mt-1">
-            The meeting chat service has not been enabled for this workspace.
+            We could not load the meeting conversation. Please retry or rejoin the meeting.
           </p>
         </div>
       </div>
