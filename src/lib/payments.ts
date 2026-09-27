@@ -16,6 +16,7 @@ export interface CheckoutStart {
   transactionId?: string
   reused?: boolean
   currency?: CheckoutCurrency
+  provider?: 'paystack' | 'paddle'
 }
 
 export interface PaymentVerdict {
@@ -75,8 +76,7 @@ function attributionPayload() {
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
-  const functionName = currency === 'USD' ? 'paddle-checkout' : 'subscription-management'
-  const data = await callPaymentFunction<CheckoutStart>(functionName, {
+  const data = await callPaymentFunction<CheckoutStart>('subscription-management', {
     action: 'createCheckout',
     planCode,
     billingCycle,
@@ -84,13 +84,11 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
     attribution: attributionPayload(),
     nativeApp: Capacitor.isNativePlatform(),
   })
-  if (currency === 'USD') {
-    if (!data?.transactionId || !data?.reference) throw new Error('Paddle checkout did not return a transaction')
-  } else if (!data?.authorizationUrl || !data?.reference) {
-    throw new Error('Paystack checkout did not return a payment URL')
+  if (!data?.authorizationUrl || !data?.reference) {
+    throw new Error(`Paystack ${currency} checkout did not return a payment URL`)
   }
   if (data?.reference) rememberPendingCheckout(data.reference)
-  return data
+  return { ...data, provider: 'paystack', currency }
 }
 
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
