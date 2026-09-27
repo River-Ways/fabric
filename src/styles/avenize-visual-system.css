@@ -4,7 +4,7 @@
  */
 
 :root {
-  --av-font-product: var(--av-font-sans);
+  --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
   --av-font-editorial: Georgia, "Times New Roman", serif;
   --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
