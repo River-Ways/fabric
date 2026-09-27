@@ -58,7 +58,7 @@ export default function LiveChatPage() {
   const [isMinimized, setIsMinimized] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'settings', 'manage') : false
+  const canManage = staff ? ['owner', 'admin', 'manager'].includes(staff.role || 'staff') : false
 
   useEffect(() => {
     if (staff?.business_id) {
@@ -287,7 +287,7 @@ export default function LiveChatPage() {
   }
 
   function formatMessageTime(dateStr: string): string {
-    return new Date(dateStr).toLocaleTimeString('en-NG', {
+    return new Intl.DateTimeFormat(undefined, {
       hour: '2-digit',
       minute: '2-digit',
     })
