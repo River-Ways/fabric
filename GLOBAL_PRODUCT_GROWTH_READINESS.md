@@ -544,3 +544,23 @@ Production verification after the Stage 2 continuation:
 - management UI authorization now follows active organization membership role (`group_owner` / `group_admin`) instead of the weaker local staff-role check
 
 The authoritative production host remains Cloudflare, so this stage is not marked fully certified until the source/build gate and Cloudflare live verification can execute successfully.
+
+
+## Stage 3 execution update — 2026-09-27
+
+### Global money, currency and tax foundation
+Status: **FOUNDATION IMPLEMENTED / PRODUCTION VERIFIED**
+
+Implemented and applied to production:
+- currency_catalog with 46 active ISO-4217-aligned currency records and explicit minor-unit metadata; presentation remains delegated to CLDR/ECMAScript Intl.
+- legal-entity and operating-unit dimensions added to the core accounting/payment records so financial reporting can distinguish legal identity and operating structure without collapsing the existing business tenant.
+- effective-dated, legal-entity-scoped tax_rules migrated from the existing 38 business tax configurations; tax country, regime and registration state are now explicit on legal entities.
+- canonical exchange_rates fields restored after detecting production schema drift; no fabricated market rate was inserted.
+- strict FX conversion RPCs return unavailable/NULL when an effective rate is missing rather than silently using a 1:1 fallback.
+- protected money/tax RPC execution is authenticated-only and search-path hardened.
+
+Standards used for the foundation: ISO 4217 for currency identifiers/minor-unit semantics and Unicode CLDR/ECMAScript Intl for localized currency presentation. ISO 4217 remains the external reference standard for internationally recognized currency codes. CLDR explicitly treats currency presentation as locale-sensitive rather than a single global symbol rule.
+
+Production verification: 46 active currencies; 38 tax rules across 38 legal entities; 38 businesses; 114 accounting rows with legal-entity dimensions; 0 malformed exchange-rate rows; anonymous execution denied on the new protected money/tax RPCs.
+
+This is the global money/tax foundation, not a claim that every country's tax law or live FX provider has been configured. Country-specific tax packs, live rate providers and jurisdictional compliance evidence remain configuration/market rollout work rather than silently hard-coded into the core.
