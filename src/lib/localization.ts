@@ -57,3 +57,47 @@ export function formatLocalizedDateTime(value: string | Date, settings: Regional
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }
+
+
+export type RegionalContextInput = {
+  language?: string | null
+  countryCode?: string | null
+  currency?: string | null
+  currencyDisplay?: 'symbol' | 'code' | null
+  timezone?: string | null
+}
+
+export function resolveRegionalSettings(input: RegionalContextInput = {}): RegionalSettings {
+  const language = (input.language || DEFAULT_REGIONAL_SETTINGS.locale).toLowerCase()
+  const countryCode = (input.countryCode || DEFAULT_REGIONAL_SETTINGS.countryCode).toUpperCase()
+  const localeTag = countryCode ? `${language}-${countryCode}` : language
+
+  let firstDayOfWeek: 0 | 1 = DEFAULT_REGIONAL_SETTINGS.firstDayOfWeek
+  try {
+    const locale = new Intl.Locale(localeTag)
+    const weekInfo = typeof locale.getWeekInfo === 'function' ? locale.getWeekInfo() : undefined
+    if (weekInfo?.firstDay === 7) firstDayOfWeek = 0
+    else if (weekInfo?.firstDay === 1) firstDayOfWeek = 1
+  } catch {
+    // Keep the safe product default when an environment lacks Locale.weekInfo.
+  }
+
+  let numberSystem = DEFAULT_REGIONAL_SETTINGS.numberSystem
+  try {
+    const locale = new Intl.Locale(localeTag)
+    numberSystem = locale.numberingSystem || numberSystem
+  } catch {
+    // Keep the safe default.
+  }
+
+  return {
+    locale: language,
+    countryCode,
+    currency: (input.currency || DEFAULT_REGIONAL_SETTINGS.currency).toUpperCase(),
+    currencyDisplay: input.currencyDisplay || DEFAULT_REGIONAL_SETTINGS.currencyDisplay,
+    timezone: input.timezone || DEFAULT_REGIONAL_SETTINGS.timezone,
+    dateFormat: DEFAULT_REGIONAL_SETTINGS.dateFormat,
+    firstDayOfWeek,
+    numberSystem,
+  }
+}
