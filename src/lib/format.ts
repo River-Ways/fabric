@@ -12,6 +12,19 @@ function currentIntlLocale(countryCode?: string) {
   return toIntlLocale(getActiveLocale(), countryCode)
 }
 
+function defaultCurrencyForLocale(): string {
+  const locale = getActiveLocale()
+  const region = locale.includes('-') ? locale.split('-')[1].toUpperCase() : ''
+  const currencies: Record<string, string> = {
+    NG: 'NGN', US: 'USD', GB: 'GBP', FR: 'EUR', DE: 'EUR', ES: 'EUR', PT: 'EUR',
+    IT: 'EUR', NL: 'EUR', BE: 'EUR', AT: 'EUR', IE: 'EUR', FI: 'EUR', GR: 'EUR',
+    CA: 'CAD', AU: 'AUD', NZ: 'NZD', IN: 'INR', CN: 'CNY', JP: 'JPY', KR: 'KRW',
+    BR: 'BRL', MX: 'MXN', ZA: 'ZAR', GH: 'GHS', KE: 'KES', TZ: 'TZS', EG: 'EGP',
+    AE: 'AED', SA: 'SAR', QA: 'QAR', CH: 'CHF', SG: 'SGD', HK: 'HKD', TR: 'TRY',
+  }
+  return currencies[region] || 'USD'
+}
+
 export function formatDate(
   dateStr: string | Date,
   opts: Intl.DateTimeFormatOptions = {},
@@ -43,7 +56,7 @@ export function formatCurrency(
 ): string {
   return new Intl.NumberFormat(currentIntlLocale(), {
     style: 'currency',
-    currency: currency || undefined,
+    currency: currency || defaultCurrencyForLocale(),
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
     ...opts,
@@ -53,7 +66,7 @@ export function formatCurrency(
 /** Compact currency for dashboards: ₦1.2K, ₦3.4M */
 export function formatCompactCurrency(amount: number, currency?: string): string {
   const abs = Math.abs(amount || 0)
-  const resolvedCurrency = currency || 'NGN'
+  const resolvedCurrency = currency || defaultCurrencyForLocale()
   const locale = currentIntlLocale()
   const parts = new Intl.NumberFormat(locale, { style: 'currency', currency: resolvedCurrency, notation: 'compact', maximumFractionDigits: 1 }).formatToParts(amount || 0)
   return parts.map((part) => part.value).join('')
