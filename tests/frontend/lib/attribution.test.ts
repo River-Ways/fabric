@@ -91,4 +91,13 @@ describe('attribution store', () => {
     const stored = getStoredAttribution()!
     expect(stored.lastTouch.gclid).toBe('g_only')
   })
+
+  it('preserves all supported ad click identifiers for downstream attribution', () => {
+    setUrl('/?fbclid=fb_only&ttclid=tt_only&msclkid=ms_only')
+    captureAttribution()
+    const stored = getStoredAttribution()!
+    expect(stored.lastTouch.fbclid).toBe('fb_only')
+    expect(stored.lastTouch.ttclid).toBe('tt_only')
+    expect(stored.lastTouch.msclkid).toBe('ms_only')
+  })
 })

@@ -103,6 +103,12 @@ for fn in subscription-management paystack-webhook paystack-verify; do
   case "$code" in 200|204|400|401|403|405) pass "Payments" "edge function $fn reachable (HTTP $code)" ;; *) fail "Payments" "edge function $fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
+# Canonical checkout drift guard: the retired legacy endpoint may exist only as an
+# inert tombstone. A live 200/2xx checkout response would create a second payment
+# creation path and is therefore a production-blocking deployment drift.
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+[ "$code" = "410" ] && pass "Payments" "retired subscription-checkout is an inert HTTP 410 tombstone" || fail "Payments" "retired subscription-checkout drifted (expected HTTP 410, got ${code:-none})"
+
 # --- Email / communications ---
 code=$(curl -s -o /tmp/avenize-mail-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/queue_email" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
 probe_rpc "Email" queue_email

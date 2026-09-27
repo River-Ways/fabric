@@ -94,4 +94,4 @@ Only request these after all repository/database work has been exhausted:
 
 ## Deployment-drift gate — canonical checkout
 
-Before payment certification, verify the deployed Edge Function state directly. `subscription-management` is the only checkout creation path. `subscription-checkout` is retired and must not remain an active production checkout endpoint. A stale deployment is a blocking deployment-drift condition; do not weaken authentication or infer retirement from repository source alone.
+Before payment certification, verify the deployed Edge Function state directly. `subscription-management` is the only checkout creation path. The legacy `subscription-checkout` slug may exist only as an inert HTTP 410 tombstone for stale clients; any 2xx/functional response is a blocking deployment-drift condition. Do not weaken authentication or infer retirement from repository source alone.
