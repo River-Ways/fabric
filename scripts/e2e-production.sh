@@ -35,6 +35,12 @@ rest(){ curl -sS -X "$1" "$BASE/rest/v1/$2" "${AUTH[@]}" -H "Authorization: Bear
 printf '\nAvenize Production Journey\n──────────────────────────\n'
 CODE=$(curl -sS -L -o /dev/null -w '%{http_code}' "$FRONTEND_URL"); [ "$CODE" = "200" ] && pass "frontend" "$FRONTEND_URL returned 200" || fail "frontend" "returned final HTTP $CODE"
 for FN in subscription-management paystack-webhook paystack-verify paystack-reconcile paddle-checkout paddle-verify email-service campaign-send; do CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$BASE/functions/v1/$FN" -H "apikey: $KEY"); [ "$CODE" != "404" ] && pass "edge/$FN" "deployed (HTTP $CODE)" || fail "edge/$FN" "function missing"; done
+
+# Canonical checkout drift guard: the retired legacy endpoint is allowed to remain
+# only as an inert 410 tombstone. Anything else means stale production code could
+# create a second checkout path, so the journey gate must fail closed.
+LEGACY_CHECKOUT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+[ "$LEGACY_CHECKOUT_CODE" = "410" ] && pass "edge/subscription-checkout" "retired endpoint is inert (HTTP 410)" || fail "edge/subscription-checkout" "legacy checkout drift detected (expected HTTP 410, got ${LEGACY_CHECKOUT_CODE:-none})"
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
   CREATED=$(curl -sS -X POST "$BASE/auth/v1/admin/users" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Content-Type: application/json" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"email_confirm\":true,\"user_metadata\":{\"source\":\"production_e2e\"}}")
