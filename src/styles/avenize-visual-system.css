@@ -110,6 +110,44 @@
 
 [data-avenize-object] { min-width: 0; }
 
+.av-visual-card {
+  min-width: 0;
+  background: var(--av-surface-card);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-shape-confident);
+  box-shadow: var(--av-shadow-sm);
+  color: var(--av-text);
+  transition:
+    border-color var(--av-motion-normal) var(--av-ease-standard),
+    box-shadow var(--av-motion-normal) var(--av-ease-standard),
+    transform var(--av-motion-normal) var(--av-ease-standard);
+}
+
+.av-visual-card--signal { border-inline-start: 3px solid var(--av-card-signal-accent); }
+.av-visual-card--action { border-inline-start: 3px solid var(--av-card-action-accent); }
+.av-visual-card--relationship { border-inline-start: 3px solid var(--av-card-relationship-accent); }
+.av-visual-card--workspace { border-inline-start: 3px solid var(--av-card-workspace-accent); }
+.av-visual-card--story { border-inline-start: 3px solid var(--av-card-story-accent); }
+
+.av-visual-card--interactive {
+  cursor: pointer;
+}
+
+.av-visual-card--interactive:hover {
+  border-color: var(--av-border-strong);
+  box-shadow: var(--av-shadow-md);
+  transform: translateY(-1px);
+}
+
+.av-visual-card--interactive:active {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-visual-card { transition: none; }
+  .av-visual-card--interactive:hover { transform: none; }
+}
+
 @media (max-width: 767px) {
   :root {
     --av-density-explore-gap: var(--av-space-5);
