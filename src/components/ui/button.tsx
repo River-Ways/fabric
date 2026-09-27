@@ -30,7 +30,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
       data-variant={variant}
       data-size={size}
       className={cn(
-        'av-button inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors outline-none',
+        'av-button inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium',
+        'transition-[background-color,color,border-color,box-shadow,transform] duration-[var(--av-motion-normal)]',
+        'outline-none active:translate-y-px',
         'focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--av-surface)]',
         'disabled:pointer-events-none disabled:opacity-50',
         'aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-[var(--av-danger)]',
