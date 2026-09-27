@@ -58,7 +58,7 @@ export default function LiveChatPage() {
   const [isMinimized, setIsMinimized] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'settings', 'manage') : false
+  const canManage = staff ? ['owner', 'admin', 'manager'].includes(staff.role || 'staff') : false
 
   useEffect(() => {
     if (staff?.business_id) {
@@ -159,10 +159,10 @@ export default function LiveChatPage() {
 
   async function markAsRead(conversationId: string) {
     try {
-      await supabase
-        .from('chat_conversations')
-        .update({ unread_count: 0 })
-        .eq('id', conversationId)
+      const { error } = await supabase.rpc('mark_chat_conversation_read', {
+        p_conversation_id: conversationId,
+      })
+      if (error) throw error
 
       // Update local state
       setConversations(prev =>
@@ -192,16 +192,9 @@ export default function LiveChatPage() {
 
       if (error) throw error
 
-      // Update conversation
-      await supabase
-        .from('chat_conversations')
-        .update({
-          last_message: newMessage.trim(),
-          last_message_at: new Date().toISOString(),
-          status: 'open',
-        })
-        .eq('id', selectedConversation.id)
-
+      // The database trigger updates the conversation preview, unread count and
+      // reopen state from the persisted message. Agents do not write those
+      // derived fields directly.
       // Refresh messages and conversations
       fetchMessages(selectedConversation.id)
       fetchConversations()
@@ -287,7 +280,7 @@ export default function LiveChatPage() {
   }
 
   function formatMessageTime(dateStr: string): string {
-    return new Date(dateStr).toLocaleTimeString('en-NG', {
+    return new Intl.DateTimeFormat(undefined, {
       hour: '2-digit',
       minute: '2-digit',
     })
