@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.run_scenario_rehearsal(
   p_inputs JSONB
 ) RETURNS JSONB
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
