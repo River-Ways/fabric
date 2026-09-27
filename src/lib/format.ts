@@ -8,7 +8,7 @@
 import { getActiveLocale, toIntlLocale } from './localizationRuntime'
 
 
-function currentIntlLocale(countryCode = 'NG') {
+function currentIntlLocale(countryCode?: string) {
   return toIntlLocale(getActiveLocale(), countryCode)
 }
 
@@ -38,12 +38,12 @@ export function formatDateTime(dateStr: string | Date): string {
 
 export function formatCurrency(
   amount: number,
-  currency = 'NGN',
+  currency?: string,
   opts: Intl.NumberFormatOptions = {},
 ): string {
   return new Intl.NumberFormat(currentIntlLocale(), {
     style: 'currency',
-    currency,
+    currency: currency || undefined,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
     ...opts,
@@ -51,12 +51,12 @@ export function formatCurrency(
 }
 
 /** Compact currency for dashboards: ₦1.2K, ₦3.4M */
-export function formatCompactCurrency(amount: number, currency = 'NGN'): string {
+export function formatCompactCurrency(amount: number, currency?: string): string {
   const abs = Math.abs(amount || 0)
-  const symbol = currency === 'NGN' ? '₦' : '$'
-  if (abs >= 1_000_000) return `${symbol}${(amount / 1_000_000).toFixed(1)}M`
-  if (abs >= 1_000) return `${symbol}${(amount / 1_000).toFixed(1)}K`
-  return `${symbol}${new Intl.NumberFormat(currentIntlLocale()).format(amount || 0)}`
+  const resolvedCurrency = currency || 'NGN'
+  const locale = currentIntlLocale()
+  const parts = new Intl.NumberFormat(locale, { style: 'currency', currency: resolvedCurrency, notation: 'compact', maximumFractionDigits: 1 }).formatToParts(amount || 0)
+  return parts.map((part) => part.value).join('')
 }
 
 export function timeAgo(iso: string): string {
