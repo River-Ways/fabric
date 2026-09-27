@@ -8,6 +8,15 @@ describe('conversation security contract', () => {
     expect(allowed('business-a', 'business-b')).toBe(false)
   })
 
+  it('live chat management is restricted to owner/admin/manager roles', () => {
+    const canManage = (role: string) => ['owner', 'admin', 'manager'].includes(role)
+    expect(canManage('owner')).toBe(true)
+    expect(canManage('admin')).toBe(true)
+    expect(canManage('manager')).toBe(true)
+    expect(canManage('team_lead')).toBe(false)
+    expect(canManage('staff')).toBe(false)
+  })
+
   it('native meeting chat is scoped by meeting id, not only business id', () => {
     const filter = 'meeting_id=eq.meeting-123'
     expect(filter).toMatch(/^meeting_id=eq\./)
