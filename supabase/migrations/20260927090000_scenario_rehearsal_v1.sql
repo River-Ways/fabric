@@ -32,7 +32,7 @@ BEGIN
   PERFORM public.assert_business_access(p_business_id);
 
   SELECT COALESCE(SUM(CASE WHEN status = 'paid' THEN total ELSE 0 END), 0),
-         COALESCE(COUNT(DISTINCT CASE WHEN status = 'paid' THEN customer_id END), 0)
+         COALESCE(COUNT(CASE WHEN status = 'paid' THEN id END), 0)
   INTO v_revenue, v_paid_customers
   FROM invoices
   WHERE business_id = p_business_id;
@@ -42,11 +42,10 @@ BEGIN
   FROM staff
   WHERE business_id = p_business_id;
 
-  v_marketing := COALESCE(
-    (SELECT SUM(amount) FROM expenses WHERE business_id = p_business_id
-      AND (description ILIKE '%marketing%' OR category ILIKE '%marketing%')),
-    0
-  );
+  -- Marketing spend is not inferred from a table that may not exist in every
+  -- tenant schema. The v1 RPC accepts it explicitly when known and otherwise
+  -- keeps the verified baseline at zero rather than inventing a number.
+  v_marketing := COALESCE((p_inputs->>'baseline_marketing_spend_minor')::NUMERIC, 0);
 
   v_aov := CASE WHEN v_paid_customers > 0 THEN v_revenue / v_paid_customers ELSE 0 END;
 
