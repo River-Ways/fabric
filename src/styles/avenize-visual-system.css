@@ -1,0 +1,130 @@
+/* Avenize Visual System v1
+ * Foundation layer. Keep semantic values centralized here.
+ * This layer intentionally does not replace the existing brand runtime yet.
+ */
+
+:root {
+  --av-font-product: var(--av-font-sans);
+  --av-font-editorial: Georgia, "Times New Roman", serif;
+  --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
+  --av-type-display-leading: 0.98;
+  --av-type-h1-size: clamp(1.875rem, 3vw, 3rem);
+  --av-type-h1-leading: 1.05;
+  --av-type-h2-size: clamp(1.5rem, 2vw, 2rem);
+  --av-type-h2-leading: 1.1;
+  --av-type-h3-size: 1.25rem;
+  --av-type-body-size: 0.9375rem;
+  --av-type-body-leading: 1.55;
+  --av-type-small-size: 0.8125rem;
+  --av-type-caption-size: 0.6875rem;
+
+  --av-space-1: 4px;
+  --av-space-2: 8px;
+  --av-space-3: 12px;
+  --av-space-4: 16px;
+  --av-space-5: 24px;
+  --av-space-6: 32px;
+  --av-space-7: 48px;
+  --av-space-8: 64px;
+  --av-space-9: 96px;
+  --av-space-10: 128px;
+
+  --av-shape-soft: var(--av-radius-md);
+  --av-shape-confident: var(--av-radius-lg);
+  --av-shape-structural: var(--av-radius-md);
+
+  --av-surface-canvas: var(--av-home-bg);
+  --av-surface-group: var(--av-surface-2);
+  --av-surface-card: var(--av-surface);
+  --av-surface-floating: var(--av-surface-elevated);
+  --av-surface-modal: var(--av-surface-elevated);
+
+  --av-card-signal-accent: var(--av-primary);
+  --av-card-action-accent: var(--av-primary);
+  --av-card-relationship-accent: var(--av-info);
+  --av-card-workspace-accent: var(--av-text-secondary);
+  --av-card-story-accent: var(--av-accent);
+
+  --av-density-explore-gap: var(--av-space-6);
+  --av-density-work-gap: var(--av-space-4);
+  --av-density-operate-gap: var(--av-space-3);
+  --av-density-focus-gap: var(--av-space-5);
+
+  --av-motion-instant: 100ms;
+  --av-motion-fast: 160ms;
+  --av-motion-normal: 200ms;
+  --av-motion-structural: 280ms;
+  --av-motion-emphasis: 360ms;
+  --av-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --av-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --av-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --av-icon-stroke: 1.8;
+  --av-icon-stroke-small: 2;
+  --av-icon-size-sm: 16px;
+  --av-icon-size-md: 20px;
+  --av-icon-size-lg: 24px;
+  --av-icon-size-xl: 32px;
+}
+
+[data-avenize-surface="app"] {
+  font-family: var(--av-font-product);
+}
+
+.av-density-explore { gap: var(--av-density-explore-gap); }
+.av-density-work { gap: var(--av-density-work-gap); }
+.av-density-operate { gap: var(--av-density-operate-gap); }
+.av-density-focus { gap: var(--av-density-focus-gap); }
+
+.av-type-display {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-display-size);
+  line-height: var(--av-type-display-leading);
+  letter-spacing: -0.045em;
+  font-weight: 700;
+}
+
+.av-type-editorial {
+  font-family: var(--av-font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.av-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--av-icon-size-md);
+  height: var(--av-icon-size-md);
+  color: currentColor;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.av-icon[data-size="sm"] { width: var(--av-icon-size-sm); height: var(--av-icon-size-sm); }
+.av-icon[data-size="lg"] { width: var(--av-icon-size-lg); height: var(--av-icon-size-lg); }
+.av-icon[data-size="xl"] { width: var(--av-icon-size-xl); height: var(--av-icon-size-xl); }
+
+[data-avenize-object] { min-width: 0; }
+
+@media (max-width: 767px) {
+  :root {
+    --av-density-explore-gap: var(--av-space-5);
+    --av-density-work-gap: var(--av-space-4);
+    --av-density-operate-gap: var(--av-space-3);
+    --av-density-focus-gap: var(--av-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --av-motion-instant: 1ms;
+    --av-motion-fast: 1ms;
+    --av-motion-normal: 1ms;
+    --av-motion-structural: 1ms;
+    --av-motion-emphasis: 1ms;
+  }
+}
