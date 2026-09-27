@@ -4,7 +4,7 @@ import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import {
   ArrowRight, Check, Menu, X, Users, BarChart3, Briefcase, UserCheck,
-  Clock, ListTodo, Calendar, MessageSquare, Shield, ChevronDown, Headphones, Network, DollarSign, Heart,
+  Clock, ListTodo, Calendar, MessageSquare, Shield, ChevronDown, Headphones, Network, DollarSign,
   Building2, WalletCards, Target, Sparkles, Layers3,
 } from 'lucide-react'
 import SarahChat from '../components/SarahChat'
@@ -12,7 +12,6 @@ import SarahChat from '../components/SarahChat'
 const BRAND = {
   primary: 'var(--av-primary)',
   primarySoft: 'var(--av-primary-soft)',
-  gradient: 'var(--av-gradient)',
   surface: 'var(--av-surface-muted)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
@@ -280,7 +279,7 @@ function RepresentationSection() {
           <div className="rounded-3xl bg-white border p-6 sm:p-8 min-h-[280px]" style={{ borderColor: BRAND.border }}>
             <div className="flex items-center justify-between mb-7"><div><p className="text-xs uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Business performance</p><p className="text-2xl font-semibold mt-1">{VIEWS[selected].title} view</p></div><div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: BRAND.primarySoft }}><SelectedIcon size={20} style={{ color: BRAND.primary }} /></div></div>
             <div className="grid grid-cols-3 gap-3 mb-5"><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Open work</p><p className="text-2xl font-semibold mt-2">24</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">On track</p><p className="text-2xl font-semibold mt-2">18</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Needs you</p><p className="text-2xl font-semibold mt-2">3</p></div></div>
-            <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-slate-50">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: BRAND.gradient }} />)}</div>
+            <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-slate-50">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: '#111' }} />)}</div>
           </div>
         </div>
       </div>
