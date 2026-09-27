@@ -16,7 +16,6 @@ export interface CheckoutStart {
   transactionId?: string
   reused?: boolean
   currency?: CheckoutCurrency
-  provider?: 'paystack' | 'paddle'
 }
 
 export interface PaymentVerdict {
@@ -76,10 +75,8 @@ function attributionPayload() {
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
-  // Paystack is the authoritative Avenize checkout rail for both NGN and USD.
-  // Paddle remains available as an optional future merchant-of-record adapter,
-  // but it is deliberately not on the launch checkout path.
-  const data = await callPaymentFunction<CheckoutStart>('subscription-management', {
+  const functionName = currency === 'USD' ? 'paddle-checkout' : 'subscription-management'
+  const data = await callPaymentFunction<CheckoutStart>(functionName, {
     action: 'createCheckout',
     planCode,
     billingCycle,
@@ -87,11 +84,13 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
     attribution: attributionPayload(),
     nativeApp: Capacitor.isNativePlatform(),
   })
-  if (!data?.authorizationUrl || !data?.reference) {
-    throw new Error(`Paystack ${currency} checkout did not return a payment URL`)
+  if (currency === 'USD') {
+    if (!data?.transactionId || !data?.reference) throw new Error('Paddle checkout did not return a transaction')
+  } else if (!data?.authorizationUrl || !data?.reference) {
+    throw new Error('Paystack checkout did not return a payment URL')
   }
   if (data?.reference) rememberPendingCheckout(data.reference)
-  return { ...data, provider: 'paystack', currency }
+  return data
 }
 
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
