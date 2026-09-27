@@ -1,8 +1,30 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/utils'
+import type { AvenizeCardKind } from './avenize-visual-cards'
 
-export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="card" data-variant="elevated" data-avenize-object="card" className={cn('av-card-base', className)} {...props} />
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  kind?: AvenizeCardKind
+  interactive?: boolean
+}
+
+export function Card({ className, kind, interactive = false, ...props }: CardProps) {
+  return (
+    <div
+      data-slot="card"
+      data-variant={interactive ? 'interactive' : 'elevated'}
+      data-avenize-object="card"
+      data-avenize-card-kind={kind}
+      data-interactive={interactive || undefined}
+      className={cn(
+        'av-card-base',
+        kind && 'av-visual-card',
+        kind && 'av-visual-card--' + kind,
+        interactive && 'av-visual-card--interactive',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
