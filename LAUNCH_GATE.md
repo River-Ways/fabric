@@ -119,3 +119,17 @@ The repository contract is explicit: `subscription-management` is the sole produ
 - Ledger after reconciliation: 31 failed, 0 processing, 0 successful.
 - Canonical checkout drift: deployed subscription-checkout now returns HTTP 410 and subscription-management remains the canonical checkout entrypoint.
 - Remaining payment gate: one independently initiated real successful production transaction plus the downstream entitlement verification.
+
+
+## Continuous closeout evidence — 2026-09-27
+
+### Stages 2–3 production implementation
+- Stage 2 parent-integrity and operating-structure read migrations were applied to production: cross-organization parent links and self-parenting are rejected; authenticated members can execute the operating-structure read contract; anonymous execution is denied.
+- Production structure remains 38 businesses / 38 legal entities / 38 operating units.
+- Stage 3 money foundation migration 20260927012000_global_money_tax_currency_foundation_v1 is applied to production, followed by 20260927012100_global_money_tax_currency_security_v1.
+- Production now has 46 active currency reference records, 38 legal-entity-scoped tax rules migrated from the existing tax configuration, and global legal-entity/operating-unit dimensions on accounts, journal entries, journal lines, invoices and payments.
+- The production exchange_rates table had drifted to an id/created_at shell; the Stage 3 migration restored its canonical rate/effective-date fields without inventing current FX rates. Missing FX is now represented as unavailable by the new strict conversion RPC rather than silently converting at 1:1.
+- Money/tax strict RPCs are not executable by anon; the new conversion RPCs have fixed search paths and no current function_search_path_mutable advisor finding.
+
+### What remains external to code closure
+The fail-closed launch gate remains unchanged for the two deliberately deferred items: Cloudflare challenge UX tuning and real-customer Paystack success/refund certification. Production-authenticated browser E2E and physical-device verification also remain external evidence gates; they must not be marked green from source inspection alone.
