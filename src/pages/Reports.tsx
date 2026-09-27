@@ -6,7 +6,7 @@ import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
 
 const iso=(d:Date)=>d.toISOString().slice(0,10)
-const money=(n:number)=>formatCurrency(n,'NGN')
+const money=(n:number)=>formatCurrency(n, undefined)
 
 export default function Reports(){
  const {staff}=useAuth();const [from,setFrom]=useState(()=>iso(new Date(new Date().getFullYear(),new Date().getMonth(),1)));const [to,setTo]=useState(()=>iso(new Date()));const [loading,setLoading]=useState(true);const [error,setError]=useState<string|null>(null);const [stats,setStats]=useState({dealsWon:0,revenueClosed:0,invoicesPaid:0,invoicesOutstanding:0,totalTasks:0,completedTasks:0})
