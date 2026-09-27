@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ComponentProps } from 'react'
+import { colors } from '../theme'
 
 export type AvenizeIconName =
   | 'activity' | 'arrow-right' | 'briefcase' | 'check'
@@ -46,6 +47,6 @@ export interface AvenizeIconProps extends Omit<ComponentProps<typeof Ionicons>, 
   size?: 16 | 20 | 24 | 32 | 40
 }
 
-export function AvenizeIcon({ name, size = 20, color = 'currentColor', ...props }: AvenizeIconProps) {
+export function AvenizeIcon({ name, size = 20, color = colors.text, ...props }: AvenizeIconProps) {
   return <Ionicons name={icons[name]} size={size} color={color} {...props} />
 }
