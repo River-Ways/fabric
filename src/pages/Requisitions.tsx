@@ -578,7 +578,7 @@ export default function Requisitions() {
                 <div>
                   <p className="text-[var(--av-text)]">Amount</p>
                   <p className="font-medium">
-                    {selectedReq.currency} {selectedReq.amount?.toLocaleString() || '—'}
+                    {selectedReq.currency} {formatNumber(selectedReq.amount ?? 0) || '—'}
                   </p>
                 </div>
                 <div>
