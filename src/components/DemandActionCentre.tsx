@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // DemandActionCentre — the lead-action layer.
 // Turns a lead record into an action centre: Request → Quote → Order,
 // with the complete chain visible inline. Non-blocking (§24): empty chain
@@ -78,7 +79,7 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
           <EntityList title="Requests" entities={requests.map((r) => ({ id: r.id, label: `Request #${r.request_number} — ${r.title}`, status: r.status, meta: `${REQUEST_TYPES[r.request_type]} · ${r.urgency}` }))} entity="request" onDone={() => void refresh()} />
         )}
         {quotes.length > 0 && (
-          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${q.total.toLocaleString()}`, status: q.status, meta: `valid until ${q.valid_until ? new Date(q.valid_until).toLocaleDateString() : '—'}` }))} entity="quote" onDone={() => void refresh()} />
+          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${q.total.toLocaleString()}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
         )}
         {orders.length > 0 && (
           <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ₦${o.total.toLocaleString()}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
@@ -91,7 +92,7 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
               {activity.slice(0, 6).map((a, i) => (
                 <li key={i} className="flex items-center gap-2 text-xs text-[var(--av-text-secondary)]">
                   <span className="rounded bg-[var(--av-surface-2)] px-1.5 py-0.5 font-mono text-[10px]">{a.action}</span>
-                  <span>{new Date(a.created_at).toLocaleString()}</span>
+                  <span>{formatDateTime(a.created_at)}</span>
                 </li>
               ))}
             </ul>
