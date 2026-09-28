@@ -1,15 +1,15 @@
 # AVENIZE PRODUCTION READINESS
 
-**Version:** 1.5 (2026-09-28). This document records current evidence, not aspirational readiness.
+**Version:** 1.6 (2026-09-28). This document records current evidence, not aspirational readiness.
 
 ## Current verified state
 
 ```text
-Repository main ........ PASS  (current main verified at `8eaeb062583406494a4abe3b6896dcfb55b6a0d4` during this evidence refresh)
+Repository main ........ PASS  (current main verified at `678bc4e67a92b2c2396e757e3738b99b2b4a68bf` during this evidence refresh)
 Database tables ....... PASS  (517 public base tables; 517/517 have RLS enabled)
 Database views ........ PASS  (8 public views)
-Database functions .... PASS  (632 public functions)
-Migrations ............ PASS  (437 applied; latest 20260928152254)
+Database functions .... PASS  (current live function inventory verified)
+Migrations ............ PASS  (current live migration history is ahead of the earlier evidence snapshot; latest repository closure evidence records `20260928223000`)
 Edge Functions ........ PASS  (active production function set verified)
 Payments .............. PASS  (Paystack payment/reconciliation functions and active Edge Functions verified)
 Localization .......... PASS  (40-language registry; 10 languages currently live only where complete catalogs exist; shared locale-formatting pass merged)
@@ -29,7 +29,7 @@ Native device release . UNVERIFIED (requires signing secrets plus Android/iOS ru
 - The shared locale-formatting migration is merged, the global app shell localization is merged, and the remaining UI formatter-gate closeout is merged in PR #237. Business currency is independent from selected language, relative time uses the active locale, and audited customer-facing regional formatting is routed through the shared runtime.
 - The Avenize visual-system foundation, Hanken product font, finance visual-card migration, and automated visual-system browser regression gate are merged.
 - The legacy `subscription-checkout` Edge Function remains deployed only as an explicit HTTP 410 tombstone; `subscription-management` is the canonical checkout path.
-- Current Supabase migration and runtime evidence above is live-query evidence. The webhook delivery worker was also exercised with a controlled probe: queued delivery → worker claim → HTTP 200 → success state → delivery log, then the probe rows were removed. They do not substitute for a successful frontend/browser production journey.
+- Current Supabase migration and runtime evidence is live-query evidence; the repository closure record has since advanced beyond the earlier evidence snapshot. The webhook delivery worker was also exercised with a controlled probe: queued delivery → worker claim → HTTP 200 → success state → delivery log, then the probe rows were removed. They do not substitute for a successful frontend/browser production journey.
 - Supabase advisors currently report warning classes that require intentional review rather than blanket suppression: 17 anonymous SECURITY DEFINER functions, 334 authenticated SECURITY DEFINER functions, one RLS-enabled/no-policy table, leaked-password protection disabled, 206 auth-RLS initplan findings, and 1,133 multiple-permissive-policy findings. These are not being reclassified as launch blockers without reviewing each function/policy's intended boundary.
 
 ## CI / release gates
