@@ -1,5 +1,6 @@
 // Trust & Recovery — §50-51 of the Master Directive.
 import { useState, useEffect } from 'react'
+import { formatRelativeTime } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
