@@ -490,7 +490,7 @@ function EbitdaCard({ ebitda }: { ebitda: EbitdaResult | null }) {
   // numbers are one tap away. §21: every component is explainable + sourced.
   // §0.4: all values server-derived (the RPC recomputes from real tables).
   const fmt = (n: number | null | undefined) =>
-    n == null ? '—' : '₦' + Math.round(n).toLocaleString()
+    n == null ? '—' : formatCurrency(Math.round(n), 'NGN')
   if (!ebitda || !ebitda.authorized || ebitda.insufficient_data) {
     return (
       <div className="av-card p-5 mb-6 flex items-center gap-3">
