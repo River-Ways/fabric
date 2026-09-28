@@ -1,4 +1,4 @@
-import { formatCurrency } from '../lib/format'
+import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Edit, Trash2, TrendingUp, DollarSign, CheckCircle2, Building } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -295,7 +295,7 @@ export default function PropertySales() {
                   <tr key={s.id} className="hover:bg-[#F8F9FA]/50 transition">
                     <td className="px-4 py-3">
                       <p className="font-medium text-black">{s.property_title}</p>
-                      {s.sale_date && <p className="text-xs text-black/40">Sold {new Date(s.sale_date).toLocaleDateString()}</p>}
+                      {s.sale_date && <p className="text-xs text-black/40">Sold {formatDate(new Date(s.sale_date))}</p>}
                     </td>
                     <td className="px-4 py-3 text-sm text-black/60">
                       {s.agent_name}
