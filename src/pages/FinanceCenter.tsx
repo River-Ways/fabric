@@ -7,7 +7,6 @@ import {
   Building2, CreditCard, FileText, Plus, Loader2,
   TrendingUp, TrendingDown, ArrowRight, Receipt, Banknote, CheckCircle2
 } from 'lucide-react'
-import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
