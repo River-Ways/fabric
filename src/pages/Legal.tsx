@@ -190,7 +190,7 @@ function ObligationList({ items, overdue, _onAction }: any) {
               <span className="font-medium text-[var(--av-text)]">{o.title}</span>
               <StatusPill status={o.status} />
             </div>
-            {o.due_date && <span className={`text-xs ${overdue.includes(o) ? 'text-[var(--av-danger)] font-medium' : 'text-[var(--av-text-muted)]'}`}>Due {new Date(o.due_date).toLocaleDateString()}</span>}
+            {o.due_date && <span className={`text-xs ${overdue.includes(o) ? 'text-[var(--av-danger)] font-medium' : 'text-[var(--av-text-muted)]'}`}>Due {formatDate(o.due_date)}</span>}
           </div>
           {o.description && <p className="text-xs text-[var(--av-text-secondary)] mt-1">{o.description}</p>}
         </div>
