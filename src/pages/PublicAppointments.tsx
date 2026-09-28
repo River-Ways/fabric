@@ -662,7 +662,7 @@ export default function PublicAppointmentsPage() {
                   <div>
                     <p className="text-sm font-medium text-[var(--av-text)]">{selectedService?.name}</p>
                     <p className="text-xs text-[var(--av-text-muted)]">
-                      {selectedDate?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at {form.time}
+                      {selectedDate ? formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric', year: undefined }) : ''} at {form.time}
                     </p>
                   </div>
                 </div>
