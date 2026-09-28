@@ -1,8 +1,13 @@
+import { formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
+import { formatTime } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { formatTime } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatTime } from '../lib/format'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
+import { formatTime } from '../lib/format'
 import {
   ChevronLeft, ChevronRight, Plus, Clock,
   MapPin, X
@@ -393,7 +398,7 @@ export default function Calendar() {
                         {!event.all_day && (
                           <span className="flex items-center gap-1">
                             <Clock size={12} />
-                            {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {formatTime(start)}
                             {end && ` - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
                           </span>
                         )}
