@@ -1,14 +1,9 @@
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
-import { formatDate } from '../lib/format'
 import { ListSkeleton } from '../components/Skeleton'
-import { formatDate } from '../lib/format'
 import { Award, Star, TrendingUp } from 'lucide-react'
 
 type MeritEntry = {
