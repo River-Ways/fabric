@@ -1,4 +1,4 @@
-import { formatCurrency } from '../lib/format'
+import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -253,7 +253,7 @@ function PayrollTab({ businessId }: { businessId?: string }) {
           {runs.map((run) => (
             <div key={run.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-medium">{new Date(run.period_start).toLocaleDateString()} - {new Date(run.period_end).toLocaleDateString()}</span>
+                <span className="font-medium">{formatDate(run.period_start)} - {formatDate(run.period_end)}</span>
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[run.status]}`}>{run.status}</span>
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm">
@@ -348,8 +348,8 @@ function LoansTab({ businessId }: { businessId?: string }) {
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[loan.status]}`}>{loan.status.replace('_', ' ')}</span>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-black">Principal</span><div className="font-medium">₦{loan.principal_amount?.toLocaleString()}</div></div>
-                <div><span className="text-black">Outstanding</span><div className="font-medium">₦{loan.outstanding_balance?.toLocaleString()}</div></div>
+                <div><span className="text-black">Principal</span><div className="font-medium">₦{formatCurrency(loan.principal_amount || 0, 'NGN')}</div></div>
+                <div><span className="text-black">Outstanding</span><div className="font-medium">₦{formatCurrency(loan.outstanding_balance || 0, 'NGN')}</div></div>
               </div>
               {loan.interest_rate > 0 && <p className="text-xs text-black mt-2">{loan.interest_rate}% p.a.</p>}
             </div>
@@ -427,7 +427,7 @@ function CommissionsTab({ businessId }: { businessId?: string }) {
                 <span className="font-medium capitalize">{comm.commission_type} Commission</span>
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[comm.status]}`}>{comm.status}</span>
               </div>
-              <div className="text-2xl font-semibold text-[var(--av-success)]">₦{comm.amount?.toLocaleString()}</div>
+              <div className="text-2xl font-semibold text-[var(--av-success)]">₦{formatCurrency(comm.amount || 0, 'NGN')}</div>
               {comm.description && <p className="text-sm text-black mt-1">{comm.description}</p>}
             </div>
           ))}
@@ -476,7 +476,7 @@ function AssetsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Total Asset Value</div>
-        <div className="text-xl font-semibold">₦{totalValue.toLocaleString()}</div>
+        <div className="text-xl font-semibold">₦{formatCurrency(totalValue, 'NGN')}</div>
       </div>
 
       <div className="flex justify-end mb-4">
@@ -517,8 +517,8 @@ function AssetsTab({ businessId }: { businessId?: string }) {
                 <span className="text-xs bg-white text-black px-2 py-1 rounded capitalize">{asset.asset_type}</span>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-black">Purchase</span><div className="font-medium">₦{asset.purchase_price?.toLocaleString()}</div></div>
-                <div><span className="text-black">Current Value</span><div className="font-medium">₦{asset.current_value?.toLocaleString()}</div></div>
+                <div><span className="text-black">Purchase</span><div className="font-medium">₦{formatCurrency(asset.purchase_price || 0, 'NGN')}</div></div>
+                <div><span className="text-black">Current Value</span><div className="font-medium">₦{formatCurrency(asset.current_value || 0, 'NGN')}</div></div>
               </div>
             </div>
           ))}
@@ -567,7 +567,7 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Total Liabilities</div>
-        <div className="text-xl font-semibold text-[var(--av-danger)]">₦{totalBalance.toLocaleString()}</div>
+        <div className="text-xl font-semibold text-[var(--av-danger)]">₦{formatCurrency(totalBalance, 'NGN')}</div>
       </div>
 
       <div className="flex justify-end mb-4">
@@ -607,8 +607,8 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
                 <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-1 rounded capitalize">{liability.liability_type.replace('_', ' ')}</span>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-black">Original</span><div className="font-medium">₦{liability.original_amount?.toLocaleString()}</div></div>
-                <div><span className="text-black">Balance</span><div className="font-medium text-[var(--av-danger)]">₦{liability.current_balance?.toLocaleString()}</div></div>
+                <div><span className="text-black">Original</span><div className="font-medium">₦{formatCurrency(liability.original_amount || 0, 'NGN')}</div></div>
+                <div><span className="text-black">Balance</span><div className="font-medium text-[var(--av-danger)]">₦{formatCurrency(liability.current_balance || 0, 'NGN')}</div></div>
               </div>
             </div>
           ))}
@@ -652,7 +652,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Monthly Recurring</div>
-        <div className="text-xl font-semibold">₦{monthlyTotal.toLocaleString()}</div>
+        <div className="text-xl font-semibold">₦{formatCurrency(monthlyTotal, 'NGN')}</div>
       </div>
 
       <div className="flex justify-end mb-4">
@@ -700,7 +700,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-semibold">₦{expense.amount?.toLocaleString()}</div>
+                <div className="font-semibold">₦{formatCurrency(expense.amount || 0, 'NGN')}</div>
                 <div className={`text-xs ${expense.is_active ? 'text-[var(--av-success)]' : 'text-black'}`}>{expense.is_active ? 'Active' : 'Paused'}</div>
               </div>
             </div>
@@ -787,7 +787,7 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
                 </div>
                 <p className="text-sm text-black">{entry.description || 'No description'}</p>
               </div>
-              <div className="text-sm text-black">{new Date(entry.date).toLocaleDateString()}</div>
+              <div className="text-sm text-black">{formatDate(entry.date)}</div>
             </div>
           ))}
         </div>
