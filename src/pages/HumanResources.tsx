@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -412,8 +412,8 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
       {/* Quick Check In/Out */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="text-center">
-          <div className="text-4xl font-bold mb-2">{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-          <div className="text-black mb-4">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+          <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
+          <div className="text-black mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric', year: undefined })}</div>
           {!isCheckedIn ? (
             <button
               onClick={handleCheckIn}
@@ -784,7 +784,7 @@ function ContractsTab(_props: { businessId?: string }) {
                 {contract.salary_amount && (
                   <div className="text-right">
                     <div className="text-sm text-black">Salary</div>
-                    <div className="font-semibold">₦{contract.salary_amount.toLocaleString()}/{contract.salary_frequency}</div>
+                    <div className="font-semibold">{formatCurrencyValue(contract.salary_amount, 'NGN')}/{contract.salary_frequency}</div>
                   </div>
                 )}
               </div>
@@ -895,7 +895,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
     setLoading(false)
   }
 
-  const formatCurrency = (amount: number) => `₦${(amount || 0).toLocaleString()}`
+  const formatCurrencyValue = (amount: number) => formatCurrencyValue(amount || 0, 'NGN')
 
   return (
     <div>
@@ -923,7 +923,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
                 <div>
                   <div className="font-medium">{formatDate(payslip.pay_period)}</div>
                   <div className="text-sm text-black">
-                    Basic: {formatCurrency(payslip.basic_salary)} • Net: {formatCurrency(payslip.net_pay)}
+                    Basic: {formatCurrencyValue(payslip.basic_salary)} • Net: {formatCurrencyValue(payslip.net_pay)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -957,35 +957,35 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
                 <div className="space-y-2">
                   <div className="flex justify-between">
                     <span>Basic Salary</span>
-                    <span className="font-medium">{formatCurrency(selectedPayslip.basic_salary)}</span>
+                    <span className="font-medium">{formatCurrencyValue(selectedPayslip.basic_salary)}</span>
                   </div>
                   {selectedPayslip.housing_allowance > 0 && (
                     <div className="flex justify-between">
                       <span>Housing Allowance</span>
-                      <span>{formatCurrency(selectedPayslip.housing_allowance)}</span>
+                      <span>{formatCurrencyValue(selectedPayslip.housing_allowance)}</span>
                     </div>
                   )}
                   {selectedPayslip.transport_allowance > 0 && (
                     <div className="flex justify-between">
                       <span>Transport Allowance</span>
-                      <span>{formatCurrency(selectedPayslip.transport_allowance)}</span>
+                      <span>{formatCurrencyValue(selectedPayslip.transport_allowance)}</span>
                     </div>
                   )}
                   {selectedPayslip.other_allowances > 0 && (
                     <div className="flex justify-between">
                       <span>Other Allowances</span>
-                      <span>{formatCurrency(selectedPayslip.other_allowances)}</span>
+                      <span>{formatCurrencyValue(selectedPayslip.other_allowances)}</span>
                     </div>
                   )}
                   {selectedPayslip.bonus > 0 && (
                     <div className="flex justify-between">
                       <span>Bonus</span>
-                      <span className="text-[var(--av-success)]">{formatCurrency(selectedPayslip.bonus)}</span>
+                      <span className="text-[var(--av-success)]">{formatCurrencyValue(selectedPayslip.bonus)}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-semibold border-t border-black/10 pt-2">
                     <span>Gross Pay</span>
-                    <span>{formatCurrency(selectedPayslip.gross_pay)}</span>
+                    <span>{formatCurrencyValue(selectedPayslip.gross_pay)}</span>
                   </div>
                 </div>
               </div>
@@ -997,30 +997,30 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
                   {selectedPayslip.tax_deduction > 0 && (
                     <div className="flex justify-between">
                       <span>PAYE Tax</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.tax_deduction)}</span>
+                      <span className="text-[var(--av-danger)]">-{formatCurrencyValue(selectedPayslip.tax_deduction)}</span>
                     </div>
                   )}
                   {selectedPayslip.pension_deduction > 0 && (
                     <div className="flex justify-between">
                       <span>Pension (Employee)</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.pension_deduction)}</span>
+                      <span className="text-[var(--av-danger)]">-{formatCurrencyValue(selectedPayslip.pension_deduction)}</span>
                     </div>
                   )}
                   {selectedPayslip.health_insurance > 0 && (
                     <div className="flex justify-between">
                       <span>Health Insurance</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.health_insurance)}</span>
+                      <span className="text-[var(--av-danger)]">-{formatCurrencyValue(selectedPayslip.health_insurance)}</span>
                     </div>
                   )}
                   {selectedPayslip.other_deductions > 0 && (
                     <div className="flex justify-between">
                       <span>Other Deductions</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.other_deductions)}</span>
+                      <span className="text-[var(--av-danger)]">-{formatCurrencyValue(selectedPayslip.other_deductions)}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-semibold border-t border-black/10 pt-2">
                     <span>Total Deductions</span>
-                    <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.total_deductions)}</span>
+                    <span className="text-[var(--av-danger)]">-{formatCurrencyValue(selectedPayslip.total_deductions)}</span>
                   </div>
                 </div>
               </div>
@@ -1029,7 +1029,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
               <div className="bg-[var(--av-success-soft)] rounded-xl p-4">
                 <div className="flex justify-between items-center">
                   <span className="font-semibold">NET PAY</span>
-                  <span className="text-2xl font-bold text-[var(--av-success)]">{formatCurrency(selectedPayslip.net_pay)}</span>
+                  <span className="text-2xl font-bold text-[var(--av-success)]">{formatCurrencyValue(selectedPayslip.net_pay)}</span>
                 </div>
               </div>
 
