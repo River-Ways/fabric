@@ -17,6 +17,7 @@ function walk(dir) {
       const patterns = [
         /\.toLocaleDateString\s*\(/g,
         /\.toLocaleTimeString\s*\(/g,
+        /\.toLocaleString\s*\(/g,
         /new\s+Intl\.(?:DateTimeFormat|NumberFormat)\s*\(/g,
       ]
       for (const pattern of patterns) {
