@@ -12,9 +12,9 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Repository PR queue: **0 open**; obsolete localization closeout branches/PRs have been closed rather than left in the queue.
 - Repository issue queue: **0 open**.
 - Production web release path: **Cloudflare Workers**; Vercel is not the authoritative production serving dependency.
-- Live Supabase: **ACTIVE_HEALTHY**; **latest recorded migration is `20260928203000_webhook_delivery_dispatch`**; pg_cron and pg_net are installed and active.
+- Live Supabase: **ACTIVE_HEALTHY**; **latest recorded migration is `20260928223000_webhook_delivery_status_worker_compat`**; pg_cron and pg_net are installed and active.
 - Live Edge Functions: **active**; payment, email, meeting, webhook, Paystack and Paddle functions are present. A new `dispatch-webhook-deliveries` function is active and version 2 is deployed.
-- Webhook delivery closeout: **IMPLEMENTED + LIVE-VERIFIED**. `trigger_webhook()` queues delivery records; `avenize-webhook-delivery-dispatch` runs every minute; the dispatcher uses a Vault-backed secret, retries pending deliveries, records delivery/log status, and the first scheduled HTTP invocation returned **200**.
+- Webhook delivery closeout: **IMPLEMENTED + LIVE-VERIFIED**. `trigger_webhook()` queues delivery records; `avenize-webhook-delivery-dispatch` runs every minute; the dispatcher uses a Vault-backed secret, retries pending deliveries, records delivery/log status, and a controlled production probe verified **queued delivery → worker claim → HTTP 200 → success delivery state → delivery log**; the probe rows were removed after verification.
 - Payment closeout functions exist in live Postgres, but `payment_closeout_report(90)` is admin-gated and remains **UNVERIFIED** from the current non-admin verification context; no customer payment/revenue certification is inferred from that limitation.
 - Localization runtime: **10 exposed locales** are represented in the supported locale type; all 10 contain the same translation-key set in `LocaleContext`. Repository UI formatting has been routed through the centralized locale formatter across the identified surfaces.
 - Production web certification: **NOT VERIFIED**. Cloudflare live HTTP/authenticated E2E/payment verification remains blocked by the external production reachability/challenge path.
@@ -248,7 +248,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 |---|---|---|
 | End-user | ✅ | Automations page exists; runs table (`automation_runs.status` = success/failed) tracks outcomes. Data-trigger automations (deal/invoice/task/staff) fire live via Postgres triggers. Scheduled automations fire hourly via pg_cron. |
 | Business-owner | ✅ | Ignored automations + automation health (success rate, recent runs, never-run) surfaced in Owner Intelligence. |
-| Builder | 🟡 | `module_status.automations` reason corrected (was stale — the engine was always real). Scheduled executor + `automation_health` RPC added. Real trigger execution now: data-triggers via Postgres triggers, scheduled via pg_cron. The remaining "not ready" is only until the migration is applied to live DB. |
+| Builder | 🟡 | `module_status.automations` reason corrected (was stale — the engine was always real). Scheduled executor + `automation_health` RPC added. Real trigger execution now: data-triggers via Postgres triggers, scheduled via pg_cron. Live production verification confirms the scheduled automation infrastructure is present; no execution rows were observed in the last hour, so customer-specific scheduled automation behavior remains unproven without a real scheduled automation. |
 
 ---
 
