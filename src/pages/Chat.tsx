@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatDate as formatDateLocale, formatTime as formatTimeLocale } from '../lib/format'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -262,7 +262,7 @@ export default function Chat() {
 
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
-    return formatTime(date)
+    return formatTimeLocale(date)
   }
 
   const formatDate = (dateStr: string) => {
@@ -272,7 +272,7 @@ export default function Chat() {
     const yesterday = new Date(today)
     yesterday.setDate(yesterday.getDate() - 1)
     if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
+    return formatDateLocale(date, { year: undefined, month: 'short', day: 'numeric' })
   }
 
   // Group messages by date
