@@ -1,4 +1,4 @@
-import { formatNumber } from '../lib/format'
+import { formatNumber, formatDate } from '../lib/format'
 // GovernanceSection — Organization → Governance → Board.
 //
 // The Board is a governance structure inside the organization, not a product
@@ -74,7 +74,7 @@ const TITLE_TONES: Record<string, string> = {
 
 function fmtDate(d: string | null | undefined): string {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return formatDate(new Date(d), undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function fmtCompact(n: number): string {
