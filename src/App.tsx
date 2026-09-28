@@ -78,6 +78,7 @@ const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingEnhanced = lazy(() => import('./pages/LandingEnhanced'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
 const GrowthCommandCenter = lazy(() => import('./pages/GrowthCommandCenter'))
+const OrganicGrowthEngine = lazy(() => import('./pages/OrganicGrowthEngine'))
 const GrowthResources = lazy(() => import('./pages/GrowthResources'))
 const IndustryPage = lazy(() => import('./pages/IndustryPage'))
 const CompanyHome = lazy(() => import('./pages/CompanyHome'))
@@ -526,6 +527,7 @@ function AppRoutes() {
         <Route path="owner-intelligence" element={mg('self_audit', <OwnerIntelligence />)} />
         <Route path="discovery" element={mg('discovery', <DiscoveryIntelligence />)} />
         <Route path="growth-center" element={<GrowthCommandCenter />} />
+        <Route path="growth-engine" element={<OrganicGrowthEngine />} />
         <Route path="review" element={mg('self_audit', <MonthlyReview />)} />
         <Route path="more" element={<More />} />
         <Route path="social" element={mg('crm', <Social />)} />
