@@ -1,4 +1,4 @@
-import { formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { formatCurrency as formatCurrencyLocale, formatDate, formatDateTime, formatTime } from '../lib/format'
 import { Invoice } from '../pages/FinanceNigeria'
 import { useBranding } from '../lib/BrandingContext'
 
@@ -90,11 +90,11 @@ export default function InvoicePreview({ invoice, onClose, onSendEmail, onDownlo
               <div className="text-right">
                 <div className="mb-2">
                   <p className="text-sm text-black">Issue Date</p>
-                  <p className="font-medium">{new Date(invoice.issue_date).toLocaleDateString('en-NG')}</p>
+                  <p className="font-medium">{formatDate(invoice.issue_date)}</p>
                 </div>
                 <div>
                   <p className="text-sm text-black">Due Date</p>
-                  <p className="font-medium">{new Date(invoice.due_date).toLocaleDateString('en-NG')}</p>
+                  <p className="font-medium">{formatDate(invoice.due_date)}</p>
                 </div>
               </div>
             </div>
