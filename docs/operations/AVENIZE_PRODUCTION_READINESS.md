@@ -1,18 +1,19 @@
 # AVENIZE PRODUCTION READINESS
 
-**Version:** 1.3 (2026-09-26). This document records current evidence, not aspirational readiness.
+**Version:** 1.4 (2026-09-28). This document records current evidence, not aspirational readiness.
 
 ## Current verified state
 
 ```text
-Repository main ........ PASS  (current main verified at commit inspection time)
-Database tables ....... PASS  (512 public base tables; 512/512 have RLS enabled)
+Repository main ........ PASS  (current main verified at 2dae3e1e7e601672979950f960f380d05c548676)
+Database tables ....... PASS  (517 public base tables; 517/517 have RLS enabled)
 Database views ........ PASS  (8 public views)
-Database functions .... PASS  (619 public functions)
-Migrations ............ PASS  (417 applied; latest 20260925231353)
+Database functions .... PASS  (632 public functions)
+Migrations ............ PASS  (436 applied; latest 20260927071347)
 Edge Functions ........ PASS  (active production function set verified)
 Payments .............. PASS  (Paystack payment/reconciliation functions and active Edge Functions verified)
-Localization .......... PASS  (40-language registry; 10 languages currently live only where complete catalogs exist)
+Localization .......... PASS  (40-language registry; 10 languages currently live only where complete catalogs exist; shared locale-formatting pass merged)
+Visual system ......... PASS  (Hanken product font, visual tokens/card/icon foundation, finance migration and browser regression gate merged)
 CI execution .......... BLOCKED_EXTERNAL (GitHub runner allocation fails jobs before steps execute)
 Production HTTP ....... BLOCKED_EXTERNAL (verification environment cannot reach avenize.com/app.avenize.com through the Cloudflare challenge boundary)
 Cloudflare promotion .. UNVERIFIED (manual PROMOTE workflow cannot be dispatched from the connected GitHub tooling)
@@ -25,8 +26,11 @@ Native device release . UNVERIFIED (requires signing secrets plus Android/iOS ru
 - The TypeScript regression in `src/pages/WorkflowBuilder.tsx` was fixed and merged; the canonical idempotency key is now a real template literal.
 - Payment E2E/test classification, production-only funnel reporting, attribution separation, and customer-fee-aware Paystack reconciliation are merged and the corresponding live database migrations/functions are present.
 - The localization architecture defines a 40-language global target. Only languages with complete catalogs are exposed in the live picker; planned languages remain gated until their catalogs are complete.
-- The localization catalog gate is now enforced by both canonical CI and the manual Cloudflare production promotion workflow.
-- Current Supabase counts are live-query evidence. They do not substitute for a successful frontend/browser production journey.
+- The shared locale-formatting migration has been merged. Business currency is now independent from selected language, relative time uses the active locale, and audited customer-facing regional formatting is routed through the shared runtime.
+- The Avenize visual-system foundation, Hanken product font, finance visual-card migration, and automated visual-system browser regression gate are merged.
+- The legacy `subscription-checkout` Edge Function remains deployed only as an explicit HTTP 410 tombstone; `subscription-management` is the canonical checkout path.
+- Current Supabase counts above are live-query evidence. They do not substitute for a successful frontend/browser production journey.
+- Supabase advisors currently report warning classes that require intentional review rather than blanket suppression: 17 anonymous SECURITY DEFINER functions, 334 authenticated SECURITY DEFINER functions, one RLS-enabled/no-policy table, leaked-password protection disabled, 206 auth-RLS initplan findings, and 1,133 multiple-permissive-policy findings. These are not being reclassified as launch blockers without reviewing each function/policy's intended boundary.
 
 ## CI / release gates
 
@@ -50,5 +54,6 @@ The Cloudflare production workflow is deliberately manual. It requires `PROMOTE`
 5. Run controlled Paystack checkout → provider verification/webhook → ledger → entitlement → email journey.
 6. Verify analytics/consent/UTM attribution in production.
 7. Execute Android/iOS signed release and real-device acceptance once signing credentials and runner/device access are available.
+8. Reconcile the remaining broad localization branch (#223) against current `main` before merging its additional 80+ file coverage; it currently has merge conflicts and is intentionally not force-merged.
 
 **Definition of done:** current `main` is promoted to the authoritative Cloudflare hosts, the live route gate passes, authenticated core journeys pass, payment settlement/entitlement is demonstrated, and native releases are accepted where native distribution is in scope.
