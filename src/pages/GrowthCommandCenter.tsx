@@ -25,16 +25,18 @@ export default function GrowthCommandCenter() {
   const [pageViews, setPageViews] = useState(0)
   const [overview, setOverview] = useState<DiscoveryOverview | null>(null)
   const [revenue, setRevenue] = useState<AttributionRevenue | null>(null)
+  const [unitEconomics, setUnitEconomics] = useState<any>(null)
 
   useEffect(() => {
     if (!businessId || !allowed) { setLoading(false); return }
     let alive = true
     ;(async () => {
       const since = new Date(Date.now() - 30 * 86400000).toISOString()
-      const [{ data: events }, ov, rev] = await Promise.all([
+      const [{ data: events }, ov, rev, unit] = await Promise.all([
         supabase.from('analytics_events').select('event_name,user_id,category').eq('business_id', businessId).gte('created_at', since).limit(10000),
         fetchDiscoveryOverview(businessId),
         fetchAttributionRevenue(businessId),
+        supabase.rpc('growth_unit_economics', { p_business_id: businessId, p_days: 90 }),
       ])
       if (!alive) return
       const rows = (events ?? []) as Array<{ event_name: string; user_id: string | null; category: string | null }>
@@ -45,6 +47,7 @@ export default function GrowthCommandCenter() {
       setPageViews(rows.filter((r) => r.category === 'page_view' || r.event_name === 'page_view').length)
       setOverview(ov)
       setRevenue(rev)
+      setUnitEconomics(unit?.data ?? null)
       setLoading(false)
     })()
     return () => { alive = false }
@@ -54,6 +57,9 @@ export default function GrowthCommandCenter() {
   if (loading) return <div className="flex items-center justify-center py-24 text-sm text-[var(--av-text-muted)]">Loading growth picture…</div>
 
   const attributed = revenue?.totals?.revenue
+  const activation = unitEconomics?.activation
+  const cac = unitEconomics?.cac
+  const ltv = unitEconomics?.ltv_proxy
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -71,6 +77,16 @@ export default function GrowthCommandCenter() {
         <Metric icon={Globe2} label="Discovery checks" value={overview?.observations_30d ?? 0} />
         <Metric icon={WalletCards} label="Attributed revenue" value={attributed == null ? '—' : `₦${formatNumber(Math.round(Number(attributed)))}`} />
       </div>
+
+      <section className="av-card p-5">
+        <div className="flex items-center gap-2 mb-4"><Activity size={18} className="text-[var(--av-primary)]" /><h2 className="font-semibold text-[var(--av-text)]">Unit economics</h2></div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <UnitMetric label="Activation rate" value={activation?.rate == null ? '—' : `${Math.round(Number(activation.rate) * 100)}%`} detail={activation?.status === 'measurable' ? `${activation.activated_users} of ${activation.signups} unique users` : 'No recorded signups yet'} />
+          <UnitMetric label="CAC" value={cac?.value == null ? '—' : `₦${formatNumber(Math.round(Number(cac.value)))}`} detail={cac?.status === 'measurable' ? 'Recorded marketing expense / new customer' : cac?.status === 'no_recorded_marketing_spend' ? 'No marketing spend recorded' : 'Insufficient customer data'} />
+          <UnitMetric label="Customer value (LTV proxy)" value={ltv?.value == null ? '—' : `₦${formatNumber(Math.round(Number(ltv.value)))}`} detail={ltv?.status === 'measurable_proxy' ? 'Collected revenue per paid customer, all time' : 'No paid-customer revenue yet'} />
+        </div>
+        <p className="mt-4 text-xs text-[var(--av-text-faint)]">These metrics use recorded product events, marketing expenses and paid invoices. Customer value is explicitly a realized-revenue proxy, not a forecast of future lifetime value.</p>
+      </section>
 
       <section className="av-card p-5">
         <div className="flex items-center gap-2 mb-4"><BarChart3 size={18} className="text-[var(--av-primary)]" /><h2 className="font-semibold text-[var(--av-text)]">Acquisition → revenue funnel</h2></div>
@@ -101,6 +117,10 @@ export default function GrowthCommandCenter() {
 
 function Metric({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: number | string }) {
   return <div className="av-card p-4"><Icon size={17} className="text-[var(--av-primary)]" /><div className="mt-3 text-2xl font-semibold text-[var(--av-text)]">{value}</div><div className="text-xs text-[var(--av-text-muted)]">{label}</div></div>
+}
+
+function UnitMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <div className="rounded-xl bg-[var(--av-surface)] p-4"><div className="text-xs text-[var(--av-text-muted)]">{label}</div><div className="mt-2 text-xl font-semibold text-[var(--av-text)]">{value}</div><div className="mt-1 text-xs leading-5 text-[var(--av-text-secondary)]">{detail}</div></div>
 }
 
 function Next({ title, body, href }: { title: string; body: string; href: string }) {
