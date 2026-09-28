@@ -65,8 +65,8 @@ export function timeAgo(iso: string): string {
   return formatRelativeTime(iso)
 }
 
-export function formatTime(value: string | Date): string {
+export function formatTime(value: string | Date, opts: Intl.DateTimeFormatOptions = {}): string {
   const date = typeof value === 'string' ? new Date(value) : value
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(currentIntlLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat(currentIntlLocale(), { hour: '2-digit', minute: '2-digit', ...opts }).format(date)
 }
