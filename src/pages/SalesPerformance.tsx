@@ -121,7 +121,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
             </div>
             <div className="text-right">
               <p className="text-sm opacity-80">Achieved</p>
-              <h2 className="text-3xl font-bold">₦{currentTarget.actual_revenue?.toLocaleString() || 0}</h2>
+              <h2 className="text-3xl font-bold">₦{formatNumber(currentTarget.actual_revenue ?? 0) || 0}</h2>
             </div>
           </div>
           <div className="w-full bg-white/20 rounded-full h-3 mb-2">
@@ -190,7 +190,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold">₦{formatNumber(revenue_target)}</p>
-                  <p className="text-sm text-black">₦{target.actual_revenue?.toLocaleString() || 0} achieved</p>
+                  <p className="text-sm text-black">₦{formatNumber(target.actual_revenue ?? 0) || 0} achieved</p>
                 </div>
               </div>
             </div>
@@ -299,7 +299,7 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
                 </span>
               </div>
               <p className="text-2xl font-bold text-[var(--av-success)]">{rule.rate_percentage}%</p>
-              <p className="text-sm text-black">Min deal: ₦{rule.min_deal_value?.toLocaleString()}</p>
+              <p className="text-sm text-black">Min deal: ₦{formatNumber(rule.min_deal_value ?? 0)}</p>
             </div>
           ))}
         </div>
@@ -319,8 +319,8 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
           {commissions.map((comm) => (
             <div key={comm.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div>
-                <p className="font-medium">₦{comm.commission_amount?.toLocaleString()}</p>
-                <p className="text-sm text-black">Deal: ₦{comm.deal_value?.toLocaleString()}</p>
+                <p className="font-medium">₦{formatNumber(comm.commission_amount ?? 0)}</p>
+                <p className="text-sm text-black">Deal: ₦{formatNumber(comm.deal_value ?? 0)}</p>
               </div>
               <span className={`text-xs px-3 py-1 rounded-full ${
                 comm.status === 'paid' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
