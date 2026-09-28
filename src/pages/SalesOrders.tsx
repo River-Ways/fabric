@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 // Sales Orders — committed demand moving through fulfilment to revenue.
 
 import { useEffect, useState } from 'react'
@@ -75,7 +76,7 @@ export default function SalesOrders() {
                     <div>
                       <p className="text-sm font-semibold text-[var(--av-text)]">Order #{o.order_number}</p>
                       <p className="mt-0.5 text-xs text-[var(--av-text-muted)]">
-                        {new Date(o.created_at).toLocaleDateString()}
+                        {formatDate(o.created_at)}
                         {o.quote_id ? ' · from quote' : o.request_id ? ' · from request' : ' · direct'}
                       </p>
                     </div>
