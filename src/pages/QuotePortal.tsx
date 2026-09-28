@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatCurrency, formatDate } from '../lib/format'
 // QuotePortal — the customer-facing quote page at /quote/:token.
 // No login required: the access_token IS the authorization. The customer
 // sees the quote and can Accept or Reject directly (respond_to_quote RPC).
@@ -75,25 +75,25 @@ export default function QuotePortal() {
               <tr key={i} className="border-b border-[var(--av-border-subtle)]">
                 <td className="py-2.5 text-[var(--av-text)]">{it.name}</td>
                 <td className="py-2.5 text-right text-[var(--av-text-secondary)]">{it.quantity}</td>
-                <td className="py-2.5 text-right text-[var(--av-text-secondary)]">₦{Number(it.unit_price).toLocaleString()}</td>
-                <td className="py-2.5 text-right font-medium text-[var(--av-text)]">₦{(it.quantity * it.unit_price).toLocaleString()}</td>
+                <td className="py-2.5 text-right text-[var(--av-text-secondary)]">{formatCurrency(Number(it.unit_price), 'NGN')}</td>
+                <td className="py-2.5 text-right font-medium text-[var(--av-text)]">{formatCurrency(it.quantity * it.unit_price, 'NGN')}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
               <td colSpan={3} className="py-2 text-right text-xs text-[var(--av-text-muted)]">Subtotal</td>
-              <td className="py-2 text-right text-sm text-[var(--av-text)]">₦{Number(quote.subtotal).toLocaleString()}</td>
+              <td className="py-2 text-right text-sm text-[var(--av-text)]">{formatCurrency(Number(quote.subtotal), 'NGN')}</td>
             </tr>
             {quote.vat_amount > 0 && (
               <tr>
                 <td colSpan={3} className="py-1 text-right text-xs text-[var(--av-text-muted)]">VAT</td>
-                <td className="py-1 text-right text-sm text-[var(--av-text)]">₦{Number(quote.vat_amount).toLocaleString()}</td>
+                <td className="py-1 text-right text-sm text-[var(--av-text)]">{formatCurrency(Number(quote.vat_amount), 'NGN')}</td>
               </tr>
             )}
             <tr>
               <td colSpan={3} className="py-3 text-right text-sm font-semibold text-[var(--av-text)]">Total</td>
-              <td className="py-3 text-right text-xl font-bold text-[var(--av-text)]">₦{Number(quote.total).toLocaleString()}</td>
+              <td className="py-3 text-right text-xl font-bold text-[var(--av-text)]">{formatCurrency(Number(quote.total), 'NGN')}</td>
             </tr>
           </tfoot>
         </table>
