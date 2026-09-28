@@ -3,6 +3,7 @@
 // opportunity, strategic alignment, market benchmarks. Each panel shows
 // its claim_type (FACT/INFERENCE/ESTIMATE) per the platform-wide principle.
 
+import { formatNumber } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -273,7 +274,7 @@ function Big({ label, value }: { label: string; value: any }) {
   return (
     <div className="flex justify-between items-baseline">
       <span className="text-sm text-[var(--av-text-secondary)]">{label}</span>
-      <span className="text-xl font-semibold text-[var(--av-primary)]">{Number(value || 0).toLocaleString()}</span>
+      <span className="text-xl font-semibold text-[var(--av-primary)]">{formatNumber(Number(value || 0))}</span>
     </div>
   )
 }
