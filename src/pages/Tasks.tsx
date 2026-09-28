@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
@@ -454,7 +455,7 @@ export default function Tasks() {
                         {task.due_date && (
                           <span className={`text-xs ${isOverdue ? 'text-[var(--av-danger)] font-medium' : 'text-black/50'}`}>
                             · {isOverdue ? 'Overdue ' : 'Due '}
-                            {new Date(task.due_date).toLocaleDateString()}
+                            {formatDate(task.due_date)}
                           </span>
                         )}
                         {task.status === 'done' && (
@@ -667,7 +668,7 @@ function TaskDetail({
             <div>
               <p className="text-xs text-black/40 mb-0.5">Due date</p>
               <p className="text-black">
-                {task.due_date ? new Date(task.due_date).toLocaleDateString() : '—'}
+                {task.due_date ? formatDate(task.due_date) : '—'}
               </p>
             </div>
             <div>
@@ -717,7 +718,7 @@ function TaskDetail({
                       {memberName(c.author_id) || 'Someone'}
                     </span>
                     <span className="text-xs text-black/40">
-                      {new Date(c.created_at).toLocaleString()}
+                      {formatDateTime(c.created_at)}
                     </span>
                   </div>
                   <p className="text-sm text-black/80 whitespace-pre-wrap">{c.body}</p>
@@ -781,7 +782,7 @@ function TaskDetail({
                         <b>{t.hours}h</b> {t.note && <span className="text-black/50">— {t.note}</span>}
                       </p>
                       <p className="text-xs text-black/40">
-                        {memberName(t.staff_id) || 'Someone'} · {new Date(t.logged_at).toLocaleString()}
+                        {memberName(t.staff_id) || 'Someone'} · {formatDateTime(t.logged_at)}
                       </p>
                     </div>
                   </div>
