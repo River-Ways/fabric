@@ -4,6 +4,7 @@
 // explainable Intelligence Indexes — all with freshness.
 
 import { useEffect, useState } from 'react'
+import { formatRelativeTime } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from '../lib/schemaAvailability'
@@ -286,10 +287,4 @@ function formatSig(v: any): string {
   if (typeof v === 'number' && !Number.isInteger(v) && Math.abs(v) <= 1) return (v * 100).toFixed(0) + '%'
   return String(v)
 }
-function timeAgo(iso: string): string {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.round(s / 60)}m ago`
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`
-  return `${Math.round(s / 86400)}d ago`
-}
+const timeAgo = formatRelativeTime
