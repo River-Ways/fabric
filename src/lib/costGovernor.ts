@@ -1,3 +1,4 @@
+import { formatCurrency, formatNumber } from './format'
 // Cost Governor (C15) + infrastructure-cost ledger (C16) — pure helpers.
 // Limits: per-plan defaults, per-business overrides, overage actions
 // (allow / notify / throttle / block). Ledger: revenue - priced provider cost
@@ -80,5 +81,5 @@ export function usageFraction(l: ProviderLimit): number | null {
 
 export function formatCents(cents: number, currency = 'NGN'): string {
   const n = cents / 100
-  return currency === 'NGN' ? `₦${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : `${n.toLocaleString()} ${currency}`
+  return currency === 'NGN' ? formatCurrency(n, 'NGN', { maximumFractionDigits: 2 }) : `${formatNumber(n)} ${currency}`
 }
