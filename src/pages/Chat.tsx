@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { formatDate, formatTime } from '../lib/format'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X } from 'lucide-react'
 
@@ -261,7 +262,7 @@ export default function Chat() {
 
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return formatTime(date)
   }
 
   const formatDate = (dateStr: string) => {
@@ -271,7 +272,7 @@ export default function Chat() {
     const yesterday = new Date(today)
     yesterday.setDate(yesterday.getDate() - 1)
     if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
+    return formatDate(date, { year: undefined, month: 'short', day: 'numeric' })
   }
 
   // Group messages by date
