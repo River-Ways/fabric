@@ -374,7 +374,6 @@ function AppRoutes() {
         <Routes>
         <Route path="/" element={<LandingEnhanced />} />
         <Route path="/growth" element={<GrowthTools />} />
-        <Route path="/app/growth-center" element={<RequireAuth><GrowthCommandCenter /></RequireAuth>} />
         <Route path="/resources" element={<GrowthResources />} />
         <Route path="/industry/:slug" element={<IndustryPage />} />
         {/* /v1 was a second marketing homepage with its own dark navbar
@@ -526,6 +525,7 @@ function AppRoutes() {
         <Route path="trust" element={mg('self_audit', <TrustRecovery />)} />
         <Route path="owner-intelligence" element={mg('self_audit', <OwnerIntelligence />)} />
         <Route path="discovery" element={mg('discovery', <DiscoveryIntelligence />)} />
+        <Route path="growth-center" element={<GrowthCommandCenter />} />
         <Route path="review" element={mg('self_audit', <MonthlyReview />)} />
         <Route path="more" element={<More />} />
         <Route path="social" element={mg('crm', <Social />)} />
