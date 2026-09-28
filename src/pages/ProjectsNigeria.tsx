@@ -1,4 +1,4 @@
-import { formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/format'
 // ============================================
 // PROJECTS PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE/MANUFACTURING
 // Based on client spec: Three-Thing Philosophy
@@ -499,7 +499,7 @@ export default function ProjectsNigeria() {
                     new Date(job.end_date) < new Date() && job.stage !== 'paid' ? 'text-[var(--av-danger)]' : ''
                   }`}>
                     <Clock size={12} />
-                    Due: {new Date(job.end_date).toLocaleDateString()}
+                    Due: {formatDate(new Date(job.end_date))}
                   </span>
                 )}
               </div>
@@ -732,7 +732,7 @@ export default function ProjectsNigeria() {
                         ? 'text-[var(--av-danger)]'
                         : ''
                     }`}>
-                      {new Date(selectedJob.end_date).toLocaleDateString()}
+                      {formatDate(new Date(selectedJob.end_date))}
                     </p>
                   </div>
                 )}
