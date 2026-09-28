@@ -10,7 +10,7 @@
 // - My Team: what is my team doing? (managers)
 // - Culture: birthdays, recognition, polls
 
-import { formatDate, formatNumber } from '../lib/format'
+import { formatMonth, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -58,7 +58,7 @@ interface ActionItem {
   to: string
 }
 
-const getCurrentMonth = () => new Date().toLocaleString('default', { month: 'long' })
+const getCurrentMonth = () => formatMonth(new Date())
 const getGreeting = () => {
   const h = new Date().getHours()
   if (h < 12) return 'Good morning'
@@ -103,7 +103,7 @@ export default function CompanyHome() {
 
         if (approvals) {
           approvals.forEach((a: any) => {
-            const amount = a.data?.amount ? `₦${Number(a.data.amount).toLocaleString()}` : undefined
+            const amount = a.data?.amount ? `₦${formatNumber(Number(a.data.amount))}` : undefined
             items.push({
               id: a.id,
               type: 'approval',
