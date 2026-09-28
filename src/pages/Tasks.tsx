@@ -32,6 +32,7 @@ type Task = {
   created_at: string
   business_id?: string
   created_by?: string | null
+  dependency_count?: number
 }
 
 type TaskComment = {
@@ -85,6 +86,7 @@ export default function Tasks() {
   const [newEstimate, setNewEstimate] = useState('')
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const [blockedCounts, setBlockedCounts] = useState<Record<string, number>>({})
 
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
@@ -113,7 +115,7 @@ export default function Tasks() {
     }
     setLoading(true)
     try {
-      const [tasksRes, membersRes] = await Promise.all([
+      const [tasksRes, membersRes, depsRes] = await Promise.all([
         supabase
           .from('tasks')
           .select('*')
@@ -124,9 +126,20 @@ export default function Tasks() {
           .select('id, full_name, name, role, job_title')
           .eq('business_id', staff.business_id)
           .eq('active', true),
+        supabase.rpc('blocked_work', { p_business_id: staff.business_id }),
       ])
       if (tasksRes.error) throw tasksRes.error
       setTasks((tasksRes.data as Task[]) || [])
+      if (!depsRes.error) {
+        const next: Record<string, number> = {}
+        for (const row of (depsRes.data || []) as Array<{ dependent_type: string; dependent_id: string; unsatisfied_count: number }>) {
+          if (row.dependent_type === 'task') next[row.dependent_id] = Number(row.unsatisfied_count || 0)
+        }
+        setBlockedCounts(next)
+      } else {
+        console.warn('Could not load task dependencies:', depsRes.error.message)
+        setBlockedCounts({})
+      }
       if (membersRes.error) {
         console.warn('Could not load team members:', membersRes.error.message)
       }
@@ -463,6 +476,11 @@ export default function Tasks() {
                             <review.icon size={10} /> {review.label}
                           </span>
                         )}
+                        {(blockedCounts[task.id] || 0) > 0 && (
+                          <span className="text-xs text-[var(--av-warning)] flex items-center gap-0.5">
+                            · <GitBranch size={10} /> {blockedCounts[task.id]} dependency{blockedCounts[task.id] === 1 ? '' : 'ies'} blocking
+                          </span>
+                        )}
                         {(task.actual_hours || 0) > 0 && (
                           <span className="text-xs text-black/40">· {task.actual_hours}h logged</span>
                         )}
@@ -661,6 +679,12 @@ function TaskDetail({
           {task.description && <p className="text-sm text-black/70">{task.description}</p>}
 
           <div className="grid grid-cols-2 gap-3 text-sm">
+            {blockedCounts[task.id] > 0 && (
+              <div className="col-span-2 rounded-lg bg-[var(--av-warning-soft)] p-3 text-sm text-[var(--av-warning)] flex items-start gap-2">
+                <GitBranch size={16} className="mt-0.5 shrink-0" />
+                <div><b>Waiting on {blockedCounts[task.id]} prerequisite{blockedCounts[task.id] === 1 ? '' : 's'}</b><p className="text-xs mt-0.5 opacity-80">Complete the prerequisite work before treating this task as ready.</p></div>
+              </div>
+            )}
             <div>
               <p className="text-xs text-black/40 mb-0.5">Assignee</p>
               <p className="text-black">{memberName(task.assignee_id) || 'Unassigned'}</p>
