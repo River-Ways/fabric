@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Calculator, CheckCircle2, Gauge, LineChart, LockKeyhole, Sparkles } from 'lucide-react'
 import { captureAttribution } from '../lib/attribution'
+import { formatNumber } from '../lib/format'
 
 type ToolId = 'margin' | 'breakEven' | 'roi' | 'runway' | 'conversion' | 'clv' | 'health'
 
@@ -171,7 +172,7 @@ function ToolBody({ id }: { id: ToolId }) {
   if (id === 'clv') {
     const value = v('value'), purchases = v('purchases'), years = v('years')
     const result = value * purchases * years
-    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Average order value" value={values.value ?? ''} onChange={set('value')} /><Field label="Purchases per year" value={values.purchases ?? ''} onChange={set('purchases')} /><Field label="Average relationship years" value={values.years ?? ''} onChange={set('years')} /></div><Result label="Estimated customer value" value={result.toLocaleString(undefined, { maximumFractionDigits: 0 })} note="A simple revenue-based estimate; it does not subtract service or acquisition costs." /></>
+    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Average order value" value={values.value ?? ''} onChange={set('value')} /><Field label="Purchases per year" value={values.purchases ?? ''} onChange={set('purchases')} /><Field label="Average relationship years" value={values.years ?? ''} onChange={set('years')} /></div><Result label="Estimated customer value" value={formatNumber(result, { maximumFractionDigits: 0 })} note="A simple revenue-based estimate; it does not subtract service or acquisition costs." /></>
   }
 
   return <HealthCheck />
