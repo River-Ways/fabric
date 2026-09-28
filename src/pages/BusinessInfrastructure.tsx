@@ -257,9 +257,9 @@ function PayrollTab({ businessId }: { businessId?: string }) {
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[run.status]}`}>{run.status}</span>
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm">
-                <div><span className="text-black">Gross</span><div className="font-medium">₦{run.total_gross?.toLocaleString()}</div></div>
-                <div><span className="text-black">Deductions</span><div className="font-medium text-[var(--av-danger)]">-₦{run.total_deductions?.toLocaleString()}</div></div>
-                <div><span className="text-black">Net Pay</span><div className="font-medium text-[var(--av-success)]">₦{run.total_net?.toLocaleString()}</div></div>
+                <div><span className="text-black">Gross</span><div className="font-medium">₦{formatNumber(run.total_gross ?? 0)}</div></div>
+                <div><span className="text-black">Deductions</span><div className="font-medium text-[var(--av-danger)]">-₦{formatNumber(run.total_deductions ?? 0)}</div></div>
+                <div><span className="text-black">Net Pay</span><div className="font-medium text-[var(--av-success)]">₦{formatNumber(run.total_net ?? 0)}</div></div>
               </div>
             </div>
           ))}
@@ -348,8 +348,8 @@ function LoansTab({ businessId }: { businessId?: string }) {
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[loan.status]}`}>{loan.status.replace('_', ' ')}</span>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-black">Principal</span><div className="font-medium">₦{loan.principal_amount?.toLocaleString()}</div></div>
-                <div><span className="text-black">Outstanding</span><div className="font-medium">₦{loan.outstanding_balance?.toLocaleString()}</div></div>
+                <div><span className="text-black">Principal</span><div className="font-medium">₦{formatNumber(loan.principal_amount ?? 0)}</div></div>
+                <div><span className="text-black">Outstanding</span><div className="font-medium">₦{formatNumber(loan.outstanding_balance ?? 0)}</div></div>
               </div>
               {loan.interest_rate > 0 && <p className="text-xs text-black mt-2">{loan.interest_rate}% p.a.</p>}
             </div>
@@ -427,7 +427,7 @@ function CommissionsTab({ businessId }: { businessId?: string }) {
                 <span className="font-medium capitalize">{comm.commission_type} Commission</span>
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[comm.status]}`}>{comm.status}</span>
               </div>
-              <div className="text-2xl font-semibold text-[var(--av-success)]">₦{comm.amount?.toLocaleString()}</div>
+              <div className="text-2xl font-semibold text-[var(--av-success)]">₦{formatNumber(comm.amount ?? 0)}</div>
               {comm.description && <p className="text-sm text-black mt-1">{comm.description}</p>}
             </div>
           ))}
@@ -517,8 +517,8 @@ function AssetsTab({ businessId }: { businessId?: string }) {
                 <span className="text-xs bg-white text-black px-2 py-1 rounded capitalize">{asset.asset_type}</span>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-black">Purchase</span><div className="font-medium">₦{asset.purchase_price?.toLocaleString()}</div></div>
-                <div><span className="text-black">Current Value</span><div className="font-medium">₦{asset.current_value?.toLocaleString()}</div></div>
+                <div><span className="text-black">Purchase</span><div className="font-medium">₦{formatNumber(asset.purchase_price ?? 0)}</div></div>
+                <div><span className="text-black">Current Value</span><div className="font-medium">₦{formatNumber(asset.current_value ?? 0)}</div></div>
               </div>
             </div>
           ))}
@@ -607,8 +607,8 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
                 <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-1 rounded capitalize">{liability.liability_type.replace('_', ' ')}</span>
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-black">Original</span><div className="font-medium">₦{liability.original_amount?.toLocaleString()}</div></div>
-                <div><span className="text-black">Balance</span><div className="font-medium text-[var(--av-danger)]">₦{liability.current_balance?.toLocaleString()}</div></div>
+                <div><span className="text-black">Original</span><div className="font-medium">₦{formatNumber(liability.original_amount ?? 0)}</div></div>
+                <div><span className="text-black">Balance</span><div className="font-medium text-[var(--av-danger)]">₦{formatNumber(liability.current_balance ?? 0)}</div></div>
               </div>
             </div>
           ))}
@@ -700,7 +700,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-semibold">₦{expense.amount?.toLocaleString()}</div>
+                <div className="font-semibold">₦{formatNumber(expense.amount ?? 0)}</div>
                 <div className={`text-xs ${expense.is_active ? 'text-[var(--av-success)]' : 'text-black'}`}>{expense.is_active ? 'Active' : 'Paused'}</div>
               </div>
             </div>
