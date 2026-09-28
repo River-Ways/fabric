@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
@@ -269,7 +270,7 @@ export default function ExpenseClaimsPage() {
                             <div>
                               <div className="font-medium">{claim.description}</div>
                               <div className="text-sm text-black">
-                                {claim.category?.name} • {new Date(claim.expense_date).toLocaleDateString()}
+                                {claim.category?.name} • {formatDate(claim.expense_date)}
                               </div>
                             </div>
                             <div className="text-right">
@@ -332,7 +333,7 @@ export default function ExpenseClaimsPage() {
                       <div className="mt-2 p-3 bg-black/[0.02] rounded-lg">
                         <div className="font-medium">{claim.description}</div>
                         <div className="text-sm text-black mt-1">
-                          {new Date(claim.expense_date).toLocaleDateString()}
+                          {formatDate(claim.expense_date)}
                         </div>
                       </div>
                       <div className="mt-3 flex gap-2">
