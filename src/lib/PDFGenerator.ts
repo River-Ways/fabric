@@ -1,3 +1,4 @@
+import { formatCurrency, formatDate } from './format'
 import { supabase } from './supabase'
 
 // jsPDF and autoTable are dynamically imported so the 137KB (gzip) PDF library
@@ -104,8 +105,8 @@ export async function generateQuotePDF(quote: QuoteData): Promise<void> {
   doc.setFontSize(12)
   doc.setFont('helvetica', 'normal')
   doc.text(`Quote #: ${quote.quote_number}`, 20, 40)
-  doc.text(`Date: ${quote.issue_date ? new Date(quote.issue_date).toLocaleDateString() : new Date().toLocaleDateString()}`, 20, 47)
-  doc.text(`Valid Until: ${new Date(quote.valid_until).toLocaleDateString()}`, 20, 54)
+  doc.text(`Date: ${quote.issue_date ? formatDate(quote.issue_date) : formatDate(new Date())}`, 20, 47)
+  doc.text(`Valid Until: ${formatDate(quote.valid_until)}`, 20, 54)
   
   // Company info
   doc.setFont('helvetica', 'bold')
@@ -140,8 +141,8 @@ export async function generateQuotePDF(quote: QuoteData): Promise<void> {
   const tableData = quote.items.map(item => [
     item.description,
     item.quantity.toString(),
-    `₦${item.unit_price.toLocaleString()}`,
-    `₦${item.total.toLocaleString()}`
+    `${formatCurrency(item.unit_price, 'NGN')}`,
+    `${formatCurrency(item.total, 'NGN')}`
   ])
   
   autoTable(doc, {
@@ -164,16 +165,16 @@ export async function generateQuotePDF(quote: QuoteData): Promise<void> {
   doc.setFontSize(11)
   const totalsX = 130
   doc.text('Subtotal:', totalsX, finalY)
-  doc.text(`₦${quote.subtotal.toLocaleString()}`, 190, finalY, { align: 'right' })
+  doc.text(`${formatCurrency(quote.subtotal, 'NGN')}`, 190, finalY, { align: 'right' })
   
   doc.text('VAT (7.5%):', totalsX, finalY + 8)
-  doc.text(`₦${quote.vat_amount.toLocaleString()}`, 190, finalY + 8, { align: 'right' })
+  doc.text(`${formatCurrency(quote.vat_amount, 'NGN')}`, 190, finalY + 8, { align: 'right' })
   
   doc.setFontSize(14)
   doc.setFont('helvetica', 'bold')
   doc.text('Total:', totalsX, finalY + 20)
   doc.setTextColor(79, 70, 229)
-  doc.text(`₦${quote.total.toLocaleString()}`, 190, finalY + 20, { align: 'right' })
+  doc.text(`${formatCurrency(quote.total, 'NGN')}`, 190, finalY + 20, { align: 'right' })
   doc.setTextColor(0, 0, 0)
   
   // Footer
@@ -204,8 +205,8 @@ export async function generateInvoicePDF(invoice: InvoiceData): Promise<void> {
   doc.setFontSize(12)
   doc.setFont('helvetica', 'normal')
   doc.text(`Invoice #: ${invoice.invoice_number}`, 20, 40)
-  doc.text(`Issue Date: ${new Date(invoice.issue_date).toLocaleDateString()}`, 20, 47)
-  doc.text(`Due Date: ${new Date(invoice.due_date).toLocaleDateString()}`, 20, 54)
+  doc.text(`Issue Date: ${formatDate(invoice.issue_date)}`, 20, 47)
+  doc.text(`Due Date: ${formatDate(invoice.due_date)}`, 20, 54)
   
   // Company info
   doc.setFont('helvetica', 'bold')
@@ -255,8 +256,8 @@ export async function generateInvoicePDF(invoice: InvoiceData): Promise<void> {
   const tableData = invoice.items.map(item => [
     item.description,
     item.quantity.toString(),
-    `₦${item.unit_price.toLocaleString()}`,
-    `₦${item.total.toLocaleString()}`
+    `${formatCurrency(item.unit_price, 'NGN')}`,
+    `${formatCurrency(item.total, 'NGN')}`
   ])
   
   autoTable(doc, {
@@ -279,21 +280,21 @@ export async function generateInvoicePDF(invoice: InvoiceData): Promise<void> {
   const totalsX = 130
   
   doc.text('Subtotal:', totalsX, finalY)
-  doc.text(`₦${invoice.subtotal.toLocaleString()}`, 190, finalY, { align: 'right' })
+  doc.text(`${formatCurrency(invoice.subtotal, 'NGN')}`, 190, finalY, { align: 'right' })
   
   doc.text('VAT (7.5%):', totalsX, finalY + 8)
-  doc.text(`₦${invoice.vat_amount.toLocaleString()}`, 190, finalY + 8, { align: 'right' })
+  doc.text(`${formatCurrency(invoice.vat_amount, 'NGN')}`, 190, finalY + 8, { align: 'right' })
   
   if (invoice.wht_amount && invoice.wht_amount > 0) {
     doc.text('WHT (-):', totalsX, finalY + 16)
-    doc.text(`₦${invoice.wht_amount.toLocaleString()}`, 190, finalY + 16, { align: 'right' })
+    doc.text(`${formatCurrency(invoice.wht_amount, 'NGN')}`, 190, finalY + 16, { align: 'right' })
   }
   
   doc.setFontSize(14)
   doc.setFont('helvetica', 'bold')
   doc.text('Total:', totalsX, finalY + 28)
   doc.setTextColor(79, 70, 229)
-  doc.text(`₦${invoice.total.toLocaleString()}`, 190, finalY + 28, { align: 'right' })
+  doc.text(`${formatCurrency(invoice.total, 'NGN')}`, 190, finalY + 28, { align: 'right' })
   doc.setTextColor(0, 0, 0)
   
   if (invoice.amount_paid && invoice.amount_paid > 0) {
@@ -301,14 +302,14 @@ export async function generateInvoicePDF(invoice: InvoiceData): Promise<void> {
     doc.setFont('helvetica', 'normal')
     doc.text('Paid:', totalsX, finalY + 40)
     doc.setTextColor(34, 197, 94)
-    doc.text(`-₦${invoice.amount_paid.toLocaleString()}`, 190, finalY + 40, { align: 'right' })
+    doc.text(`-₦${formatCurrency(invoice.amount_paid, 'NGN')}`, 190, finalY + 40, { align: 'right' })
     doc.setTextColor(0, 0, 0)
     
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.text('Balance Due:', totalsX, finalY + 50)
     doc.setTextColor(239, 68, 68)
-    doc.text(`₦${(invoice.balance || 0).toLocaleString()}`, 190, finalY + 50, { align: 'right' })
+    doc.text(`${formatCurrency(invoice.balance || 0, 'NGN')}`, 190, finalY + 50, { align: 'right' })
     doc.setTextColor(0, 0, 0)
   }
   
