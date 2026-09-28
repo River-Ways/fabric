@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 // API Keys Management Page
 // Create and manage API keys for developer integrations
 
@@ -223,7 +224,7 @@ export default function APIKeysPage() {
   }
 
   function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-NG', {
+    return formatDate(dateStr, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
