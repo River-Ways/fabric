@@ -79,10 +79,10 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
           <EntityList title="Requests" entities={requests.map((r) => ({ id: r.id, label: `Request #${r.request_number} — ${r.title}`, status: r.status, meta: `${REQUEST_TYPES[r.request_type]} · ${r.urgency}` }))} entity="request" onDone={() => void refresh()} />
         )}
         {quotes.length > 0 && (
-          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${q.formatNumber(total)}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
+          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${formatNumber(q.total)}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
         )}
         {orders.length > 0 && (
-          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ₦${o.formatNumber(total)}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
+          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ₦${formatNumber(o.total)}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
         )}
 
         {activity.length > 0 && (
@@ -306,7 +306,7 @@ function OrderForm({ leadId, requests, quotes, onDone, onToast }: { leadId: stri
       {source === 'quote' && (
         <select value={quoteId} onChange={(e) => setQuoteId(e.target.value)} className="w-full rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs">
           <option value="">Pick an accepted quote…</option>
-          {accepted.map((q) => <option key={q.id} value={q.id}>{q.title} — ₦{q.formatNumber(total)}</option>)}
+          {accepted.map((q) => <option key={q.id} value={q.id}>{q.title} — ₦{formatNumber(q.total)}</option>)}
         </select>
       )}
       {source === 'request' && (
