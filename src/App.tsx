@@ -77,6 +77,8 @@ const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingEnhanced = lazy(() => import('./pages/LandingEnhanced'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
+const PublicAnswers = lazy(() => import('./pages/PublicAnswers'))
+const PublicCompare = lazy(() => import('./pages/PublicCompare'))
 const GrowthCommandCenter = lazy(() => import('./pages/GrowthCommandCenter'))
 const OrganicGrowthEngine = lazy(() => import('./pages/OrganicGrowthEngine'))
 const GrowthResources = lazy(() => import('./pages/GrowthResources'))
@@ -375,6 +377,10 @@ function AppRoutes() {
         <Routes>
         <Route path="/" element={<LandingEnhanced />} />
         <Route path="/growth" element={<GrowthTools />} />
+        <Route path="/answers" element={<PublicAnswers />} />
+        <Route path="/answers/:slug" element={<PublicAnswers />} />
+        <Route path="/compare" element={<PublicCompare />} />
+        <Route path="/compare/:slug" element={<PublicCompare />} />
         <Route path="/resources" element={<GrowthResources />} />
         <Route path="/industry/:slug" element={<IndustryPage />} />
         {/* /v1 was a second marketing homepage with its own dark navbar
