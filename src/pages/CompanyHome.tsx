@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // CompanyHome — the "My Work" attention-first hub.
 //
 // The user's vision: "Good morning, David. 3 things need you."
@@ -553,7 +554,7 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
                 <p className="font-medium text-sm truncate" style={{ color: BRAND.text }}>{b.name}</p>
                 <p className="text-xs" style={{ color: BRAND.textMuted }}>{b.department}</p>
                 <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.pink }}>
-                  {new Date(b.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  {formatDate(b.date)}
                 </p>
               </div>
             </div>
