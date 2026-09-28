@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -164,7 +165,7 @@ export default function LabQC() {
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-black/5">
                 <span className="text-xs text-black">
-                  Registered: {new Date(sample.created_at).toLocaleDateString()}
+                  Registered: {formatDate(sample.created_at)}
                 </span>
                 <button 
                   onClick={async () => {
