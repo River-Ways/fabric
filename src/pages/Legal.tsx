@@ -4,7 +4,7 @@
 // ElectronicSignatures + staff_contracts existed.
 
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
+import { formatDate, formatNumber } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
@@ -141,7 +141,7 @@ function ContractList({ items, expiring, _expired }: any) {
                 {c.counterparty && <span>{c.counterparty}</span>}
                 {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
                 {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
-                {c.value != null && <span>₦{c.value.toLocaleString()}</span>}
+                {c.value != null && <span>₦{c.formatNumber(value)}</span>}
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -170,7 +170,7 @@ function CaseList({ items, _onAction }: any) {
             {k.counterparty && <span>vs {k.counterparty}</span>}
             {k.case_type && <span className="capitalize">{k.case_type}</span>}
             {k.next_hearing_date && <span>Next hearing: {formatDate(k.next_hearing_date)}</span>}
-            {k.estimated_exposure != null && <span>Exposure: ₦{k.estimated_exposure.toLocaleString()}</span>}
+            {k.estimated_exposure != null && <span>Exposure: ₦{k.formatNumber(estimated_exposure)}</span>}
           </div>
         </div>
       ))}
