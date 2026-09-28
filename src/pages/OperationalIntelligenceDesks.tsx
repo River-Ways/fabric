@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
 import { useBusiness } from '@/lib/BusinessContext'
+import { formatCurrency } from '@/lib/format'
 
 type DeskId = 'port' | 'coi' | 'churn'
 type CaseStatus = 'open' | 'acknowledged' | 'in_progress' | 'resolved' | 'dismissed'
@@ -76,9 +77,7 @@ function Metric({ label, value, icon: Icon, tone = '' }: { label: string; value:
   return <Card className="min-w-0"><CardContent className="flex items-center justify-between gap-4 pt-5"><div><p className="text-xs font-medium text-[var(--av-text-muted)]">{label}</p><p className="mt-1 text-2xl font-semibold tracking-tight text-[var(--av-text)]">{value}</p></div><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone || 'bg-[var(--av-surface-muted)] text-[var(--av-text)]'}`}><Icon size={18} /></div></CardContent></Card>
 }
 
-function formatMoney(value: number, currency: string) {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value) } catch { return `${currency} ${Math.round(value).toLocaleString()}` }
-}
+function formatMoney(value: number, currency: string) { return formatCurrency(value, currency) }
 
 function relativeDate(value: string | null) {
   if (!value) return 'No due date'
