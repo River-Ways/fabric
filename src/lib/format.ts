@@ -88,7 +88,6 @@ export function formatRelativeTime(iso: string): string {
     : abs < 2592000 ? [Math.round(seconds / 604800), 'week']
     : abs < 31536000 ? [Math.round(seconds / 2592000), 'month']
     : [Math.round(seconds / 31536000), 'year']
-  if (value === 0) return 'just now'
   return new Intl.RelativeTimeFormat(currentIntlLocale(), { numeric: 'auto' }).format(value, unit as Intl.RelativeTimeFormatUnit)
 }
 
