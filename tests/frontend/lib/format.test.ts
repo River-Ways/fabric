@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { formatCurrency, formatNumber, formatDate, formatDateTime, formatRelativeTime } from '../../../src/lib/format'
 import { setActiveLocale } from '../../../src/lib/localizationRuntime'
+
+beforeEach(() => setActiveLocale('en-NG'))
 
 describe('centralized locale formatting', () => {
   it('uses the active locale for currency and numbers', () => {
