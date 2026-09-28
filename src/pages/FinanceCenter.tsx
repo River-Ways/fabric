@@ -119,7 +119,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
@@ -130,7 +130,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <FileText size={20} className="text-[var(--av-primary)]500" />
@@ -141,7 +141,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <Banknote size={20} className="text-[var(--av-success)]" />
@@ -208,7 +208,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       {/* Total Balance */}
-      <div className="bg-emerald-600 rounded-2xl p-6 text-white mb-6">
+      <div className="av-visual-card av-visual-card--signal rounded-2xl p-6 mb-6">
         <p className="text-sm opacity-80">Total Bank Balance</p>
         <h2 className="text-3xl font-bold">₦{totalBalance.toLocaleString()}</h2>
       </div>
@@ -314,11 +314,11 @@ function VATTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-blue-600 rounded-2xl p-4 text-white">
+        <div className="av-visual-card av-visual-card--signal rounded-2xl p-4">
           <p className="text-sm opacity-80">Total VAT</p>
           <h2 className="text-2xl font-bold">₦{totalVAT.toLocaleString()}</h2>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Pending Filing</p>
           <h2 className="text-2xl font-bold">{records.filter(r => r.status === 'pending').length}</h2>
         </div>
@@ -430,7 +430,7 @@ function WHTTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="bg-[var(--av-warning)] rounded-2xl p-6 text-white mb-6">
+      <div className="av-visual-card av-visual-card--signal rounded-2xl p-6 mb-6">
         <p className="text-sm opacity-80">Total WHT</p>
         <h2 className="text-3xl font-bold">₦{totalWHT.toLocaleString()}</h2>
       </div>
@@ -545,7 +545,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
           <p className="text-sm opacity-80">Total Outstanding</p>
           <h2 className="text-2xl font-bold">₦{totalOutstanding.toLocaleString()}</h2>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Overdue</p>
           <h2 className="text-2xl font-bold text-[var(--av-danger)]">{overdueCount}</h2>
         </div>
@@ -585,7 +585,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       ) : (
         <div className="space-y-3">
           {debtors.map((debtor) => (
-            <div key={debtor.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={debtor.id} className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{debtor.client_name}</h3>
@@ -654,7 +654,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="bg-[var(--av-warning)] rounded-2xl p-6 text-white mb-6">
+      <div className="av-visual-card av-visual-card--signal rounded-2xl p-6 mb-6">
         <p className="text-sm opacity-80">Total Payable</p>
         <h2 className="text-3xl font-bold">₦{totalOutstanding.toLocaleString()}</h2>
       </div>
@@ -690,7 +690,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       ) : (
         <div className="space-y-3">
           {creditors.map((creditor) => (
-            <div key={creditor.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={creditor.id} className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{creditor.supplier_name}</h3>
