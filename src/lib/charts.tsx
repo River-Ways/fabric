@@ -1,3 +1,4 @@
+import { formatNumber } from './format'
 // ============================================
 // Simple Canvas-based Charts
 // No external dependencies
@@ -118,7 +119,7 @@ function renderBarChart(
         
         // Value
         ctx.textAlign = 'left'
-        ctx.fillText(item.value.toLocaleString(), padding.left + barHeight + 85, y + (barWidth - barGap) / 2)
+        ctx.fillText(formatNumber(item.value), padding.left + barHeight + 85, y + (barWidth - barGap) / 2)
       }
     })
   } else {
@@ -145,7 +146,7 @@ function renderBarChart(
         // Value on top
         ctx.fillStyle = '#0f172a'
         ctx.textAlign = 'center'
-        ctx.fillText(item.value.toLocaleString(), x + (barWidth - barGap) / 2, padding.top + chartHeight - barHeight - 8)
+        ctx.fillText(formatNumber(item.value), x + (barWidth - barGap) / 2, padding.top + chartHeight - barHeight - 8)
       }
     })
   }
@@ -236,7 +237,7 @@ function renderLineChart(
     ctx.fillStyle = '#334155'
     ctx.font = '10px system-ui, sans-serif'
     ctx.textAlign = 'right'
-    ctx.fillText(Math.round(value).toLocaleString(), padding.left - 8, y + 4)
+    ctx.fillText(formatNumber(Math.round(value)), padding.left - 8, y + 4)
   }
 
   // Calculate points
@@ -406,7 +407,7 @@ function renderPieChart(canvasId: string, data: ChartData[], size: number) {
   ctx.font = 'bold 16px system-ui, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(total.toLocaleString(), centerX, centerY - 8)
+  ctx.fillText(formatNumber(total), centerX, centerY - 8)
   
   ctx.font = '11px system-ui, sans-serif'
   ctx.fillStyle = '#334155'
