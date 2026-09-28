@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -328,7 +329,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
                 <div>
                   <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.label || 'Leave'}</span>
                   <p className="text-sm text-black">
-                    {new Date(req.start_date).toLocaleDateString()} - {new Date(req.end_date).toLocaleDateString()}
+                    {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
                   <p className="text-sm text-black">{req.days_requested} day(s)</p>
                 </div>
@@ -776,7 +777,7 @@ function ContractsTab(_props: { businessId?: string }) {
                     {contract.contract_type}
                   </span>
                   <p className="font-medium mt-2">
-                    {new Date(contract.start_date).toLocaleDateString()} - {contract.end_date ? new Date(contract.end_date).toLocaleDateString() : 'Ongoing'}
+                    {formatDate(contract.start_date)} - {contract.end_date ? formatDate(contract.end_date) : 'Ongoing'}
                   </p>
                 </div>
                 {contract.salary_amount && (
@@ -1260,8 +1261,8 @@ function TrainingTab(_props: { businessId?: string }) {
               </div>
               <div className="flex items-center justify-between mt-2">
                 <span className="text-xs text-black">
-                  {training.start_date && new Date(training.start_date).toLocaleDateString()}
-                  {training.end_date && ` - ${new Date(training.end_date).toLocaleDateString()}`}
+                  {training.start_date && formatDate(training.start_date)}
+                  {training.end_date && ` - ${formatDate(training.end_date)}`}
                 </span>
                 {training.certificate && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--av-success-soft)] text-[var(--av-success)]">
