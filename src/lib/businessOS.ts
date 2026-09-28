@@ -1,3 +1,4 @@
+import { formatNumber } from './format'
 // Business OS client helpers: event bus, context graph, freshness,
 // intelligence indexes, simulation, learning loop. These wrap the Supabase
 // RPCs/views created in migrations 058+ so pages stay thin.
@@ -1306,7 +1307,7 @@ export async function fetchFeatureDiscovery(businessId: string): Promise<Feature
 /** Format a value estimate as naira (e.g. 45000 -> "₦45,000"). */
 export function formatNaira(amount: number | null | undefined): string {
   if (amount == null || amount === 0) return ''
-  return '₦' + Math.round(amount).toLocaleString()
+  return '₦' + formatNumber(Math.round(amount))
 }
 
 // ============================================================================
