@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
@@ -198,7 +199,7 @@ export default function LeaseManagement() {
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
+    return formatCurrencyLocale(amount, 'NGN',
       style: 'currency',
       currency: 'NGN',
       maximumFractionDigits: 0,
@@ -206,7 +207,7 @@ export default function LeaseManagement() {
   }
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-NG', {
+    return formatDate(date, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
