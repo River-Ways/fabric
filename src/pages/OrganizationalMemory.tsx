@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 // Organizational Memory — the institutional learning loop (Avenize Law 15:
 // "the product should become smarter because the business uses it").
 // Surfaces retained lessons, lets the team search them, and feeds them
@@ -91,7 +92,7 @@ export default function OrganizationalMemory() {
                       {d.summary && <div className="text-xs text-[var(--av-text-secondary)]">{d.summary}</div>}
                       {d.actual_outcome && <div className="text-xs text-[var(--av-success)] mt-0.5">Outcome: {d.actual_outcome}</div>}
                     </div>
-                    <span className="text-[11px] text-[var(--av-text-muted)]">{d.decided_at && new Date(d.decided_at).toLocaleDateString()}</span>
+                    <span className="text-[11px] text-[var(--av-text-muted)]">{d.decided_at && formatDate(d.decided_at)}</span>
                   </div>
                 ))}
               </div>
@@ -136,7 +137,7 @@ function MemoryCard({ mem, onAction, showToast }: any) {
           <div className="text-[11px] text-[var(--av-text-muted)] mt-2 flex gap-x-3">
             {mem.source && <span>Source: {mem.source}</span>}
             <span>Applied {mem.times_applied || 0}×</span>
-            {mem.last_applied_at && <span>Last: {new Date(mem.last_applied_at).toLocaleDateString()}</span>}
+            {mem.last_applied_at && <span>Last: {formatDate(mem.last_applied_at)}</span>}
           </div>
         </div>
         <button onClick={markApplied} disabled={applying} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-xs font-medium disabled:opacity-50">
