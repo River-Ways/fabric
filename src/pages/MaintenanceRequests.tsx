@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format'
+import { formatDate as formatDateLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   Wrench, Plus, Search, AlertTriangle, Clock, 
@@ -168,7 +168,7 @@ export default function MaintenanceRequests() {
   }
 
   const formatDate = (date: string) => {
-    return formatDate(date, {
+    return formatDateLocale(date, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
