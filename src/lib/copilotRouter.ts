@@ -1,3 +1,4 @@
+import { formatNumber } from './format'
 // Deterministic copilot router — the canonical, testable core of Ask Avenize.
 // Mirrors the routing logic in supabase/functions/ask-avenize (Deno cannot
 // import from src/, so the edge function carries the same logic inline; keep
@@ -48,7 +49,7 @@ type IntentRule = {
 }
 
 function fmtMoney(n: number, currency = '₦'): string {
-  return `${currency}${Math.round(n).toLocaleString()}`
+  return `${currency}${formatNumber(Math.round(n))}`
 }
 
 function metric(ctx: CopilotContext, keys: string[]): CopilotMetric | undefined {
