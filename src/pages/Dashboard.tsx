@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
+import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -105,6 +106,7 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [digest, setDigest] = useState<BusinessDigest | null>(null)
   const [discovery, setDiscovery] = useState<FeatureDiscoveryResult | null>(null)
+  const [commercialFlow, setCommercialFlow] = useState({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
 
   const hasFinance = isToolActive('finance')
   const hasCRM = isToolActive('crm')
@@ -146,9 +148,19 @@ export default function Dashboard() {
       if (hasProjects) {
         fetches.push(supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>)
       }
+      // Commercial relationship counts make the business journey visible rather
+      // than forcing the owner to reconstruct it across CRM, Requests, Quotes and Orders.
+      if (hasCRM) {
+        fetches.push(
+          supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>,
+          supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>,
+          supabase.from('quotes').select('id,status').eq('business_id', bid) as unknown as Promise<any>,
+          supabase.from('sales_orders').select('id').eq('business_id', bid) as unknown as Promise<any>,
+        )
+      }
       const results = await Promise.all(fetches)
       if (cancelled) return
-      const [pending, people, invoices, deals, products, projects] = results
+      const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
 
       const now = new Date()
       const month = now.getMonth(), year = now.getFullYear()
@@ -188,6 +200,19 @@ export default function Dashboard() {
       }
       if (projects?.data) {
         activeProjects = projects.data.filter((x: any) => x.status !== 'completed' && x.status !== 'cancelled').length
+      }
+
+      if (hasCRM) {
+        const quoteRows = quotes?.data || []
+        setCommercialFlow({
+          leads: leads?.data?.length || 0,
+          requests: requests?.data?.length || 0,
+          quotes: quoteRows.length,
+          acceptedQuotes: quoteRows.filter((q: any) => q.status === 'accepted').length,
+          orders: orders?.data?.length || 0,
+        })
+      } else {
+        setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
       }
 
       setStats({
@@ -494,6 +519,56 @@ export default function Dashboard() {
           )
         })}
       </div>
+
+      {hasCRM && mode !== 'focus' && (
+        <Card className="p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Commercial flow</p>
+              <h2 className="mt-1 text-lg font-semibold">See demand become revenue</h2>
+              <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">
+                Avenize connects the customer journey so you can see where demand is moving and where it stops.
+              </p>
+            </div>
+            <Link to="/app/crm" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--av-text)]">
+              Open CRM <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="mt-5 overflow-x-auto pb-1">
+            <AvenizeRelationshipFlow
+              aria-label="Lead to revenue commercial flow"
+              stages={(() => {
+                const counts = [
+                  commercialFlow.leads,
+                  commercialFlow.requests,
+                  commercialFlow.quotes,
+                  commercialFlow.acceptedQuotes,
+                  commercialFlow.orders,
+                  stats.revenue > 0 ? 1 : 0,
+                ]
+                const labels = [
+                  ['Lead', commercialFlow.leads],
+                  ['Request', commercialFlow.requests],
+                  ['Quote', commercialFlow.quotes],
+                  ['Accepted', commercialFlow.acceptedQuotes],
+                  ['Order', commercialFlow.orders],
+                  ['Revenue', stats.revenue > 0 ? 1 : 0],
+                ] as const
+                const furthest = counts.reduce((last, count, index) => count > 0 ? index : last, -1)
+                return labels.map(([label, count], index): AvenizeRelationshipStage => ({
+                  id: label.toLowerCase(),
+                  label: count > 0 ? label + ' · ' + count : label,
+                  icon: (['users', 'inbox', 'file', 'check', 'package', 'wallet'] as const)[index],
+                  state: index < furthest ? 'complete' : index === furthest ? 'current' : 'pending',
+                }))
+              })()}
+            />
+          </div>
+          {commercialFlow.leads === 0 && commercialFlow.requests === 0 && commercialFlow.quotes === 0 && commercialFlow.orders === 0 && stats.revenue === 0 && (
+            <p className="mt-3 text-xs text-[var(--av-text-muted)]">Start with a lead. Avenize will carry the relationship forward as the customer moves through the journey.</p>
+          )}
+        </Card>
+      )}
 
       {mode !== 'focus' && (
         <div className="grid gap-5 lg:grid-cols-5">
