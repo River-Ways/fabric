@@ -22,6 +22,11 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // WebKit desktop keeps the browser-engine matrix honest.
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
     // Mobile Safari for iPhone
     {
       name: 'Mobile Safari',
