@@ -7,6 +7,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { formatCurrency, formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
@@ -44,7 +45,7 @@ function naira(n: number) {
   const abs = Math.abs(n)
   if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
   if (abs >= 1_000) return `₦${(n / 1_000).toFixed(0)}k`
-  return `₦${n.toLocaleString()}`
+  return formatCurrency(n, 'NGN')
 }
 
 export default function ExecutiveCockpit() {
@@ -489,7 +490,7 @@ function EbitdaCard({ ebitda }: { ebitda: EbitdaResult | null }) {
   // numbers are one tap away. §21: every component is explainable + sourced.
   // §0.4: all values server-derived (the RPC recomputes from real tables).
   const fmt = (n: number | null | undefined) =>
-    n == null ? '—' : '₦' + Math.round(n).toLocaleString()
+    n == null ? '—' : formatCurrency(Math.round(n), 'NGN')
   if (!ebitda || !ebitda.authorized || ebitda.insufficient_data) {
     return (
       <div className="av-card p-5 mb-6 flex items-center gap-3">
@@ -693,7 +694,7 @@ function BusinessHealthCard({ health, businessId, onTargetChanged }: { health: B
           <HeartPulse size={16} style={{ color: tone }} /> Business Health
         </h3>
         <span className="text-[10px] text-[var(--av-text-muted)]">
-          {health.computed_at ? `Updated ${new Date(health.computed_at).toLocaleDateString()}` : ''}
+          {health.computed_at ? `Updated ${formatDate(health.computed_at)}` : ''}
         </span>
       </div>
       <div className="flex items-center gap-6 mb-4">
@@ -1150,7 +1151,7 @@ function NextBestActionCard({ nba }: { nba?: NextBestAction | null }) {
       {action._nba_reason && (
         <p className="text-xs text-[var(--av-text-muted)] mb-3">
           Why this: {action._nba_reason}
-          {action._nba_due_at && ` · suggested by ${new Date(action._nba_due_at).toLocaleDateString()}`}
+          {action._nba_due_at && ` · suggested by ${formatDate(action._nba_due_at)}`}
         </p>
       )}
       {action.action_type && (
@@ -1252,7 +1253,7 @@ function DiagnosisItem({ d, bid }: { d: any; bid?: string | null }) {
                 {m.what_happened && <p className="mt-0.5 text-[var(--av-text-secondary)]">{m.what_happened}</p>}
                 {m.what_was_tried && <p className="mt-0.5 text-[var(--av-text-secondary)]"><span className="text-[var(--av-text-muted)]">Tried:</span> {m.what_was_tried}</p>}
                 {(m.outcome || m.lesson) && <p className="mt-0.5 text-[var(--av-text-secondary)]"><span className="text-[var(--av-text-muted)]">Outcome:</span> {m.outcome ?? m.lesson}</p>}
-                {m.date && <p className="mt-0.5 text-[10px] text-[var(--av-text-muted)]">{new Date(m.date).toLocaleDateString()}</p>}
+                {m.date && <p className="mt-0.5 text-[10px] text-[var(--av-text-muted)]">{formatDate(m.date)}</p>}
               </div>
             ))
           )}
