@@ -2,7 +2,7 @@
 // Real-time customer support chat
 
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { formatTime } from '../lib/format'
+import { formatTime, formatRelativeTime } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -265,21 +265,6 @@ export default function LiveChatPage() {
     return { open, pending, closed, totalUnread }
   }, [conversations])
 
-  function formatTime(dateStr: string): string {
-    const date = new Date(dateStr)
-    const now = new Date()
-    const diff = now.getTime() - date.getTime()
-    const minutes = Math.floor(diff / 60000)
-    const hours = Math.floor(diff / 3600000)
-    const days = Math.floor(diff / 86400000)
-
-    if (minutes < 1) return 'Just now'
-    if (minutes < 60) return `${minutes}m ago`
-    if (hours < 24) return `${hours}h ago`
-    if (days < 7) return `${days}d ago`
-    return date.toLocaleDateString()
-  }
-
   function formatMessageTime(dateStr: string): string {
     return formatTime(dateStr)
   }
@@ -378,7 +363,7 @@ export default function LiveChatPage() {
                         {conversation.client_name}
                       </p>
                       <span className="text-xs text-[var(--av-text-muted)]">
-                        {conversation.last_message_at ? formatTime(conversation.last_message_at) : ''}
+                        {conversation.last_message_at ? formatRelativeTime(conversation.last_message_at) : ''}
                       </span>
                     </div>
                     <p className="text-xs text-[var(--av-text-muted)] truncate">
