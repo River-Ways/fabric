@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   DollarSign, RefreshCw, TrendingUp, ArrowRightLeft, Calculator, Trash2,
@@ -241,7 +242,7 @@ export default function CurrencyExchangePage() {
             <div className="mt-2 px-4 py-3 rounded-xl border border-black/10 text-2xl font-bold bg-black/[0.02]">
               {convertedAmount !== null ? (
                 <span className="text-emerald-600">
-                  {toCurrencyData?.symbol}{convertedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {toCurrencyData?.symbol}{formatNumber(convertedAmount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               ) : (
                 <span className="text-black">Rate not available</span>
@@ -308,7 +309,7 @@ export default function CurrencyExchangePage() {
                         <span className="text-black ml-2">{targetData?.name}</span>
                       </div>
                       <div className="text-xs text-black">
-                        Updated {new Date(rate.created_at).toLocaleDateString()}
+                        Updated {formatDate(new Date(rate.created_at))}
                         {rate.source !== 'manual' && ` • Source: ${rate.source}`}
                       </div>
                     </div>
