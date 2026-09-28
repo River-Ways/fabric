@@ -236,7 +236,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 |---|---|---|
 | Multi-location | 🟡 | Partial — locations referenced in some tables. |
 | Multi-currency | 🟡 | Currency settings exist; not end-to-end. |
-| Multi-entity consolidation | ⬜ | Single-business only (`module_status.multi_company = false`). |
+| Multi-entity consolidation | 🟡 | Organization + parent/subsidiary model, accessible-business resolver and subsidiary provisioning are live; consolidated cross-entity KPI/financial reporting remains to be verified/closed. |
 | Shared identifiers across modules | ✅ | Context graph (Session 13: `link_entities`, `business_relationships`). |
 | Reusable approval primitive | ✅ | `ApprovalRouter` + `approvals` engine (Session 7); SoD fix (Session 5). |
 | Document versioning / co-editing | ⬜ | Not started. |
