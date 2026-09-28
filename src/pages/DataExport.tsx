@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Download, FileText, FileSpreadsheet, FileJson, File,
@@ -327,7 +328,7 @@ export default function DataExportPage() {
                         <span>•</span>
                         <span>{exp.record_count?.toLocaleString() || 0} records</span>
                         <span>•</span>
-                        <span>{new Date(exp.created_at).toLocaleDateString()}</span>
+                        <span>{formatDate(new Date(exp.created_at))}</span>
                       </div>
                     </div>
                     <div className="text-right">

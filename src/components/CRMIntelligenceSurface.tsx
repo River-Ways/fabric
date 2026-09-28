@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Brain, CalendarClock, CheckCircle2, ChevronRight, Clock3, Flame, Phone, ShieldAlert, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -38,7 +39,7 @@ const money = (value: number | null | undefined) => {
   if (n >= 1_000_000_000) return `₦${(n / 1_000_000_000).toFixed(1)}B`
   if (n >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1_000) return `₦${(n / 1_000).toFixed(0)}K`
-  return `₦${n.toLocaleString()}`
+  return `₦${formatNumber(n)}`
 }
 
 const daysAgo = (value?: string | null) => {
@@ -120,7 +121,7 @@ function CallRow({ item }: { item: CallItem }) {
 
 function BriefingRow({ briefing }: { briefing: Briefing }) {
   const attention = briefing.has_risk || briefing.has_cold_deal
-  return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><div className="flex items-start justify-between gap-3"><div><div className="text-sm font-medium text-[var(--av-text)]">{briefing.contact_name}</div><div className="text-xs text-[var(--av-text-secondary)]">{briefing.company || 'No company'} · {briefing.open_deal_count || 0} open deal(s)</div></div>{attention ? <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-warning-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-warning)]"><ShieldAlert size={11} /> Attention</span> : <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-success-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-success)]"><CheckCircle2 size={11} /> Clear</span>}</div>{briefing.last_activity_summary && <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--av-text-secondary)]">{briefing.last_activity_summary}</p>}<div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[var(--av-text-secondary)]"><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Pipeline {money(briefing.open_pipeline_value)}</span><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Invoiced {money(briefing.invoiced_value)}</span>{briefing.next_due_date && <span className="rounded-full bg-[var(--av-warning-soft)] px-2 py-1">Due {new Date(briefing.next_due_date).toLocaleDateString()}</span>}</div></div>
+  return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><div className="flex items-start justify-between gap-3"><div><div className="text-sm font-medium text-[var(--av-text)]">{briefing.contact_name}</div><div className="text-xs text-[var(--av-text-secondary)]">{briefing.company || 'No company'} · {briefing.open_deal_count || 0} open deal(s)</div></div>{attention ? <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-warning-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-warning)]"><ShieldAlert size={11} /> Attention</span> : <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-success-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-success)]"><CheckCircle2 size={11} /> Clear</span>}</div>{briefing.last_activity_summary && <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--av-text-secondary)]">{briefing.last_activity_summary}</p>}<div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[var(--av-text-secondary)]"><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Pipeline {money(briefing.open_pipeline_value)}</span><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Invoiced {money(briefing.invoiced_value)}</span>{briefing.next_due_date && <span className="rounded-full bg-[var(--av-warning-soft)] px-2 py-1">Due {formatDate(new Date(briefing.next_due_date))}</span>}</div></div>
 }
 
 function EmptyState({ text }: { text: string }) { return <div className="rounded-2xl border border-dashed border-[var(--av-border)] p-5 text-center text-xs text-[var(--av-text-secondary)]"><Clock3 size={18} className="mx-auto mb-2 opacity-50" />{text}</div> }

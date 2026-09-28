@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -252,7 +253,7 @@ function PayrollTab({ businessId }: { businessId?: string }) {
           {runs.map((run) => (
             <div key={run.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-medium">{new Date(run.period_start).toLocaleDateString()} - {new Date(run.period_end).toLocaleDateString()}</span>
+                <span className="font-medium">{formatDate(new Date(run.period_start))} - {formatDate(new Date(run.period_end))}</span>
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[run.status]}`}>{run.status}</span>
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm">
@@ -475,7 +476,7 @@ function AssetsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Total Asset Value</div>
-        <div className="text-xl font-semibold">₦{totalValue.toLocaleString()}</div>
+        <div className="text-xl font-semibold">₦{formatNumber(totalValue)}</div>
       </div>
 
       <div className="flex justify-end mb-4">
@@ -566,7 +567,7 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Total Liabilities</div>
-        <div className="text-xl font-semibold text-[var(--av-danger)]">₦{totalBalance.toLocaleString()}</div>
+        <div className="text-xl font-semibold text-[var(--av-danger)]">₦{formatNumber(totalBalance)}</div>
       </div>
 
       <div className="flex justify-end mb-4">
@@ -651,7 +652,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Monthly Recurring</div>
-        <div className="text-xl font-semibold">₦{monthlyTotal.toLocaleString()}</div>
+        <div className="text-xl font-semibold">₦{formatNumber(monthlyTotal)}</div>
       </div>
 
       <div className="flex justify-end mb-4">
@@ -786,7 +787,7 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
                 </div>
                 <p className="text-sm text-black">{entry.description || 'No description'}</p>
               </div>
-              <div className="text-sm text-black">{new Date(entry.date).toLocaleDateString()}</div>
+              <div className="text-sm text-black">{formatDate(new Date(entry.date))}</div>
             </div>
           ))}
         </div>

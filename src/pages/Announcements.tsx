@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Megaphone, Plus, Pin, AlertTriangle, Info, AlertCircle, RefreshCw,
@@ -320,7 +321,7 @@ function AnnouncementCard({
                 {announcement.priority}
               </span>
               <span className="text-xs text-black">
-                {new Date(announcement.created_at).toLocaleDateString()}
+                {formatDate(new Date(announcement.created_at))}
               </span>
             </div>
             <h3 className="font-semibold">{announcement.title}</h3>

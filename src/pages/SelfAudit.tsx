@@ -4,6 +4,7 @@
 // workflow, stale data, duplicate, permission anomaly, AI failure) can be
 // assigned an owner + due date, which becomes a tracked remediation task.
 
+import { formatDateTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -151,7 +152,7 @@ export default function SelfAudit() {
         </button>
       </div>
 
-      {lastRun && <div className="text-xs text-[var(--av-text-muted)] mb-4 flex items-center gap-1"><Clock size={12} /> Last run: {new Date(lastRun).toLocaleString()}</div>}
+      {lastRun && <div className="text-xs text-[var(--av-text-muted)] mb-4 flex items-center gap-1"><Clock size={12} /> Last run: {formatDateTime(new Date(lastRun))}</div>}
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>

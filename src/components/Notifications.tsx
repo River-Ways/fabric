@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect, useRef } from 'react'
 import { Bell, Check, CheckCheck, Clock, CreditCard, Users, AlertCircle, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -124,7 +125,7 @@ export default function NotificationBell() {
     if (diffMins < 60) return `${diffMins}m ago`
     if (diffHours < 24) return `${diffHours}h ago`
     if (diffDays < 7) return `${diffDays}d ago`
-    return date.toLocaleDateString()
+    return formatDate(date)
   }
 
   return (

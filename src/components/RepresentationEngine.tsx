@@ -11,6 +11,7 @@
 //
 // No external charting library — SVG sparklines + CSS bars. Build-from-within.
 
+import { formatNumber } from '../lib/format'
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import {
   Hash, TrendingUp, Target as TargetIcon, PieChart, Table as TableIcon,
@@ -70,7 +71,7 @@ function formatValue(value: number | null, unit?: string): string {
   if (unit === 'percent') return `${Math.round(value)}%`
   if (unit === 'duration_days') return `${Math.round(value)}d`
   if (unit === 'ratio') return value.toFixed(2)
-  return Number.isInteger(value) ? value.toLocaleString() : value.toFixed(1)
+  return Number.isInteger(value) ? formatNumber(value) : value.toFixed(1)
 }
 
 // ---------------------------------------------------------------------------

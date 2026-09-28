@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -185,7 +186,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
                     {ann.is_pinned && <Pin size={12} className="text-[var(--av-warning)]" />}
                   </div>
                   <p className="font-medium text-sm mt-1">{ann.title}</p>
-                  <p className="text-xs text-black mt-1">{new Date(ann.created_at).toLocaleDateString()}</p>
+                  <p className="text-xs text-black mt-1">{formatDate(new Date(ann.created_at))}</p>
                 </div>
               ))}
             </div>
@@ -322,7 +323,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
                   </div>
                   <h3 className="font-medium">{ann.title}</h3>
                   <p className="text-sm text-black/60 mt-2">{ann.content}</p>
-                  <p className="text-xs text-black mt-3">{new Date(ann.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                  <p className="text-xs text-black mt-3">{formatDate(new Date(ann.created_at), { month: 'long', day: 'numeric', year: 'numeric' })}</p>
                 </div>
               </div>
             </div>
@@ -856,7 +857,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
                     {item.regulation && <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">{item.regulation}</span>}
                   </div>
                   <h3 className="font-medium">{item.requirement}</h3>
-                  {item.due_date && <p className="text-sm text-black mt-1">Due: {new Date(item.due_date).toLocaleDateString()}</p>}
+                  {item.due_date && <p className="text-sm text-black mt-1">Due: {formatDate(new Date(item.due_date))}</p>}
                 </div>
                 <button onClick={async () => {
                   await supabase.from('compliance_items').update({ status: 'compliant', reviewed_at: new Date().toISOString() }).eq('id', item.id)
@@ -1138,7 +1139,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
               {dept.description && <p className="text-sm text-black">{dept.description}</p>}
               <div className="flex items-center gap-4 mt-3 text-sm text-black">
                 {dept.headcount > 0 && <span>{dept.headcount} staff</span>}
-                {dept.budget && <span>₦{dept.budget.toLocaleString()}</span>}
+                {dept.budget && <span>₦{formatNumber(dept.budget)}</span>}
               </div>
             </div>
           ))}

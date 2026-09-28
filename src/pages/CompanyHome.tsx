@@ -10,6 +10,7 @@
 // - My Team: what is my team doing? (managers)
 // - Culture: birthdays, recognition, polls
 
+import { formatMonth, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -57,7 +58,7 @@ interface ActionItem {
   to: string
 }
 
-const getCurrentMonth = () => new Date().toLocaleString('default', { month: 'long' })
+const getCurrentMonth = () => formatMonth(new Date())
 const getGreeting = () => {
   const h = new Date().getHours()
   if (h < 12) return 'Good morning'
@@ -102,7 +103,7 @@ export default function CompanyHome() {
 
         if (approvals) {
           approvals.forEach((a: any) => {
-            const amount = a.data?.amount ? `₦${Number(a.data.amount).toLocaleString()}` : undefined
+            const amount = a.data?.amount ? `₦${formatNumber(Number(a.data.amount))}` : undefined
             items.push({
               id: a.id,
               type: 'approval',
@@ -364,7 +365,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
           {nba.action.expected_impact && nba.action.expected_impact.amount != null && nba.action.expected_impact.amount > 0 && (
             <p className="text-sm mb-2" style={{ color: BRAND.success }}>
               <TrendingUp size={12} className="inline mr-1" />
-              Expected impact: ₦{nba.action.expected_impact.amount.toLocaleString()}
+              Expected impact: ₦{formatNumber(nba.action.expected_impact.amount)}
               {nba.action.expected_impact.description ? ` — ${nba.action.expected_impact.description}` : ''}
             </p>
           )}
@@ -470,7 +471,7 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
                 {dueDate && (
                   <p className="text-xs mt-0.5" style={{ color: overdue ? BRAND.danger : BRAND.textMuted }}>
                     {overdue ? 'Overdue · ' : 'Due '}
-                    {dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    {formatDate(dueDate, { month: 'short', day: 'numeric' })}
                   </p>
                 )}
               </div>
@@ -553,7 +554,7 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
                 <p className="font-medium text-sm truncate" style={{ color: BRAND.text }}>{b.name}</p>
                 <p className="text-xs" style={{ color: BRAND.textMuted }}>{b.department}</p>
                 <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.pink }}>
-                  {new Date(b.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  {formatDate(new Date(b.date), { month: 'short', day: 'numeric' })}
                 </p>
               </div>
             </div>

@@ -1,4 +1,5 @@
 // Trust & Recovery — §50-51 of the Master Directive.
+import { formatDateTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -114,7 +115,7 @@ export default function TrustRecovery() {
             <PostureItem ok label="Tenant isolation" detail="Business data is protected by tenant-isolation policies." />
             <PostureItem ok={h?.audit_healthy ?? false} label="Audit trigger integrity" detail={h?.audit_healthy ? 'No gaps detected in monitored tables.' : 'Gaps detected or health check unavailable.'} />
           </div>
-          <p className="text-[10px] text-[var(--av-text-muted)] mt-2">Checked {h ? new Date(h.checked_at).toLocaleString() : '—'}.</p>
+          <p className="text-[10px] text-[var(--av-text-muted)] mt-2">Checked {h ? formatDateTime(new Date(h.checked_at)) : '—'}.</p>
         </div>
       </section>
 

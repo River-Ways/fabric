@@ -1,6 +1,7 @@
 // Webhooks Management Page
 // Configure and manage outbound webhooks for integrations
 
+import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -426,7 +427,7 @@ export default function WebhooksPage() {
                     <div className="flex items-center gap-2">
                       {webhook.last_triggered_at && (
                         <span className="text-xs text-[var(--av-text-disabled)]">
-                          Last triggered: {new Date(webhook.last_triggered_at).toLocaleDateString()}
+                          Last triggered: {formatDate(new Date(webhook.last_triggered_at))}
                         </span>
                       )}
                       {canManage && (
@@ -539,7 +540,7 @@ export default function WebhooksPage() {
                           {delivery.response_time ? `${delivery.response_time}ms` : '-'}
                         </td>
                         <td className="px-4 py-3 text-sm text-[var(--av-text-muted)]">
-                          {new Date(delivery.created_at).toLocaleString()}
+                          {formatDateTime(new Date(delivery.created_at))}
                         </td>
                       </tr>
                     ))

@@ -384,7 +384,7 @@ export default function TimeTracking() {
         </button>
         <div className="flex items-center gap-3">
           <h2 className="font-medium">
-            {weekStart.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} -{' '}
+            {formatDate(weekStart, { month: 'long', day: 'numeric' })} -{' '}
             {new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </h2>
           {timesheet && (
@@ -507,7 +507,7 @@ export default function TimeTracking() {
                   <div>
                     <p className="font-medium">{entry.description || 'No description'}</p>
                     <p className="text-sm text-black">
-                      {new Date(entry.start_time).toLocaleDateString()} •{' '}
+                      {formatDate(new Date(entry.start_time))} •{' '}
                       {formatTime(entry.start_time)} -{' '}
                       {entry.end_time ? formatTime(entry.end_time) : 'now'}
                     </p>

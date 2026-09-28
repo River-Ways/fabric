@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatLocalizedDate, formatTime, formatDateTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
@@ -79,7 +79,7 @@ export default function MeetingReportView() {
 
   const formatDate = (dateStr: string) => {
     try {
-      return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+      return formatDate(new Date(dateStr), { day: 'numeric', month: 'long', year: 'numeric' })
     } catch {
       return dateStr
     }
@@ -159,7 +159,7 @@ export default function MeetingReportView() {
                   color: selectedReport?.id === r.id ? BRAND.primary : BRAND.textSecondary,
                 }}
               >
-                {new Date(r.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                {formatDateTime(new Date(r.created_at))}
               </button>
             ))}
           </div>
@@ -333,7 +333,7 @@ export default function MeetingReportView() {
             {/* Footer */}
             <div className="pt-6 mt-6 text-xs text-center no-print" style={{ borderTop: `1px solid ${BRAND.border}`, color: BRAND.textMuted }}>
               Generated {formatDate(selectedReport.report_data.generated_at)} at{' '}
-              {new Date(selectedReport.report_data.generated_at).toLocaleTimeString('en-GB', { timeStyle: 'short' })}
+              {formatTime(new Date(selectedReport.report_data.generated_at), { timeStyle: 'short' })}
               {selectedReport.sent_at && (
                 <> · Notified {selectedReport.sent_to.length} attendee{selectedReport.sent_to.length > 1 ? 's' : ''}</>
               )}

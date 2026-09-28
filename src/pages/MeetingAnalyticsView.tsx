@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Clock, Gavel, ListChecks, CheckCircle2, AlertTriangle,
@@ -133,7 +134,7 @@ export default function MeetingAnalyticsView() {
                         <span className="text-xs" style={{ color: BRAND.textMuted }}>{m.duration_hours.toFixed(1)}h</span>
                       )}
                       <span className="text-xs" style={{ color: BRAND.textMuted }}>
-                        {new Date(m.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        {formatDate(new Date(m.date), { day: 'numeric', month: 'short' })}
                       </span>
                     </div>
                   </div>

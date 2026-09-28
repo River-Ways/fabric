@@ -2,6 +2,7 @@
 // Reconcile -> Migrate -> Verify -> Activate (Doc1 §26). Bring data from
 // spreadsheets, existing CRMs and accounting systems into Avenize safely.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -105,7 +106,7 @@ export default function MigrationPipeline() {
                   <span className="font-medium text-[var(--av-text)]">{j.source_system} → {j.target_entity_type}</span>
                   <span className="text-xs text-[var(--av-text-tertiary)] ml-2">{j.status}</span>
                 </div>
-                <span className="text-xs text-[var(--av-text-secondary)]">{new Date(j.created_at).toLocaleDateString()}</span>
+                <span className="text-xs text-[var(--av-text-secondary)]">{formatDate(new Date(j.created_at))}</span>
               </div>
               <div className="flex items-center gap-1 flex-wrap">
                 {STAGES.map((s, i) => (

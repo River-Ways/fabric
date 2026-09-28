@@ -3,6 +3,7 @@
 // Breaker, §40/41 Drift, §45/46 Self-Audit, §47 Reconciliation, §54
 // Incidents, §55 Anomalies, §53 Feature Flags, §52 Rollback versions.
 
+import { formatDateTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -160,7 +161,7 @@ function ReconTab({ bid }: { bid?: string }) {
             <div key={r.id} className="px-4 py-3 flex items-center justify-between">
               <div>
                 <div className="text-sm font-medium text-[var(--av-text)]">{r.source_domain} ↔ {r.target_domain}</div>
-                <div className="text-xs text-[var(--av-text-tertiary)]">{r.check_name} · {new Date(r.created_at).toLocaleString()}</div>
+                <div className="text-xs text-[var(--av-text-tertiary)]">{r.check_name} · {formatDateTime(new Date(r.created_at))}</div>
               </div>
               <span className="text-xs px-2 py-1 rounded-full font-medium"
                 style={{ backgroundColor: r.status === 'reconciled' ? 'rgba(52,168,83,0.15)' : r.status === 'discrepancy' ? 'rgba(234,67,53,0.15)' : 'rgba(154,160,166,0.15)', color: r.status === 'reconciled' ? 'var(--av-success)' : r.status === 'discrepancy' ? 'var(--av-error)' : 'var(--av-text-tertiary)' }}>
@@ -214,7 +215,7 @@ function IncidentsTab({ bid }: { bid?: string }) {
           <div key={i.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
             <div className="flex items-center justify-between mb-2">
               <span className="font-medium text-[var(--av-text)]">{i.title}</span>
-              <span className="text-xs text-[var(--av-text-tertiary)]">{new Date(i.detected_at).toLocaleString()}</span>
+              <span className="text-xs text-[var(--av-text-tertiary)]">{formatDateTime(new Date(i.detected_at))}</span>
             </div>
             <div className="flex items-center gap-1 flex-wrap">
               {STAGES.map((s, n) => (

@@ -3,6 +3,7 @@
 // failure, remove, plus OCR extraction cards for images and transcript state
 // for audio.
 
+import { formatNumber } from '../../lib/format'
 import { FileText, Image as ImageIcon, Mic, RefreshCw, X, Sparkles, Loader2 } from 'lucide-react'
 import { CaptureOcr, describeOcrAsText, formatBytes } from '../../lib/captureAttachments'
 import type { PendingAttachment } from './useAttachmentUploads'
@@ -105,7 +106,7 @@ function OcrCard({ ocr, onUse }: { ocr: CaptureOcr; onUse?: () => void }) {
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--av-text)]">
           {ocr.vendor && <span>Vendor: <b>{ocr.vendor}</b></span>}
           {ocr.amount != null && (
-            <span>Amount: <b>{ocr.currency === 'NGN' ? '₦' : ocr.currency === 'USD' ? '$' : ''}{ocr.amount.toLocaleString()}</b></span>
+            <span>Amount: <b>{ocr.currency === 'NGN' ? '₦' : ocr.currency === 'USD' ? '$' : ''}{formatNumber(ocr.amount)}</b></span>
           )}
           {ocr.date && <span>Date: <b>{ocr.date}</b></span>}
           {ocr.confidence != null && <span className="text-[var(--av-text-tertiary)]">({Math.round(ocr.confidence * 100)}% confidence)</span>}

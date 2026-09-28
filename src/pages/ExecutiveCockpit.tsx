@@ -4,6 +4,7 @@
 // personal Dashboard: this is the whole-business mirror for leaders.
 // Every metric is tagged fact/inference/estimate (§20 evidence model).
 
+import { formatDate, formatNumber } from '../lib/format'
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -44,7 +45,7 @@ function naira(n: number) {
   const abs = Math.abs(n)
   if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
   if (abs >= 1_000) return `₦${(n / 1_000).toFixed(0)}k`
-  return `₦${n.toLocaleString()}`
+  return `₦${formatNumber(n)}`
 }
 
 export default function ExecutiveCockpit() {
@@ -693,7 +694,7 @@ function BusinessHealthCard({ health, businessId, onTargetChanged }: { health: B
           <HeartPulse size={16} style={{ color: tone }} /> Business Health
         </h3>
         <span className="text-[10px] text-[var(--av-text-muted)]">
-          {health.computed_at ? `Updated ${new Date(health.computed_at).toLocaleDateString()}` : ''}
+          {health.computed_at ? `Updated ${formatDate(new Date(health.computed_at))}` : ''}
         </span>
       </div>
       <div className="flex items-center gap-6 mb-4">
@@ -1150,7 +1151,7 @@ function NextBestActionCard({ nba }: { nba?: NextBestAction | null }) {
       {action._nba_reason && (
         <p className="text-xs text-[var(--av-text-muted)] mb-3">
           Why this: {action._nba_reason}
-          {action._nba_due_at && ` · suggested by ${new Date(action._nba_due_at).toLocaleDateString()}`}
+          {action._nba_due_at && ` · suggested by ${formatDate(new Date(action._nba_due_at))}`}
         </p>
       )}
       {action.action_type && (
@@ -1252,7 +1253,7 @@ function DiagnosisItem({ d, bid }: { d: any; bid?: string | null }) {
                 {m.what_happened && <p className="mt-0.5 text-[var(--av-text-secondary)]">{m.what_happened}</p>}
                 {m.what_was_tried && <p className="mt-0.5 text-[var(--av-text-secondary)]"><span className="text-[var(--av-text-muted)]">Tried:</span> {m.what_was_tried}</p>}
                 {(m.outcome || m.lesson) && <p className="mt-0.5 text-[var(--av-text-secondary)]"><span className="text-[var(--av-text-muted)]">Outcome:</span> {m.outcome ?? m.lesson}</p>}
-                {m.date && <p className="mt-0.5 text-[10px] text-[var(--av-text-muted)]">{new Date(m.date).toLocaleDateString()}</p>}
+                {m.date && <p className="mt-0.5 text-[10px] text-[var(--av-text-muted)]">{formatDate(new Date(m.date))}</p>}
               </div>
             ))
           )}

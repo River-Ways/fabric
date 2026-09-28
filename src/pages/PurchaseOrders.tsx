@@ -1,4 +1,4 @@
-import { formatCurrency } from '../lib/format'
+import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -363,7 +363,7 @@ export default function PurchaseOrders() {
                           {status?.label || po.status}
                         </span>
                       </div>
-                      <p className="text-sm text-black/60">{po.vendor_name} · {new Date(po.created_at).toLocaleDateString()}</p>
+                      <p className="text-sm text-black/60">{po.vendor_name} · {formatDate(new Date(po.created_at))}</p>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-black">{fmtMoney(po.total_amount, po.currency)}</p>

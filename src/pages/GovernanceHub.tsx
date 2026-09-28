@@ -2,6 +2,7 @@
 // organizational memory + learning loop, authority graph, AI role
 // architecture, progressive automation, convenience index, continuity.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -316,7 +317,7 @@ function ContinuityTab({ bid }: { bid?: string }) {
         <div className="grid grid-cols-3 gap-3">
           <Stat label="Successful backups" value={status.successful_backups ?? 0} />
           <Stat label="Restore tests run" value={status.restore_tests_run ?? 0} tone={status.restore_tests_run === 0 ? 'warn' : 'ok'} />
-          <Stat label="Last backup" value={status.last_backup_at ? new Date(status.last_backup_at).toLocaleDateString() : 'never'} tone={!status.last_backup_at ? 'warn' : 'ok'} />
+          <Stat label="Last backup" value={status.last_backup_at ? formatDate(new Date(status.last_backup_at)) : 'never'} tone={!status.last_backup_at ? 'warn' : 'ok'} />
         </div>
       )}
       {status?.recommendation && (

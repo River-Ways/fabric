@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -111,14 +112,14 @@ export default function CustomerSuccess() {
       </select>
     </div>
 
-    {openActions > 0 && <section className="rounded-2xl bg-white border border-[var(--av-border)] p-4"><div className="flex items-center gap-2 mb-3"><CalendarClock size={17} /><h2 className="font-semibold">Customer actions</h2></div><div className="space-y-2">{actions.slice(0, 8).map(a => <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface)]"><div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{a.title}</p><p className="text-xs text-[var(--av-text-muted)]">{contactMap.get(accounts.find(x => x.id === a.success_account_id)?.contact_id || '')?.name || 'Customer'}{a.due_at ? ` · due ${new Date(a.due_at).toLocaleDateString()}` : ''}</p></div><button onClick={() => completeAction(a.id)} className="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--av-border)] hover:bg-white">Complete</button></div>)}</div></section>}
+    {openActions > 0 && <section className="rounded-2xl bg-white border border-[var(--av-border)] p-4"><div className="flex items-center gap-2 mb-3"><CalendarClock size={17} /><h2 className="font-semibold">Customer actions</h2></div><div className="space-y-2">{actions.slice(0, 8).map(a => <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface)]"><div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{a.title}</p><p className="text-xs text-[var(--av-text-muted)]">{contactMap.get(accounts.find(x => x.id === a.success_account_id)?.contact_id || '')?.name || 'Customer'}{a.due_at ? ` · due ${formatDate(new Date(a.due_at))}` : ''}</p></div><button onClick={() => completeAction(a.id)} className="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--av-border)] hover:bg-white">Complete</button></div>)}</div></section>}
 
     {loading ? <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div> : filtered.length === 0 ? <Empty onAdd={() => setShowModal(true)} /> : <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{filtered.map(a => {
       const c = contactMap.get(a.contact_id); const score = derivedHealth(a); const tone = healthTone(a.health_status)
       return <article key={a.id} className="rounded-2xl bg-white border border-[var(--av-border)] p-4 hover:shadow-[var(--av-shadow-sm)] transition-shadow">
         <div className="flex items-start gap-3"><div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm" style={{ background: `${tone}15`, color: tone }}>{Math.round(score)}</div><div className="min-w-0 flex-1"><h3 className="font-semibold truncate">{c?.name || 'Unknown customer'}</h3><p className="text-xs text-[var(--av-text-muted)] truncate">{c?.email || 'No email'}</p></div><button onClick={() => { setSelected(a); setShowModal(true) }} className="text-xs text-[var(--av-primary)]">Edit</button></div>
-        <div className="flex flex-wrap gap-1.5 mt-3"><Badge text={a.health_status.replace('_', ' ')} tone={tone} /><Badge text={a.lifecycle_stage.replace('_', ' ')} /><Badge text={a.renewal_date ? `renewal ${new Date(a.renewal_date).toLocaleDateString()}` : 'no renewal date'} /></div>
-        <div className="mt-3 text-xs text-[var(--av-text-secondary)] space-y-1"><p>Owner: {a.owner_id ? ownerMap.get(a.owner_id) || 'Assigned' : 'Unassigned'}</p><p>NPS: {a.nps_score ?? 'Not measured'}</p><p>Next touch: {a.next_touch_at ? new Date(a.next_touch_at).toLocaleString() : 'Not scheduled'}</p></div>
+        <div className="flex flex-wrap gap-1.5 mt-3"><Badge text={a.health_status.replace('_', ' ')} tone={tone} /><Badge text={a.lifecycle_stage.replace('_', ' ')} /><Badge text={a.renewal_date ? `renewal ${formatDate(new Date(a.renewal_date))}` : 'no renewal date'} /></div>
+        <div className="mt-3 text-xs text-[var(--av-text-secondary)] space-y-1"><p>Owner: {a.owner_id ? ownerMap.get(a.owner_id) || 'Assigned' : 'Unassigned'}</p><p>NPS: {a.nps_score ?? 'Not measured'}</p><p>Next touch: {a.next_touch_at ? formatDateTime(new Date(a.next_touch_at)) : 'Not scheduled'}</p></div>
       </article>
     })}</div>}
 

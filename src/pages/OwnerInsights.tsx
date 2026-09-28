@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatTime, formatDateTime } from '../lib/format'
 import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
@@ -159,7 +159,7 @@ export default function OwnerInsights() {
                       </div>
                     </div>
                     <span className="text-xs text-black/40">
-                      {new Date(item.created_at).toLocaleString()}
+                      {formatDateTime(new Date(item.created_at))}
                     </span>
                   </div>
                 ))}

@@ -178,7 +178,7 @@ export default function ResourceBookingPage() {
           </button>
           <div className="text-center">
             <div className="text-lg font-semibold">
-              {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              {formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })}
             </div>
             {today && <span className="text-xs text-[var(--av-primary, #4285F4)]">Today</span>}
           </div>

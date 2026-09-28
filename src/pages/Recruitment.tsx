@@ -1,6 +1,7 @@
 // Recruitment Page
 // Manage job postings and applications pipeline
 
+import { formatDate } from '../lib/format'
 import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -485,7 +486,7 @@ export default function RecruitmentPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-[var(--av-text-disabled)]">
-                        {new Date(posting.created_at).toLocaleDateString()}
+                        {formatDate(new Date(posting.created_at))}
                       </span>
                       {expandedPosting === posting.id ? (
                         <ChevronUp className="w-5 h-5 text-[var(--av-text-disabled)]" />
@@ -608,7 +609,7 @@ export default function RecruitmentPage() {
                       </div>
                     </div>
                     <span className="text-sm text-[var(--av-text-disabled)]">
-                      {new Date(app.created_at).toLocaleDateString()}
+                      {formatDate(new Date(app.created_at))}
                     </span>
                   </div>
 

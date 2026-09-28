@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -29,7 +30,7 @@ const money = (v: number) =>
   v >= 1e9 ? `₦${(v / 1e9).toFixed(1)}B` :
   v >= 1e6 ? `₦${(v / 1e6).toFixed(1)}M` :
   v >= 1e3 ? `₦${(v / 1e3).toFixed(0)}k` :
-  `₦${v.toLocaleString()}`
+  `₦${formatNumber(v)}`
 
 function Card({ children, className = '', kind = 'signal', interactive = false }: { children: React.ReactNode; className?: string; kind?: AvenizeCardKind; interactive?: boolean }) {
   return (
@@ -231,11 +232,11 @@ export default function Dashboard() {
       // Activities: prefer deals (CRM), fall back to invoices (finance), then tasks.
       const dealActs = (deals?.data || []).slice(0, 5).map((x: any, i: number) => ({
         id: `d${i}`, text: `${x.stage || 'New'} deal`, value: money(x.value || 0),
-        date: new Date(x.created_at).toLocaleDateString(),
+        date: formatDate(new Date(x.created_at)),
       }))
       const invActs = (invoices?.data || []).slice(0, 5).map((x: any, i: number) => ({
         id: `i${i}`, text: `${x.status || 'New'} invoice`, value: money(x.total || 0),
-        date: new Date(x.created_at).toLocaleDateString(),
+        date: formatDate(new Date(x.created_at)),
       }))
       setActivities(dealActs.length > 0 ? dealActs : invActs)
       setLoading(false)
@@ -675,7 +676,7 @@ export default function Dashboard() {
               <Link key={t.id} to="/app/tasks" className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-[var(--av-surface-2)]">
                 <CheckCircle2 size={18} className="text-[var(--av-text-muted)]" />
                 <span className="flex-1 truncate text-sm">{t.title}</span>
-                <span className="text-xs text-[var(--av-text-muted)]">{t.due_date ? new Date(t.due_date).toLocaleDateString() : 'No date'}</span>
+                <span className="text-xs text-[var(--av-text-muted)]">{t.due_date ? formatDate(new Date(t.due_date)) : 'No date'}</span>
               </Link>
             ))}
             {filteredTasks.length === 0 && (
