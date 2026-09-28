@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/format'
 import { useState, useEffect, useRef } from 'react'
 import {
   MessageSquare, Clock, User, Send, MoreHorizontal,
@@ -445,7 +446,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-black">
-                            {new Date(commentItem.created_at).toLocaleString()}
+                            {formatDateTime(new Date(commentItem.created_at))}
                           </span>
                           <button className="p-1 rounded hover:bg-black/10">
                             <MoreHorizontal size={14} className="text-black" />
@@ -496,7 +497,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                       <p className="text-sm text-black mt-1">{timelineItem.description}</p>
                     )}
                     <span className="text-xs text-black mt-1 block">
-                      {new Date(timelineItem.created_at).toLocaleString()}
+                      {formatDateTime(new Date(timelineItem.created_at))}
                     </span>
                   </div>
                 </div>
@@ -598,7 +599,7 @@ export function CommentsPage() {
                       </span>
                     </div>
                     <span className="text-xs text-black">
-                      {new Date(comment.created_at).toLocaleString()}
+                      {formatDateTime(new Date(comment.created_at))}
                     </span>
                   </div>
                   <p className="text-sm">{comment.content}</p>
