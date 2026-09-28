@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format'
+import { formatDate, formatNumber } from '../lib/format'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
@@ -293,7 +293,7 @@ export default function Quotes() {
               <div key={deal.id} className="flex items-center justify-between p-3 rounded-lg border border-[var(--av-surface)] hover:border-[var(--av-primary)]/20 transition">
                 <div>
                   <p className="font-medium text-[var(--av-text)] text-sm">{deal.title}</p>
-                  <p className="text-xs text-[var(--av-text)]">₦{deal.value.toLocaleString()}</p>
+                  <p className="text-xs text-[var(--av-text)]">₦{formatNumber(deal.value)}</p>
                 </div>
                 <button
                   onClick={() => convertDealToQuote(deal)}
