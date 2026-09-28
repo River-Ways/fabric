@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
