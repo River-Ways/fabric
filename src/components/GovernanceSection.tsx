@@ -1,3 +1,4 @@
+import { formatNumber } from '../lib/format'
 // GovernanceSection — Organization → Governance → Board.
 //
 // The Board is a governance structure inside the organization, not a product
@@ -77,7 +78,7 @@ function fmtDate(d: string | null | undefined): string {
 }
 
 function fmtCompact(n: number): string {
-  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  return formatNumber(n, { notation: 'compact', maximumFractionDigits: 1 })
 }
 
 function printBoardPack(report: BoardReport): void {
