@@ -76,6 +76,7 @@ const Events = lazy(() => import('./pages/Events'))
 const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingEnhanced = lazy(() => import('./pages/LandingEnhanced'))
+const GrowthTools = lazy(() => import('./pages/GrowthTools'))
 const CompanyHome = lazy(() => import('./pages/CompanyHome'))
 const BusinessHome = lazy(() => import('./pages/BusinessHome'))
 // AICapture is now surfaced inside Meetings only; /app/capture redirects to /app/meetings.
@@ -369,6 +370,7 @@ function AppRoutes() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
         <Route path="/" element={<LandingEnhanced />} />
+        <Route path="/growth" element={<GrowthTools />} />
         {/* /v1 was a second marketing homepage with its own dark navbar
             (bg-[#111111]/90, 43 untokenized white/black classes) served from a
             separate 1214-line module. Nothing links to it and it is absent from
