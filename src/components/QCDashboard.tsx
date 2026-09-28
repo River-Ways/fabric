@@ -1,3 +1,4 @@
+import { formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   Bug, Activity, Heart, AlertTriangle, Clock, TrendingUp, 
