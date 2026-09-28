@@ -1,4 +1,4 @@
-import { formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { formatCurrency as formatCurrencyLocale, formatDate, formatDateTime, formatTime } from '../lib/format'
 // ============================================
 // FINANCE PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE
 // Naira (₦), VAT, WHT, Multi-bank, Nigerian payment methods
@@ -477,7 +477,7 @@ export default function FinanceNigeria() {
                       <div className="text-sm">
                         <span className="text-black">Due: </span>
                         <span className={isOverdue ? 'text-[var(--av-danger)] font-medium' : ''}>
-                          {new Date(inv.due_date).toLocaleDateString()}
+                          {formatDate(inv.due_date)}
                         </span>
                       </div>
                       <button
@@ -533,7 +533,7 @@ export default function FinanceNigeria() {
                     <p className="text-xs text-black">{pay.invoice_number}</p>
                   )}
                   <p className="text-xs text-black">
-                    {new Date(pay.date).toLocaleDateString()}
+                    {formatDate(pay.date)}
                   </p>
                 </div>
               </div>
