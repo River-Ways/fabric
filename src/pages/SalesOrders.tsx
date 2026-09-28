@@ -2,16 +2,11 @@
 
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
-import { formatDate } from '../lib/format'
 import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
-import { formatDate } from '../lib/format'
 import { PackageOpen } from 'lucide-react'
-import { formatDate } from '../lib/format'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 const FILTERS = ['all', 'confirmed', 'in_fulfilment', 'fulfilled', 'completed', 'cancelled'] as const
