@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
 import { PackageOpen } from 'lucide-react'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 const FILTERS = ['all', 'confirmed', 'in_fulfilment', 'fulfilled', 'completed', 'cancelled'] as const
 
@@ -55,7 +56,7 @@ export default function SalesOrders() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-[var(--av-text-muted)]">Loading orders…</p>
+          <AvenizeVisualCard kind="story" className="p-6"><p className="text-sm text-[var(--av-text-muted)]">Loading orders…</p></AvenizeVisualCard>
         ) : shown.length === 0 ? (
           <EmptyState
             gamified
@@ -69,7 +70,7 @@ export default function SalesOrders() {
             {shown.map((o) => {
               const st = ORDER_STATUS[o.status]
               return (
-                <div key={o.id} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+                <AvenizeVisualCard key={o.id} kind="workspace" className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-[var(--av-text)]">Order #{o.order_number}</p>
@@ -102,7 +103,7 @@ export default function SalesOrders() {
                       ))}
                     </div>
                   )}
-                </div>
+                </AvenizeVisualCard>
               )
             })}
           </div>

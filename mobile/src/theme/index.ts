@@ -1,6 +1,5 @@
 // Avenize mobile theme — canonical neutral-first product language.
-// Mobile deliberately uses the same semantic roles as the web: primary action,
-// neutral surfaces, restrained status colors, and no legacy module palette.
+// Mirrors the web visual-system roles while preserving existing component tokens.
 
 export const colors = {
   primary: '#111111',
@@ -37,12 +36,21 @@ export const colors = {
   accentComms: '#3F3F46',
 } as const
 
+// 4px base. Semantic names remain stable for existing mobile components.
 export const spacing = {
   xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32,
+  section: 48, chapter: 64,
 } as const
 
 export const radius = {
   sm: 8, md: 12, lg: 16, xl: 24, pill: 9999,
+} as const
+
+export const density = {
+  explore: 32,
+  work: 16,
+  operate: 12,
+  focus: 24,
 } as const
 
 export const fontSize = {
@@ -60,15 +68,15 @@ export const shadows = {
   elevation1: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 1,
   },
   elevation2: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
     elevation: 2,
   },
   elevation3: {

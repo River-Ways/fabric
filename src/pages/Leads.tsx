@@ -9,6 +9,8 @@ import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } f
 import { useToast } from '../components/Toast'
 import DemandActionCentre from '../components/DemandActionCentre'
 import AvenizeState from '../components/AvenizeState'
+import { AvenizeIcon } from '../components/ui/avenize-icon'
+import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { fetchDemandFunnel, type DemandFunnel } from '../lib/demand'
 import { 
   Search, Phone, Mail, Building2, 
@@ -275,20 +277,25 @@ export default function LeadsPage() {
       <div className="p-6">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           {[
-            { key: 'total', label: 'Total', icon: Users, color: 'gray' },
-            { key: 'new', label: 'New', icon: Clock, color: 'blue' },
-            { key: 'contacted', label: 'Contacted', icon: Phone, color: 'amber' },
-            { key: 'qualified', label: 'Qualified', icon: CheckCircle2, color: 'neutral' },
-            { key: 'converted', label: 'Converted', icon: TrendingUp, color: 'green' },
-          ].map(({ key, label, icon: Icon, color }) => (
-            <div key={key} className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
-              <div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}><Icon className={`w-5 h-5 text-${color}-600`} /></div><div><p className="text-2xl font-bold text-[var(--av-text)]">{stats[key as keyof typeof stats]}</p><p className="text-xs text-[var(--av-text-muted)]">{label}</p></div></div>
+            { key: 'total', label: 'Total', icon: 'people', kind: 'signal' },
+            { key: 'new', label: 'New', icon: 'clock', kind: 'signal' },
+            { key: 'contacted', label: 'Contacted', icon: 'phone', kind: 'action' },
+            { key: 'qualified', label: 'Qualified', icon: 'check', kind: 'signal' },
+            { key: 'converted', label: 'Converted', icon: 'trending-up', kind: 'signal' },
+          ].map(({ key, label, icon, kind }) => (
+            <div key={key} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-4`}>
+              <div className="flex items-center gap-3">
+                <AvenizeIcon name={icon as any} size="md" aria-hidden="true" />
+                <div><p className="text-2xl font-bold text-[var(--av-text)]">{stats[key as keyof typeof stats]}</p><p className="text-xs text-[var(--av-text-muted)]">{label}</p></div>
+              </div>
             </div>
           ))}
         </div>
 
+        </div>
+
         {funnel && (funnel.leads > 0 || funnel.requests > 0) && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 py-3">
+          <div data-avenize-object="card" data-avenize-card-kind="relationship" className="av-card-base av-visual-card av-visual-card--relationship mb-6 flex flex-wrap items-center gap-3 px-4 py-3">
             <span className="text-xs font-semibold uppercase text-[var(--av-text-muted)]">Funnel</span>
             <FunnelStep label="Leads" value={funnel.leads} /><FunnelArrow pct={funnel.request_from_lead_pct} />
             <FunnelStep label="Requests" value={funnel.requests} /><FunnelArrow pct={funnel.quote_from_request_pct} />
@@ -297,7 +304,7 @@ export default function LeadsPage() {
           </div>
         )}
 
-        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] mb-6">
+        <div data-avenize-object="card" data-avenize-card-kind="action" className="av-card-base av-visual-card av-visual-card--action mb-6">
           <div className="p-4 flex flex-wrap gap-4">
             <div className="flex-1 min-w-[200px]"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--av-text-disabled)]" /><input type="text" placeholder="Search leads..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div></div>
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="all">All Status</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="converted">Converted</option><option value="lost">Lost</option></select>
@@ -317,7 +324,7 @@ export default function LeadsPage() {
             const statusConfig = STATUS_CONFIG[lead.status]
             const StatusIcon = statusConfig.icon
             return (
-              <div key={lead.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
+              <div key={lead.id} data-avenize-object="card" data-avenize-card-kind="workspace" className="av-card-base av-visual-card av-visual-card--workspace overflow-hidden">
                 <div className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50" onClick={() => toggleExpanded(lead.id)}>
                   <button className="text-[var(--av-text-disabled)]">{isExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}</button>
                   <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><h3 className="font-medium text-[var(--av-text)] truncate">{lead.full_name}</h3><span className={`px-2 py-0.5 text-xs rounded-full ${statusConfig.color}`}><StatusIcon className="w-3 h-3 inline mr-1" />{statusConfig.label}</span></div><div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text-muted)]">{lead.company_name && <span className="flex items-center gap-1"><Building2 className="w-3 h-3" />{lead.company_name}</span>}<span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</span>{lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>}</div></div>
