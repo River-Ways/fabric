@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 // Market Index Intelligence — dedicated page for the market/benchmark
 // intelligence domain (Intelligence Addendum §8, dev_exp §22). The
 // market_intelligence RPC already exists; this surfaces it with the
@@ -75,7 +76,7 @@ export default function MarketIndex() {
                   </div>
                   <div className="mt-1 flex items-center gap-3 text-xs text-[var(--av-text-muted)]">
                     {b.source && <span className="flex items-center gap-1"><ExternalLink size={11} /> {b.source}</span>}
-                    {b.source_date && <span>{new Date(b.source_date).toLocaleDateString()}</span>}
+                    {b.source_date && <span>{formatDate(b.source_date)}</span>}
                     {b.freshness && <span className="capitalize">{b.freshness}</span>}
                   </div>
                 </div>
