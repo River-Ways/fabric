@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -204,7 +205,7 @@ export default function Equipment() {
               {item.warranty_expiry && (
                 <div className="flex items-center gap-2 mt-3 text-xs text-black">
                   <Calendar size={14} />
-                  <span>Warranty: {new Date(item.warranty_expiry).toLocaleDateString()}</span>
+                  <span>Warranty: {formatDate(item.warranty_expiry)}</span>
                 </div>
               )}
             </div>
