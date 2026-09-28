@@ -7,16 +7,16 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - **Business-owner** — what the business owner/admin controls + sees (gating, analytics, configuration, permissions)
 - **Builder** — what the platform operator needs (deployment, cross-business intelligence, infra, the production bar)
 
-**Current closure state — 2026-09-26 (verified against repository + live Supabase)**
+**Current closure state — 2026-09-28 (verified against repository + live Supabase)**
 
-- Repository PR queue: **0 open**
-- Repository issue queue: **0 open**
-- Current main includes the operational/localization closeout merge `9f1b7656`; a follow-up Spanish translation correction was committed as `dce3c0cf`.
+- Repository PR queue: **0 open**; obsolete localization closeout branches/PRs have been closed rather than left in the queue.
+- Repository issue queue: **0 open**.
 - Production web release path: **Cloudflare Workers**; Vercel is not the authoritative production serving dependency.
-- Live Supabase: **ACTIVE_HEALTHY**; **417 recorded migrations**, latest `20260925231353`; **512/512 public tables have RLS enabled**.
-- Live Edge Functions: **31 active functions**; payment, email, webhook, Paystack and Paddle functions are present and active.
-- Payment closeout functions exist in live Postgres, but `payment_closeout_report(90)` is admin-gated and returned `authorized:false` from the current non-admin verification context; live customer totals therefore remain **UNVERIFIED** here.
-- Localization runtime: **10 exposed locales** are represented in the supported locale type; all 10 now contain the same 35 translation keys in `LocaleContext`. Locale persistence/validation and RTL handling are covered by regression tests.
+- Live Supabase: **ACTIVE_HEALTHY**; **latest recorded migration is `20260928203000_webhook_delivery_dispatch`**; pg_cron and pg_net are installed and active.
+- Live Edge Functions: **active**; payment, email, meeting, webhook, Paystack and Paddle functions are present. A new `dispatch-webhook-deliveries` function is active and version 2 is deployed.
+- Webhook delivery closeout: **IMPLEMENTED + LIVE-VERIFIED**. `trigger_webhook()` queues delivery records; `avenize-webhook-delivery-dispatch` runs every minute; the dispatcher uses a Vault-backed secret, retries pending deliveries, records delivery/log status, and the first scheduled HTTP invocation returned **200**.
+- Payment closeout functions exist in live Postgres, but `payment_closeout_report(90)` is admin-gated and remains **UNVERIFIED** from the current non-admin verification context; no customer payment/revenue certification is inferred from that limitation.
+- Localization runtime: **10 exposed locales** are represented in the supported locale type; all 10 contain the same translation-key set in `LocaleContext`. Repository UI formatting has been routed through the centralized locale formatter across the identified surfaces.
 - Production web certification: **NOT VERIFIED**. Cloudflare live HTTP/authenticated E2E/payment verification remains blocked by the external production reachability/challenge path.
 - GitHub Actions: **NOT CERTIFIABLE** from the repository because the documented runner-allocation outage remains external; workflow jobs have been failing before step execution.
 - Native release: signed Android/iOS workflow is implemented and merged, but **real signed artifacts and real-device verification are UNVERIFIED** because the release workflow has not successfully executed.
@@ -228,7 +228,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 | Capability | Status | Notes |
 |---|---|---|
 | Public API coverage | ✅ | `api-gateway` edge function — read-only public API (contacts/deals/invoices/products/tasks) gated by `verify_api_key` RPC. API keys now hashed (SHA-256) at rest, not plaintext. Business-scoped + RLS backstop. |
-| Webhooks | 🟡 | `dispatch-webhooks` edge fn exists; automations now fire (data-triggers via Postgres, scheduled via pg_cron — #20 closed). Webhook dispatch still needs pg_net/pg_cron enabled on live DB. |
+| Webhooks | ✅ | `dispatch-webhooks` remains available for authenticated webhook dispatch; queued deliveries now have a live `dispatch-webhook-deliveries` worker, Vault-backed authentication, pg_cron scheduling, retry handling, and verified HTTP 200 cron invocation. |
 | Integration gallery | 🟡 | Integrations page exists; Termii SMS + WhatsApp routing fixed (Session 10); Paystack/Flutterwave live. |
 
 ### Core architecture
