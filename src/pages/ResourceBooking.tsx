@@ -1,3 +1,4 @@
+import { formatDate, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Calendar, Users, RefreshCw,
@@ -365,7 +366,7 @@ export default function ResourceBookingPage() {
                 <div>
                   <div className="font-medium">{booking.resource?.name}</div>
                   <div className="text-sm text-black">
-                    {new Date(booking.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(booking.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatTime(booking.start_time)} - {formatTime(booking.end_time)}
                   </div>
                 </div>
                 <button
