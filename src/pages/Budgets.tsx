@@ -372,7 +372,7 @@ export default function Budgets() {
                   <div className="w-24">
                     <div className="flex justify-between text-xs text-[var(--av-text-muted)] mb-1">
                       <span>Utilization</span>
-                      <span>{totals.total > 0 ? ((totals.spent / totals.total) * 100) : 0}%</span>
+                      <span>{formatNumber(totals.total > 0 ? (totals.spent / totals.total) * 100 : 0, { maximumFractionDigits: 0 })}%</span>
                     </div>
                     <div className="h-2 bg-[var(--av-surface-3)] rounded-full overflow-hidden">
                       <div
