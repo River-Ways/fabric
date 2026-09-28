@@ -1,4 +1,5 @@
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   FileText, Plus, Search, DollarSign,
@@ -197,11 +198,7 @@ export default function LeaseManagement() {
     })
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-      maximumFractionDigits: 0,
+  const formatLeaseCurrency = (amount: number) => formatCurrency(amount, 'NGN', { maximumFractionDigits: 0
     }).format(amount)
   }
 
