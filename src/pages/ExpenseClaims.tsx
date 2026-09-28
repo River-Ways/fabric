@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
@@ -172,19 +172,19 @@ export default function ExpenseClaimsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard 
           title="Total Claimed" 
-          value={`₦${claims.reduce((sum, c) => sum + c.amount, 0).toLocaleString()}`}
+          value={`₦${formatNumber(claims.reduce((sum, c) => sum + c.amount, 0))}`}
           icon={<DollarSign size={18} />} 
           color="bg-emerald-500" 
         />
         <StatCard 
           title="Pending" 
-          value={`₦${claims.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0).toLocaleString()}`}
+          value={`₦${formatNumber(claims.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0))}`}
           icon={<Clock size={18} />} 
           color="bg-[var(--av-warning-soft)]" 
         />
         <StatCard 
           title="Approved" 
-          value={`₦${claims.filter(c => ['approved', 'reimbursed'].includes(c.status)).reduce((sum, c) => sum + c.amount, 0).toLocaleString()}`}
+          value={`₦${formatNumber(claims.filter(c => ['approved', 'reimbursed'].includes(c.status)).reduce((sum, c) => sum + c.amount, 0))}`}
           icon={<CheckCircle size={18} />} 
           color="bg-[var(--av-success-soft)]" 
         />
@@ -275,7 +275,7 @@ export default function ExpenseClaimsPage() {
                             </div>
                             <div className="text-right">
                               <div className="text-xl font-bold">
-                                {claim.currency} {claim.amount.toLocaleString()}
+                                {claim.currency} {claim.formatNumber(amount)}
                               </div>
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${status.bg} ${status.text}`}>
                                 <StatusIcon size={10} />
@@ -325,7 +325,7 @@ export default function ExpenseClaimsPage() {
                         </div>
                         <div className="text-right">
                           <div className="text-xl font-bold text-emerald-600">
-                            {claim.currency} {claim.amount.toLocaleString()}
+                            {claim.currency} {claim.formatNumber(amount)}
                           </div>
                           <div className="text-xs text-black">{claim.category?.name}</div>
                         </div>
