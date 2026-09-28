@@ -1,3 +1,4 @@
+import { formatTime } from '../lib/format'
 import { formatDate, formatTime } from '../lib/format'
 import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
@@ -534,7 +535,7 @@ export default function Events() {
                 <div>
                   <p className="text-[var(--av-text)]">Time</p>
                   <p className="font-medium">
-                    {new Date(selectedEvent.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatTime(selectedEvent.start_date)}
                   </p>
                 </div>
                 <div>
