@@ -1,4 +1,4 @@
-import {  } from '../lib/format'
+import {  , formatDate} from '../lib/format'
 // CompanyHome — the "My Work" attention-first hub.
 //
 // The user's vision: "Good morning, David. 3 things need you."
@@ -58,7 +58,7 @@ interface ActionItem {
   to: string
 }
 
-const getCurrentMonth = () => new Date().toLocaleString('default', { month: 'long' })
+const getCurrentMonth = () => formatDate(new Date(), { year: undefined, month: 'long', day: undefined })
 const getGreeting = () => {
   const h = new Date().getHours()
   if (h < 12) return 'Good morning'
@@ -471,7 +471,7 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
                 {dueDate && (
                   <p className="text-xs mt-0.5" style={{ color: overdue ? BRAND.danger : BRAND.textMuted }}>
                     {overdue ? 'Overdue · ' : 'Due '}
-                    {dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    {formatDate(dueDate, { year: undefined, month: 'short', day: 'numeric' })}
                   </p>
                 )}
               </div>
@@ -554,7 +554,7 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
                 <p className="font-medium text-sm truncate" style={{ color: BRAND.text }}>{b.name}</p>
                 <p className="text-xs" style={{ color: BRAND.textMuted }}>{b.department}</p>
                 <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.pink }}>
-                  {new Date(b.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  {formatDate(b.date, { year: undefined, month: 'short', day: 'numeric' })}
                 </p>
               </div>
             </div>
