@@ -30,7 +30,12 @@ const resources: Resource[] = [
 const categories = ['All', 'Diagnose', 'Discover', 'Plan', 'Measure', 'Acquire', 'Learn', 'Decide']
 
 export default function GrowthResources() {
-  useEffect(() => { captureAttribution() }, [])
+  useEffect(() => {
+    captureAttribution()
+    document.title = 'Business Resources, Guides & Worksheets | Avenize'
+    setMeta('description', 'Practical business resources, guides, worksheets and tools for owners and teams: diagnose, discover, plan, measure and grow.')
+    setCanonical(window.location.origin + window.location.pathname)
+  }, [])
   return <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
     <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
@@ -77,4 +82,16 @@ export default function GrowthResources() {
       </div>
     </section>
   </main>
+}
+
+function setMeta(name: string, content: string) {
+  let el = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null
+  if (!el) { el = document.createElement('meta'); el.name = name; document.head.appendChild(el) }
+  el.content = content
+}
+
+function setCanonical(href: string) {
+  let el = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
+  if (!el) { el = document.createElement('link'); el.rel = 'canonical'; document.head.appendChild(el) }
+  el.href = href
 }
