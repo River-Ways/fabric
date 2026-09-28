@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock
@@ -317,7 +318,7 @@ function AssetCard({
 
       {/* Footer */}
       <div className="px-4 py-3 bg-black/[0.02] flex items-center justify-between text-xs text-black">
-        <span>Added {new Date(asset.created_at).toLocaleDateString()}</span>
+        <span>Added {formatDate(asset.created_at)}</span>
         {asset.next_maintenance && (
           <span className="flex items-center gap-1 text-[var(--av-warning)]">
             <Clock size={12} />
