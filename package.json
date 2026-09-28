@@ -17,10 +17,10 @@
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test tests/e2e",
+    "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "test:ux": "playwright test tests/ux",
+    "test:ux": "npm run avenize:localization:format-gate && playwright test tests/ux",
     "test:ui-contract": "node scripts/check_ui_contract.mjs",
     "test:ui-legacy": "node scripts/audit-legacy-ui.mjs",
     "mobile:sync": "npx cap sync",
@@ -52,9 +52,8 @@
     "verify:cloudflare-config": "node scripts/verify-cloudflare-production.mjs",
     "avenize:localization:gate": "node scripts/localization-catalog-gate.mjs",
     "verify:cloudflare-live": "VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs",
-    "test:ux:production": "node scripts/run-production-auth-funnel.mjs",
-    "test:production:auth": "node scripts/run-production-auth-funnel.mjs",
-    "test:production:telemetry": "node scripts/run-production-telemetry.mjs"
+    "test:ux:production": "node scripts/run-production-auth-matrix.mjs",
+    "avenize:localization:format-gate": "node scripts/localization-format-gate.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
@@ -75,8 +74,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",
-    "tesseract.js": "^7.0.0",
-    "@fontsource-variable/hanken-grotesk": "5.3.0"
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
