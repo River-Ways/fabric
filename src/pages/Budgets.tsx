@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { formatCurrency, formatNumber } from '../lib/format'
 import {
   Wallet, TrendingUp, Plus, ChevronDown,
   ChevronRight, Target, PieChart, Edit2, Trash2, AlertTriangle, CheckCircle2
@@ -362,16 +363,16 @@ export default function Budgets() {
                 <div className="flex items-center gap-6 text-sm">
                   <div className="text-right">
                     <p className="text-[var(--av-text-muted)]">Total</p>
-                    <p className="font-semibold">₦{totals.total.toLocaleString()}</p>
+                    <p className="font-semibold">{formatCurrency(totals.total, 'NGN')}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-[var(--av-text-muted)]">Spent</p>
-                    <p className="font-semibold">₦{totals.spent.toLocaleString()}</p>
+                    <p className="font-semibold">{formatCurrency(totals.spent, 'NGN')}</p>
                   </div>
                   <div className="w-24">
                     <div className="flex justify-between text-xs text-[var(--av-text-muted)] mb-1">
                       <span>Utilization</span>
-                      <span>{totals.total > 0 ? ((totals.spent / totals.total) * 100).toFixed(0) : 0}%</span>
+                      <span>{totals.total > 0 ? ((totals.spent / totals.total) * 100) : 0}%</span>
                     </div>
                     <div className="h-2 bg-[var(--av-surface-3)] rounded-full overflow-hidden">
                       <div
@@ -432,16 +433,16 @@ export default function Budgets() {
                               <div className="flex items-center gap-6">
                                 <div className="text-right">
                                   <p className="text-sm text-[var(--av-text-muted)]">Budget</p>
-                                  <p className="font-semibold">₦{Number(budget.total_amount).toLocaleString()}</p>
+                                  <p className="font-semibold">{formatCurrency(Number(budget.total_amount), 'NGN')}</p>
                                 </div>
                                 <div className="text-right">
                                   <p className="text-sm text-[var(--av-text-muted)]">Spent</p>
-                                  <p className="font-semibold">₦{Number(budget.spent_amount).toLocaleString()}</p>
+                                  <p className="font-semibold">{formatCurrency(Number(budget.spent_amount), 'NGN')}</p>
                                 </div>
                                 <div className="text-right">
                                   <p className="text-sm text-[var(--av-text-muted)]">Remaining</p>
                                   <p className={`font-semibold ${Number(budget.total_amount) - Number(budget.spent_amount) < 0 ? 'text-[var(--av-danger)]' : 'text-[var(--av-success)]'}`}>
-                                    ₦{(Number(budget.total_amount) - Number(budget.spent_amount)).toLocaleString()}
+                                    {formatCurrency(Number(budget.total_amount) - Number(budget.spent_amount), 'NGN')}
                                   </p>
                                 </div>
                                 <div className="w-20">
@@ -451,7 +452,7 @@ export default function Budgets() {
                                       style={{ width: `${utilization}%` }}
                                     />
                                   </div>
-                                  <p className="text-xs text-center mt-1">{utilization.toFixed(0)}%</p>
+                                  <p className="text-xs text-center mt-1">{formatNumber(utilization, { maximumFractionDigits: 0 })}%</p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <button
@@ -638,7 +639,7 @@ function SummaryCard({
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-[var(--av-text-muted)]">{title}</p>
-          <p className="text-2xl font-bold mt-1">₦{value.toLocaleString()}</p>
+          <p className="text-2xl font-bold mt-1">{formatCurrency(value, 'NGN')}</p>
           {subtitle && <p className="text-sm text-[var(--av-text-muted)] mt-1">{subtitle}</p>}
         </div>
         <div className="p-3 bg-[var(--av-surface-elevated)] rounded-lg shadow-sm">
