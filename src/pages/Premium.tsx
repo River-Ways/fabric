@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { getActiveLocale } from '../lib/localizationRuntime'
 
 import { useEffect, useState } from 'react'
@@ -20,9 +21,7 @@ interface PricingTier {
 
 const VAT_RATE = 0.075
 
-const formatMoney = (value: number, currency: CheckoutCurrency) => new Intl.NumberFormat(currency === 'USD' ? 'en-US' : getActiveLocale(), {
-  style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0,
-}).format(value)
+const formatMoney = (value: number, currency: CheckoutCurrency) => formatCurrency(value, currency)
 
 export default function Premium() {
   const [params] = useSearchParams()
