@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
@@ -114,7 +115,7 @@ export default function CashFlow() {
               <div key={entry.id} className="px-4 py-3 flex items-center justify-between">
                 <div>
                   <div className="font-medium text-sm">{entry.description}</div>
-                  <div className="text-xs text-[var(--av-text)]">{entry.category} • {new Date(entry.date).toLocaleDateString()}</div>
+                  <div className="text-xs text-[var(--av-text)]">{entry.category} • {formatDate(entry.date)}</div>
                 </div>
                 <div className={`font-semibold ${entry.type === 'income' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
                   {entry.type === 'income' ? '+' : '-'}{formatCurrency(entry.amount)}
