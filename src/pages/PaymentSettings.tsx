@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
 import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { CreditCard, DollarSign, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
@@ -74,7 +75,7 @@ export default function PaymentSettingsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard
           title="Total Received"
-          value={`₦${payments.filter(p => p.status === 'successful').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}`}
+          value={`₦${formatNumber(payments.filter(p => p.status === 'successful').reduce((sum, p) => sum + p.amount, 0))}`}
           icon={<DollarSign size={18} />}
           color="bg-[var(--av-success-soft)]"
         />
@@ -135,7 +136,7 @@ export default function PaymentSettingsPage() {
                     <tr key={payment.id} className="hover:bg-black/10">
                       <td className="p-3 text-sm font-mono">{payment.reference}</td>
                       <td className="p-3 text-sm font-medium">
-                        {payment.currency} {payment.amount.toLocaleString()}
+                        {payment.currency} {formatNumber(amount)}
                       </td>
                       <td className="p-3 text-sm">
                         <span className="capitalize">{payment.provider === 'paystack' || payment.provider === 'flutterwave' ? 'online' : payment.provider}</span>
@@ -146,7 +147,7 @@ export default function PaymentSettingsPage() {
                         </span>
                       </td>
                       <td className="p-3 text-sm text-black">
-                        {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : '-'}
+                        {payment.paid_at ? formatDate(payment.paid_at) : '-'}
                       </td>
                     </tr>
                   )
