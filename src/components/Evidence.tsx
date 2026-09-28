@@ -3,10 +3,8 @@
 // claim surfaced to a user should carry one of these tags so the business
 // never silently treats an inference as a fact.
 
-import { formatDate } from '../lib/format'
+import { formatCurrency, formatDate } from '../lib/format'
 import { ShieldCheck, Brain, FlaskConical, Lightbulb, Info } from 'lucide-react'
-import { formatDate } from '../lib/format'
-import { formatCurrency } from '../lib/format'
 import type { ReactNode } from 'react'
 
 export type ClaimType = 'FACT' | 'INFERENCE' | 'ESTIMATE' | 'RECOMMENDATION' | 'UNKNOWN'
