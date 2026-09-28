@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 // Company Wall — culture & engagement hub (Master Build Guide §10).
 // Events, birthdays, recognition, staff-of-month, announcements, polls.
 // Unifies Announcements.tsx + Merit.tsx + Events.tsx into one wall a
@@ -181,7 +182,7 @@ function WallItem({ item }: { item: any }) {
           <div className="flex-1">
             <div className="text-sm"><b className="text-[var(--av-text)]">{item.data.recognizer_name || 'Someone'}</b> recognised <b className="text-[var(--av-text)]">{item.data.recipient_name || 'a teammate'}</b></div>
             {item.data.reason && <p className="text-sm text-[var(--av-text-secondary)] mt-1">{item.data.reason}</p>}
-            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && new Date(item.data.created_at).toLocaleDateString()}</div>
+            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && formatDate(item.data.created_at)}</div>
           </div>
         </div>
       </div>
@@ -195,7 +196,7 @@ function WallItem({ item }: { item: any }) {
           <div className="flex-1">
             <div className="font-semibold text-[var(--av-text)]">{item.data.title}</div>
             {item.data.body && <p className="text-sm text-[var(--av-text-secondary)] mt-1">{item.data.body}</p>}
-            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && new Date(item.data.created_at).toLocaleDateString()}</div>
+            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && formatDate(item.data.created_at)}</div>
           </div>
         </div>
       </div>
@@ -208,7 +209,7 @@ function WallItem({ item }: { item: any }) {
           <div className="w-9 h-9 rounded-full bg-[var(--av-accent-soft)] flex items-center justify-center shrink-0"><CalendarDays size={18} className="text-[var(--av-accent)]" /></div>
           <div className="flex-1">
             <div className="font-semibold text-[var(--av-text)]">{item.data.title || item.data.name}</div>
-            {item.data.start_date && <div className="text-xs text-[var(--av-text-secondary)] mt-0.5">{new Date(item.data.start_date).toLocaleDateString()} {item.data.location && `· ${item.data.location}`}</div>}
+            {item.data.start_date && <div className="text-xs text-[var(--av-text-secondary)] mt-0.5">{formatDate(item.data.start_date)} {item.data.location && `· ${item.data.location}`}</div>}
             {item.data.description && <p className="text-sm text-[var(--av-text-secondary)] mt-1 line-clamp-2">{item.data.description}</p>}
           </div>
         </div>
