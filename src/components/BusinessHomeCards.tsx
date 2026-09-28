@@ -1,3 +1,4 @@
+import { formatNumber } from '../lib/format'
 /**
  * BusinessHomeCards — reusable intelligent card primitives for the role-aware
  * BusinessHome. Each card is a self-contained "intelligent object" backed by
@@ -193,7 +194,7 @@ export function NextBestActionCard({ nba }: { nba: NextBestAction | null | undef
         <div className="flex items-center gap-2 mb-1">
           <TrendingUp size={14} style={{ color: 'var(--av-success)' }} />
           <span className="text-sm font-medium" style={{ color: 'var(--av-success)' }}>
-            Expected impact: ₦{a.expected_impact.amount.toLocaleString()}
+            Expected impact: ₦{formatNumber(a.expected_impact.amount)}
           </span>
         </div>
       )}
@@ -409,7 +410,7 @@ export function CampaignPerformanceCard({ data }: { data: CampaignData | null })
         <div className="mt-3 pt-3 border-t" style={{ borderColor: 'var(--av-glass-border)' }}>
           <p className="text-xs" style={{ color: 'var(--av-text-muted)' }}>Best reach</p>
           <p className="text-sm font-medium truncate" style={{ color: 'var(--av-text)' }} title={data.topName}>{data.topName}</p>
-          {data.topRecipients != null && <p className="text-xs" style={{ color: 'var(--av-text-secondary)' }}>{data.topRecipients.toLocaleString()} recipients</p>}
+          {data.topRecipients != null && <p className="text-xs" style={{ color: 'var(--av-text-secondary)' }}>{formatNumber(data.topRecipients)} recipients</p>}
         </div>
       )}
     </GlassCard>
@@ -589,7 +590,7 @@ function money(n: number | null | undefined): string {
   const abs = Math.abs(n)
   if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
   if (abs >= 1_000) return `₦${(n / 1_000).toFixed(0)}k`
-  return `₦${n.toLocaleString()}`
+  return `₦${formatNumber(n)}`
 }
 
 function labelFor(key: string): string {
