@@ -4,7 +4,7 @@
 // quotes side-by-side, and converts the winner into a purchase order.
 
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
+import { formatDate , formatNumber } from '../lib/format'
 import { formatNumber } from '../lib/format'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -118,7 +118,7 @@ function RequestList({ items, onCompare }: any) {
               <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
                 {r.department && <span>{r.department}</span>}
                 {r.needed_by && <span>Needed by {formatDate(r.needed_by)}</span>}
-                {r.budget_estimate != null && <span>Budget ₦{r.formatNumber(budget_estimate)}</span>}
+                {r.budget_estimate != null && <span>Budget ₦{formatNumber(budget_estimate)}</span>}
                 <span className="capitalize">Priority: {r.priority}</span>
               </div>
             </div>
