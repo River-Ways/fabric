@@ -1,3 +1,4 @@
+import { formatTime } from '../lib/format'
 // Live Chat Page
 // Real-time customer support chat
 
