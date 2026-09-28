@@ -19,6 +19,7 @@
 // Realtime: subscribes to inserts on platform_error_events + platform_incidents
 // — no polling. Per-mount channel name (avoids the cached-channel subscribe crash).
 
+import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import {
@@ -423,7 +424,7 @@ export default function PlatformOpsDashboardPage() {
                       </div>
                       <div style={{ fontSize: 13, color: 'var(--av-text)', wordBreak: 'break-word' }}>{e.message}</div>
                       <div style={{ fontSize: 11, color: 'var(--av-text-disabled)', marginTop: 4 }}>
-                        {new Date(e.captured_at).toLocaleString()}
+                        {formatDateTime(e.captured_at)}
                         {e.has_business && <span style={{ marginLeft: 8 }}>· tenant-specific</span>}
                       </div>
                     </div>
@@ -485,7 +486,7 @@ export default function PlatformOpsDashboardPage() {
                         <div style={{ fontSize: 13, fontWeight: 600, color: inc.severity === 'critical' ? '#A63A2F' : '#845400' }}>{inc.title}</div>
                         {inc.summary && <div style={{ fontSize: 12, color: 'var(--av-text-secondary)', marginTop: 2 }}>{inc.summary}</div>}
                         <div style={{ fontSize: 11, color: 'var(--av-text-disabled)', marginTop: 4 }}>
-                          {new Date(inc.opened_at).toLocaleString()} · {inc.affected_business_count} tenant(s) affected
+                          {formatDateTime(inc.opened_at)} · {inc.affected_business_count} tenant(s) affected
                         </div>
                       </div>
                       <button onClick={() => handleIncidentAction(inc.id, 'resolved')} style={iconBtn} title="Resolve incident">
@@ -551,7 +552,7 @@ export default function PlatformOpsDashboardPage() {
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--av-text-secondary)', marginTop: 4 }}>Reason: {inv.reason}</div>
                   <div style={{ fontSize: 11, color: 'var(--av-text-disabled)', marginTop: 4 }}>
-                    {new Date(inv.investigated_at).toLocaleString()}
+                    {formatDateTime(inv.investigated_at)}
                     {inv.accessed_tables && inv.accessed_tables.length > 0 && ` · tables: ${inv.accessed_tables.join(', ')}`}
                   </div>
                 </div>
@@ -580,8 +581,8 @@ export default function PlatformOpsDashboardPage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 11, color: 'var(--av-text-disabled)' }}>
-                    {new Date(inc.opened_at).toLocaleDateString()}
-                    {inc.closed_at ? ` → ${new Date(inc.closed_at).toLocaleDateString()}` : ''}
+                    {formatDate(inc.opened_at)}
+                    {inc.closed_at ? ` → ${formatDate(inc.closed_at)}` : ''}
                   </span>
                   {inc.status === 'resolved'
                     ? <CheckCircle2 style={{ width: 14, height: 14, color: 'var(--av-success)' }} />
