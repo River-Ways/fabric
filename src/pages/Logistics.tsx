@@ -1,10 +1,7 @@
 import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
-import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatDate } from '../lib/format'
 import {
   Truck, MapPin, Phone, Clock, Loader2
 } from 'lucide-react'
