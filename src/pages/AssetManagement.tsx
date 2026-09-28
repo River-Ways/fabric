@@ -310,7 +310,7 @@ function AssetCard({
           <div className="flex items-center gap-2 text-sm">
             <span className="text-black">Value:</span>
             <span className="font-medium">
-              ₦{(asset.current_value || asset.purchase_cost)?.toLocaleString()}
+              ₦{formatNumber(asset.current_value || asset.purchase_cost || 0)}
             </span>
           </div>
         )}
