@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { formatCurrency } from '../lib/format'
 import {
   Building2, FileText, GitBranch, AlertTriangle, CheckCircle2, Plus, Loader2, Pin, Users, Briefcase, Shield, ScrollText, TrendingUp,
   AlertCircle, Bell, BookOpen, Scale, Archive, User, Calendar
@@ -1139,7 +1140,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
               {dept.description && <p className="text-sm text-black">{dept.description}</p>}
               <div className="flex items-center gap-4 mt-3 text-sm text-black">
                 {dept.headcount > 0 && <span>{dept.headcount} staff</span>}
-                {dept.budget && <span>₦{dept.budget.toLocaleString()}</span>}
+                {dept.budget && <span>{formatCurrency(dept.budget, 'NGN')}</span>}
               </div>
             </div>
           ))}
