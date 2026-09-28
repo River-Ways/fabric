@@ -4,11 +4,8 @@
 
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
 import { useParams } from 'react-router-dom'
-import { formatDate } from '../lib/format'
 import { getPublicQuote, respondToQuote, QUOTE_STATUS, type PublicQuote } from '../lib/demand'
-import { formatDate } from '../lib/format'
 import { CheckCircle2, XCircle, FileText } from 'lucide-react'
 
 export default function QuotePortal() {
