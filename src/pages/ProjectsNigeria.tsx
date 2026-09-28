@@ -345,6 +345,12 @@ export default function ProjectsNigeria() {
         </div>
         <div className="flex items-center gap-2">
           <Link
+            to="/app/projects/templates"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm font-medium hover:bg-black/[0.03]"
+          >
+            Templates
+          </Link>
+          <Link
             to="/app/settings/projects"
             className="p-2 hover:bg-black/[0.05] rounded-lg text-black"
             title="Project Settings"
