@@ -2,6 +2,7 @@
 // Real-time customer support chat
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { formatTime } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -280,10 +281,7 @@ export default function LiveChatPage() {
   }
 
   function formatMessageTime(dateStr: string): string {
-    return new Intl.DateTimeFormat(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    return formatTime(dateStr)
   }
 
   return (
