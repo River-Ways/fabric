@@ -4,7 +4,7 @@ import { captureAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import {
   ArrowRight, Check, Menu, X, Users, BarChart3, Briefcase, UserCheck,
-  Clock, ListTodo, Calendar, MessageSquare, Shield, ChevronDown, Headphones, Network, DollarSign, Heart,
+  Clock, ListTodo, Calendar, MessageSquare, Shield, ChevronDown, Headphones, Network, DollarSign,
   Building2, WalletCards, Target, Sparkles, Layers3,
 } from 'lucide-react'
 import SarahChat from '../components/SarahChat'
@@ -12,7 +12,6 @@ import SarahChat from '../components/SarahChat'
 const BRAND = {
   primary: 'var(--av-primary)',
   primarySoft: 'var(--av-primary-soft)',
-  gradient: 'var(--av-gradient)',
   surface: 'var(--av-surface-muted)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
@@ -88,63 +87,37 @@ const FAQS = [
 
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const close = () => setMobileOpen(false)
   return (
-    <nav
-      className="fixed top-0 left-0 right-0 z-50 border-b border-slate-200/80"
-      style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.92)',
-        backdropFilter: 'blur(18px)',
-        WebkitBackdropFilter: 'blur(18px)',
-        boxShadow: '0 1px 16px rgba(15, 23, 42, 0.05)',
-      }}
-    >
+    <nav className="av-marketing-nav fixed top-0 left-0 right-0 z-50" aria-label="Main navigation">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2.5 min-h-11 -my-1 group">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style={{ background: BRAND.gradient }}>
-              <span className="text-white font-bold">A</span>
-            </div>
+        <div className="av-marketing-nav__inner flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5 min-h-11" onClick={close}>
+            <span className="av-marketing-logo" aria-hidden="true">A</span>
             <span className="font-semibold text-lg tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
           </Link>
-
           <div className="hidden lg:flex items-center gap-1">
-            <a href="#stories" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>See yourself</a>
-            <a href="#experience" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>How it works</a>
-            <a href="#capabilities" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>What you can run</a>
-            <a href="#pricing" className="inline-flex items-center min-h-11 px-3 text-sm rounded-lg transition-colors" style={{ color: BRAND.textSecondary }}>Pricing</a>
+            <a href="#experience" className="av-marketing-nav__link">Why Avenize</a>
+            <a href="#capabilities" className="av-marketing-nav__link">What you can run</a>
+            <a href="#stories" className="av-marketing-nav__link">For your team</a>
+            <a href="#pricing" className="av-marketing-nav__link">Pricing</a>
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <Link to="/login" className="hidden sm:flex items-center min-h-11 -my-1 px-3 text-sm transition-colors" style={{ color: BRAND.textSecondary }}>Sign in</Link>
-            <Link to="/signup" className="inline-flex items-center min-h-11 px-5 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started</Link>
-            <button
-              className="lg:hidden p-2 min-h-11 min-w-11 flex items-center justify-center rounded-lg transition"
-              style={{ color: BRAND.textSecondary }}
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Toggle navigation"
-              aria-expanded={mobileOpen}
-            >
+          <div className="flex items-center gap-2">
+            <Link to="/login" className="hidden sm:inline-flex items-center min-h-11 px-3 text-sm font-medium" style={{ color: BRAND.textSecondary }}>Sign in</Link>
+            <Link to="/signup" className="av-marketing-nav__cta">Get started <ArrowRight size={15} /></Link>
+            <button className="lg:hidden min-h-11 min-w-11 grid place-items-center rounded-xl" style={{ color: BRAND.text }} onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation" aria-expanded={mobileOpen}>
               {mobileOpen ? <X size={21} /> : <Menu size={21} />}
             </button>
           </div>
         </div>
       </div>
-
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-200 px-4 py-3 space-y-1 bg-white/98">
-          {[
-            ['#stories', 'See yourself'], ['#experience', 'How it works'], ['#capabilities', 'What you can run'], ['#pricing', 'Pricing'],
-          ].map(([href, label]) => (
-            <a
-              key={href}
-              href={href}
-              onClick={() => setMobileOpen(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm transition-colors"
-              style={{ color: BRAND.textSecondary }}
-            >
-              {label}
-            </a>
-          ))}
+        <div className="lg:hidden av-marketing-mobile-menu">
+          <a href="#experience" onClick={close}>Why Avenize</a>
+          <a href="#capabilities" onClick={close}>What you can run</a>
+          <a href="#stories" onClick={close}>For your team</a>
+          <a href="#pricing" onClick={close}>Pricing</a>
+          <Link to="/login" onClick={close}>Sign in</Link>
         </div>
       )}
     </nav>
@@ -152,76 +125,73 @@ function Navbar() {
 }
 function HeroSection() {
   return (
-    <section className="av-public-hero av-public-section pt-32 pb-20 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#FBFCFE' }}>
-      <div className="max-w-6xl mx-auto">
-        <div className="grid lg:grid-cols-[1.05fr_.95fr] gap-12 items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm mb-7" style={{ backgroundColor: BRAND.primarySoft, color: BRAND.primary }}>
-              <Heart size={16} />
-              <span className="font-semibold">Built around the people who run your business</span>
-            </div>
-            <h1 className="text-5xl sm:text-6xl lg:text-[4.5rem] font-bold tracking-tight leading-[1.02] mb-7" style={{ color: BRAND.text }}>
-              You built the business.<br />
-              <span className="bg-clip-text text-transparent" style={{ backgroundImage: BRAND.gradient }}>Avenize helps you run it.</span>
-            </h1>
-            <p className="text-xl leading-relaxed max-w-2xl mb-9" style={{ color: BRAND.textSecondary }}>
-              Your people, customers, money, projects and decisions should not feel like separate parts of the same business. Avenize brings them together and shows each person what matters to them.
-            </p>
+    <section className="av-public-hero av-public-section pt-32 pb-20 lg:pt-40 lg:pb-28 px-4 sm:px-6 overflow-hidden">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid lg:grid-cols-[.9fr_1.1fr] gap-12 lg:gap-16 items-center">
+          <div data-premium-reveal>
+            <p className="av-eyebrow">The Avenue for Business</p>
+            <h1 className="av-hero-title">Run the business from one clear place.</h1>
+            <p className="av-hero-copy">Avenize connects customers, sales, money, people, projects and everyday work—so you can see what is happening, understand what needs attention and move it forward.</p>
             <div className="flex flex-col sm:flex-row gap-3 mb-5">
-              <Link to="/signup" className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl text-white font-semibold text-lg shadow-sm hover:shadow-lg transition" style={{ backgroundColor: BRAND.primary }}>
-                Get started <ArrowRight size={20} />
-              </Link>
-              <a href="#stories" className="inline-flex items-center justify-center px-7 py-4 rounded-xl font-semibold text-lg bg-white border hover:bg-slate-50 transition" style={{ color: BRAND.text, borderColor: BRAND.border }}>
-                See how it feels
-              </a>
+              <Link to="/signup" className="av-primary-cta">Get started <ArrowRight size={19} /></Link>
+              <Link to="/pricing" className="av-secondary-cta">See pricing</Link>
             </div>
-            <p className="text-sm mb-4" style={{ color: BRAND.textSecondary }}>Plans for growing businesses · Local and international billing options · Start with what you need</p><div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" style={{ color: BRAND.textSecondary }}>
+            <p className="text-sm leading-relaxed max-w-xl" style={{ color: BRAND.textSecondary }}>Paid plans for growing businesses · NGN and USD billing · Choose your plan before checkout</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-sm" style={{ color: BRAND.textSecondary }}>
               <span className="flex items-center gap-2"><Shield size={15} style={{ color: BRAND.success }} />Business data isolation</span>
               <span className="flex items-center gap-2"><Check size={15} style={{ color: BRAND.success }} />Role-based access</span>
               <span className="flex items-center gap-2"><Clock size={15} style={{ color: BRAND.success }} />Audit history</span>
             </div>
           </div>
-
-          <div className="relative">
-            <div className="absolute -inset-8 rounded-[3rem] opacity-60 blur-3xl" style={{ background: 'linear-gradient(135deg, rgba(21,91,180,.14), rgba(52,168,83,.10))' }} />
-            <div className="relative rounded-[2rem] border bg-white p-5 sm:p-7 shadow-2xl" style={{ borderColor: BRAND.border }}>
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Your work</p>
-                  <p className="text-2xl font-semibold mt-1" style={{ color: BRAND.text }}>Good morning, David.</p>
+          <div className="relative" data-premium-reveal>
+            <div className="av-hero-orbit av-hero-orbit--one" />
+            <div className="av-hero-orbit av-hero-orbit--two" />
+            <div className="av-product-window" data-premium-card>
+              <div className="av-product-window__bar">
+                <div className="flex items-center gap-2"><span className="av-window-dot" /><span className="av-window-dot" /><span className="av-window-dot" /></div>
+                <span className="text-xs font-medium" style={{ color: BRAND.textSecondary }}>Avenize · Business view</span>
+                <span className="text-xs" style={{ color: BRAND.textSecondary }}>Today</span>
+              </div>
+              <div className="p-5 sm:p-7">
+                <div className="flex items-start justify-between gap-4 mb-6">
+                  <div><p className="text-xs uppercase tracking-[.14em]" style={{ color: BRAND.textSecondary }}>Good morning</p><p className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1" style={{ color: BRAND.text }}>What needs your attention?</p></div>
+                  <div className="av-avatar">D</div>
                 </div>
-                <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold" style={{ background: BRAND.gradient }}>D</div>
-              </div>
-              <div className="rounded-2xl p-4 mb-3" style={{ backgroundColor: '#F8FAFD' }}>
-                <div className="flex items-center justify-between mb-3"><span className="font-semibold text-sm">3 things need you</span><span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: '#E9F0FB', color: BRAND.primary }}>Today</span></div>
-                {['Approve ₦1.2M request', 'Review project update', 'Reply to Sarah'].map((item, i) => (
-                  <div key={item} className="flex items-center gap-3 py-3 border-t" style={{ borderColor: BRAND.border }}>
-                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: [BRAND.primary, BRAND.warm, BRAND.success][i] }} />
-                    <span className="text-sm flex-1" style={{ color: BRAND.text }}>{item}</span>
-                    <ArrowRight size={15} style={{ color: BRAND.textSecondary }} />
+                <div className="grid sm:grid-cols-[1.2fr_.8fr] gap-3">
+                  <div className="av-product-panel">
+                    <div className="flex items-center justify-between mb-2"><span className="font-semibold text-sm">Next actions</span><span className="text-xs" style={{ color: BRAND.textSecondary }}>3 items</span></div>
+                    {['Approve ₦1.2M request', 'Review project update', 'Reply to customer'].map((item, i) => (
+                      <div key={item} className="av-action-row" style={{ animationDelay: i * 140 + 'ms' }}>
+                        <span className="av-action-index">{i + 1}</span><span className="text-sm flex-1">{item}</span><ArrowRight size={15} style={{ color: BRAND.textSecondary }} />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl p-4" style={{ backgroundColor: '#EEF5FF' }}><p className="text-xs" style={{ color: BRAND.textSecondary }}>Team progress</p><p className="text-2xl font-semibold mt-1">78%</p><div className="h-1.5 rounded-full bg-white mt-3 overflow-hidden"><div className="h-full rounded-full w-[78%]" style={{ background: BRAND.gradient }} /></div></div>
-                <div className="rounded-2xl p-4" style={{ backgroundColor: '#F0F8F3' }}><p className="text-xs" style={{ color: BRAND.textSecondary }}>Waiting on you</p><p className="text-2xl font-semibold mt-1">3</p><p className="text-xs mt-2" style={{ color: BRAND.success }}>Clear next actions</p></div>
+                  <div className="space-y-3">
+                    <div className="av-metric-card"><span>Open work</span><strong>24</strong><small>6 need attention</small></div>
+                    <div className="av-metric-card av-metric-card--green"><span>On track</span><strong>18</strong><small>75% of open work</small></div>
+                  </div>
+                </div>
+                <div className="av-explain-card">
+                  <div className="flex items-center gap-2 mb-2"><span className="av-explain-dot" /><span className="text-sm font-semibold">Avenize explains</span></div>
+                  <p className="text-sm leading-relaxed" style={{ color: BRAND.textSecondary }}>This approval is waiting because it is above the team's delegated limit and has been routed to the next authority.</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
+        <div className="av-trust-strip" data-premium-reveal><span>One business view</span><span>Sales → revenue</span><span>Work → decisions</span><span>People → accountability</span><span>Activity → insight</span></div>
       </div>
     </section>
   )
 }
-
 function StoriesSection() {
   return (
     <section id="stories" className="av-public-section av-public-divider py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
         <div className="max-w-3xl mb-14">
           <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>See yourself in Avenize</p>
-          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>The business looks different from every seat.</h2>
-          <p className="text-lg leading-relaxed" style={{ color: BRAND.textSecondary }}>A founder does not need the same screen as a finance officer. A team lead does not need the same information as a field worker. Avenize starts with the person — then gives them the business context they need.</p>
+          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>One business. Different responsibilities. One connected picture.</h2>
+          <p className="text-lg leading-relaxed" style={{ color: BRAND.textSecondary }}>Avenize changes what each person sees without breaking the relationships between their work and the rest of the business.</p>
         </div>
         <div className="grid md:grid-cols-2 gap-5">
           {ROLE_STORIES.map((story) => {
@@ -249,8 +219,8 @@ function ExperienceSection() {
         <div className="grid lg:grid-cols-2 gap-14 items-center">
           <div>
             <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>The experience</p>
-            <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>The system can be powerful without making people feel lost.</h2>
-            <p className="text-lg leading-relaxed mb-7" style={{ color: BRAND.textSecondary }}>The complexity of your business belongs inside the system. People should experience clarity.</p>
+            <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Your business can stay complex. Your view of it does not have to.</h2>
+            <p className="text-lg leading-relaxed mb-7" style={{ color: BRAND.textSecondary }}>The system carries the relationships between people, customers, work and money. You get the part that matters to your role.</p>
             <div className="space-y-4">
               {['What matters to me?', 'What do I need to do?', 'Why is this waiting?', 'What happens next?'].map((q, i) => <div key={q} className="flex items-center gap-4 p-4 rounded-2xl bg-white border" style={{ borderColor: BRAND.border }}><div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold" style={{ backgroundColor: BRAND.primarySoft, color: BRAND.primary }}>{i + 1}</div><span className="font-medium" style={{ color: BRAND.text }}>{q}</span></div>)}
             </div>
@@ -309,7 +279,7 @@ function RepresentationSection() {
           <div className="rounded-3xl bg-white border p-6 sm:p-8 min-h-[280px]" style={{ borderColor: BRAND.border }}>
             <div className="flex items-center justify-between mb-7"><div><p className="text-xs uppercase tracking-wider" style={{ color: BRAND.textSecondary }}>Business performance</p><p className="text-2xl font-semibold mt-1">{VIEWS[selected].title} view</p></div><div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: BRAND.primarySoft }}><SelectedIcon size={20} style={{ color: BRAND.primary }} /></div></div>
             <div className="grid grid-cols-3 gap-3 mb-5"><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Open work</p><p className="text-2xl font-semibold mt-2">24</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">On track</p><p className="text-2xl font-semibold mt-2">18</p></div><div className="p-4 rounded-2xl bg-slate-50"><p className="text-xs">Needs you</p><p className="text-2xl font-semibold mt-2">3</p></div></div>
-            <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-slate-50">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: BRAND.gradient }} />)}</div>
+            <div className="h-20 rounded-2xl flex items-end gap-2 p-4 bg-slate-50">{[35, 58, 46, 72, 61, 82, 70, 91, 76].map((h, i) => <div key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: '#111' }} />)}</div>
           </div>
         </div>
       </div>
@@ -321,7 +291,7 @@ function CapabilitiesSection() {
   return (
     <section id="capabilities" className="av-public-section av-public-divider py-24 px-4 sm:px-6 bg-white">
       <div className="max-w-6xl mx-auto">
-        <div className="max-w-3xl mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>One connected business</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Everything has a place. Nothing has to feel separate.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Run the parts of your business that matter today, while keeping the connections that matter tomorrow.</p></div>
+        <div className="max-w-3xl mb-12"><p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>One connected business</p><h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>The work stays connected, even when the functions are different.</h2><p className="text-lg" style={{ color: BRAND.textSecondary }}>Start with what your business needs. Keep the relationships that make the whole business easier to understand.</p></div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{CAPABILITIES.map(c => { const Icon = c.icon; return <div key={c.label} className="p-5 rounded-2xl border hover:shadow-md transition" style={{ borderColor: BRAND.border, backgroundColor: '#FCFDFE' }}><div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: BRAND.primarySoft }}><Icon size={19} style={{ color: BRAND.primary }} /></div><p className="font-semibold mb-1">{c.label}</p><p className="text-sm leading-relaxed" style={{ color: BRAND.textSecondary }}>{c.desc}</p></div> })}</div>
       </div>
     </section>
@@ -335,7 +305,7 @@ function PricingSection() {
       <div className="max-w-5xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-10">
           <p className="font-semibold text-sm uppercase tracking-wider mb-3" style={{ color: BRAND.primary }}>Choose your starting point</p>
-          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Start where you are. Grow when you are ready.</h2>
+          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-5" style={{ color: BRAND.text }}>Choose the level of business you need to run.</h2>
           <p className="text-lg leading-relaxed" style={{ color: BRAND.textSecondary }}>Five plans cover different stages of organizational complexity. See current prices, currencies, billing cycles and what is included on the dedicated pricing page.</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
@@ -357,11 +327,11 @@ function FAQSection() {
 }
 
 function FinalCTA() {
-  return <section className="py-24 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#101827' }}><div className="max-w-4xl mx-auto text-center"><div className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-7" style={{ background: BRAND.gradient }}><span className="text-white font-bold text-xl">A</span></div><h2 className="text-4xl sm:text-5xl font-bold text-white tracking-tight mb-5">You should be able to see your business clearly.</h2><p className="text-lg leading-relaxed max-w-2xl mx-auto mb-9" style={{ color: 'rgba(255,255,255,.72)' }}>Not because your business became simpler. Because the system finally became good at carrying the complexity for you.</p><Link to="/signup" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-white font-semibold text-lg shadow-lg hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started <ArrowRight size={20} /></Link><div className="flex flex-wrap items-center justify-center gap-6 mt-7 text-sm" style={{ color: 'rgba(255,255,255,.58)' }}><span className="flex items-center gap-2"><Shield size={15} />Secure by design</span><span className="flex items-center gap-2"><Clock size={15} />Set up in minutes</span><span className="flex items-center gap-2"><Headphones size={15} />Human support</span></div></div></section>
+  return <section className="py-24 px-4 sm:px-6 overflow-hidden" style={{ backgroundColor: '#101827' }}><div className="max-w-4xl mx-auto text-center"><div className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-7" style={{ background: '#111' }}><span className="text-white font-bold text-xl">A</span></div><h2 className="text-4xl sm:text-5xl font-bold text-white tracking-tight mb-5">Stop holding the whole business in your head.</h2><p className="text-lg leading-relaxed max-w-2xl mx-auto mb-9" style={{ color: 'rgba(255,255,255,.72)' }}>Bring the work, people, customers and money into one connected view—and give each person the context they need to move forward.</p><Link to="/signup" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-white font-semibold text-lg shadow-lg hover:-translate-y-0.5 transition" style={{ backgroundColor: BRAND.primary }}>Get started <ArrowRight size={20} /></Link><div className="flex flex-wrap items-center justify-center gap-6 mt-7 text-sm" style={{ color: 'rgba(255,255,255,.58)' }}><span className="flex items-center gap-2"><Shield size={15} />Secure by design</span><span className="flex items-center gap-2"><Clock size={15} />Set up in minutes</span><span className="flex items-center gap-2"><Headphones size={15} />Human support</span></div></div></section>
 }
 
 function Footer() {
-  return <footer className="py-12 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}><div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-6 items-center justify-between"><div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: BRAND.gradient }}><span className="text-white font-bold">A</span></div><span className="font-semibold">Avenize</span></div><div className="flex flex-wrap justify-center gap-5 text-sm" style={{ color: BRAND.textSecondary }}><Link to="/privacy" className="inline-flex items-center min-h-11 px-2 -mx-2">Privacy</Link><Link to="/terms" className="inline-flex items-center min-h-11 px-2 -mx-2">Terms</Link><Link to="/contact" className="inline-flex items-center min-h-11 px-2 -mx-2">Contact</Link></div><div className="text-sm text-center md:text-right" style={{ color: BRAND.textSecondary }}><p>© 2026 Avenize.</p><p className="mt-1">Built for businesses that are ready to run with clarity.</p></div></div></footer>
+  return <footer className="py-12 px-4 sm:px-6" style={{ backgroundColor: BRAND.surface }}><div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-6 items-center justify-between"><div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#111' }}><span className="text-white font-bold">A</span></div><span className="font-semibold">Avenize</span></div><div className="flex flex-wrap justify-center gap-5 text-sm" style={{ color: BRAND.textSecondary }}><Link to="/privacy" className="inline-flex items-center min-h-11 px-2 -mx-2">Privacy</Link><Link to="/terms" className="inline-flex items-center min-h-11 px-2 -mx-2">Terms</Link><Link to="/contact" className="inline-flex items-center min-h-11 px-2 -mx-2">Contact</Link></div><div className="text-sm text-center md:text-right" style={{ color: BRAND.textSecondary }}><p>© 2026 Avenize.</p><p className="mt-1">Built for businesses that are ready to run with clarity.</p></div></div></footer>
 }
 
 export default function LandingEnhanced() {
