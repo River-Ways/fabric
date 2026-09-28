@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -229,7 +230,7 @@ export default function Merit() {
                     </p>
                     {e.reason && <p className="text-xs text-[var(--av-text)] truncate">{e.reason}</p>}
                   </div>
-                  <span className="text-xs text-[var(--av-text)]">{new Date(e.created_at).toLocaleDateString()}</span>
+                  <span className="text-xs text-[var(--av-text)]">{formatDate(e.created_at)}</span>
                 </div>
               ))}
               {entries.length === 0 && (
@@ -258,7 +259,7 @@ export default function Merit() {
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-[var(--av-text)]">by {e.awarded_by_name}</p>
-                    <p className="text-xs text-[var(--av-text)]">{new Date(e.created_at).toLocaleDateString()}</p>
+                    <p className="text-xs text-[var(--av-text)]">{formatDate(e.created_at)}</p>
                   </div>
                 </div>
               ))}
