@@ -85,6 +85,7 @@ export default function Tasks() {
   const [newEstimate, setNewEstimate] = useState('')
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const [dependencyTasks, setDependencyTasks] = useState<Task[]>([])
 
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
@@ -507,6 +508,8 @@ export default function Tasks() {
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
           businessId={staff?.business_id}
+          allTasks={tasks}
+          onDependenciesChanged={loadData}
         />
       )}
     </div>
@@ -536,6 +539,8 @@ function TaskDetail({
   onUpdate: (patch: Partial<Task>) => void
   onToast: (msg: string, type?: 'success' | 'error' | 'info') => void
   businessId?: string
+  allTasks: Task[]
+  onDependenciesChanged: () => Promise<void>
 }) {
   const [comments, setComments] = useState<TaskComment[]>([])
   const [timeLogs, setTimeLogs] = useState<TimeLog[]>([])
@@ -543,12 +548,14 @@ function TaskDetail({
   const [logHours, setLogHours] = useState('')
   const [logNote, setLogNote] = useState('')
   const [reviewComment, setReviewComment] = useState('')
-  const [tab, setTab] = useState<'comments' | 'time' | 'review'>('comments')
+  const [tab, setTab] = useState<'comments' | 'time' | 'review' | 'dependencies'>('comments')
+  const [prerequisiteId, setPrerequisiteId] = useState('')
+  const [dependencyRows, setDependencyRows] = useState<Array<{ id: string; prerequisite_id: string; satisfied: boolean }>>([])
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [cRes, tRes] = await Promise.all([
+        const [cRes, tRes, dRes] = await Promise.all([
           supabase
             .from('task_comments')
             .select('id, body, author_id, created_at')
@@ -559,9 +566,16 @@ function TaskDetail({
             .select('id, hours, note, staff_id, logged_at')
             .eq('task_id', task.id)
             .order('logged_at', { ascending: false }),
+          supabase
+            .from('work_dependencies')
+            .select('id, prerequisite_id, satisfied')
+            .eq('dependent_type', 'task')
+            .eq('dependent_id', task.id)
+            .eq('prerequisite_type', 'task'),
         ])
         setComments((cRes.data as TaskComment[]) || [])
         setTimeLogs((tRes.data as TimeLog[]) || [])
+        setDependencyRows((dRes.data as typeof dependencyRows) || [])
       } catch (error) {
         console.warn('Could not load task detail:', (error as any)?.message)
       }
@@ -638,6 +652,30 @@ function TaskDetail({
   }
 
   const totalLogged = timeLogs.reduce((s, t) => s + t.hours, 0)
+  const prerequisiteTasks = dependencyRows.map((d) => allTasks.find((t) => t.id === d.prerequisite_id)).filter(Boolean) as Task[]
+  const candidatePrerequisites = allTasks.filter((t) => t.id !== task.id && !dependencyRows.some((d) => d.prerequisite_id === t.id))
+  const addDependency = async () => {
+    if (!prerequisiteId || !businessId) return
+    const prerequisite = allTasks.find((t) => t.id === prerequisiteId)
+    if (!prerequisite) return
+    try {
+      const { data, error } = await supabase.from('work_dependencies').insert({ business_id: businessId, dependent_type: 'task', dependent_id: task.id, prerequisite_type: 'task', prerequisite_id: prerequisite.id, satisfied: prerequisite.status === 'done' }).select('id, prerequisite_id, satisfied').single()
+      if (error) throw error
+      setDependencyRows((prev) => [...prev, data as typeof dependencyRows[number]])
+      setPrerequisiteId('')
+      await onDependenciesChanged()
+      onToast('Prerequisite added', 'success')
+    } catch (error) { onToast('Could not add prerequisite', 'error') }
+  }
+  const removeDependency = async (id: string) => {
+    try {
+      const { error } = await supabase.from('work_dependencies').delete().eq('id', id).eq('business_id', businessId!)
+      if (error) throw error
+      setDependencyRows((prev) => prev.filter((d) => d.id !== id))
+      await onDependenciesChanged()
+      onToast('Prerequisite removed', 'info')
+    } catch (error) { onToast('Could not remove prerequisite', 'error') }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick={onClose}>
@@ -687,6 +725,7 @@ function TaskDetail({
                 { k: 'comments', label: 'Follow-ups', icon: MessageSquare, count: comments.length },
                 { k: 'time', label: 'Time', icon: Timer, count: timeLogs.length },
                 { k: 'review', label: 'Review', icon: CheckCircle2 },
+                { k: 'dependencies', label: 'Dependencies', icon: GitBranch, count: dependencyRows.length },
               ] as const
             ).map((t) => (
               <button
@@ -796,6 +835,17 @@ function TaskDetail({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {tab === 'dependencies' && (
+            <div className="space-y-3">
+              <p className="text-sm text-black/60">Prerequisites must be completed before this task is considered ready.</p>
+              {prerequisiteTasks.length === 0 ? <p className="text-sm text-black/40 text-center py-3">No prerequisites yet.</p> : prerequisiteTasks.map((p) => {
+                const row = dependencyRows.find((d) => d.prerequisite_id === p.id)!
+                return <div key={row.id} className="flex items-center justify-between rounded-lg bg-[var(--av-surface-2)] p-3"><div><p className="text-sm font-medium text-black">{p.title}</p><p className="text-xs text-black/50">{p.status === 'done' ? 'Completed' : 'Not completed'}</p></div><button onClick={() => removeDependency(row.id)} className="text-xs text-[var(--av-danger)]">Remove</button></div>
+              })}
+              {candidatePrerequisites.length > 0 && <div className="flex gap-2"><select value={prerequisiteId} onChange={(e) => setPrerequisiteId(e.target.value)} className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"><option value="">Add a prerequisite…</option>{candidatePrerequisites.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select><button onClick={addDependency} disabled={!prerequisiteId} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50">Add</button></div>}
             </div>
           )}
 
