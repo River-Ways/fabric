@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatNumber } from '../lib/format'
 // DemandActionCentre — the lead-action layer.
 // Turns a lead record into an action centre: Request → Quote → Order,
 // with the complete chain visible inline. Non-blocking (§24): empty chain
@@ -78,10 +79,10 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
           <EntityList title="Requests" entities={requests.map((r) => ({ id: r.id, label: `Request #${r.request_number} — ${r.title}`, status: r.status, meta: `${REQUEST_TYPES[r.request_type]} · ${r.urgency}` }))} entity="request" onDone={() => void refresh()} />
         )}
         {quotes.length > 0 && (
-          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${q.total.toLocaleString()}`, status: q.status, meta: `valid until ${q.valid_until ? new Date(q.valid_until).toLocaleDateString() : '—'}` }))} entity="quote" onDone={() => void refresh()} />
+          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${formatNumber(q.total)}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
         )}
         {orders.length > 0 && (
-          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ₦${o.total.toLocaleString()}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
+          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ₦${formatNumber(o.total)}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
         )}
 
         {activity.length > 0 && (
@@ -91,7 +92,7 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
               {activity.slice(0, 6).map((a, i) => (
                 <li key={i} className="flex items-center gap-2 text-xs text-[var(--av-text-secondary)]">
                   <span className="rounded bg-[var(--av-surface-2)] px-1.5 py-0.5 font-mono text-[10px]">{a.action}</span>
-                  <span>{new Date(a.created_at).toLocaleString()}</span>
+                  <span>{formatDateTime(a.created_at)}</span>
                 </li>
               ))}
             </ul>
@@ -262,7 +263,7 @@ function QuoteForm({ leadId, requests, onDone, onToast }: { leadId: string; requ
         <span className="flex items-center gap-1 text-[var(--av-text-muted)]"><CalendarClock className="h-3 w-3" /> valid until (optional)</span>
         <input value={validUntil} onChange={(e) => setValidUntil(e.target.value)} type="date" className="rounded-lg border border-[var(--av-border)] px-2 py-1 text-xs" />
       </div>
-      <p className="text-right text-sm font-semibold text-[var(--av-text)]">Total: ₦{subtotal.toLocaleString()}</p>
+      <p className="text-right text-sm font-semibold text-[var(--av-text)]">Total: ₦{formatNumber(subtotal)}</p>
       <button disabled={busy} className="w-full rounded-lg bg-[var(--av-primary)] py-1.5 text-xs font-semibold text-white disabled:opacity-50">
         {busy ? 'Creating…' : 'Create quote'}
       </button>
@@ -305,7 +306,7 @@ function OrderForm({ leadId, requests, quotes, onDone, onToast }: { leadId: stri
       {source === 'quote' && (
         <select value={quoteId} onChange={(e) => setQuoteId(e.target.value)} className="w-full rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs">
           <option value="">Pick an accepted quote…</option>
-          {accepted.map((q) => <option key={q.id} value={q.id}>{q.title} — ₦{q.total.toLocaleString()}</option>)}
+          {accepted.map((q) => <option key={q.id} value={q.id}>{q.title} — ₦{formatNumber(q.total)}</option>)}
         </select>
       )}
       {source === 'request' && (
