@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format'
+import { formatDate, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -507,9 +507,9 @@ export default function TimeTracking() {
                   <div>
                     <p className="font-medium">{entry.description || 'No description'}</p>
                     <p className="text-sm text-black">
-                      {new Date(entry.start_time).toLocaleDateString()} •{' '}
-                      {new Date(entry.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{' '}
-                      {entry.end_time ? new Date(entry.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'now'}
+                      {formatDate(entry.start_time)} •{' '}
+                      {formatTime(entry.start_time)} -{' '}
+                      {entry.end_time ? formatTime(entry.end_time) : 'now'}
                     </p>
                   </div>
                 </div>
