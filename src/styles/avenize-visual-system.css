@@ -166,3 +166,76 @@
     --av-motion-emphasis: 1ms;
   }
 }
+
+.av-relationship-flow {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.av-relationship-flow__stage {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--av-space-2);
+  color: var(--av-text-secondary);
+  text-align: center;
+}
+.av-relationship-flow__node {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--av-border);
+  border-radius: 50%;
+  background: var(--av-surface-card);
+  color: var(--av-text-secondary);
+  transition: background-color var(--av-motion-normal) var(--av-ease-standard), border-color var(--av-motion-normal) var(--av-ease-standard), color var(--av-motion-normal) var(--av-ease-standard), transform var(--av-motion-normal) var(--av-ease-standard);
+}
+.av-relationship-flow__label {
+  max-width: 9rem;
+  font-size: var(--av-type-small-size);
+  line-height: 1.25;
+  font-weight: 500;
+}
+.av-relationship-flow__connector {
+  position: absolute;
+  z-index: 0;
+  top: 16px;
+  left: calc(50% + 16px);
+  width: calc(100% - 32px);
+  height: 1px;
+  background: var(--av-border);
+}
+.av-relationship-flow__stage--current .av-relationship-flow__node {
+  border-color: var(--av-primary);
+  background: var(--av-primary);
+  color: var(--av-primary-contrast, #fff);
+  transform: scale(1.06);
+}
+.av-relationship-flow__stage--complete .av-relationship-flow__node {
+  border-color: var(--av-success);
+  color: var(--av-success);
+}
+.av-relationship-flow__stage--blocked .av-relationship-flow__node {
+  border-color: var(--av-danger);
+  color: var(--av-danger);
+}
+.av-relationship-flow__stage--current,
+.av-relationship-flow__stage--complete { color: var(--av-text); }
+@media (max-width: 767px) {
+  .av-relationship-flow { overflow-x: auto; padding-bottom: var(--av-space-2); }
+  .av-relationship-flow__stage { min-width: 88px; flex: 0 0 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-relationship-flow__node { transition: none; }
+}
