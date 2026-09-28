@@ -895,7 +895,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
     setLoading(false)
   }
 
-  const formatCurrencyValue = (amount: number) => formatCurrencyValue(amount || 0, 'NGN')
+  const formatCurrencyValue = (amount: number) => formatCurrency(amount || 0, 'NGN')
 
   return (
     <div>
