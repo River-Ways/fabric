@@ -3,7 +3,9 @@
 // claim surfaced to a user should carry one of these tags so the business
 // never silently treats an inference as a fact.
 
+import { formatDate } from '../lib/format'
 import { ShieldCheck, Brain, FlaskConical, Lightbulb, Info } from 'lucide-react'
+import { formatDate } from '../lib/format'
 import { formatCurrency } from '../lib/format'
 import type { ReactNode } from 'react'
 
@@ -50,7 +52,7 @@ export function ProvenanceLine({ source, by, at, verified }: { source?: string; 
     <div className="text-[11px] text-[var(--av-text-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5">
       {source && <span>Source: {source}</span>}
       {by && <span>· by {by}</span>}
-      {at && <span>· {new Date(at).toLocaleDateString()}</span>}
+      {at && <span>· {formatDate(at)}</span>}
       {verified != null && (
         <span className={verified ? 'text-[var(--av-success)]' : 'text-[var(--av-text-muted)]'}>
           · {verified ? 'verified' : 'unverified'}
