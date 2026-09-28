@@ -3,12 +3,19 @@
 // Unifies Announcements.tsx + Merit.tsx + Events.tsx into one wall a
 // person actually opens to feel the company.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { Link, useSearchParams } from 'react-router-dom'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatDate } from '../lib/format'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
+import { formatDate } from '../lib/format'
 import {
   Cake, Award, Megaphone, CalendarDays, Vote, ThumbsUp, Plus,
   Loader2, Sparkles, MessageSquare,
@@ -181,7 +188,7 @@ function WallItem({ item }: { item: any }) {
           <div className="flex-1">
             <div className="text-sm"><b className="text-[var(--av-text)]">{item.data.recognizer_name || 'Someone'}</b> recognised <b className="text-[var(--av-text)]">{item.data.recipient_name || 'a teammate'}</b></div>
             {item.data.reason && <p className="text-sm text-[var(--av-text-secondary)] mt-1">{item.data.reason}</p>}
-            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && new Date(item.data.created_at).toLocaleDateString()}</div>
+            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && formatDate(item.data.created_at)}</div>
           </div>
         </div>
       </div>
@@ -195,7 +202,7 @@ function WallItem({ item }: { item: any }) {
           <div className="flex-1">
             <div className="font-semibold text-[var(--av-text)]">{item.data.title}</div>
             {item.data.body && <p className="text-sm text-[var(--av-text-secondary)] mt-1">{item.data.body}</p>}
-            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && new Date(item.data.created_at).toLocaleDateString()}</div>
+            <div className="text-[11px] text-[var(--av-text-muted)] mt-1">{item.data.created_at && formatDate(item.data.created_at)}</div>
           </div>
         </div>
       </div>
