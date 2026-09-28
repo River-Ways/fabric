@@ -7,7 +7,6 @@ import {
   Plus, Loader2, Check, X, AlertCircle,
   UserPlus, TrendingUp, Star, Heart, Wallet, Download, GraduationCap, Gift
 } from 'lucide-react'
-import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'performance' | 'recruitment' | 'contracts' | 'benefits' | 'training'
 
