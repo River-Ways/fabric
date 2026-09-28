@@ -6,6 +6,8 @@ import { useToast } from '../components/Toast'
 import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type LeadRequest } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
 import { ClipboardList, MapPin, Wallet } from 'lucide-react'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
+import { AvenizeIcon } from '../components/ui/avenize-icon'
 
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const
 
@@ -53,7 +55,7 @@ export default function Requests() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-[var(--av-text-muted)]">Loading requests…</p>
+          <AvenizeVisualCard kind="story" className="p-6"><p className="text-sm text-[var(--av-text-muted)]">Loading requests…</p></AvenizeVisualCard>
         ) : shown.length === 0 ? (
           <EmptyState
             gamified
@@ -67,7 +69,7 @@ export default function Requests() {
             {shown.map((r) => {
               const st = REQUEST_STATUS[r.status]
               return (
-                <div key={r.id} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+                <AvenizeVisualCard key={r.id} kind="workspace" className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-[var(--av-text)]">
