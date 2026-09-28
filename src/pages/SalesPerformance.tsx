@@ -116,7 +116,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                 {currentTarget.target_type === 'monthly' ? 'This Month' : 
                  currentTarget.target_type === 'quarterly' ? 'This Quarter' : 'This Year'}
               </p>
-              <h2 className="text-3xl font-bold">₦{currentTarget.formatNumber(revenue_target)}</h2>
+              <h2 className="text-3xl font-bold">₦{formatNumber(revenue_target)}</h2>
             </div>
             <div className="text-right">
               <p className="text-sm opacity-80">Achieved</p>
@@ -188,7 +188,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold">₦{target.formatNumber(revenue_target)}</p>
+                  <p className="font-semibold">₦{formatNumber(revenue_target)}</p>
                   <p className="text-sm text-black">₦{target.actual_revenue?.toLocaleString() || 0} achieved</p>
                 </div>
               </div>
