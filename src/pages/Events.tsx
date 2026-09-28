@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -294,7 +295,7 @@ export default function Events() {
                     <div className="flex items-center gap-4 mt-2 text-sm text-[var(--av-text)]">
                       <span className="flex items-center gap-1">
                         <Clock size={14} />
-                        {new Date(event.start_date).toLocaleDateString()}
+                        {formatDate(event.start_date)}
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin size={14} />
@@ -527,12 +528,12 @@ export default function Events() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-[var(--av-text)]">Date</p>
-                  <p className="font-medium">{new Date(selectedEvent.start_date).toLocaleDateString()}</p>
+                  <p className="font-medium">{formatDate(selectedEvent.start_date)}</p>
                 </div>
                 <div>
                   <p className="text-[var(--av-text)]">Time</p>
                   <p className="font-medium">
-                    {new Date(selectedEvent.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatTime(selectedEvent.start_date)}
                   </p>
                 </div>
                 <div>
