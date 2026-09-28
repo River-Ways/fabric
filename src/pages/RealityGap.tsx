@@ -8,6 +8,7 @@
 // business selected at onboarding but never actually touched, computed by
 // the said_vs_used RPC over user_workspace_selections + usage_events.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -149,7 +150,7 @@ function GapCard({ gap, onAction, showToast }: any) {
         <Reality label="Outcome" value={gap.outcome} />
       </div>
       {gap.notes && <p className="text-xs text-[var(--av-text-muted)] mt-2">{gap.notes}</p>}
-      <div className="text-[11px] text-[var(--av-text-muted)] mt-1 flex items-center gap-1"><Clock size={11} /> {gap.detected_at && new Date(gap.detected_at).toLocaleDateString()}</div>
+      <div className="text-[11px] text-[var(--av-text-muted)] mt-1 flex items-center gap-1"><Clock size={11} /> {gap.detected_at && formatDate(new Date(gap.detected_at))}</div>
     </div>
   )
 }
