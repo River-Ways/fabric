@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { AvenizeState } from '../components/AvenizeState'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
@@ -526,7 +527,7 @@ export default function Knowledge() {
                 <div className="mt-8 pt-4 border-t border-black/[0.06] flex items-center gap-4 text-xs text-black">
                   <span className="flex items-center gap-1">
                     <User size={12} />
-                    Last edited {new Date(selectedPage.updated_at).toLocaleDateString()}
+                    Last edited {formatDate(new Date(selectedPage.updated_at))}
                   </span>
                 </div>
               </div>
