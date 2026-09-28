@@ -3,6 +3,7 @@
 // + Recommendations + governed metrics for a month. Every number is FACT-level
 // and traceable. Read-only — it interprets; it never mutates business data.
 
+import { formatDateTime, formatDate } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -40,7 +41,7 @@ const MONTHS = (() => {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const start = d.toISOString().slice(0, 10)
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)
-    arr.push({ label: d.toLocaleDateString('en', { month: 'long', year: 'numeric' }), start, end })
+    arr.push({ label: formatDate(d, { month: 'long', year: 'numeric' }), start, end })
   }
   return arr
 })()
@@ -151,7 +152,7 @@ export default function MPRPage() {
         </div>
       </div>
 
-      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-gray-500">Generated {new Date(review.generated_at).toLocaleString()}</p></div>
+      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-gray-500">Generated {formatDateTime(new Date(review.generated_at))}</p></div>
 
       {narrative && narrative.authorized && (
         <Section title="Business Review — the story" icon={BookOpen} collapsible>
@@ -196,7 +197,7 @@ export default function MPRPage() {
       </Section>
 
       <Section title="Data Quality" icon={ShieldCheck}><div className="flex items-center gap-4 text-sm"><span className="text-[var(--av-danger)]"><strong>{review.data_quality.open_critical}</strong> critical</span><span className="text-[var(--av-warning)]"><strong>{review.data_quality.open_warning}</strong> warning</span><span className="text-[var(--av-success)]"><strong>{review.data_quality.resolved_total}</strong> resolved</span></div></Section>
-      <p className="text-[10px] text-[var(--av-text-muted)] text-center mt-4 print:text-[9px]">Generated {new Date(review.generated_at).toLocaleString()} · Every number is traceable to live business data (§9/§19). This review interprets; it does not modify your data.</p>
+      <p className="text-[10px] text-[var(--av-text-muted)] text-center mt-4 print:text-[9px]">Generated {formatDateTime(new Date(review.generated_at))} · Every number is traceable to live business data (§9/§19). This review interprets; it does not modify your data.</p>
     </div>
   )
 }
