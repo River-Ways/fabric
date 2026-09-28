@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
+import { formatDate, formatNumber } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
@@ -57,7 +57,7 @@ export default function CashFlow() {
   const formatCurrency = (value: number) => {
     if (Math.abs(value) >= 1000000) return `\u20a6${(value / 1000000).toFixed(1)}M`
     if (Math.abs(value) >= 1000) return `\u20a6${(value / 1000).toFixed(1)}K`
-    return `\u20a6${value.toLocaleString()}`
+    return `\u20a6${formatNumber(value)}`
   }
 
   if (loading) return <AvenizeState kind="loading" title="Preparing cash flow" description="Bringing income and expenses together." />
