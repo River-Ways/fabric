@@ -1,10 +1,15 @@
 // Vendor Portal — admin side of external vendor/partner workspaces
 // Vendors get controlled access to their POs, invoices, delivery and payment status.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
+import { formatDate } from '../lib/format'
 import { Truck, Loader2, Plus, UserCheck, Mail } from 'lucide-react'
 
 const PORTAL_TYPES = ['vendor', 'partner', 'contractor'] as const
@@ -163,7 +168,7 @@ export default function VendorPortal() {
                 </div>
                 <div className="flex items-center gap-2">
                   {account.last_login_at ? (
-                    <span className="text-xs text-[var(--av-text-tertiary)]">last in {new Date(account.last_login_at).toLocaleDateString()}</span>
+                    <span className="text-xs text-[var(--av-text-tertiary)]">last in {formatDate(account.last_login_at)}</span>
                   ) : (
                     <span className="text-xs text-[var(--av-warning)] flex items-center gap-1"><UserCheck size={12} /> pending</span>
                   )}
