@@ -4,7 +4,8 @@ import {
   ChevronRight, ChevronUp, CircleAlert, CircleCheck, CircleHelp,
   CircleUserRound, Clock3, FileText, FolderKanban, House, Mail, Menu,
   MoreHorizontal, Package, Pencil, Plus, Search, Settings2, ShoppingCart,
-  Trash2, Users, X, type LucideProps,
+  Trash2, Users, X, LoaderCircle, WifiOff, LockKeyhole, RefreshCw,
+  type LucideProps,
 } from 'lucide-react'
 
 export type AvenizeIconName =
@@ -13,6 +14,7 @@ export type AvenizeIconName =
   | 'alert' | 'success' | 'help' | 'person' | 'clock' | 'document'
   | 'project' | 'home' | 'mail' | 'menu' | 'more' | 'package' | 'edit'
   | 'add' | 'search' | 'settings' | 'order' | 'delete' | 'people' | 'close'
+  | 'loading' | 'offline' | 'lock' | 'refresh'
 
 const icons: Record<AvenizeIconName, ComponentType<LucideProps>> = {
   activity: Activity, 'arrow-right': ArrowRight, briefcase: BriefcaseBusiness,
@@ -22,7 +24,8 @@ const icons: Record<AvenizeIconName, ComponentType<LucideProps>> = {
   document: FileText, project: FolderKanban, home: House, mail: Mail, menu: Menu,
   more: MoreHorizontal, package: Package, edit: Pencil, add: Plus,
   search: Search, settings: Settings2, order: ShoppingCart, delete: Trash2,
-  people: Users, close: X,
+  people: Users, close: X, loading: LoaderCircle, offline: WifiOff,
+  lock: LockKeyhole, refresh: RefreshCw,
 }
 
 export interface AvenizeIconProps extends Omit<LucideProps, 'size'> {
