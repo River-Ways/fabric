@@ -1,6 +1,6 @@
 // Trust & Recovery — §50-51 of the Master Directive.
 import { useState, useEffect } from 'react'
-import { formatRelativeTime } from '../lib/format'
+import { formatRelativeTime, formatDateTime } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
@@ -115,7 +115,7 @@ export default function TrustRecovery() {
             <PostureItem ok label="Tenant isolation" detail="Business data is protected by tenant-isolation policies." />
             <PostureItem ok={h?.audit_healthy ?? false} label="Audit trigger integrity" detail={h?.audit_healthy ? 'No gaps detected in monitored tables.' : 'Gaps detected or health check unavailable.'} />
           </div>
-          <p className="text-[10px] text-[var(--av-text-muted)] mt-2">Checked {h ? new Date(h.checked_at).toLocaleString() : '—'}.</p>
+          <p className="text-[10px] text-[var(--av-text-muted)] mt-2">Checked {h ? formatDateTime(h.checked_at) : '—'}.</p>
         </div>
       </section>
 
@@ -130,4 +130,4 @@ export default function TrustRecovery() {
 function Section({ title, icon: Icon, children }: { title: string; icon: any; children: React.ReactNode }) { return <div className="rounded-2xl bg-[var(--av-surface)] p-5 shadow-[var(--av-shadow-sm)] mb-4"><h3 className="text-sm font-semibold flex items-center gap-1.5 mb-3"><Icon size={16} className="text-[var(--av-primary)]" />{title}</h3>{children}</div> }
 function Metric({ label, value, tone, small }: { label: string; value: any; tone: string; small?: boolean }) { return <div className="rounded-xl bg-[var(--av-surface-2)] p-3"><div className={`${small ? 'text-sm' : 'text-xl'} font-semibold`} style={{ color: tone }}>{value}</div><div className="text-[10px] text-[var(--av-text-muted)] uppercase tracking-wide">{label}</div></div> }
 function PostureItem({ ok, label, detail }: { ok: boolean; label: string; detail: string }) { return <div className="rounded-xl border border-[var(--av-border)] p-3 flex items-start gap-2">{ok ? <CheckCircle2 size={16} className="text-[var(--av-success)] shrink-0 mt-0.5" /> : <AlertTriangle size={16} className="text-[var(--av-warning)] shrink-0 mt-0.5" />}<div><p className="text-xs font-medium">{label}</p><p className="text-[10px] text-[var(--av-text-muted)]">{detail}</p></div></div> }
-function timeAgo(iso: string | null | undefined) { if (!iso) return 'unknown'; const d = new Date(iso); if (Number.isNaN(d.getTime())) return 'unknown'; const s = Math.max(0, Math.floor((Date.now()-d.getTime())/1000)); if(s<60)return'just now'; if(s<3600)return`${Math.floor(s/60)}m ago`; if(s<86400)return`${Math.floor(s/3600)}h ago`; return`${Math.floor(s/86400)}d ago` }
+const timeAgo = formatRelativeTime
