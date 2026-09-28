@@ -8,6 +8,7 @@
 // RLS + membership-guarded RPCs are the real boundary.
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { formatNumber } from '../lib/format'
 import {
   Landmark, Users, Plus, X, Vote, FileText, AlertTriangle,
   GitBranch, ChevronRight, ChevronDown, Mail, Phone, Calendar,
@@ -77,7 +78,7 @@ function fmtDate(d: string | null | undefined): string {
 }
 
 function fmtCompact(n: number): string {
-  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  return formatNumber(n, { notation: 'compact', maximumFractionDigits: 1 })
 }
 
 function printBoardPack(report: BoardReport): void {
