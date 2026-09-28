@@ -86,7 +86,7 @@ export default function Requests() {
                     <div className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--av-text-secondary)]">
                       {r.quantity && <span>Qty {r.quantity}</span>}
                       {r.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{r.location}</span>}
-                      {r.budget && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" />₦{r.formatNumber(budget)}</span>}
+                      {r.budget && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" />₦{formatNumber(budget)}</span>}
                     </div>
                   )}
                   {r.description && <p className="mt-2 line-clamp-2 text-xs text-[var(--av-text-muted)]">{r.description}</p>}
