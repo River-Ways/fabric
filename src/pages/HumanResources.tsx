@@ -7,6 +7,7 @@ import {
   Plus, Loader2, Check, X, AlertCircle,
   UserPlus, TrendingUp, Star, Heart, Wallet, Download, GraduationCap, Gift
 } from 'lucide-react'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'performance' | 'recruitment' | 'contracts' | 'benefits' | 'training'
 
@@ -123,7 +124,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         {cards.map((card) => (
           <div 
             key={card.label} 
-            className="rounded-2xl p-5 transition-all hover:-translate-y-0.5"
+            className="av-visual-card av-visual-card--signal rounded-2xl p-5 transition-all hover:-translate-y-0.5"
             style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}
           >
             <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: card.bg }}>
@@ -137,7 +138,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Quick Actions */}
-        <div className="rounded-2xl p-6" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}>
+        <div className="av-visual-card av-visual-card--action rounded-2xl p-6" style={{ backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04)' }}>
           <h3 className="font-semibold mb-4" style={{ color: 'var(--av-text)' }}>Quick Actions</h3>
           <div className="space-y-2">
             <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
