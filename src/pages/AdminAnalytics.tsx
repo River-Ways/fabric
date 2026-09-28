@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatDate, formatTime, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   BarChart3, Users, Activity, TrendingUp, Clock, 
@@ -74,7 +74,7 @@ export default function AdminAnalytics() {
       const date = new Date(now)
       date.setDate(date.getDate() - i)
       const dateStr = date.toISOString().split('T')[0]
-      const label = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+      const label = formatDate(date, { year: undefined, weekday: 'short', month: 'short', day: 'numeric' })
       
       const count = events.filter(e => 
         e.created_at && e.created_at.startsWith(dateStr)
@@ -183,7 +183,7 @@ export default function AdminAnalytics() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard
           title="Total Events"
-          value={analytics?.totalEvents?.toLocaleString() || '0'}
+          value={formatNumber(analytics?.totalEvents || 0)}
           subtitle={`Last ${timeRange} days`}
           icon={<Activity size={20} />}
           color="bg-[var(--av-primary-soft)]"
@@ -308,7 +308,7 @@ export default function AdminAnalytics() {
                         <span className="font-medium text-sm capitalize">
                           {cat.category.replace('_', ' ')}
                         </span>
-                        <span className="text-sm text-black">{cat.count.toLocaleString()}</span>
+                        <span className="text-sm text-black">{formatNumber(cat.count)}</span>
                       </div>
                       <div className="h-2 bg-black/10 rounded-full overflow-hidden">
                         <div 
@@ -409,7 +409,7 @@ export default function AdminAnalytics() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-sm truncate">{event.event_name}</span>
                         <span className="text-[10px] text-black shrink-0">
-                          {new Date(event.created_at).toLocaleTimeString()}
+                          {formatTime(event.created_at)}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
@@ -469,7 +469,7 @@ function SummaryCard({ title, value, subtitle, icon, color }: any) {
 function DatabaseStat({ label, value }: any) {
   return (
     <div className="p-4 bg-black/[0.02] rounded-xl">
-      <div className="text-2xl font-bold font-mono">{value?.toLocaleString()}</div>
+      <div className="text-2xl font-bold font-mono">{formatNumber(value || 0)}</div>
       <div className="text-sm text-black">{label}</div>
     </div>
   )
