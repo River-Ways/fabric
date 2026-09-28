@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatCurrency } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { Link } from 'react-router-dom'
@@ -28,7 +28,7 @@ const money = (v: number) =>
   v >= 1e9 ? `₦${(v / 1e9).toFixed(1)}B` :
   v >= 1e6 ? `₦${(v / 1e6).toFixed(1)}M` :
   v >= 1e3 ? `₦${(v / 1e3).toFixed(0)}k` :
-  `₦${v.toLocaleString()}`
+  formatCurrency(v, 'NGN')
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
