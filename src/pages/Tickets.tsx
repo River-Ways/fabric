@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -287,7 +288,7 @@ export default function Tickets() {
                   </div>
                   <p className="text-sm font-medium text-[var(--av-text)] line-clamp-1">{ticket.subject}</p>
                   <p className="text-xs text-[var(--av-text)] mt-1">
-                    {ticket.customer_name ?? 'Unknown'} · {new Date(ticket.created_at).toLocaleDateString()}
+                    {ticket.customer_name ?? 'Unknown'} · {formatDate(ticket.created_at)}
                   </p>
                 </button>
               )
@@ -336,7 +337,7 @@ export default function Tickets() {
                 </div>
                 <div>
                   <p className="text-sm font-medium">{selectedTicket.customer_name ?? 'Customer'}</p>
-                  <p className="text-xs text-[var(--av-text)]">{new Date(selectedTicket.created_at).toLocaleString()}</p>
+                  <p className="text-xs text-[var(--av-text)]">{formatDateTime(selectedTicket.created_at)}</p>
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   <span className={`text-xs px-2 py-0.5 rounded-full ${PRIORITY_CONFIG[selectedTicket.priority].color} bg-current/10`}>
@@ -370,7 +371,7 @@ export default function Tickets() {
                         <span className="ml-2 text-xs bg-[var(--av-warning-soft)] text-[var(--av-warning)] px-1.5 py-0.5 rounded">Internal</span>
                       )}
                     </p>
-                    <p className="text-xs text-[var(--av-text)]">{new Date(reply.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-[var(--av-text)]">{formatDateTime(reply.created_at)}</p>
                   </div>
                 </div>
                 <p className="text-sm text-[var(--av-text)] whitespace-pre-wrap">{reply.content}</p>
