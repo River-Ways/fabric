@@ -3,7 +3,7 @@
 // statements are recorded observations with mandatory provenance.
 
 import { formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
@@ -97,7 +97,7 @@ export default function MarketIndex() {
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]"><h2 className="font-semibold text-[var(--av-text)] mb-3">External benchmarks</h2>
         {data?.benchmarks?.length?<div className="space-y-3">{data.benchmarks.map((b:any,i:number)=><div key={i} className="text-sm border-b border-[var(--av-border)] last:border-0 pb-3">
-          <div className="flex justify-between gap-3"><div><div className="font-medium capitalize">{String(b.metric).replace(/_/g,' ')}</div>{b.geography&&<div className="text-xs text-[var(--av-text-secondary)]">{b.geography}{b.industry?` · ${}b.industry}`:''}</div>}</div><span className="font-semibold">{b.value}{b.currency?` ${}b.currency}`:''}</span></div>
+          <div className="flex justify-between gap-3"><div><div className="font-medium capitalize">{String(b.metric).replace(/_/g,' ')}</div>{b.geography&&<div className="text-xs text-[var(--av-text-secondary)]">{b.geography}{b.industry ? ` · ${b.industry}` : ''}</div>}</div><span className="font-semibold">{b.value}{b.currency ? ` ${b.currency}` : ''}</span></div>
           <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--av-text-muted)]"><span className="flex items-center gap-1"><ExternalLink size={11}/>{b.source}</span>{b.source_date&&<span>{formatDate(b.source_date)}</span>}{b.freshness&&<span className="capitalize">{b.freshness}</span>}</div>
           {b.methodology&&<div className="text-xs text-[var(--av-text-secondary)] mt-1">Method: {b.methodology}</div>}
         </div>)}</div>:<ClaimNote>No benchmark figures are available yet. Add only source-backed market figures with provenance.</ClaimNote>}
@@ -131,6 +131,6 @@ function ObservationCard({observation:o}:{observation:Observation}) {
     <p className="text-sm text-[var(--av-text-secondary)] mt-2 whitespace-pre-wrap">{o.observation}</p><div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--av-text-muted)]"><span>{o.source}</span>{o.geography&&<span>· {o.geography}</span>}{o.industry&&<span>· {o.industry}</span>}<a href={o.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[var(--av-primary)]"><ExternalLink size={11}/>Source</a></div>
   </article>
 }
-function Field({label,children,full=false}:{label:string;children:React.ReactNode;full?:boolean}) {
+function Field({label,children,full=false}:{label:string;children:ReactNode;full?:boolean}) {
   return <label className={full?'sm:col-span-2 block':'block'}><span className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1">{label}</span>{children}</label>
 }
