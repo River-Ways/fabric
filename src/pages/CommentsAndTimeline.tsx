@@ -497,7 +497,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                       <p className="text-sm text-black mt-1">{timelineItem.description}</p>
                     )}
                     <span className="text-xs text-black mt-1 block">
-                      {new Date(timelineItem.created_at).toLocaleString()}
+                      {formatDateTime(timelineItem.created_at)}
                     </span>
                   </div>
                 </div>
@@ -599,7 +599,7 @@ export function CommentsPage() {
                       </span>
                     </div>
                     <span className="text-xs text-black">
-                      {new Date(comment.created_at).toLocaleString()}
+                      {formatDateTime(comment.created_at)}
                     </span>
                   </div>
                   <p className="text-sm">{comment.content}</p>
