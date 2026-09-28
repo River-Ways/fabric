@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // Freshness badge — rendered on real-time views per Architecture §8.
 // Shows last-update time and a staleness tier so users never trust a
 // number without knowing how current it is.
@@ -43,7 +44,7 @@ export default function FreshnessBadge({ businessId, entityType, entityId, compa
 
   return (
     <span
-      title={at ? `Last updated ${new Date(at).toLocaleString()}` : 'No recorded updates'}
+      title={at ? `Last updated ${formatDateTime(at)}` : 'No recorded updates'}
       className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium"
       style={{ backgroundColor: meta.color + '14', color: meta.color }}
     >
