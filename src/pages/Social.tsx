@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast'
 import { ListSkeleton } from '../components/Skeleton'
 import EntitlementGate from '../components/EntitlementGate'
 import { Globe, Camera, Calendar, BarChart3, Palette, Send, Image, Eye, Heart, MessageCircle, Share2 } from 'lucide-react'
+import { formatNumber, formatDateTime } from '../lib/format'
 
 type SocialPost = {
   id: string
@@ -333,7 +334,7 @@ export default function Social() {
                   )}
                   {post.status === 'scheduled' && post.scheduled_at && (
                     <p className="text-xs text-black">
-                      Scheduled for {new Date(post.scheduled_at).toLocaleString()}
+                      Scheduled for {formatDateTime(post.scheduled_at)}
                     </p>
                   )}
                 </div>
@@ -373,11 +374,11 @@ export default function Social() {
                       <div className="space-y-1">
                         <div className="flex justify-between text-xs">
                           <span className="text-black">Followers</span>
-                          <span className="font-medium">{totalFollowers.toLocaleString()}</span>
+                          <span className="font-medium">{formatNumber(totalFollowers)}</span>
                         </div>
                         <div className="flex justify-between text-xs">
                           <span className="text-black">Engagement</span>
-                          <span className="font-medium">{totalEngagement.toLocaleString()}</span>
+                          <span className="font-medium">{formatNumber(totalEngagement)}</span>
                         </div>
                       </div>
                     </div>
@@ -391,25 +392,25 @@ export default function Social() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="text-center p-3 bg-black/[0.02] rounded-xl">
                     <p className="text-2xl font-semibold text-black">
-                      {metrics.reduce((sum, m) => sum + m.followers_count, 0).toLocaleString()}
+                      {formatNumber(metrics.reduce((sum, m) => sum + m.followers_count, 0))}
                     </p>
                     <p className="text-xs text-black mt-1">Total Followers</p>
                   </div>
                   <div className="text-center p-3 bg-black/[0.02] rounded-xl">
                     <p className="text-2xl font-semibold text-black">
-                      {metrics.reduce((sum, m) => sum + m.engagement_count, 0).toLocaleString()}
+                      {formatNumber(metrics.reduce((sum, m) => sum + m.engagement_count, 0))}
                     </p>
                     <p className="text-xs text-black mt-1">Engagements</p>
                   </div>
                   <div className="text-center p-3 bg-black/[0.02] rounded-xl">
                     <p className="text-2xl font-semibold text-black">
-                      {metrics.reduce((sum, m) => sum + m.impressions_count, 0).toLocaleString()}
+                      {formatNumber(metrics.reduce((sum, m) => sum + m.impressions_count, 0))}
                     </p>
                     <p className="text-xs text-black mt-1">Impressions</p>
                   </div>
                   <div className="text-center p-3 bg-black/[0.02] rounded-xl">
                     <p className="text-2xl font-semibold text-black">
-                      {metrics.reduce((sum, m) => sum + m.reach_count, 0).toLocaleString()}
+                      {formatNumber(metrics.reduce((sum, m) => sum + m.reach_count, 0))}
                     </p>
                     <p className="text-xs text-black mt-1">Reach</p>
                   </div>
