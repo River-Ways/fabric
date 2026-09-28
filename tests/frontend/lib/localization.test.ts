@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { resolveRegionalSettings } from '../../../src/lib/localization'
-import { formatCurrency, formatRelativeTime } from '../../../src/lib/format'
+import { formatCurrency, formatRelativeTime, formatDate, formatDateTime, formatNumber, formatTime } from '../../../src/lib/format'
 import { setActiveCurrency, setActiveLocale } from '../../../src/lib/localizationRuntime'
 
 describe('regional localization context', () => {
@@ -28,6 +28,14 @@ describe('regional localization context', () => {
     expect(formatCurrency(1234.5)).toContain('€')
     setActiveLocale('en-US')
     expect(formatCurrency(1234.5)).toContain('€')
+  })
+
+  it('formats dates, times, and numbers through the active locale', () => {
+    setActiveLocale('de-DE')
+    expect(formatNumber(1234567)).toContain('1.234')
+    expect(formatDate('2026-09-28T12:00:00Z')).toMatch(/28|2026/)
+    expect(formatDateTime('2026-09-28T12:00:00Z')).toMatch(/2026|28/)
+    expect(formatTime('2026-09-28T12:00:00Z')).toMatch(/12|14|00/)
   })
 
   it('localizes relative time through the active locale', () => {
