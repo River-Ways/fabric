@@ -54,7 +54,8 @@
     "verify:cloudflare-live": "VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs",
     "test:ux:production": "node scripts/run-production-auth-funnel.mjs",
     "test:production:auth": "node scripts/run-production-auth-funnel.mjs",
-    "test:production:telemetry": "node scripts/run-production-telemetry.mjs"
+    "test:production:telemetry": "node scripts/run-production-telemetry.mjs",
+    "avenize:localization:format-gate": "node scripts/localization-format-gate.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
