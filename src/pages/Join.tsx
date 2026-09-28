@@ -1,6 +1,10 @@
+import { formatDate } from '../lib/format'
 import { useEffect, useState, type FormEvent } from 'react'
+import { formatDate } from '../lib/format'
 import { useParams, Link, useNavigate } from 'react-router-dom'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 
 type InviteInfo = {
@@ -382,7 +386,7 @@ export default function Join() {
 
           {info.expires_at && (
             <p className="text-xs text-center text-black">
-              Expires {new Date(info.expires_at).toLocaleDateString()}
+              Expires {formatDate(info.expires_at)}
             </p>
           )}
         </div>
