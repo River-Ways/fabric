@@ -183,7 +183,7 @@ export default function AdminAnalytics() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard
           title="Total Events"
-          value={analytics?.totalEvents?.toLocaleString() || '0'}
+          value={analytics?.formatNumber(totalEvents ?? 0) || '0'}
           subtitle={`Last ${timeRange} days`}
           icon={<Activity size={20} />}
           color="bg-[var(--av-primary-soft)]"
@@ -469,7 +469,7 @@ function SummaryCard({ title, value, subtitle, icon, color }: any) {
 function DatabaseStat({ label, value }: any) {
   return (
     <div className="p-4 bg-black/[0.02] rounded-xl">
-      <div className="text-2xl font-bold font-mono">{value?.toLocaleString()}</div>
+      <div className="text-2xl font-bold font-mono">{formatNumber(value ?? 0)}</div>
       <div className="text-sm text-black">{label}</div>
     </div>
   )
