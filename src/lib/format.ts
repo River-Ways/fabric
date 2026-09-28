@@ -22,6 +22,12 @@ export function formatDateTime(dateStr: string | Date): string {
   return formatDate(dateStr, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
+export function formatMonth(date: string | Date): string {
+  const d = typeof date === 'string' ? new Date(date) : date
+  if (Number.isNaN(d.getTime())) return '—'
+  return new Intl.DateTimeFormat(currentIntlLocale(), { month: 'long' }).format(d)
+}
+
 export function formatNumber(value: number, opts: Intl.NumberFormatOptions = {}): string {
   return new Intl.NumberFormat(currentIntlLocale(), opts).format(value)
 }
