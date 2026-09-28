@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -257,7 +257,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold">₦{account.balance?.toLocaleString()}</p>
+                <p className="font-semibold">{account.balance != null ? formatCurrency(account.balance, 'NGN') : '—'}</p>
                 <span className="text-xs bg-black/10 px-2 py-0.5 rounded capitalize">{account.account_type}</span>
               </div>
             </div>
@@ -372,7 +372,7 @@ function VATTab({ businessId }: { businessId?: string }) {
                 <p className="font-medium mt-1">{record.client_name}</p>
               </div>
               <div className="text-right">
-                <p className="font-semibold">₦{record.vat_amount?.toLocaleString()}</p>
+                <p className="font-semibold">{record.vat_amount != null ? formatCurrency(record.vat_amount, 'NGN') : '—'}</p>
                 <span className={`text-xs px-2 py-0.5 rounded-full ${record.status === 'filed' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]'}`}>
                   {record.status}
                 </span>
@@ -478,10 +478,10 @@ function WHTTab({ businessId }: { businessId?: string }) {
                   <span className="text-sm text-black">{record.service_type}</span>
                 </div>
                 <p className="font-medium mt-1">{record.beneficiary_name}</p>
-                <p className="text-sm text-black">₦{record.gross_amount?.toLocaleString()} @ {record.withholding_rate}%</p>
+                <p className="text-sm text-black">{record.gross_amount != null ? formatCurrency(record.gross_amount, 'NGN') : '—'} @ {record.withholding_rate}%</p>
               </div>
               <div className="text-right">
-                <p className="font-semibold text-[var(--av-warning)]">₦{record.withholding_amount?.toLocaleString()}</p>
+                <p className="font-semibold text-[var(--av-warning)]">{record.withholding_amount != null ? formatCurrency(record.withholding_amount, 'NGN') : '—'}</p>
                 <span className={`text-xs px-2 py-0.5 rounded-full ${record.status === 'remitted' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]'}`}>
                   {record.status}
                 </span>
@@ -593,7 +593,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
                   <p className="text-sm text-black">{debtor.invoice_number}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-danger)]">₦{debtor.outstanding_amount?.toLocaleString()}</p>
+                  <p className="font-semibold text-[var(--av-danger)]">{debtor.outstanding_amount != null ? formatCurrency(debtor.outstanding_amount, 'NGN') : '—'}</p>
                   {debtor.days_overdue > 0 ? (
                     <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-0.5 rounded">{debtor.days_overdue} days overdue</span>
                   ) : (
@@ -698,7 +698,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
                   <p className="text-sm text-black">{creditor.invoice_number}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-warning)]">₦{creditor.outstanding_amount?.toLocaleString()}</p>
+                  <p className="font-semibold text-[var(--av-warning)]">{creditor.outstanding_amount != null ? formatCurrency(creditor.outstanding_amount, 'NGN') : '—'}</p>
                   {creditor.days_overdue > 0 ? (
                     <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-0.5 rounded">{creditor.days_overdue} days overdue</span>
                   ) : creditor.due_date ? (
