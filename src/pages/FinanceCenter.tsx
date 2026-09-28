@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -211,7 +211,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
       {/* Total Balance */}
       <div className="bg-emerald-600 rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total Bank Balance</p>
-        <h2 className="text-3xl font-bold">₦{totalBalance.toLocaleString()}</h2>
+        <h2 className="text-3xl font-bold">₦{formatNumber(totalBalance)}</h2>
       </div>
 
       <div className="flex justify-between items-center mb-4">
@@ -317,7 +317,7 @@ function VATTab({ businessId }: { businessId?: string }) {
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="bg-blue-600 rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total VAT</p>
-          <h2 className="text-2xl font-bold">₦{totalVAT.toLocaleString()}</h2>
+          <h2 className="text-2xl font-bold">₦{formatNumber(totalVAT)}</h2>
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Pending Filing</p>
@@ -433,7 +433,7 @@ function WHTTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="bg-[var(--av-warning)] rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total WHT</p>
-        <h2 className="text-3xl font-bold">₦{totalWHT.toLocaleString()}</h2>
+        <h2 className="text-3xl font-bold">₦{formatNumber(totalWHT)}</h2>
       </div>
 
       <div className="flex justify-between items-center mb-4">
@@ -544,7 +544,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="bg-[var(--av-danger)] rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total Outstanding</p>
-          <h2 className="text-2xl font-bold">₦{totalOutstanding.toLocaleString()}</h2>
+          <h2 className="text-2xl font-bold">₦{formatNumber(totalOutstanding)}</h2>
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Overdue</p>
@@ -657,7 +657,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="bg-[var(--av-warning)] rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total Payable</p>
-        <h2 className="text-3xl font-bold">₦{totalOutstanding.toLocaleString()}</h2>
+        <h2 className="text-3xl font-bold">₦{formatNumber(totalOutstanding)}</h2>
       </div>
 
       <div className="flex justify-between items-center mb-4">
