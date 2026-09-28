@@ -256,9 +256,9 @@ function PayrollTab({ businessId }: { businessId?: string }) {
                 <span className={`text-xs px-2 py-1 rounded-full ${statusColors[run.status]}`}>{run.status}</span>
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm">
-                <div><span className="text-black">Gross</span><div className="font-medium">₦{run.total_gross?.toLocaleString()}</div></div>
-                <div><span className="text-black">Deductions</span><div className="font-medium text-[var(--av-danger)]">-₦{run.total_deductions?.toLocaleString()}</div></div>
-                <div><span className="text-black">Net Pay</span><div className="font-medium text-[var(--av-success)]">₦{run.total_net?.toLocaleString()}</div></div>
+                <div><span className="text-black">Gross</span><div className="font-medium">{formatCurrency(run.total_gross || 0, 'NGN')}</div></div>
+                <div><span className="text-black">Deductions</span><div className="font-medium text-[var(--av-danger)]">-{formatCurrency(run.total_deductions || 0, 'NGN')}</div></div>
+                <div><span className="text-black">Net Pay</span><div className="font-medium text-[var(--av-success)]">{formatCurrency(run.total_net || 0, 'NGN')}</div></div>
               </div>
             </div>
           ))}
