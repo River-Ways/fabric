@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatCurrency } from '../lib/format'
 // CompanyHome — the "My Work" attention-first hub.
 //
 // The user's vision: "Good morning, David. 3 things need you."
@@ -58,7 +58,7 @@ interface ActionItem {
   to: string
 }
 
-const getCurrentMonth = () => new Date().toLocaleString('default', { month: 'long' })
+const getCurrentMonth = () => formatDate(new Date(), { month: 'long', year: undefined, day: undefined })
 const getGreeting = () => {
   const h = new Date().getHours()
   if (h < 12) return 'Good morning'
@@ -103,7 +103,7 @@ export default function CompanyHome() {
 
         if (approvals) {
           approvals.forEach((a: any) => {
-            const amount = a.data?.amount ? `₦${Number(a.data.amount).toLocaleString()}` : undefined
+            const amount = a.data?.amount ? formatCurrency(Number(a.data.amount), 'NGN') : undefined
             items.push({
               id: a.id,
               type: 'approval',
@@ -365,7 +365,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
           {nba.action.expected_impact && nba.action.expected_impact.amount != null && nba.action.expected_impact.amount > 0 && (
             <p className="text-sm mb-2" style={{ color: BRAND.success }}>
               <TrendingUp size={12} className="inline mr-1" />
-              Expected impact: ₦{nba.action.expected_impact.amount.toLocaleString()}
+              Expected impact: {formatCurrency(nba.action.expected_impact.amount, 'NGN')}
               {nba.action.expected_impact.description ? ` — ${nba.action.expected_impact.description}` : ''}
             </p>
           )}
@@ -471,7 +471,7 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
                 {dueDate && (
                   <p className="text-xs mt-0.5" style={{ color: overdue ? BRAND.danger : BRAND.textMuted }}>
                     {overdue ? 'Overdue · ' : 'Due '}
-                    {dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    {formatDate(dueDate, { month: 'short', year: undefined, day: 'numeric' })}
                   </p>
                 )}
               </div>
