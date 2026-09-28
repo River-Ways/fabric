@@ -1,3 +1,5 @@
+import { formatDateTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { CheckCircle2, AlertTriangle, ShieldAlert, Database } from 'lucide-react'
 import type { SarahAdjudicationResult } from '../lib/sarahAdjudication'
 
@@ -31,7 +33,7 @@ export function SarahEvidenceCard({ result }: { result: SarahAdjudicationResult 
                   <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[10px] text-[var(--av-text-muted)]">
                     <span>Source: {item.source}</span>
                     <span>Confidence: {item.confidence}</span>
-                    <span>Observed: {new Date(item.observedAt).toLocaleString()}</span>
+                    <span>Observed: {formatDateTime(item.observedAt)}</span>
                   </div>
                   {item.uncertainty && <div className="text-[10px] text-[var(--av-text-muted)] mt-1">Uncertainty: {item.uncertainty}</div>}
                 </div>
