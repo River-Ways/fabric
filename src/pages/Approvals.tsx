@@ -1,3 +1,4 @@
+import { formatDate, formatCurrency } from '../lib/format'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
@@ -177,7 +178,7 @@ export default function Approvals() {
   }
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-NG', {
+    return formatDate(date, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -186,7 +187,7 @@ export default function Approvals() {
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
+    return formatCurrency(amount, 'NGN',
       style: 'currency',
       currency: 'NGN',
     }).format(amount)
