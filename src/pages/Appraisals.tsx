@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // Appraisals Page
 // Employee performance reviews and evaluations
 
@@ -443,7 +444,7 @@ export default function AppraisalsPage() {
                     <div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text-muted)]">
                       {review.review_period && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{review.review_period}</span>}
                       {review.reviewer_name && <span>Reviewed by {review.reviewer_name}</span>}
-                      <span className="text-[var(--av-text-disabled)]">{new Date(review.created_at).toLocaleDateString()}</span>
+                      <span className="text-[var(--av-text-disabled)]">{formatDate(review.created_at)}</span>
                     </div>
                   </div>
                   <ChevronRight className={`w-5 h-5 text-[var(--av-text-disabled)] transition-transform ${expandedReview === review.id ? 'rotate-90' : ''}`} />
