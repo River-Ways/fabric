@@ -1,6 +1,6 @@
 # Avenize Visual System v1.0
 
-Status: Implementation foundation
+Status: Active implementation layer
 Purpose: operationalize the approved Avenize visual direction without replacing the existing UX constitution.
 
 ## Visual thesis
@@ -8,8 +8,8 @@ Avenize is editorial clarity + operational intelligence + human warmth.
 The visual system is Typography + Color + Space + Shape + Surfaces + Iconography + Data + Imagery + Motion + Density + Localization + Accessibility.
 
 ## Typography
-- Current runtime remains Geist until the Hanken migration is installed and verified.
-- Hanken Grotesk is the approved next product-type candidate.
+- Hanken Grotesk is bundled and loaded by the application runtime as the product UI font.
+- Geist remains available where legacy surfaces still depend on it; this is a compatibility dependency, not the product typography direction.
 - The migration must use a real bundled/self-hosted font, not an unverified CSS-only font-family declaration.
 - Hanken must be tested for numerals, NGN symbol, long labels, dense tables, mobile sizes, dark mode and supported scripts before becoming the runtime default.
 - California remains an editorial accent direction only after the exact family/foundry and license are identified.
@@ -74,6 +74,15 @@ WCAG 2.2 AA baseline. Color never carries meaning alone. Focus states remain vis
 
 ## Implementation law
 Feature code consumes Avenize tokens, Avenize primitives, the Avenize icon adapter and canonical motion values. Do not import arbitrary icon sets or invent visual tokens inside feature code.
+
+## Current implementation coverage
+- Foundation tokens and visual primitives: active.
+- Avenize icon adapter: active across migrated core primitives and state/feedback surfaces.
+- Card taxonomy: active across Dashboard, CRM, Leads, Meetings, Requests, Requisitions, Quotes, Sales Orders, Projects, Finance and HR surfaces.
+- Business relationship flow: active on the Dashboard commercial journey.
+- Finance Center visual-card migration: complete through the current closeout pass.
+- Hanken Grotesk: bundled and loaded in the runtime; rendered multilingual QA remains part of final visual certification.
+- California: intentionally not activated until the exact family/foundry and license are verified.
 
 ## Migration order
 1. Foundations and tokens.
