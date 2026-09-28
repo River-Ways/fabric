@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -183,7 +184,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                     </span>
                   </div>
                   <p className="text-sm text-black">
-                    {new Date(target.period_start).toLocaleDateString()} - {new Date(target.period_end).toLocaleDateString()}
+                    {formatDate(target.period_start)} - {formatDate(target.period_end)}
                   </p>
                 </div>
                 <div className="text-right">
@@ -357,7 +358,7 @@ function ForecastingTab({ businessId }: { businessId?: string }) {
 
     const byMonth = new Map<string, { pipeline: number; commit: number; best: number; worst: number }>()
     for (const d of data || []) {
-      const key = new Date(d.expected_close).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+      const key = formatDate(d.expected_close)
       const value = Number(d.value) || 0
       const entry = byMonth.get(key) || { pipeline: 0, commit: 0, best: 0, worst: 0 }
       entry.pipeline += value
