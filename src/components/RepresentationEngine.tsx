@@ -12,6 +12,7 @@
 // No external charting library — SVG sparklines + CSS bars. Build-from-within.
 
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
+import { formatCurrency, formatNumber } from '../lib/format'
 import {
   Hash, TrendingUp, Target as TargetIcon, PieChart, Table as TableIcon,
   ChevronDown, Info,
@@ -65,12 +66,12 @@ function formatValue(value: number | null, unit?: string): string {
     if (abs >= 1_000_000_000) return `₦${(value / 1_000_000_000).toFixed(1)}B`
     if (abs >= 1_000_000) return `₦${(value / 1_000_000).toFixed(1)}M`
     if (abs >= 1_000) return `₦${(value / 1_000).toFixed(0)}K`
-    return `₦${Math.round(value).toLocaleString()}`
+    return formatCurrency(Math.round(value), 'NGN')
   }
   if (unit === 'percent') return `${Math.round(value)}%`
   if (unit === 'duration_days') return `${Math.round(value)}d`
   if (unit === 'ratio') return value.toFixed(2)
-  return Number.isInteger(value) ? value.toLocaleString() : value.toFixed(1)
+  return Number.isInteger(value) ? formatNumber(value) : formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 
 // ---------------------------------------------------------------------------
