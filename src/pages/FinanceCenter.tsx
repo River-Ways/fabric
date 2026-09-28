@@ -7,6 +7,7 @@ import {
   Building2, CreditCard, FileText, Plus, Loader2,
   TrendingUp, TrendingDown, ArrowRight, Receipt, Banknote, CheckCircle2
 } from 'lucide-react'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
@@ -108,7 +109,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
@@ -155,7 +156,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       </div>
 
       {/* Net Position */}
-      <div className="mt-6 bg-[var(--av-primary)] rounded-2xl p-6 text-white">
+      <div className="av-visual-card av-visual-card--signal mt-6 bg-[var(--av-primary)] rounded-2xl p-6 text-white">
         <p className="text-sm opacity-80 mb-2">Net Working Capital</p>
         <h2 className="text-3xl font-bold">₦{((stats.totalDebtors - stats.totalCreditors) / 1000000).toFixed(1)}M</h2>
         <p className="text-sm opacity-80 mt-2">Debtors - Creditors</p>
