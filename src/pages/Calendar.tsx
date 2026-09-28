@@ -395,7 +395,7 @@ export default function Calendar() {
                           <span className="flex items-center gap-1">
                             <Clock size={12} />
                             {formatTime(start)}
-                            {end && ` - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+                            {end && ` - ${formatTime(end)}`}
                           </span>
                         )}
                         {event.all_day && 'All day'}
