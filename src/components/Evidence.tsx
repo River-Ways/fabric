@@ -1,3 +1,4 @@
+import { formatCurrency, formatDate, formatNumber } from '../lib/format'
 // Evidence labeling — the platform-wide fact/inference/estimate/recommendation
 // model (Master Build Guide §20, Thinking Framework §6). Every material
 // claim surfaced to a user should carry one of these tags so the business
@@ -72,7 +73,7 @@ function formatEvidenceValue(v: unknown): string {
     // Heuristic: amounts > 100 with currency-ish keys render as plain numbers;
     // ratios (0–1) render as %.
     if (v > 0 && v < 1 && Number.isFinite(v)) return `${(v * 100).toFixed(1)}%`
-    return v.toLocaleString()
+    return formatNumber(v)
   }
   if (typeof v === 'boolean') return v ? 'yes' : 'no'
   if (typeof v === 'string') return v
