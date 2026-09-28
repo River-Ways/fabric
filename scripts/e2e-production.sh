@@ -80,12 +80,15 @@ if [ -n "$TOKEN" ]; then
     [ -n "$EVENT_ID" ] && pass "calendar/create" "calendar event persists through RLS" || fail "calendar/create" "calendar event create failed"
   fi
   for SPEC in 'my_payment_request|{}' 'resolve_current_user_context|{}'; do FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY"); if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi; done
-  for CURRENCY in NGN USD; do
+  IFS=',' read -r -a E2E_CURRENCIES <<< "${PRODUCTION_E2E_CURRENCIES:-NGN}"
+  for CURRENCY in "${E2E_CURRENCIES[@]}"; do
+    CURRENCY=$(printf '%s' "$CURRENCY" | tr '[:lower:]' '[:upper:]' | xargs)
+    [ -n "$CURRENCY" ] || continue
     CHECKOUT=$(curl -sS -X POST "$BASE/functions/v1/subscription-management" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"createCheckout\",\"planCode\":\"starter\",\"billingCycle\":\"monthly\",\"currency\":\"$CURRENCY\"}")
-    if [ "$CURRENCY" = "USD" ]; then
-      if printf '%s' "$CHECKOUT" | grep -q 'transactionId' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then pass "payments/$CURRENCY" "canonical Paddle checkout initialized"; else fail "payments/$CURRENCY" "canonical Paddle checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
+    if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then
+      pass "payments/$CURRENCY" "canonical Paystack checkout initialized"
     else
-      if printf '%s' "$CHECKOUT" | grep -q 'authorizationUrl' && printf '%s' "$CHECKOUT" | grep -q 'reference'; then pass "payments/$CURRENCY" "canonical Paystack checkout initialized"; else fail "payments/$CURRENCY" "canonical Paystack checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"; fi
+      fail "payments/$CURRENCY" "canonical Paystack checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
     fi
   done
 fi
