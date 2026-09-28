@@ -1,4 +1,5 @@
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -185,12 +186,7 @@ export default function Approvals() {
     })
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-    }).format(amount)
-  }
+  const formatApprovalCurrency = (amount: number) => formatCurrency(amount, 'NGN')
 
   const filteredPending = pending.filter(r => {
     if (filterType !== 'all' && r.type !== filterType) return false
