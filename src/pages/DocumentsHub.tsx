@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   Folder, File, FileText, Image, FileSpreadsheet, Upload,
@@ -52,7 +53,7 @@ const formatFileSize = (bytes: number) => {
 }
 
 const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString('en-NG', {
+  return formatDate(date, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
