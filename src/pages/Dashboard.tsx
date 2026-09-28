@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
+import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -30,9 +31,14 @@ const money = (v: number) =>
   v >= 1e3 ? `₦${(v / 1e3).toFixed(0)}k` :
   `₦${v.toLocaleString()}`
 
-function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+function Card({ children, className = '', kind = 'signal', interactive = false }: { children: React.ReactNode; className?: string; kind?: AvenizeCardKind; interactive?: boolean }) {
   return (
-    <section className={`av-card p-5 ${className}`}>
+    <section
+      data-avenize-object="card"
+      data-avenize-card-kind={kind}
+      data-interactive={interactive || undefined}
+      className={`av-card-base av-visual-card av-visual-card--${kind}${interactive ? ' av-visual-card--interactive' : ''} p-5 ${className}`}
+    >
       {children}
     </section>
   )
@@ -421,7 +427,7 @@ export default function Dashboard() {
           receive via email, surfaced on the Dashboard itself. Owner/admin
           only. Each line is one fact with a one-tap action (§5.5). */}
       {digest?.authorized && digest.lines.length > 0 && (
-        <div className="rounded-2xl bg-[var(--av-surface)] p-4 shadow-sm ring-1 ring-[var(--av-border)]">
+        <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-2 flex items-center gap-2">
             <Mail size={15} className="text-[#155BB4]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
@@ -447,7 +453,7 @@ export default function Dashboard() {
           Avenize notices "you haven't explored Inventory" and shows why it
           matters (₦X in trapped capital), with an Explore action. */}
       {discovery?.authorized && discovery.suggestions.length > 0 && (
-        <div className="rounded-2xl bg-[var(--av-surface-2)] p-4 ring-1 ring-[var(--av-border)]">
+        <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-3 flex items-center gap-2">
             <TrendingUp size={15} className="text-[#155BB4]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Worth exploring</h2>
@@ -508,7 +514,7 @@ export default function Dashboard() {
         {kpiCards.map((c, i) => {
           const Icon = c.icon
           return (
-            <Card key={i} className="p-4">
+            <Card key={i} kind="signal" className="p-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs text-[var(--av-text-secondary)]">{c.label}</p>
                 <Icon size={15} className="text-[var(--av-text-muted)]" />
@@ -521,7 +527,7 @@ export default function Dashboard() {
       </div>
 
       {hasCRM && mode !== 'focus' && (
-        <Card className="p-5">
+        <Card kind="relationship" className="p-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Commercial flow</p>
@@ -572,7 +578,7 @@ export default function Dashboard() {
 
       {mode !== 'focus' && (
         <div className="grid gap-5 lg:grid-cols-5">
-          <Card className="p-5 lg:col-span-3">
+          <Card kind="signal" className="p-5 lg:col-span-3">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Business pulse</p>
@@ -624,7 +630,7 @@ export default function Dashboard() {
             <p className="mt-3 text-xs text-[var(--av-text-muted)]">Recommended view is based on the information and can be changed anytime.</p>
           </Card>
 
-          <Card className="p-5 lg:col-span-2">
+          <Card kind="signal" className="p-5 lg:col-span-2">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Attention</p>
@@ -655,7 +661,7 @@ export default function Dashboard() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <Card className="p-5 lg:col-span-3">
+        <Card kind="workspace" className="p-5 lg:col-span-3">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">{mode === 'focus' ? roleFocus.label : 'Your work'}</p>
@@ -689,7 +695,7 @@ export default function Dashboard() {
             activity" state is more clutter than value). Enterprise/mid get the
             full activity feed. */}
         {!isSolo && (
-          <Card className="p-5 lg:col-span-2">
+          <Card kind="workspace" className="p-5 lg:col-span-2">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Recent</p>
@@ -711,7 +717,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <Card className="p-4">
+      <Card kind="story" className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Settings2 size={18} className="text-[var(--av-text-secondary)]" />
