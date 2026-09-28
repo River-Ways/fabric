@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatRelativeTime } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import {
   fetchActivityFeed, fetchUserActivity, fetchOrgActivity, fetchAiActivity,
@@ -15,13 +16,7 @@ const sevTone: Record<string, string> = {
   critical: 'text-red-400 font-semibold',
 }
 
-function timeAgo(iso: string) {
-  const s = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
-  if (s < 60) return `${s}s ago`
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
-  return `${Math.floor(s / 86400)}d ago`
-}
+const timeAgo = formatRelativeTime
 
 function Empty({ text }: { text: string }) {
   return <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6 text-center text-sm text-slate-400">{text}</div>
