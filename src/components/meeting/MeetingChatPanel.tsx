@@ -1,3 +1,4 @@
+import { formatTime } from '../../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
@@ -126,7 +127,7 @@ export default function MeetingChatPanel({ meetingId, businessId, onUnread, visi
     m.guest_name ?? (m.staff_id === staff?.id ? 'You' : 'Participant')
 
   const timeLabel = (iso: string) =>
-    new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+    formatTime(iso)
 
   if (!available) {
     return (
