@@ -23,7 +23,12 @@ const n = (value: string) => {
 
 export default function GrowthTools() {
   const [active, setActive] = useState<ToolId>('health')
-  useEffect(() => { captureAttribution() }, [])
+  useEffect(() => {
+    captureAttribution()
+    document.title = 'Free Business Tools & Calculators | Avenize'
+    setMeta('description', 'Free business calculators for profit margin, break-even, ROI, cash runway, sales conversion, customer lifetime value and business health.')
+    setCanonical(window.location.origin + window.location.pathname)
+  }, [])
 
   const selected = tools.find((tool) => tool.id === active) ?? tools[0]
 
@@ -219,4 +224,16 @@ function HealthCheck() {
       )}
     </div>
   )
+}
+
+function setMeta(name: string, content: string) {
+  let el = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null
+  if (!el) { el = document.createElement('meta'); el.name = name; document.head.appendChild(el) }
+  el.content = content
+}
+
+function setCanonical(href: string) {
+  let el = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
+  if (!el) { el = document.createElement('link'); el.rel = 'canonical'; document.head.appendChild(el) }
+  el.href = href
 }
