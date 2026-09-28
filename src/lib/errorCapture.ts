@@ -4,6 +4,7 @@
  * to capture context for bug reports
  */
 
+import { formatTime } from './format'
 import { captureException } from './sentry'
 import { classifyError } from './errorClassification'
 
@@ -231,7 +232,7 @@ export function formatErrorsForDisplay(): string {
   return capturedErrors
     .slice(-5)
     .map((e, _i) => {
-      const time = new Date(e.timestamp).toLocaleTimeString()
+      const time = formatTime(e.timestamp)
       return `[${time}] ${e.type}: ${e.message}`
     })
     .join('\n\n')

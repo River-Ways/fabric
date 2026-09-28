@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { formatCurrency, formatCompactCurrency, formatNumber } from '../lib/format'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
 import {
   Target, Plus, ChevronDown, ChevronRight, Trash2, Edit2, X, Check,
@@ -54,12 +55,11 @@ function fmt(n: number, unit: string) {
   if (n == null || isNaN(n)) return '—'
   if (unit === 'currency') {
     const abs = Math.abs(n)
-    if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
-    if (abs >= 1_000) return `₦${(n / 1_000).toFixed(0)}k`
-    return `₦${n.toLocaleString()}`
+    if (abs >= 1_000_000 || abs >= 1_000) return formatCompactCurrency(n, 'NGN')
+    return formatCurrency(n, 'NGN')
   }
-  if (unit === 'percent') return `${n.toFixed(1)}%`
-  return n.toLocaleString()
+  if (unit === 'percent') return `${formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+  return formatNumber(n)
 }
 
 export default function OKRPage() {

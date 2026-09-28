@@ -1,3 +1,4 @@
+import { formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -393,7 +394,7 @@ export default function Calendar() {
                         {!event.all_day && (
                           <span className="flex items-center gap-1">
                             <Clock size={12} />
-                            {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {formatTime(start)}
                             {end && ` - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
                           </span>
                         )}

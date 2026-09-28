@@ -1,3 +1,4 @@
+import { formatNumber } from '../lib/format'
 // Simulation & Decision Support — model consequential actions before
 // executing them (§17; Doc2 §7). Salary increase, mass hire, revenue
 // change. Each output is an ESTIMATE with assumptions + ranges. Flow:
@@ -319,7 +320,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
 function fmt(v: any): string {
   if (v == null) return '—'
   const n = Number(v)
-  if (Number.isInteger(n)) return n.toLocaleString()
-  if (Math.abs(n) >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 0 })
-  return n.toLocaleString(undefined, { maximumFractionDigits: 1 })
+  if (Number.isInteger(n)) return formatNumber(n)
+  if (Math.abs(n) >= 1000) return formatNumber(n, { maximumFractionDigits: 0 })
+  return formatNumber(n, { maximumFractionDigits: 1 })
 }
