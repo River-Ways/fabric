@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -488,7 +489,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   </span>
                   {auto.last_run_at && (
                     <span className="text-xs text-black">
-                      Last: {new Date(auto.last_run_at).toLocaleString()}
+                      Last: {formatDateTime(auto.last_run_at)}
                     </span>
                   )}
                 </div>
@@ -751,7 +752,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         )}
                         <span className="text-sm font-medium capitalize">{run.status}</span>
                         <span className="text-xs text-black">
-                          {new Date(run.executed_at).toLocaleString()}
+                          {formatDateTime(run.executed_at)}
                         </span>
                       </div>
                       {run.error_message && (
