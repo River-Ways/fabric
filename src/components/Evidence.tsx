@@ -4,7 +4,6 @@ import { formatCurrency, formatDate, formatNumber } from '../lib/format'
 // claim surfaced to a user should carry one of these tags so the business
 // never silently treats an inference as a fact.
 
-import { formatCurrency, formatDate } from '../lib/format'
 import { ShieldCheck, Brain, FlaskConical, Lightbulb, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 
