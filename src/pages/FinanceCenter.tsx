@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -108,7 +109,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
@@ -119,7 +120,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
@@ -130,7 +131,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <FileText size={20} className="text-[var(--av-primary)]500" />
@@ -141,7 +142,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <Banknote size={20} className="text-[var(--av-success)]" />
@@ -155,7 +156,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       </div>
 
       {/* Net Position */}
-      <div className="av-visual-card av-visual-card--signal mt-6 bg-[var(--av-primary)] rounded-2xl p-6 text-white">
+      <div className="mt-6 bg-[var(--av-primary)] rounded-2xl p-6 text-white">
         <p className="text-sm opacity-80 mb-2">Net Working Capital</p>
         <h2 className="text-3xl font-bold">₦{((stats.totalDebtors - stats.totalCreditors) / 1000000).toFixed(1)}M</h2>
         <p className="text-sm opacity-80 mt-2">Debtors - Creditors</p>
@@ -208,9 +209,9 @@ function BankingTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       {/* Total Balance */}
-      <div className="av-visual-card av-visual-card--signal rounded-2xl p-6 mb-6">
+      <div className="bg-emerald-600 rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total Bank Balance</p>
-        <h2 className="text-3xl font-bold">₦{totalBalance.toLocaleString()}</h2>
+        <h2 className="text-3xl font-bold">₦{formatNumber(totalBalance)}</h2>
       </div>
 
       <div className="flex justify-between items-center mb-4">
@@ -256,7 +257,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold">₦{account.balance?.toLocaleString()}</p>
+                <p className="font-semibold">{account.balance != null ? formatCurrency(account.balance, 'NGN') : '—'}</p>
                 <span className="text-xs bg-black/10 px-2 py-0.5 rounded capitalize">{account.account_type}</span>
               </div>
             </div>
@@ -314,11 +315,11 @@ function VATTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="av-visual-card av-visual-card--signal rounded-2xl p-4">
+        <div className="bg-blue-600 rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total VAT</p>
-          <h2 className="text-2xl font-bold">₦{totalVAT.toLocaleString()}</h2>
+          <h2 className="text-2xl font-bold">₦{formatNumber(totalVAT)}</h2>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Pending Filing</p>
           <h2 className="text-2xl font-bold">{records.filter(r => r.status === 'pending').length}</h2>
         </div>
@@ -371,7 +372,7 @@ function VATTab({ businessId }: { businessId?: string }) {
                 <p className="font-medium mt-1">{record.client_name}</p>
               </div>
               <div className="text-right">
-                <p className="font-semibold">₦{record.vat_amount?.toLocaleString()}</p>
+                <p className="font-semibold">{record.vat_amount != null ? formatCurrency(record.vat_amount, 'NGN') : '—'}</p>
                 <span className={`text-xs px-2 py-0.5 rounded-full ${record.status === 'filed' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]'}`}>
                   {record.status}
                 </span>
@@ -430,9 +431,9 @@ function WHTTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="av-visual-card av-visual-card--signal rounded-2xl p-6 mb-6">
+      <div className="bg-[var(--av-warning)] rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total WHT</p>
-        <h2 className="text-3xl font-bold">₦{totalWHT.toLocaleString()}</h2>
+        <h2 className="text-3xl font-bold">₦{formatNumber(totalWHT)}</h2>
       </div>
 
       <div className="flex justify-between items-center mb-4">
@@ -477,10 +478,10 @@ function WHTTab({ businessId }: { businessId?: string }) {
                   <span className="text-sm text-black">{record.service_type}</span>
                 </div>
                 <p className="font-medium mt-1">{record.beneficiary_name}</p>
-                <p className="text-sm text-black">₦{record.gross_amount?.toLocaleString()} @ {record.withholding_rate}%</p>
+                <p className="text-sm text-black">{record.gross_amount != null ? formatCurrency(record.gross_amount, 'NGN') : '—'} @ {record.withholding_rate}%</p>
               </div>
               <div className="text-right">
-                <p className="font-semibold text-[var(--av-warning)]">₦{record.withholding_amount?.toLocaleString()}</p>
+                <p className="font-semibold text-[var(--av-warning)]">{record.withholding_amount != null ? formatCurrency(record.withholding_amount, 'NGN') : '—'}</p>
                 <span className={`text-xs px-2 py-0.5 rounded-full ${record.status === 'remitted' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]'}`}>
                   {record.status}
                 </span>
@@ -543,9 +544,9 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="bg-[var(--av-danger)] rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total Outstanding</p>
-          <h2 className="text-2xl font-bold">₦{totalOutstanding.toLocaleString()}</h2>
+          <h2 className="text-2xl font-bold">₦{formatNumber(totalOutstanding)}</h2>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Overdue</p>
           <h2 className="text-2xl font-bold text-[var(--av-danger)]">{overdueCount}</h2>
         </div>
@@ -585,14 +586,14 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       ) : (
         <div className="space-y-3">
           {debtors.map((debtor) => (
-            <div key={debtor.id} className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={debtor.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{debtor.client_name}</h3>
                   <p className="text-sm text-black">{debtor.invoice_number}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-danger)]">₦{debtor.outstanding_amount?.toLocaleString()}</p>
+                  <p className="font-semibold text-[var(--av-danger)]">{debtor.outstanding_amount != null ? formatCurrency(debtor.outstanding_amount, 'NGN') : '—'}</p>
                   {debtor.days_overdue > 0 ? (
                     <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-0.5 rounded">{debtor.days_overdue} days overdue</span>
                   ) : (
@@ -600,7 +601,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
                   )}
                 </div>
               </div>
-              {debtor.due_date && <p className="text-sm text-black mt-2">Due: {new Date(debtor.due_date).toLocaleDateString()}</p>}
+              {debtor.due_date && <p className="text-sm text-black mt-2">Due: {formatDate(debtor.due_date)}</p>}
             </div>
           ))}
         </div>
@@ -654,9 +655,9 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="av-visual-card av-visual-card--signal rounded-2xl p-6 mb-6">
+      <div className="bg-[var(--av-warning)] rounded-2xl p-6 text-white mb-6">
         <p className="text-sm opacity-80">Total Payable</p>
-        <h2 className="text-3xl font-bold">₦{totalOutstanding.toLocaleString()}</h2>
+        <h2 className="text-3xl font-bold">₦{formatNumber(totalOutstanding)}</h2>
       </div>
 
       <div className="flex justify-between items-center mb-4">
@@ -690,18 +691,18 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       ) : (
         <div className="space-y-3">
           {creditors.map((creditor) => (
-            <div key={creditor.id} className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={creditor.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{creditor.supplier_name}</h3>
                   <p className="text-sm text-black">{creditor.invoice_number}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-warning)]">₦{creditor.outstanding_amount?.toLocaleString()}</p>
+                  <p className="font-semibold text-[var(--av-warning)]">{creditor.outstanding_amount != null ? formatCurrency(creditor.outstanding_amount, 'NGN') : '—'}</p>
                   {creditor.days_overdue > 0 ? (
                     <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-0.5 rounded">{creditor.days_overdue} days overdue</span>
                   ) : creditor.due_date ? (
-                    <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">Due {new Date(creditor.due_date).toLocaleDateString()}</span>
+                    <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">Due {formatDate(creditor.due_date)}</span>
                   ) : null}
                 </div>
               </div>

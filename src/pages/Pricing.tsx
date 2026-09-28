@@ -1,6 +1,5 @@
-import { getActiveLocale } from '../lib/localizationRuntime'
-
 import { useEffect, useState } from 'react'
+import { formatCurrency } from '../lib/format'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronDown, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -29,7 +28,7 @@ const FALLBACK: PricingTier[] = [
   { plan_code: 'scale', display_name: 'Scale', tagline: 'Large or multi-subsidiary operations', features: ['Everything in Pro', 'SSO & custom roles', 'Multi-subsidiary & audit trail', 'Dedicated support'], monthly_cents: 38000000, yearly_cents: 380000000, usd_monthly_cents: 69900, usd_yearly_cents: 699000, is_founding_price: true, founding_label: '2026 Founding Pricing', is_popular: false },
 ]
 
-const money = (cents: number, currency: 'NGN' | 'USD') => new Intl.NumberFormat(currency === 'USD' ? 'en-US' : getActiveLocale(), { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(cents / 100))
+const money = (cents: number, currency: 'NGN' | 'USD') => formatCurrency(Math.round(cents / 100), currency, { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 const withVat = (cents: number) => Math.round(cents * 1.075)
 
 function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; currency: 'NGN' | 'USD' }) {

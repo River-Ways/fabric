@@ -1,13 +1,12 @@
 // Requests — the demand inbox. Every customer request across all leads.
 
 import { useEffect, useState } from 'react'
+import { formatDate, formatNumber } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type LeadRequest } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
 import { ClipboardList, MapPin, Wallet } from 'lucide-react'
-import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
-import { AvenizeIcon } from '../components/ui/avenize-icon'
 
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const
 
@@ -55,7 +54,7 @@ export default function Requests() {
         </div>
 
         {loading ? (
-          <AvenizeVisualCard kind="story" className="p-6"><p className="text-sm text-[var(--av-text-muted)]">Loading requests…</p></AvenizeVisualCard>
+          <p className="text-sm text-[var(--av-text-muted)]">Loading requests…</p>
         ) : shown.length === 0 ? (
           <EmptyState
             gamified
@@ -69,14 +68,14 @@ export default function Requests() {
             {shown.map((r) => {
               const st = REQUEST_STATUS[r.status]
               return (
-                <AvenizeVisualCard key={r.id} kind="workspace" className="p-4">
+                <div key={r.id} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-[var(--av-text)]">
                         #{r.request_number} · {r.title}
                       </p>
                       <p className="mt-0.5 text-xs text-[var(--av-text-muted)]">
-                        {REQUEST_TYPES[r.request_type]} · {r.urgency} priority · {new Date(r.created_at).toLocaleDateString()}
+                        {REQUEST_TYPES[r.request_type]} · {r.urgency} priority · {formatDate(r.created_at)}
                       </p>
                     </div>
                     <span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `color-mix(in srgb, ${st.color} 12%, transparent)`, color: st.color }}>
@@ -87,7 +86,7 @@ export default function Requests() {
                     <div className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--av-text-secondary)]">
                       {r.quantity && <span>Qty {r.quantity}</span>}
                       {r.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{r.location}</span>}
-                      {r.budget && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" />₦{r.budget.toLocaleString()}</span>}
+                      {r.budget && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" />₦{formatNumber(budget)}</span>}
                     </div>
                   )}
                   {r.description && <p className="mt-2 line-clamp-2 text-xs text-[var(--av-text-muted)]">{r.description}</p>}
@@ -108,7 +107,7 @@ export default function Requests() {
                       ))}
                     </div>
                   )}
-                </AvenizeVisualCard>
+                </div>
               )
             })}
           </div>

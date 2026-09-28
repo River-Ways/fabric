@@ -363,7 +363,7 @@ export default function ProjectsNigeria() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-xl border border-black/[0.06] p-4">
+        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Jobs</p>
           <p className="text-2xl font-bold">{stats.total}</p>
         </div>
@@ -460,7 +460,7 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="av-visual-card av-visual-card--workspace bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #111111)]/20 transition-colors cursor-pointer"
+              className="bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #111111)]/20 transition-colors cursor-pointer"
               onClick={() => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
@@ -707,7 +707,7 @@ export default function ProjectsNigeria() {
 
               {/* Job Details */}
               <div className="grid grid-cols-2 gap-3 mb-4">
-                <div className="av-visual-card av-visual-card--relationship bg-white rounded-xl p-3">
+                <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Value</p>
                   <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(selectedJob.value)}</p>
                 </div>

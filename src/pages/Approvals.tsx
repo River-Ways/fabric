@@ -1,4 +1,4 @@
-import { formatDate as formatDateLocale, formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -177,7 +177,7 @@ export default function Approvals() {
   }
 
   const formatDate = (date: string) => {
-    return formatDateLocale(date, {
+    return new Date(date).toLocaleDateString('en-NG', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -185,9 +185,6 @@ export default function Approvals() {
     })
   }
 
-  const formatCurrency = (amount: number) => {
-    return formatCurrencyLocale(amount, 'NGN')
-  }
 
   const filteredPending = pending.filter(r => {
     if (filterType !== 'all' && r.type !== filterType) return false
