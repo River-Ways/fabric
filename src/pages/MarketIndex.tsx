@@ -5,6 +5,7 @@
 // confidence and source.
 
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
@@ -75,7 +76,7 @@ export default function MarketIndex() {
                   </div>
                   <div className="mt-1 flex items-center gap-3 text-xs text-[var(--av-text-muted)]">
                     {b.source && <span className="flex items-center gap-1"><ExternalLink size={11} /> {b.source}</span>}
-                    {b.source_date && <span>{new Date(b.source_date).toLocaleDateString()}</span>}
+                    {b.source_date && <span>{formatDate(b.source_date)}</span>}
                     {b.freshness && <span className="capitalize">{b.freshness}</span>}
                   </div>
                 </div>
