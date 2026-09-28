@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -359,7 +360,7 @@ export default function Receipts() {
                     {r.vendor || r.original_filename || 'Receipt'}
                   </p>
                   <p className="text-xs text-[var(--av-text-muted)]">
-                    {r.receipt_date || new Date(r.created_at).toLocaleDateString()}
+                    {r.receipt_date || formatDate(r.created_at)}
                     {r.total != null && ` · ${r.currency} ${r.total.toLocaleString()}`}
                     {r.overall_confidence != null && ` · ${Math.round(r.overall_confidence * 100)}% confidence`}
                   </p>
