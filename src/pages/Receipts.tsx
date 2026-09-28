@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime , formatNumber } from '../lib/format'
 import { formatNumber } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -311,7 +311,7 @@ export default function Receipts() {
                 {draft.line_items.map((item, i) => (
                   <div key={i} className="flex justify-between text-sm py-1 border-b border-[var(--av-border)] last:border-0">
                     <span className="text-[var(--av-text)] truncate">{item.description}{item.quantity ? ` ×${item.quantity}` : ''}</span>
-                    <span className="text-[var(--av-text-muted)] shrink-0 ml-3">{item.formatNumber(amount)}</span>
+                    <span className="text-[var(--av-text-muted)] shrink-0 ml-3">{formatNumber(amount)}</span>
                   </div>
                 ))}
               </div>
@@ -362,7 +362,7 @@ export default function Receipts() {
                   </p>
                   <p className="text-xs text-[var(--av-text-muted)]">
                     {r.receipt_date || formatDate(r.created_at)}
-                    {r.total != null && ` · ${r.currency} ${r.formatNumber(total)}`}
+                    {r.total != null && ` · ${r.currency} ${formatNumber(total)}`}
                     {r.overall_confidence != null && ` · ${Math.round(r.overall_confidence * 100)}% confidence`}
                   </p>
                 </div>
