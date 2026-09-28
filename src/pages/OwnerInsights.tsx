@@ -104,7 +104,7 @@ export default function OwnerInsights() {
         </div>
         <div className="flex items-center gap-2 text-sm text-black/60">
           <Clock size={16} />
-          <span>Last updated: {new Date().toLocaleTimeString()}</span>
+          <span>Last updated: {formatTime(new Date())}</span>
         </div>
       </div>
 
