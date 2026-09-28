@@ -1,12 +1,8 @@
 import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
-import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
-import { formatDate } from '../lib/format'
 import {
   Calendar, Plus, Clock, MapPin, Users, Video, ChevronRight,
   Search, ChevronLeft, User, ExternalLink
