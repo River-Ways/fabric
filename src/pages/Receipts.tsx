@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -309,7 +310,7 @@ export default function Receipts() {
                 {draft.line_items.map((item, i) => (
                   <div key={i} className="flex justify-between text-sm py-1 border-b border-[var(--av-border)] last:border-0">
                     <span className="text-[var(--av-text)] truncate">{item.description}{item.quantity ? ` ×${item.quantity}` : ''}</span>
-                    <span className="text-[var(--av-text-muted)] shrink-0 ml-3">{item.amount.toLocaleString()}</span>
+                    <span className="text-[var(--av-text-muted)] shrink-0 ml-3">{formatNumber(item.amount)}</span>
                   </div>
                 ))}
               </div>
@@ -359,8 +360,8 @@ export default function Receipts() {
                     {r.vendor || r.original_filename || 'Receipt'}
                   </p>
                   <p className="text-xs text-[var(--av-text-muted)]">
-                    {r.receipt_date || new Date(r.created_at).toLocaleDateString()}
-                    {r.total != null && ` · ${r.currency} ${r.total.toLocaleString()}`}
+                    {r.receipt_date || formatDate(new Date(r.created_at))}
+                    {r.total != null && ` · ${r.currency} ${formatNumber(r.total)}`}
                     {r.overall_confidence != null && ` · ${Math.round(r.overall_confidence * 100)}% confidence`}
                   </p>
                 </div>
