@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatTime, formatDate } from '../lib/format'
 // Live Chat Page
 // Real-time customer support chat
 
@@ -277,7 +277,7 @@ export default function LiveChatPage() {
     if (minutes < 60) return `${minutes}m ago`
     if (hours < 24) return `${hours}h ago`
     if (days < 7) return `${days}d ago`
-    return date.toLocaleDateString()
+    return formatDate(date)
   }
 
   function formatMessageTime(dateStr: string): string {
