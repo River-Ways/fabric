@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // Owner-Only Business Intelligence — checklist #18.
 // A private intelligence layer ordinary users cannot access. Owner/admin-gated
 // at THREE layers (defense-in-depth): (1) client role check here (UX only),
@@ -176,7 +177,7 @@ export default function OwnerIntelligence() {
           <div className="grid grid-cols-3 gap-4 text-sm">
             <div>
               <div className="text-xs text-gray-500">Completed</div>
-              <div className="font-medium text-gray-900">{new Date(oc.completed_at).toLocaleDateString()}</div>
+              <div className="font-medium text-gray-900">{formatDate(oc.completed_at)}</div>
             </div>
             <div>
               <div className="text-xs text-gray-500">Steps reached</div>
@@ -205,8 +206,8 @@ export default function OwnerIntelligence() {
                 <div>
                   <div className="text-sm font-medium text-gray-900 capitalize">{f.module_key.replace(/_/g, ' ')}</div>
                   <div className="text-xs text-gray-500">
-                    {f.first_active_at ? `First active ${new Date(f.first_active_at).toLocaleDateString()}` : 'Viewed but not yet used'}
-                    {f.last_active_at && ` · last ${new Date(f.last_active_at).toLocaleDateString()}`}
+                    {f.first_active_at ? `First active ${formatDate(f.first_active_at)}` : 'Viewed but not yet used'}
+                    {f.last_active_at && ` · last ${formatDate(f.last_active_at)}`}
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -238,7 +239,7 @@ export default function OwnerIntelligence() {
               <div key={i} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
                 <div className="text-sm font-medium text-gray-900 capitalize">{t.tool_key.replace(/_/g, ' ')}</div>
                 <div className="text-xs text-gray-500">
-                  Selected {new Date(t.selected_at).toLocaleDateString()} → off in {t.days_until_turnoff}d
+                  Selected {formatDate(t.selected_at)} → off in {t.days_until_turnoff}d
                 </div>
               </div>
             ))}
@@ -265,7 +266,7 @@ export default function OwnerIntelligence() {
                     {ignored ? <XCircle className="w-4 h-4 text-[var(--av-danger)]" /> : <CheckCircle2 className="w-4 h-4 text-[var(--av-success)]" />}
                     <div>
                       <div className="text-sm font-medium text-gray-900">{a.name}</div>
-                      <div className="text-xs text-gray-500">{a.trigger_type} · created {new Date(a.created_at).toLocaleDateString()}</div>
+                      <div className="text-xs text-gray-500">{a.trigger_type} · created {formatDate(a.created_at)}</div>
                     </div>
                   </div>
                   <div className="text-right">
@@ -327,7 +328,7 @@ export default function OwnerIntelligence() {
                     {r.status === 'success' ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--av-success)]" /> : <XCircle className="w-3.5 h-3.5 text-[var(--av-danger)]" />}
                     <span className="text-sm text-gray-900">{r.automation_name}</span>
                   </div>
-                  <span className="text-xs text-gray-400">{new Date(r.executed_at).toLocaleString()}</span>
+                  <span className="text-xs text-gray-400">{formatDateTime(r.executed_at)}</span>
                 </div>
               ))}
             </div>
@@ -369,7 +370,7 @@ export default function OwnerIntelligence() {
                     <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] text-[var(--av-danger)]">{d.retry_count} retries</span>
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5 truncate">{d.error_message || 'Unknown error'}</p>
-                  <p className="text-[10px] text-gray-400 mt-0.5">Failed {new Date(d.executed_at).toLocaleString()}</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">Failed {formatDateTime(d.executed_at)}</p>
                 </div>
                 <button
                   onClick={async () => {
