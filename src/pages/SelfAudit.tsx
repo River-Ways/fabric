@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/format'
 // Self-Audit — runs the system_health_audit and turns findings into
 // routed, owned actions instead of a passive dashboard (Last_3_Conversations
 // §4: "Autonomous Systems & Self-Audits"). Each detected failure (broken
@@ -151,7 +152,7 @@ export default function SelfAudit() {
         </button>
       </div>
 
-      {lastRun && <div className="text-xs text-[var(--av-text-muted)] mb-4 flex items-center gap-1"><Clock size={12} /> Last run: {new Date(lastRun).toLocaleString()}</div>}
+      {lastRun && <div className="text-xs text-[var(--av-text-muted)] mb-4 flex items-center gap-1"><Clock size={12} /> Last run: {formatDateTime(lastRun)}</div>}
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
