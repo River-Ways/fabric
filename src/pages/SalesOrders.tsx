@@ -1,7 +1,7 @@
 // Sales Orders — committed demand moving through fulfilment to revenue.
 
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
+import { formatDate, formatNumber } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
@@ -35,7 +35,7 @@ export default function SalesOrders() {
           Committed demand — every order keeps the chain back to its lead, request and quote.
         </p>
         <div className="mt-2 flex gap-4 text-xs">
-          <span className="text-[var(--av-text)]"><strong>₦{revenue.toLocaleString()}</strong> order value</span>
+          <span className="text-[var(--av-text)]"><strong>₦{formatNumber(revenue)}</strong> order value</span>
           <span className="text-[var(--av-text-muted)]">{inFlight} in fulfilment</span>
         </div>
       </div>
