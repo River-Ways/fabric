@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatCurrency } from '../../lib/format'
+import { formatCurrency, formatDate, formatDateTime, formatTime } from '../../lib/format'
 import { Search, CheckCircle2, XCircle, AlertTriangle, Clock, ExternalLink, Loader2 } from 'lucide-react'
 import {
   investigatePayment,
@@ -98,7 +98,7 @@ export default function PaymentInvestigationPanel() {
             <div>
               <p className="font-mono text-sm text-slate-200">{m.reference}</p>
               <p className="mt-1 text-xs text-slate-500">
-                {m.business_name ?? m.business_id} · {m.plan_code ?? '—'} {m.billing_cycle ?? ''} · {new Date(m.created_at).toLocaleString()}
+                {m.business_name ?? m.business_id} · {m.plan_code ?? '—'} {m.billing_cycle ?? ''} · {formatDateTime(m.created_at)}
               </p>
             </div>
             <div className="text-right">
