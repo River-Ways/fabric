@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -116,7 +116,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                 {currentTarget.target_type === 'monthly' ? 'This Month' : 
                  currentTarget.target_type === 'quarterly' ? 'This Quarter' : 'This Year'}
               </p>
-              <h2 className="text-3xl font-bold">₦{currentTarget.revenue_target.toLocaleString()}</h2>
+              <h2 className="text-3xl font-bold">₦{currentTarget.formatNumber(revenue_target)}</h2>
             </div>
             <div className="text-right">
               <p className="text-sm opacity-80">Achieved</p>
@@ -188,7 +188,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold">₦{target.revenue_target.toLocaleString()}</p>
+                  <p className="font-semibold">₦{target.formatNumber(revenue_target)}</p>
                   <p className="text-sm text-black">₦{target.actual_revenue?.toLocaleString() || 0} achieved</p>
                 </div>
               </div>
@@ -252,11 +252,11 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="from-green-500 to-green-600 rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Pending Commission</p>
-          <h2 className="text-2xl font-bold">₦{pendingCommission.toLocaleString()}</h2>
+          <h2 className="text-2xl font-bold">₦{formatNumber(pendingCommission)}</h2>
         </div>
         <div className=" rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total Earned</p>
-          <h2 className="text-2xl font-bold">₦{totalCommission.toLocaleString()}</h2>
+          <h2 className="text-2xl font-bold">₦{formatNumber(totalCommission)}</h2>
         </div>
       </div>
 
