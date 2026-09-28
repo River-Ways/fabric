@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -328,7 +329,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
                 <div>
                   <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.label || 'Leave'}</span>
                   <p className="text-sm text-black">
-                    {new Date(req.start_date).toLocaleDateString()} - {new Date(req.end_date).toLocaleDateString()}
+                    {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
                   <p className="text-sm text-black">{req.days_requested} day(s)</p>
                 </div>
