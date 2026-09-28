@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
@@ -335,7 +336,7 @@ export default function Quotes() {
                     <p className="font-medium text-[var(--av-text)]">{quote.title}</p>
                     <p className="text-sm text-[var(--av-text)]">{quote.client_name}</p>
                     <div className="flex items-center gap-4 mt-2 text-xs text-[var(--av-text)]">
-                      <span>Valid until: {new Date(quote.valid_until).toLocaleDateString('en-NG')}</span>
+                      <span>Valid until: {formatDate(quote.valid_until)}</span>
                     </div>
                   </div>
                   <div className="text-right">

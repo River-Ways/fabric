@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { FileSignature, Pen, Type, Upload, Check, Clock, Shield, Download } from 'lucide-react'
@@ -327,7 +328,7 @@ export default function SignDocument() {
               <div className="flex justify-between">
                 <span className="text-[#5F6368]">Signed at</span>
                 <span className="font-medium text-[#202124]">
-                  {new Date().toLocaleString('en-NG')}
+                  {formatDateTime(new Date())}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -533,7 +534,7 @@ export default function SignDocument() {
                   <div className="flex items-center gap-2 text-sm">
                     <Clock size={16} className="text-[#FBBC05]" />
                     <span className="text-[#5F6368]">
-                      Expires {new Date(request.expires_at).toLocaleDateString('en-NG')}
+                      Expires {formatDate(request.expires_at)}
                     </span>
                   </div>
                 </div>
