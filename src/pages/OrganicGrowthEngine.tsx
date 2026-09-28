@@ -17,7 +17,7 @@ type Opportunity = {
 export default function OrganicGrowthEngine() {
   const { staff } = useAuth()
   const businessId = staff?.business_id ?? null
-  const allowed = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'
+  const allowed = !!staff && (staff.role === 'owner' || staff.role === 'admin' || staff.role === 'manager' || staff.job_title?.toLowerCase().includes('marketing'))
   const [loading, setLoading] = useState(true)
   const [overview, setOverview] = useState<DiscoveryOverview | null>(null)
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
