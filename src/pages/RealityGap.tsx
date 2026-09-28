@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // Reality Gap — the four-reality model (Last_3_Conversations §6):
 // compare INTENDED process vs RECORDED process vs ACTUAL behaviour vs
 // OUTCOME. Surfaces where the business says work happens vs where it
@@ -149,7 +150,7 @@ function GapCard({ gap, onAction, showToast }: any) {
         <Reality label="Outcome" value={gap.outcome} />
       </div>
       {gap.notes && <p className="text-xs text-[var(--av-text-muted)] mt-2">{gap.notes}</p>}
-      <div className="text-[11px] text-[var(--av-text-muted)] mt-1 flex items-center gap-1"><Clock size={11} /> {gap.detected_at && new Date(gap.detected_at).toLocaleDateString()}</div>
+      <div className="text-[11px] text-[var(--av-text-muted)] mt-1 flex items-center gap-1"><Clock size={11} /> {gap.detected_at && formatDate(gap.detected_at)}</div>
     </div>
   )
 }
