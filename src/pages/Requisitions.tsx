@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate, formatDateTime, formatTime, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -352,7 +352,7 @@ export default function Requisitions() {
                   <div className="text-right">
                     {req.amount && (
                       <p className="font-semibold">
-                        {req.currency} {req.amount.toLocaleString()}
+                        {formatCurrency(req.amount, req.currency)}
                       </p>
                     )}
                     <p className="text-xs text-[var(--av-text)]">
@@ -578,7 +578,7 @@ export default function Requisitions() {
                 <div>
                   <p className="text-[var(--av-text)]">Amount</p>
                   <p className="font-medium">
-                    {selectedReq.currency} {selectedReq.amount?.toLocaleString() || '—'}
+                    {selectedReq.amount != null ? formatCurrency(selectedReq.amount, selectedReq.currency) : '—'}
                   </p>
                 </div>
                 <div>
