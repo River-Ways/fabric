@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   Bug, Activity, Heart, AlertTriangle, Clock, TrendingUp, 
@@ -253,7 +254,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
             <span className="font-mono font-medium">{Math.round(status.responseTime)}ms</span>
           </div>
           <div className="text-xs text-black mt-1">
-            Last checked: {new Date(status.lastChecked).toLocaleString()}
+            Last checked: {formatDateTime(status.lastChecked)}
           </div>
         </div>
       )}
@@ -317,7 +318,7 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
                   {log.level}
                 </span>
                 <span className="text-xs text-black">
-                  {new Date(log.timestamp).toLocaleTimeString()}
+                  {formatTime(log.timestamp)}
                 </span>
                 <span className="text-xs text-black">{log.page}</span>
               </div>
@@ -441,7 +442,7 @@ function ReportsTab({ reports }: { reports: any[] }) {
                   <div className="text-sm text-black/60 mt-1">{report.description}</div>
                 </div>
                 <div className="text-xs text-black text-right">
-                  {new Date(report.createdAt).toLocaleDateString()}
+                  {formatDate(report.createdAt)}
                 </div>
               </div>
             </div>
