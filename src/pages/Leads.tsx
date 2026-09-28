@@ -1,4 +1,3 @@
-import { formatDate, formatDateTime, formatTime } from '../lib/format'
 // Leads Management Page
 // Internal page for sales team to manage leads
 
@@ -10,6 +9,8 @@ import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } f
 import { useToast } from '../components/Toast'
 import DemandActionCentre from '../components/DemandActionCentre'
 import AvenizeState from '../components/AvenizeState'
+import { AvenizeIcon } from '../components/ui/avenize-icon'
+import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { fetchDemandFunnel, type DemandFunnel } from '../lib/demand'
 import { 
   Search, Phone, Mail, Building2, 
@@ -276,20 +277,25 @@ export default function LeadsPage() {
       <div className="p-6">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           {[
-            { key: 'total', label: 'Total', icon: Users, color: 'gray' },
-            { key: 'new', label: 'New', icon: Clock, color: 'blue' },
-            { key: 'contacted', label: 'Contacted', icon: Phone, color: 'amber' },
-            { key: 'qualified', label: 'Qualified', icon: CheckCircle2, color: 'neutral' },
-            { key: 'converted', label: 'Converted', icon: TrendingUp, color: 'green' },
-          ].map(({ key, label, icon: Icon, color }) => (
-            <div key={key} className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
-              <div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-lg bg-${color}-100 flex items-center justify-center`}><Icon className={`w-5 h-5 text-${color}-600`} /></div><div><p className="text-2xl font-bold text-[var(--av-text)]">{stats[key as keyof typeof stats]}</p><p className="text-xs text-[var(--av-text-muted)]">{label}</p></div></div>
+            { key: 'total', label: 'Total', icon: 'people', kind: 'signal' },
+            { key: 'new', label: 'New', icon: 'clock', kind: 'signal' },
+            { key: 'contacted', label: 'Contacted', icon: 'phone', kind: 'action' },
+            { key: 'qualified', label: 'Qualified', icon: 'check', kind: 'signal' },
+            { key: 'converted', label: 'Converted', icon: 'trending-up', kind: 'signal' },
+          ].map(({ key, label, icon, kind }) => (
+            <div key={key} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-4`}>
+              <div className="flex items-center gap-3">
+                <AvenizeIcon name={icon as any} size="md" aria-hidden="true" />
+                <div><p className="text-2xl font-bold text-[var(--av-text)]">{stats[key as keyof typeof stats]}</p><p className="text-xs text-[var(--av-text-muted)]">{label}</p></div>
+              </div>
             </div>
           ))}
         </div>
 
+        </div>
+
         {funnel && (funnel.leads > 0 || funnel.requests > 0) && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 py-3">
+          <div data-avenize-object="card" data-avenize-card-kind="relationship" className="av-card-base av-visual-card av-visual-card--relationship mb-6 flex flex-wrap items-center gap-3 px-4 py-3">
             <span className="text-xs font-semibold uppercase text-[var(--av-text-muted)]">Funnel</span>
             <FunnelStep label="Leads" value={funnel.leads} /><FunnelArrow pct={funnel.request_from_lead_pct} />
             <FunnelStep label="Requests" value={funnel.requests} /><FunnelArrow pct={funnel.quote_from_request_pct} />
@@ -298,7 +304,7 @@ export default function LeadsPage() {
           </div>
         )}
 
-        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] mb-6">
+        <div data-avenize-object="card" data-avenize-card-kind="action" className="av-card-base av-visual-card av-visual-card--action mb-6">
           <div className="p-4 flex flex-wrap gap-4">
             <div className="flex-1 min-w-[200px]"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--av-text-disabled)]" /><input type="text" placeholder="Search leads..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div></div>
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="all">All Status</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="converted">Converted</option><option value="lost">Lost</option></select>
@@ -318,13 +324,13 @@ export default function LeadsPage() {
             const statusConfig = STATUS_CONFIG[lead.status]
             const StatusIcon = statusConfig.icon
             return (
-              <div key={lead.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
+              <div key={lead.id} data-avenize-object="card" data-avenize-card-kind="workspace" className="av-card-base av-visual-card av-visual-card--workspace overflow-hidden">
                 <div className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50" onClick={() => toggleExpanded(lead.id)}>
                   <button className="text-[var(--av-text-disabled)]">{isExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}</button>
                   <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><h3 className="font-medium text-[var(--av-text)] truncate">{lead.full_name}</h3><span className={`px-2 py-0.5 text-xs rounded-full ${statusConfig.color}`}><StatusIcon className="w-3 h-3 inline mr-1" />{statusConfig.label}</span></div><div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text-muted)]">{lead.company_name && <span className="flex items-center gap-1"><Building2 className="w-3 h-3" />{lead.company_name}</span>}<span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</span>{lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>}</div></div>
-                  <div className="text-right text-sm"><p className="text-[var(--av-text-muted)]">{LEAD_SOURCES[lead.source as keyof typeof LEAD_SOURCES]?.icon} {lead.source}</p><p className="text-[var(--av-text-disabled)] text-xs">{formatDate(lead.created_at)}</p></div>
+                  <div className="text-right text-sm"><p className="text-[var(--av-text-muted)]">{LEAD_SOURCES[lead.source as keyof typeof LEAD_SOURCES]?.icon} {lead.source}</p><p className="text-[var(--av-text-disabled)] text-xs">{new Date(lead.created_at).toLocaleDateString()}</p></div>
                 </div>
-                {isExpanded && <div className="border-t border-[var(--av-border)] p-4 bg-gray-50"><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div className="space-y-4"><div><h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Details</h4><div className="space-y-2 text-sm"><div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Interested In:</span><span className="text-[var(--av-text)]">{PRODUCT_INTERESTS[lead.interested_in as keyof typeof PRODUCT_INTERESTS]?.label || lead.interested_in || '-'}</span></div><div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Source:</span><span className="text-[var(--av-text)]">{LEAD_SOURCES[lead.source as keyof typeof LEAD_SOURCES]?.label || lead.source}</span></div><div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Created:</span><span className="text-[var(--av-text)]">{formatDateTime(lead.created_at)}</span></div>{lead.contacted_at && <div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Contacted:</span><span className="text-[var(--av-text)]">{formatDateTime(lead.contacted_at)}</span></div>}</div></div>{lead.message && <div><h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Message</h4><p className="text-sm text-[var(--av-text-secondary)] bg-[var(--av-surface)] p-3 rounded-lg border border-[var(--av-border)]">{lead.message}</p></div>}</div>
+                {isExpanded && <div className="border-t border-[var(--av-border)] p-4 bg-gray-50"><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div className="space-y-4"><div><h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Details</h4><div className="space-y-2 text-sm"><div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Interested In:</span><span className="text-[var(--av-text)]">{PRODUCT_INTERESTS[lead.interested_in as keyof typeof PRODUCT_INTERESTS]?.label || lead.interested_in || '-'}</span></div><div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Source:</span><span className="text-[var(--av-text)]">{LEAD_SOURCES[lead.source as keyof typeof LEAD_SOURCES]?.label || lead.source}</span></div><div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Created:</span><span className="text-[var(--av-text)]">{new Date(lead.created_at).toLocaleString()}</span></div>{lead.contacted_at && <div className="flex justify-between"><span className="text-[var(--av-text-muted)]">Contacted:</span><span className="text-[var(--av-text)]">{new Date(lead.contacted_at).toLocaleString()}</span></div>}</div></div>{lead.message && <div><h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Message</h4><p className="text-sm text-[var(--av-text-secondary)] bg-[var(--av-surface)] p-3 rounded-lg border border-[var(--av-border)]">{lead.message}</p></div>}</div>
                   <div className="space-y-4"><div><h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Assign To</h4><select value={lead.assigned_to || ''} onChange={e => assignLead(lead.id, e.target.value || null)} className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" onClick={e => e.stopPropagation()}><option value="">Unassigned</option>{staffMembers.map(member => <option key={member.id} value={member.id}>{member.full_name}</option>)}</select></div><div><h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Update Status</h4><div className="flex flex-wrap gap-2">{(['new', 'contacted', 'qualified', 'converted', 'lost'] as const).map(status => { const config = STATUS_CONFIG[status]; const isActive = lead.status === status; return <button key={status} onClick={e => { e.stopPropagation(); if (!isActive) updateStatus(lead.id, status) }} disabled={isActive} className={`px-3 py-1.5 text-xs rounded-lg border ${isActive ? `${config.color} border-transparent` : 'bg-[var(--av-surface)] border-[var(--av-border)] text-[var(--av-text-muted)] hover:border-[var(--av-border-strong)]'}`}>{config.label}</button> })}</div></div>{lead.status !== 'converted' && lead.status !== 'lost' && <div><button onClick={e => { e.stopPropagation(); handleConvert(lead) }} disabled={convertingLead === lead.id} className="w-full px-4 py-2 bg-[var(--av-success)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-success)] disabled:opacity-50 flex items-center justify-center gap-2">{convertingLead === lead.id ? <><div className="w-4 h-4 border-2 border-[var(--av-surface)] border-t-transparent rounded-full animate-spin"></div>Converting...</> : <><ArrowRight className="w-4 h-4" />Convert to Contact</>}</button></div>}</div></div><div className="mt-4" onClick={e => e.stopPropagation()}><DemandActionCentre leadId={lead.id} leadName={lead.full_name} onToast={(msg, type) => showToast(msg, type)} /></div></div>}
               </div>
             )

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AlertCircle, Check, FileQuestion, Loader2, LockKeyhole, RefreshCw, Search, WifiOff } from 'lucide-react'
+import { AvenizeIcon } from './ui'
 
 type StateAction = {
   label: string
@@ -48,16 +48,14 @@ const defaults: Record<StateKind, { title: string; description: string }> = {
 }
 
 function Icon({ kind }: { kind: StateKind }) {
-  if (kind === 'loading' || kind === 'refreshing' || kind === 'saving') {
-    return <Loader2 size={22} className="animate-spin" aria-hidden="true" />
-  }
-  if (kind === 'success') return <Check size={22} aria-hidden="true" />
-  if (kind === 'error' || kind === 'partial') return <AlertCircle size={22} aria-hidden="true" />
-  if (kind === 'offline') return <WifiOff size={22} aria-hidden="true" />
-  if (kind === 'permission') return <LockKeyhole size={22} aria-hidden="true" />
-  if (kind === 'not-found') return <FileQuestion size={22} aria-hidden="true" />
-  if (kind === 'no-results') return <Search size={22} aria-hidden="true" />
-  return <RefreshCw size={22} aria-hidden="true" />
+  if (kind === 'loading' || kind === 'refreshing' || kind === 'saving') return <AvenizeIcon name="loading" size="lg" className="animate-spin" aria-hidden="true" />
+  if (kind === 'success') return <AvenizeIcon name="check" size="lg" aria-hidden="true" />
+  if (kind === 'error' || kind === 'partial') return <AvenizeIcon name="alert" size="lg" aria-hidden="true" />
+  if (kind === 'offline') return <AvenizeIcon name="offline" size="lg" aria-hidden="true" />
+  if (kind === 'permission') return <AvenizeIcon name="lock" size="lg" aria-hidden="true" />
+  if (kind === 'not-found') return <AvenizeIcon name="document" size="lg" aria-hidden="true" />
+  if (kind === 'no-results') return <AvenizeIcon name="search" size="lg" aria-hidden="true" />
+  return <AvenizeIcon name="refresh" size="lg" aria-hidden="true" />
 }
 
 export function AvenizeState({

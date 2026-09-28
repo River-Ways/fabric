@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveRegionalSettings } from '../../../src/lib/localization'
-import { formatCurrency } from '../../../src/lib/format'
+import { formatCurrency, timeAgo } from '../../../src/lib/format'
 import { setActiveLocale } from '../../../src/lib/localizationRuntime'
 
 describe('regional localization context', () => {
@@ -22,10 +22,17 @@ describe('regional localization context', () => {
     expect([0, 1]).toContain(settings.firstDayOfWeek)
   })
 
-  it('formats currency from the active regional locale without a hard-coded dollar fallback', () => {
+  it('keeps business currency independent from the selected language', () => {
     setActiveLocale('fr-FR')
-    expect(formatCurrency(1234.5)).toContain('€')
+    expect(formatCurrency(1234.5)).toContain('₦')
     setActiveLocale('en-NG')
     expect(formatCurrency(1234.5)).toContain('₦')
+    expect(formatCurrency(1234.5, 'EUR')).toContain('€')
+  })
+
+  it('localizes relative time through the active locale', () => {
+    setActiveLocale('fr-FR')
+    expect(timeAgo(new Date(Date.now() - 5 * 60 * 1000).toISOString())).toMatch(/min|minute/i)
+    setActiveLocale('en-NG')
   })
 })

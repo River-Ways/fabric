@@ -1,6 +1,7 @@
-import { formatDate, formatDateTime, formatTime, formatCurrency } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
+import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
+import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -28,11 +29,16 @@ const money = (v: number) =>
   v >= 1e9 ? `₦${(v / 1e9).toFixed(1)}B` :
   v >= 1e6 ? `₦${(v / 1e6).toFixed(1)}M` :
   v >= 1e3 ? `₦${(v / 1e3).toFixed(0)}k` :
-  formatCurrency(v, 'NGN')
+  `₦${v.toLocaleString()}`
 
-function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+function Card({ children, className = '', kind = 'signal', interactive = false }: { children: React.ReactNode; className?: string; kind?: AvenizeCardKind; interactive?: boolean }) {
   return (
-    <section className={`av-card p-5 ${className}`}>
+    <section
+      data-avenize-object="card"
+      data-avenize-card-kind={kind}
+      data-interactive={interactive || undefined}
+      className={`av-card-base av-visual-card av-visual-card--${kind}${interactive ? ' av-visual-card--interactive' : ''} p-5 ${className}`}
+    >
       {children}
     </section>
   )
@@ -106,6 +112,7 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [digest, setDigest] = useState<BusinessDigest | null>(null)
   const [discovery, setDiscovery] = useState<FeatureDiscoveryResult | null>(null)
+  const [commercialFlow, setCommercialFlow] = useState({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
 
   const hasFinance = isToolActive('finance')
   const hasCRM = isToolActive('crm')
@@ -147,9 +154,19 @@ export default function Dashboard() {
       if (hasProjects) {
         fetches.push(supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>)
       }
+      // Commercial relationship counts make the business journey visible rather
+      // than forcing the owner to reconstruct it across CRM, Requests, Quotes and Orders.
+      if (hasCRM) {
+        fetches.push(
+          supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>,
+          supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>,
+          supabase.from('quotes').select('id,status').eq('business_id', bid) as unknown as Promise<any>,
+          supabase.from('sales_orders').select('id').eq('business_id', bid) as unknown as Promise<any>,
+        )
+      }
       const results = await Promise.all(fetches)
       if (cancelled) return
-      const [pending, people, invoices, deals, products, projects] = results
+      const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
 
       const now = new Date()
       const month = now.getMonth(), year = now.getFullYear()
@@ -191,6 +208,19 @@ export default function Dashboard() {
         activeProjects = projects.data.filter((x: any) => x.status !== 'completed' && x.status !== 'cancelled').length
       }
 
+      if (hasCRM) {
+        const quoteRows = quotes?.data || []
+        setCommercialFlow({
+          leads: leads?.data?.length || 0,
+          requests: requests?.data?.length || 0,
+          quotes: quoteRows.length,
+          acceptedQuotes: quoteRows.filter((q: any) => q.status === 'accepted').length,
+          orders: orders?.data?.length || 0,
+        })
+      } else {
+        setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
+      }
+
       setStats({
         revenue, revenueChange, pipeline, dealCount,
         people: people.data?.length || 0, overdue,
@@ -201,11 +231,11 @@ export default function Dashboard() {
       // Activities: prefer deals (CRM), fall back to invoices (finance), then tasks.
       const dealActs = (deals?.data || []).slice(0, 5).map((x: any, i: number) => ({
         id: `d${i}`, text: `${x.stage || 'New'} deal`, value: money(x.value || 0),
-        date: formatDate(x.created_at),
+        date: new Date(x.created_at).toLocaleDateString(),
       }))
       const invActs = (invoices?.data || []).slice(0, 5).map((x: any, i: number) => ({
         id: `i${i}`, text: `${x.status || 'New'} invoice`, value: money(x.total || 0),
-        date: formatDate(x.created_at),
+        date: new Date(x.created_at).toLocaleDateString(),
       }))
       setActivities(dealActs.length > 0 ? dealActs : invActs)
       setLoading(false)
@@ -397,7 +427,7 @@ export default function Dashboard() {
           receive via email, surfaced on the Dashboard itself. Owner/admin
           only. Each line is one fact with a one-tap action (§5.5). */}
       {digest?.authorized && digest.lines.length > 0 && (
-        <div className="rounded-2xl bg-[var(--av-surface)] p-4 shadow-sm ring-1 ring-[var(--av-border)]">
+        <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-2 flex items-center gap-2">
             <Mail size={15} className="text-[#155BB4]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
@@ -423,7 +453,7 @@ export default function Dashboard() {
           Avenize notices "you haven't explored Inventory" and shows why it
           matters (₦X in trapped capital), with an Explore action. */}
       {discovery?.authorized && discovery.suggestions.length > 0 && (
-        <div className="rounded-2xl bg-[var(--av-surface-2)] p-4 ring-1 ring-[var(--av-border)]">
+        <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-3 flex items-center gap-2">
             <TrendingUp size={15} className="text-[#155BB4]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Worth exploring</h2>
@@ -484,7 +514,7 @@ export default function Dashboard() {
         {kpiCards.map((c, i) => {
           const Icon = c.icon
           return (
-            <Card key={i} className="p-4">
+            <Card key={i} kind="signal" className="p-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs text-[var(--av-text-secondary)]">{c.label}</p>
                 <Icon size={15} className="text-[var(--av-text-muted)]" />
@@ -496,9 +526,59 @@ export default function Dashboard() {
         })}
       </div>
 
+      {hasCRM && mode !== 'focus' && (
+        <Card kind="relationship" className="p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Commercial flow</p>
+              <h2 className="mt-1 text-lg font-semibold">See demand become revenue</h2>
+              <p className="mt-1 max-w-2xl text-sm text-[var(--av-text-secondary)]">
+                Avenize connects the customer journey so you can see where demand is moving and where it stops.
+              </p>
+            </div>
+            <Link to="/app/crm" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--av-text)]">
+              Open CRM <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="mt-5 overflow-x-auto pb-1">
+            <AvenizeRelationshipFlow
+              aria-label="Lead to revenue commercial flow"
+              stages={(() => {
+                const counts = [
+                  commercialFlow.leads,
+                  commercialFlow.requests,
+                  commercialFlow.quotes,
+                  commercialFlow.acceptedQuotes,
+                  commercialFlow.orders,
+                  stats.revenue > 0 ? 1 : 0,
+                ]
+                const labels = [
+                  ['Lead', commercialFlow.leads],
+                  ['Request', commercialFlow.requests],
+                  ['Quote', commercialFlow.quotes],
+                  ['Accepted', commercialFlow.acceptedQuotes],
+                  ['Order', commercialFlow.orders],
+                  ['Revenue', stats.revenue > 0 ? 1 : 0],
+                ] as const
+                const furthest = counts.reduce((last, count, index) => count > 0 ? index : last, -1)
+                return labels.map(([label, count], index): AvenizeRelationshipStage => ({
+                  id: label.toLowerCase(),
+                  label: count > 0 ? label + ' · ' + count : label,
+                  icon: (['people', 'mail', 'document', 'check', 'order', 'briefcase'] as const)[index],
+                  state: index < furthest ? 'complete' : index === furthest ? 'current' : 'pending',
+                }))
+              })()}
+            />
+          </div>
+          {commercialFlow.leads === 0 && commercialFlow.requests === 0 && commercialFlow.quotes === 0 && commercialFlow.orders === 0 && stats.revenue === 0 && (
+            <p className="mt-3 text-xs text-[var(--av-text-muted)]">Start with a lead. Avenize will carry the relationship forward as the customer moves through the journey.</p>
+          )}
+        </Card>
+      )}
+
       {mode !== 'focus' && (
         <div className="grid gap-5 lg:grid-cols-5">
-          <Card className="p-5 lg:col-span-3">
+          <Card kind="signal" className="p-5 lg:col-span-3">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Business pulse</p>
@@ -550,7 +630,7 @@ export default function Dashboard() {
             <p className="mt-3 text-xs text-[var(--av-text-muted)]">Recommended view is based on the information and can be changed anytime.</p>
           </Card>
 
-          <Card className="p-5 lg:col-span-2">
+          <Card kind="signal" className="p-5 lg:col-span-2">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Attention</p>
@@ -581,7 +661,7 @@ export default function Dashboard() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <Card className="p-5 lg:col-span-3">
+        <Card kind="workspace" className="p-5 lg:col-span-3">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">{mode === 'focus' ? roleFocus.label : 'Your work'}</p>
@@ -595,7 +675,7 @@ export default function Dashboard() {
               <Link key={t.id} to="/app/tasks" className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-[var(--av-surface-2)]">
                 <CheckCircle2 size={18} className="text-[var(--av-text-muted)]" />
                 <span className="flex-1 truncate text-sm">{t.title}</span>
-                <span className="text-xs text-[var(--av-text-muted)]">{t.due_date ? formatDate(t.due_date) : 'No date'}</span>
+                <span className="text-xs text-[var(--av-text-muted)]">{t.due_date ? new Date(t.due_date).toLocaleDateString() : 'No date'}</span>
               </Link>
             ))}
             {filteredTasks.length === 0 && (
@@ -615,7 +695,7 @@ export default function Dashboard() {
             activity" state is more clutter than value). Enterprise/mid get the
             full activity feed. */}
         {!isSolo && (
-          <Card className="p-5 lg:col-span-2">
+          <Card kind="workspace" className="p-5 lg:col-span-2">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Recent</p>
@@ -637,7 +717,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <Card className="p-4">
+      <Card kind="story" className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Settings2 size={18} className="text-[var(--av-text-secondary)]" />

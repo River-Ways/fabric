@@ -1,8 +1,8 @@
+import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { FileSignature, Pen, Type, Upload, Check, Clock, Shield, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { formatDate, formatDateTime } from '../lib/format'
 
 interface SignerInfo {
   id: string

@@ -1,4 +1,5 @@
-import { formatCurrency as formatCurrencyLocale, formatDate, formatDateTime, formatTime } from '../lib/format'
+import { formatDate } from '../lib/format'
+import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
 import { useToast } from '../components/Toast'
@@ -6,6 +7,8 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { generateQuotePDF } from '../lib/PDFGenerator'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
+import { AvenizeIcon } from '../components/ui/avenize-icon'
 
 type Quote = {
   id: string
@@ -277,20 +280,20 @@ export default function Quotes() {
           onClick={() => setShowNewQuote(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg font-medium hover:bg-[var(--av-primary)] transition"
         >
-          <Plus size={18} />
+          <AvenizeIcon name="add" size={18} />
           New Quote
         </button>
       </div>
 
       {deals.filter(d => !['won', 'lost'].includes(d.stage)).length > 0 && (
-        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-surface)] p-4 mb-6">
+        <AvenizeVisualCard kind="relationship" className="p-4 mb-6">
           <h2 className="font-bold text-[var(--av-text)] mb-4">Convert Deals to Quotes</h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
             {deals.filter(d => !['won', 'lost'].includes(d.stage)).slice(0, 6).map((deal) => (
               <div key={deal.id} className="flex items-center justify-between p-3 rounded-lg border border-[var(--av-surface)] hover:border-[var(--av-primary)]/20 transition">
                 <div>
                   <p className="font-medium text-[var(--av-text)] text-sm">{deal.title}</p>
-                  <p className="text-xs text-[var(--av-text)]">{formatCurrencyLocale(deal.value, 'NGN')}</p>
+                  <p className="text-xs text-[var(--av-text)]">₦{deal.value.toLocaleString()}</p>
                 </div>
                 <button
                   onClick={() => convertDealToQuote(deal)}
@@ -301,14 +304,14 @@ export default function Quotes() {
               </div>
             ))}
           </div>
-        </div>
+        </AvenizeVisualCard>
       )}
 
-      <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-surface)] p-4">
+      <AvenizeVisualCard kind="workspace" className="p-4">
         <h2 className="font-bold text-[var(--av-text)] mb-4">All Quotes</h2>
 
         {quotes.length === 0 ? (
-          <div className="text-center py-12">
+          <AvenizeVisualCard kind="story" className="text-center py-12">
             <FileText className="w-12 h-12 mx-auto text-[var(--av-text)] mb-4" />
             <p className="text-[var(--av-text)] mb-4">No quotes yet. Create your first quote!</p>
             <button
@@ -317,7 +320,7 @@ export default function Quotes() {
             >
               Create Quote
             </button>
-          </div>
+          </AvenizeVisualCard>
         ) : (
           <div className="space-y-3">
             {quotes.map((quote) => (
@@ -376,7 +379,7 @@ export default function Quotes() {
             ))}
           </div>
         )}
-      </div>
+      </AvenizeVisualCard>
 
       {showNewQuote && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">

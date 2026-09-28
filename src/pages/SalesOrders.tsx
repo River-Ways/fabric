@@ -1,12 +1,12 @@
 // Sales Orders — committed demand moving through fulfilment to revenue.
 
 import { useEffect, useState } from 'react'
-import { formatDate, formatNumber } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
 import { PackageOpen } from 'lucide-react'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 const FILTERS = ['all', 'confirmed', 'in_fulfilment', 'fulfilled', 'completed', 'cancelled'] as const
 
@@ -35,7 +35,7 @@ export default function SalesOrders() {
           Committed demand — every order keeps the chain back to its lead, request and quote.
         </p>
         <div className="mt-2 flex gap-4 text-xs">
-          <span className="text-[var(--av-text)]"><strong>₦{formatNumber(revenue)}</strong> order value</span>
+          <span className="text-[var(--av-text)]"><strong>₦{revenue.toLocaleString()}</strong> order value</span>
           <span className="text-[var(--av-text-muted)]">{inFlight} in fulfilment</span>
         </div>
       </div>
@@ -56,7 +56,7 @@ export default function SalesOrders() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-[var(--av-text-muted)]">Loading orders…</p>
+          <AvenizeVisualCard kind="story" className="p-6"><p className="text-sm text-[var(--av-text-muted)]">Loading orders…</p></AvenizeVisualCard>
         ) : shown.length === 0 ? (
           <EmptyState
             gamified
@@ -70,12 +70,12 @@ export default function SalesOrders() {
             {shown.map((o) => {
               const st = ORDER_STATUS[o.status]
               return (
-                <div key={o.id} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+                <AvenizeVisualCard key={o.id} kind="workspace" className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-[var(--av-text)]">Order #{o.order_number}</p>
                       <p className="mt-0.5 text-xs text-[var(--av-text-muted)]">
-                        {formatDate(o.created_at)}
+                        {new Date(o.created_at).toLocaleDateString()}
                         {o.quote_id ? ' · from quote' : o.request_id ? ' · from request' : ' · direct'}
                       </p>
                     </div>
@@ -103,7 +103,7 @@ export default function SalesOrders() {
                       ))}
                     </div>
                   )}
-                </div>
+                </AvenizeVisualCard>
               )
             })}
           </div>

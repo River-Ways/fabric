@@ -1,3 +1,4 @@
+import { formatDate as formatDateLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   FileSignature, Plus, Search, Send, Clock,
@@ -242,7 +243,7 @@ export default function ElectronicSignatures() {
   }
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-NG', {
+    return formatDateLocale(date, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

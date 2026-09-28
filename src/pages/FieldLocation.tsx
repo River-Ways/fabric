@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, Navigation, Plus, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
@@ -6,7 +7,6 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
 import { MotionButton, MotionCard, StatePulse } from '../components/OrganismMotion'
-import { formatDateTime } from '../lib/format'
 
 type Visit = { id: string; assigned_staff_id: string; customer_name: string; customer_address: string | null; latitude: number | null; longitude: number | null; radius_meters: number; scheduled_at: string | null; status: string; arrived_at: string | null; completed_at: string | null; arrival_distance_meters: number | null; arrival_verification_status: string; completion_distance_meters: number | null; completion_verification_status: string; outcome: string | null; notes: string | null }
 type Staff = { id: string; name: string | null; full_name: string | null; role: string | null }
