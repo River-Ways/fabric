@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { type AuditLog } from '../lib/auditLogger'
 import { supabase } from '../lib/supabase'
+import { formatDateTime, formatNumber } from '../lib/format'
 
 // Visual Diff Component
 function VisualDiff({ oldValues, newValues, changedFields }: { 
@@ -352,7 +353,7 @@ export default function AuditLogPage() {
                         <td className="px-4 py-3 text-sm">
                           <div className="flex items-center gap-2">
                             <Clock size={14} className="text-black" />
-                            <span>{new Date(log.created_at).toLocaleString()}</span>
+                            <span>{formatDateTime(log.created_at)}</span>
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -442,7 +443,7 @@ function StatCard({ title, value, icon, color }: any) {
           {icon}
         </div>
       </div>
-      <div className="text-2xl font-bold">{value.toLocaleString()}</div>
+      <div className="text-2xl font-bold">{formatNumber(value)}</div>
       <div className="text-sm text-black">{title}</div>
     </div>
   )
