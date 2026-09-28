@@ -183,7 +183,7 @@ export default function AdminAnalytics() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard
           title="Total Events"
-          value={analytics?.formatNumber(totalEvents ?? 0) || '0'}
+          value={formatNumber(analytics?.totalEvents ?? 0)}
           subtitle={`Last ${timeRange} days`}
           icon={<Activity size={20} />}
           color="bg-[var(--av-primary-soft)]"
