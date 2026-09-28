@@ -1,3 +1,4 @@
+import { formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   BarChart3, Users, Activity, TrendingUp, Clock, 
