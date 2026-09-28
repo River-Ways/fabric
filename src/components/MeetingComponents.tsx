@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 // ============================================
 // MEETING COMPONENTS - AVENIZE
 // Reusable components for meeting management
@@ -457,7 +458,7 @@ export function MeetingDetailHeader({
   onSendReminder
 }: MeetingDetailHeaderProps) {
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-NG', {
+    return formatDate(dateStr, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
