@@ -558,7 +558,7 @@ export default function Dashboard() {
                 return labels.map(([label, count], index): AvenizeRelationshipStage => ({
                   id: label.toLowerCase(),
                   label: count > 0 ? label + ' · ' + count : label,
-                  icon: (['users', 'inbox', 'file', 'check', 'package', 'wallet'] as const)[index],
+                  icon: (['people', 'mail', 'document', 'check', 'order', 'briefcase'] as const)[index],
                   state: index < furthest ? 'complete' : index === furthest ? 'current' : 'pending',
                 }))
               })()}
