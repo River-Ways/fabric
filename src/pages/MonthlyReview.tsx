@@ -40,7 +40,7 @@ const MONTHS = (() => {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const start = d.toISOString().slice(0, 10)
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)
-    arr.push({ label: d.toLocaleDateString('en', { month: 'long', year: 'numeric' }), start, end })
+    arr.push({ label: formatDate(d, { month: 'long', year: 'numeric' }), start, end })
   }
   return arr
 })()
@@ -151,7 +151,7 @@ export default function MPRPage() {
         </div>
       </div>
 
-      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-gray-500">Generated {new Date(review.generated_at).toLocaleString()}</p></div>
+      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-gray-500">Generated {formatDateTime(review.generated_at)}</p></div>
 
       {narrative && narrative.authorized && (
         <Section title="Business Review — the story" icon={BookOpen} collapsible>
