@@ -1,4 +1,4 @@
-import { formatDateTime } from '../lib/format'
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -365,7 +365,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
           </div>
           <p className="text-sm font-medium text-black">
             {automations.filter((a) => a.last_run_at).length > 0
-              ? new Date(Math.max(...automations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime()))).toLocaleDateString()
+              ? formatDate(new Date(Math.max(...automations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime())))
               : 'Never'}
           </p>
         </div>
