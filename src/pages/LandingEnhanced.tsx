@@ -101,6 +101,7 @@ function Navbar() {
             <a href="#capabilities" className="av-marketing-nav__link">What you can run</a>
             <a href="#stories" className="av-marketing-nav__link">For your team</a>
             <a href="#pricing" className="av-marketing-nav__link">Pricing</a>
+            <Link to="/growth" className="av-marketing-nav__link">Free business tools</Link>
           </div>
           <div className="flex items-center gap-2">
             <Link to="/login" className="hidden sm:inline-flex items-center min-h-11 px-3 text-sm font-medium" style={{ color: BRAND.textSecondary }}>Sign in</Link>
@@ -117,6 +118,7 @@ function Navbar() {
           <a href="#capabilities" onClick={close}>What you can run</a>
           <a href="#stories" onClick={close}>For your team</a>
           <a href="#pricing" onClick={close}>Pricing</a>
+          <Link to="/growth" onClick={close}>Free business tools</Link>
           <Link to="/login" onClick={close}>Sign in</Link>
         </div>
       )}
