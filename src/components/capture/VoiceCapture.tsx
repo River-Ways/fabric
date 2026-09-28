@@ -1,3 +1,4 @@
+import { getActiveLocale } from '../../lib/localizationRuntime'
 // Voice capture modal for Quick Capture (checklist item 3 — Mic).
 // Fully in-browser flow: getUserMedia (permission) → MediaRecorder (audio
 // evidence) + Web Speech API live transcription running on the same mic →
@@ -123,7 +124,7 @@ export default function VoiceCapture({ onComplete, onClose }: Props) {
     const rec = new Ctor()
     rec.continuous = true
     rec.interimResults = true
-    rec.lang = 'en-NG'
+    rec.lang = getActiveLocale()
     rec.onresult = (e) => {
       let interim = ''
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -215,7 +216,7 @@ export default function VoiceCapture({ onComplete, onClose }: Props) {
     const rec = new Ctor()
     rec.continuous = true
     rec.interimResults = true
-    rec.lang = 'en-NG'
+    rec.lang = getActiveLocale()
     rec.onresult = (e) => {
       let interim = ''
       for (let i = e.resultIndex; i < e.results.length; i++) {
