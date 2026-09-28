@@ -322,7 +322,7 @@ export default function Requisitions() {
           <AvenizeVisualCard kind="story" className="p-8 text-center">
             <FileText className="w-12 h-12 mx-auto text-[var(--av-text)]/50 mb-3" />
             <p className="text-[var(--av-text)]">No requisitions found</p>
-          </div>
+          </AvenizeVisualCard>
         ) : (
           filteredReqs.map((req) => {
             const statusConfig = STATUS_CONFIG[req.status as keyof typeof STATUS_CONFIG] || STATUS_CONFIG.draft
