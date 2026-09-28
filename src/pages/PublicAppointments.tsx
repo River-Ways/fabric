@@ -1,6 +1,7 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
+import { formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -409,7 +410,7 @@ export default function PublicAppointmentsPage() {
                     <div className="text-right">
                       {service.price && (
                         <p className="font-semibold text-[var(--av-text)]">
-                          ₦{service.price.toLocaleString()}
+                          ₦{formatNumber(service.price)}
                         </p>
                       )}
                       <p className="text-xs text-[var(--av-text-muted)]">
@@ -448,7 +449,7 @@ export default function PublicAppointmentsPage() {
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-[var(--av-text)]">
-                  {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                  {formatNumber(currentMonth, { month: 'long', year: 'numeric' })}
                 </h3>
                 <div className="flex gap-2">
                   <button
@@ -515,7 +516,7 @@ export default function PublicAppointmentsPage() {
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
               <h3 className="font-semibold text-[var(--av-text)] mb-4">
                 {selectedDate
-                  ? `Available Times - ${selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`
+                  ? `Available Times - ${formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })}`
                   : 'Select a date first'}
               </h3>
 
