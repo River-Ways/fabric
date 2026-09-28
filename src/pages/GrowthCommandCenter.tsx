@@ -32,7 +32,7 @@ export default function GrowthCommandCenter() {
     let alive = true
     ;(async () => {
       const since = new Date(Date.now() - 30 * 86400000).toISOString()
-      const [{ data: events }, ov, rev] = await Promise.all([
+      const [{ data: events }, ov, rev, unit] = await Promise.all([
         supabase.from('analytics_events').select('event_name,user_id,category').eq('business_id', businessId).gte('created_at', since).limit(10000),
         fetchDiscoveryOverview(businessId),
         fetchAttributionRevenue(businessId),
@@ -47,7 +47,7 @@ export default function GrowthCommandCenter() {
       setPageViews(rows.filter((r) => r.category === 'page_view' || r.event_name === 'page_view').length)
       setOverview(ov)
       setRevenue(rev)
-      setUnitEconomics(rev[0]?.data ?? null)
+      setUnitEconomics(unit?.data ?? null)
       setLoading(false)
     })()
     return () => { alive = false }
