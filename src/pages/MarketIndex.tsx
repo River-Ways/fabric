@@ -6,15 +6,10 @@
 
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
-import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatDate } from '../lib/format'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
-import { formatDate } from '../lib/format'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
-import { formatDate } from '../lib/format'
 import { Globe, Loader2, ExternalLink } from 'lucide-react'
 
 export default function MarketIndex() {
