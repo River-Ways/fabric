@@ -1,3 +1,4 @@
+import { formatCurrency } from '../../lib/format'
 import { useState } from 'react'
 import { Search, CheckCircle2, XCircle, AlertTriangle, Clock, ExternalLink, Loader2 } from 'lucide-react'
 import {
@@ -17,7 +18,7 @@ const STAGE_STYLE: Record<InvestigationStageStatus, { icon: typeof CheckCircle2;
 }
 
 const money = (cents: number | null, currency: string) =>
-  cents == null ? '—' : new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100)
+  cents == null ? '—' : formatCurrency(cents / 100, currency, { maximumFractionDigits: 0 })
 
 export default function PaymentInvestigationPanel() {
   const [reference, setReference] = useState('')
