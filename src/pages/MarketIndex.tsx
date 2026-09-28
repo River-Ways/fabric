@@ -4,11 +4,17 @@
 // evidence model: every figure tagged fact/inference/estimate with
 // confidence and source.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatDate } from '../lib/format'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { formatDate } from '../lib/format'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
+import { formatDate } from '../lib/format'
 import { Globe, Loader2, ExternalLink } from 'lucide-react'
 
 export default function MarketIndex() {
@@ -75,7 +81,7 @@ export default function MarketIndex() {
                   </div>
                   <div className="mt-1 flex items-center gap-3 text-xs text-[var(--av-text-muted)]">
                     {b.source && <span className="flex items-center gap-1"><ExternalLink size={11} /> {b.source}</span>}
-                    {b.source_date && <span>{new Date(b.source_date).toLocaleDateString()}</span>}
+                    {b.source_date && <span>{formatDate(b.source_date)}</span>}
                     {b.freshness && <span className="capitalize">{b.freshness}</span>}
                   </div>
                 </div>
