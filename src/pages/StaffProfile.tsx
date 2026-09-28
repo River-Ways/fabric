@@ -3,6 +3,7 @@
 // Clean design matching Avenize design system
 // ============================================
 
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
@@ -189,7 +190,7 @@ export default function StaffProfile() {
               {profile.full_name} · {profile.job_title || profile.role}
             </div>
             <p className="text-[15px] leading-relaxed text-white/80">
-              Team member at the business. Joined {new Date(profile.created_at).toLocaleDateString()}.
+              Team member at the business. Joined {formatDate(new Date(profile.created_at))}.
             </p>
           </div>
         </div>
