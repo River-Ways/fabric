@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { formatDateTime } from '../lib/format'
 
 interface Comment {
   id: string
@@ -445,7 +446,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-black">
-                            {new Date(commentItem.created_at).toLocaleString()}
+                            {formatDateTime(commentItem.created_at)}
                           </span>
                           <button className="p-1 rounded hover:bg-black/10">
                             <MoreHorizontal size={14} className="text-black" />
