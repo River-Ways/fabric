@@ -26,7 +26,7 @@ requireText('Android camera permission', androidManifest, /android\.permission\.
 requireText('Android microphone permission', androidManifest, /android\.permission\.RECORD_AUDIO/)
 requireText('Android coarse location permission', androidManifest, /android\.permission\.ACCESS_COARSE_LOCATION/)
 requireText('Android fine location permission', androidManifest, /android\.permission\.ACCESS_FINE_LOCATION/)
-requireText('Android release version metadata', androidBuild, /versionCode\\s+1[0-9]*[\\s\\S]*versionName\\s+\"1\\.0\\.0\"/)
+requireText('Android release version metadata', androidBuild, /versionCode\s+1[0-9]*[\s\S]*versionName\s+\"1\.0\.0\"/)
 requireText('Android release build is non-debuggable', androidBuild, /release\\s*\\{[\\s\\S]*debuggable\\s+false/)
 requireText('Android release shrinking enabled', androidBuild, /release\\s*\\{[\\s\\S]*minifyEnabled\\s+true[\\s\\S]*shrinkResources\\s+true/)
 requireText('iOS bundle id', iosProject, /PRODUCT_BUNDLE_IDENTIFIER\s*=\s*com\.avenize\.app/)
