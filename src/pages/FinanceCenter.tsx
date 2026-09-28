@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -600,7 +601,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
                   )}
                 </div>
               </div>
-              {debtor.due_date && <p className="text-sm text-black mt-2">Due: {new Date(debtor.due_date).toLocaleDateString()}</p>}
+              {debtor.due_date && <p className="text-sm text-black mt-2">Due: {formatDate(debtor.due_date)}</p>}
             </div>
           ))}
         </div>
@@ -701,7 +702,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
                   {creditor.days_overdue > 0 ? (
                     <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-0.5 rounded">{creditor.days_overdue} days overdue</span>
                   ) : creditor.due_date ? (
-                    <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">Due {new Date(creditor.due_date).toLocaleDateString()}</span>
+                    <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">Due {formatDate(creditor.due_date)}</span>
                   ) : null}
                 </div>
               </div>
