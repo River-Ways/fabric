@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { getUserExports, type ExportOptions } from '../lib/auditLogger'
 import { supabase } from '../lib/supabase'
+import { formatNumber } from '../lib/format'
 
 interface ExportRecord {
   id: string
@@ -326,7 +327,7 @@ export default function DataExportPage() {
                       <div className="flex items-center gap-4 mt-1 text-sm text-black">
                         <span className="uppercase">{exp.export_type}</span>
                         <span>•</span>
-                        <span>{exp.record_count?.toLocaleString() || 0} records</span>
+                        <span>{formatNumber(exp.record_count ?? 0)} records</span>
                         <span>•</span>
                         <span>{formatDate(exp.created_at)}</span>
                       </div>
