@@ -17,7 +17,7 @@ import {
 
 function monthDay(d: string) {
   const dt = new Date(d)
-  return `${dt.toLocaleString('en', { month: 'short' })} ${dt.getDate()}`
+  return `${formatDate(dt, { month: 'short', year: undefined, day: undefined })} ${dt.getDate()}`
 }
 function isBirthdayToday(dob: string) {
   if (!dob) return false
@@ -209,7 +209,7 @@ function WallItem({ item }: { item: any }) {
           <div className="w-9 h-9 rounded-full bg-[var(--av-accent-soft)] flex items-center justify-center shrink-0"><CalendarDays size={18} className="text-[var(--av-accent)]" /></div>
           <div className="flex-1">
             <div className="font-semibold text-[var(--av-text)]">{item.data.title || item.data.name}</div>
-            {item.data.start_date && <div className="text-xs text-[var(--av-text-secondary)] mt-0.5">{new Date(item.data.start_date).toLocaleDateString()} {item.data.location && `· ${item.data.location}`}</div>}
+            {item.data.start_date && <div className="text-xs text-[var(--av-text-secondary)] mt-0.5">{formatDate(item.data.start_date)} {item.data.location && `· ${item.data.location}`}</div>}
             {item.data.description && <p className="text-sm text-[var(--av-text-secondary)] mt-1 line-clamp-2">{item.data.description}</p>}
           </div>
         </div>
