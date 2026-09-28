@@ -303,10 +303,10 @@ export default function Quotes() {
               </div>
             ))}
           </div>
-        </div>
+        </AvenizeVisualCard>
       )}
 
-      <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-surface)] p-4">
+      <AvenizeVisualCard kind="workspace" className="p-4">
         <h2 className="font-bold text-[var(--av-text)] mb-4">All Quotes</h2>
 
         {quotes.length === 0 ? (
@@ -319,7 +319,7 @@ export default function Quotes() {
             >
               Create Quote
             </button>
-          </div>
+          </AvenizeVisualCard>
         ) : (
           <div className="space-y-3">
             {quotes.map((quote) => (
@@ -378,7 +378,7 @@ export default function Quotes() {
             ))}
           </div>
         )}
-      </div>
+      </AvenizeVisualCard>
 
       {showNewQuote && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
