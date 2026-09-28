@@ -97,7 +97,7 @@ export default function MarketIndex() {
       </section>
       <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]"><h2 className="font-semibold text-[var(--av-text)] mb-3">External benchmarks</h2>
         {data?.benchmarks?.length?<div className="space-y-3">{data.benchmarks.map((b:any,i:number)=><div key={i} className="text-sm border-b border-[var(--av-border)] last:border-0 pb-3">
-          <div className="flex justify-between gap-3"><div><div className="font-medium capitalize">{String(b.metric).replace(/_/g,' ')}</div>{b.geography&&<div className="text-xs text-[var(--av-text-secondary)]">{b.geography}{b.industry?\` · \${b.industry}\`:''}</div>}</div><span className="font-semibold">{b.value}{b.currency?\` \${b.currency}\`:''}</span></div>
+          <div className="flex justify-between gap-3"><div><div className="font-medium capitalize">{String(b.metric).replace(/_/g,' ')}</div>{b.geography&&<div className="text-xs text-[var(--av-text-secondary)]">{b.geography}{b.industry?` · ${}b.industry}`:''}</div>}</div><span className="font-semibold">{b.value}{b.currency?` ${}b.currency}`:''}</span></div>
           <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--av-text-muted)]"><span className="flex items-center gap-1"><ExternalLink size={11}/>{b.source}</span>{b.source_date&&<span>{formatDate(b.source_date)}</span>}{b.freshness&&<span className="capitalize">{b.freshness}</span>}</div>
           {b.methodology&&<div className="text-xs text-[var(--av-text-secondary)] mt-1">Method: {b.methodology}</div>}
         </div>)}</div>:<ClaimNote>No benchmark figures are available yet. Add only source-backed market figures with provenance.</ClaimNote>}
