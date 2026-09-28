@@ -1,3 +1,4 @@
+import { formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock
@@ -131,7 +132,7 @@ export default function AssetManagementPage() {
         <StatCard title="Total Assets" value={totalAssets.toString()} icon={<Package size={18} />} color="bg-[var(--av-primary)]" />
         <StatCard title="Active" value={activeAssets.toString()} icon={<CheckCircle size={18} />} color="bg-[var(--av-success-soft)]" />
         <StatCard title="In Maintenance" value={inMaintenance.toString()} icon={<Wrench size={18} />} color="bg-[var(--av-warning-soft)]" />
-        <StatCard title="Total Value" value={`₦${totalValue.toLocaleString()}`} icon={<Package size={18} />} color="bg-[var(--av-primary-soft)]" />
+        <StatCard title="Total Value" value={`₦${formatNumber(totalValue)}`} icon={<Package size={18} />} color="bg-[var(--av-primary-soft)]" />
       </div>
 
       {/* Search and Filters */}
@@ -317,7 +318,7 @@ function AssetCard({
 
       {/* Footer */}
       <div className="px-4 py-3 bg-black/[0.02] flex items-center justify-between text-xs text-black">
-        <span>Added {new Date(asset.created_at).toLocaleDateString()}</span>
+        <span>Added {formatDate(new Date(asset.created_at))}</span>
         {asset.next_maintenance && (
           <span className="flex items-center gap-1 text-[var(--av-warning)]">
             <Clock size={12} />
