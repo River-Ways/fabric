@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { CreditCard, DollarSign, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
@@ -146,7 +147,7 @@ export default function PaymentSettingsPage() {
                         </span>
                       </td>
                       <td className="p-3 text-sm text-black">
-                        {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : '-'}
+                        {payment.paid_at ? formatDate(payment.paid_at) : '-'}
                       </td>
                     </tr>
                   )
