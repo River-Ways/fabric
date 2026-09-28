@@ -1,12 +1,19 @@
 // Requests — the demand inbox. Every customer request across all leads.
 
+import { formatCurrency, formatDate, formatNumber } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { formatDate, formatNumber } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatDate, formatNumber } from '../lib/format'
 import { useToast } from '../components/Toast'
+import { formatDate, formatNumber } from '../lib/format'
 import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type LeadRequest } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
+import { formatDate, formatNumber } from '../lib/format'
 import { ClipboardList, MapPin, Wallet } from 'lucide-react'
+import { formatDate, formatNumber } from '../lib/format'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
+import { formatDate, formatNumber } from '../lib/format'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const
@@ -76,7 +83,7 @@ export default function Requests() {
                         #{r.request_number} · {r.title}
                       </p>
                       <p className="mt-0.5 text-xs text-[var(--av-text-muted)]">
-                        {REQUEST_TYPES[r.request_type]} · {r.urgency} priority · {new Date(r.created_at).toLocaleDateString()}
+                        {REQUEST_TYPES[r.request_type]} · {r.urgency} priority · {formatDate(r.created_at)}
                       </p>
                     </div>
                     <span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `color-mix(in srgb, ${st.color} 12%, transparent)`, color: st.color }}>
@@ -87,7 +94,7 @@ export default function Requests() {
                     <div className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--av-text-secondary)]">
                       {r.quantity && <span>Qty {r.quantity}</span>}
                       {r.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{r.location}</span>}
-                      {r.budget && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" />₦{r.budget.toLocaleString()}</span>}
+                      {r.budget && <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3" />{formatCurrency(r.budget, 'NGN')}</span>}
                     </div>
                   )}
                   {r.description && <p className="mt-2 line-clamp-2 text-xs text-[var(--av-text-muted)]">{r.description}</p>}
