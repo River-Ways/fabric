@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { formatNumber } from '../lib/format'
 import {
   Brain, Loader2, AlertTriangle, Users,
   Workflow, ShieldAlert, LineChart, Lightbulb, Target, Globe, Info,
@@ -273,7 +274,7 @@ function Big({ label, value }: { label: string; value: any }) {
   return (
     <div className="flex justify-between items-baseline">
       <span className="text-sm text-[var(--av-text-secondary)]">{label}</span>
-      <span className="text-xl font-semibold text-[var(--av-primary)]">{Number(value || 0).toLocaleString()}</span>
+      <span className="text-xl font-semibold text-[var(--av-primary)]">{formatNumber(Number(value || 0))}</span>
     </div>
   )
 }
