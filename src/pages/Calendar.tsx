@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatTime, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -362,7 +362,7 @@ export default function Calendar() {
         <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-medium">
-              {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              {formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })}
             </h2>
             <button
               onClick={() => openNewEvent(selectedDate)}
