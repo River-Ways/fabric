@@ -1,3 +1,4 @@
+import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock3, DollarSign, FileWarning, History, RefreshCw, ShieldCheck, Ship, UserRoundCheck, Users, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -77,7 +78,7 @@ function Metric({ label, value, icon: Icon, tone = '' }: { label: string; value:
 }
 
 function formatMoney(value: number, currency: string) {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value) } catch { return `${currency} ${Math.round(value).toLocaleString()}` }
+  try { return formatCurrency(value, currency) } catch { return `${currency} ${Math.round(value)}` }
 }
 
 function relativeDate(value: string | null) {
