@@ -82,7 +82,14 @@ const ANSWERS: Record<string, Answer> = {
 
 export default function PublicAnswers() {
   const { slug } = useParams()
-  useEffect(() => { captureAttribution() }, [])
+  useEffect(() => {
+    captureAttribution()
+    const title = answerForSlug(slug)?.title ?? 'Avenize Answers — Business Operating System'
+    const description = answerForSlug(slug)?.summary ?? 'Plain-language answers about Avenize, business operating systems, security and connected business workflows.'
+    document.title = title + ' | Avenize'
+    setMeta('description', description)
+    setCanonical(window.location.origin + window.location.pathname)
+  }, [slug])
   const answer = slug ? ANSWERS[slug] : null
 
   if (!answer) {
@@ -139,6 +146,20 @@ export default function PublicAnswers() {
       </article>
     </main>
   )
+}
+
+function answerForSlug(slug?: string) { return slug ? ANSWERS[slug] : undefined }
+
+function setMeta(name: string, content: string) {
+  let el = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null
+  if (!el) { el = document.createElement('meta'); el.name = name; document.head.appendChild(el) }
+  el.content = content
+}
+
+function setCanonical(href: string) {
+  let el = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
+  if (!el) { el = document.createElement('link'); el.rel = 'canonical'; document.head.appendChild(el) }
+  el.href = href
 }
 
 function PublicHeader() {
