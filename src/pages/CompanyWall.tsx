@@ -17,7 +17,7 @@ import {
 
 function monthDay(d: string) {
   const dt = new Date(d)
-  return `${dt.toLocaleString('en', { month: 'short' })} ${dt.getDate()}`
+  return formatDate(dt, { year: undefined, month: 'short', day: 'numeric' })
 }
 function isBirthdayToday(dob: string) {
   if (!dob) return false
