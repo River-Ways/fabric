@@ -18,7 +18,7 @@ Repository/current-state evidence:
 - Data residency is not implemented.
 - Data retention/deletion controls are not implemented.
 - Enterprise SSO is partial/not wired; provisioning/deprovisioning is not implemented.
-- Webhook dispatch still has a production infrastructure dependency.
+- Webhook dispatch is now backed by a live queued-delivery worker using pg_cron + pg_net and a Vault-authenticated Edge Function; live scheduled invocation has been verified.
 - Manufacturing/BOM, POS, barcode scanning, receipt printing and offline transaction capture are not implemented.
 - Task dependencies and project templates are not implemented.
 - Natural-language business querying is deferred; generative intelligence is not yet the primary operating interface.
