@@ -2,9 +2,13 @@
 // No login required: the access_token IS the authorization. The customer
 // sees the quote and can Accept or Reject directly (respond_to_quote RPC).
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { useParams } from 'react-router-dom'
+import { formatDate } from '../lib/format'
 import { getPublicQuote, respondToQuote, QUOTE_STATUS, type PublicQuote } from '../lib/demand'
+import { formatDate } from '../lib/format'
 import { CheckCircle2, XCircle, FileText } from 'lucide-react'
 
 export default function QuotePortal() {
@@ -57,7 +61,7 @@ export default function QuotePortal() {
         <h1 className="mt-1 text-2xl font-bold text-[var(--av-text)]">{quote.title}</h1>
         <div className="mt-2 flex items-center gap-2">
           <span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `color-mix(in srgb, ${st.color} 12%, transparent)`, color: st.color }}>{st.label}</span>
-          {quote.valid_until && <span className="text-xs text-[var(--av-text-muted)]">valid until {new Date(quote.valid_until).toLocaleDateString()}</span>}
+          {quote.valid_until && <span className="text-xs text-[var(--av-text-muted)]">valid until {formatDate(quote.valid_until)}</span>}
         </div>
 
         <table className="mt-6 w-full text-sm">
