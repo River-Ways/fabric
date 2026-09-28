@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format'
+import { formatDate as formatDateLocale } from '../lib/format'
 // API Keys Management Page
 // Create and manage API keys for developer integrations
 
@@ -224,7 +224,7 @@ export default function APIKeysPage() {
   }
 
   function formatDate(dateStr: string): string {
-    return formatDate(dateStr, {
+    return formatDateLocale(dateStr, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
