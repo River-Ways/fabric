@@ -158,7 +158,7 @@ export default function OwnerInsights() {
                       </div>
                     </div>
                     <span className="text-xs text-black/40">
-                      {new Date(item.created_at).toLocaleString()}
+                      {formatDateTime(item.created_at)}
                     </span>
                   </div>
                 ))}
