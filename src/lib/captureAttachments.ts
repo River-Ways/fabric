@@ -1,3 +1,4 @@
+import { formatNumber } from './format'
 // Quick Capture multimodal attachments (checklist item 3 — Clip/Mic/Image).
 // Client layer over the capture_attachments table + private capture-attachments
 // bucket. Mirrors the meeting Phase B signed-path pattern (§32): the client
