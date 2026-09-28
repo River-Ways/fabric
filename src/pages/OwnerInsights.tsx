@@ -1,4 +1,4 @@
-import { formatCurrency } from '../lib/format'
+import { formatCurrency, formatTime, formatDateTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
@@ -103,7 +103,7 @@ export default function OwnerInsights() {
         </div>
         <div className="flex items-center gap-2 text-sm text-black/60">
           <Clock size={16} />
-          <span>Last updated: {new Date().toLocaleTimeString()}</span>
+          <span>Last updated: {formatTime(new Date())}</span>
         </div>
       </div>
 
