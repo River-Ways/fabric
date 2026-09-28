@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime } from '../lib/format'
+import { formatDate, formatDateTime, formatNumber } from '../lib/format'
 // Owner-Only Business Intelligence — checklist #18.
 // A private intelligence layer ordinary users cannot access. Owner/admin-gated
 // at THREE layers (defense-in-depth): (1) client role check here (UX only),
@@ -410,7 +410,7 @@ export default function OwnerIntelligence() {
                         <span className="text-xs text-[var(--av-text-muted)]">
                           {l.limit_units == null
                             ? 'unlimited'
-                            : `${l.used_units.toLocaleString()} / ${l.limit_units.toLocaleString()}`}
+                            : `${formatNumber(l.used_units)} / ${formatNumber(l.limit_units)}`}
                         </span>
                       </div>
                       {frac != null && (
