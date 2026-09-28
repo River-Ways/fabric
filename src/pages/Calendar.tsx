@@ -1,13 +1,9 @@
 import { formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
-import { formatTime } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { formatTime } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatTime } from '../lib/format'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
-import { formatTime } from '../lib/format'
 import {
   ChevronLeft, ChevronRight, Plus, Clock,
   MapPin, X
