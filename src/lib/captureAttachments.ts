@@ -6,7 +6,7 @@ import { formatNumber } from './format'
 // create_capture_attachment, uploads to storage (RLS-scoped), finalizes, and
 // reads back via generate_capture_attachment_url + createSignedUrl.
 
-import { supabase } from './supabase'
+import { formatNumber } from './format'\nimport { supabase } from './supabase'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
 
 /** True while the capture-attachment RPC surface (migration 20260819050000)
@@ -154,7 +154,7 @@ export function describeOcrAsText(ocr: CaptureOcr): string {
   else parts.push('Receipt')
   if (ocr.amount != null) {
     const symbol = ocr.currency === 'NGN' ? '₦' : ocr.currency === 'USD' ? '$' : ''
-    parts.push(`for ${symbol}${ocr.amount.toLocaleString()}`)
+    parts.push(`for ${symbol}${formatNumber(ocr.amount)}`)
   }
   if (ocr.date) parts.push(`on ${ocr.date}`)
   return parts.join(' ') + '.'
