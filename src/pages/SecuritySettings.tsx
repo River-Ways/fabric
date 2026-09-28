@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -337,7 +338,7 @@ Each code can only be used once!`
                       <Smartphone className="w-5 h-5 text-[var(--av-success)]" />
                       <div>
                         <p className="text-sm font-medium">Authenticator App</p>
-                        <p className="text-xs text-[var(--av-text)]">Enabled on {new Date(mfa.totp_confirmed_at!).toLocaleDateString()}</p>
+                        <p className="text-xs text-[var(--av-text)]">Enabled on {formatDate(mfa.totp_confirmed_at!)}</p>
                       </div>
                     </div>
                     <CheckCircle2 className="w-5 h-5 text-[var(--av-success)]" />
@@ -464,8 +465,8 @@ Each code can only be used once!`
                           {pk.backed_up && <span className="text-[10px] text-[var(--av-text-muted)]"> (synced)</span>}
                         </p>
                         <p className="text-xs text-[var(--av-text-muted)]">
-                          Added {new Date(pk.created_at).toLocaleDateString()}
-                          {pk.last_used_at && ` · used ${new Date(pk.last_used_at).toLocaleDateString()}`}
+                          Added {formatDate(pk.created_at)}
+                          {pk.last_used_at && ` · used ${formatDate(pk.last_used_at)}`}
                         </p>
                       </div>
                       <button
@@ -541,7 +542,7 @@ Each code can only be used once!`
                       {log.resource_name && `: ${log.resource_name}`}
                     </p>
                     <p className="text-xs text-[var(--av-text)]">
-                      {new Date(log.created_at).toLocaleString()}
+                      {formatDateTime(log.created_at)}
                       {log.ip_address && ` • ${log.ip_address}`}
                     </p>
                   </div>
