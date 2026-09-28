@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
@@ -14,7 +15,7 @@ interface AgendaItem { id:string; title:string; duration_minutes:number; complet
 type Mode='list'|'create'|'detail'|'edit'
 const today=()=>new Date().toISOString().slice(0,10)
 const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Number(hh);return `${h%12||12}:${mm} ${h>=12?'PM':'AM'}`}
-const dateLabel=(v:string)=>new Date(`${v}T00:00:00`).toLocaleDateString('en-NG',{weekday:'short',day:'numeric',month:'short',year:'numeric'})
+const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
 export default function Meetings(){
  const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const {showToast}=useToast(); const businessId=activeBusinessId??staff?.business_id??null
