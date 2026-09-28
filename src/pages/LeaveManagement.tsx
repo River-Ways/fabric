@@ -1,9 +1,14 @@
+import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
+import { formatDate } from '../lib/format'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays
 } from 'lucide-react'
+import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
 
 interface LeaveType {
@@ -322,7 +327,7 @@ export default function LeaveManagementPage() {
                           </span>
                         </div>
                         <div className="mt-1 text-sm text-black/60">
-                          {new Date(req.start_date).toLocaleDateString()} - {new Date(req.end_date).toLocaleDateString()}
+                          {formatDate(req.start_date)} - {formatDate(req.end_date)}
                           <span className="mx-2">•</span>
                           {req.total_days} day{req.total_days > 1 ? 's' : ''}
                         </div>
@@ -384,9 +389,9 @@ export default function LeaveManagementPage() {
                         </div>
                         <div className="mt-2 p-3 bg-black/[0.02] rounded-lg">
                           <div className="flex items-center gap-4 text-sm">
-                            <span>📅 {new Date(req.start_date).toLocaleDateString()}</span>
+                            <span>📅 {formatDate(req.start_date)}</span>
                             <span>→</span>
-                            <span>📅 {new Date(req.end_date).toLocaleDateString()}</span>
+                            <span>📅 {formatDate(req.end_date)}</span>
                             <span className="font-medium">({req.total_days} day{req.total_days > 1 ? 's' : ''})</span>
                           </div>
                           {req.reason && (
