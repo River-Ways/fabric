@@ -1,11 +1,17 @@
 // Sales Orders — committed demand moving through fulfilment to revenue.
 
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
+import { formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
+import { formatDate } from '../lib/format'
 import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
+import { formatDate } from '../lib/format'
 import { PackageOpen } from 'lucide-react'
+import { formatDate } from '../lib/format'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
 const FILTERS = ['all', 'confirmed', 'in_fulfilment', 'fulfilled', 'completed', 'cancelled'] as const
@@ -75,7 +81,7 @@ export default function SalesOrders() {
                     <div>
                       <p className="text-sm font-semibold text-[var(--av-text)]">Order #{o.order_number}</p>
                       <p className="mt-0.5 text-xs text-[var(--av-text-muted)]">
-                        {new Date(o.created_at).toLocaleDateString()}
+                        {formatDate(o.created_at)}
                         {o.quote_id ? ' · from quote' : o.request_id ? ' · from request' : ' · direct'}
                       </p>
                     </div>
