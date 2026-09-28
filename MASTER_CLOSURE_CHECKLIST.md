@@ -285,11 +285,11 @@ The single source of truth for what is actually done, partial, or blocked — fo
 ### Work / projects
 | Capability | Status | Notes |
 |---|---|---|
-| Task dependencies | ⬜ | Not started. |
+| Task dependencies | ✅ | Canonical `work_dependencies` model + `blocked_work` blocker display + prerequisite management UI. |
 | Subtasks | 🟡 | Partial. |
 | Milestones | ✅ | Projects Nigeria. |
 | Capacity / workload | ✅ | `capacity_intelligence` RPC. |
-| Project templates | ⬜ | Not started. |
+| Project templates | ✅ | Tenant-scoped reusable templates + transactional project/task instantiation + Projects entry point. |
 | Portfolio dashboard | ✅ | Projects + Executive Cockpit. |
 | Goal cascading | ✅ | OKR engine (Session 14: objectives → key results → metric links). |
 
