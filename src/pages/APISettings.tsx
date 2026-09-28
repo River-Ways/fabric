@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -299,9 +300,9 @@ export default function APISettings() {
                         {key.key_prefix}••••••••••••••
                       </p>
                       <div className="flex items-center gap-4 mt-1 text-xs text-black">
-                        <span>Created {new Date(key.created_at).toLocaleDateString()}</span>
+                        <span>Created {formatDate(key.created_at)}</span>
                         {key.last_used_at && (
-                          <span>Last used {new Date(key.last_used_at).toLocaleDateString()}</span>
+                          <span>Last used {formatDate(key.last_used_at)}</span>
                         )}
                         <span>{key.use_count} requests</span>
                       </div>
@@ -439,7 +440,7 @@ export default function APISettings() {
                       {webhook.last_triggered_at && (
                         <span className="flex items-center gap-1">
                           <Clock size={12} />
-                          Last triggered {new Date(webhook.last_triggered_at).toLocaleString()}
+                          Last triggered {formatDateTime(webhook.last_triggered_at)}
                         </span>
                       )}
                       {webhook.last_error && (
