@@ -3,7 +3,6 @@ import { formatDate, formatNumber } from '../lib/format'
 // No login required: the access_token IS the authorization. The customer
 // sees the quote and can Accept or Reject directly (respond_to_quote RPC).
 
-import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getPublicQuote, respondToQuote, QUOTE_STATUS, type PublicQuote } from '../lib/demand'
