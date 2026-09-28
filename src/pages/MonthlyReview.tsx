@@ -1,4 +1,4 @@
-import { formatDateTime } from '../lib/format'
+import { formatDateTime , formatDate} from '../lib/format'
 // Monthly Performance Review — §26 of the Master Directive.
 // A board-ready executive snapshot that rolls up Business Health + OKRs + Risks
 // + Recommendations + governed metrics for a month. Every number is FACT-level
@@ -41,7 +41,7 @@ const MONTHS = (() => {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const start = d.toISOString().slice(0, 10)
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)
-    arr.push({ label: d.toLocaleDateString('en', { month: 'long', year: 'numeric' }), start, end })
+    arr.push({ label: formatDate(d, { month: 'long', year: 'numeric', day: undefined }), start, end })
   }
   return arr
 })()
