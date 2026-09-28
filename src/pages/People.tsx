@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -521,7 +522,7 @@ export default function People() {
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-black">{new Date(member.joined_at || member.created_at || '').toLocaleDateString()}</span>
+                    <span className="text-sm text-black">{formatDate(member.joined_at || member.created_at || '')}</span>
                     {isAdmin && member.is_active === false && (
                       <button
                         onClick={() => reactivateMember(member)}
@@ -834,7 +835,7 @@ export default function People() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{inv.email}</p>
                   <p className="text-xs" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
-                    {inv.role} {inv.expires_at && `• expires ${new Date(inv.expires_at).toLocaleDateString()}`}
+                    {inv.role} {inv.expires_at && `• expires ${formatDate(inv.expires_at)}`}
                   </p>
                 </div>
                 <button onClick={() => copyInviteUrl(inv.token)} className="text-[var(--av-primary)] p-1" title="Copy join link">
