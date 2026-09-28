@@ -1,5 +1,4 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
-import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
