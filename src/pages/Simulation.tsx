@@ -9,6 +9,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import { FlaskConical, Play, Send, Check, Loader2, AlertCircle, TrendingUp, DollarSign } from 'lucide-react'
+import { formatNumber } from '../lib/format'
 
 type Scenario = 'salary_increase' | 'mass_hire' | 'revenue_change'
 
@@ -199,7 +200,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
 function fmt(v: any): string {
   if (v == null) return '—'
   const n = Number(v)
-  if (Number.isInteger(n)) return n.toLocaleString()
-  if (Math.abs(n) >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 0 })
-  return n.toLocaleString(undefined, { maximumFractionDigits: 1 })
+  if (Number.isInteger(n)) return formatNumber(n)
+  if (Math.abs(n) >= 1000) return formatNumber(n, { maximumFractionDigits: 0 })
+  return formatNumber(n, { maximumFractionDigits: 1 })
 }
