@@ -25,3 +25,6 @@ export { AvenizeIcon } from './avenize-icon'
 export type { AvenizeIconName, AvenizeIconProps } from './avenize-icon'
 export { AvenizeVisualCard } from './avenize-visual-cards'
 export type { AvenizeCardKind, AvenizeVisualCardProps } from './avenize-visual-cards'
+
+export { AvenizeRelationshipFlow } from './avenize-relationship-flow'
+export type { AvenizeRelationshipFlowProps, AvenizeRelationshipStage } from './avenize-relationship-flow'
