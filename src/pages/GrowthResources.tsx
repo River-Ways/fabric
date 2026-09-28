@@ -1,5 +1,7 @@
 import { ArrowRight, BookOpen, Calculator, CheckCircle2, FileText, Lightbulb, Map, Search, Target, TrendingUp, Users, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { captureAttribution } from '../lib/attribution'
 
 type Resource = {
   title: string
@@ -28,6 +30,7 @@ const resources: Resource[] = [
 const categories = ['All', 'Diagnose', 'Discover', 'Plan', 'Measure', 'Acquire', 'Learn', 'Decide']
 
 export default function GrowthResources() {
+  useEffect(() => { captureAttribution() }, [])
   return <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
     <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
