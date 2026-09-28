@@ -5,7 +5,7 @@
 
 import { ShieldCheck, Brain, FlaskConical, Lightbulb, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { formatCurrency } from '../lib/format'
+import { formatCurrency, formatNumber } from '../lib/format'
 
 export type ClaimType = 'FACT' | 'INFERENCE' | 'ESTIMATE' | 'RECOMMENDATION' | 'UNKNOWN'
 
@@ -72,7 +72,7 @@ function formatEvidenceValue(v: unknown): string {
     // Heuristic: amounts > 100 with currency-ish keys render as plain numbers;
     // ratios (0–1) render as %.
     if (v > 0 && v < 1 && Number.isFinite(v)) return `${(v * 100).toFixed(1)}%`
-    return v.toLocaleString()
+    return formatNumber(v)
   }
   if (typeof v === 'boolean') return v ? 'yes' : 'no'
   if (typeof v === 'string') return v
