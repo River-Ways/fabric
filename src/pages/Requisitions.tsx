@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -355,7 +356,7 @@ export default function Requisitions() {
                       </p>
                     )}
                     <p className="text-xs text-[var(--av-text)]">
-                      {new Date(req.created_at).toLocaleDateString()}
+                      {formatDate(req.created_at)}
                     </p>
                   </div>
                 </div>
@@ -591,7 +592,7 @@ export default function Requisitions() {
                 <div>
                   <p className="text-[var(--av-text)]">Needed By</p>
                   <p className="font-medium">
-                    {selectedReq.needed_by ? new Date(selectedReq.needed_by).toLocaleDateString() : '—'}
+                    {selectedReq.needed_by ? formatDate(selectedReq.needed_by) : '—'}
                   </p>
                 </div>
               </div>
