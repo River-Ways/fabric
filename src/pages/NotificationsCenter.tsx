@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Bell, Check, CheckCheck, Trash2, Clock, FileText,
@@ -225,7 +226,7 @@ export default function NotificationsCenterPage() {
                       )}
                       <div className="flex items-center gap-2 mt-2 text-xs text-black">
                         <Clock size={12} />
-                        {new Date(notification.created_at).toLocaleString()}
+                        {formatDateTime(new Date(notification.created_at))}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
