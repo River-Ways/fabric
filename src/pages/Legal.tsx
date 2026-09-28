@@ -5,17 +5,11 @@
 
 import { formatCurrency, formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
-import { formatCurrency, formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { formatCurrency, formatDate } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
-import { formatCurrency, formatDate } from '../lib/format'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
-import { formatCurrency, formatDate } from '../lib/format'
 import { useToast } from '../components/Toast'
-import { formatCurrency, formatDate } from '../lib/format'
 import { ClaimTag } from '../components/Evidence'
-import { formatCurrency, formatDate } from '../lib/format'
 import {
   Scale, FileText, Gavel, ClipboardCheck, AlertTriangle,
   Plus, Loader2, CalendarClock, X,
