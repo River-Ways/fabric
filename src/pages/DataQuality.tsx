@@ -104,7 +104,7 @@ export default function DataQuality() {
 
       {lastRun && (
         <div className="text-xs text-[var(--av-text-muted)] mb-4 flex items-center gap-1">
-          <Clock size={12} /> Last scan: {new Date(lastRun).toLocaleString()}
+          <Clock size={12} /> Last scan: {formatDateTime(lastRun)}
         </div>
       )}
 
