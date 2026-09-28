@@ -49,6 +49,10 @@ export function formatDateTime(dateStr: string | Date): string {
   })
 }
 
+export function formatNumber(value: number, opts: Intl.NumberFormatOptions = {}): string {
+  return new Intl.NumberFormat(currentIntlLocale(), opts).format(value)
+}
+
 export function formatCurrency(
   amount: number,
   currency?: string,
