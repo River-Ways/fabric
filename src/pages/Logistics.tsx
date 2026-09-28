@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import {
@@ -112,7 +113,7 @@ export default function Logistics() {
               <div className="flex items-center justify-between pt-3 border-t border-[var(--av-border)]">
                 <div className="flex items-center gap-2 text-xs text-[var(--av-text)]">
                   <Clock size={14} />
-                  <span>{delivery.scheduled_date ? new Date(delivery.scheduled_date).toLocaleDateString() : 'No date'}</span>
+                  <span>{delivery.scheduled_date ? formatDate(delivery.scheduled_date) : 'No date'}</span>
                 </div>
                 {delivery.delivery_type && (
                   <span className="text-xs bg-[var(--av-surface-3)] px-2 py-1 rounded capitalize">{delivery.delivery_type}</span>
