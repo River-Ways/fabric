@@ -5,6 +5,7 @@
 
 import { ShieldCheck, Brain, FlaskConical, Lightbulb, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { formatCurrency } from '../lib/format'
 
 export type ClaimType = 'FACT' | 'INFERENCE' | 'ESTIMATE' | 'RECOMMENDATION' | 'UNKNOWN'
 
@@ -78,7 +79,7 @@ function formatEvidenceValue(v: unknown): string {
   try { return JSON.stringify(v) } catch { return String(v) }
 }
 
-const NIGERIA_NAIRA = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 })
+const formatEvidenceAmount = (value: number) => formatCurrency(value, 'NGN', { maximumFractionDigits: 0 })
 const AMOUNT_KEYS = ['amount', 'income_90d', 'expense_90d', 'net_90d', 'overdue_total', 'overdue_amount', 'revenue', 'expected_recovery', 'value', 'balance', 'total', 'sum']
 
 export function EvidencePanel({ evidence, ruleId }: { evidence: unknown; ruleId?: string | null }) {
@@ -103,7 +104,7 @@ export function EvidencePanel({ evidence, ruleId }: { evidence: unknown; ruleId?
           <div key={k} className="flex items-baseline justify-between gap-3 text-xs">
             <span className="text-[var(--av-text-secondary)]">{label}</span>
             <span className="font-mono text-[var(--av-text)] text-right break-all">
-              {isAmount ? NIGERIA_NAIRA.format(v as number) : formatEvidenceValue(v)}
+              {isAmount ? formatEvidenceAmount(v as number) : formatEvidenceValue(v)}
             </span>
           </div>
         )
