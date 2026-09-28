@@ -5,6 +5,7 @@
 // mutates business data directly (§14); each finding links to the source page
 // where a human makes the fix.
 
+import { formatDateTime } from '../lib/format'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
