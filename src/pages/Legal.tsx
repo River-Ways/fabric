@@ -4,6 +4,7 @@
 // ElectronicSignatures + staff_contracts existed.
 
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
@@ -139,7 +140,7 @@ function ContractList({ items, expiring, _expired }: any) {
               <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
                 {c.counterparty && <span>{c.counterparty}</span>}
                 {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
-                {c.start_date && <span>{new Date(c.start_date).toLocaleDateString()} → {c.end_date ? new Date(c.end_date).toLocaleDateString() : '—'}</span>}
+                {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
                 {c.value != null && <span>₦{c.value.toLocaleString()}</span>}
               </div>
             </div>
@@ -168,7 +169,7 @@ function CaseList({ items, _onAction }: any) {
           <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
             {k.counterparty && <span>vs {k.counterparty}</span>}
             {k.case_type && <span className="capitalize">{k.case_type}</span>}
-            {k.next_hearing_date && <span>Next hearing: {new Date(k.next_hearing_date).toLocaleDateString()}</span>}
+            {k.next_hearing_date && <span>Next hearing: {formatDate(k.next_hearing_date)}</span>}
             {k.estimated_exposure != null && <span>Exposure: ₦{k.estimated_exposure.toLocaleString()}</span>}
           </div>
         </div>
@@ -189,7 +190,7 @@ function ObligationList({ items, overdue, _onAction }: any) {
               <span className="font-medium text-[var(--av-text)]">{o.title}</span>
               <StatusPill status={o.status} />
             </div>
-            {o.due_date && <span className={`text-xs ${overdue.includes(o) ? 'text-[var(--av-danger)] font-medium' : 'text-[var(--av-text-muted)]'}`}>Due {new Date(o.due_date).toLocaleDateString()}</span>}
+            {o.due_date && <span className={`text-xs ${overdue.includes(o) ? 'text-[var(--av-danger)] font-medium' : 'text-[var(--av-text-muted)]'}`}>Due {formatDate(o.due_date)}</span>}
           </div>
           {o.description && <p className="text-xs text-[var(--av-text-secondary)] mt-1">{o.description}</p>}
         </div>
