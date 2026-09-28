@@ -104,8 +104,9 @@ export default function GrowthCommandCenter() {
         <p className="mt-4 text-xs text-[var(--av-text-faint)]">Only recorded events are shown. This surface does not infer missing conversions; live payment certification remains a separate production gate.</p>
       </section>
 
-      <div className="grid md:grid-cols-3 gap-3">
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3">
         <Next title="Discovery Intelligence" body="Search/AI visibility, competitor gaps and discovery revenue." href="/app/discovery" />
+        <Next title="Organic Growth Engine" body="Turn recorded market gaps into evidence-backed content work." href="/app/growth-engine" />
         <Next title="Campaigns" body="Review campaign execution and downstream demand." href="/app/campaigns" />
         <Next title="Business Intelligence" body="Connect growth signals to the wider business state." href="/app/intelligence" />
       </div>
