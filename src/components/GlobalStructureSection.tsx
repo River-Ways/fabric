@@ -5,6 +5,21 @@ import { useBusiness } from '../lib/BusinessContext'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeState } from './AvenizeState'
 
+type ConsolidatedMetric = {
+  business_id: string
+  business_name: string
+  entity_type: string
+  parent_business_id: string | null
+  currency_code: string
+  paid_revenue: number
+  cash_income: number
+  cash_expense: number
+  net_cash: number
+  open_pipeline: number
+  won_pipeline: number
+  overdue_invoice_balance: number
+}
+
 type Row = {
   organization_id: string
   business_id: string
@@ -35,6 +50,8 @@ export default function GlobalStructureSection() {
   const [legalEntityOptions, setLegalEntityOptions] = useState<Array<{ id: string; legal_name: string }>>([])
   const [unitOptions, setUnitOptions] = useState<Array<{ id: string; name: string; code: string }>>([])
   const [consolidationCount, setConsolidationCount] = useState(0)
+  const [metrics, setMetrics] = useState<ConsolidatedMetric[]>([])
+  const [metricsDays, setMetricsDays] = useState(90)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showEntityForm, setShowEntityForm] = useState(false)
@@ -74,12 +91,14 @@ export default function GlobalStructureSection() {
     } else {
       setMembershipRole(null)
     }
-    const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }] = await Promise.all([
+    const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }, { data: metricsData }] = await Promise.all([
       supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
       supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
       supabase.rpc('get_organization_consolidation_scope', { p_organization_id: business.organization_id }),
+      supabase.rpc('get_organization_consolidated_metrics', { p_organization_id: business.organization_id, p_days: metricsDays }),
     ])
     setConsolidationCount(consolidationData?.length ?? 0)
+    setMetrics((metricsData ?? []) as ConsolidatedMetric[])
     setLegalEntityOptions(legalEntitiesData ?? [])
     setUnitOptions(unitData ?? [])
     const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
@@ -90,7 +109,7 @@ export default function GlobalStructureSection() {
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [activeBusinessId, session?.user?.id])
+  useEffect(() => { load() }, [activeBusinessId, session?.user?.id, metricsDays])
 
   const legalEntities = useMemo(() => new Map(rows.filter(r => r.legal_entity_id).map(r => [r.legal_entity_id, r.legal_name])), [rows])
   const operatingUnits = useMemo(() => new Map(rows.filter(r => r.operating_unit_id).map(r => [r.operating_unit_id, r.operating_unit_name])), [rows])
@@ -201,6 +220,41 @@ export default function GlobalStructureSection() {
         <Summary icon={<Globe2 size={17} />} label="Reporting scope" value={consolidationCount} />
       </div>
 
+      {canManage && (
+        <div className="rounded-2xl border border-black/[0.07] bg-white p-4 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-sm">Consolidated business view</h3>
+              <p className="text-xs text-black/45 mt-1">Owner/admin reporting across the organization. Figures stay separated by currency; Avenize never adds unlike currencies.</p>
+            </div>
+            <select value={metricsDays} onChange={(e) => setMetricsDays(Number(e.target.value))} className="px-2 py-1.5 rounded-lg border border-black/10 text-xs">
+              <option value={30}>30 days</option><option value={90}>90 days</option><option value={365}>365 days</option>
+            </select>
+          </div>
+          {metrics.length === 0 ? (
+            <div className="text-sm text-black/45 py-4">No consolidated business metrics are available for this organization yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="text-left text-xs text-black/45 border-b border-black/[0.06]">
+                  <th className="py-2 pr-3">Business</th><th className="py-2 pr-3">Currency</th><th className="py-2 pr-3">Paid revenue</th><th className="py-2 pr-3">Net cash</th><th className="py-2 pr-3">Open pipeline</th><th className="py-2">Overdue</th>
+                </tr></thead>
+                <tbody>{metrics.map((m) => (
+                  <tr key={m.business_id} className="border-b border-black/[0.04] last:border-0">
+                    <td className="py-3 pr-3 font-medium">{m.business_name}</td>
+                    <td className="py-3 pr-3">{m.currency_code}</td>
+                    <td className="py-3 pr-3">{formatMetric(m.paid_revenue, m.currency_code)}</td>
+                    <td className="py-3 pr-3">{formatMetric(m.net_cash, m.currency_code)}</td>
+                    <td className="py-3 pr-3">{formatMetric(m.open_pipeline, m.currency_code)}</td>
+                    <td className="py-3">{formatMetric(m.overdue_invoice_balance, m.currency_code)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="rounded-2xl border border-black/[0.07] overflow-hidden bg-white">
         <div className="px-4 py-3 border-b border-black/[0.06] flex items-center gap-2">
           <Globe2 size={16} className="text-[var(--av-primary)]" />
@@ -249,4 +303,8 @@ function Summary({ icon, label, value }: { icon: ReactNode; label: string; value
       <div className="text-xs text-black/50">{label}</div>
     </div>
   )
+}
+
+function formatMetric(value: number, currency: string) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value ?? 0) } catch { return `${currency} ${Number(value ?? 0).toLocaleString()}` }
 }
