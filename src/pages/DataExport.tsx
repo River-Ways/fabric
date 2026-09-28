@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format'
+import { formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Download, FileText, FileSpreadsheet, FileJson, File,
@@ -326,7 +326,7 @@ export default function DataExportPage() {
                       <div className="flex items-center gap-4 mt-1 text-sm text-black">
                         <span className="uppercase">{exp.export_type}</span>
                         <span>•</span>
-                        <span>{exp.record_count?.toLocaleString() || 0} records</span>
+                        <span>{formatNumber(exp.record_count ?? 0) || 0} records</span>
                         <span>•</span>
                         <span>{formatDate(new Date(exp.created_at))}</span>
                       </div>
