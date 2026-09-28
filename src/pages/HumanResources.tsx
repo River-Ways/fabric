@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format'
+import { formatDate, formatTime, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -411,8 +411,8 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
       {/* Quick Check In/Out */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="text-center">
-          <div className="text-4xl font-bold mb-2">{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-          <div className="text-black mb-4">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+          <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
+          <div className="text-black mb-4">{formatDate(new Date(), { year: undefined, weekday: 'long', month: 'long', day: 'numeric' })}</div>
           {!isCheckedIn ? (
             <button
               onClick={handleCheckIn}
@@ -468,7 +468,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
             <div key={record.id} className="bg-white rounded-xl border border-black/[0.06] p-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Calendar size={16} className="text-black" />
-                <span className="text-sm font-medium">{new Date(record.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                <span className="text-sm font-medium">{formatDate(record.date, { year: undefined, weekday: 'short', month: 'short', day: 'numeric' })}</span>
               </div>
               <div className="flex items-center gap-4 text-sm text-black">
                 <span>In: {record.check_in || '--'}</span>
@@ -783,7 +783,7 @@ function ContractsTab(_props: { businessId?: string }) {
                 {contract.salary_amount && (
                   <div className="text-right">
                     <div className="text-sm text-black">Salary</div>
-                    <div className="font-semibold">₦{contract.salary_amount.toLocaleString()}/{contract.salary_frequency}</div>
+                    <div className="font-semibold">{formatCurrency(contract.salary_amount || 0, 'NGN')}/{contract.salary_frequency}</div>
                   </div>
                 )}
               </div>
@@ -894,7 +894,6 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
     setLoading(false)
   }
 
-  const formatCurrency = (amount: number) => `₦${(amount || 0).toLocaleString()}`
 
   return (
     <div>
@@ -920,7 +919,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="font-medium">{new Date(payslip.pay_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
+                  <div className="font-medium">{formatDate(payslip.pay_period, { month: 'long', year: 'numeric' })}</div>
                   <div className="text-sm text-black">
                     Basic: {formatCurrency(payslip.basic_salary)} • Net: {formatCurrency(payslip.net_pay)}
                   </div>
@@ -944,7 +943,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
             <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
-              <h3 className="font-semibold">Payslip - {new Date(selectedPayslip.pay_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
+              <h3 className="font-semibold">Payslip - {formatDate(selectedPayslip.pay_period, { month: 'long', year: 'numeric' })}</h3>
               <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-black/10 rounded">
                 <X size={20} />
               </button>
