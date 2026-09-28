@@ -4,6 +4,7 @@
 // quotes side-by-side, and converts the winner into a purchase order.
 
 import { useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -115,7 +116,7 @@ function RequestList({ items, onCompare }: any) {
               </div>
               <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
                 {r.department && <span>{r.department}</span>}
-                {r.needed_by && <span>Needed by {new Date(r.needed_by).toLocaleDateString()}</span>}
+                {r.needed_by && <span>Needed by {formatDate(r.needed_by)}</span>}
                 {r.budget_estimate != null && <span>Budget ₦{r.budget_estimate.toLocaleString()}</span>}
                 <span className="capitalize">Priority: {r.priority}</span>
               </div>
@@ -173,9 +174,9 @@ function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
         <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]">{rfq.status}</span>
       </div>
       <div className="text-xs text-[var(--av-text-secondary)] space-y-0.5">
-        {rfq.sent_date && <div>Sent: {new Date(rfq.sent_date).toLocaleDateString()}</div>}
-        {rfq.response_date && <div>Responded: {new Date(rfq.response_date).toLocaleDateString()}</div>}
-        {rfq.valid_until && <div>Valid until: {new Date(rfq.valid_until).toLocaleDateString()}</div>}
+        {rfq.sent_date && <div>Sent: {formatDate(rfq.sent_date)}</div>}
+        {rfq.response_date && <div>Responded: {formatDate(rfq.response_date)}</div>}
+        {rfq.valid_until && <div>Valid until: {formatDate(rfq.valid_until)}</div>}
       </div>
       {rfq.total_quoted != null && (
         <div className="mt-2 text-lg font-bold text-[var(--av-text)]">₦{Number(rfq.total_quoted).toLocaleString()}</div>
