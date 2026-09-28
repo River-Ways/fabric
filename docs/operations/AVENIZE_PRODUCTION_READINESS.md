@@ -5,7 +5,7 @@
 ## Current verified state
 
 ```text
-Repository main ........ PASS  (current main verified at 71195c311cd7feb218363f3178e28d80d3874842)
+Repository main ........ PASS  (current main verified at the repository HEAD recorded by GitHub during this evidence refresh)
 Database tables ....... PASS  (517 public base tables; 517/517 have RLS enabled)
 Database views ........ PASS  (8 public views)
 Database functions .... PASS  (632 public functions)
