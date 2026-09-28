@@ -1,3 +1,4 @@
+import {  } from '../lib/format'
 // CompanyHome — the "My Work" attention-first hub.
 //
 // The user's vision: "Good morning, David. 3 things need you."
@@ -102,7 +103,7 @@ export default function CompanyHome() {
 
         if (approvals) {
           approvals.forEach((a: any) => {
-            const amount = a.data?.amount ? `₦${Number(a.data.amount).toLocaleString()}` : undefined
+            const amount = a.data?.amount ? `₦${Number(a.data.amount)}` : undefined
             items.push({
               id: a.id,
               type: 'approval',
@@ -364,7 +365,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
           {nba.action.expected_impact && nba.action.expected_impact.amount != null && nba.action.expected_impact.amount > 0 && (
             <p className="text-sm mb-2" style={{ color: BRAND.success }}>
               <TrendingUp size={12} className="inline mr-1" />
-              Expected impact: ₦{nba.action.expected_impact.amount.toLocaleString()}
+              Expected impact: ₦{nba.action.expected_impact.amount}
               {nba.action.expected_impact.description ? ` — ${nba.action.expected_impact.description}` : ''}
             </p>
           )}
