@@ -73,6 +73,7 @@ if (process.env.CI) {
 block('Live Cloudflare HTTP/authentication must be verified outside a challenge-shielded request path')
 block('Real Paystack transaction lifecycle and attribution must be verified in production')
 block('Signed Android/iOS artifacts and critical-path real-device acceptance must be verified')
+block('Supabase Auth leaked-password protection must be enabled and verified in the project Auth settings')
 block('GitHub Actions runner availability must be restored before CI evidence can certify release')
 
 const hardFails = checks.filter((c) => c.status === 'FAIL')
