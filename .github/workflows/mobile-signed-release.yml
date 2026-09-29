@@ -83,7 +83,9 @@ jobs:
       - name: Import Apple signing assets
         run: |
           test -n "$IOS_CERT_B64"
+          test -n "$IOS_CERT_PASSWORD"
           test -n "$IOS_PROFILE_B64"
+          test -n "$IOS_KEYCHAIN_PASSWORD"
           test -n "$IOS_TEAM_ID"
           test -n "$IOS_BUNDLE_ID"
           KEYCHAIN="$RUNNER_TEMP/avenize.keychain-db"
