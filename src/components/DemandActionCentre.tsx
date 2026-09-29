@@ -306,7 +306,7 @@ function OrderForm({ leadId, requests, quotes, onDone, onToast }: { leadId: stri
       {source === 'quote' && (
         <select value={quoteId} onChange={(e) => setQuoteId(e.target.value)} className="w-full rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs">
           <option value="">Pick an accepted quote…</option>
-          {accepted.map((q) => <option key={q.id} value={q.id}>{q.title} — ₦{formatNumber(q.total)}</option>)}
+          {accepted.map((q) => <option key={q.id} value={q.id}>{q.title} — {formatCurrency(q.total)}</option>)}
         </select>
       )}
       {source === 'request' && (
