@@ -2,11 +2,13 @@
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/$/,'')
 const SUPABASE_KEY=process.env.SUPABASE_KEY||process.env.SUPABASE_ANON_KEY||''
 const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY||''
+const PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY||''
 const APP_URL=(process.env.APP_URL||'https://app.avenize.com').replace(/\/$/,'')
 const CURRENCY=(process.env.PRODUCTION_E2E_CURRENCY||'NGN').toUpperCase()
 const PLAN=process.env.PRODUCTION_E2E_PLAN||'starter'
 const BILLING=process.env.PRODUCTION_E2E_BILLING==='yearly'?'yearly':'monthly'
 const TIMEOUT_MS=Number(process.env.PAYMENT_PROOF_TIMEOUT_SECONDS||600)*1000
+const REFUND=process.env.PRODUCTION_E2E_REFUND==='1'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const pass=s=>console.log('PAYMENT PROOF: PASS — '+s)
 async function jf(url,init={}){const response=await fetch(url,init);const body=await response.json().catch(()=>null);return{response,body}}
@@ -20,6 +22,7 @@ async function config(){
 }
 async function main(){
  const cfg=await config(),headers={apikey:cfg.key,'Content-Type':'application/json'}
+ if(REFUND&&!PAYSTACK_SECRET_KEY)throw Error('PRODUCTION_E2E_REFUND=1 requires PAYSTACK_SECRET_KEY')
  let email=process.env.E2E_EMAIL||'',password=process.env.E2E_PASSWORD||'',disposable=''
  if(!email||!password){
   if(!SERVICE_KEY)throw Error('Set E2E_EMAIL/E2E_PASSWORD or SUPABASE_SERVICE_ROLE_KEY')
@@ -50,7 +53,39 @@ async function main(){
  if(!sub||sub.status!=='active')throw Error('Successful payment did not activate subscription: '+JSON.stringify(sub))
  if(!tx||tx.status!=='success')throw Error('Successful payment did not settle payment ledger: '+JSON.stringify(tx))
  if(tx.currency!==CURRENCY||tx.plan_code!==PLAN||tx.billing_cycle!==BILLING)throw Error('Settled transaction metadata mismatch')
- pass('Paystack success verified and Avenize ledger settled');pass('subscription entitlement is active');pass('payment ledger matches plan, currency and billing cycle');pass('END-TO-END PAYMENT CONVERSION PROOF COMPLETE')
+ pass('Paystack success verified and Avenize ledger settled')
+ pass('subscription entitlement is active')
+ pass('payment ledger matches plan, currency and billing cycle')
+ pass('END-TO-END PAYMENT CONVERSION PROOF COMPLETE')
+
+ if(REFUND){
+  const refund=await jf('https://api.paystack.co/refund',{method:'POST',headers:{Authorization:'Bearer '+PAYSTACK_SECRET_KEY,'Content-Type':'application/json'},body:JSON.stringify({transaction:ref,customer_note:'Avenize production payment certification refund',merchant_note:'Avenize production payment certification refund'})})
+  if(!refund.response.ok||refund.body?.status!==true)throw Error('Paystack refund could not be initiated: '+JSON.stringify(refund.body))
+  const refundId=refund.body?.data?.id
+  pass('Paystack refund queued: '+(refundId??'unknown refund id'))
+  if(refundId){
+   const refundDeadline=Date.now()+TIMEOUT_MS
+   let refundStatus=''
+   while(Date.now()<refundDeadline){
+    const rr=await jf('https://api.paystack.co/refund/'+encodeURIComponent(refundId),{headers:{Authorization:'Bearer '+PAYSTACK_SECRET_KEY}})
+    refundStatus=String(rr.body?.data?.status||'')
+    if(refundStatus)console.log('PAYMENT REFUND: status='+refundStatus)
+    if(refundStatus==='processed'||refundStatus==='failed'||refundStatus==='needs-attention')break
+    await sleep(5000)
+   }
+   if(refundStatus!=='processed')throw Error('Paystack refund did not reach processed state: '+refundStatus)
+   pass('Paystack refund processed')
+  }
+  const subRow=await jf(cfg.url+'/rest/v1/business_subscriptions?select=business_id&status=eq.active&limit=1',{headers:auth})
+  const businessId=subRow.body?.[0]?.business_id
+  if(businessId){
+   const cancel=await jf(cfg.url+'/rest/v1/rpc/cancel_subscription',{method:'POST',headers:auth,body:JSON.stringify({p_business_id:businessId,p_cancel_at_period_end:false})})
+   if(!cancel.response.ok)throw Error('Immediate subscription closure failed after refund: '+JSON.stringify(cancel.body))
+   pass('refunded test subscription closed immediately')
+  }else{
+   pass('refunded test subscription already closed')
+  }
+ }
  if(disposable&&SERVICE_KEY)await fetch(cfg.url+'/auth/v1/admin/users/'+disposable,{method:'DELETE',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY}}).catch(()=>{})
 }
 main().catch(e=>{console.error('PAYMENT PROOF: FAIL — '+(e?.message||String(e)));process.exitCode=1})
