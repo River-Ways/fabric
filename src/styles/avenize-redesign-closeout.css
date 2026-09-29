@@ -638,3 +638,100 @@ button, a, input, select, textarea {
     border-radius: 20px 20px 0 0;
   }
 }
+
+
+/* Phase 9 — live-screen composition normalization.
+   This is intentionally scoped to the authenticated app surface. It turns
+   remaining utility-composed screens into the approved Canvas → Group → Card
+   hierarchy without rewriting business logic or public marketing surfaces. */
+[data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-xl"],
+[data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-2xl"] {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-surface="app"] main [class~="rounded-xl"][class~="shadow-sm"],
+[data-avenize-surface="app"] main [class~="rounded-xl"][class~="shadow"],
+[data-avenize-surface="app"] main [class~="rounded-2xl"][class~="shadow-sm"],
+[data-avenize-surface="app"] main [class~="rounded-2xl"][class~="shadow"] {
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-surface="app"] main [class~="rounded-xl"][class~="shadow-lg"],
+[data-avenize-surface="app"] main [class~="rounded-2xl"][class~="shadow-lg"] {
+  box-shadow: var(--av-design-shadow-hover);
+}
+
+[data-avenize-surface="app"] main [class~="rounded-3xl"] {
+  border-radius: var(--av-design-radius-xl);
+}
+
+[data-avenize-surface="app"] main [class~="border-slate-200"],
+[data-avenize-surface="app"] main [class~="border-gray-200"],
+[data-avenize-surface="app"] main [class~="border-gray-100"] {
+  border-color: var(--av-design-line) !important;
+}
+
+[data-avenize-surface="app"] main [class~="bg-gray-50"],
+[data-avenize-surface="app"] main [class~="bg-slate-50"] {
+  background: var(--av-design-surface-muted) !important;
+}
+
+[data-avenize-surface="app"] main [class~="text-gray-900"],
+[data-avenize-surface="app"] main [class~="text-slate-900"],
+[data-avenize-surface="app"] main [class~="text-gray-800"],
+[data-avenize-surface="app"] main [class~="text-slate-800"] {
+  color: var(--av-design-text) !important;
+}
+
+[data-avenize-surface="app"] main [class~="text-gray-500"],
+[data-avenize-surface="app"] main [class~="text-slate-500"],
+[data-avenize-surface="app"] main [class~="text-gray-400"],
+[data-avenize-surface="app"] main [class~="text-slate-400"] {
+  color: var(--av-design-text-muted) !important;
+}
+
+/* Utility-composed tab bars become quiet grouped controls rather than
+   floating mini-cards. */
+[data-avenize-surface="app"] main [role="tablist"] {
+  background: var(--av-design-surface-muted);
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-lg);
+  padding: 4px;
+}
+
+[data-avenize-surface="app"] main [role="tab"] {
+  min-height: 40px;
+  border-radius: var(--av-design-radius-md);
+  transition: background-color 160ms var(--av-design-ease), color 160ms var(--av-design-ease);
+}
+
+[data-avenize-surface="app"] main [role="tab"][aria-selected="true"] {
+  background: var(--av-design-surface);
+  color: var(--av-design-text);
+  box-shadow: 0 1px 2px rgba(32,33,36,.06);
+}
+
+/* Do not allow decorative gradients to become the dominant visual language
+   inside authenticated product workspaces. */
+[data-avenize-surface="app"] main [class*="bg-gradient-to-"],
+[data-avenize-surface="app"] main [class*="bg-gradient-to-r"],
+[data-avenize-surface="app"] main [class*="bg-gradient-to-b"] {
+  background-image: none !important;
+}
+
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-xl"],
+  [data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-2xl"] {
+    border-radius: var(--av-design-radius-lg);
+  }
+  [data-avenize-surface="app"] main [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-avenize-surface="app"] main [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+}
