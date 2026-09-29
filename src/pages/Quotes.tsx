@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
