@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, Calculator, CheckCircle2, FileText, Lightbulb, Map, Search, Target, TrendingUp, Users, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { captureAttribution } from '../lib/attribution'
 
 type Resource = {
@@ -30,6 +30,9 @@ const resources: Resource[] = [
 const categories = ['All', 'Diagnose', 'Discover', 'Plan', 'Measure', 'Acquire', 'Learn', 'Decide']
 
 export default function GrowthResources() {
+  const [category, setCategory] = useState('All')
+  const filteredResources = useMemo(() => category === 'All' ? resources : resources.filter(r => r.category === category), [category])
+
   useEffect(() => {
     captureAttribution()
     document.title = 'Business Resources, Guides & Worksheets | Avenize'
@@ -52,15 +55,21 @@ export default function GrowthResources() {
 
     <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
       <div className="flex flex-wrap gap-2 mb-7" aria-label="Resource categories">
-        {categories.map(category => (
-          <span key={category} className="rounded-full border border-[var(--av-border)] bg-white/70 px-3 py-1.5 text-xs font-medium text-[var(--av-text-secondary)]">
-            {category}
-          </span>
+        {categories.map(option => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => setCategory(option)}
+            aria-pressed={category === option}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${category === option ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'border-[var(--av-border)] bg-white/70 text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
+          >
+            {option}
+          </button>
         ))}
       </div>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {resources.map(r => {
+        {filteredResources.length ? filteredResources.map(r => {
           const Icon = r.icon
           return <Link key={r.title} to={r.href} className="av-card group p-6 hover:-translate-y-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]">
             <div className="flex items-center justify-between gap-3">
@@ -71,7 +80,12 @@ export default function GrowthResources() {
             <p className="mt-2 text-sm leading-6 text-[var(--av-text-secondary)]">{r.body}</p>
             <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--av-primary)]">{r.action} <ArrowRight size={15} className="transition group-hover:translate-x-0.5"/></span>
           </Link>
-        })}
+        }) : (
+          <div className="md:col-span-2 lg:col-span-3 av-card p-8 text-center">
+            <h2 className="font-semibold text-lg">More resources are being prepared.</h2>
+            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">Choose another category or use the existing tools while this library grows.</p>
+          </div>
+        )}
       </div>
 
       <div className="mt-8 av-card p-6 sm:p-8">
