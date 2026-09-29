@@ -9,7 +9,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES, REGIONAL_LOCALES } from './languageRegistry'
-import { setActiveLocale } from './localizationRuntime'
+import { setActiveCurrency, setActiveLocale } from './localizationRuntime'
 
 export type Language = {
   code: string
@@ -59,6 +59,7 @@ const DEFAULT_LOCALE: Locale = {
 }
 
 const LOCALE_STORAGE_KEY = 'avenize.locale'
+const CURRENCY_STORAGE_KEY = 'avenize.currency'
 
 // Translation strings scaffold
 type TranslationKeys = {
@@ -689,6 +690,8 @@ const translations: Record<string, Partial<TranslationKeys>> = {
 type LocaleContextType = {
   locale: Locale
   loading: boolean
+  currency: string
+  setCurrency: (code: string) => void
   setLanguage: (code: string) => void
   t: (key: keyof TranslationKeys, fallback?: string) => string
   translations: Partial<TranslationKeys>
@@ -697,6 +700,11 @@ type LocaleContextType = {
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined)
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
+  const [currency, setCurrencyState] = useState(() => {
+    if (typeof window === 'undefined') return 'NGN'
+    try { return window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN' } catch { return 'NGN' }
+  })
+
   const [locale, setLocale] = useState<Locale>(() => {
     if (typeof window === 'undefined') return DEFAULT_LOCALE
     try {
@@ -721,7 +729,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = language.dir
     document.documentElement.lang = locale.regional_locale || language.code
     setActiveLocale(locale.regional_locale || language.code)
-  }, [language, locale.regional_locale])
+    setActiveCurrency(currency)
+  }, [language, locale.regional_locale, currency])
+
+  const setCurrency = useCallback((code: string) => { setCurrencyState(code.toUpperCase()) }, [])
 
   const setLanguage = useCallback((code: string) => {
     if (!LANGUAGES.some((item) => item.code === code)) return
@@ -736,6 +747,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       // Storage can be unavailable in private/restricted browser contexts.
     }
   }, [locale])
+
+  useEffect(() => { try { window.localStorage.setItem(CURRENCY_STORAGE_KEY, currency) } catch { /* best effort */ } }, [currency])
 
   const t = useCallback((key: keyof TranslationKeys, fallback?: string): string => {
     const langTranslations = translations[locale.language]
@@ -752,7 +765,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const currentTranslations = translations[locale.language] || translations.en
 
   return (
-    <LocaleContext.Provider value={{ locale, loading, setLanguage, t, translations: currentTranslations }}>
+    <LocaleContext.Provider value={{ locale, loading, currency, setCurrency, setLanguage, t, translations: currentTranslations }}>
       {children}
     </LocaleContext.Provider>
   )

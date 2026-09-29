@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { LocaleProvider, useLocale, getLiveTranslationCoverage } from '../../../src/lib/LocaleContext'
-import { getActiveLocale } from '../../../src/lib/localizationRuntime'
+import { getActiveCurrency, getActiveLocale } from '../../../src/lib/localizationRuntime'
 
 function Probe() {
   const { locale, setLanguage, t } = useLocale()
@@ -38,6 +38,27 @@ describe('LocaleProvider runtime foundation', () => {
     expect(document.documentElement.dir).toBe('ltr')
     expect(JSON.parse(window.localStorage.getItem('avenize.locale') || '{}').language).toBe('fr')
     expect(getActiveLocale()).toBe('fr-FR')
+  })
+
+
+  it('allows currency selection independently from locale and persists it', async () => {
+    const user = userEvent.setup()
+    function CurrencyProbe() {
+      const { currency, setCurrency } = useLocale()
+      return (
+        <>
+          <span data-testid="currency">{currency}</span>
+          <button onClick={() => setCurrency('USD')}>USD</button>
+        </>
+      )
+    }
+
+    render(<LocaleProvider><CurrencyProbe /></LocaleProvider>)
+    await user.click(screen.getByRole('button', { name: 'USD' }))
+
+    expect(screen.getByTestId('currency')).toHaveTextContent('USD')
+    expect(getActiveCurrency()).toBe('USD')
+    expect(window.localStorage.getItem('avenize.currency')).toBe('USD')
   })
 
   it('restores a persisted supported language', () => {
