@@ -449,7 +449,7 @@ export default function DiscoveryIntelligence() {
                           />
                         </div>
                         <div className="w-40 text-right text-xs text-[var(--av-text-muted)]">
-                          {c.successful}/{c.checkouts} paid · ₦{formatNumber(Math.round(c.revenue))}
+                          {c.successful}/{c.checkouts} paid · {formatCurrency(Math.round(c.revenue))}
                         </div>
                       </div>
                     ))}
