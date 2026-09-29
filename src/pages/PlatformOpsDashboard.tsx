@@ -349,7 +349,7 @@ export default function PlatformOpsDashboardPage() {
         {Object.entries(SYSTEM_LABELS).map(([key, label]) => {
           const sys = systems[key] ?? { status: 'unknown' }
           return (
-            <div key={key} style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 2px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06)' }}>
+            <div key={key} style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 13, color: 'var(--av-text-secondary)' }}>{label}</span>
                 <StatusDot status={sys.status} />

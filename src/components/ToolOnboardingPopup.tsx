@@ -34,11 +34,11 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
       className="fixed bottom-6 right-6 z-50 max-w-sm animate-in slide-in-from-bottom-4 duration-300"
     >
       <div
-        className="rounded-2xl p-5 shadow-lg"
+        className="av-tool-onboarding rounded-2xl p-5"
         style={{
-          background: 'var(--surface-primary, #FFFFFF)',
-          boxShadow: 'var(--elevation-3, 0 4px 8px rgba(0,0,0,.1), 0 8px 16px rgba(0,0,0,.06))',
-          border: '1px solid var(--border-light, #E8EAED)',
+          background: 'var(--av-design-surface)',
+          boxShadow: 'var(--av-design-shadow-hover)',
+          border: '1px solid var(--av-design-line)',
         }}
       >
         <div className="flex items-start gap-3">
