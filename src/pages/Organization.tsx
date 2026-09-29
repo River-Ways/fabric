@@ -4,13 +4,14 @@ import { useSearchParams } from 'react-router-dom'
 import {
   Building2, Users, Plus, Edit2, Trash2, ChevronRight,
   ChevronDown, User, RefreshCw,
-  Crown, Landmark, Globe2
+  Crown, Landmark, Globe2, ShieldCheck
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import GovernanceSection from '../components/GovernanceSection'
 import GlobalStructureSection from '../components/GlobalStructureSection'
+import PrivacyRetentionSection from '../components/PrivacyRetentionSection'
 
 interface Department {
   id: string
@@ -39,7 +40,7 @@ export default function OrganizationPage() {
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab = rawTab === 'governance' || rawTab === 'global' ? rawTab : 'structure'
+  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy' ? rawTab : 'structure'
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
@@ -215,7 +216,7 @@ export default function OrganizationPage() {
       {/* Tabs: Structure = organogram (departments/teams). Governance = the
           Board, committees, resolutions, cascade — structure, not a module. */}
       <div className="flex gap-1 mb-6">
-        {([['structure', 'Structure', Building2], ['global', 'Global Structure', Globe2], ['governance', 'Governance & Board', Landmark]] as const).map(([key, label, Icon]) => (
+        {([['structure', 'Structure', Building2], ['global', 'Global Structure', Globe2], ['governance', 'Governance & Board', Landmark], ...(isAdmin ? [['privacy', 'Privacy & Retention', ShieldCheck] as const] : [])] as const).map(([key, label, Icon]) => (
           <button
             key={key}
             onClick={() => setSearchParams(key === 'structure' ? {} : { tab: key })}
@@ -235,6 +236,8 @@ export default function OrganizationPage() {
         <GovernanceSection />
       ) : tab === 'global' ? (
         <GlobalStructureSection />
+      ) : tab === 'privacy' ? (
+        <PrivacyRetentionSection />
       ) : (
       <>
       {/* Governance organogram anchor: the Board sits ABOVE departments. */}
