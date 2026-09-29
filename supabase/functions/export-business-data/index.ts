@@ -1,0 +1,224 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const url = Deno.env.get("SUPABASE_URL")!;
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const admin = createClient(url, serviceKey);
+
+const PAGE_SIZE = 1000;
+const MAX_ARTIFACT_BYTES = 45 * 1024 * 1024;
+const EXCLUDED = new Set([
+  "audit_logs","data_exports","api_keys","payment_gateways","payment_providers",
+  "sso_connections","sso_providers","social_integrations","sms_integrations",
+  "integrations","webhooks","business_entitlements","business_subscriptions"
+]);
+
+function jsonLine(value: unknown) {
+  return JSON.stringify(value) + "\n";
+}
+
+function safeFilename(value: string) {
+  return value.replace(/[^a-zA-Z0-9._-]/g, "_");
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+
+  const auth = req.headers.get("authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401 });
+  const token = auth.slice("Bearer ".length);
+
+  const { data: userData, error: userError } = await admin.auth.getUser(token);
+  if (userError || !userData.user) return new Response("Unauthorized", { status: 401 });
+
+  const userId = userData.user.id;
+  const { data: staff, error: staffError } = await admin
+    .from("staff")
+    .select("business_id,role")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (staffError || !staff?.business_id) return new Response("Business membership required", { status: 403 });
+
+  const businessId = staff.business_id;
+  const { data: tables, error: tableError } = await admin.rpc("list_exportable_business_tables");
+  if (tableError) {
+    console.error("table discovery failed", tableError);
+    return Response.json({ ok: false, error: "table_discovery_failed" }, { status: 500 });
+  }
+
+  const tableNames = (tables ?? [])
+    .map((r: { table_name: string }) => r.table_name)
+    .filter((name: string) => !EXCLUDED.has(name));
+
+  const exportId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const filename = `avenize-business-export-${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl.gz`;
+  const storagePath = `${userId}/${businessId}/${exportId}/${filename}`;
+
+  const { error: insertError } = await admin.from("data_exports").insert({
+    id: exportId,
+    business_id: businessId,
+    user_id: userId,
+    export_type: "backup",
+    entity_type: "all",
+    format: "jsonl.gz",
+    status: "processing",
+    export_version: "business-v1",
+    export_scope: "business",
+    included_tables: tableNames,
+    excluded_tables: Array.from(EXCLUDED),
+    file_name: filename,
+    expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+  });
+
+  if (insertError) {
+    console.error("export record insert failed", insertError);
+    return Response.json({ ok: false, error: "export_record_failed" }, { status: 500 });
+  }
+
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  let totalRecords = 0;
+  const tableCounts: Record<string, number> = {};
+  const skippedTables: Array<{ table: string; reason: string }> = [];
+
+  const addChunk = (text: string) => {
+    const bytes = encoder.encode(text);
+    totalBytes += bytes.byteLength;
+    if (totalBytes > MAX_ARTIFACT_BYTES) {
+      throw new Error("EXPORT_TOO_LARGE");
+    }
+    chunks.push(bytes);
+  };
+
+  try {
+    addChunk(jsonLine({
+      __avenize_export: "business-v1",
+      export_id: exportId,
+      business_id: businessId,
+      created_at: createdAt,
+      format: "ndjson",
+      tables: tableNames,
+      excluded_tables: Array.from(EXCLUDED),
+    }));
+
+    for (const table of tableNames) {
+      let offset = 0;
+      let count = 0;
+      while (true) {
+        const { data, error } = await admin
+          .from(table)
+          .select("*")
+          .eq("business_id", businessId)
+          .range(offset, offset + PAGE_SIZE - 1);
+
+        if (error) {
+          skippedTables.push({ table, reason: "query_failed" });
+          break;
+        }
+
+        if (!data?.length) break;
+
+        for (const row of data) {
+          addChunk(jsonLine({ __entity: table, data: row }));
+          count++;
+          totalRecords++;
+        }
+
+        if (data.length < PAGE_SIZE) break;
+        offset += PAGE_SIZE;
+      }
+      tableCounts[table] = count;
+    }
+
+    const raw = new Uint8Array(totalBytes);
+    let cursor = 0;
+    for (const chunk of chunks) {
+      raw.set(chunk, cursor);
+      cursor += chunk.byteLength;
+    }
+
+    const compressed = await new Response(
+      new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"))
+    ).arrayBuffer();
+
+    if (compressed.byteLength > MAX_ARTIFACT_BYTES) {
+      throw new Error("EXPORT_TOO_LARGE");
+    }
+
+    const { error: uploadError } = await admin.storage
+      .from("data-exports")
+      .upload(storagePath, compressed, {
+        contentType: "application/gzip",
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (uploadError) throw uploadError;
+
+    const manifest = {
+      export_id: exportId,
+      export_version: "business-v1",
+      business_id: businessId,
+      created_at: createdAt,
+      completed_at: new Date().toISOString(),
+      format: "jsonl.gz",
+      total_records: totalRecords,
+      included_tables: tableNames,
+      table_counts: tableCounts,
+      excluded_tables: Array.from(EXCLUDED),
+      skipped_tables: skippedTables,
+      complete: skippedTables.length === 0,
+    };
+
+    await admin.from("data_exports").update({
+      status: skippedTables.length ? "failed" : "completed",
+      storage_path: storagePath,
+      file_size_bytes: compressed.byteLength,
+      record_count: totalRecords,
+      completed_at: new Date().toISOString(),
+      error_message: skippedTables.length ? "One or more exportable tables could not be read." : null,
+      filters: { manifest },
+    }).eq("id", exportId);
+
+    if (skippedTables.length) {
+      return Response.json({ ok: false, export_id: exportId, status: "failed", manifest }, { status: 422 });
+    }
+
+    const { data: signed, error: signedError } = await admin.storage
+      .from("data-exports")
+      .createSignedUrl(storagePath, 3600, { download: filename });
+
+    if (signedError) throw signedError;
+
+    return Response.json({
+      ok: true,
+      export_id: exportId,
+      status: "completed",
+      record_count: totalRecords,
+      table_count: tableNames.length,
+      download_url: signed.signedUrl,
+      expires_in: 3600,
+      manifest,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "export_failed";
+    const tooLarge = message === "EXPORT_TOO_LARGE";
+    await admin.from("data_exports").update({
+      status: "failed",
+      completed_at: new Date().toISOString(),
+      error_message: tooLarge
+        ? "Export artifact exceeded the server-side artifact limit. Use scoped exports to split the data."
+        : "Server-side export failed.",
+    }).eq("id", exportId);
+
+    console.error("data export failed", exportId, error);
+    return Response.json({
+      ok: false,
+      export_id: exportId,
+      error: tooLarge ? "export_too_large" : "export_failed",
+    }, { status: tooLarge ? 413 : 500 });
+  }
+});
