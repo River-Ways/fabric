@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
+import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
   const { staff } = useAuth()
-  const { locale, setLanguage, translations } = useLocale()
+  const { locale, currency, setCurrency, setLanguage, translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
   const SETTINGS_ITEMS = [
@@ -62,6 +63,31 @@ export default function Settings() {
           )
         })}
       </div>
+      <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
+            <span className="text-lg font-semibold">$</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-medium">{tr('currency', 'Currency')}</p>
+            <p className="text-xs text-[var(--av-text)]">Choose the currency Avenize uses to display your business amounts. This is independent of your country.</p>
+          </div>
+          <select
+            value={currency}
+            onChange={(event) => setCurrency(event.target.value)}
+            aria-label={tr('currency', 'Currency')}
+            className="max-w-[230px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+          >
+            {CURRENCY_CATALOG.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.code} — {item.name} ({item.symbol})
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="mt-3 text-xs text-[var(--av-text-muted)]">Your location can remain Nigeria while your business currency is USD, GBP, EUR, NGN, or another supported currency.</p>
+      </div>
+
       <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-success-soft)] text-[var(--av-success)]">
