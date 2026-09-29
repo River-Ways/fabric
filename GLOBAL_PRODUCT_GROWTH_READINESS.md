@@ -14,13 +14,13 @@ Repository/current-state evidence:
 - Repository closure state reports 10 exposed locales with the same 35 translation keys, but only a small fraction of application pages are actually using the locale system.
 - Native mobile workflows exist, but signed production artifacts and real-device verification remain unverified.
 - Multi-currency is partial/end-to-end incomplete.
-- Multi-entity consolidation is not implemented.
+- Multi-entity consolidation is implemented through the organization/subsidiary model and consolidated metrics RPC; production customer-data certification remains outstanding.
 - Data residency is not implemented.
 - Data retention/deletion controls are partially implemented: retention/legal-hold controls and the controlled account-deletion processor are live; recurring execution and destructive end-to-end certification remain.
 - Enterprise SSO is partial/not wired; provisioning/deprovisioning is not implemented.
 - Webhook dispatch is now backed by a live queued-delivery worker using pg_cron + pg_net and a Vault-authenticated Edge Function; live scheduled invocation has been verified.
 - Manufacturing/BOM, POS, barcode scanning, receipt printing and offline transaction capture are not implemented.
-- Task dependencies and project templates are not implemented.
+- Task dependencies and project templates are implemented and merged; production customer-data certification remains outstanding.
 - Natural-language business querying is deferred; generative intelligence is not yet the primary operating interface.
 - Campaign ROI attribution is partial.
 - Public marketing content/discovery data is not yet populated at a launch-quality scale: live DB currently reports 0 discovery_content rows and 1 discovery_referrals row; discovery_targets has 5 rows, including previously observed placeholder/test data.
@@ -122,15 +122,14 @@ Already strong areas include RLS coverage, MFA/TOTP, audit logging and permissio
 Still required:
 - Production RLS attack suite: repository suite is present and the current launch-gate record marks it green; retain recurring live execution evidence.
 - Session revocation/expiry testing.
-- Abuse/rate limiting across public APIs and sensitive operations.
-- Brute-force and credential-stuffing defenses.
+- Auth login, signup and password-reset rate limiting is implemented through the hardened pre-auth limiter; broader public-API coverage and production credential-stuffing simulation remain.
 - File upload security.
 - Malware/content scanning strategy for user documents.
 - Secret/key rotation process.
 - Dependency/SBOM/security scanning.
 - Backup restoration test, not only backup existence.
 - Disaster-recovery RPO/RTO targets and evidence.
-- Security headers and CSP review.
+- Security headers and CSP are implemented and enforced; live production verification remains.
 - Webhook replay protection across every inbound provider.
 - Fraud/abuse monitoring.
 - Admin/platform access audit.
