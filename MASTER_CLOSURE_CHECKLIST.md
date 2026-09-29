@@ -27,6 +27,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Localization is now **IMPLEMENTED** at source level: 10 live locales share the complete translation-key catalog and centralized formatting gates; broad UI translation coverage beyond the catalog is intentionally a rollout task, not a missing runtime foundation.
 - Privacy/retention controls are now **IMPLEMENTED at the business-owner surface**: owner/admin users can configure organization retention/grace/export windows, enable processing, place/release legal holds, and create auditable processing-run plans. Destructive execution remains server-controlled and is not falsely represented as complete.
 
+- Privacy retention scheduling is now **LIVE-VERIFIED**: `avenize-privacy-retention-planner` runs hourly and evaluates eligible account-deletion requests against grace periods, processing enablement, and legal holds. It only schedules/blocks requests and records an audit run; destructive deletion remains separately controlled.
 > The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
 
 **Status legend:**
