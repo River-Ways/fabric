@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/$/,'')
+const SUPABASE_KEY=process.env.SUPABASE_KEY||process.env.SUPABASE_ANON_KEY||''
+const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY||''
+const APP_URL=(process.env.APP_URL||'https://app.avenize.com').replace(/\/$/,'')
+const CURRENCY=(process.env.PRODUCTION_E2E_CURRENCY||'NGN').toUpperCase()
+const PLAN=process.env.PRODUCTION_E2E_PLAN||'starter'
+const BILLING=process.env.PRODUCTION_E2E_BILLING==='yearly'?'yearly':'monthly'
+const TIMEOUT_MS=Number(process.env.PAYMENT_PROOF_TIMEOUT_SECONDS||600)*1000
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+const pass=s=>console.log('PAYMENT PROOF: PASS — '+s)
+async function jf(url,init={}){const response=await fetch(url,init);const body=await response.json().catch(()=>null);return{response,body}}
+async function config(){
+ if(SUPABASE_URL&&SUPABASE_KEY)return{url:SUPABASE_URL,key:SUPABASE_KEY}
+ const html=await fetch(APP_URL+'/app').then(r=>r.text()).catch(()=>''),bundle=html.match(/\/assets\/[A-Za-z0-9_-]+\.js/)?.[0]
+ if(!bundle)throw Error('Could not discover production application bundle')
+ const js=await fetch(APP_URL+bundle).then(r=>r.text()),url=js.match(/https:\/\/[0-9a-z]+\.supabase\.co/)?.[0],key=js.match(/sb_(?:publishable|anon)_[A-Za-z0-9_-]+/)?.[0]
+ if(!url||!key)throw Error('Supabase production configuration unavailable')
+ return{url,key}
+}
+async function main(){
+ const cfg=await config(),headers={apikey:cfg.key,'Content-Type':'application/json'}
+ let email=process.env.E2E_EMAIL||'',password=process.env.E2E_PASSWORD||'',disposable=''
+ if(!email||!password){
+  if(!SERVICE_KEY)throw Error('Set E2E_EMAIL/E2E_PASSWORD or SUPABASE_SERVICE_ROLE_KEY')
+  const stamp=Date.now();email='e2e-'+stamp+'@example.com';password='E2e!'+stamp+'aZ#x'
+  const r=await jf(cfg.url+'/auth/v1/admin/users',{method:'POST',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY},body:JSON.stringify({email,password,email_confirm:true,user_metadata:{source:'production_e2e'}})})
+  if(!r.response.ok||!r.body?.id)throw Error('Could not provision disposable production E2E user')
+  disposable=r.body.id;pass('disposable E2E account provisioned')
+ }
+ const login=await jf(cfg.url+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email,password})})
+ const token=login.body?.access_token
+ if(!login.response.ok||!token)throw Error('Production E2E account could not authenticate')
+ pass('production E2E account authenticated')
+ const auth={...headers,Authorization:'Bearer '+token}
+ const checkout=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'createCheckout',planCode:PLAN,billingCycle:BILLING,currency:CURRENCY,attribution:{source:'production-proof',medium:'e2e'}})})
+ const ref=checkout.body?.reference,url=checkout.body?.authorizationUrl
+ if(!checkout.response.ok||!ref||!url)throw Error('Canonical Paystack checkout did not initialize: '+JSON.stringify(checkout.body))
+ pass('canonical Paystack checkout initialized: '+ref);console.log('PAYMENT AUTHORIZATION URL: '+url)
+ const deadline=Date.now()+TIMEOUT_MS
+ while(Date.now()<deadline){
+  const v=await jf(cfg.url+'/functions/v1/paystack-verify',{method:'POST',headers:auth,body:JSON.stringify({reference:ref})})
+  const st=String(v.body?.status||v.body?.transaction?.status||'')
+  if(st)console.log('PAYMENT PROOF: status='+st)
+  if(v.body?.success===true||st==='success')break
+  await sleep(5000)
+ }
+ const status=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'status'})})
+ const sub=status.body?.subscription,tx=(status.body?.transactions||[]).find(x=>x.provider_reference===ref)
+ if(!sub||sub.status!=='active')throw Error('Successful payment did not activate subscription: '+JSON.stringify(sub))
+ if(!tx||tx.status!=='success')throw Error('Successful payment did not settle payment ledger: '+JSON.stringify(tx))
+ if(tx.currency!==CURRENCY||tx.plan_code!==PLAN||tx.billing_cycle!==BILLING)throw Error('Settled transaction metadata mismatch')
+ pass('Paystack success verified and Avenize ledger settled');pass('subscription entitlement is active');pass('payment ledger matches plan, currency and billing cycle');pass('END-TO-END PAYMENT CONVERSION PROOF COMPLETE')
+ if(disposable&&SERVICE_KEY)await fetch(cfg.url+'/auth/v1/admin/users/'+disposable,{method:'DELETE',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY}}).catch(()=>{})
+}
+main().catch(e=>{console.error('PAYMENT PROOF: FAIL — '+(e?.message||String(e)));process.exitCode=1})
