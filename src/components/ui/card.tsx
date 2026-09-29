@@ -12,6 +12,7 @@ export function Card({ className, kind, interactive = false, ...props }: CardPro
     <div
       data-slot="card"
       data-variant={interactive ? 'interactive' : 'elevated'}
+      data-card-role={kind ?? 'workspace'}
       data-avenize-object="card"
       data-avenize-card-kind={kind}
       data-interactive={interactive || undefined}
