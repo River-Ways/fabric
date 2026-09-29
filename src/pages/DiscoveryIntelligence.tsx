@@ -10,7 +10,7 @@
 // §22: every number comes from recorded observations/referrals. Empty means
 // empty — the page teaches how to start, it never fabricates coverage.
 
-import { formatNumber } from '../lib/format'
+import { formatNumber, formatCurrency } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
