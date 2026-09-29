@@ -735,3 +735,37 @@ button, a, input, select, textarea {
     display: none;
   }
 }
+
+
+/* Phase 10 — auth journey: calm, trustworthy, conversion-focused. */
+.av-auth-page {
+  min-height: 100vh;
+  background: var(--av-design-bg);
+  color: var(--av-design-text);
+  font-family: var(--av-font-product);
+}
+.av-auth-page input,
+.av-auth-page select,
+.av-auth-page textarea { min-height: 48px; }
+.av-auth-page button,
+.av-auth-page a { -webkit-tap-highlight-color: transparent; }
+.av-auth-page [class~="bg-white"][class~="rounded-xl"],
+.av-auth-page [class~="bg-white"][class~="rounded-2xl"] { border-color: var(--av-design-line); }
+.av-auth-page [class~="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.av-auth-success > div {
+  border: 1px solid var(--av-design-line);
+  box-shadow: var(--av-design-shadow);
+}
+@media (max-width: 767px) {
+  .av-auth-page { padding-bottom: env(safe-area-inset-bottom); }
+  .av-auth-page input,
+  .av-auth-page select,
+  .av-auth-page button { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-auth-page *,
+  .av-auth-success * { transition: none !important; animation: none !important; }
+}
