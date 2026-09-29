@@ -120,7 +120,7 @@ Status: HIGH RISK / PARTIAL
 Already strong areas include RLS coverage, MFA/TOTP, audit logging and permission boundaries.
 
 Still required:
-- Production RLS attack suite.
+- Production RLS attack suite: repository suite is present and the current launch-gate record marks it green; retain recurring live execution evidence.
 - Session revocation/expiry testing.
 - Abuse/rate limiting across public APIs and sensitive operations.
 - Brute-force and credential-stuffing defenses.
@@ -389,7 +389,7 @@ Current accessibility work is positive, but global readiness requires:
 - Localization is still incomplete at application scale.
 - Mobile is not yet independently certified on real devices.
 - Offline field operation is missing.
-- Data residency and retention/deletion controls are missing.
+- Data residency is not implemented. Retention/deletion controls are partially implemented; recurring execution and destructive end-to-end deletion certification remain.
 - Enterprise identity/provisioning is incomplete.
 - Marketing content/discovery infrastructure exists but is not populated/operational at scale.
 - Production verification remains blocked by Cloudflare reachability and unavailable CI runners.
@@ -440,7 +440,7 @@ The defensible architecture is therefore:
 ### Wave 0 — Stop-the-line blockers
 1. Restore/verify authoritative production reachability.
 2. Execute real production auth matrix.
-3. Execute live RLS attack suite.
+3. Maintain and periodically re-run the live RLS attack suite.
 4. Execute one real payment end-to-end and reconcile it.
 5. Verify production deployment revision.
 6. Verify monitoring/alerts.
