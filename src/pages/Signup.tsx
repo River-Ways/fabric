@@ -122,7 +122,7 @@ export default function Signup() {
       if (attribution) {
         const last = attribution.lastTouch
         const contentUrl = last.landingPath ? new URL(last.landingPath, window.location.origin).toString() : null
-        await supabase.rpc('record_discovery_referral', {
+        const { error: attributionError } = await supabase.rpc('record_discovery_referral', {
           p_business_id: resolved.business_id,
           p_source: last.source,
           p_medium: last.medium,
@@ -133,7 +133,7 @@ export default function Signup() {
           p_entity_type: 'business',
           p_entity_id: resolved.business_id,
         })
-        clearStoredAttribution()
+        if (!attributionError) clearStoredAttribution()
       }
       navigate('/app', { replace: true }); return
     }
