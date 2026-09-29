@@ -729,7 +729,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = language.dir
     document.documentElement.lang = locale.regional_locale || language.code
     setActiveLocale(locale.regional_locale || language.code)
-  }, [language, locale.regional_locale])
+    setActiveCurrency(currency)
+  }, [language, locale.regional_locale, currency])
+
+  const setCurrency = useCallback((code: string) => { setCurrencyState(code.toUpperCase()) }, [])
 
   const setLanguage = useCallback((code: string) => {
     if (!LANGUAGES.some((item) => item.code === code)) return
