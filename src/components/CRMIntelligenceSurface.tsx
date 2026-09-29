@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatCompactCurrency } from '../lib/format'
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Brain, CalendarClock, CheckCircle2, ChevronRight, Clock3, Flame, Phone, ShieldAlert, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -34,13 +34,7 @@ type Briefing = {
   next_due_date?: string | null
 }
 
-const money = (value: number | null | undefined) => {
-  const n = Number(value || 0)
-  if (n >= 1_000_000_000) return `₦${(n / 1_000_000_000).toFixed(1)}B`
-  if (n >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `₦${(n / 1_000).toFixed(0)}K`
-  return `₦${formatNumber(n)}`
-}
+const money = (value: number | null | undefined) => formatCompactCurrency(Number(value || 0))
 
 const daysAgo = (value?: string | null) => {
   if (!value) return 'No activity recorded'

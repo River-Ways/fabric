@@ -1,4 +1,4 @@
-import { formatNumber, formatCurrency } from '../lib/format'
+import { formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
 /**
  * BusinessHomeCards — reusable intelligent card primitives for the role-aware
  * BusinessHome. Each card is a self-contained "intelligent object" backed by
@@ -306,7 +306,7 @@ export function PeopleCard({ headcount }: { headcount: number }) {
 
 export function ValueLedgerCard({ ledger }: { ledger: ValueLedger | null | undefined }) {
   if (!ledger || ledger.degraded || ledger.error) {
-    return <GlassCard title="Avenize Value" gradient="var(--av-grad-opportunity)">{!ledger ? <BigNumber value="₦0" sub="Value builds as you act on recommendations." /> : <DegradedNote />}</GlassCard>
+    return <GlassCard title="Avenize Value" gradient="var(--av-grad-opportunity)">{!ledger ? <BigNumber value={formatCurrency(0)} sub="Value builds as you act on recommendations." /> : <DegradedNote />}</GlassCard>
   }
   const total = ledger.total_value ?? 0
   return (
@@ -586,11 +586,8 @@ export function WorkloadCard({ data }: { data: WorkloadData | null }) {
 // ── helpers ─────────────────────────────────────────────────────────────
 
 function money(n: number | null | undefined): string {
-  if (n == null || isNaN(n)) return '₦—'
-  const abs = Math.abs(n)
-  if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
-  if (abs >= 1_000) return `₦${(n / 1_000).toFixed(0)}k`
-  return `₦${formatNumber(n)}`
+  if (n == null || isNaN(n)) return formatCurrency(0)
+  return formatCompactCurrency(n)
 }
 
 function labelFor(key: string): string {

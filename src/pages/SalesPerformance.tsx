@@ -116,7 +116,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                 {currentTarget.target_type === 'monthly' ? 'This Month' : 
                  currentTarget.target_type === 'quarterly' ? 'This Quarter' : 'This Year'}
               </p>
-              <h2 className="text-3xl font-bold">{formatCurrency(revenue_target)}</h2>
+              <h2 className="text-3xl font-bold">{formatCurrency(currentTarget.revenue_target ?? 0)}</h2>
             </div>
             <div className="text-right">
               <p className="text-sm opacity-80">Achieved</p>
@@ -157,7 +157,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
             <input type="date" value={form.period_start} onChange={(e) => setForm({ ...form, period_start: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
             <input type="date" value={form.period_end} onChange={(e) => setForm({ ...form, period_end: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           </div>
-          <input type="number" placeholder="Revenue Target (₦)" value={form.revenue_target} onChange={(e) => setForm({ ...form, revenue_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="number" placeholder="Revenue Target" value={form.revenue_target} onChange={(e) => setForm({ ...form, revenue_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="number" placeholder="Deal Count Target" value={form.deal_count_target} onChange={(e) => setForm({ ...form, deal_count_target: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Create Target</button>
         </form>
@@ -188,7 +188,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold">{formatCurrency(revenue_target)}</p>
+                  <p className="font-semibold">{formatCurrency(target.revenue_target ?? 0)}</p>
                   <p className="text-sm text-black">{formatCurrency(target.actual_revenue ?? 0)} achieved</p>
                 </div>
               </div>
@@ -277,7 +277,7 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
             <option value="tiered">Tiered</option>
           </select>
           <input type="number" placeholder="Rate (%)" value={ruleForm.rate_percentage} onChange={(e) => setRuleForm({ ...ruleForm, rate_percentage: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="number" placeholder="Min Deal Value (₦)" value={ruleForm.min_deal_value} onChange={(e) => setRuleForm({ ...ruleForm, min_deal_value: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <input type="number" placeholder="Min Deal Value" value={ruleForm.min_deal_value} onChange={(e) => setRuleForm({ ...ruleForm, min_deal_value: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Create Rule</button>
         </form>
       )}

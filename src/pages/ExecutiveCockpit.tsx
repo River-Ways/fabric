@@ -4,7 +4,7 @@
 // personal Dashboard: this is the whole-business mirror for leaders.
 // Every metric is tagged fact/inference/estimate (§20 evidence model).
 
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -41,11 +41,8 @@ const LENSES: { key: Lens; label: string; icon: any; blurb: string }[] = [
 ]
 
 function naira(n: number) {
-  if (n == null || isNaN(n)) return '₦—'
-  const abs = Math.abs(n)
-  if (abs >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}M`
-  if (abs >= 1_000) return `₦${(n / 1_000).toFixed(0)}k`
-  return `₦${formatNumber(n)}`
+  if (n == null || isNaN(n)) return formatCurrency(0)
+  return formatCompactCurrency(n)
 }
 
 export default function ExecutiveCockpit() {
