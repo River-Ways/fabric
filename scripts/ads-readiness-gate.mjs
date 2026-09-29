@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+import { readFile } from 'node:fs/promises'
+import { access } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+
+const checks = []
+
+function pass(label) { checks.push({ status: 'PASS', label }) }
+function fail(label) { checks.push({ status: 'FAIL', label }) }
+function block(label) { checks.push({ status: 'BLOCKED', label }) }
+function note(label) { checks.push({ status: 'NOTE', label }) }
+
+async function exists(path) {
+  try { await access(path); return true } catch { return false }
+}
+
+async function read(path) {
+  try { return await readFile(path, 'utf8') } catch { return null }
+}
+
+async function run(command, args, label) {
+  return await new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: 'pipe', shell: false })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => { stdout += chunk })
+    child.stderr.on('data', (chunk) => { stderr += chunk })
+    child.on('close', (code) => {
+      if (code === 0) pass(label)
+      else fail(label + (stderr.trim() ? ': ' + stderr.trim().split('\n').at(-1) : ''))
+      resolve(code ?? 1)
+    })
+    child.on('error', (error) => {
+      fail(label + ': ' + error.message)
+      resolve(1)
+    })
+  })
+}
+
+const pkg = await read('package.json')
+const wrangler = await read('wrangler.jsonc')
+const mobileWorkflow = await read('.github/workflows/mobile-signed-release.yml')
+const storeGate = await read('scripts/store-readiness.mjs')
+const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+
+if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
+else fail('Authoritative deploy path is Cloudflare')
+
+if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
+else fail('app.avenize.com Cloudflare route declaration')
+
+if (storeGate && storeGate.includes('Android compile/target SDK 36') && storeGate.includes('privacy manifest')) pass('Native store-readiness gate covers Android/iOS release contracts')
+else fail('Native store-readiness gate coverage')
+
+if (mobileWorkflow?.includes('android-release') && mobileWorkflow?.includes('ios-release')) pass('Signed Android/iOS workflow exists')
+else fail('Signed Android/iOS workflow')
+
+if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
+else fail('Cloudflare live gate fail-closed behavior')
+
+if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
+else fail('Localization catalog gate')
+
+if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
+else fail('Localization formatting gate')
+
+if (process.env.CI) {
+  note('CI environment detected; run the repository test/build gates through the CI runner')
+} else {
+  note('CI runner evidence is external; this gate does not substitute for CI')
+}
+
+block('Live Cloudflare HTTP/authentication must be verified outside a challenge-shielded request path')
+block('Real Paystack transaction lifecycle and attribution must be verified in production')
+block('Signed Android/iOS artifacts and critical-path real-device acceptance must be verified')
+block('GitHub Actions runner availability must be restored before CI evidence can certify release')
+
+const hardFails = checks.filter((c) => c.status === 'FAIL')
+const blockers = checks.filter((c) => c.status === 'BLOCKED')
+console.log(JSON.stringify({
+  gate: 'AVENIZE_ADS_READINESS',
+  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : 'NO-GO: EXTERNAL EVIDENCE REQUIRED',
+  checks,
+  summary: {
+    passed: checks.filter((c) => c.status === 'PASS').length,
+    failed: hardFails.length,
+    blocked: blockers.length,
+    notes: checks.filter((c) => c.status === 'NOTE').length,
+  },
+}, null, 2))
+
+process.exitCode = hardFails.length ? 1 : 2
