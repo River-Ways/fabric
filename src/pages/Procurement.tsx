@@ -3,7 +3,7 @@
 // Vendors. A buyer creates a request, sends RFQs to vendors, compares
 // quotes side-by-side, and converts the winner into a purchase order.
 
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
