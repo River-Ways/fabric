@@ -321,3 +321,18 @@ The single source of truth for what is actually done, partial, or blocked — fo
 
 ## What "done" means here
 Every ✅ in this checklist is verified in the codebase with tsc clean, build succeeding, tests passing, and CI green. It does NOT mean the live database has the migrations applied, or that production end-to-end testing has run. The deploy caveat (apply `080`–`20260101000014` to live Supabase, project `kgsgqvatyleetyquffya`) is the single remaining blocker for every DB-backed ✅ to become real for actual users. Everything marked 🔴 (external data, generative AI) is deliberately deferred — fabricating it would violate the §22 anti-hallucination rule that has governed the entire intelligence build.
+
+
+## Continuous closeout verification — 2026-09-29
+
+The numbered external gates were re-checked in order during the current closeout pass:
+
+1. **GitHub Actions runner evidence — BLOCKED externally.** Latest repository run `36554782605` (Avenize Control Plane, main) completed in failure at `2026-09-29T10:18:55Z`; its job `109361217684` returned `steps: null`, so the failure occurs before executable workflow steps and cannot certify the runner. The signed mobile workflow therefore remains source-complete but execution-unverified.
+2. **Signed native artifacts — UNVERIFIED.** `.github/workflows/mobile-signed-release.yml` contains Android signed APK/AAB and iOS archive/IPA paths, and Android release signing is wired to CI environment variables. No artifact is claimed until a runner successfully executes the workflow.
+3. **Real-device acceptance — UNVERIFIED.** No connected Android/iOS physical-device evidence is available in the current tool context; source readiness is not treated as device acceptance.
+4. **Cloudflare production delivery/auth — UNVERIFIED/BLOCKED.** Direct checks of app.avenize.com, /login, and avenize.com were not accessible through the current web verification path; historical direct evidence remains the Cloudflare-managed 403 challenge. No successful authenticated production journey is claimed.
+5. **Real Paystack lifecycle + attribution — UNVERIFIED.** Repository payment closeout and reconciliation infrastructure exists, but the required controlled production purchase → provider verification/webhook → ledger → entitlement → attribution evidence is still absent. The live payment closeout report is admin-gated from the available verification context, so no customer revenue certification is inferred.
+6. **Physical mobile critical paths — UNVERIFIED.** Signed builds and device acceptance cannot be certified without successful native artifact execution and real-device testing.
+7. **Supabase leaked-password protection — OPEN EXTERNAL CONFIGURATION.** The latest security-advisor finding remains leaked-password protection disabled. Supabase documents this as an Auth setting in the Dashboard and says it is available on Pro and above; it cannot be truthfully marked fixed from repository source alone.
+
+**Result:** source implementation continues to advance, but the external evidence gates remain fail-closed. Ads readiness stays **NO-GO / external evidence required** until these gates are actually demonstrated.
