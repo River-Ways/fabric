@@ -2,6 +2,20 @@
 
 Generated: 2026-08-29 (fresh live probes + repo cross-checks)
 
+## Current internal snapshot — 2026-09-29
+
+The historical 2026-08-29 section below is retained as an audit record. It is not the current production state.
+
+- Supabase project kgsgqvatyleetyquffya is ACTIVE_HEALTHY in eu-north-1.
+- The live Edge Function inventory now includes email-service and resend-webhook as ACTIVE, so the older email deployment-gap statements below are historical.
+- Payment infrastructure is ACTIVE: subscription-management, paystack-webhook, paystack-verify, paystack-reconcile, paystack-reconcile-cron, and paystack-plan-catalog-sync.
+- paystack-plan-catalog-sync was updated and deployed on 2026-09-29 to reconcile both NGN and USD recurring plans from canonical pricing_tiers.
+- Five exact duplicate RLS policies were removed from the live database and committed as a migration; a live duplicate-policy query now returns 0 exact duplicates.
+- Payment/subscription tenant foreign-key indexes were added for business_entitlements.business_id, business_subscriptions.business_id, payment_transactions.business_id, and subscription_provider_attempts.business_id.
+- The remaining Supabase security-advisor items are intentional/external configuration classes requiring separate review: the configuration-only paystack_plan_mappings RLS/no-policy INFO finding, public token/rate-limit/public-information SECURITY DEFINER RPCs, authenticated SECURITY DEFINER RPCs protected by tenant/role guards, and leaked-password protection, which is an Auth control-plane setting.
+- Production payment evidence is still empty until a real payment is completed: no successful payment, active subscription, or non-free entitlement is created merely by code deployment.
+- Authoritative production HTTP/browser verification remains a separate Cloudflare delivery gate and is not represented as internally fixed.
+
 ## Method
 
 Every claim below was verified this run, not inferred from docs:
