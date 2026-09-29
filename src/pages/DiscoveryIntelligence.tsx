@@ -140,7 +140,7 @@ export default function DiscoveryIntelligence() {
     const { error } = await supabase.from('content_opportunities').insert(rows)
     if (error) { showToast(error.message, 'error'); return }
     await loadAll()
-    showToast(`${rows.length} evidence-backed opportunity${rows.length === 1 ? '' : 'ies'} created`, 'success')
+    showToast(`${rows.length} evidence-backed opportunit${rows.length === 1 ? 'y' : 'ies'} created`, 'success')
   }
 
   if (!staff) return null
