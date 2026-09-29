@@ -1,12 +1,13 @@
 import { ArrowRight, CircleAlert, Lightbulb, Target, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { formatNumber } from '../lib/format'
 
 type BriefStats = { revenue:number; revenueChange:number; pipeline:number; dealCount:number; people:number; overdue:number; pendingTasks:number; lowStock:number; activeProjects:number; overdueInvoices:number; staleDeals:number }
 
 export function BusinessBrief({ firstName, stats, hasFinance, hasCRM, hasInventory, hasProjects, attentionCount }:{ firstName:string; stats:BriefStats; hasFinance:boolean; hasCRM:boolean; hasInventory:boolean; hasProjects:boolean; attentionCount:number }) {
   const signals:string[]=[]
   if (hasFinance && stats.revenue>0) signals.push('Revenue is '+(stats.revenueChange>=0?'up ':'down ')+Math.abs(stats.revenueChange)+'% versus last month.')
-  if (hasCRM && stats.pipeline>0) signals.push(stats.dealCount+' open opportunities represent '+stats.pipeline.toLocaleString()+' in pipeline.')
+  if (hasCRM && stats.pipeline>0) signals.push(stats.dealCount+' open opportunities represent '+formatNumber(stats.pipeline)+' in pipeline.')
   if (hasProjects && stats.activeProjects>0) signals.push(stats.activeProjects+' active project'+(stats.activeProjects===1?' is':'s are')+' currently in progress.')
   if (hasInventory && stats.lowStock>0) signals.push(stats.lowStock+' product'+(stats.lowStock===1?' is':'s are')+' at or below the low-stock threshold.')
   if (!signals.length) signals.push('Avenize is still learning your operating rhythm. Start with one customer, task, project or financial record.')
