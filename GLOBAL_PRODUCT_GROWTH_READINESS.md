@@ -16,7 +16,7 @@ Repository/current-state evidence:
 - Multi-currency is partial/end-to-end incomplete.
 - Multi-entity consolidation is not implemented.
 - Data residency is not implemented.
-- Data retention/deletion controls are not implemented.
+- Data retention/deletion controls are partially implemented: retention/legal-hold controls and the controlled account-deletion processor are live; recurring execution and destructive end-to-end certification remain.
 - Enterprise SSO is partial/not wired; provisioning/deprovisioning is not implemented.
 - Webhook dispatch is now backed by a live queued-delivery worker using pg_cron + pg_net and a Vault-authenticated Edge Function; live scheduled invocation has been verified.
 - Manufacturing/BOM, POS, barcode scanning, receipt printing and offline transaction capture are not implemented.
@@ -92,10 +92,10 @@ Required:
 Global principle: do not choose "10 languages" as the definition of global. Build the localization system so languages can be added without engineering each screen.
 
 ### 4. P0 — Compliance, privacy and data controls
-Status: CRITICAL GAP
+Status: PARTIAL / ACTIVE CLOSURE
 
-Required:
-- Data export for customers.
+Required / remaining:
+- Customer data export: server-side full business export is now implemented and live. It discovers the canonical business-scoped table set, removes the former 10,000-row browser cap, records included/excluded tables in an export manifest, stores the artifact in a private bucket, and provides a time-limited download URL. Sensitive platform credential/configuration tables are explicitly excluded and surfaced in the manifest. The current server artifact ceiling is 45 MiB; larger datasets must use scoped exports until a resumable multi-part export path is added.
 - Account/business deletion workflow with dependency handling.
 - Retention policies by data class.
 - Legal hold support where relevant.
@@ -452,7 +452,7 @@ The defensible architecture is therefore:
 10. Define and implement tax abstraction.
 11. Implement multi-location.
 12. Start multi-entity architecture.
-13. Implement export/deletion/retention controls.
+13. Implement and certify export/deletion/retention controls.
 14. Establish data-residency strategy.
 15. Complete mobile real-device certification.
 16. Add offline queue for the highest-value field workflows.
@@ -564,3 +564,23 @@ Standards used for the foundation: ISO 4217 for currency identifiers/minor-unit 
 Production verification: 46 active currencies; 38 tax rules across 38 legal entities; 38 businesses; 114 accounting rows with legal-entity dimensions; 0 malformed exchange-rate rows; anonymous execution denied on the new protected money/tax RPCs.
 
 This is the global money/tax foundation, not a claim that every country's tax law or live FX provider has been configured. Country-specific tax packs, live rate providers and jurisdictional compliance evidence remain configuration/market rollout work rather than silently hard-coded into the core.
+
+## Stage 4 execution update — 2026-09-29
+
+### Customer data export
+Status: **IMPLEMENTED / LIVE BACKEND VERIFIED**
+
+The former browser-only export path has been closed for full business backups:
+- The `export-business-data` authenticated Edge Function is deployed and active.
+- The function resolves the signed-in user to the canonical business membership before reading business data.
+- The export table set is discovered from the live schema through `list_exportable_business_tables()`, rather than a frontend allowlist.
+- Pagination is server-side at 1,000 rows per page, removing the previous 10,000-row browser cap.
+- Every export records an explicit version, scope, included tables and excluded tables.
+- Sensitive platform credential/configuration tables are explicitly excluded rather than silently skipped.
+- Artifacts are stored in the private `data-exports` bucket with a seven-day export record expiry and one-hour signed download URLs.
+- The export UI now downloads the stored artifact instead of re-querying live tables for completed full backups.
+- Any unreadable exportable table causes the full export to be marked failed and returns the failure in the manifest; no partial export is presented as complete.
+
+Known boundary: the current server artifact is capped at 45 MiB to stay inside the deployed Edge Function/storage resource envelope. This is an explicit failure boundary, not silent truncation. Scoped exports remain available for larger datasets. A future resumable multipart export can remove this ceiling.
+
+This closes the previous client-side allowlist + 10,000-row cap + silent-skip implementation gap, but the broader compliance gate remains open for data residency, enterprise SSO/provisioning, regional privacy controls, security evidence and destructive end-to-end deletion certification.
