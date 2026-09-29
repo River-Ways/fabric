@@ -144,3 +144,23 @@ The fail-closed launch gate remains unchanged for the two deliberately deferred 
 - DNS independently resolves app.avenize.com and avenize.com through Cloudflare. HTTP/browser delivery certification remains external because the connected verification environment cannot independently clear the previously observed Cloudflare challenge boundary.
 
 The paid-acquisition verdict therefore remains fail-closed: the remaining external gates are authoritative Cloudflare production verification, one real successful Paystack transaction followed through entitlement and refund/closure, authenticated production E2E, and physical device verification.
+
+## Continuous closeout evidence — 2026-09-29 (latest independent recheck)
+
+- **Authoritative production HTTP remains externally challenge-shielded.** A fresh connected production fetch of `https://app.avenize.com/login` returned **HTTP 403** with `server: cloudflare`, `cf-mitigated: challenge`, and a current Cloudflare Ray ID. This confirms the existing source gate is correctly failing closed; no application-side bypass was introduced.
+- **Supabase production remains healthy.** The project is still ACTIVE_HEALTHY.
+- **Payment lifecycle evidence remains empty for successful money movement:** `payment_transactions` = **0 successful / 0 processing / 31 failed**; `business_subscriptions` = **0 active**; `business_entitlements` = **0 non-free**; `subscription_provider_attempts` = **0 processing / 0 succeeded / 0 failed**.
+- **Paystack checkout infrastructure is deployed.** Production `subscription-management` is ACTIVE at version 13 and contains server-side Paystack initialization, amount verification, attribution capture, pending/processing ledger writes, and provider verification. Production `paystack-webhook` is ACTIVE at version 25 and performs HMAC verification, provider-side transaction verification, idempotent ledger settlement, subscription creation, and downstream accounting. The database trigger `sync_entitlement_from_subscription` remains attached to `business_subscriptions`.
+- **Recurring Paystack mappings are not populated.** Production `paystack_plan_mappings` currently contains **0 rows**. The deployed catalog-sync function only creates/updates USD mappings; recurring provider-plan configuration therefore remains unverified/unpopulated. This does not substitute for the required real transaction certification.
+- **GitHub Actions evidence is unavailable on the latest main commit.** The commit workflow-run query returned no workflow runs for `8ef77c10f693f079b8b71049547b40def121ea1f`; prior runner-level failures therefore remain unresolved from repository evidence.
+- **AppDeploy inventory is empty.** The connected AppDeploy account currently reports no registered apps, so no existing Avenize deployment could be independently verified or promoted through AppDeploy in this session.
+- **Paid-acquisition verdict remains fail-closed.** No live evidence was promoted to green merely because the code path is deployed; the remaining gates are Cloudflare delivery clearance, one real successful Paystack transaction plus refund/entitlement verification, authenticated production browser E2E, physical device verification, and CI runner restoration.
+
+## Final closure sequence
+
+1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
+2. Execute one real Paystack transaction and refund/close it while verifying the complete ledger → subscription → entitlement chain.
+3. Run the production authenticated browser matrix.
+4. Complete Android/iOS real-device acceptance.
+5. Restore GitHub Actions runner availability and collect fresh CI evidence.
+6. Re-run the launch gate from fresh production evidence; only then permit paid acquisition.
