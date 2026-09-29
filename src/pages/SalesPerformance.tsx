@@ -298,7 +298,7 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
                 </span>
               </div>
               <p className="text-2xl font-bold text-[var(--av-success)]">{rule.rate_percentage}%</p>
-              <p className="text-sm text-black">Min deal: ₦{formatNumber(rule.min_deal_value ?? 0)}</p>
+              <p className="text-sm text-black">Min deal: {formatCurrency(rule.min_deal_value ?? 0)}</p>
             </div>
           ))}
         </div>
@@ -379,7 +379,7 @@ function ForecastingTab({ businessId }: { businessId?: string }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Total Pipeline</p>
-          <h2 className="text-xl font-bold">₦{(forecasts.reduce((sum, f) => sum + f.pipeline, 0) / 1000000).toFixed(1)}M</h2>
+          <h2 className="text-xl font-bold">{formatCompactCurrency(forecasts.reduce((sum, f) => sum + f.pipeline, 0))}</h2>
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Commit</p>
@@ -502,7 +502,7 @@ function WinLossTab({ businessId }: { businessId?: string }) {
                 </div>
                 <div className="text-right">
                   <p className={`font-semibold ${item.outcome === 'won' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
-                    ₦{(item.final_value / 1000000).toFixed(1)}M
+                    {formatCompactCurrency(item.final_value)}
                   </p>
                   <p className="text-xs text-black">{item.days_to_close} days to close</p>
                 </div>
