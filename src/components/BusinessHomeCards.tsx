@@ -194,7 +194,7 @@ export function NextBestActionCard({ nba }: { nba: NextBestAction | null | undef
         <div className="flex items-center gap-2 mb-1">
           <TrendingUp size={14} style={{ color: 'var(--av-success)' }} />
           <span className="text-sm font-medium" style={{ color: 'var(--av-success)' }}>
-            Expected impact: ₦{formatNumber(a.expected_impact.amount)}
+            Expected impact: {formatCurrency(a.expected_impact.amount)}
           </span>
         </div>
       )}
