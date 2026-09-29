@@ -847,7 +847,7 @@ export default function PropertiesPage() {
 
                 {formData.listing_type !== 'rent' && (
                   <div>
-                    <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Sale Price (₦)</label>
+                    <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Sale Price</label>
                     <input
                       type="number"
                       value={formData.price}
@@ -859,7 +859,7 @@ export default function PropertiesPage() {
 
                 {formData.listing_type !== 'sale' && (
                   <div>
-                    <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Monthly Rent (₦)</label>
+                    <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Monthly Rent</label>
                     <input
                       type="number"
                       value={formData.rent_amount}

@@ -505,7 +505,7 @@ export default function PurchaseOrders() {
                   />
                   <input
                     type="number"
-                    placeholder="Unit ₦"
+                    placeholder="Unit price"
                     required
                     min="0"
                     step="0.01"

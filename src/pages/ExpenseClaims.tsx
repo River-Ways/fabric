@@ -172,19 +172,19 @@ export default function ExpenseClaimsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard 
           title="Total Claimed" 
-          value={`₦${formatNumber(claims.reduce((sum, c) => sum + c.amount, 0))}`}
+          value={formatCurrency(claims.reduce((sum, c) => sum + c.amount, 0))}
           icon={<DollarSign size={18} />} 
           color="bg-emerald-500" 
         />
         <StatCard 
           title="Pending" 
-          value={`₦${formatNumber(claims.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0))}`}
+          value={formatCurrency(claims.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0))}
           icon={<Clock size={18} />} 
           color="bg-[var(--av-warning-soft)]" 
         />
         <StatCard 
           title="Approved" 
-          value={`₦${formatNumber(claims.filter(c => ['approved', 'reimbursed'].includes(c.status)).reduce((sum, c) => sum + c.amount, 0))}`}
+          value={formatCurrency(claims.filter(c => ['approved', 'reimbursed'].includes(c.status)).reduce((sum, c) => sum + c.amount, 0))}
           icon={<CheckCircle size={18} />} 
           color="bg-[var(--av-success-soft)]" 
         />
@@ -456,7 +456,7 @@ function ExpenseModal({
           <div>
             <label className="block text-sm font-medium mb-2">Amount</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-black">₦</span>
+              
               <input
                 type="number"
                 value={form.amount}
