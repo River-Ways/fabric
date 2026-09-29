@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { BusinessBrief } from '../components/BusinessBrief'
 import { composeBusinessDigest, fetchFeatureDiscovery, formatNaira, type BusinessDigest, type FeatureDiscoveryResult } from '../lib/businessOS'
 import {
   ArrowRight, Bell, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleAlert,
@@ -419,6 +420,16 @@ export default function Dashboard() {
           </Link>
         </div>
       </header>
+
+      <BusinessBrief
+        firstName={firstName}
+        stats={stats}
+        hasFinance={hasFinance}
+        hasCRM={hasCRM}
+        hasInventory={hasInventory}
+        hasProjects={hasProjects}
+        attentionCount={totalAttention}
+      />
 
       {/* §7.4: Today's digest — the plain-language summary the owner would
           receive via email, surfaced on the Dashboard itself. Owner/admin
