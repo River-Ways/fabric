@@ -215,7 +215,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 ### Localization / accessibility
 | Capability | Status | Notes |
 |---|---|---|
-| Multi-language | 🟡 | `LocaleContext` scaffolded; `multiLanguage: true` flag in features.ts; ~19/137 pages use `useLocale`. Not fully applied. |
+| Multi-language | 🟡 | Runtime supports 10 complete locale catalogs and centralized locale/formatting infrastructure; broad page-by-page translation rollout remains open. |
 | Local date/number/currency formatting | ✅ | `LocaleContext` formatCurrency/formatDate; RepresentationEngine formatting. |
 | Screen-reader support | ✅ | Lighthouse accessibility 100 (Session 18); aria-labels added. |
 | Adjustable text size | ⬜ | Not started. |
@@ -241,13 +241,13 @@ The single source of truth for what is actually done, partial, or blocked — fo
 | Capability | Status | Notes |
 |---|---|---|
 | Multi-location | 🟡 | Partial — locations referenced in some tables. |
-| Multi-currency | 🟡 | Currency settings exist; not end-to-end. |
-| Multi-entity consolidation | 🟡 | Organization + parent/subsidiary model and consolidated KPI/financial reporting are implemented; production customer-data verification remains outstanding. |
+| Multi-currency | 🟡 | User-facing currency chooser is implemented and independent of country; organization/legal-entity currency is supported in global structure. Full transaction/accounting cross-currency certification remains open. |
+| Multi-entity consolidation | 🟡 | Organization + parent/subsidiary model and consolidated KPI/financial reporting are implemented and live; production customer-data verification remains outstanding. |
 | Shared identifiers across modules | ✅ | Context graph (Session 13: `link_entities`, `business_relationships`). |
 | Reusable approval primitive | ✅ | `ApprovalRouter` + `approvals` engine (Session 7); SoD fix (Session 5). |
 | Document versioning / co-editing | ⬜ | Not started. |
 | Audit trails | ✅ | `audit_row_change` triggers extended to intelligence tables (Session 14, `trust_health`). |
-| Data retention / deletion controls | 🟡 | Account deletion request workflow exists; organization retention policy, legal holds, processing-run ledger and retention eligibility checks are live. Actual deletion/archive execution remains open. |
+| Data retention / deletion controls | 🟡 | Organization retention policy, legal holds, processing-run ledger, eligibility checks and hourly scheduling are live-verified. Actual destructive deletion/archive execution remains open and separately controlled. |
 
 ### Automation health (#20 partial)
 | Level | Status | Outcome |
