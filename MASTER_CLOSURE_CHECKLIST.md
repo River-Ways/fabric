@@ -28,6 +28,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Privacy/retention controls are now **IMPLEMENTED at the business-owner surface**: owner/admin users can configure organization retention/grace/export windows, enable processing, place/release legal holds, and create auditable processing-run plans. Destructive execution remains server-controlled and is not falsely represented as complete.
 
 - Privacy retention scheduling is now **LIVE-VERIFIED**: `avenize-privacy-retention-planner` runs hourly and evaluates eligible account-deletion requests against grace periods, processing enablement, and legal holds. It only schedules/blocks requests and records an audit run; destructive deletion remains separately controlled.
+- Supabase security advisor was re-run on 2026-09-29: the remaining notable project-level Auth warning is **leaked password protection disabled**; Supabase documents this as a Dashboard Auth setting on supported plans. This is tracked as an external configuration item rather than being falsely represented as source-complete. The `paystack_plan_mappings` RLS/no-policy finding is INFO and remains intentionally unchanged because the table is configuration-only and public pricing access is mediated by dedicated functions.
 > The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
 
 **Status legend:**
