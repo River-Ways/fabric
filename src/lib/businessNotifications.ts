@@ -37,7 +37,7 @@ export function notificationFromEvent(event: BusinessEvent, recipientId: string)
     subsidiaryId: event.subsidiaryId,
     priority: template.priority,
     title: template.title,
-    message: typeof payload.message === 'string' ? payload.message : `Fabric detected ${event.type}.`,
+    message: typeof payload.message === 'string' ? payload.message : `Avenize detected ${event.type}.`,
     eventId: event.id,
     eventType: event.type,
     createdAt: new Date().toISOString(),
