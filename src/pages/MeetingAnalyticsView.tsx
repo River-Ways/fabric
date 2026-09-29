@@ -83,7 +83,7 @@ export default function MeetingAnalyticsView() {
                 style={{
                   backgroundColor: period === p ? BRAND.surface : 'transparent',
                   color: period === p ? BRAND.primary : BRAND.textSecondary,
-                  boxShadow: period === p ? '0 1px 2px rgba(0,0,0,.06)' : 'none',
+                  boxShadow: period === p ? '0 1px 2px rgba(32,33,36,.06)' : 'none',
                 }}
               >
                 {p}d
@@ -116,7 +116,7 @@ export default function MeetingAnalyticsView() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Meeting waste */}
-          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
               <AlertTriangle size={18} style={{ color: BRAND.warning }} />
               Meetings without outcomes ({analytics.wasted_meetings_count})
@@ -148,7 +148,7 @@ export default function MeetingAnalyticsView() {
           </div>
 
           {/* Per-staff load */}
-          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
               <Users size={18} style={{ color: BRAND.primary }} />
               Meeting load by person
@@ -190,7 +190,7 @@ export default function MeetingAnalyticsView() {
         </div>
 
         {/* Per-status breakdown */}
-        <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+        <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
           <h2 className="text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
             Meetings by status
           </h2>
@@ -215,7 +215,7 @@ function StatCard({ icon: Icon, label, value, color }: {
   icon: typeof Clock; label: string; value: string | number; color: string
 }) {
   return (
-    <div className="rounded-2xl p-4" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+    <div className="rounded-2xl p-4" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
       <Icon size={18} style={{ color }} />
       <div className="text-2xl font-bold mt-2" style={{ color: BRAND.text }}>{value}</div>
       <div className="text-xs" style={{ color: BRAND.textMuted }}>{label}</div>

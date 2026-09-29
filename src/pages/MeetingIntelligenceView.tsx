@@ -223,7 +223,7 @@ export default function MeetingIntelligenceView() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Summary */}
-          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
               <FileText size={18} style={{ color: BRAND.primary }} />
               Summary
@@ -240,7 +240,7 @@ export default function MeetingIntelligenceView() {
           </div>
 
           {/* Decisions */}
-          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
               <Gavel size={18} style={{ color: BRAND.primary }} />
               Decisions ({intelligence.decisions.length})
@@ -278,7 +278,7 @@ export default function MeetingIntelligenceView() {
         </div>
 
         {/* Actions */}
-        <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+        <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
           <h2 className="flex items-center gap-2 text-lg font-semibold mb-4" style={{ color: BRAND.text }}>
             <ListChecks size={18} style={{ color: BRAND.primary }} />
             Action Items ({intelligence.actions.length})
@@ -356,7 +356,7 @@ export default function MeetingIntelligenceView() {
 
         {/* Transcript */}
         {hasTranscript && (
-          <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="mt-6 rounded-2xl p-6" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             <button
               onClick={() => setExpandedTranscript(!expandedTranscript)}
               className="flex items-center gap-2 text-lg font-semibold w-full"
