@@ -702,20 +702,20 @@ function RecordObservationModal({ businessId, targets, truths, onClose, onSaved 
       .map((s) => s.trim())
       .filter(Boolean)
       .map((name) => ({ name, cited: true }))
-    const { error } = await supabase.from('discovery_observations').insert({
-      business_id: businessId,
-      target_id: targetId,
-      engine,
-      avenize_present: present,
-      avenize_cited: cited,
-      citation_url: citationUrl.trim() || null,
-      competitors: competitorRows,
-      ai_statement: aiStatement.trim() || null,
-      observed_by: staff?.id ?? null,
+    const { data: observationId, error } = await supabase.rpc('record_discovery_observation', {
+      p_business_id: businessId,
+      p_target_id: targetId,
+      p_engine: engine,
+      p_avenize_present: present,
+      p_avenize_cited: cited,
+      p_citation_url: citationUrl.trim() || null,
+      p_competitors: competitorRows,
+      p_ai_statement: aiStatement.trim() || null,
+      p_observed_by: staff?.id ?? null,
     })
-    if (error) {
+    if (error || !observationId) {
       setSaving(false)
-      showToast(error.message, 'error')
+      showToast(error?.message || 'Observation could not be recorded', 'error')
       return
     }
 
