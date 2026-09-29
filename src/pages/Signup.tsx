@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import PasswordStrength from '../components/PasswordStrength'
 import { Check, Brain, MessageSquare, Shield, Network } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
-import { captureAttribution } from '../lib/attribution'
+import { captureAttribution, clearStoredAttribution, getStoredAttribution } from '../lib/attribution'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
@@ -116,7 +116,28 @@ export default function Signup() {
       if (result.reason === 'already_member') { await refreshStaff(); navigate('/app', { replace: true }); return }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
-    const resolved = await refreshStaff(); if (resolved?.business_id) { navigate('/app', { replace: true }); return }; navigate('/app', { replace: true })
+    const resolved = await refreshStaff()
+    if (resolved?.business_id) {
+      const attribution = getStoredAttribution()
+      if (attribution) {
+        const last = attribution.lastTouch
+        const contentUrl = last.landingPath ? new URL(last.landingPath, window.location.origin).toString() : null
+        await supabase.rpc('record_discovery_referral', {
+          p_business_id: resolved.business_id,
+          p_source: last.source,
+          p_medium: last.medium,
+          p_campaign: last.campaign,
+          p_content_url: contentUrl,
+          p_referrer: last.referrer,
+          p_landing_path: last.landingPath,
+          p_entity_type: 'business',
+          p_entity_id: resolved.business_id,
+        })
+        clearStoredAttribution()
+      }
+      navigate('/app', { replace: true }); return
+    }
+    navigate('/app', { replace: true })
   }
 
   const handleResendEmail = async () => {
