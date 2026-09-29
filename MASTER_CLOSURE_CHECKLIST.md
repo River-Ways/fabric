@@ -25,6 +25,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - A fail-closed repository gate is now available as `npm run avenize:ads-readiness`; it verifies the source-side release contracts and explicitly reports the remaining external evidence blockers instead of allowing a false-green launch decision.
 - Multi-entity consolidation is now **IMPLEMENTED** at source level: live `get_organization_consolidated_metrics(uuid, integer)` is owner/admin-authorized, currency-scoped, and consumed by the Global Structure UI; live customer-data verification remains an external production-evidence item.
 - Localization is now **IMPLEMENTED** at source level: 10 live locales share the complete translation-key catalog and centralized formatting gates; broad UI translation coverage beyond the catalog is intentionally a rollout task, not a missing runtime foundation.
+- Privacy/retention controls are now **IMPLEMENTED at the business-owner surface**: owner/admin users can configure organization retention/grace/export windows, enable processing, place/release legal holds, and create auditable processing-run plans. Destructive execution remains server-controlled and is not falsely represented as complete.
 
 > The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
 
