@@ -83,17 +83,17 @@ export default function QuotePortal() {
           <tfoot>
             <tr>
               <td colSpan={3} className="py-2 text-right text-xs text-[var(--av-text-muted)]">Subtotal</td>
-              <td className="py-2 text-right text-sm text-[var(--av-text)]">₦{formatNumber(Number(quote.subtotal))}</td>
+              <td className="py-2 text-right text-sm text-[var(--av-text)]">{formatCurrency(Number(quote.subtotal))}</td>
             </tr>
             {quote.vat_amount > 0 && (
               <tr>
                 <td colSpan={3} className="py-1 text-right text-xs text-[var(--av-text-muted)]">VAT</td>
-                <td className="py-1 text-right text-sm text-[var(--av-text)]">₦{formatNumber(Number(quote.vat_amount))}</td>
+                <td className="py-1 text-right text-sm text-[var(--av-text)]">{formatCurrency(Number(quote.vat_amount))}</td>
               </tr>
             )}
             <tr>
               <td colSpan={3} className="py-3 text-right text-sm font-semibold text-[var(--av-text)]">Total</td>
-              <td className="py-3 text-right text-xl font-bold text-[var(--av-text)]">₦{formatNumber(Number(quote.total))}</td>
+              <td className="py-3 text-right text-xl font-bold text-[var(--av-text)]">{formatCurrency(Number(quote.total))}</td>
             </tr>
           </tfoot>
         </table>
