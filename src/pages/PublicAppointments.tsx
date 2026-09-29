@@ -410,7 +410,7 @@ export default function PublicAppointmentsPage() {
                     <div className="text-right">
                       {service.price && (
                         <p className="font-semibold text-[var(--av-text)]">
-                          ₦{formatNumber(service.price)}
+                          {formatCurrency(service.price)}
                         </p>
                       )}
                       <p className="text-xs text-[var(--av-text-muted)]">
