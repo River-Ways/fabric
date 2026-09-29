@@ -32,40 +32,23 @@ jobs:
       - name: Configure signing
         run: |
           test -n "$ANDROID_KEYSTORE_BASE64"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/avenize-release.keystore
-          cat > android/keystore.properties <<EOF
-          storeFile=avenize-release.keystore
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
-          EOF
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("android/app/build.gradle")
-          s=p.read_text()
-          if "signingConfigs {" not in s:
-              s=s.replace("    buildTypes {", """    signingConfigs {
-          release {
-              storeFile rootProject.file(releaseKeystoreProperties['storeFile'])
-              storePassword releaseKeystoreProperties['storePassword']
-              keyAlias releaseKeystoreProperties['keyAlias']
-              keyPassword releaseKeystoreProperties['keyPassword']
-          }
-      }
-      buildTypes {""")
-          if "def releaseKeystoreProperties" not in s:
-              s=s.replace("android {", """def releaseKeystoreProperties = new Properties()
-      def releaseKeystoreFile = rootProject.file('keystore.properties')
-      releaseKeystoreFile.withInputStream { releaseKeystoreProperties.load(it) }
-
-      android {""")
-          s=s.replace("            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
-                      "            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n            signingConfig signingConfigs.release")
-          p.write_text(s)
-          PY
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/avenize-release.keystore"
       - name: Build signed Android release
         working-directory: android
+        env:
+          AVENIZE_ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/avenize-release.keystore
+          AVENIZE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AVENIZE_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AVENIZE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Verify signed Android artifacts
+        run: |
+          test -s android/app/build/outputs/apk/release/app-release.apk
+          test -s android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-android-release
