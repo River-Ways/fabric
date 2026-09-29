@@ -22,6 +22,10 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Native release: signed Android/iOS workflow is implemented and merged, but **real signed artifacts and real-device verification are UNVERIFIED** because the release workflow has not successfully executed.
 - Ads readiness therefore remains **PARTIAL** until live Cloudflare access, authenticated E2E, controlled payment/revenue attribution, and native release evidence are closed.
 
+- A fail-closed repository gate is now available as `npm run avenize:ads-readiness`; it verifies the source-side release contracts and explicitly reports the remaining external evidence blockers instead of allowing a false-green launch decision.
+- Multi-entity consolidation is now **IMPLEMENTED** at source level: live `get_organization_consolidated_metrics(uuid, integer)` plus the owner/admin UI surface are present; live customer-data verification remains an external production-evidence item.
+- Localization is now **IMPLEMENTED** at source level: 10 live locales share the complete translation-key catalog and centralized formatting gates; broad UI translation coverage beyond the catalog is intentionally a rollout task, not a missing runtime foundation.
+
 > The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
 
 **Status legend:**
