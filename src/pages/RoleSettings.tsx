@@ -344,7 +344,7 @@ export default function RoleSettings() {
             </div>
           </label>
           <div>
-            <label className="text-sm font-medium text-[var(--av-text)]">Auto-approve below (₦)</label>
+            <label className="text-sm font-medium text-[var(--av-text)]">Auto-approve below</label>
             <p className="text-xs text-[var(--av-text-secondary)] mb-1">Small decisions shouldn't be bureaucratic. Purchases/expenses below this amount skip approval (category-level thresholds still win when more specific). Leave blank to require approval regardless of amount.</p>
             <input
               type="number"
