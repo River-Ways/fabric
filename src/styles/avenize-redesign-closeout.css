@@ -769,3 +769,94 @@ button, a, input, select, textarea {
   .av-auth-page *,
   .av-auth-success * { transition: none !important; animation: none !important; }
 }
+
+
+/* Phase 11 — visible redesign runtime.
+   The redesign must be perceptible in the live product, not merely encoded
+   as dormant tokens. These primitives establish the actual Canvas → Group →
+   Card → Action hierarchy across authenticated screens. */
+[data-avenize-surface="app"] body {
+  background: var(--av-design-bg);
+  color: var(--av-design-text);
+}
+[data-avenize-surface="app"] main {
+  background: transparent;
+}
+[data-avenize-surface="app"] main button:not([aria-label="Close"]):not(.unstyled),
+[data-avenize-surface="app"] main a[role="button"] {
+  min-height: 44px;
+  border-radius: 12px;
+  font-family: var(--av-font-product);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+[data-avenize-surface="app"] main input,
+[data-avenize-surface="app"] main select,
+[data-avenize-surface="app"] main textarea {
+  border-radius: 12px;
+  border-color: var(--av-design-line);
+  background: var(--av-design-surface);
+  color: var(--av-design-text);
+  min-height: 44px;
+}
+[data-avenize-surface="app"] main input:focus,
+[data-avenize-surface="app"] main select:focus,
+[data-avenize-surface="app"] main textarea:focus {
+  border-color: var(--av-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--av-primary) 12%, transparent);
+  outline: none;
+}
+.av-redesign-payment {
+  color: var(--av-design-text);
+}
+.av-redesign-payment__surface {
+  background: var(--av-design-surface);
+  border: 1px solid var(--av-design-line);
+  border-radius: 20px;
+  box-shadow: var(--av-design-shadow);
+}
+.av-redesign-payment__eyebrow {
+  color: var(--av-design-text-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.av-redesign-payment__primary {
+  min-height: 52px !important;
+  padding: 0 20px;
+  border-radius: 14px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.av-redesign-payment__primary > svg,
+.av-redesign-payment__secondary > svg {
+  flex: 0 0 auto;
+}
+.av-redesign-payment__secondary {
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.av-redesign-payment__trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 24px;
+  line-height: 1.3;
+}
+@media (max-width: 767px) {
+  .av-redesign-payment__primary,
+  .av-redesign-payment__secondary {
+    width: 100%;
+  }
+}
