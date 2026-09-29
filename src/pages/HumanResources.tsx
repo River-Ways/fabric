@@ -783,7 +783,7 @@ function ContractsTab(_props: { businessId?: string }) {
                 {contract.salary_amount && (
                   <div className="text-right">
                     <div className="text-sm text-black">Salary</div>
-                    <div className="font-semibold">₦{formatNumber(contract.salary_amount)}/{contract.salary_frequency}</div>
+                    <div className="font-semibold">{formatCurrency(contract.salary_amount)}/{contract.salary_frequency}</div>
                   </div>
                 )}
               </div>
