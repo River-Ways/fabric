@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { DecisionReviewCard } from '../components/DecisionReviewCard'
 import { BusinessBrief } from '../components/BusinessBrief'
 import { composeBusinessDigest, fetchFeatureDiscovery, formatNaira, type BusinessDigest, type FeatureDiscoveryResult } from '../lib/businessOS'
 import {
@@ -430,6 +431,8 @@ export default function Dashboard() {
         hasProjects={hasProjects}
         attentionCount={totalAttention}
       />
+
+      <DecisionReviewCard businessId={staff?.business_id} />
 
       {/* §7.4: Today's digest — the plain-language summary the owner would
           receive via email, surfaced on the Dashboard itself. Owner/admin
