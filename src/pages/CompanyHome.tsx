@@ -10,7 +10,7 @@
 // - My Team: what is my team doing? (managers)
 // - Culture: birthdays, recognition, polls
 
-import { formatMonth, formatNumber } from '../lib/format'
+import { formatMonth, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -365,7 +365,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
           {nba.action.expected_impact && nba.action.expected_impact.amount != null && nba.action.expected_impact.amount > 0 && (
             <p className="text-sm mb-2" style={{ color: BRAND.success }}>
               <TrendingUp size={12} className="inline mr-1" />
-              Expected impact: ₦{formatNumber(nba.action.expected_impact.amount)}
+              Expected impact: {formatCurrency(nba.action.expected_impact.amount)}
               {nba.action.expected_impact.description ? ` — ${nba.action.expected_impact.description}` : ''}
             </p>
           )}

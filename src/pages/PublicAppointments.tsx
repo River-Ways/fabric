@@ -1,7 +1,7 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -410,7 +410,7 @@ export default function PublicAppointmentsPage() {
                     <div className="text-right">
                       {service.price && (
                         <p className="font-semibold text-[var(--av-text)]">
-                          ₦{formatNumber(service.price)}
+                          {formatCurrency(service.price)}
                         </p>
                       )}
                       <p className="text-xs text-[var(--av-text-muted)]">

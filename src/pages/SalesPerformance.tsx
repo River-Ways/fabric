@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
+import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber, formatCompactCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -116,11 +116,11 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                 {currentTarget.target_type === 'monthly' ? 'This Month' : 
                  currentTarget.target_type === 'quarterly' ? 'This Quarter' : 'This Year'}
               </p>
-              <h2 className="text-3xl font-bold">₦{formatNumber(revenue_target)}</h2>
+              <h2 className="text-3xl font-bold">{formatCurrency(revenue_target)}</h2>
             </div>
             <div className="text-right">
               <p className="text-sm opacity-80">Achieved</p>
-              <h2 className="text-3xl font-bold">₦{formatNumber(currentTarget.actual_revenue ?? 0) || 0}</h2>
+              <h2 className="text-3xl font-bold">{formatCurrency(currentTarget.actual_revenue ?? 0)}</h2>
             </div>
           </div>
           <div className="w-full bg-white/20 rounded-full h-3 mb-2">
@@ -188,8 +188,8 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold">₦{formatNumber(revenue_target)}</p>
-                  <p className="text-sm text-black">₦{formatNumber(target.actual_revenue ?? 0) || 0} achieved</p>
+                  <p className="font-semibold">{formatCurrency(revenue_target)}</p>
+                  <p className="text-sm text-black">{formatCurrency(target.actual_revenue ?? 0)} achieved</p>
                 </div>
               </div>
             </div>
@@ -252,11 +252,11 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="from-green-500 to-green-600 rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Pending Commission</p>
-          <h2 className="text-2xl font-bold">₦{formatNumber(pendingCommission)}</h2>
+          <h2 className="text-2xl font-bold">{formatCurrency(pendingCommission)}</h2>
         </div>
         <div className=" rounded-2xl p-4 text-white">
           <p className="text-sm opacity-80">Total Earned</p>
-          <h2 className="text-2xl font-bold">₦{formatNumber(totalCommission)}</h2>
+          <h2 className="text-2xl font-bold">{formatCurrency(totalCommission)}</h2>
         </div>
       </div>
 
@@ -298,7 +298,7 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
                 </span>
               </div>
               <p className="text-2xl font-bold text-[var(--av-success)]">{rule.rate_percentage}%</p>
-              <p className="text-sm text-black">Min deal: ₦{formatNumber(rule.min_deal_value ?? 0)}</p>
+              <p className="text-sm text-black">Min deal: {formatCurrency(rule.min_deal_value ?? 0)}</p>
             </div>
           ))}
         </div>
@@ -318,8 +318,8 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
           {commissions.map((comm) => (
             <div key={comm.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div>
-                <p className="font-medium">₦{formatNumber(comm.commission_amount ?? 0)}</p>
-                <p className="text-sm text-black">Deal: ₦{formatNumber(comm.deal_value ?? 0)}</p>
+                <p className="font-medium">{formatCurrency(comm.commission_amount ?? 0)}</p>
+                <p className="text-sm text-black">Deal: {formatCurrency(comm.deal_value ?? 0)}</p>
               </div>
               <span className={`text-xs px-3 py-1 rounded-full ${
                 comm.status === 'paid' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
@@ -379,19 +379,19 @@ function ForecastingTab({ businessId }: { businessId?: string }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Total Pipeline</p>
-          <h2 className="text-xl font-bold">₦{(forecasts.reduce((sum, f) => sum + f.pipeline, 0) / 1000000).toFixed(1)}M</h2>
+          <h2 className="text-xl font-bold">{formatCompactCurrency(forecasts.reduce((sum, f) => sum + f.pipeline, 0))}</h2>
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Commit</p>
-          <h2 className="text-xl font-bold text-[var(--av-success)]">₦{(forecasts.reduce((sum, f) => sum + f.commit, 0) / 1000000).toFixed(1)}M</h2>
+          <h2 className="text-xl font-bold text-[var(--av-success)]">{formatCompactCurrency(forecasts.reduce((sum, f) => sum + f.commit, 0))}</h2>
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Best Case</p>
-          <h2 className="text-xl font-bold text-[var(--av-primary)]">₦{(forecasts.reduce((sum, f) => sum + f.best, 0) / 1000000).toFixed(1)}M</h2>
+          <h2 className="text-xl font-bold text-[var(--av-primary)]">{formatCompactCurrency(forecasts.reduce((sum, f) => sum + f.best, 0))}</h2>
         </div>
         <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
           <p className="text-sm text-black">Worst Case</p>
-          <h2 className="text-xl font-bold text-[var(--av-warning)]">₦{(forecasts.reduce((sum, f) => sum + f.worst, 0) / 1000000).toFixed(1)}M</h2>
+          <h2 className="text-xl font-bold text-[var(--av-warning)]">{formatCompactCurrency(forecasts.reduce((sum, f) => sum + f.worst, 0))}</h2>
         </div>
       </div>
 
@@ -411,10 +411,10 @@ function ForecastingTab({ businessId }: { businessId?: string }) {
             {forecasts.map((forecast, i) => (
               <tr key={i} className="border-t border-black/5">
                 <td className="px-4 py-3 font-medium">{forecast.period}</td>
-                <td className="text-right px-4 py-3">₦{(forecast.pipeline / 1000000).toFixed(1)}M</td>
-                <td className="text-right px-4 py-3 text-[var(--av-success)] font-medium">₦{(forecast.commit / 1000000).toFixed(1)}M</td>
-                <td className="text-right px-4 py-3 text-[var(--av-primary)]">₦{(forecast.best / 1000000).toFixed(1)}M</td>
-                <td className="text-right px-4 py-3 text-[var(--av-warning)]">₦{(forecast.worst / 1000000).toFixed(1)}M</td>
+                <td className="text-right px-4 py-3">{formatCompactCurrency(forecast.pipeline)}</td>
+                <td className="text-right px-4 py-3 text-[var(--av-success)] font-medium">{formatCompactCurrency(forecast.commit)}</td>
+                <td className="text-right px-4 py-3 text-[var(--av-primary)]">{formatCompactCurrency(forecast.best)}</td>
+                <td className="text-right px-4 py-3 text-[var(--av-warning)]">{formatCompactCurrency(forecast.worst)}</td>
               </tr>
             ))}
           </tbody>
@@ -502,7 +502,7 @@ function WinLossTab({ businessId }: { businessId?: string }) {
                 </div>
                 <div className="text-right">
                   <p className={`font-semibold ${item.outcome === 'won' ? 'text-[var(--av-success)]' : 'text-[var(--av-danger)]'}`}>
-                    ₦{(item.final_value / 1000000).toFixed(1)}M
+                    {formatCompactCurrency(item.final_value)}
                   </p>
                   <p className="text-xs text-black">{item.days_to_close} days to close</p>
                 </div>
