@@ -136,7 +136,7 @@ export default function PaymentSettingsPage() {
                     <tr key={payment.id} className="hover:bg-black/10">
                       <td className="p-3 text-sm font-mono">{payment.reference}</td>
                       <td className="p-3 text-sm font-medium">
-                        {payment.currency} {formatNumber(amount)}
+                        {payment.currency} {formatNumber(payment.amount)}
                       </td>
                       <td className="p-3 text-sm">
                         <span className="capitalize">{payment.provider === 'paystack' || payment.provider === 'flutterwave' ? 'online' : payment.provider}</span>
