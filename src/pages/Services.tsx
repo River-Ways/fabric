@@ -229,7 +229,7 @@ export default function Services() {
                   </span>
                   {s.price != null && (
                     <span className="font-medium text-black/80">
-                      ₦{formatNumber(Number(s.price))}
+                      {formatCurrency(Number(s.price))}
                     </span>
                   )}
                 </div>
