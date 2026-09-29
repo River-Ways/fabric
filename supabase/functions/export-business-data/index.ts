@@ -6,7 +6,7 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey);
 
 const PAGE_SIZE = 1000;
-const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
+const MAX_ARTIFACT_BYTES = 45 * 1024 * 1024;
 const EXCLUDED = new Set([
   "audit_logs","data_exports","api_keys","payment_gateways","payment_providers",
   "sso_connections","sso_providers","social_integrations","sms_integrations",
