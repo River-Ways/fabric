@@ -133,3 +133,14 @@ The repository contract is explicit: `subscription-management` is the sole produ
 
 ### What remains external to code closure
 The fail-closed launch gate remains unchanged for the two deliberately deferred items: Cloudflare challenge UX tuning and real-customer Paystack success/refund certification. Production-authenticated browser E2E and physical-device verification also remain external evidence gates; they must not be marked green from source inspection alone.
+
+## Continuous closeout evidence — 2026-09-29
+
+- Repository main now contains the auth rate-limit parameter hardening migration (20260929090000_auth_rate_limit_parameter_hardening.sql), merged via PR #276 as commit a69e35a9b279ea0a27170f215807f29aa85f675e. The production database independently reports the hardened check_auth_rate_limit definition with search_path=public, pg_temp; adversarial extreme-parameter and blank-identifier probes were executed successfully.
+- Production payment ledger recheck: payment_transactions has 0 processing, 0 successful, 31 failed rows. No successful production payment or entitlement exists yet, so the required real Paystack success/refund certification remains open.
+- Production subscription/entitlement recheck: 0 active business subscriptions and 0 non-free entitlements; subscription_provider_attempts currently has 0 processing, 0 succeeded, 0 failed rows. This is consistent with the absence of a certified real successful purchase; it is not evidence of a successful payment path.
+- Production migration history includes the live auth-rate-limit hardening migration (20260929073825) and the subsequent privacy/data-export closeout migrations through 20260929075350.
+- Supabase security advisors still report broad pre-existing SECURITY DEFINER/RLS advisory findings. The auth rate-limit function is intentionally callable by anon for pre-auth login/signup checks; this remains a documented public-by-design boundary rather than a new launch blocker.
+- DNS independently resolves app.avenize.com and avenize.com through Cloudflare. HTTP/browser delivery certification remains external because the connected verification environment cannot independently clear the previously observed Cloudflare challenge boundary.
+
+The paid-acquisition verdict therefore remains fail-closed: the remaining external gates are authoritative Cloudflare production verification, one real successful Paystack transaction followed through entitlement and refund/closure, authenticated production E2E, and physical device verification.
