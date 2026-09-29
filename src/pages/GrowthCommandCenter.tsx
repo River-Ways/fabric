@@ -4,7 +4,7 @@ import { Activity, ArrowRight, BarChart3, Globe2, MousePointerClick, Users, Wall
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { fetchAttributionRevenue, fetchDiscoveryOverview, type AttributionRevenue, type DiscoveryOverview } from '../lib/businessOS'
-import { formatNumber } from '../lib/format'
+import { formatCurrency, formatNumber } from '../lib/format'
 
 const FUNNEL = [
   ['Onboarding started', 'onboarding_started'],
@@ -75,15 +75,15 @@ export default function GrowthCommandCenter() {
         <Metric icon={Users} label="Active users" value={activeUsers} />
         <Metric icon={MousePointerClick} label="Page views" value={pageViews} />
         <Metric icon={Globe2} label="Discovery checks" value={overview?.observations_30d ?? 0} />
-        <Metric icon={WalletCards} label="Attributed revenue" value={attributed == null ? '—' : `₦${formatNumber(Math.round(Number(attributed)))}`} />
+        <Metric icon={WalletCards} label="Attributed revenue" value={attributed == null ? '—' : formatCurrency(Math.round(Number(attributed)))} />
       </div>
 
       <section className="av-card p-5">
         <div className="flex items-center gap-2 mb-4"><Activity size={18} className="text-[var(--av-primary)]" /><h2 className="font-semibold text-[var(--av-text)]">Unit economics</h2></div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <UnitMetric label="Activation rate" value={activation?.rate == null ? '—' : `${Math.round(Number(activation.rate) * 100)}%`} detail={activation?.status === 'measurable' ? `${activation.activated_users} of ${activation.signups} unique users` : 'No recorded signups yet'} />
-          <UnitMetric label="CAC" value={cac?.value == null ? '—' : `₦${formatNumber(Math.round(Number(cac.value)))}`} detail={cac?.status === 'measurable' ? 'Recorded marketing expense / new customer' : cac?.status === 'no_recorded_marketing_spend' ? 'No marketing spend recorded' : 'Insufficient customer data'} />
-          <UnitMetric label="Customer value (LTV proxy)" value={ltv?.value == null ? '—' : `₦${formatNumber(Math.round(Number(ltv.value)))}`} detail={ltv?.status === 'measurable_proxy' ? 'Collected revenue per paid customer, all time' : 'No paid-customer revenue yet'} />
+          <UnitMetric label="CAC" value={cac?.value == null ? '—' : formatCurrency(Math.round(Number(cac.value)))} detail={cac?.status === 'measurable' ? 'Recorded marketing expense / new customer' : cac?.status === 'no_recorded_marketing_spend' ? 'No marketing spend recorded' : 'Insufficient customer data'} />
+          <UnitMetric label="Customer value (LTV proxy)" value={ltv?.value == null ? '—' : formatCurrency(Math.round(Number(ltv.value)))} detail={ltv?.status === 'measurable_proxy' ? 'Collected revenue per paid customer, all time' : 'No paid-customer revenue yet'} />
         </div>
         <p className="mt-4 text-xs text-[var(--av-text-faint)]">These metrics use recorded product events, marketing expenses and paid invoices. Customer value is explicitly a realized-revenue proxy, not a forecast of future lifetime value.</p>
       </section>
