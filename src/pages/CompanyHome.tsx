@@ -219,7 +219,7 @@ export default function CompanyHome() {
   const actionCount = actions.length
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: BRAND.surface }}>
+    <div className="av-company-home min-h-screen" style={{ backgroundColor: BRAND.surface }}>
       {/* Greeting header */}
       <div className="border-b" style={{ backgroundColor: BRAND.surfaceElevated, borderColor: BRAND.border }}>
         <div className="max-w-5xl mx-auto px-6 py-6">
@@ -328,7 +328,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
     <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Business State — "how is my business doing right now" */}
       {stateUsable && tone && (
-        <div className="rounded-2xl p-5" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)' }}>
+        <div className="rounded-2xl p-5" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}>
           <div className="flex items-center gap-2 mb-3">
             <Activity size={16} style={{ color: tone.color }} />
             <span className="text-xs uppercase tracking-wide" style={{ color: BRAND.textMuted }}>Business state</span>
@@ -353,7 +353,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
 
       {/* Next Best Action — "what should I do now" */}
       {nbaUsable && nba.action && (
-        <div className="rounded-2xl p-5 border-l-4" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)', borderLeftColor: nba.action.severity === 'critical' ? BRAND.danger : nba.action.severity === 'warning' ? BRAND.warning : BRAND.primary }}>
+        <div className="rounded-2xl p-5 border-l-4" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)', borderLeftColor: nba.action.severity === 'critical' ? BRAND.danger : nba.action.severity === 'warning' ? BRAND.warning : BRAND.primary }}>
           <div className="flex items-center gap-2 mb-2">
             <Lightbulb size={16} style={{ color: BRAND.primary }} />
             <span className="text-xs uppercase tracking-wide" style={{ color: BRAND.textMuted }}>Next best action</span>
@@ -377,7 +377,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
 
       {/* Next Best Action — nothing needs attention (the healthy state) */}
       {nbaUsable && !nba.action && (
-        <div className="rounded-2xl p-5 border-l-4" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)', borderLeftColor: BRAND.success }}>
+        <div className="rounded-2xl p-5 border-l-4" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)', borderLeftColor: BRAND.success }}>
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle2 size={16} style={{ color: BRAND.success }} />
             <span className="text-xs uppercase tracking-wide" style={{ color: BRAND.textMuted }}>Next best action</span>
@@ -453,7 +453,7 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
               key={item.id}
               to={item.to}
               className="flex items-center gap-4 p-4 rounded-xl transition hover:shadow-md group"
-              style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)' }}
+              style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}
             >
               <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: meta.bg }}>
                 <Icon size={18} style={{ color: meta.color }} />
@@ -495,7 +495,7 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
         ].map((s, i) => {
           const Icon = s.icon
           return (
-            <Link key={i} to={s.to} className="p-4 rounded-xl text-center transition hover:shadow-md" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)' }}>
+            <Link key={i} to={s.to} className="p-4 rounded-xl text-center transition hover:shadow-md" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}>
               <Icon size={18} className="mx-auto mb-2" style={{ color: s.color }} />
               <p className="text-2xl font-bold" style={{ color: BRAND.text }}>{s.count}</p>
               <p className="text-xs" style={{ color: BRAND.textMuted }}>{s.label}</p>
@@ -534,7 +534,7 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
   return (
     <div className="space-y-6">
       {/* Birthdays */}
-      <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}>
         <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: BRAND.border }}>
           <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND.pinkSoft }}>
             <Cake size={20} style={{ color: BRAND.pink }} />
@@ -568,7 +568,7 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
       </div>
 
       {/* Awards */}
-      <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-shadow-sm)' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}>
         <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: BRAND.border }}>
           <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND.primarySoft }}>
             <Award size={20} style={{ color: BRAND.primary }} />
