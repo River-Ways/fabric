@@ -45,8 +45,8 @@ export function GlassCard({ title, gradient, accent, children, action, degraded,
         background: 'var(--av-glass-bg)',
         backdropFilter: `blur(var(--av-glass-blur))`,
         WebkitBackdropFilter: `blur(var(--av-glass-blur))`,
-        border: '1px solid var(--av-glass-border)',
-        boxShadow: 'var(--av-shadow-float)',
+        border: '1px solid var(--av-design-line)',
+        boxShadow: 'var(--av-design-shadow)',
       }}
     >
       {/* atmospheric gradient wash — sits behind content, clipped to the card */}
@@ -156,7 +156,7 @@ export function StateCard({ state }: { state: BusinessState | null | undefined }
       <div className="flex items-center gap-3 mb-3">
         <span className="text-3xl font-semibold" style={{ color: tone.color }}>{tone.label}</span>
         {/* ambient glow communicates the state — subtle, not decorative */}
-        <span className="inline-block h-2.5 w-2.5 rounded-full animate-pulse" style={{ background: tone.color, boxShadow: `0 0 12px ${tone.color}` }} />
+        <span className="inline-block h-2.5 w-2.5 rounded-full animate-pulse" style={{ background: tone.color, boxShadow: '0 0 0 3px var(--av-primary-soft)' }} />
       </div>
       {state.reasons && state.reasons.length > 0 && (
         <p className="text-sm" style={{ color: 'var(--av-text-secondary)' }}>{state.reasons[0].label}</p>
