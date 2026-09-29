@@ -179,7 +179,7 @@ function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
         {rfq.valid_until && <div>Valid until: {formatDate(rfq.valid_until)}</div>}
       </div>
       {rfq.total_quoted != null && (
-        <div className="mt-2 text-lg font-bold text-[var(--av-text)]">₦{formatNumber(Number(rfq.total_quoted))}</div>
+        <div className="mt-2 text-lg font-bold text-[var(--av-text)]">{formatCurrency(Number(rfq.total_quoted))}</div>
       )}
       {rfq.status === 'responded' && (
         <button onClick={award} disabled={awarding} className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-success)] text-white text-xs font-medium disabled:opacity-50">
