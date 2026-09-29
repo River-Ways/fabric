@@ -12,7 +12,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Repository PR queue: **0 open**; obsolete localization closeout branches/PRs have been closed rather than left in the queue.
 - Repository issue queue: **0 open**.
 - Production web release path: **Cloudflare Workers**; Vercel is not the authoritative production serving dependency.
-- Live Supabase: **ACTIVE_HEALTHY**; **latest recorded migration is `20260929084000_privacy_retention_rls_write_hardening`**; pg_cron and pg_net are installed and active.
+- Live Supabase: **ACTIVE_HEALTHY**; **latest live-recorded migration is `20260929075350_full_data_export_closeout`**; pg_cron and pg_net are installed and active.
 - Live Edge Functions: **active**; payment, email, meeting, webhook, Paystack and Paddle functions are present. A new `dispatch-webhook-deliveries` function is active and version 2 is deployed.
 - Webhook delivery closeout: **IMPLEMENTED + LIVE-VERIFIED**. `trigger_webhook()` queues delivery records; `avenize-webhook-delivery-dispatch` runs every minute; the dispatcher uses a Vault-backed secret, retries pending deliveries, records delivery/log status, and a controlled production probe verified **queued delivery → worker claim → HTTP 200 → success delivery state → delivery log**; the probe rows were removed after verification.
 - Payment closeout functions exist in live Postgres, but `payment_closeout_report(90)` is admin-gated and remains **UNVERIFIED** from the current non-admin verification context; no customer payment/revenue certification is inferred from that limitation.
