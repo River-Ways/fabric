@@ -386,13 +386,13 @@ function KeyResultModal({ businessId, objectiveId, availableMetrics, onClose, on
     <Modal title="New Key Result" onClose={onClose} onSave={save} saving={saving}>
       <Field label="What will you measure?">
         <input value={title} onChange={e => setTitle(e.target.value)}
-          className="modal-input" placeholder="e.g. Collect ₦50M in overdue receivables" />
+          className="modal-input" placeholder="e.g. Collect 50M in overdue receivables" />
       </Field>
       <div className="grid grid-cols-3 gap-3">
         <Field label="Unit">
           <select value={unit} onChange={e => setUnit(e.target.value)} className="modal-input">
             <option value="number">Number</option>
-            <option value="currency">Currency (₦)</option>
+            <option value="currency">Currency</option>
             <option value="percent">Percent (%)</option>
           </select>
         </Field>
