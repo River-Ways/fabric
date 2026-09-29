@@ -1,4 +1,4 @@
-import { formatNumber } from '../lib/format'
+import { formatNumber, formatCurrency } from '../lib/format'
 /**
  * BusinessHomeCards — reusable intelligent card primitives for the role-aware
  * BusinessHome. Each card is a self-contained "intelligent object" backed by
