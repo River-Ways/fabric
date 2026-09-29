@@ -37,7 +37,7 @@ export default function SalesOrders() {
           Committed demand — every order keeps the chain back to its lead, request and quote.
         </p>
         <div className="mt-2 flex gap-4 text-xs">
-          <span className="text-[var(--av-text)]"><strong>₦{formatNumber(revenue)}</strong> order value</span>
+          <span className="text-[var(--av-text)]"><strong>{formatCurrency(revenue)}</strong> order value</span>
           <span className="text-[var(--av-text-muted)]">{inFlight} in fulfilment</span>
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function SalesOrders() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-base font-bold text-[var(--av-text)]">₦{formatNumber(Number(o.total))}</span>
+                      <span className="text-base font-bold text-[var(--av-text)]">{formatCurrency(Number(o.total))}</span>
                       <span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `color-mix(in srgb, ${st.color} 12%, transparent)`, color: st.color }}>
                         {st.label}
                       </span>
