@@ -20,6 +20,7 @@ interface ExportRecord {
   completed_at: string
   download_count: number
   expires_at: string
+  storage_path?: string | null
 }
 
 const ENTITY_OPTIONS = [
