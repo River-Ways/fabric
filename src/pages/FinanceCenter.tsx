@@ -115,7 +115,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
             </div>
             <div>
-              <div className="text-2xl font-bold">₦{(stats.totalDebtors / 1000000).toFixed(1)}M</div>
+              <div className="text-2xl font-bold">{formatCompactCurrency(stats.totalDebtors)}</div>
               <div className="text-xs text-black">Debtors (Receivable)</div>
             </div>
           </div>
@@ -126,7 +126,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
-              <div className="text-2xl font-bold">₦{(stats.totalCreditors / 1000000).toFixed(1)}M</div>
+              <div className="text-2xl font-bold">{formatCompactCurrency(stats.totalCreditors)}</div>
               <div className="text-xs text-black">Creditors (Payable)</div>
             </div>
           </div>
