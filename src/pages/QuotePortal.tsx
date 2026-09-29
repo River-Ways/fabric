@@ -75,8 +75,8 @@ export default function QuotePortal() {
               <tr key={i} className="border-b border-[var(--av-border-subtle)]">
                 <td className="py-2.5 text-[var(--av-text)]">{it.name}</td>
                 <td className="py-2.5 text-right text-[var(--av-text-secondary)]">{it.quantity}</td>
-                <td className="py-2.5 text-right text-[var(--av-text-secondary)]">₦{formatNumber(Number(it.unit_price))}</td>
-                <td className="py-2.5 text-right font-medium text-[var(--av-text)]">₦{formatNumber(it.quantity * it.unit_price)}</td>
+                <td className="py-2.5 text-right text-[var(--av-text-secondary)]">{formatCurrency(Number(it.unit_price))}</td>
+                <td className="py-2.5 text-right font-medium text-[var(--av-text)]">{formatCurrency(it.quantity * it.unit_price)}</td>
               </tr>
             ))}
           </tbody>
