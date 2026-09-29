@@ -132,7 +132,7 @@ export default function AssetManagementPage() {
         <StatCard title="Total Assets" value={totalAssets.toString()} icon={<Package size={18} />} color="bg-[var(--av-primary)]" />
         <StatCard title="Active" value={activeAssets.toString()} icon={<CheckCircle size={18} />} color="bg-[var(--av-success-soft)]" />
         <StatCard title="In Maintenance" value={inMaintenance.toString()} icon={<Wrench size={18} />} color="bg-[var(--av-warning-soft)]" />
-        <StatCard title="Total Value" value={`₦${formatNumber(totalValue)}`} icon={<Package size={18} />} color="bg-[var(--av-primary-soft)]" />
+        <StatCard title="Total Value" value={formatCurrency(totalValue)} icon={<Package size={18} />} color="bg-[var(--av-primary-soft)]" />
       </div>
 
       {/* Search and Filters */}
@@ -310,7 +310,7 @@ function AssetCard({
           <div className="flex items-center gap-2 text-sm">
             <span className="text-black">Value:</span>
             <span className="font-medium">
-              ₦{formatNumber(asset.current_value || asset.purchase_cost || 0)}
+              {formatCurrency(asset.current_value || asset.purchase_cost || 0)}
             </span>
           </div>
         )}
