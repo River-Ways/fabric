@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatNumber } from '../lib/format'
+import { formatDate, formatDateTime, formatNumber, formatCurrency } from '../lib/format'
 // DemandActionCentre — the lead-action layer.
 // Turns a lead record into an action centre: Request → Quote → Order,
 // with the complete chain visible inline. Non-blocking (§24): empty chain
