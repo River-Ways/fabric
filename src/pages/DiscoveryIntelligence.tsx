@@ -108,6 +108,41 @@ export default function DiscoveryIntelligence() {
     [leaderboard],
   )
 
+  async function createGapOpportunities() {
+    if (!bid || gapQueries.length === 0) return
+    const titles = gapQueries.map((g) => `Answer: ${g.query}`)
+    const { data: existing, error: existingError } = await supabase
+      .from('content_opportunities')
+      .select('title')
+      .eq('business_id', bid)
+      .in('title', titles)
+    if (existingError) { showToast(existingError.message, 'error'); return }
+
+    const existingTitles = new Set((existing ?? []).map((row) => row.title))
+    const rows = gapQueries
+      .filter((g) => !existingTitles.has(`Answer: ${g.query}`))
+      .map((g) => ({
+        business_id: bid,
+        title: `Answer: ${g.query}`,
+        cluster: g.cluster,
+        rationale: `Recorded discovery gap: Avenize appeared in 0 of ${g.checks} checks for this query while cited competitors included ${g.top_competitors.slice(0, 3).map((c) => c.name).join(', ')}.`,
+        search_intent: g.kind === 'geo' ? 'commercial' : g.kind === 'aeo' ? 'informational' : 'commercial',
+        supporting_topics: [g.query],
+        evidence_required: 'Use first-hand Avenize evidence and cite the relevant public source(s).',
+        conversion_goal: 'Visit the relevant Avenize product or signup surface',
+        priority_score: Math.min(100, 50 + (g.top_competitors.length * 10) + Math.min(20, g.checks * 2)),
+      }))
+
+    if (rows.length === 0) {
+      showToast('Gap opportunities are already captured', 'info')
+      return
+    }
+    const { error } = await supabase.from('content_opportunities').insert(rows)
+    if (error) { showToast(error.message, 'error'); return }
+    await loadAll()
+    showToast(`${rows.length} evidence-backed opportunity${rows.length === 1 ? '' : 'ies'} created`, 'success')
+  }
+
   if (!staff) return null
 
   if (!allowed) {
@@ -345,8 +380,14 @@ export default function DiscoveryIntelligence() {
             </div>
             <p className="mt-1 text-sm text-[var(--av-text-muted)]">
               Competitors are cited where you are absent: {gapQueries.slice(0, 3).map((g) => `“${g.query}”`).join(', ')}
-              {gapQueries.length > 3 ? ` and ${gapQueries.length - 3} more` : ''}. Each gap is a content opportunity below.
+              {gapQueries.length > 3 ? ` and ${gapQueries.length - 3} more` : ''}. Each gap can become an evidence-backed content opportunity.
             </p>
+            <button
+              onClick={createGapOpportunities}
+              className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--av-radius-sm)] border border-[var(--av-warning)] text-[var(--av-warning)] text-xs font-medium hover:bg-[var(--av-warning-soft)] transition"
+            >
+              <Target size={13} /> Create gap opportunities
+            </button>
           </div>
         )}
       </div>
