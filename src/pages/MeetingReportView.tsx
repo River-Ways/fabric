@@ -167,7 +167,7 @@ export default function MeetingReportView() {
 
         {/* Report content */}
         {!selectedReport ? (
-          <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-12 text-center" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             <FileText size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
             <h3 className="text-lg font-semibold mb-1" style={{ color: BRAND.text }}>
               No reports yet
@@ -178,7 +178,7 @@ export default function MeetingReportView() {
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl p-8" style={{ backgroundColor: BRAND.surface, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+          <div className="rounded-2xl p-8" style={{ backgroundColor: BRAND.surface, boxShadow: 'var(--av-design-shadow)', border: '1px solid var(--av-design-line)' }}>
             {/* Meeting header */}
             <div className="mb-6 pb-6" style={{ borderBottom: `1px solid ${BRAND.border}` }}>
               <h1 className="text-2xl font-bold mb-3" style={{ color: BRAND.text }}>
