@@ -5,262 +5,153 @@ import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
 import { BetaBadge } from '../components/BetaTesterGate'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import {
-  Shield, Lock, Clock4, Users, Building2, Sparkles, Settings,
-  Check, Plus, Trash2, Loader2
-} from 'lucide-react'
+import { Shield, Lock, Loader2, Plus, Trash2, Check } from 'lucide-react'
 
-type SsoProvider = 'google' | 'azure' | 'saml' | 'oidc'
+type ProviderType = 'saml' | 'oidc'
 
-interface SsoRow {
+interface Provider {
+  id: string
+  name: string
+  provider_type: ProviderType
+  description: string | null
+}
+
+interface Connection {
   id?: string
-  provider: SsoProvider
-  label: string
-  enabled: boolean
-  metadata_url: string | null
-  entity_id: string | null
-  client_id: string | null
-  issuer: string | null
-  domain_hint: string | null
+  provider_id: string
+  provider: Provider
+  domain: string
+  subdomain: string
+  client_id: string
+  sp_entity_id: string
+  sp_acs_url: string
+  sp_metadata_url: string
+  status: string
 }
 
-const PROVIDER_LABELS: Record<SsoProvider, string> = {
-  google: 'Google Workspace',
-  azure: 'Microsoft Entra ID',
-  saml: 'Custom SAML 2.0',
-  oidc: 'Custom OIDC',
-}
+const emptyConnection = (provider: Provider): Connection => ({
+  provider_id: provider.id,
+  provider,
+  domain: '',
+  subdomain: '',
+  client_id: '',
+  sp_entity_id: '',
+  sp_acs_url: '',
+  sp_metadata_url: '',
+  status: 'pending',
+})
 
 export default function SSOSettings() {
   const { staff } = useAuth()
   const { track } = useAnalytics()
   const { showToast } = useToast()
-
   const ssoEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.SSO)
-
-  const [rows, setRows] = useState<SsoRow[]>([])
+  const [providers, setProviders] = useState<Provider[]>([])
+  const [connections, setConnections] = useState<Connection[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (ssoEnabled) {
-      track(ANALYTICS_EVENTS.SETTINGS_SSO_VIEWED)
-      loadProviders()
-    }
+    if (!ssoEnabled) return
+    track(ANALYTICS_EVENTS.SETTINGS_SSO_VIEWED)
+    void load()
   }, [ssoEnabled, track])
 
-  const loadProviders = async () => {
+  const load = async () => {
     if (!staff?.business_id) return
     setLoading(true)
-    const { data } = await supabase
-      .from('sso_providers')
-      .select('*')
-      .eq('business_id', staff.business_id)
-    const existing = (data || []).map((r: any) => ({
-      id: r.id, provider: r.provider, label: r.label || '', enabled: r.enabled,
-      metadata_url: r.metadata_url, entity_id: r.entity_id,
-      client_id: r.client_id, issuer: r.issuer, domain_hint: r.domain_hint,
-    })) as SsoRow[]
-    setRows(existing)
+    const [{ data: providerRows, error: providerError }, { data: connectionRows, error: connectionError }] = await Promise.all([
+      supabase.from('sso_providers').select('id,name,provider_type,description').eq('is_enabled', true).order('name'),
+      supabase.from('sso_connections').select('id,provider_id,domain,subdomain,client_id,sp_entity_id,sp_acs_url,sp_metadata_url,status,provider:sso_providers(id,name,provider_type,description)').eq('business_id', staff.business_id),
+    ])
+    if (providerError || connectionError) {
+      console.error('Load SSO configuration failed:', providerError || connectionError)
+      showToast('Could not load SSO configuration', 'error')
+      setLoading(false)
+      return
+    }
+    setProviders((providerRows || []) as Provider[])
+    setConnections((connectionRows || []).map((row: any) => ({
+      ...row,
+      subdomain: row.subdomain || '',
+      client_id: row.client_id || '',
+      sp_entity_id: row.sp_entity_id || '',
+      sp_acs_url: row.sp_acs_url || '',
+      sp_metadata_url: row.sp_metadata_url || '',
+    })))
     setLoading(false)
   }
 
-  const addProvider = (provider: SsoProvider) => {
-    if (rows.some(r => r.provider === provider)) return
-    setRows(prev => [...prev, {
-      provider, label: PROVIDER_LABELS[provider], enabled: false,
-      metadata_url: null, entity_id: null, client_id: null, issuer: null, domain_hint: null,
-    }])
+  const add = (provider: Provider) => {
+    if (connections.some(c => c.provider_id === provider.id)) return
+    setConnections(prev => [...prev, emptyConnection(provider)])
   }
 
-  const updateRow = (provider: SsoProvider, patch: Partial<SsoRow>) => {
-    setRows(prev => prev.map(r => r.provider === provider ? { ...r, ...patch } : r))
+  const update = (id: string | undefined, providerId: string, patch: Partial<Connection>) => {
+    setConnections(prev => prev.map(c => (c.id === id && c.provider_id === providerId) ? { ...c, ...patch } : c))
   }
 
-  const removeRow = (provider: SsoProvider) => {
-    setRows(prev => prev.filter(r => r.provider !== provider))
+  const remove = async (connection: Connection) => {
+    if (!connection.id) {
+      setConnections(prev => prev.filter(c => c !== connection))
+      return
+    }
+    const { error } = await supabase.from('sso_connections').delete().eq('id', connection.id).eq('business_id', staff?.business_id)
+    if (error) {
+      showToast('Could not remove SSO connection', 'error')
+      return
+    }
+    setConnections(prev => prev.filter(c => c.id !== connection.id))
+    showToast('SSO connection removed', 'success')
   }
 
   const save = async () => {
     if (!staff?.business_id) return
     setSaving(true)
     try {
-      // Upssert configured rows; delete rows for providers the admin removed.
-      const upserts = rows.map(r => ({
-        business_id: staff.business_id,
-        provider: r.provider,
-        label: r.label || PROVIDER_LABELS[r.provider],
-        enabled: r.enabled,
-        metadata_url: r.metadata_url || null,
-        entity_id: r.entity_id || null,
-        client_id: r.client_id || null,
-        issuer: r.issuer || null,
-        domain_hint: r.domain_hint || null,
-      }))
-      const { error: upErr } = await supabase
-        .from('sso_providers')
-        .upsert(upserts, { onConflict: 'business_id,provider' })
-      if (upErr) throw upErr
-
-      const keptProviders = rows.map(r => r.provider)
-      if (keptProviders.length > 0) {
-        await supabase
-          .from('sso_providers')
-          .delete()
-          .eq('business_id', staff.business_id)
-          .not('provider', 'in', `(${keptProviders.map(p => `'${p}'`).join(',')})`)
+      for (const c of connections) {
+        if (!c.domain.trim()) throw new Error('Each SSO connection needs an email domain')
+        const payload = {
+          business_id: staff.business_id,
+          provider_id: c.provider_id,
+          domain: c.domain.trim().toLowerCase(),
+          subdomain: c.subdomain.trim() || null,
+          client_id: c.client_id.trim() || null,
+          sp_entity_id: c.sp_entity_id.trim() || null,
+          sp_acs_url: c.sp_acs_url.trim() || null,
+          sp_metadata_url: c.sp_metadata_url.trim() || null,
+          status: c.status || 'pending',
+        }
+        const { error } = await supabase.from('sso_connections').upsert(payload, { onConflict: 'business_id,provider_id' })
+        if (error) throw error
       }
-      showToast('SSO providers saved', 'success')
-      loadProviders()
+      await load()
+      showToast('SSO configuration saved', 'success')
     } catch (err) {
-      console.error('Save SSO providers failed:', err)
-      showToast('Could not save SSO providers', 'error')
+      console.error('Save SSO configuration failed:', err)
+      showToast(err instanceof Error ? err.message : 'Could not save SSO configuration', 'error')
     } finally {
       setSaving(false)
     }
   }
 
-  // If not enabled, show beta access request
   if (!ssoEnabled) {
     return (
       <div className="pb-20">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-xl font-medium text-black">Single Sign-On</h1>
-            <p className="text-sm text-black mt-0.5">Enterprise identity provider integration</p>
+            <p className="text-sm text-black/60 mt-0.5">Enterprise identity provider integration</p>
           </div>
+          <BetaBadge />
         </div>
-
-        {/* Beta Access Banner */}
-        <div className="bg-[var(--av-primary)] rounded-2xl p-8 mb-6 text-white">
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-8">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-xl bg-white flex items-center justify-center">
-              <Lock className="w-7 h-7 text-white" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)]/20 text-amber-300 text-xs font-medium">
-                  Beta Feature
-                </span>
-                <span className="px-3 py-1 rounded-full bg-white text-white/70 text-xs">
-                  Enterprise Feature
-                </span>
-              </div>
-              <h2 className="text-xl font-semibold mb-2">Enterprise SSO Integration</h2>
-              <p className="text-white/70 text-sm leading-relaxed mb-4">
-                Secure single sign-on with SAML 2.0 and OIDC support for Okta, Azure AD,
-                Google Workspace, and other major identity providers. Streamline team access
-                while maintaining enterprise-grade security.
-              </p>
-              <div className="flex items-center gap-4">
-                <a
-                  href="mailto:hello@riverwayse.com?subject=SSO%20Beta%20Access%20Request"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--av-surface-elevated)] text-[var(--av-text)] rounded-xl text-sm font-medium border border-[var(--av-border)] hover:bg-[var(--av-surface-3)] transition"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Request Beta Access
-                </a>
-                <span className="text-white/80 text-sm">
-                  Join the beta program for early access
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Features Preview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                <Shield className="w-5 h-5 text-[#4285F4]" />
-              </div>
-              <h3 className="font-medium">SAML 2.0 & OIDC</h3>
-            </div>
-            <p className="text-sm text-black">
-              Support for industry-standard SAML 2.0 and OpenID Connect protocols.
-              Compatible with Okta, Azure AD, OneLogin, and more.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-                <Users className="w-5 h-5 text-emerald-600" />
-              </div>
-              <h3 className="font-medium">Auto-Provisioning</h3>
-            </div>
-            <p className="text-sm text-black">
-              Automatically provision and deprovision team members based on
-              your IdP groups. No manual invite process needed.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-                <Lock className="w-5 h-5 text-[var(--av-warning)]" />
-              </div>
-              <h3 className="font-medium">Enforced Security</h3>
-            </div>
-            <p className="text-sm text-black">
-              Mandatory SSO for your team. Users cannot bypass enterprise
-              authentication or use password-only login.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-[var(--av-primary)]" />
-              </div>
-              <h3 className="font-medium">Multi-Domain</h3>
-            </div>
-            <p className="text-sm text-black">
-              Support for multiple domains and automatic routing.
-              Perfect for organizations with complex structures.
-            </p>
-          </div>
-        </div>
-
-        {/* Supported Providers */}
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-          <h3 className="font-medium mb-4">Supported Identity Providers</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { name: 'Okta', color: 'bg-blue-600' },
-              { name: 'Azure AD', color: 'bg-[var(--av-primary-soft)]' },
-              { name: 'Google', color: 'bg-[var(--av-danger-soft)]' },
-              { name: 'OneLogin', color: 'bg-[var(--av-primary)]' },
-              { name: 'Ping Identity', color: 'bg-[var(--av-warning-soft)]500' },
-              { name: 'Duo', color: 'bg-[var(--av-success-soft)]500' },
-              { name: 'JumpCloud', color: 'bg-[var(--av-danger)]' },
-              { name: 'Custom SAML', color: 'bg-black' },
-            ].map((provider) => (
-              <div
-                key={provider.name}
-                className="flex items-center gap-3 p-3 rounded-xl bg-black/[0.02] hover:bg-black/[0.04] transition"
-              >
-                <div className={`w-8 h-8 rounded-lg ${provider.color} flex items-center justify-center text-white text-xs font-bold`}>
-                  {provider.name.slice(0, 2).toUpperCase()}
-                </div>
-                <span className="text-sm font-medium">{provider.name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Beta Note */}
-        <div className="mt-6 p-4 rounded-xl bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30">
-          <div className="flex items-start gap-3">
-            <Clock4 className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
+            <Lock className="w-6 h-6 mt-1 text-[var(--av-primary)]" />
             <div>
-              <p className="text-sm font-medium text-amber-800 flex items-center gap-2">
-                Beta Access <BetaBadge />
-              </p>
-              <p className="text-xs text-[var(--av-warning)] mt-1">
-                SSO requires Supabase Auth SAML configuration and identity provider setup.
-                This feature is currently in beta testing. Contact sales to join the beta program.
+              <h2 className="font-semibold mb-2">Enterprise SSO is not enabled</h2>
+              <p className="text-sm text-black/60 leading-relaxed">
+                The configuration surface is retained for enterprise rollout, but authentication is not advertised as active until the SSO provider flow and provisioning path are fully verified.
               </p>
             </div>
           </div>
@@ -269,13 +160,12 @@ export default function SSOSettings() {
     )
   }
 
-  // When SSO is enabled - show actual configuration UI
   return (
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-black">Single Sign-On</h1>
-          <p className="text-sm text-black mt-0.5">Configure your identity provider</p>
+          <p className="text-sm text-black/60 mt-0.5">Configure an enterprise SSO connection</p>
         </div>
         <BetaBadge />
       </div>
@@ -284,155 +174,53 @@ export default function SSOSettings() {
         <div className="flex items-start gap-3">
           <Shield size={20} className="text-[var(--av-primary)] shrink-0 mt-0.5" />
           <p className="text-sm text-[var(--av-primary)]">
-            Enable an identity provider so your team can sign in with their corporate credentials. Google Workspace and Microsoft Entra ID use Supabase's built-in OAuth; custom SAML/OIDC providers require metadata configured in your Supabase Auth settings.
+            Configuration is stored against the business connection model. Enabling a connection does not by itself activate authentication; the Supabase Auth provider and provisioning flow must also be configured and verified.
           </p>
         </div>
       </div>
 
-      {/* Add provider */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <h2 className="font-medium mb-3">Add a provider</h2>
         <div className="flex flex-wrap gap-2">
-          {(['google', 'azure', 'saml', 'oidc'] as SsoProvider[]).map(p => {
-            const added = rows.some(r => r.provider === p)
+          {providers.map(provider => {
+            const added = connections.some(c => c.provider_id === provider.id)
             return (
-              <button
-                key={p}
-                onClick={() => addProvider(p)}
-                disabled={added}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/[0.08] text-sm font-medium hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Plus size={15} />
-                {PROVIDER_LABELS[p]}
-                {added && <Check size={14} className="text-[var(--av-success)]" />}
+              <button key={provider.id} onClick={() => add(provider)} disabled={added} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/[0.08] text-sm font-medium hover:bg-black/[0.03] disabled:opacity-40">
+                <Plus size={15} /> {provider.name} {added && <Check size={14} className="text-[var(--av-success)]" />}
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* Configured providers */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-black/50">
-          <Loader2 size={20} className="animate-spin mr-2" /> Loading providers…
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-12 text-center text-black/50">
-          No SSO providers configured yet. Add one above.
-        </div>
+        <div className="flex items-center justify-center py-12 text-black/50"><Loader2 size={20} className="animate-spin mr-2" />Loading configuration…</div>
+      ) : connections.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-black/[0.06] p-12 text-center text-black/50">No SSO connections configured.</div>
       ) : (
         <div className="space-y-4">
-          {rows.map(row => (
-            <div key={row.provider} className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          {connections.map(c => (
+            <div key={c.id || c.provider_id} className="bg-white rounded-2xl border border-black/[0.06] p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
-                    <Settings className="w-5 h-5 text-[#4285F4]" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium">{PROVIDER_LABELS[row.provider]}</h3>
-                    <p className="text-xs text-black/50">{row.provider} • {row.enabled ? 'Enabled' : 'Disabled'}</p>
-                  </div>
+                <div>
+                  <h3 className="font-medium">{c.provider.name}</h3>
+                  <p className="text-xs text-black/50">{c.provider.provider_type.toUpperCase()} • {c.status}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={row.enabled}
-                      onChange={e => updateRow(row.provider, { enabled: e.target.checked })}
-                      className="w-4 h-4"
-                    />
-                    Enabled
-                  </label>
-                  <button onClick={() => removeRow(row.provider)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]" title="Remove">
-                    <Trash2 size={16} />
-                  </button>
-                </div>
+                <button onClick={() => void remove(c)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]" title="Remove"><Trash2 size={16} /></button>
               </div>
-
               <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Display label</label>
-                  <input
-                    type="text"
-                    value={row.label}
-                    onChange={e => updateRow(row.provider, { label: e.target.value })}
-                    placeholder={PROVIDER_LABELS[row.provider]}
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Domain hint (optional)</label>
-                  <input
-                    type="text"
-                    value={row.domain_hint || ''}
-                    onChange={e => updateRow(row.provider, { domain_hint: e.target.value || null })}
-                    placeholder="acme.com"
-                    className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
-                  />
-                </div>
-
-                {row.provider === 'saml' && (
-                  <>
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium mb-1.5">Metadata URL</label>
-                      <input
-                        type="url"
-                        value={row.metadata_url || ''}
-                        onChange={e => updateRow(row.provider, { metadata_url: e.target.value || null })}
-                        placeholder="https://your-idp.com/metadata.xml"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <label className="block text-sm font-medium mb-1.5">Entity ID</label>
-                      <input
-                        type="text"
-                        value={row.entity_id || ''}
-                        onChange={e => updateRow(row.provider, { entity_id: e.target.value || null })}
-                        placeholder="urn:amazon:cognito:sp:..."
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
-                      />
-                    </div>
-                  </>
-                )}
-
-                {row.provider === 'oidc' && (
-                  <>
-                    <div>
-                      <label className="block text-sm font-medium mb-1.5">Client ID</label>
-                      <input
-                        type="text"
-                        value={row.client_id || ''}
-                        onChange={e => updateRow(row.provider, { client_id: e.target.value || null })}
-                        placeholder="your-client-id"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1.5">Issuer URL</label>
-                      <input
-                        type="url"
-                        value={row.issuer || ''}
-                        onChange={e => updateRow(row.provider, { issuer: e.target.value || null })}
-                        placeholder="https://login.microsoftonline.com/.../v2.0"
-                        className="w-full px-3 py-2 border border-black/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/20"
-                      />
-                    </div>
-                  </>
-                )}
+                <label className="text-sm font-medium">Email domain<input value={c.domain} onChange={e => update(c.id, c.provider_id, { domain: e.target.value })} placeholder="acme.com" className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
+                <label className="text-sm font-medium">Subdomain (optional)<input value={c.subdomain} onChange={e => update(c.id, c.provider_id, { subdomain: e.target.value })} placeholder="login" className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
+                {c.provider.provider_type === 'oidc' && <label className="text-sm font-medium">Client ID<input value={c.client_id} onChange={e => update(c.id, c.provider_id, { client_id: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>}
+                <label className="text-sm font-medium">SP Entity ID<input value={c.sp_entity_id} onChange={e => update(c.id, c.provider_id, { sp_entity_id: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
+                <label className="text-sm font-medium">SP ACS URL<input value={c.sp_acs_url} onChange={e => update(c.id, c.provider_id, { sp_acs_url: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
+                <label className="text-sm font-medium">SP metadata URL<input value={c.sp_metadata_url} onChange={e => update(c.id, c.provider_id, { sp_metadata_url: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
               </div>
             </div>
           ))}
-
           <div className="flex justify-end">
-            <button
-              onClick={save}
-              disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary, #4285F4)] text-white rounded-lg font-medium hover:opacity-90 disabled:opacity-50"
-            >
-              {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
-              {saving ? 'Saving…' : 'Save SSO configuration'}
+            <button onClick={() => void save()} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 bg-[var(--av-primary)] text-white rounded-lg font-medium disabled:opacity-50">
+              {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {saving ? 'Saving…' : 'Save SSO configuration'}
             </button>
           </div>
         </div>
