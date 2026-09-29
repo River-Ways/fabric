@@ -243,7 +243,7 @@ function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
             <Input label="Start date" type="date" value={form.start_date} onChange={(v) => setForm({ ...form, start_date: v })} />
             <Input label="End date" type="date" value={form.end_date} onChange={(v) => setForm({ ...form, end_date: v })} />
           </div>
-          <Input label="Value (₦)" type="number" value={form.value} onChange={(v) => setForm({ ...form, value: v })} />
+          <Input label="Value" type="number" value={form.value} onChange={(v) => setForm({ ...form, value: v })} />
           <Input label="Notes" value={form.notes} onChange={(v) => setForm({ ...form, notes: v })} />
         </div>
         <div className="flex justify-end gap-2 mt-5">
