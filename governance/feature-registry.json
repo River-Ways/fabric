@@ -20,9 +20,9 @@
       "backend": "subscription-management + paystack-webhook + paystack-verify",
       "database": ["payment_transactions", "payment_webhook_events", "subscriptions"],
       "permissions": "owner/admin checkout; HMAC webhook; membership verify",
-      "status": "code-complete-pending-edge-deploy",
-      "tests": ["paymentsCore vitest suite", "HMAC signature deny 401"],
-      "health": "blocked-by-undeployed-edge-functions"
+      "status": "deployed-pending-live-transaction-certification",
+      "tests": ["paymentsCore vitest suite", "HMAC signature deny 401", "live edge function inventory verified"],
+      "health": "operational-pending-real-payment-certification"
     },
     {
       "feature": "email-subsystem-resend",
@@ -31,9 +31,9 @@
       "backend": "email-service + resend-webhook",
       "database": ["email_events", "transactional_email_templates", "business_email_domains"],
       "permissions": "service-key/cron-secret auth; svix webhook",
-      "status": "code-complete-pending-edge-deploy",
-      "tests": ["emailSubsystem vitest suite"],
-      "health": "blocked-by-undeployed-edge-functions"
+      "status": "deployed-pending-live-delivery-certification",
+      "tests": ["emailSubsystem vitest suite", "live edge function inventory verified"],
+      "health": "operational-pending-live-delivery-certification"
     },
     {
       "feature": "business-search",
