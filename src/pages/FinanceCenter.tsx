@@ -115,7 +115,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
             </div>
             <div>
-              <div className="text-2xl font-bold">₦{(stats.totalDebtors / 1000000).toFixed(1)}M</div>
+              <div className="text-2xl font-bold">{formatCompactCurrency(stats.totalDebtors)}</div>
               <div className="text-xs text-black">Debtors (Receivable)</div>
             </div>
           </div>
@@ -126,7 +126,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
-              <div className="text-2xl font-bold">₦{(stats.totalCreditors / 1000000).toFixed(1)}M</div>
+              <div className="text-2xl font-bold">{formatCompactCurrency(stats.totalCreditors)}</div>
               <div className="text-xs text-black">Creditors (Payable)</div>
             </div>
           </div>
@@ -137,7 +137,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <FileText size={20} className="text-[var(--av-primary)]500" />
             </div>
             <div>
-              <div className="text-2xl font-bold">₦{(stats.pendingVAT / 1000).toFixed(0)}K</div>
+              <div className="text-2xl font-bold">{formatCompactCurrency(stats.pendingVAT)}</div>
               <div className="text-xs text-black">Pending VAT</div>
             </div>
           </div>
@@ -148,7 +148,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <Banknote size={20} className="text-[var(--av-success)]" />
             </div>
             <div>
-              <div className="text-2xl font-bold">₦{(stats.bankBalance / 1000000).toFixed(1)}M</div>
+              <div className="text-2xl font-bold">{formatCompactCurrency(stats.bankBalance)}</div>
               <div className="text-xs text-black">Bank Balance</div>
             </div>
           </div>
@@ -158,7 +158,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       {/* Net Position */}
       <div className="av-visual-card av-visual-card--signal mt-6 bg-[var(--av-primary)] rounded-2xl p-6 text-white">
         <p className="text-sm opacity-80 mb-2">Net Working Capital</p>
-        <h2 className="text-3xl font-bold">₦{((stats.totalDebtors - stats.totalCreditors) / 1000000).toFixed(1)}M</h2>
+        <h2 className="text-3xl font-bold">{formatCompactCurrency(stats.totalDebtors - stats.totalCreditors)}</h2>
         <p className="text-sm opacity-80 mt-2">Debtors - Creditors</p>
       </div>
     </div>

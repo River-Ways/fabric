@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -26,11 +26,7 @@ const VIEW_ICONS = {
   progress: CircleAlert, breakdown: PieChart, table: Table2,
 }
 
-const money = (v: number) =>
-  v >= 1e9 ? `₦${(v / 1e9).toFixed(1)}B` :
-  v >= 1e6 ? `₦${(v / 1e6).toFixed(1)}M` :
-  v >= 1e3 ? `₦${(v / 1e3).toFixed(0)}k` :
-  `₦${formatNumber(v)}`
+const money = (v: number) => formatCompactCurrency(v)
 
 function Card({ children, className = '', kind = 'signal', interactive = false }: { children: React.ReactNode; className?: string; kind?: AvenizeCardKind; interactive?: boolean }) {
   return (
