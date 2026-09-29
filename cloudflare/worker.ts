@@ -15,6 +15,7 @@ const STATIC_MARKETING_PAGES = new Set([
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
   '/answers', '/alternatives', '/compare',
+  '/resources/business-operating-system', '/resources/odoo-alternative-african-smes',
 ])
 
 function redirect(url: URL, destination: string, status = 308): Response {
