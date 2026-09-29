@@ -32,7 +32,7 @@ export default function SmartLeadImport({ onImport }: { onImport?: (rows: LeadIm
     setError('Excel parsing needs the spreadsheet parser dependency before production import. CSV and Excel paste are available now.')
   }
   return <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 space-y-5">
-    <div><h2 className="text-lg font-semibold text-[var(--av-text)]">Smart Import Leads</h2><p className="text-sm text-[var(--av-text-muted)]">Paste rows copied from Excel or upload a CSV. Fabric cleans and checks the data before it enters your CRM.</p></div>
+    <div><h2 className="text-lg font-semibold text-[var(--av-text)]">Smart Import Leads</h2><p className="text-sm text-[var(--av-text-muted)]">Paste rows copied from Excel or upload a CSV. Avenize cleans and checks the data before it enters your CRM.</p></div>
     <div className="flex flex-wrap gap-3">
       <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm cursor-pointer"><Upload className="w-4 h-4" /> Upload CSV / Excel<input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={e => handleFile(e.target.files?.[0])} /></label>
       <button type="button" onClick={previewImport} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"><ClipboardPaste className="w-4 h-4" /> Preview pasted data</button>
