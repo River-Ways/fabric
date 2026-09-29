@@ -84,12 +84,13 @@ serve(async (req) => {
 
   const { data: staff, error: staffError } = await admin
     .from('staff')
-    .select('business_id')
+    .select('id,business_id')
     .eq('user_id', userData.user.id)
     .eq('active', true)
   if (staffError) return json({ error: 'Unable to resolve business membership' }, 500)
 
-  const businessIds = [...new Set((staff ?? []).map((r: any) => r.business_id).filter(Boolean))]
+  const staffByBusiness = new Map<string, string>((staff ?? []).map((r: any) => [r.business_id, r.id]).filter(([businessId, staffId]) => Boolean(businessId) && Boolean(staffId)))
+  const businessIds = [...staffByBusiness.keys()]
   if (!businessIds.length) return json({ status: 'ok', observations_recorded: 0, businesses: 0 })
 
   const { data: targets, error: targetError } = await admin
@@ -129,7 +130,7 @@ serve(async (req) => {
           result_count: found.length,
           source_type: 'search_api',
         }),
-        p_observed_by: userData.user.id,
+        p_observed_by: staffByBusiness.get(target.business_id) ?? null,
         p_observed_at: new Date().toISOString(),
       })
       if (observationError) throw observationError
