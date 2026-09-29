@@ -152,10 +152,21 @@ export default function DataExportPage() {
   // Handle download of completed export
   async function handleDownload(exportRecord: ExportRecord) {
     if (!staff?.business_id) return
-    
-    // Fetch fresh data for download
+
+    if (exportRecord.storage_path) {
+      const { data, error } = await supabase.storage
+        .from('data-exports')
+        .createSignedUrl(exportRecord.storage_path, 3600, { download: exportRecord.file_name || undefined })
+      if (error || !data?.signedUrl) {
+        alert('This export is no longer available. Please create a new export.')
+        return
+      }
+      window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+      return
+    }
+
+    // Legacy exports created before the server-side export path.
     const data = await fetchExportData(exportRecord.entity_type)
-    
     if (data.length === 0) {
       alert('No data to export')
       return
@@ -163,13 +174,10 @@ export default function DataExportPage() {
 
     const timestamp = new Date().toISOString().split('T')[0]
     const filename = `${exportRecord.entity_type}_export_${timestamp}`
-    
     if (exportRecord.export_type === 'csv') {
-      const csv = convertToCSV(data)
-      downloadFile(csv, `${filename}.csv`, 'text/csv')
+      downloadFile(convertToCSV(data), `${filename}.csv`, 'text/csv')
     } else if (exportRecord.export_type === 'json') {
-      const json = JSON.stringify(data, null, 2)
-      downloadFile(json, `${filename}.json`, 'application/json')
+      downloadFile(JSON.stringify(data, null, 2), `${filename}.json`, 'application/json')
     }
   }
 
@@ -178,7 +186,26 @@ export default function DataExportPage() {
     setExporting(true)
 
     try {
-      // Create export record
+      if (exportForm.entityType === 'all') {
+        const { data, error } = await supabase.functions.invoke('export-business-data', {
+          body: { entityType: 'all', format: 'jsonl.gz' },
+        })
+
+        if (error) throw error
+        if (!data?.ok) {
+          throw new Error(data?.error || 'The full export could not be completed')
+        }
+
+        setShowModal(false)
+        await loadExports()
+
+        if (data.download_url) {
+          window.open(data.download_url, '_blank', 'noopener,noreferrer')
+        }
+        return
+      }
+
+      // Scoped exports retain the existing entity-specific flow.
       const { data, error } = await supabase
         .from('data_exports')
         .insert({
@@ -194,14 +221,11 @@ export default function DataExportPage() {
 
       if (error) throw error
 
-      // Fetch the actual data
       const exportData = await fetchExportData(exportForm.entityType)
-      
-      // Update record with results
       const timestamp = new Date().toISOString().split('T')[0]
       const filename = `${exportForm.entityType}_export_${timestamp}`
-      
-      await supabase
+
+      const { error: updateError } = await supabase
         .from('data_exports')
         .update({
           status: 'completed',
@@ -212,19 +236,19 @@ export default function DataExportPage() {
         })
         .eq('id', data.id)
 
-      // Auto-download for CSV/JSON
+      if (updateError) throw updateError
+
       if (exportForm.format === 'csv') {
-        const csv = convertToCSV(exportData)
-        downloadFile(csv, `${filename}.csv`, 'text/csv')
+        downloadFile(convertToCSV(exportData), `${filename}.csv`, 'text/csv')
       } else if (exportForm.format === 'json') {
-        const json = JSON.stringify(exportData, null, 2)
-        downloadFile(json, `${filename}.json`, 'application/json')
+        downloadFile(JSON.stringify(exportData, null, 2), `${filename}.json`, 'application/json')
       }
 
       setShowModal(false)
-      loadExports()
-    } catch (e) {
+      await loadExports()
+    } catch (e: any) {
       console.error('Export failed:', e)
+      alert(e?.message || 'Export failed. Please try again.')
     } finally {
       setExporting(false)
     }
@@ -254,7 +278,7 @@ export default function DataExportPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-black">Data Export</h1>
-            <p className="text-sm text-black">Export your data in various formats</p>
+            <p className="text-sm text-black">Export business data without browser row limits or silent table skips</p>
           </div>
         </div>
         <button
@@ -403,7 +427,7 @@ export default function DataExportPage() {
               {/* Note */}
               <div className="p-4 bg-[var(--av-warning-soft)] rounded-xl">
                 <p className="text-sm text-amber-800">
-                  <strong>Note:</strong> Exports are stored for 7 days. Large exports may take a few minutes to process.
+                  <strong>Note:</strong> Full backups are generated server-side from the business data model. Sensitive platform credentials are excluded and every included table is reported in the export manifest. Exports are stored for 7 days.
                 </p>
               </div>
             </div>
