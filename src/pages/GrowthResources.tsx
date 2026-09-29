@@ -31,7 +31,8 @@ const categories = ['All', 'Diagnose', 'Discover', 'Plan', 'Measure', 'Acquire',
 
 export default function GrowthResources() {
   const [category, setCategory] = useState('All')
-  const filteredResources = useMemo(() => category === 'All' ? resources : resources.filter(r => r.category === category), [category])
+  const [query, setQuery] = useState('')
+  const filteredResources = useMemo(() => resources.filter(r => (category === 'All' || r.category === category) && (!query.trim() || `${r.title} ${r.body} ${r.category}`.toLowerCase().includes(query.trim().toLowerCase()))), [category, query])
 
   useEffect(() => {
     captureAttribution()
@@ -54,6 +55,15 @@ export default function GrowthResources() {
     </section>
 
     <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+      <div className="mb-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <label className="relative flex-1 max-w-xl">
+          <span className="sr-only">Search resources</span>
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true"/>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search guides, tools and worksheets" className="w-full min-h-11 rounded-xl border border-[var(--av-border)] bg-white px-10 pr-4 text-sm outline-none focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary)]/15"/>
+        </label>
+        <span className="text-xs text-[var(--av-text-muted)]" aria-live="polite">{filteredResources.length} resource{filteredResources.length === 1 ? '' : 's'}</span>
+      </div>
+
       <div className="flex flex-wrap gap-2 mb-7" aria-label="Resource categories">
         {categories.map(option => (
           <button
