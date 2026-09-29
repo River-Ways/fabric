@@ -55,7 +55,8 @@
     "test:ux:production": "node scripts/run-production-auth-funnel.mjs",
     "test:production:auth": "node scripts/run-production-auth-funnel.mjs",
     "test:production:telemetry": "node scripts/run-production-telemetry.mjs",
-    "avenize:localization:format-gate": "node scripts/localization-format-gate.mjs"
+    "avenize:localization:format-gate": "node scripts/localization-format-gate.mjs",
+    "avenize:ads-readiness": "node scripts/ads-readiness-gate.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
