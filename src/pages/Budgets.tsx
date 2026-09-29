@@ -550,7 +550,7 @@ export default function Budgets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Total Budget Amount (₦)</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Total Budget Amount</label>
                 <input
                   type="number"
                   required
