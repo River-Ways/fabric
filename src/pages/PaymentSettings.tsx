@@ -75,7 +75,7 @@ export default function PaymentSettingsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard
           title="Total Received"
-          value={`₦${formatNumber(payments.filter(p => p.status === 'successful').reduce((sum, p) => sum + p.amount, 0))}`}
+          value={formatCurrency(payments.filter(p => p.status === 'successful').reduce((sum, p) => sum + p.amount, 0))}
           icon={<DollarSign size={18} />}
           color="bg-[var(--av-success-soft)]"
         />
