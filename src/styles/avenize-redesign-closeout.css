@@ -495,3 +495,89 @@ button, a, input, select, textarea {
 [data-avenize-surface="public"] [class*="border-cyan-"] {
   border-color: var(--av-border) !important;
 }
+
+
+/* Runtime activation — the approved redesign is the product shell, not a
+   compatibility skin. Keep surfaces quiet, make hierarchy visible, and let
+   interaction state provide the life. */
+[data-avenize-surface="app"] {
+  font-family: var(--av-font-product) !important;
+  background: var(--av-design-bg);
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar {
+  width: 15rem;
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: 1px 0 0 rgba(32,33,36,.025) !important;
+}
+
+[data-avenize-surface="app"] .av-shell-header {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: 0 1px 0 rgba(32,33,36,.025);
+}
+
+[data-avenize-surface="app"] .av-shell-search {
+  min-height: 40px;
+  box-shadow: none !important;
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar nav a {
+  min-height: 36px;
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] {
+  background: var(--av-design-text) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] svg {
+  color: #fff;
+}
+
+[data-avenize-surface="app"] .av-visual-card {
+  border-radius: var(--av-design-radius-lg);
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-surface="app"] .av-visual-card:hover {
+  transform: none;
+}
+
+[data-avenize-surface="app"] .av-visual-card--signal {
+  border-inline-start-color: var(--av-text);
+}
+
+[data-avenize-surface="app"] .av-visual-card--action {
+  border-inline-start-color: var(--av-primary);
+}
+
+[data-avenize-surface="app"] .av-visual-card--relationship {
+  border-inline-start-color: var(--av-info);
+}
+
+[data-avenize-surface="app"] .av-visual-card--workspace {
+  border-inline-start-color: var(--av-border-strong);
+}
+
+[data-avenize-surface="app"] .av-visual-card--story {
+  border-inline-start-color: var(--av-accent);
+}
+
+[data-avenize-surface="app"] h1,
+[data-avenize-surface="app"] h2,
+[data-avenize-surface="app"] h3,
+[data-avenize-surface="app"] h4 {
+  font-family: var(--av-font-product) !important;
+  letter-spacing: -.025em;
+}
+
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] .av-shell-sidebar { width: auto; }
+  [data-avenize-surface="app"] .av-shell-header.md\\:hidden {
+    background: var(--av-design-surface) !important;
+    border-color: var(--av-design-line) !important;
+  }
+}
