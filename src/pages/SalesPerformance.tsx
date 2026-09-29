@@ -116,7 +116,7 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
                 {currentTarget.target_type === 'monthly' ? 'This Month' : 
                  currentTarget.target_type === 'quarterly' ? 'This Quarter' : 'This Year'}
               </p>
-              <h2 className="text-3xl font-bold">{formatCurrency(revenue_target)}</h2>
+              <h2 className="text-3xl font-bold">{formatCurrency(currentTarget.revenue_target ?? 0)}</h2>
             </div>
             <div className="text-right">
               <p className="text-sm opacity-80">Achieved</p>
