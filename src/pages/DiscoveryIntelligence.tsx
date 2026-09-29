@@ -64,6 +64,7 @@ export default function DiscoveryIntelligence() {
   const [opportunities, setOpportunities] = useState<ContentOpportunity[]>([])
   const [targets, setTargets] = useState<DiscoveryTarget[]>([])
   const [showObserve, setShowObserve] = useState(false)
+  const [ingesting, setIngesting] = useState(false)
 
   async function loadAll() {
     if (!bid) return
@@ -107,6 +108,33 @@ export default function DiscoveryIntelligence() {
     () => leaderboard.filter((r) => r.checks > 0 && r.avenize_present === 0 && r.top_competitors.length > 0),
     [leaderboard],
   )
+
+  async function runSerperIngestion() {
+    if (!bid || ingesting) return
+    setIngesting(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('discovery-source-ingest', {
+        body: { business_id: bid },
+      })
+      if (error) {
+        showToast(error.message || 'Discovery ingestion failed', 'error')
+        return
+      }
+      if (data?.status !== 'ok') {
+        showToast(data?.reason || 'Discovery ingestion is not available', 'error')
+        return
+      }
+      await loadAll()
+      showToast(
+        data.observations_recorded > 0
+          ? `Serper checked ${data.targets_checked} target${data.targets_checked === 1 ? '' : 's'} and recorded ${data.observations_recorded} observation${data.observations_recorded === 1 ? '' : 's'}`
+          : 'Serper completed, but no observations were recorded',
+        data.observations_recorded > 0 ? 'success' : 'info',
+      )
+    } finally {
+      setIngesting(false)
+    }
+  }
 
   async function createGapOpportunities() {
     if (!bid || gapQueries.length === 0) return
@@ -181,12 +209,21 @@ export default function DiscoveryIntelligence() {
             Search + AI-answer visibility, brand truth, competitor citations, content opportunities — and what they produce.
           </p>
         </div>
-        <button
-          onClick={() => setShowObserve(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--av-radius-md)] bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition"
-        >
-          <Plus size={16} /> Record observation
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={runSerperIngestion}
+            disabled={ingesting}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--av-radius-md)] border border-[var(--av-primary)] text-[var(--av-primary)] text-sm font-medium hover:bg-[var(--av-primary-soft)] transition disabled:opacity-50"
+          >
+            <Search size={16} className={ingesting ? 'animate-pulse' : ''} /> {ingesting ? 'Checking with Serper…' : 'Run Serper check'}
+          </button>
+          <button
+            onClick={() => setShowObserve(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--av-radius-md)] bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition"
+          >
+            <Plus size={16} /> Record observation
+          </button>
+        </div>
       </div>
 
       {/* B13 — Overview */}
