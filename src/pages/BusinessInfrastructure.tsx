@@ -113,9 +113,9 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   const cards = [
     { label: 'Branches', value: stats.branches, icon: MapPin, color: 'text-[var(--av-primary)]' },
     { label: 'Total Assets', value: `₦${(stats.totalAssets / 1000000).toFixed(1)}M`, icon: Building2, color: 'text-[var(--av-success)]' },
-    { label: 'Net Worth', value: `₦${(stats.netWorth / 1000000).toFixed(1)}M`, icon: TrendingUp, color: 'text-[var(--av-primary)]' },
-    { label: 'Active Loans', value: `₦${(stats.totalLoans / 1000000).toFixed(1)}M`, icon: Landmark, color: 'text-[var(--av-warning)]' },
-    { label: 'Monthly Recurring', value: `₦${(stats.monthlyRecurring / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-[var(--av-success)]' },
+    { label: 'Net Worth', value: formatCompactCurrency(stats.netWorth), icon: TrendingUp, color: 'text-[var(--av-primary)]' },
+    { label: 'Active Loans', value: formatCompactCurrency(stats.totalLoans), icon: Landmark, color: 'text-[var(--av-warning)]' },
+    { label: 'Monthly Recurring', value: formatCompactCurrency(stats.monthlyRecurring), icon: Receipt, color: 'text-[var(--av-success)]' },
   ]
 
   return (
@@ -476,7 +476,7 @@ function AssetsTab({ businessId }: { businessId?: string }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm text-black">Total Asset Value</div>
-        <div className="text-xl font-semibold">₦{formatNumber(totalValue)}</div>
+        <div className="text-xl font-semibold">{formatCurrency(totalValue)}</div>
       </div>
 
       <div className="flex justify-end mb-4">
