@@ -860,3 +860,30 @@ button, a, input, select, textarea {
     width: 100%;
   }
 }
+
+
+[data-avenize-surface="app"] .av-ask-button {
+  background: var(--av-design-text) !important;
+  color: #fff !important;
+  border: 1px solid var(--av-design-text);
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 12px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+}
+[data-avenize-surface="app"] .av-ask-button:hover {
+  background: var(--av-primary) !important;
+  border-color: var(--av-primary);
+}
+[data-avenize-surface="app"] .av-mobile-nav-item {
+  min-height: 48px;
+  transition: background-color 160ms var(--av-design-ease), color 160ms var(--av-design-ease);
+}
+[data-avenize-surface="app"] .av-shell-nav {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+}
