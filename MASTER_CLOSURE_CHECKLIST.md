@@ -7,7 +7,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - **Business-owner** — what the business owner/admin controls + sees (gating, analytics, configuration, permissions)
 - **Builder** — what the platform operator needs (deployment, cross-business intelligence, infra, the production bar)
 
-**Current closure state — 2026-09-28 (verified against repository + live Supabase)**
+**Current closure state — 2026-09-29 (verified against repository + live Supabase)**
 
 - Repository PR queue: **0 open**; obsolete localization closeout branches/PRs have been closed rather than left in the queue.
 - Repository issue queue: **0 open**.
@@ -23,7 +23,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Ads readiness therefore remains **PARTIAL** until live Cloudflare access, authenticated E2E, controlled payment/revenue attribution, and native release evidence are closed.
 
 - A fail-closed repository gate is now available as `npm run avenize:ads-readiness`; it verifies the source-side release contracts and explicitly reports the remaining external evidence blockers instead of allowing a false-green launch decision.
-- Multi-entity consolidation is now **IMPLEMENTED** at source level: live `get_organization_consolidated_metrics(uuid, integer)` plus the owner/admin UI surface are present; live customer-data verification remains an external production-evidence item.
+- Multi-entity consolidation is now **IMPLEMENTED** at source level: live `get_organization_consolidated_metrics(uuid, integer)` is owner/admin-authorized, currency-scoped, and consumed by the Global Structure UI; live customer-data verification remains an external production-evidence item.
 - Localization is now **IMPLEMENTED** at source level: 10 live locales share the complete translation-key catalog and centralized formatting gates; broad UI translation coverage beyond the catalog is intentionally a rollout task, not a missing runtime foundation.
 
 > The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
@@ -240,12 +240,12 @@ The single source of truth for what is actually done, partial, or blocked — fo
 |---|---|---|
 | Multi-location | 🟡 | Partial — locations referenced in some tables. |
 | Multi-currency | 🟡 | Currency settings exist; not end-to-end. |
-| Multi-entity consolidation | 🟡 | Organization + parent/subsidiary model, accessible-business resolver and subsidiary provisioning are live; consolidated cross-entity KPI/financial reporting remains to be verified/closed. |
+| Multi-entity consolidation | 🟡 | Organization + parent/subsidiary model and consolidated KPI/financial reporting are implemented; production customer-data verification remains outstanding. |
 | Shared identifiers across modules | ✅ | Context graph (Session 13: `link_entities`, `business_relationships`). |
 | Reusable approval primitive | ✅ | `ApprovalRouter` + `approvals` engine (Session 7); SoD fix (Session 5). |
 | Document versioning / co-editing | ⬜ | Not started. |
 | Audit trails | ✅ | `audit_row_change` triggers extended to intelligence tables (Session 14, `trust_health`). |
-| Data retention / deletion controls | ⬜ | Not started. |
+| Data retention / deletion controls | 🟡 | Account deletion request workflow exists; organization retention policy, legal holds, processing-run ledger and retention eligibility checks are now live. Actual deletion/archive execution and full-domain export/retention processing remain to be closed. |
 
 ### Automation health (#20 partial)
 | Level | Status | Outcome |
