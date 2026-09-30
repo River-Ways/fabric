@@ -40,12 +40,14 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
+  headers.set('X-DNS-Prefetch-Control', 'off')
+  headers.set('Origin-Agent-Cluster', '?1')
   headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
@@ -71,6 +73,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     const host = url.hostname.toLowerCase()
+    if (url.protocol !== 'https:') return redirect(url, `https://${host}${url.pathname}`)
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)

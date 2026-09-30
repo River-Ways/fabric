@@ -1,0 +1,46 @@
+name: ASAL-5 Security Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: asal5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asal5:
+    name: asal5-security
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Secret scan
+        run: npm run security:secrets
+      - name: ASAL-5 static gate
+        run: npm run security:asal5
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Security contract tests
+        run: npm run test:unit -- tests/security/asal5-contracts.test.ts
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Production security probe
+        run: npm run security:production

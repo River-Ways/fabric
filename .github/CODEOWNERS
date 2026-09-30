@@ -5,3 +5,7 @@
 /supabase/ @akinsify00511-cpu
 /.github/ @akinsify00511-cpu
 /src/ @akinsify00511-cpu
+
+/cloudflare/ @akinsify00511-cpu
+/scripts/security/ @akinsify00511-cpu
+/vercel.json @akinsify00511-cpu
