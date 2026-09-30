@@ -173,7 +173,7 @@ function RiskRow({ risk, onEdit, onDelete, onStatusChange }: {
   const tone = scoreTone(risk.risk_score)
   const catLabel = CATEGORIES.find(c => c.key === risk.category)?.label || risk.category
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+    <div className="av-card-base av-visual-card av-visual-card--signal p-4">
       <div className="flex items-start gap-3">
         <div className="shrink-0 w-12 h-12 rounded-xl flex flex-col items-center justify-center"
           style={{ background: `${tone}15` }}>
@@ -332,7 +332,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
 
 function StatCard({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+    <div className="av-card-base av-visual-card av-visual-card--signal p-4">
       <div className="text-2xl font-bold" style={{ color: tone }}>{value}</div>
       <div className="text-[10px] text-[var(--av-text-muted)] uppercase tracking-wide">{label}</div>
     </div>
