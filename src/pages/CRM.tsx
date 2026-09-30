@@ -11,6 +11,7 @@ import { canCreate, canDelete } from '../lib/permissions'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
 import CRMIntelligenceSurface from '../components/CRMIntelligenceSurface'
+import CRMSalesOSPanel from '../components/CRMSalesOSPanel'
 import AvenizeState from '../components/AvenizeState'
 
 type Deal = {
@@ -251,6 +252,7 @@ export default function CRM() {
       </div>
 
       <CRMIntelligenceSurface />
+      <CRMSalesOSPanel />
 
       <div className="flex gap-1 mb-6 bg-black/10 p-1 rounded-xl w-fit">
         {[{ key: 'deals', label: 'Deals' }, { key: 'contacts', label: 'Contacts' }, { key: 'pipeline', label: 'Pipeline' }].map(tab => (
