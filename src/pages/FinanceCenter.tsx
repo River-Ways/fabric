@@ -1,4 +1,5 @@
 import { formatCurrency, formatDate } from '../lib/format'
+import { AvenizePerspectiveSurface } from '../components/ui/avenize-perspective-surface'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -27,6 +28,7 @@ export default function FinanceCenter() {
   ]
 
   return (
+    <AvenizePerspectiveSurface module="finance" density="operate">
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -710,6 +712,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
           ))}
         </div>
       )}
+    </AvenizePerspectiveSurface>
     </div>
   )
 }
