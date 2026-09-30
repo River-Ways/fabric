@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
@@ -12,6 +12,21 @@ export default function UpdatePassword() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [sessionReady, setSessionReady] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return
+      if (error || !data.session) {
+        setError('This password reset link is expired or invalid. Please request a new reset link.')
+      }
+      setSessionReady(true)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [])
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -29,6 +44,7 @@ export default function UpdatePassword() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     
+    if (!sessionReady) return
     if (!validatePassword()) return
     
     setLoading(true)
@@ -90,6 +106,10 @@ export default function UpdatePassword() {
           <div className="bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg px-4 py-3 text-sm">
             {error}
           </div>
+        )}
+
+        {!sessionReady && !error && (
+          <div className="text-sm text-black/60">Checking your password reset link…</div>
         )}
 
         {passwordError && (
@@ -172,7 +192,7 @@ export default function UpdatePassword() {
 
           <button
             type="submit"
-            disabled={loading || !password || !confirmPassword}
+            disabled={loading || !sessionReady || !!error || !password || !confirmPassword}
             className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Updating...' : 'Update password'}
