@@ -13,6 +13,7 @@ import './styles/accessibility-overrides.css'
 import './styles/avenize-final-experience.css'
 import './styles/avenize-redesign-closeout.css'
 import './styles/avenize-public-constitution.css'
+import './styles/avenize-motion-system.css'
 import './components/SarahChat'
 import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
@@ -61,12 +62,11 @@ if (Capacitor.isNativePlatform()) {
       window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
-}
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
-
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

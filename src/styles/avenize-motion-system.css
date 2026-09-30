@@ -1,0 +1,103 @@
+/* Avenize Motion + Surface System — inspired by purposeful motion, semantic iconography and restrained glass. */
+:root {
+  --av-motion-fast: 100ms;
+  --av-motion-normal: 200ms;
+  --av-motion-structural: 280ms;
+  --av-motion-emphasis: 360ms;
+  --av-motion-ease: cubic-bezier(.2, 0, 0, 1);
+  --av-glass-bg: color-mix(in srgb, var(--av-surface-elevated, #fff) 72%, transparent);
+  --av-glass-border: color-mix(in srgb, var(--av-border, #e7e5e4) 72%, transparent);
+  --av-glass-blur: blur(18px) saturate(135%);
+}
+
+.av-glass {
+  background: var(--av-glass-bg);
+  border: 1px solid var(--av-glass-border);
+  -webkit-backdrop-filter: var(--av-glass-blur);
+  backdrop-filter: var(--av-glass-blur);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, .08);
+}
+
+.av-glass-soft {
+  background: color-mix(in srgb, var(--av-surface, #fafaf9) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--av-border, #e7e5e4) 55%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+.av-motion-item {
+  transition:
+    transform var(--av-motion-structural) var(--av-motion-ease),
+    opacity var(--av-motion-normal) var(--av-motion-ease),
+    box-shadow var(--av-motion-structural) var(--av-motion-ease);
+}
+
+.av-motion-item:hover,
+.av-motion-item:focus-within {
+  transform: translateY(-2px);
+}
+
+.av-press {
+  transition: transform var(--av-motion-fast) var(--av-motion-ease);
+}
+
+.av-press:active {
+  transform: scale(.985);
+}
+
+.av-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: var(--av-radius-md, 8px);
+  transition:
+    background-color var(--av-motion-fast) var(--av-motion-ease),
+    color var(--av-motion-fast) var(--av-motion-ease),
+    transform var(--av-motion-fast) var(--av-motion-ease);
+}
+
+.av-icon-button:hover,
+.av-icon-button:focus-visible {
+  background: var(--av-primary-soft);
+}
+
+.av-icon-button:active {
+  transform: scale(.94);
+}
+
+.av-route-enter {
+  animation: av-route-enter var(--av-motion-structural) var(--av-motion-ease) both;
+}
+
+@keyframes av-route-enter {
+  from { opacity: .92; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-motion-item,
+  .av-press,
+  .av-icon-button {
+    transition: none;
+  }
+
+  .av-motion-item:hover,
+  .av-motion-item:focus-within,
+  .av-icon-button:active {
+    transform: none;
+  }
+
+  .av-route-enter {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .av-glass {
+    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    backdrop-filter: blur(12px) saturate(125%);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+  }
+}
