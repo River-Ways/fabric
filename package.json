@@ -57,7 +57,8 @@
     "test:production:telemetry": "node scripts/run-production-telemetry.mjs",
     "avenize:localization:format-gate": "node scripts/localization-format-gate.mjs",
     "avenize:ads-readiness": "node scripts/ads-readiness-gate.mjs",
-    "test:production:payment": "node scripts/payment-production-proof.mjs"
+    "test:production:payment": "node scripts/payment-production-proof.mjs",
+    "avenize:perspective-design-gate": "node scripts/perspective-design-gate.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
