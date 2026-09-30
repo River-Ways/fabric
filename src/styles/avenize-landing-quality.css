@@ -110,3 +110,40 @@ nav.fixed.top-0 {
 @media (prefers-reduced-motion:reduce) {
   .av-hero-orbit,.av-action-row { animation:none !important;opacity:1 !important; }
 }
+
+
+/* Perspective council / launch correction: the marketing shell is light-first.
+   This final selector intentionally outranks the legacy nav.fixed.top-0 rule above. */
+nav.av-marketing-nav.fixed.top-0 {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__inner {
+  background: rgba(255,255,255,.94) !important;
+  color: var(--av-text) !important;
+  border-color: rgba(17,17,17,.09) !important;
+  box-shadow: 0 10px 35px rgba(17,17,17,.07), inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__link,
+nav.av-marketing-nav.fixed.top-0 a:not(.av-marketing-nav__cta) {
+  color: var(--av-text-secondary) !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__link:hover,
+nav.av-marketing-nav.fixed.top-0 a:not(.av-marketing-nav__cta):hover {
+  color: var(--av-text) !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__cta {
+  background: var(--av-text) !important;
+  color: #fff !important;
+}
+
+.av-perspective-strip { padding: 1.25rem; }
+.av-perspective-strip__intro { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
+.av-perspective-strip__steps { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; margin-top:1rem; }
+.av-perspective-strip__step { display:flex; align-items:flex-start; gap:.55rem; min-width:0; padding:.75rem; border:1px solid var(--av-border); border-radius:14px; background:var(--av-surface); }
+.av-perspective-strip__index { display:grid; place-items:center; width:22px; height:22px; flex:0 0 22px; border-radius:7px; background:var(--av-primary-soft); color:var(--av-primary); font-size:.68rem; font-weight:700; }
+.av-perspective-strip__step strong { display:block; color:var(--av-text); font-size:.78rem; }
+.av-perspective-strip__step small { display:block; margin-top:.15rem; color:var(--av-text-muted); font-size:.68rem; line-height:1.35; }
+@media (max-width:900px) { .av-perspective-strip__steps { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:560px) { .av-perspective-strip { padding:1rem; } .av-perspective-strip__steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
