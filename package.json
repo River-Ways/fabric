@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx wrangler@4.133.0 dev",
-    "build": "node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
@@ -57,7 +57,11 @@
     "test:production:telemetry": "node scripts/run-production-telemetry.mjs",
     "avenize:localization:format-gate": "node scripts/localization-format-gate.mjs",
     "avenize:ads-readiness": "node scripts/ads-readiness-gate.mjs",
-    "test:production:payment": "node scripts/payment-production-proof.mjs"
+    "test:production:payment": "node scripts/payment-production-proof.mjs",
+    "security:asal5": "node scripts/security/asal5-gate.mjs",
+    "security:secrets": "node scripts/security/secret-scan.mjs",
+    "security:production": "node scripts/security/production-security-probe.mjs",
+    "security:all": "npm run security:secrets && npm run security:asal5"
   },
   "homepage": "https://avenize.com",
   "dependencies": {
