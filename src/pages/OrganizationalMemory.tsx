@@ -33,7 +33,7 @@ export default function OrganizationalMemory() {
     setLoading(true)
     const [m, d] = await Promise.allSettled([
       supabase.from('organizational_memory').select('*').eq('status','active').order('updated_at', { ascending: false }).limit(50),
-      supabase.from('decision_log').select('*').order('decided_at', { ascending: false }).limit(20),
+      supabase.from('decisions').select('id,title,summary:context,actual_outcome,decided_at,status').eq('business_id',bid).order('decided_at', { ascending: false }).limit(20),
     ])
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
     setItems(pick(m)); setDecisions(pick(d)); setLoading(false)
@@ -44,9 +44,9 @@ export default function OrganizationalMemory() {
     : items
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="av-business-home min-h-full p-4 md:p-6 max-w-5xl mx-auto">
       <DbStateBanner state={dbState} />
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex items-start justify-between gap-4 av-card-base av-visual-card av-visual-card--story p-5">
         <div>
           <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2">
             <BookOpen size={24} className="text-[var(--av-primary)]" /> Organizational Memory
@@ -76,7 +76,7 @@ export default function OrganizationalMemory() {
             ) : filtered.map(m => <MemoryCard key={m.id} mem={m} onAction={load} showToast={showToast} />)}
           </div>
 
-          <div className="rounded-2xl bg-white p-5 shadow-[var(--av-shadow-sm)]">
+          <div className="av-card-base av-visual-card av-visual-card--relationship p-5">
             <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2 mb-3">
               <Brain size={18} className="text-[var(--av-primary)]" /> Recent decisions
               <ClaimTag type="FACT" />
@@ -124,7 +124,7 @@ function MemoryCard({ mem, onAction, showToast }: any) {
     showToast('Marked as applied', 'success'); onAction()
   }
   return (
-    <div className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+    <div className="av-card-base av-visual-card av-visual-card--signal p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ function NewMemoryModal({ onClose, onSaved, bid, staffId, showToast }: any) {
   }
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
+      <div className="av-card-base av-visual-card av-visual-card--action rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-[var(--av-text)]">Record a lesson</h2>
           <button onClick={onClose}><X size={18} className="text-[var(--av-text-muted)]" /></button>
