@@ -193,7 +193,7 @@ function ObjectiveRow({ obj, expanded, onToggle, onAddKr, onUpdateKr, onDeleteOb
   const progTone = prog == null ? 'var(--av-text-muted)'
     : prog >= 70 ? 'var(--av-success)' : prog >= 40 ? 'var(--av-warning)' : 'var(--av-danger)'
   return (
-    <div className="rounded-2xl bg-white shadow-[var(--av-shadow-sm)] overflow-hidden">
+    <div className="av-card-base av-visual-card av-visual-card--workspace overflow-hidden">
       <div className="p-4 flex items-center gap-3">
         <button onClick={onToggle} className="text-[var(--av-text-muted)] hover:text-[var(--av-text)]">
           {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
