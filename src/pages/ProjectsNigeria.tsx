@@ -1,4 +1,5 @@
 import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/format'
+import { AvenizePerspectiveSurface } from '../components/ui/avenize-perspective-surface'
 // ============================================
 // PROJECTS PAGE - NIGERIAN CONSTRUCTION/REAL ESTATE/MANUFACTURING
 // Based on client spec: Three-Thing Philosophy
@@ -336,6 +337,7 @@ export default function ProjectsNigeria() {
   }
 
   return (
+    <AvenizePerspectiveSurface module="projects" density="operate">
     <div className="pb-20">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
@@ -747,6 +749,7 @@ export default function ProjectsNigeria() {
           </div>
         </div>
       )}
+    </AvenizePerspectiveSurface>
     </div>
   )
 }
