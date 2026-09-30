@@ -1,0 +1,6 @@
+version: 1
+company:
+  slug: avenize
+  source: ./COMPANY.md
+project:
+  source: ./projects/production-closeout/PROJECT.md
