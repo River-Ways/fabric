@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { DecisionReviewCard } from '../components/DecisionReviewCard'
 import { BusinessBrief } from '../components/BusinessBrief'
+import { PerspectiveExperienceStrip } from '../components/PerspectiveExperienceStrip'
 import { composeBusinessDigest, fetchFeatureDiscovery, formatNaira, type BusinessDigest, type FeatureDiscoveryResult } from '../lib/businessOS'
 import {
   ArrowRight, Bell, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleAlert,
@@ -433,6 +434,8 @@ export default function Dashboard() {
       />
 
       <DecisionReviewCard businessId={staff?.business_id} />
+
+      <PerspectiveExperienceStrip />
 
       {/* §7.4: Today's digest — the plain-language summary the owner would
           receive via email, surfaced on the Dashboard itself. Owner/admin
