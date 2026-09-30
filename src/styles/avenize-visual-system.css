@@ -67,6 +67,27 @@
   --av-icon-size-md: 20px;
   --av-icon-size-lg: 24px;
   --av-icon-size-xl: 32px;
+
+  /* Perspective-driven module taxonomy: color is recognition, never the only meaning. */
+  --av-module-crm: #2563eb;
+  --av-module-finance: #15803d;
+  --av-module-projects: #b45309;
+  --av-module-hr: #7c3aed;
+  --av-module-operations: #475569;
+  --av-module-intelligence: #0369a1;
+  --av-module-knowledge: #52525b;
+  --av-module-communication: #64748b;
+  --av-module-crm-soft: color-mix(in srgb, var(--av-module-crm) 10%, transparent);
+  --av-module-finance-soft: color-mix(in srgb, var(--av-module-finance) 10%, transparent);
+  --av-module-projects-soft: color-mix(in srgb, var(--av-module-projects) 10%, transparent);
+  --av-module-hr-soft: color-mix(in srgb, var(--av-module-hr) 10%, transparent);
+  --av-module-operations-soft: color-mix(in srgb, var(--av-module-operations) 10%, transparent);
+  --av-module-intelligence-soft: color-mix(in srgb, var(--av-module-intelligence) 10%, transparent);
+  --av-module-knowledge-soft: color-mix(in srgb, var(--av-module-knowledge) 10%, transparent);
+  --av-module-communication-soft: color-mix(in srgb, var(--av-module-communication) 10%, transparent);
+  --av-object-radius: var(--av-radius-lg);
+  --av-control-radius: var(--av-radius-md);
+  --av-focus-ring: 0 0 0 3px color-mix(in srgb, var(--av-primary) 20%, transparent);
 }
 
 [data-avenize-surface="app"] {
@@ -108,7 +129,32 @@
 .av-icon[data-size="lg"] { width: var(--av-icon-size-lg); height: var(--av-icon-size-lg); }
 .av-icon[data-size="xl"] { width: var(--av-icon-size-xl); height: var(--av-icon-size-xl); }
 
+
+/* Object-first hierarchy: identity → status → relationship → context → next action. */
 [data-avenize-object] { min-width: 0; }
+[data-avenize-object="card"] > [data-avenize-object="identity"] { color: var(--av-text); }
+[data-avenize-object="card"] > [data-avenize-object="status"] { color: var(--av-text-secondary); }
+[data-avenize-object="card"] > [data-avenize-object="context"] { color: var(--av-text-muted); }
+[data-avenize-object="card"] > [data-avenize-object="action"] { color: var(--av-primary); font-weight: 600; }
+
+/* Module recognition: restrained accent + semantic tint, while text remains explicit. */
+[data-avenize-module="crm"] { --av-module-current: var(--av-module-crm); --av-module-current-soft: var(--av-module-crm-soft); }
+[data-avenize-module="finance"] { --av-module-current: var(--av-module-finance); --av-module-current-soft: var(--av-module-finance-soft); }
+[data-avenize-module="projects"] { --av-module-current: var(--av-module-projects); --av-module-current-soft: var(--av-module-projects-soft); }
+[data-avenize-module="hr"], [data-avenize-module="people"] { --av-module-current: var(--av-module-hr); --av-module-current-soft: var(--av-module-hr-soft); }
+[data-avenize-module="tasks"], [data-avenize-module="operations"] { --av-module-current: var(--av-module-operations); --av-module-current-soft: var(--av-module-operations-soft); }
+[data-avenize-module="intelligence"], [data-avenize-module="cockpit"], [data-avenize-module="market"] { --av-module-current: var(--av-module-intelligence); --av-module-current-soft: var(--av-module-intelligence-soft); }
+[data-avenize-module="knowledge"] { --av-module-current: var(--av-module-knowledge); --av-module-current-soft: var(--av-module-knowledge-soft); }
+[data-avenize-module="chat"], [data-avenize-module="communication"] { --av-module-current: var(--av-module-communication); --av-module-current-soft: var(--av-module-communication-soft); }
+[data-avenize-module] svg { color: var(--av-module-current, currentColor); }
+[data-avenize-module][aria-current="page"] { box-shadow: inset 3px 0 0 var(--av-module-current, var(--av-primary)); }
+
+/* Affordance and recovery: the interface should explain state without blame. */
+[data-avenize-action] { min-height: 40px; border-radius: var(--av-control-radius); }
+[data-avenize-action]:focus-visible { outline: 2px solid var(--av-primary); outline-offset: 2px; box-shadow: var(--av-focus-ring); }
+[data-avenize-state="empty"], [data-avenize-state="first-use"], [data-avenize-state="no-results"] { text-wrap: balance; }
+[data-avenize-state="error"] { border-color: color-mix(in srgb, var(--av-danger) 28%, var(--av-border)); }
+[data-avenize-state="success"] { border-color: color-mix(in srgb, var(--av-success) 28%, var(--av-border)); }
 
 .av-visual-card {
   min-width: 0;
@@ -138,6 +184,12 @@
   box-shadow: var(--av-shadow-md);
   transform: translateY(-1px);
 }
+
+/* One shared interaction language across product surfaces. */
+.av-visual-card :where(a, button)[data-avenize-action] { color: var(--av-primary); }
+.av-visual-card :where(a, button)[data-avenize-action]:hover { background: var(--av-primary-soft); }
+.av-visual-card :where(a, button)[data-avenize-action]:focus-visible { outline: 2px solid var(--av-primary); outline-offset: 2px; }
+
 
 .av-visual-card--interactive:active {
   transform: translateY(0);
