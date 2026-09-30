@@ -44,6 +44,8 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
+  headers.set('X-DNS-Prefetch-Control', 'off')
+  headers.set('Origin-Agent-Cluster', '?1')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
   headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:")
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
@@ -70,6 +72,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    if (url.protocol !== 'https:' && request.method !== 'OPTIONS') return redirect(url, `https://${url.host}${url.pathname}`)
     const host = url.hostname.toLowerCase()
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
