@@ -1,5 +1,6 @@
 import type { SarahSpecialist } from './sarah-specialists.ts'
 import type { SarahRisk } from './sarah-orchestrator.ts'
+import { CHROME_PRODUCT_REVIEW_SKILL } from './chrome-product-review.ts'
 
 export type SarahSkill = {
   slug: string
@@ -19,10 +20,12 @@ const BUILTIN_SKILLS: SarahSkill[] = [
   { slug:'operations-review', specialist:'operations', objective:'Review execution, projects and tasks.', risk:'low', approvalRequired:false, verification:'Execution findings require task/project evidence.' },
   { slug:'campaign-review', specialist:'marketing', objective:'Review acquisition and marketing signals.', risk:'low', approvalRequired:false, verification:'Marketing findings require first-party attribution evidence.' },
   { slug:'meeting-review', specialist:'meetings', objective:'Review meetings, transcripts and follow-up signals.', risk:'low', approvalRequired:false, verification:'Meeting findings require meeting evidence.' },
+  { slug:CHROME_PRODUCT_REVIEW_SKILL.slug, specialist:'platform', objective:CHROME_PRODUCT_REVIEW_SKILL.objective, risk:CHROME_PRODUCT_REVIEW_SKILL.risk, approvalRequired:CHROME_PRODUCT_REVIEW_SKILL.approvalRequired, verification:CHROME_PRODUCT_REVIEW_SKILL.verification },
 ]
 
 export function routeSarahSkill(specialist: SarahSpecialist, question: string): SarahSkill {
   const q = question.toLowerCase()
+  if (specialist === 'platform' && /ui review|user interface|interface review|imagery|product image|product imagery|visual review|visual regression|responsive review|accessibility review|browser review|chrome review|screenshot review/.test(q)) return BUILTIN_SKILLS.find(s => s.slug === 'chrome-product-review')!
   if (specialist === 'finance' && /cash|invoice|payment|revenue|profit|expense/.test(q)) return BUILTIN_SKILLS.find(s => s.slug === 'cash-review')!
   if (specialist === 'sales') return BUILTIN_SKILLS.find(s => s.slug === 'pipeline-review')!
   if (specialist === 'crm') return BUILTIN_SKILLS.find(s => s.slug === 'customer-review')!
