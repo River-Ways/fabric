@@ -6,19 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="stylesheet" href="/src/styles/avenize-runtime-bridge.css" />
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-Y3Z19CEEP8"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){window.dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('consent', 'default', {
-        analytics_storage: 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        wait_for_update: 500,
-      });
-      gtag('config', 'G-Y3Z19CEEP8');
-    </script>
+    <script src="/boot.js" defer></script>
     <title>Avenize — The Avenue for Business</title>
     <meta name="title" content="Avenize — The Avenue for Business" />
     <meta name="description" content="Avenize is the Avenue for Business — The Business Operating System for bringing people, customers, money and work together and moving the business forward." />
@@ -56,52 +44,10 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="application-name" content="Avenize" />
     <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
-    <style>
-      body { margin: 0; font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: #ffffff; }
-      #root { min-height: 100vh; }
-      #avenize-download-link { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: inline-flex; align-items: center; padding: 11px 15px; border-radius: 999px; background: #111111; color: #fff; text-decoration: none; font: 600 14px/1 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
-      @media (max-width: 640px) { #avenize-download-link { right: 14px; bottom: 14px; } }
-    </style>
+    <link rel="stylesheet" href="/avenize-bootstrap.css" />
   </head>
   <body>
     <div id="root"></div>
-    <script>
-      window.addEventListener('unhandledrejection', function (event) {
-        var reason = event && event.reason;
-        var message = reason && reason.message ? String(reason.message) : String(reason || '');
-        if (!/Failed to fetch dynamically imported module|Importing a module script failed|module script/i.test(message)) return;
-        if (sessionStorage.getItem('avenize-stale-shell-recovered') === '1') return;
-        sessionStorage.setItem('avenize-stale-shell-recovered', '1');
-        var clear = [];
-        if ('serviceWorker' in navigator) clear.push(navigator.serviceWorker.getRegistrations().then(function (registrations) {
-          return Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
-        }));
-        if ('caches' in window) clear.push(caches.keys().then(function (names) {
-          return Promise.all(names.filter(function (name) { return name.indexOf('avenize-') === 0; }).map(function (name) { return caches.delete(name); }));
-        }));
-        Promise.all(clear).finally(function () { window.location.reload(); });
-      });
-    </script>
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      (function () {
-        var host = window.location.hostname;
-        var isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1';
-        if (!isAppHost) {
-          var link = document.createElement('a');
-          link.id = 'avenize-download-link';
-          link.href = '/download/';
-          link.textContent = 'Get the Avenize app';
-          document.body.appendChild(link);
-          return;
-        }
-        var manifest = document.createElement('link'); manifest.rel = 'manifest'; manifest.href = '/manifest.json'; document.head.appendChild(manifest);
-        var robots = document.querySelector('meta[name="robots"]'); if (robots) robots.setAttribute('content', 'noindex, nofollow');
-        var googlebot = document.querySelector('meta[name="googlebot"]'); if (googlebot) googlebot.setAttribute('content', 'noindex, nofollow');
-        var canonical = document.querySelector('link[rel="canonical"]'); if (canonical) canonical.setAttribute('href', 'https://app.avenize.com/app');
-        if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function (err) { console.log('SW registration failed:', err); }); });
-        if ('Notification' in window && Notification.permission === 'default') document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') Notification.requestPermission(); });
-      })();
-    </script>
   </body>
 </html>
