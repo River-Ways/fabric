@@ -31,6 +31,7 @@ export function routeSarahSpecialist(question: string): SarahSpecialist {
   if (hasAny(q, ['marketing', 'campaign', 'advert', 'ads', 'content', 'brand', 'acquisition'])) return 'marketing'
   if (hasAny(q, ['meeting', 'transcript', 'minutes', 'agenda', 'recording'])) return 'meetings'
   if (hasAny(q, ['support', 'ticket', 'complaint', 'issue', 'problem', 'help', 'refund request'])) return 'customer-service'
+  if (hasAny(q, ['ui review', 'user interface', 'interface review', 'imagery', 'product image', 'product imagery', 'visual review', 'visual regression', 'responsive review', 'accessibility review', 'browser review', 'chrome review', 'screenshot review'])) return 'platform'
   if (hasAny(q, ['bug', 'error', 'deployment', 'security', 'github', 'vercel', 'supabase', 'system', 'platform'])) return 'platform'
   return 'business-intelligence'
 }
