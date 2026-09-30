@@ -1,4 +1,5 @@
 import { formatDate, formatNumber } from '../lib/format'
+import { AvenizePerspectiveSurface } from '../components/ui/avenize-perspective-surface'
 import { useEffect, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
@@ -221,6 +222,7 @@ export default function CRM() {
   if (loadError) return <AvenizeState kind="error" title="Your CRM is unavailable" description={loadError} action={{ label: 'Try again', onClick: loadData }} />
 
   return (
+    <AvenizePerspectiveSurface module="crm" density="work">
     <div className="max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div><h1 className="text-2xl font-bold text-black">CRM</h1><p className="text-sm text-black">{deals.length} deals - {contacts.length} contacts</p></div>
@@ -309,6 +311,7 @@ export default function CRM() {
       {editingDeal && <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setEditingDeal(null)}><div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="p-4 border-b border-black/10 flex items-center justify-between"><h3 className="font-bold text-lg">Edit Deal</h3><button onClick={() => setEditingDeal(null)} className="p-2 hover:bg-black/10 rounded-lg"><X size={20} /></button></div><div className="p-4 space-y-4"><div><label className="block text-sm font-medium mb-1">Deal Title</label><input value={editingDeal.title} onChange={e => setEditingDeal(prev => prev ? { ...prev, title: e.target.value } : null)} className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div><div className="grid grid-cols-2 gap-3"><div><label className="block text-sm font-medium mb-1">Contact Name</label><input value={editingDeal.contact_name} onChange={e => setEditingDeal(prev => prev ? { ...prev, contact_name: e.target.value } : null)} className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div><div><label className="block text-sm font-medium mb-1">Value (₦)</label><input type="number" value={editingDeal.value} onChange={e => setEditingDeal(prev => prev ? { ...prev, value: parseInt(e.target.value) || 0 } : null)} className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div></div><div><label className="block text-sm font-medium mb-1">Stage</label><select value={editingDeal.stage} onChange={e => setEditingDeal(prev => prev ? { ...prev, stage: e.target.value as Deal['stage'], probability: STAGES.find(s => s.key === e.target.value)?.probability || 50 } : null)} className="w-full px-4 py-2.5 rounded-xl border border-black/10">{STAGES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div><div><label className="block text-sm font-medium mb-1">Notes</label><textarea value={editingDeal.notes || ''} onChange={e => setEditingDeal(prev => prev ? { ...prev, notes: e.target.value } : null)} rows={3} className="w-full px-4 py-2.5 rounded-xl border border-black/10" /></div></div><div className="p-4 border-t border-black/10 flex gap-3">{canDeleteDeal && <button onClick={() => deleteDeal(editingDeal.id)} className="px-4 py-3 rounded-xl border border-red-500 text-[var(--av-danger)] font-medium">Delete</button>}<button onClick={() => updateDeal(editingDeal)} className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-text)] text-white font-medium">Save Changes</button></div></div></div>}
 
       <FeatureSuggestions suggestions={[{ label: 'Tasks', path: '/app/tasks', description: 'Create tasks from deals' }, { label: 'Finance', path: '/app/finance', description: 'Create invoices' }, { label: 'Reports', path: '/app/reports', description: 'Sales analytics' }]} />
+    </AvenizePerspectiveSurface>
     </div>
   )
 }
