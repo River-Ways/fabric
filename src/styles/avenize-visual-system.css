@@ -99,6 +99,32 @@
 .av-density-operate { gap: var(--av-density-operate-gap); }
 .av-density-focus { gap: var(--av-density-focus-gap); }
 
+/* Experience density is semantic, not merely spacing: lower-density surfaces expose
+ * relationships and context; higher-density surfaces prioritize execution. */
+[data-avenize-density="explore"] { --av-content-gap: var(--av-density-explore-gap); }
+[data-avenize-density="work"] { --av-content-gap: var(--av-density-work-gap); }
+[data-avenize-density="operate"] { --av-content-gap: var(--av-density-operate-gap); }
+[data-avenize-density="focus"] { --av-content-gap: var(--av-density-focus-gap); }
+[data-avenize-density] > :where(section, [data-avenize-object="card"]) { min-width: 0; }
+[data-avenize-surface] :where(input, select, textarea, button, a)[data-avenize-action] { min-height: 40px; }
+
+/* Relationship visibility is available without forcing every screen into a graph. */
+[data-avenize-object="relationship"] {
+  display: flex;
+  align-items: center;
+  gap: var(--av-space-2);
+  min-width: 0;
+  color: var(--av-text-secondary);
+  font-size: var(--av-type-small-size);
+}
+[data-avenize-object="relationship"] [data-avenize-object="identity"] { color: var(--av-text); font-weight: 600; }
+
+/* State/recovery affordances: successful completion and recoverable errors use
+ * the same semantic vocabulary across modules. */
+[data-avenize-recovery="true"] { min-height: 40px; }
+[data-avenize-outcome="success"] { color: var(--av-success); }
+[data-avenize-outcome="learning"] { color: var(--av-info); }
+
 .av-type-display {
   font-family: var(--av-font-product);
   font-size: var(--av-type-display-size);
