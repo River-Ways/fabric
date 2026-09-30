@@ -25,7 +25,9 @@ describe('marketing landing conversion contract', () => {
 
   it('keeps the homepage on the light neutral visual contract', () => {
     expect(styles).toContain('.av-marketing-nav')
-    expect(styles).toContain('background: rgba(255, 255, 255, 0.88)')
+    expect(styles).toContain('nav.av-marketing-nav.fixed.top-0')
+    expect(styles).toContain('background: rgba(255,255,255,.94) !important')
+    expect(styles).not.toContain('background: rgba(11,11,11,.94) !important')
     expect(landing).not.toContain('BRAND.gradient')
   })
 })
