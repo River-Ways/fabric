@@ -1,0 +1,1 @@
+-- Harden the native AI memory RPC against search_path hijacking.\nALTER FUNCTION public.record_ai_memory(UUID,TEXT,UUID,TEXT,TEXT,UUID,TEXT,UUID,NUMERIC,TIMESTAMPTZ,TIMESTAMPTZ,JSONB) SET search_path = public, pg_temp;\n
