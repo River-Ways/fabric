@@ -153,7 +153,7 @@ export default function CompanyWall() {
       )}
 
       {tab === 'polls' && (
-        <div className="mt-6 rounded-2xl bg-white p-5 shadow-[var(--av-shadow-sm)]">
+        <div className="mt-6 av-card-base av-visual-card av-visual-card--story p-5">
           <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2 mb-3"><Vote size={18} className="text-[var(--av-primary)]" /> Post a poll</h2>
           <input value={newPollQ} onChange={e => setNewPollQ(e.target.value)} placeholder="Ask the company a question…"
             className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" />
@@ -176,7 +176,7 @@ export default function CompanyWall() {
 function WallItem({ item }: { item: any }) {
   if (item.kind === 'recognition') {
     return (
-      <div className="rounded-2xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+      <div className="av-card-base av-visual-card av-visual-card--story p-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-[var(--av-warning-soft)] flex items-center justify-center shrink-0"><Award size={18} className="text-[var(--av-warning)]" /></div>
           <div className="flex-1">
@@ -190,7 +190,7 @@ function WallItem({ item }: { item: any }) {
   }
   if (item.kind === 'announcement') {
     return (
-      <div className="rounded-2xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+      <div className="av-card-base av-visual-card av-visual-card--story p-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-[var(--av-info-soft)] flex items-center justify-center shrink-0"><Megaphone size={18} className="text-[var(--av-info)]" /></div>
           <div className="flex-1">
@@ -204,7 +204,7 @@ function WallItem({ item }: { item: any }) {
   }
   if (item.kind === 'event') {
     return (
-      <div className="rounded-2xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+      <div className="av-card-base av-visual-card av-visual-card--story p-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-[var(--av-accent-soft)] flex items-center justify-center shrink-0"><CalendarDays size={18} className="text-[var(--av-accent)]" /></div>
           <div className="flex-1">
