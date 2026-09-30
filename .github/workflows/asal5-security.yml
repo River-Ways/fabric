@@ -38,6 +38,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Security contract tests
+        run: npm run test:unit -- tests/security/asal5-contracts.test.ts
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Production security probe
