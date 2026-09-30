@@ -1,4 +1,5 @@
 import { formatDateTime } from '../lib/format'
+import { AvenizePerspectiveSurface } from '../components/ui/avenize-perspective-surface'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, Send, Loader2, Database, RotateCcw, ShieldCheck, GitBranch, CheckCircle2, XCircle, Clock3 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -21,11 +22,13 @@ function PlanCard({plan,onExecute,onRequestApproval,executing,approval}:{plan:Sa
   const intent=action?getSarahActionIntent(plan.objective,action):undefined
   const needsApproval=Boolean(plan.approvalRequired||intent?.requiresApproval)
   return <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-3 mt-3">
+    <AvenizePerspectiveSurface module="intelligence" density="focus">
     <div className="flex items-center justify-between gap-3 mb-2"><div className="flex items-center gap-2 text-xs font-semibold text-[var(--av-text)]"><GitBranch size={13} className="text-[var(--av-primary)]"/> Sarah plan</div><span className="text-[10px] uppercase tracking-wide text-[var(--av-text-muted)]">{plan.mode}</span></div>
     <div className="space-y-1.5">{plan.nodes.map((node,index)=><div key={node.id} className="flex items-center gap-2 text-[11px]"><span className="w-5 h-5 rounded-full border border-[var(--av-border)] flex items-center justify-center text-[9px] text-[var(--av-text-muted)]">{index+1}</span><span className="text-[var(--av-text)]">{NODE_LABELS[node.id]??node.id}</span>{node.requiresApproval&&<span className="ml-auto inline-flex items-center gap-1 text-[10px] text-[var(--av-text-muted)]"><ShieldCheck size={11}/> approval</span>}</div>)}</div>
     {action&&needsApproval&&<div className="mt-3 rounded-lg border border-[var(--av-border)] p-3 space-y-1.5"><div className="flex items-center gap-2 text-xs font-semibold text-[var(--av-text)]"><ShieldCheck size={13}/> Approval required</div><div className="text-[11px] text-[var(--av-text-muted)]"><strong className="text-[var(--av-text)]">Change:</strong> {intent?.requestedChange}</div><div className="text-[11px] text-[var(--av-text-muted)]"><strong className="text-[var(--av-text)]">Target:</strong> {intent?.target} · <strong className="text-[var(--av-text)]">Risk:</strong> {intent?.risk}</div><div className="text-[10px] text-[var(--av-text-muted)]">{intent?.rationale}</div>{approval?.status==='awaiting_approval'?<div className="pt-1 flex items-center gap-1.5 text-[10px] text-[var(--av-text-muted)]"><Clock3 size={11}/> Awaiting an authorized approver · {approval.runId.slice(0,8)}</div>:<button type="button" onClick={onRequestApproval} disabled={executing} className="mt-1 w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs font-medium text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] disabled:opacity-50 flex items-center justify-center gap-2">{executing?<Loader2 size={13} className="animate-spin"/>:<ShieldCheck size={13}/>}Request approval</button>}</div>}
     {action&&!needsApproval&&<button type="button" onClick={onExecute} disabled={executing} className="mt-3 w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs font-medium text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] disabled:opacity-50 flex items-center justify-center gap-2">{executing?<Loader2 size={13} className="animate-spin"/>:<CheckCircle2 size={13}/>}Execute this action</button>}
     <div className="mt-2 pt-2 border-t border-[var(--av-border)] text-[10px] text-[var(--av-text-muted)]">{needsApproval?'No browser-side approval flag is trusted. Approval is checked server-side against the business membership and action risk.':'Bounded, evidence-first plan · no action is claimed complete without verification.'}</div>
+    </AvenizePerspectiveSurface>
   </div>
 }
 
