@@ -168,7 +168,7 @@ export default function MPRPage() {
         </Section>
       )}
 
-      <div className="rounded-2xl bg-white p-5 shadow-[var(--av-shadow-sm)] mb-4"><div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="av-card-base av-visual-card av-visual-card--signal p-5 mb-4"><div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <SummaryStat label="Business Health" value={hasHealth ? `${health!.overall_score}/100` : '—'} tone={hasHealth ? scoreTone(health!.overall_score!) : 'var(--av-text-muted)'} icon={HeartPulse} />
         <SummaryStat label="Objectives" value={s.objective_count} tone="var(--av-text)" icon={Target} />
         <SummaryStat label="Open Risks" value={s.open_risks} sub={`${s.high_risks} high`} tone={s.open_risks > 0 ? 'var(--av-warning)' : 'var(--av-success)'} icon={ShieldAlert} />
@@ -204,7 +204,7 @@ export default function MPRPage() {
 
 function Section({ title, icon: Icon, collapsible, children }: { title: string; icon: any; collapsible?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(true)
-  return <div className="rounded-2xl bg-white p-5 shadow-[var(--av-shadow-sm)] mb-4 print:shadow-none print:border print:border-gray-200"><button onClick={() => collapsible && setOpen(!open)} className="w-full flex items-center gap-1.5 mb-3 print:pointer-events-none"><Icon size={16} className="text-[var(--av-primary)]" /><h3 className="text-sm font-semibold text-[var(--av-text)] flex-1 text-left">{title}</h3></button>{open && children}</div>
+  return <div className="av-card-base av-visual-card av-visual-card--signal p-5 mb-4 print:shadow-none print:border print:border-gray-200"><button onClick={() => collapsible && setOpen(!open)} className="w-full flex items-center gap-1.5 mb-3 print:pointer-events-none"><Icon size={16} className="text-[var(--av-primary)]" /><h3 className="text-sm font-semibold text-[var(--av-text)] flex-1 text-left">{title}</h3></button>{open && children}</div>
 }
 
 function SummaryStat({ label, value, sub, tone, icon: Icon }: { label: string; value: any; sub?: string; tone: string; icon: any }) {
