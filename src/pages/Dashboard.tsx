@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
+import { AvenizePerspectiveSurface } from '../components/ui/avenize-perspective-surface'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -47,6 +48,7 @@ function ViewPicker({ value, onChange }: { value: View; onChange: (v: View) => v
   const [open, setOpen] = useState(false)
   const Icon = VIEW_ICONS[value]
   return (
+    <AvenizePerspectiveSurface module="dashboard" density="explore">
     <div className="relative">
       <button onClick={() => setOpen(v => !v)} className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] hover:bg-[var(--av-surface-2)]">
         <Icon size={15} />{VIEW_LABELS[value]}<ChevronDown size={14} />
@@ -742,6 +744,7 @@ export default function Dashboard() {
           </div>
         </div>
       </Card>
+    </AvenizePerspectiveSurface>
     </div>
   )
 }
