@@ -29,6 +29,8 @@
     "mobile:doctor": "npx cap doctor",
     "avenize:control-plane": "python3 scripts/avenize_control_plane.py",
     "avenize:security-audit": "python3 scripts/security_launch_audit.py",
+    "avenize:security-hardening": "node scripts/security-hardening-gate.mjs",
+    "avenize:dependency-audit": "npm audit --omit=dev --audit-level=high",
     "avenize:brand:check": "python3 scripts/check_brand_constitution.py",
     "avenize:ui:constitution": "python3 scripts/check_ui_constitution.py",
     "avenize:governance": "python3 scripts/governance/avenize_governance.py",
