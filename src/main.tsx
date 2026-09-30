@@ -9,6 +9,7 @@ import './index.css'
 import './styles/app-brand-overrides.css'
 import './styles/avenize-brand-final.css'
 import './styles/avenize-visual-system.css'
+import './styles/avenize-material-system.css'
 import './styles/accessibility-overrides.css'
 import './styles/avenize-final-experience.css'
 import './styles/avenize-redesign-closeout.css'
@@ -22,15 +23,10 @@ import PremiumMotion from './components/PremiumMotion'
 import MarketingLaunchBridge from './components/MarketingLaunchBridge'
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
-// Mark the authenticated browser surface so the app-only visual system never
-// changes the public Avenize marketing site.
 if (typeof document !== 'undefined') {
   const host = window.location.hostname
-  if (host === 'app.avenize.com') {
-    document.documentElement.dataset.avenizeSurface = 'app'
-  } else if (host === 'avenize.com' || host === 'www.avenize.com' || host === 'localhost' || host === '127.0.0.1') {
-    document.documentElement.dataset.avenizeSurface = 'public'
-  }
+  if (host === 'app.avenize.com') document.documentElement.dataset.avenizeSurface = 'app'
+  else if (host === 'avenize.com' || host === 'www.avenize.com' || host === 'localhost' || host === '127.0.0.1') document.documentElement.dataset.avenizeSurface = 'public'
 }
 
 initErrorCapture()
@@ -45,8 +41,8 @@ const recoverRuntimeState = async () => {
   const key = 'avenize-runtime-recovery'
   if (sessionStorage.getItem(key) === '1') return
   sessionStorage.setItem(key, '1')
-  try { const registrations = await navigator.serviceWorker?.getRegistrations(); await Promise.all((registrations ?? []).map((registration) => registration.unregister())) } catch { /* best effort */ }
-  try { const cacheNames = await caches.keys(); await Promise.all(cacheNames.map((name) => caches.delete(name))) } catch { /* best effort */ }
+  try { const registrations = await navigator.serviceWorker?.getRegistrations(); await Promise.all((registrations ?? []).map((registration) => registration.unregister())) } catch {}
+  try { const cacheNames = await caches.keys(); await Promise.all(cacheNames.map((name) => caches.delete(name))) } catch {}
   window.location.reload()
 }
 
@@ -59,14 +55,13 @@ if (Capacitor.isNativePlatform()) {
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
       window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
-    } catch { /* Ignore unrelated or malformed native URLs. */ }
+    } catch {}
   })
-}
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
-
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
