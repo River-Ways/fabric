@@ -48,7 +48,6 @@ function ViewPicker({ value, onChange }: { value: View; onChange: (v: View) => v
   const [open, setOpen] = useState(false)
   const Icon = VIEW_ICONS[value]
   return (
-    <AvenizePerspectiveSurface module="dashboard" density="explore">
     <div className="relative">
       <button onClick={() => setOpen(v => !v)} className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] hover:bg-[var(--av-surface-2)]">
         <Icon size={15} />{VIEW_LABELS[value]}<ChevronDown size={14} />
@@ -386,7 +385,8 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl">
+      <AvenizePerspectiveSurface module="dashboard" density="explore">
+    <div className="mx-auto max-w-7xl">
         <AvenizeState kind="loading" title="Preparing your business view" description="Bringing together the information that matters to you." />
       </div>
     )
