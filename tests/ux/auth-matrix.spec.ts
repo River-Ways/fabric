@@ -33,11 +33,13 @@ test.describe('Auth launch matrix — public surface', () => {
     await expect(page.getByRole('button', { name: /reset|send|link/i })).toBeVisible()
   })
 
-  test('update-password route renders (recovery target)', async ({ page }) => {
+  test('update-password route renders safely without a recovery session', async ({ page }) => {
     await page.goto('/update-password')
-    // Must not 404 or crash — the page renders its form or an auth notice
+    // A direct visit has no recovery session: it must render a safe expiry/invalid-link state,
+    // never expose an enabled password update action.
     await expect(page.locator('body')).not.toContainText('404')
-    await expect(page.locator('input[type="password"]').first()).toBeVisible()
+    await expect(page.getByText(/expired or invalid/i)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('button', { name: /update password/i })).toBeDisabled()
   })
 
   test('/auth/callback renders a completing state (not a crash)', async ({ page }) => {
