@@ -1,4 +1,5 @@
 import { formatDate } from '../lib/format'
+import { AvenizePerspectiveSurface } from '../components/ui/avenize-perspective-surface'
 import { useEffect, useState } from 'react'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -345,6 +346,7 @@ export default function People() {
   }
 
   return (
+    <AvenizePerspectiveSurface module="hr" density="work">
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-black">People</h1>
@@ -858,6 +860,7 @@ export default function People() {
         { label: 'Time', path: '/app/time', description: 'Track attendance' },
         { label: 'Tasks', path: '/app/tasks', description: 'Assign tasks' },
       ]} />
+    </AvenizePerspectiveSurface>
     </div>
   )
 }
