@@ -1,0 +1,31 @@
+/* Avenize Material + Interaction System */
+:root {
+  --av-material-metal-bg: linear-gradient(145deg, #eef1f4 0%, #d9dee4 48%, #f8fafb 100%);
+  --av-material-metal-edge: rgba(32,33,36,.16);
+  --av-material-glass-bg: color-mix(in srgb, var(--av-design-surface) 72%, transparent);
+  --av-material-glass-edge: color-mix(in srgb, var(--av-design-text) 12%, transparent);
+  --av-material-obsidian-bg: #111315;
+  --av-material-obsidian-surface: #181b1f;
+  --av-material-obsidian-edge: rgba(255,255,255,.12);
+  --av-material-ease: cubic-bezier(.2,0,0,1);
+}
+.av-material-metal { background:var(--av-material-metal-bg); border:1px solid var(--av-material-metal-edge); color:var(--av-design-text); box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 2px 8px rgba(32,33,36,.10); }
+.av-material-metal:hover { box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 5px 16px rgba(32,33,36,.14); transform:translateY(-1px); }
+.av-material-glass { background:var(--av-material-glass-bg); border:1px solid var(--av-material-glass-edge); box-shadow:0 12px 32px rgba(32,33,36,.10),inset 0 1px 0 rgba(255,255,255,.55); backdrop-filter:blur(18px) saturate(125%); -webkit-backdrop-filter:blur(18px) saturate(125%); }
+@supports not (backdrop-filter:blur(1px)) { .av-material-glass { background:var(--av-design-surface); } }
+.av-material-obsidian { background:var(--av-material-obsidian-bg); color:#f4f5f7; border:1px solid var(--av-material-obsidian-edge); box-shadow:0 18px 48px rgba(0,0,0,.24); }
+.av-material-obsidian-surface { background:var(--av-material-obsidian-surface); color:#f4f5f7; border:1px solid var(--av-material-obsidian-edge); }
+.av-interactive { touch-action:manipulation; transition:transform 160ms var(--av-material-ease),box-shadow 160ms var(--av-material-ease),border-color 160ms var(--av-material-ease),background-color 160ms var(--av-material-ease); }
+.av-interactive:active { transform:translateY(0); }
+.av-interactive:disabled { cursor:not-allowed; opacity:.55; }
+.av-loading { position:relative; overflow:hidden; background:var(--av-design-surface-muted); color:transparent; border-radius:var(--av-design-radius-md); }
+.av-loading::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent); animation:av-loading-shimmer 1.15s var(--av-material-ease) infinite; }
+@keyframes av-loading-shimmer { to { transform:translateX(100%); } }
+.av-loading--static::after { display:none; }
+.av-security-state { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+.av-security-state__indicator { width:8px; height:8px; margin-top:.45rem; flex:0 0 auto; border-radius:50%; background:currentColor; }
+.av-security-state[data-status="pass"] { color:var(--av-design-success); }
+.av-security-state[data-status="warn"] { color:var(--av-design-warning); }
+.av-security-state[data-status="fail"] { color:var(--av-design-danger); }
+@media (prefers-reduced-motion:reduce) { .av-material-metal,.av-interactive{transition:none}.av-material-metal:hover,.av-interactive:active{transform:none}.av-loading::after{animation:none} }
+@media (max-width:767px) { .av-material-glass{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)} }
