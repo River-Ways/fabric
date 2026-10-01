@@ -53,7 +53,8 @@ const CSV_HEADERS = ['full_name', 'email', 'phone', 'company_name', 'source', 'i
 
 function escapeCsv(value: unknown) {
   const text = value == null ? '' : String(value)
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  return /[",
+\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
 function parseCsvLine(line: string) {
@@ -75,7 +76,8 @@ function parseCsvLine(line: string) {
 }
 
 function parseCsv(text: string) {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim())
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?
+/).filter(line => line.trim())
   if (!lines.length) return []
   const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().trim())
   return lines.slice(1).map(line => {
@@ -196,7 +198,8 @@ export default function LeadsPage() {
   function exportLeads() {
     if (!filteredLeads.length) { showToast('There are no leads to export with the current filters', 'info'); return }
     const rows = filteredLeads.map(lead => CSV_HEADERS.map(header => escapeCsv(lead[header])))
-    const csv = [CSV_HEADERS.join(','), ...rows.map(row => row.join(','))].join('\r\n')
+    const csv = [CSV_HEADERS.join(','), ...rows.map(row => row.join(','))].join('\r
+')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -246,7 +249,9 @@ export default function LeadsPage() {
   }
 
   function downloadTemplate() {
-    const csv = `${CSV_HEADERS.join(',')}\r\nJohn Doe,john@example.com,08000000000,Example Ltd,website,product,Interested in your service,new\r\n`
+    const csv = `${CSV_HEADERS.join(',')}\r
+John Doe,john@example.com,08000000000,Example Ltd,website,product,Interested in your service,new\r
+`
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a'); link.href = url; link.download = 'avenize-leads-template.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url)
