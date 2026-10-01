@@ -675,3 +675,46 @@ Motion with purpose.
 Intelligence without noise.  
 Power without complexity.  
 Simplicity without weakness.**
+
+
+## 26 — MATERIAL, SECURITY AND TRUSTED INTERACTION
+
+Material is semantic, not decorative.
+
+### Metal
+Metal treatment is reserved for high-signal objects, controls or moments where physical affordance improves recognition. It must not become a page-wide skin.
+
+### Liquid glass
+Glass is selective hierarchy: overlays, transient navigation, focused panels or surfaces that genuinely benefit from depth. It must have an opaque/fallback treatment when backdrop filtering is unavailable and must never obscure business information.
+
+### Obsidian
+Obsidian is reserved for high-focus contexts such as security, AI/developer tooling or deliberate dark inspection surfaces. It is not a second brand.
+
+### Loading
+Loading communicates structure. Skeletons mirror the content they replace; progress is shown when work is measurable; spinners are limited to immediate controls. Loading must never make the product feel frozen.
+
+### Direct manipulation
+Touch, drag, press and other direct interactions must feel immediate, reversible where practical and safe on mobile. Every direct-manipulation pattern must respect keyboard access and reduced motion.
+
+### Security visibility
+Security states are visible without exposing secrets. Use explicit **pass / warn / fail** semantics, plain-language explanations and recovery actions. Never render credentials, tokens, raw provider errors or internal security implementation details into ordinary product UI.
+
+### Security is part of UX
+HTTPS, secure session handling, secret boundaries, dependency security, error boundaries and recovery are not separate from experience quality. A trustworthy interface must make secure behavior the default while explaining meaningful security outcomes to the user.
+
+### State and recovery contract
+Every security-sensitive or consequential action must define its meaningful states: ready, processing, success, warning, failure, denied and recoverable where applicable. Error messages explain what happened, what it means and what the user can safely do next.
+
+### Perspective contract
+Every important Avenize surface should support the product perspective loop:
+
+**See → Understand → Decide → Act → Learn → Improve**
+
+- **See:** make the important signal recognizable.
+- **Understand:** explain context, relationship and implication.
+- **Decide:** expose the meaningful choice.
+- **Act:** make the next action obvious and safe.
+- **Learn:** preserve the result, history or feedback.
+- **Improve:** feed the outcome back into the next business cycle.
+
+The perspective loop is a product behavior standard, not a decorative marketing label.
