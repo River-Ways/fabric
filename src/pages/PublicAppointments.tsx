@@ -313,7 +313,7 @@ export default function PublicAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--av-surface-2)]"> flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-[var(--av-primary)]" />
       </div>
     )
