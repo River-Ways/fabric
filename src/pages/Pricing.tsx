@@ -1,3 +1,4 @@
+import AvenizeMark from '../components/AvenizeMark'
 import { formatCurrency } from '../lib/format'
 import { getActiveLocale } from '../lib/localizationRuntime'
 
@@ -43,7 +44,7 @@ function PricingNavbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="av-marketing-nav__inner flex items-center justify-between gap-4">
           <Link to={session ? "/app" : "/"} className="flex items-center gap-2.5 min-h-11 font-semibold text-lg" style={{ color: 'var(--av-text)' }} onClick={close}>
-            <span className="av-marketing-logo" aria-hidden="true">A</span>
+            <AvenizeMark size={36} aria-label="Avenize" className="text-[var(--av-text)]" />
             Avenize
           </Link>
           <div className="hidden md:flex items-center gap-1">
