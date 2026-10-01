@@ -528,19 +528,19 @@ function PerformanceTab(_props: { businessId?: string }) {
                 </div>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-                <div className="bg-black/10 rounded-lg p-2">
+                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
                   <div className="text-xs text-[var(--av-text)]">Quality</div>
                   <div className="font-medium">{review.rating_quality || 0}/5</div>
                 </div>
-                <div className="bg-black/10 rounded-lg p-2">
+                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
                   <div className="text-xs text-[var(--av-text)]">Productivity</div>
                   <div className="font-medium">{review.rating_productivity || 0}/5</div>
                 </div>
-                <div className="bg-black/10 rounded-lg p-2">
+                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
                   <div className="text-xs text-[var(--av-text)]">Communication</div>
                   <div className="font-medium">{review.rating_communication || 0}/5</div>
                 </div>
-                <div className="bg-black/10 rounded-lg p-2">
+                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
                   <div className="text-xs text-[var(--av-text)]">Teamwork</div>
                   <div className="font-medium">{review.rating_teamwork || 0}/5</div>
                 </div>
