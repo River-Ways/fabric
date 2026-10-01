@@ -351,7 +351,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
         <div className="bg-white rounded-2xl  p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Zap size={14} className="text-[#8B5CF6]" />
+            <Zap size={14} className="text-[var(--av-accent)]" />
             <span className="text-xs text-black uppercase tracking-wide">Total runs</span>
           </div>
           <p className="text-2xl font-bold text-black">
@@ -518,7 +518,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Won deal → Create follow-up task"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                  className="w-full px-4 py-3 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                 />
               </div>
 
@@ -529,7 +529,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What does this automation do?"
-                  className="w-full px-4 py-2 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/30"
+                  className="w-full px-4 py-2 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                 />
               </div>
 
@@ -550,7 +550,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       }}
                       className={`p-3 rounded-xl border text-left transition ${
                         triggerType === trigger.type
-                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/5'
+                          ? 'border-[var(--av-accent)] bg-[var(--av-accent)]/5'
                           : 'border-black/[0.08] hover:border-black/[0.15]'
                       }`}
                     >
@@ -598,7 +598,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       }}
                       className={`p-3 rounded-xl border text-left transition ${
                         actionType === action.type
-                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/5'
+                          ? 'border-[var(--av-accent)] bg-[var(--av-accent)]/5'
                           : 'border-black/[0.08] hover:border-black/[0.15]'
                       }`}
                     >
