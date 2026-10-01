@@ -72,7 +72,7 @@ export default function LandingCanonical() {
               Avenize connects customers, money, people, projects and everyday work into one understandable business view.
             </p>
             <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-              <Link to="/signup" className="av-primary-cta">Get started <ArrowRight size={18} /></Link>
+              <Link to="/signup" className="av-primary-cta av-perspective-action">Get started <ArrowRight size={18} /></Link>
               <Link to="/pricing" className="av-secondary-cta">See pricing</Link>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm" style={{ color: 'var(--av-text-secondary)' }}>
@@ -132,7 +132,7 @@ export default function LandingCanonical() {
       </section>
 
       <section id="why" className="av-public-section av-public-divider px-4 py-24 sm:px-6">
-        <div className="mx-auto max-w-6xl">
+        <div className="av-perspective-surface">
           <div className="max-w-3xl">
             <p className="mb-3 text-sm font-semibold" style={{ color: 'var(--av-primary)' }}>Make the complexity invisible</p>
             <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">The system can be powerful without making you think like the system.</h2>
@@ -184,15 +184,15 @@ export default function LandingCanonical() {
         </div>
       </section>
 
-      <section id="experience" className="av-public-section px-4 py-24 sm:px-6">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:items-center">
+      <section id="experience" className="av-perspective-section av-public-section px-4 sm:px-6">
+        <div className="av-perspective-surface grid gap-12 lg:grid-cols-2 lg:items-center">
           <div>
             <p className="mb-3 text-sm font-semibold" style={{ color: 'var(--av-primary)' }}>Designed around people</p>
             <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">Different roles. One business picture.</h2>
             <p className="mt-5 text-lg leading-relaxed" style={{ color: 'var(--av-text-secondary)' }}>
               The founder does not need the same view as finance. Finance does not need the same view as a project lead. The relationships remain connected while the experience stays focused.
             </p>
-            <Link to="/signup" className="av-primary-cta mt-8">Start with Avenize <ArrowRight size={18} /></Link>
+            <Link to="/signup" className="av-primary-cta av-perspective-action mt-8">Start with Avenize <ArrowRight size={18} /></Link>
           </div>
 
           <div className="av-perspective-panel">
