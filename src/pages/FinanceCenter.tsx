@@ -27,11 +27,11 @@ export default function FinanceCenter() {
   ]
 
   return (
-    <div className="pb-20">
+    <div className="pb-20" data-avenize-surface="finance" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-black">Finance Center</h1>
-          <p className="text-sm text-black">Tax, Banking & Receivables</p>
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">Finance Center</h1>
+          <p className="text-sm text-[var(--av-text)]">Tax, Banking & Receivables</p>
         </div>
       </div>
 
@@ -41,10 +41,10 @@ export default function FinanceCenter() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as FinanceTab)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
+            className={`av-direct-manipulation flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab.id
-                ? 'avenize-gradient text-white'
-                : 'bg-white text-black/60 hover:bg-black/10'
+                ? 'bg-[var(--av-primary)] text-white'
+                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'
             }`}
           >
             <tab.icon size={16} />
@@ -109,47 +109,47 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
             </div>
             <div>
               <div className="text-2xl font-bold">{formatCompactCurrency(stats.totalDebtors)}</div>
-              <div className="text-xs text-black">Debtors (Receivable)</div>
+              <div className="text-xs text-[var(--av-text)]">Debtors (Receivable)</div>
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
               <div className="text-2xl font-bold">{formatCompactCurrency(stats.totalCreditors)}</div>
-              <div className="text-xs text-black">Creditors (Payable)</div>
+              <div className="text-xs text-[var(--av-text)]">Creditors (Payable)</div>
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <FileText size={20} className="text-[var(--av-primary)]500" />
             </div>
             <div>
               <div className="text-2xl font-bold">{formatCompactCurrency(stats.pendingVAT)}</div>
-              <div className="text-xs text-black">Pending VAT</div>
+              <div className="text-xs text-[var(--av-text)]">Pending VAT</div>
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <Banknote size={20} className="text-[var(--av-success)]" />
             </div>
             <div>
               <div className="text-2xl font-bold">{formatCompactCurrency(stats.bankBalance)}</div>
-              <div className="text-xs text-black">Bank Balance</div>
+              <div className="text-xs text-[var(--av-text)]">Bank Balance</div>
             </div>
           </div>
         </div>
@@ -222,7 +222,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Bank Name" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="text" placeholder="Account Name" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="text" placeholder="Account Number" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
@@ -237,28 +237,28 @@ function BankingTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : accounts.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Banknote size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No bank accounts added</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Banknote size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No bank accounts added</p>
         </div>
       ) : (
         <div className="space-y-3">
           {accounts.map((account) => (
-            <div key={account.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
+            <div key={account.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                   <Building2 size={24} className="text-[var(--av-primary)]500" />
                 </div>
                 <div>
                   <h3 className="font-medium">{account.bank_name}</h3>
-                  <p className="text-sm text-black">{account.account_name} - {account.account_number}</p>
+                  <p className="text-sm text-[var(--av-text)]">{account.account_name} - {account.account_number}</p>
                 </div>
               </div>
               <div className="text-right">
                 <p className="font-semibold">{formatCurrency(account.balance, 'NGN')}</p>
-                <span className="text-xs bg-black/10 px-2 py-0.5 rounded capitalize">{account.account_type}</span>
+                <span className="text-xs bg-[var(--av-surface-2)] px-2 py-0.5 rounded capitalize">{account.account_type}</span>
               </div>
             </div>
           ))}
@@ -319,8 +319,8 @@ function VATTab({ businessId }: { businessId?: string }) {
           <p className="text-sm opacity-80">Total VAT</p>
           <h2 className="text-2xl font-bold">{formatCurrency(totalVAT, 'NGN')}</h2>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
-          <p className="text-sm text-black">Pending Filing</p>
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+          <p className="text-sm text-[var(--av-text)]">Pending Filing</p>
           <h2 className="text-2xl font-bold">{records.filter(r => r.status === 'pending').length}</h2>
         </div>
       </div>
@@ -333,7 +333,7 @@ function VATTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="sales">Sales VAT</option>
             <option value="purchase">Purchase VAT</option>
@@ -352,22 +352,22 @@ function VATTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : records.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <FileText size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No VAT records</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <FileText size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No VAT records</p>
         </div>
       ) : (
         <div className="space-y-3">
           {records.map((record) => (
-            <div key={record.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
+            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs px-2 py-0.5 rounded ${record.record_type === 'sales' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'}`}>
                     {record.record_type}
                   </span>
-                  <span className="text-sm text-black">{record.invoice_number}</span>
+                  <span className="text-sm text-[var(--av-text)]">{record.invoice_number}</span>
                 </div>
                 <p className="font-medium mt-1">{record.client_name}</p>
               </div>
@@ -444,7 +444,7 @@ function WHTTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="withheld">WHT Withheld</option>
             <option value="received">WHT Received</option>
@@ -460,25 +460,25 @@ function WHTTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : records.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Receipt size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No WHT records</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Receipt size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No WHT records</p>
         </div>
       ) : (
         <div className="space-y-3">
           {records.map((record) => (
-            <div key={record.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
+            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs px-2 py-0.5 rounded ${record.record_type === 'withheld' ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' : 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'}`}>
                     {record.record_type}
                   </span>
-                  <span className="text-sm text-black">{record.service_type}</span>
+                  <span className="text-sm text-[var(--av-text)]">{record.service_type}</span>
                 </div>
                 <p className="font-medium mt-1">{record.beneficiary_name}</p>
-                <p className="text-sm text-black">{formatCurrency(record.gross_amount, 'NGN')} @ {record.withholding_rate}%</p>
+                <p className="text-sm text-[var(--av-text)]">{formatCurrency(record.gross_amount, 'NGN')} @ {record.withholding_rate}%</p>
               </div>
               <div className="text-right">
                 <p className="font-semibold text-[var(--av-warning)]">{formatCurrency(record.withholding_amount, 'NGN')}</p>
@@ -546,8 +546,8 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
           <p className="text-sm opacity-80">Total Outstanding</p>
           <h2 className="text-2xl font-bold">{formatCurrency(totalOutstanding, 'NGN')}</h2>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
-          <p className="text-sm text-black">Overdue</p>
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+          <p className="text-sm text-[var(--av-text)]">Overdue</p>
           <h2 className="text-2xl font-bold text-[var(--av-danger)]">{overdueCount}</h2>
         </div>
       </div>
@@ -560,7 +560,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
             <input type="email" placeholder="Email" value={form.client_email} onChange={(e) => setForm({ ...form, client_email: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
@@ -577,20 +577,20 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : debtors.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
           <CheckCircle2 size={48} className="mx-auto text-[var(--av-success)] mb-3" />
-          <p className="text-black">No outstanding debtors!</p>
+          <p className="text-[var(--av-text)]">No outstanding debtors!</p>
         </div>
       ) : (
         <div className="space-y-3">
           {debtors.map((debtor) => (
-            <div key={debtor.id} className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={debtor.id} className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{debtor.client_name}</h3>
-                  <p className="text-sm text-black">{debtor.invoice_number}</p>
+                  <p className="text-sm text-[var(--av-text)]">{debtor.invoice_number}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-[var(--av-danger)]">{formatCurrency(debtor.outstanding_amount, 'NGN')}</p>
@@ -601,7 +601,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
                   )}
                 </div>
               </div>
-              {debtor.due_date && <p className="text-sm text-black mt-2">Due: {formatDate(debtor.due_date)}</p>}
+              {debtor.due_date && <p className="text-sm text-[var(--av-text)] mt-2">Due: {formatDate(debtor.due_date)}</p>}
             </div>
           ))}
         </div>
@@ -668,7 +668,7 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Supplier Name" value={form.supplier_name} onChange={(e) => setForm({ ...form, supplier_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="email" placeholder="Email" value={form.supplier_email} onChange={(e) => setForm({ ...form, supplier_email: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
           <input type="text" placeholder="Bill/Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
@@ -682,20 +682,20 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : creditors.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <CreditCard size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No creditors</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <CreditCard size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No creditors</p>
         </div>
       ) : (
         <div className="space-y-3">
           {creditors.map((creditor) => (
-            <div key={creditor.id} className="av-visual-card av-visual-card--signal bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={creditor.id} className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{creditor.supplier_name}</h3>
-                  <p className="text-sm text-black">{creditor.invoice_number}</p>
+                  <p className="text-sm text-[var(--av-text)]">{creditor.invoice_number}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-[var(--av-warning)]">{formatCurrency(creditor.outstanding_amount, 'NGN')}</p>
