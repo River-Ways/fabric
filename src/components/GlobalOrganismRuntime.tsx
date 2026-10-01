@@ -6,6 +6,7 @@ export default function GlobalOrganismRuntime() {
   const location = useLocation()
 
   useEffect(() => {
+    if (location.pathname === '/' || location.pathname === '/pricing' || location.pathname.startsWith('/landing')) return
     const root = document.getElementById('root')
     if (!root) return
     root.classList.add('av-organism')
