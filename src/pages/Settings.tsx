@@ -22,13 +22,13 @@ export default function Settings() {
   ]
 
   return (
-    <div className="pb-20">
+    <div className="pb-20" data-avenize-surface="settings" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">{tr('settings', 'Settings')}</h1>
 
       {/* User Info */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6 mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-xl avenize-gradient flex items-center justify-center text-white text-xl font-bold">
+          <div className="w-14 h-14 rounded-xl bg-[var(--av-primary)] flex items-center justify-center text-white text-xl font-bold">
             {staff?.full_name?.charAt(0) || staff?.name?.charAt(0) || '?'}
           </div>
           <div>

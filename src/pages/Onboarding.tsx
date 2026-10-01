@@ -369,7 +369,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="av-product-surface av-onboarding-experience min-h-screen flex" data-avenize-onboarding="true" style={{ background: BRAND.surface }}>
+    <div className="av-product-surface av-onboarding-experience min-h-screen flex" data-avenize-onboarding="true" data-avenize-surface="onboarding" data-avenize-perspective="see-understand-decide-act-learn-improve" style={{ background: BRAND.surface }}>
       {/* Progress Sidebar */}
       <div className="hidden md:flex w-80 bg-white border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
@@ -417,7 +417,7 @@ export default function Onboarding() {
         <div className="p-8 border-t" style={{ borderColor: BRAND.border }}>
           <button
             onClick={signOut}
-            className="text-sm hover:underline"
+            className="av-direct-manipulation text-sm hover:underline"
             style={{ color: BRAND.textSecondary }}
           >
             Sign out
@@ -681,7 +681,7 @@ export default function Onboarding() {
             <button
               onClick={handleNext}
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[#1247A0] transition-colors shadow-sm hover:shadow-md"
+              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[#1247A0] transition-colors shadow-sm hover:shadow-md"
             >
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />
