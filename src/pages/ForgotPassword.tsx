@@ -41,7 +41,7 @@ export default function ForgotPassword() {
 
   if (success) {
     return (
-      <div className="av-auth-page min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[#F8F9FA]">
         <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
