@@ -258,7 +258,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
               </div>
               <div className="text-right">
                 <p className="font-semibold">{formatCurrency(account.balance, 'NGN')}</p>
-                <span className="text-xs bg-black/10 px-2 py-0.5 rounded capitalize">{account.account_type}</span>
+                <span className="text-xs bg-[var(--av-surface-2)] px-2 py-0.5 rounded capitalize">{account.account_type}</span>
               </div>
             </div>
           ))}
