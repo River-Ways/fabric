@@ -1,4 +1,4 @@
-import AvenizeMark from '../components/AvenizeMark'
+import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Menu, X, Users, Wallet, BriefcaseBusiness, FolderKanban, CalendarDays, ShieldCheck, Sparkles } from 'lucide-react'
