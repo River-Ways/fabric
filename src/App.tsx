@@ -1,4 +1,4 @@
-import { AvenizeMark } from '../components/AvenizeMark'
+import { AvenizeMark } from './components/AvenizeMark'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
