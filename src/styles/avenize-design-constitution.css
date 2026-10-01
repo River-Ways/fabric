@@ -2993,3 +2993,56 @@ button, a, input, select, textarea {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* ===== AGGRESSIVE CANONICAL MARKETING SURFACES =====
+   Root homepage primitives. Neutral-first, token-only, no competing visual language.
+*/
+.av-surface-card,
+.av-perspective-panel {
+  background: var(--av-surface-card, var(--av-surface));
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-xl, 20px);
+  box-shadow: var(--av-shadow-sm, 0 8px 30px rgba(15,23,42,.05));
+}
+
+.av-module-card {
+  min-height: 210px;
+  padding: 1.5rem;
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-xl, 20px);
+  background: var(--av-surface);
+  color: var(--av-text);
+  transition: transform var(--av-motion-normal) var(--av-motion-ease),
+              border-color var(--av-motion-normal) var(--av-motion-ease),
+              box-shadow var(--av-motion-normal) var(--av-motion-ease);
+}
+.av-module-card:hover,
+.av-module-card:focus-within {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--av-text) 18%, var(--av-border));
+  box-shadow: var(--av-shadow-md, 0 14px 40px rgba(15,23,42,.07));
+}
+.av-module-card--crm { border-top: 3px solid var(--av-module-crm, var(--av-primary)); }
+.av-module-card--finance { border-top: 3px solid var(--av-module-finance, var(--av-success)); }
+.av-module-card--hr { border-top: 3px solid var(--av-module-hr, var(--av-warning)); }
+.av-module-card--projects { border-top: 3px solid var(--av-module-projects, var(--av-accent)); }
+
+.av-cta-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-xl, 20px);
+  background: var(--av-surface-elevated, var(--av-surface));
+}
+@media (max-width: 767px) {
+  .av-cta-panel { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-module-card { transition: none; }
+  .av-module-card:hover,
+  .av-module-card:focus-within { transform: none; }
+}
