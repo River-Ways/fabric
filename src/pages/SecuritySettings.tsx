@@ -57,6 +57,7 @@ export default function SecuritySettings() {
   const [mfa, setMfa] = useState<MFAStatus | null>(null)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showSetup2FA, setShowSetup2FA] = useState(false)
   const [setupStep, setSetupStep] = useState<'verify' | 'backup'>('verify')
   const [totpSecret, setTotpSecret] = useState('')
@@ -74,8 +75,9 @@ export default function SecuritySettings() {
   const loadSecurity = async () => {
     if (!user) return
     setLoading(true)
+    setLoadError(null)
 
-    const { data: mfaData } = await supabase
+    const { data: mfaData, error: mfaError } = await supabase
       .from('user_mfa')
       .select('*')
       .eq('user_id', user.id)
@@ -93,12 +95,13 @@ export default function SecuritySettings() {
       })
     }
 
-    const { data: logsData } = await supabase
+    const { data: logsData, error: logsError } = await supabase
       .from('audit_logs')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(50)
 
+    if (mfaError || logsError) setLoadError('Security information could not be fully loaded. Check your connection and retry.')
     setAuditLogs((logsData as AuditLog[]) ?? [])
     setLoading(false)
   }
@@ -221,7 +224,8 @@ export default function SecuritySettings() {
     if (!user) return
     if (!confirm('Are you sure you want to disable 2FA? Your account will be less secure.')) return
 
-    await supabase.from('user_mfa').delete().eq('user_id', user.id)
+    const { error } = await supabase.from('user_mfa').delete().eq('user_id', user.id)
+    if (error) { showToast('Could not disable 2FA. Your security settings were not changed.', 'error'); return }
     setMfa(null)
     setShowSetup2FA(false)
     showToast('2FA has been disabled', 'info')
@@ -257,7 +261,7 @@ Each code can only be used once!`
 
   if (loading) {
     return (
-      <div className="animate-pulse space-y-4">
+      <div className="av-loading-structure space-y-4" aria-busy="true" aria-label="Loading security settings">
         <div className="h-8 bg-[var(--av-surface-3)] rounded w-48" />
         <div className="h-64 bg-[var(--av-surface-3)] rounded" />
       </div>
@@ -265,7 +269,8 @@ Each code can only be used once!`
   }
 
   return (
-    <div className="pb-20">
+    <div className="pb-20" data-avenize-surface="security" data-avenize-perspective="see-understand-decide-act-learn-improve">
+      {loadError && (<div className="av-state-error mb-6 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm" role="alert"><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 shrink-0" size={18} /><div className="flex-1"><p className="font-medium">Security data needs attention</p><p className="mt-1">{loadError}</p></div><button type="button" onClick={loadSecurity} className="av-direct-manipulation shrink-0 rounded-lg border border-current px-3 py-1.5 text-xs font-medium">Retry</button></div></div>)}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-medium text-[var(--av-text)]">Security</h1>
@@ -319,13 +324,9 @@ Each code can only be used once!`
                   </p>
                 </div>
                 {mfa?.enabled ? (
-                  <span className="px-3 py-1 rounded-full bg-[var(--av-success-soft)] text-[var(--av-success)] text-sm font-medium">
-                    Enabled
-                  </span>
+                  <span className="av-security-state" data-security="pass" aria-label="Two-factor authentication enabled"><CheckCircle2 size={14} /> Enabled</span>
                 ) : (
-                  <span className="px-3 py-1 rounded-full bg-[var(--av-warning-soft)] text-[var(--av-warning)] text-sm font-medium">
-                    Not Enabled
-                  </span>
+                  <span className="av-security-state" data-security="warn" aria-label="Two-factor authentication not enabled"><AlertTriangle size={14} /> Not Enabled</span>
                 )}
               </div>
             </div>
@@ -408,7 +409,7 @@ Each code can only be used once!`
                           track(ANALYTICS_EVENTS.SETTINGS_2FA_ENABLED)
                           setup2FA()
                         }}
-                        className="w-full px-4 py-3 rounded-xl avenize-gradient text-white text-sm font-medium"
+                        className="av-direct-manipulation w-full px-4 py-3 rounded-xl avenize-gradient text-white text-sm font-medium"
                       >
                         Set Up 2FA
                       </button>
