@@ -20,7 +20,7 @@ export default function LandingCanonical() {
   const [open, setOpen] = useState(false)
 
   return (
-    <main className="min-h-screen bg-[var(--av-surface)] text-[var(--av-text)]">
+    <main data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen bg-[var(--av-surface)] text-[var(--av-text)]">
       <header className="av-marketing-nav fixed inset-x-0 top-0 z-50" aria-label="Main navigation">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="av-marketing-nav__inner flex items-center justify-between">
