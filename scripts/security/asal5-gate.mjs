@@ -26,13 +26,13 @@ for (const [name,text] of [
 ]) {
   if (!/Strict-Transport-Security/.test(text)) failures.push(name + ': HSTS missing')
   if (!/Content-Security-Policy/.test(text)) failures.push(name + ': CSP missing')
-  if (/script-src[^\n]*unsafe-inline/.test(text)) failures.push(name + ': script-src still permits unsafe-inline')
+  if (/script-src[^;]*unsafe-inline/.test(text)) failures.push(name + ': script-src still permits unsafe-inline')
   if (!/X-Content-Type-Options/.test(text)) failures.push(name + ': nosniff missing')
   if (!/X-Frame-Options/.test(text)) failures.push(name + ': frame protection missing')
 }
 
 const index = fs.readFileSync('index.html','utf8')
-if (/<script(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')
+if (/<script(?![^>]*\bsrc\s*=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')
 if (/<style[\s>]/i.test(index)) failures.push('index.html: inline style remains')
 if (/document\.cookie/.test(index)) failures.push('index.html: document.cookie usage')
 
