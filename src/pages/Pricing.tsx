@@ -35,7 +35,7 @@ const money = (cents: number, currency: 'NGN' | 'USD') => formatCurrency(Math.ro
 const withVat = (cents: number) => Math.round(cents * 1.075)
 
 function PricingNavbar() {
-  const { session, loading: authLoading, signOut } = useAuth()
+  const { session, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const close = () => setMobileOpen(false)
   return (
