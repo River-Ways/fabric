@@ -31,11 +31,11 @@ export default function HumanResources() {
   ]
 
   return (
-    <div className="pb-20">
+    <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-black">Human Resources</h1>
-          <p className="text-sm text-black">Staff management & HR operations</p>
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">Human Resources</h1>
+          <p className="text-sm text-[var(--av-text)]">Staff management & HR operations</p>
         </div>
       </div>
 
@@ -45,10 +45,10 @@ export default function HumanResources() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as HRTab)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
+            className={`av-direct-manipulation flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
               activeTab === tab.id
-                ? 'avenize-gradient text-white'
-                : 'bg-white text-black/60 hover:bg-black/10'
+                ? 'bg-[var(--av-primary)] text-white'
+                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'
             }`}
           >
             <tab.icon size={16} />
@@ -169,14 +169,14 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               <Calendar size={20} className="text-[var(--av-warning)]" />
               <div>
                 <div className="text-sm font-medium">Public Holiday</div>
-                <div className="text-xs text-black">Tomorrow</div>
+                <div className="text-xs text-[var(--av-text)]">Tomorrow</div>
               </div>
             </div>
             <div className="flex items-center gap-3 p-3 bg-[var(--av-primary-soft)] rounded-xl">
               <Award size={20} className="text-blue-500" />
               <div>
                 <div className="text-sm font-medium">Performance Review</div>
-                <div className="text-xs text-black">Due in 5 days</div>
+                <div className="text-xs text-[var(--av-text)]">Due in 5 days</div>
               </div>
             </div>
           </div>
@@ -263,7 +263,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <div>
             <label className="block text-sm font-medium mb-1">Leave Type</label>
             <select
@@ -315,29 +315,29 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : requests.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Calendar size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No leave requests</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Calendar size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No leave requests</p>
         </div>
       ) : (
         <div className="space-y-3">
           {requests.map((req) => (
-            <div key={req.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={req.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.label || 'Leave'}</span>
-                  <p className="text-sm text-black">
+                  <p className="text-sm text-[var(--av-text)]">
                     {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
-                  <p className="text-sm text-black">{req.days_requested} day(s)</p>
+                  <p className="text-sm text-[var(--av-text)]">{req.days_requested} day(s)</p>
                 </div>
                 <span className={`text-xs px-3 py-1 rounded-full ${statusColors[req.status]}`}>
                   {req.status}
                 </span>
               </div>
-              {req.reason && <p className="text-sm text-black mt-2">{req.reason}</p>}
+              {req.reason && <p className="text-sm text-[var(--av-text)] mt-2">{req.reason}</p>}
             </div>
           ))}
         </div>
@@ -409,15 +409,15 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
   return (
     <div>
       {/* Quick Check In/Out */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="text-center">
           <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
-          <div className="text-black mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+          <div className="text-[var(--av-text)] mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
           {!isCheckedIn ? (
             <button
               onClick={handleCheckIn}
               disabled={checkingIn}
-              className="px-8 py-3 rounded-xl avenize-gradient text-white font-medium disabled:opacity-50"
+              className="px-8 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
             >
               {checkingIn ? 'Checking in...' : 'Check In'}
             </button>
@@ -439,20 +439,20 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
       {/* Today's Status */}
       {todayRecord && (
         <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-xl border border-black/[0.06] p-4 text-center">
-            <div className="text-sm text-black">Check In</div>
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
+            <div className="text-sm text-[var(--av-text)]">Check In</div>
             <div className="text-lg font-semibold">{todayRecord.check_in || '--:--'}</div>
           </div>
-          <div className="bg-white rounded-xl border border-black/[0.06] p-4 text-center">
-            <div className="text-sm text-black">Check Out</div>
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
+            <div className="text-sm text-[var(--av-text)]">Check Out</div>
             <div className="text-lg font-semibold">{todayRecord.check_out || '--:--'}</div>
           </div>
-          <div className="bg-white rounded-xl border border-black/[0.06] p-4 text-center">
-            <div className="text-sm text-black">Status</div>
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
+            <div className="text-sm text-[var(--av-text)]">Status</div>
             <div className={`text-lg font-semibold capitalize ${
               todayRecord.status === 'present' ? 'text-[var(--av-success)]' :
               todayRecord.status === 'late' ? 'text-[var(--av-warning)]' :
-              todayRecord.status === 'absent' ? 'text-[var(--av-danger)]' : 'text-black/60'
+              todayRecord.status === 'absent' ? 'text-[var(--av-danger)]' : 'text-[var(--av-text-muted)]'
             }`}>{todayRecord.status}</div>
           </div>
         </div>
@@ -461,16 +461,16 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
       {/* Recent Records */}
       <h3 className="font-medium mb-3">Recent Attendance</h3>
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : (
         <div className="space-y-2">
           {records.slice(0, 14).map((record) => (
-            <div key={record.id} className="bg-white rounded-xl border border-black/[0.06] p-3 flex items-center justify-between">
+            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Calendar size={16} className="text-black" />
+                <Calendar size={16} className="text-[var(--av-text)]" />
                 <span className="text-sm font-medium">{formatDate(record.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
               </div>
-              <div className="flex items-center gap-4 text-sm text-black">
+              <div className="flex items-center gap-4 text-sm text-[var(--av-text)]">
                 <span>In: {record.check_in || '--'}</span>
                 <span>Out: {record.check_out || '--'}</span>
                 <span className={`capitalize ${
@@ -509,16 +509,16 @@ function PerformanceTab(_props: { businessId?: string }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : reviews.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Award size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No performance reviews yet</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Award size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No performance reviews yet</p>
         </div>
       ) : (
         <div className="space-y-4">
           {reviews.map((review) => (
-            <div key={review.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-medium">{review.review_period || 'Review'}</span>
                 <div className="flex items-center gap-1">
@@ -529,32 +529,32 @@ function PerformanceTab(_props: { businessId?: string }) {
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
                 <div className="bg-black/10 rounded-lg p-2">
-                  <div className="text-xs text-black">Quality</div>
+                  <div className="text-xs text-[var(--av-text)]">Quality</div>
                   <div className="font-medium">{review.rating_quality || 0}/5</div>
                 </div>
                 <div className="bg-black/10 rounded-lg p-2">
-                  <div className="text-xs text-black">Productivity</div>
+                  <div className="text-xs text-[var(--av-text)]">Productivity</div>
                   <div className="font-medium">{review.rating_productivity || 0}/5</div>
                 </div>
                 <div className="bg-black/10 rounded-lg p-2">
-                  <div className="text-xs text-black">Communication</div>
+                  <div className="text-xs text-[var(--av-text)]">Communication</div>
                   <div className="font-medium">{review.rating_communication || 0}/5</div>
                 </div>
                 <div className="bg-black/10 rounded-lg p-2">
-                  <div className="text-xs text-black">Teamwork</div>
+                  <div className="text-xs text-[var(--av-text)]">Teamwork</div>
                   <div className="font-medium">{review.rating_teamwork || 0}/5</div>
                 </div>
               </div>
               {review.strengths && (
                 <div className="mb-2">
-                  <div className="text-xs text-black mb-1">Strengths</div>
-                  <p className="text-sm text-black/70">{review.strengths}</p>
+                  <div className="text-xs text-[var(--av-text)] mb-1">Strengths</div>
+                  <p className="text-sm text-[var(--av-text)]/70">{review.strengths}</p>
                 </div>
               )}
               {review.improvements && (
                 <div>
-                  <div className="text-xs text-black mb-1">Areas for Improvement</div>
-                  <p className="text-sm text-black/70">{review.improvements}</p>
+                  <div className="text-xs text-[var(--av-text)] mb-1">Areas for Improvement</div>
+                  <p className="text-sm text-[var(--av-text)]/70">{review.improvements}</p>
                 </div>
               )}
             </div>
@@ -629,7 +629,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showJobForm && (
-        <form onSubmit={handleCreateJob} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleCreateJob} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Job Title"
@@ -685,19 +685,19 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : (
         <div className="space-y-3">
           {jobs.map((job) => (
-            <div key={job.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={job.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{job.title}</h3>
-                  <p className="text-sm text-black">
+                  <p className="text-sm text-[var(--av-text)]">
                     {job.department && `${job.department} • `}{job.location}
                   </p>
                 </div>
-                <span className={`text-xs px-3 py-1 rounded-full ${job.status === 'open' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'}`}>
+                <span className={`text-xs px-3 py-1 rounded-full ${job.status === 'open' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'}`}>
                   {job.status}
                 </span>
               </div>
@@ -709,17 +709,17 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             <>
               <h3 className="font-medium mt-6 mb-3">Recent Applications ({applications.length})</h3>
               {applications.map((app) => (
-                <div key={app.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+                <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-medium">{app.full_name}</h4>
-                      <p className="text-sm text-black">{app.job_postings?.title || 'Position'}</p>
+                      <p className="text-sm text-[var(--av-text)]">{app.job_postings?.title || 'Position'}</p>
                     </div>
                     <span className={`text-xs px-3 py-1 rounded-full ${statusColors[app.status]}`}>
                       {app.status}
                     </span>
                   </div>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-black">
+                  <div className="flex items-center gap-4 mt-2 text-sm text-[var(--av-text)]">
                     {app.email && <span>{app.email}</span>}
                     {app.phone && <span>{app.phone}</span>}
                   </div>
@@ -753,7 +753,7 @@ function ContractsTab(_props: { businessId?: string }) {
     permanent: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
     contract: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     internship: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    casual: 'bg-white text-black',
+    casual: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
   }
 
   return (
@@ -761,16 +761,16 @@ function ContractsTab(_props: { businessId?: string }) {
       <h2 className="font-medium mb-4">My Contracts</h2>
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : contracts.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <FileText size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No contracts found</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <FileText size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No contracts found</p>
         </div>
       ) : (
         <div className="space-y-3">
           {contracts.map((contract) => (
-            <div key={contract.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={contract.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${typeColors[contract.contract_type]}`}>
@@ -782,12 +782,12 @@ function ContractsTab(_props: { businessId?: string }) {
                 </div>
                 {contract.salary_amount && (
                   <div className="text-right">
-                    <div className="text-sm text-black">Salary</div>
+                    <div className="text-sm text-[var(--av-text)]">Salary</div>
                     <div className="font-semibold">{formatCurrency(contract.salary_amount)}/{contract.salary_frequency}</div>
                   </div>
                 )}
               </div>
-              <div className="mt-2 flex items-center gap-4 text-sm text-black">
+              <div className="mt-2 flex items-center gap-4 text-sm text-[var(--av-text)]">
                 <span>Probation: {contract.probation_months} months</span>
                 <span>Notice: {contract.notice_period_days} days</span>
               </div>
@@ -834,35 +834,35 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
       {/* Department Distribution */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {Object.entries(departmentStats).map(([dept, count]) => (
-          <div key={dept} className="bg-white rounded-xl border border-black/[0.06] p-3">
-            <div className="text-xs text-black">{dept}</div>
+          <div key={dept} className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-3">
+            <div className="text-xs text-[var(--av-text)]">{dept}</div>
             <div className="text-xl font-semibold">{count as number}</div>
           </div>
         ))}
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : employees.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Users size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No employees found</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Users size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No employees found</p>
         </div>
       ) : (
         <div className="space-y-3">
           {employees.map((emp) => (
-            <div key={emp.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={emp.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-full bg-[var(--av-primary, #111111)] flex items-center justify-center text-white font-semibold">
                   {(emp.full_name || emp.name || 'U').charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1">
                   <div className="font-medium">{emp.full_name || emp.name}</div>
-                  <div className="text-sm text-black">{emp.department || 'No department'} • {emp.role}</div>
+                  <div className="text-sm text-[var(--av-text)]">{emp.department || 'No department'} • {emp.role}</div>
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-medium">{emp.email}</div>
-                  {emp.phone && <div className="text-xs text-black">{emp.phone}</div>}
+                  {emp.phone && <div className="text-xs text-[var(--av-text)]">{emp.phone}</div>}
                 </div>
               </div>
             </div>
@@ -902,25 +902,25 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : payslips.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Wallet size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No payslips available</p>
-          <p className="text-sm text-black mt-1">Payslips will appear after payroll processing</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Wallet size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No payslips available</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Payslips will appear after payroll processing</p>
         </div>
       ) : (
         <div className="space-y-3">
           {payslips.map((payslip) => (
             <div 
               key={payslip.id} 
-              className="bg-white rounded-2xl border border-black/[0.06] p-4 cursor-pointer hover:bg-black/10"
+              className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
               onClick={() => setSelectedPayslip(payslip)}
             >
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium">{formatDate(payslip.pay_period, { month: 'long', year: 'numeric' })}</div>
-                  <div className="text-sm text-black">
+                  <div className="text-sm text-[var(--av-text)]">
                     Basic: {formatCurrency(payslip.basic_salary)} • Net: {formatCurrency(payslip.net_pay)}
                   </div>
                 </div>
@@ -930,7 +930,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
                   }`}>
                     {payslip.status}
                   </span>
-                  <Download size={16} className="text-black" />
+                  <Download size={16} className="text-[var(--av-text)]" />
                 </div>
               </div>
             </div>
@@ -941,17 +941,17 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
       {/* Payslip Detail Modal */}
       {selectedPayslip && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
             <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
               <h3 className="font-semibold">Payslip - {formatDate(selectedPayslip.pay_period, { month: 'long', year: 'numeric' })}</h3>
-              <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-black/10 rounded">
+              <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-[var(--av-surface-2)] rounded">
                 <X size={20} />
               </button>
             </div>
             <div className="p-4 space-y-4">
               {/* Earnings */}
               <div>
-                <h4 className="text-sm font-medium text-black mb-2">EARNINGS</h4>
+                <h4 className="text-sm font-medium text-[var(--av-text)] mb-2">EARNINGS</h4>
                 <div className="space-y-2">
                   <div className="flex justify-between">
                     <span>Basic Salary</span>
@@ -990,7 +990,7 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
 
               {/* Deductions */}
               <div>
-                <h4 className="text-sm font-medium text-black mb-2">DEDUCTIONS</h4>
+                <h4 className="text-sm font-medium text-[var(--av-text)] mb-2">DEDUCTIONS</h4>
                 <div className="space-y-2">
                   {selectedPayslip.tax_deduction > 0 && (
                     <div className="flex justify-between">
@@ -1075,7 +1075,7 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {benefits.map((benefit) => (
-          <div key={benefit.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+          <div key={benefit.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
             <div className="flex items-center gap-3 mb-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 benefit.id === 'health' ? 'bg-red-100 text-[var(--av-danger)]' :
@@ -1088,11 +1088,11 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
               </div>
               <div>
                 <div className="font-medium">{benefit.name}</div>
-                <div className="text-xs text-black">{benefit.provider}</div>
+                <div className="text-xs text-[var(--av-text)]">{benefit.provider}</div>
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <span className={`text-xs px-2 py-0.5 rounded-full ${benefit.status === 'active' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'}`}>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${benefit.status === 'active' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'}`}>
                 {benefit.status}
               </span>
               <span className="text-sm font-medium">{benefit.coverage}</span>
@@ -1170,7 +1170,7 @@ function TrainingTab(_props: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Training Title"
@@ -1235,23 +1235,23 @@ function TrainingTab(_props: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : trainings.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <GraduationCap size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No training records</p>
-          <p className="text-sm text-black mt-1">Add your completed trainings and certifications</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <GraduationCap size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No training records</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Add your completed trainings and certifications</p>
         </div>
       ) : (
         <div className="space-y-3">
           {trainings.map((training) => (
-            <div key={training.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={training.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
-                  <GraduationCap size={20} className="text-black" />
+                  <GraduationCap size={20} className="text-[var(--av-text)]" />
                   <div>
                     <div className="font-medium">{training.title}</div>
-                    <div className="text-sm text-black">{training.provider}</div>
+                    <div className="text-sm text-[var(--av-text)]">{training.provider}</div>
                   </div>
                 </div>
                 <span className={`text-xs px-2 py-0.5 rounded-full ${typeColors[training.type]}`}>
@@ -1259,7 +1259,7 @@ function TrainingTab(_props: { businessId?: string }) {
                 </span>
               </div>
               <div className="flex items-center justify-between mt-2">
-                <span className="text-xs text-black">
+                <span className="text-xs text-[var(--av-text)]">
                   {training.start_date && formatDate(training.start_date)}
                   {training.end_date && ` - ${formatDate(training.end_date)}`}
                 </span>
