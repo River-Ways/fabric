@@ -1,3 +1,4 @@
+import AvenizeMark from '../components/AvenizeMark'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Menu, X, Users, Wallet, BriefcaseBusiness, FolderKanban, CalendarDays, ShieldCheck, Sparkles } from 'lucide-react'
@@ -24,7 +25,7 @@ export default function LandingCanonical() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="av-marketing-nav__inner flex items-center justify-between">
             <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="Avenize home">
-              <span className="av-marketing-logo" aria-hidden="true">A</span>
+              <AvenizeMark size={36} aria-label="Avenize" className="text-[var(--av-text)]" />
               <span className="text-lg font-semibold tracking-tight">Avenize</span>
             </Link>
 
