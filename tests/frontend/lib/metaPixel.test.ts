@@ -108,6 +108,7 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
 
   it('different references each fire (two real payments are two purchases)', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
