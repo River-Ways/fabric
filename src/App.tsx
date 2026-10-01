@@ -1,3 +1,4 @@
+import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
@@ -249,9 +250,7 @@ function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => 
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-4 text-center px-4">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-xl">A</span>
-          </div>
+          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Taking a moment to load your workspace…</p>
           <p className="text-sm text-[var(--av-text-muted)]">This usually finishes in a second. If it doesn't, check your connection and retry.</p>
           <button
@@ -267,9 +266,7 @@ function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => 
   return (
     <div className="min-h-screen flex items-center justify-center bg-white">
       <div className="flex flex-col items-center gap-4">
-        <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-          <span className="text-white font-bold text-xl">A</span>
-        </div>
+        <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
         <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
       </div>
     </div>
@@ -317,9 +314,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-4 text-center px-4 max-w-sm">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
-            <span className="text-white font-bold text-xl">A</span>
-          </div>
+          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Your access to this workspace was deactivated</p>
           <p className="text-sm text-[var(--av-text-muted)]">Contact your business owner or admin if you think this is a mistake.</p>
           <button
