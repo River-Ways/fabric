@@ -207,6 +207,64 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
   .av-perspective-action { width: 100%; }
 }
 
+/* ---------------- Perspective enforcement ----------------
+ * These rules make the agreed product perspectives executable across legacy
+ * screens without forcing every page into a new visual skin.
+ */
+[data-avenize-perspective] {
+  --av-perspective-page-gap: clamp(1.25rem, 2.5vw, 2rem);
+}
+[data-avenize-perspective] > * + * { margin-top: var(--av-perspective-page-gap); }
+[data-avenize-perspective] :is(button, a[href], [role='button']) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-avenize-perspective] :is(button, a[href], [role='button']):focus-visible,
+[data-avenize-perspective] :is(input, textarea, select):focus-visible {
+  outline: none;
+  box-shadow: var(--av-perspective-focus);
+}
+[data-avenize-perspective] :is(button, a[href], [role='button']) {
+  min-height: var(--av-perspective-touch);
+}
+[data-avenize-perspective] :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+[data-avenize-perspective] :is(p, li) {
+  text-wrap: pretty;
+}
+[data-avenize-perspective] :is(table) {
+  max-width: 100%;
+}
+[data-avenize-perspective] :is(img, video, svg) {
+  max-width: 100%;
+}
+[data-avenize-perspective] [data-priority='high'] { scroll-margin-top: 6rem; }
+
+/* One product language: suppress accidental legacy visual excess inside
+ * surfaces that explicitly opt into the perspective contract. */
+[data-avenize-perspective] .shadow-2xl,
+[data-avenize-perspective] .shadow-xl { box-shadow: var(--av-shadow-md) !important; }
+[data-avenize-perspective] .shadow-lg { box-shadow: var(--av-shadow-sm) !important; }
+[data-avenize-perspective] .rounded-3xl,
+[data-avenize-perspective] .rounded-[2rem] { border-radius: var(--av-radius-xl) !important; }
+
+@media (max-width: 767px) {
+  [data-avenize-perspective] { padding-inline: 0; }
+  [data-avenize-perspective] :is(input, textarea, select) { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-avenize-perspective] *,
+  [data-avenize-perspective] *::before,
+  [data-avenize-perspective] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ---------------- Logo contract ---------------- */
 .avenize-brand-mark { display: block; flex: 0 0 auto; color: var(--av-primary); transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard); }
 .avenize-brand-mark:hover { opacity: .88; }
