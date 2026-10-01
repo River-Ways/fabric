@@ -405,7 +405,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20">
+    <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20" data-avenize-surface="dashboard" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-sm text-[var(--av-text-secondary)]">Your workspace</p>
