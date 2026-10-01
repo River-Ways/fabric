@@ -76,6 +76,7 @@ const Events = lazy(() => import('./pages/Events'))
 const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingEnhanced = lazy(() => import('./pages/LandingEnhanced'))
+const LandingCanonical = lazy(() => import('./pages/LandingCanonical'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
 const PublicAnswers = lazy(() => import('./pages/PublicAnswers'))
 const PublicCompare = lazy(() => import('./pages/PublicCompare'))
@@ -376,7 +377,7 @@ function AppRoutes() {
       <RouteMeta />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-        <Route path="/" element={<LandingEnhanced />} />
+        <Route path="/" element={<LandingCanonical />} />
         <Route path="/growth" element={<GrowthTools />} />
         <Route path="/answers" element={<PublicAnswers />} />
         <Route path="/answers/:slug" element={<PublicAnswers />} />
