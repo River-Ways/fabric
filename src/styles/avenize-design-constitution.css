@@ -177,6 +177,36 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
   .av-full-height-app { --av-full-height-offset: 80px; }
 }
 
+/* ---------------- Perspective contract ----------------
+ * The design perspectives are expressed as product rules, not competing skins:
+ * clarity before decoration; hierarchy before density; relationships before
+ * isolated widgets; evidence before persuasion; one obvious next action;
+ * human-scale touch targets; continuity across routes; progressive disclosure.
+ */
+:root {
+  --av-perspective-content-max: 1200px;
+  --av-perspective-readable-max: 720px;
+  --av-perspective-section-gap: clamp(4rem, 8vw, 8rem);
+  --av-perspective-touch: 44px;
+  --av-perspective-focus: 0 0 0 3px color-mix(in srgb, var(--av-primary) 24%, transparent);
+}
+.av-perspective-surface { width: min(100%, var(--av-perspective-content-max)); margin-inline: auto; }
+.av-perspective-readable { max-width: var(--av-perspective-readable-max); }
+.av-perspective-section { padding-block: var(--av-perspective-section-gap); }
+.av-perspective-action { min-height: var(--av-perspective-touch); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.av-perspective-action:focus-visible { outline: none; box-shadow: var(--av-perspective-focus); }
+.av-perspective-grid { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
+.av-perspective-grid > * { min-width: 0; }
+.av-perspective-decision { border: 1px solid var(--av-border); border-radius: var(--av-radius-lg); background: var(--av-surface-elevated); box-shadow: var(--av-shadow-sm); }
+.av-perspective-decision[data-priority='high'] { border-color: color-mix(in srgb, var(--av-primary) 34%, var(--av-border)); box-shadow: var(--av-shadow-md); }
+.av-perspective-decision[data-priority='low'] { opacity: .82; }
+.av-perspective-muted { color: var(--av-text-secondary); }
+.av-perspective-context { color: var(--av-text-muted); font-size: .875rem; line-height: 1.45; }
+@media (max-width: 767px) {
+  .av-perspective-section { padding-block: clamp(3rem, 12vw, 5rem); }
+  .av-perspective-action { width: 100%; }
+}
+
 /* ---------------- Logo contract ---------------- */
 .avenize-brand-mark { display: block; flex: 0 0 auto; color: var(--av-primary); transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard); }
 .avenize-brand-mark:hover { opacity: .88; }
