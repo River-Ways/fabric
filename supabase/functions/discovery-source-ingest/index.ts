@@ -89,7 +89,12 @@ serve(async (req) => {
     .eq('active', true)
   if (staffError) return json({ error: 'Unable to resolve business membership' }, 500)
 
-  const staffByBusiness = new Map<string, string>((staff ?? []).map((r: any) => [r.business_id, r.id]).filter(([businessId, staffId]) => Boolean(businessId) && Boolean(staffId)))
+  const staffByBusiness = new Map<string, string>()
+  for (const row of staff ?? []) {
+    const businessId = String((row as { business_id?: unknown }).business_id ?? '')
+    const staffId = String((row as { id?: unknown }).id ?? '')
+    if (businessId && staffId) staffByBusiness.set(businessId, staffId)
+  }
   const businessIds = [...staffByBusiness.keys()]
   if (!businessIds.length) return json({ status: 'ok', observations_recorded: 0, businesses: 0 })
 
