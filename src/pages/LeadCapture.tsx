@@ -1,3 +1,4 @@
+import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
