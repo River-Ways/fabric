@@ -37,21 +37,20 @@ const withVat = (cents: number) => Math.round(cents * 1.075)
 function PricingNavbar() {
   const { session, loading: authLoading, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
-  if (authLoading || !session) return null
   const close = () => setMobileOpen(false)
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 border-b border-black/[0.08] bg-white/95 backdrop-blur" aria-label="Account navigation">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="min-h-16 flex items-center justify-between gap-4">
-          <Link to="/app" className="flex items-center gap-2 min-h-11 font-semibold text-lg text-black" onClick={close}>
+          <Link to={session ? "/app" : "/"} className="flex items-center gap-2 min-h-11 font-semibold text-lg" style={{ color: "var(--av-text)" }} onClick={close}>
             <span className="grid place-items-center w-8 h-8 rounded-lg bg-[var(--av-primary)] text-white text-sm font-bold" aria-hidden="true">A</span>
             Avenize
           </Link>
           <div className="hidden md:flex items-center gap-1">
-            <Link to="/app" className="px-3 min-h-10 inline-flex items-center text-sm text-black/65 hover:text-black">Business</Link>
+            {session && <Link to="/app" className="px-3 min-h-10 inline-flex items-center text-sm" style={{ color: "var(--av-text-secondary)" }}>Business</Link>}
             <Link to="/pricing" className="px-3 min-h-10 inline-flex items-center text-sm font-medium text-black">Pricing</Link>
-            <Link to="/resources" className="px-3 min-h-10 inline-flex items-center text-sm text-black/65 hover:text-black">Resources</Link>
-            <Link to="/answers" className="px-3 min-h-10 inline-flex items-center text-sm text-black/65 hover:text-black">Answers</Link>
+            <Link to="/resources" className="px-3 min-h-10 inline-flex items-center text-sm" style={{ color: "var(--av-text-secondary)" }}>Resources</Link>
+            <Link to="/answers" className="px-3 min-h-10 inline-flex items-center text-sm" style={{ color: "var(--av-text-secondary)" }}>Answers</Link>
           </div>
           <div className="flex items-center gap-2">
             <Link to="/app/settings/profile" className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-lg text-sm text-black/70 hover:bg-black/[0.04]" aria-label="Open profile">
@@ -68,10 +67,10 @@ function PricingNavbar() {
         </div>
         {mobileOpen && (
           <div className="md:hidden border-t border-black/[0.08] py-3 grid gap-1">
-            <Link to="/app" onClick={close} className="px-3 py-2 rounded-lg text-sm">Business</Link>
+            {session && <Link to="/app" onClick={close} className="px-3 py-2 rounded-lg text-sm">Business</Link>}
             <Link to="/pricing" onClick={close} className="px-3 py-2 rounded-lg text-sm font-medium">Pricing</Link>
             <Link to="/resources" onClick={close} className="px-3 py-2 rounded-lg text-sm">Resources</Link>
-            <Link to="/answers" onClick={close} className="px-3 py-2 rounded-lg text-sm">Answers</Link>
+            <Link to="/answers" onClick={close} className="px-3 py-2 rounded-lg text-sm">Answers</Link>\n            {!session && <Link to="/signup" onClick={close} className="px-3 py-2 rounded-lg text-sm font-medium">Get started</Link>}
             <Link to="/app/settings/profile" onClick={close} className="px-3 py-2 rounded-lg text-sm">Profile</Link>
             <button onClick={() => { close(); void signOut() }} className="px-3 py-2 rounded-lg text-left text-sm">Sign out</button>
           </div>
