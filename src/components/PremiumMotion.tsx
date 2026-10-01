@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom'
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import '../styles/premium-motion.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
