@@ -39,40 +39,58 @@ function PricingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const close = () => setMobileOpen(false)
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-black/[0.08] bg-white/95 backdrop-blur" aria-label="Account navigation">
+    <nav className="av-marketing-nav fixed top-0 left-0 right-0 z-50" aria-label="Main navigation">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="min-h-16 flex items-center justify-between gap-4">
-          <Link to={session ? "/app" : "/"} className="flex items-center gap-2 min-h-11 font-semibold text-lg" style={{ color: "var(--av-text)" }} onClick={close}>
-            <span className="grid place-items-center w-8 h-8 rounded-lg bg-[var(--av-primary)] text-white text-sm font-bold" aria-hidden="true">A</span>
+        <div className="av-marketing-nav__inner flex items-center justify-between gap-4">
+          <Link to={session ? "/app" : "/"} className="flex items-center gap-2.5 min-h-11 font-semibold text-lg" style={{ color: 'var(--av-text)' }} onClick={close}>
+            <span className="av-marketing-logo" aria-hidden="true">A</span>
             Avenize
           </Link>
           <div className="hidden md:flex items-center gap-1">
-            {session && <Link to="/app" className="px-3 min-h-10 inline-flex items-center text-sm" style={{ color: "var(--av-text-secondary)" }}>Business</Link>}
-            <Link to="/pricing" className="px-3 min-h-10 inline-flex items-center text-sm font-medium text-black">Pricing</Link>
-            <Link to="/resources" className="px-3 min-h-10 inline-flex items-center text-sm" style={{ color: "var(--av-text-secondary)" }}>Resources</Link>
-            <Link to="/answers" className="px-3 min-h-10 inline-flex items-center text-sm" style={{ color: "var(--av-text-secondary)" }}>Answers</Link>
+            {session && <Link to="/app" className="av-marketing-nav__link">Business</Link>}
+            <Link to="/pricing" className="av-marketing-nav__link">Pricing</Link>
+            <Link to="/resources" className="av-marketing-nav__link">Resources</Link>
+            <Link to="/answers" className="av-marketing-nav__link">Answers</Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/app/settings/profile" className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-lg text-sm text-black/70 hover:bg-black/[0.04]" aria-label="Open profile">
-              <UserCircle size={18} />
-              <span className="max-w-40 truncate">{session.user.email || 'Account'}</span>
-            </Link>
-            <button onClick={() => void signOut()} className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-lg text-sm text-black/70 hover:bg-black/[0.04]">
-              <LogOut size={17} /> Sign out
-            </button>
-            <button className="md:hidden min-h-11 min-w-11 grid place-items-center rounded-lg text-black" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle account navigation" aria-expanded={mobileOpen}>
+            {session ? (
+              <>
+                <Link to="/app/settings/profile" className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--av-radius-md)] text-sm" style={{ color: 'var(--av-text-secondary)' }} aria-label="Open profile">
+                  <UserCircle size={18} />
+                  <span className="max-w-40 truncate">{session.user.email || 'Account'}</span>
+                </Link>
+                <button onClick={() => void signOut()} className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--av-radius-md)] text-sm" style={{ color: 'var(--av-text-secondary)' }}>
+                  <LogOut size={17} /> Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="hidden sm:inline-flex min-h-10 items-center px-3 text-sm" style={{ color: 'var(--av-text-secondary)' }}>Sign in</Link>
+                <Link to="/signup" className="av-marketing-nav__cta hidden sm:inline-flex">Get started <ArrowRight size={15} /></Link>
+              </>
+            )}
+            <button className="md:hidden min-h-11 min-w-11 grid place-items-center rounded-[var(--av-radius-md)]" style={{ color: 'var(--av-text)' }} onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation" aria-expanded={mobileOpen}>
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {mobileOpen && (
-          <div className="md:hidden border-t border-black/[0.08] py-3 grid gap-1">
-            {session && <Link to="/app" onClick={close} className="px-3 py-2 rounded-lg text-sm">Business</Link>}
-            <Link to="/pricing" onClick={close} className="px-3 py-2 rounded-lg text-sm font-medium">Pricing</Link>
-            <Link to="/resources" onClick={close} className="px-3 py-2 rounded-lg text-sm">Resources</Link>
-            <Link to="/answers" onClick={close} className="px-3 py-2 rounded-lg text-sm">Answers</Link>\n            {!session && <Link to="/signup" onClick={close} className="px-3 py-2 rounded-lg text-sm font-medium">Get started</Link>}
-            <Link to="/app/settings/profile" onClick={close} className="px-3 py-2 rounded-lg text-sm">Profile</Link>
-            <button onClick={() => { close(); void signOut() }} className="px-3 py-2 rounded-lg text-left text-sm">Sign out</button>
+          <div className="md:hidden av-marketing-mobile-menu">
+            {session && <Link to="/app" onClick={close}>Business</Link>}
+            <Link to="/pricing" onClick={close}>Pricing</Link>
+            <Link to="/resources" onClick={close}>Resources</Link>
+            <Link to="/answers" onClick={close}>Answers</Link>
+            {session ? (
+              <>
+                <Link to="/app/settings/profile" onClick={close}>Profile</Link>
+                <button onClick={() => { close(); void signOut() }}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={close}>Sign in</Link>
+                <Link to="/signup" onClick={close}>Get started</Link>
+              </>
+            )}
           </div>
         )}
       </div>
