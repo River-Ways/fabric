@@ -687,7 +687,31 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       />
                     </>
                   )}
-                  {actionType === 'update_deal' && (\n                    <>\n                      <input\n                        value={actionConfig.stage || ''}\n                        onChange={(e) => setActionConfig({ ...actionConfig, stage: e.target.value })}\n                        placeholder="New deal stage (e.g. Won)"\n                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"\n                      />\n                      <textarea\n                        value={actionConfig.notes || ''}\n                        onChange={(e) => setActionConfig({ ...actionConfig, notes: e.target.value })}\n                        placeholder="Notes to add (optional)"\n                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"\n                        rows={2}\n                      />\n                      <input\n                        value={actionConfig.value_change || ''}\n                        onChange={(e) => setActionConfig({ ...actionConfig, value_change: e.target.value })}\n                        placeholder="Value change (optional)"\n                        type="number"\n                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"\n                      />\n                    </>\n                  )}\n                  {actionType === 'send_notification' && (
+                  {actionType === 'update_deal' && (
+                    <>
+                      <input
+                        value={actionConfig.stage || ''}
+                        onChange={(e) => setActionConfig({ ...actionConfig, stage: e.target.value })}
+                        placeholder="New deal stage (e.g. Won)"
+                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                      />
+                      <textarea
+                        value={actionConfig.notes || ''}
+                        onChange={(e) => setActionConfig({ ...actionConfig, notes: e.target.value })}
+                        placeholder="Notes to add (optional)"
+                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        rows={2}
+                      />
+                      <input
+                        value={actionConfig.value_change || ''}
+                        onChange={(e) => setActionConfig({ ...actionConfig, value_change: e.target.value })}
+                        placeholder="Value change (optional)"
+                        type="number"
+                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                      />
+                    </>
+                  )}
+                  {actionType === 'send_notification' && (
                     <input
                       value={actionConfig.message || ''}
                       onChange={(e) => setActionConfig({ ...actionConfig, message: e.target.value })}
