@@ -4,8 +4,7 @@ import { join, relative } from 'node:path'
 const roots = ['src', 'mobile', 'public']
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.css', '.html'])
 const ignored = new Set([
-  'src/styles/avenize-redesign-closeout.css',
-  'src/styles/avenize-public-constitution.css',
+  'src/styles/avenize-design-constitution.css',
 ])
 const legacy = /(?:bg|text|border|ring|from|to|via)-(?:blue|indigo|violet|purple|pink|cyan|sky)-(?:\d{2,3})\b/g
 const hardcoded = /#[0-9a-fA-F]{3,8}\b/g

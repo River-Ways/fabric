@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingEnhanced.tsx')
-const stylesPath = resolve(process.cwd(), 'src/styles/avenize-landing-quality.css')
+const stylesPath = resolve(process.cwd(), 'src/styles/avenize-design-constitution.css')
 
 describe('marketing landing conversion contract', () => {
   const landing = readFileSync(landingPath, 'utf8')

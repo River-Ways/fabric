@@ -1,11 +1,11 @@
-/* Avenize Design System v6 — canonical Geist runtime */
+/* Avenize Design System v7 — constitution-backed runtime */
 /* Canonical runtime font: Geist — loaded by main.tsx */
 @import "tailwindcss";
 @import "./styles/avenize-brand.css";
 
 /* ============================================
-   GOOGLE STANDARD COMPATIBILITY LAYER
-   Map legacy av-* and avenize-* tokens to brand.css definitions
+   LEGACY COMPATIBILITY LAYER
+   Map retained av-* and avenize-* tokens to the canonical brand contract
    ============================================ */
 
 :root {
@@ -52,7 +52,7 @@ html {
   overflow-x: clip;
 }
 
-/* Dynamic viewport upgrade — see avenize-surfaces.css. The duplicate declaration
+/* Dynamic viewport upgrade — see avenize-design-constitution.css. The duplicate declaration
    cannot live in the rule above: the CSS minifier folds it to the last value and
    the vh baseline would be lost on engines that need it. */
 @supports (height: 100dvh) {

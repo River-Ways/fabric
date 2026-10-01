@@ -1,0 +1,2918 @@
+/*
+ * AVENIZE DESIGN CONSTITUTION — canonical runtime stylesheet
+ * Consolidated active visual stack. Avenize is the final design authority.
+ */
+
+
+/* ===== src/styles/avenize-surfaces.css ===== */
+:root {
+  --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
+  --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
+  --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
+  --av-elevation-1: var(--av-shadow-sm); --av-elevation-2: var(--av-shadow-md); --av-elevation-3: var(--av-shadow-lg); --av-elevation-float: var(--av-shadow-float);
+  --av-motion-instant: 0ms; --av-motion-fast: 100ms; --av-motion-normal: 180ms; --av-motion-structural: 240ms; --av-motion-emphasis: 320ms;
+  --av-ease-standard: cubic-bezier(.2,0,0,1); --av-ease-enter: cubic-bezier(.2,.8,.2,1); --av-ease-exit: cubic-bezier(.4,0,1,1);
+  --av-overlay-scrim: rgba(0,0,0,.42); --av-overlay-blur: 8px; --av-focus-ring: 0 0 0 2px var(--av-surface),0 0 0 4px var(--av-primary); --av-control-min: 40px; --av-touch-min: 44px;
+}
+.av-card-base { position:relative; min-width:0; background:var(--av-surface-elevated); color:var(--av-text); border-radius:var(--av-surface-radius-card); box-shadow:var(--av-elevation-1); transition:box-shadow var(--av-motion-normal) var(--av-ease-standard),transform var(--av-motion-normal) var(--av-ease-standard); }
+.av-card-base[data-variant='flat'] { box-shadow:none; } .av-card-base[data-variant='elevated'] { box-shadow:var(--av-elevation-2); } .av-card-base[data-variant='featured'] { box-shadow:var(--av-elevation-3); } .av-card-base[data-variant='interactive'] { cursor:pointer; }
+.av-card-base[data-variant='interactive']:hover { box-shadow:var(--av-elevation-2); transform:translateY(-1px); } .av-card-base[data-selected='true'] { box-shadow:0 0 0 2px var(--av-primary),var(--av-elevation-1); } .av-card-base[data-disabled='true'] { opacity:.55; cursor:not-allowed; } .av-card-base:focus-visible { outline:none; box-shadow:var(--av-focus-ring),var(--av-elevation-1); }
+.av-card-header { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--av-space-4); padding:var(--av-space-5) var(--av-space-5) 0; } .av-card-content { padding:var(--av-space-5); } .av-card-footer { display:flex; align-items:center; justify-content:space-between; gap:var(--av-space-3); padding:0 var(--av-space-5) var(--av-space-5); }
+.av-overlay-scrim { position:fixed; inset:0; z-index:var(--av-layer-modal); background:var(--av-overlay-scrim); backdrop-filter:blur(var(--av-overlay-blur)); animation:av-overlay-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-overlay-panel { position:fixed; z-index:var(--av-layer-modal); background:var(--av-surface-elevated); color:var(--av-text); border-radius:var(--av-surface-radius-panel); box-shadow:var(--av-elevation-3); outline:none; animation:av-scale-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-overlay-panel[data-kind='popover'] { z-index:var(--av-layer-popover); } .av-overlay-panel[data-kind='menu'] { z-index:var(--av-layer-menu); }
+.av-overlay-panel[data-side='right'] { inset:0 0 0 auto; width:min(480px,100vw); border-radius:var(--av-surface-radius-sheet) 0 0 var(--av-surface-radius-sheet); animation-name:av-slide-right-in; }
+.av-overlay-panel[data-side='left'] { inset:0 auto 0 0; width:min(480px,100vw); border-radius:0 var(--av-surface-radius-sheet) var(--av-surface-radius-sheet) 0; animation-name:av-slide-left-in; }
+.av-overlay-panel[data-side='bottom'] { inset:auto 0 0; width:100%; max-height:90vh; border-radius:var(--av-surface-radius-sheet) var(--av-surface-radius-sheet) 0 0; animation-name:av-slide-bottom-in; }
+.av-overlay-panel[data-side='center'] { inset:50% auto auto 50%; width:min(560px,calc(100vw - 32px)); max-height:85vh; transform:translate(-50%,-50%); }
+.av-overlay-panel[data-anchored='true'] { position:absolute; inset:auto 0 auto auto; top:calc(100% + var(--av-space-2)); width:min(320px,calc(100vw - 32px)); max-height:70vh; overflow:auto; animation-name:av-anchor-in; }
+/* Centred modal panel. Kept in CSS rather than a Tailwind arbitrary value so it can
+   participate in the dynamic-viewport upgrade below. */
+.av-modal-panel { max-height:85vh; }
+
+/* ---- Dynamic viewport upgrade ----
+   The vh values above are the baseline: every engine understands vh, so a panel is
+   always bounded. Where the engine supports dynamic viewport units we upgrade, so
+   panels track the viewport as browser chrome and the on-screen keyboard appear
+   instead of being sized against the largest possible viewport.
+
+   The override lives inside @supports rather than as a second declaration in the
+   same rule because the CSS minifier folds duplicate declarations of one property
+   down to the last value — it assumes dvh is universally supported, so pairing
+   `max-height:90vh; max-height:90dvh` ships as `max-height:90dvh` alone and the
+   fallback is lost. @supports blocks survive minification, so the baseline is kept
+   and only engines that can use dvh take it. */
+@supports (height: 100dvh) {
+  .av-overlay-panel[data-side='bottom'] { max-height: 90dvh; }
+  .av-overlay-panel[data-side='center'] { max-height: 85dvh; }
+  .av-overlay-panel[data-anchored='true'] { max-height: 70dvh; }
+  .av-modal-panel { max-height: 85dvh; }
+}
+.av-taskbar { position:fixed; z-index:var(--av-layer-taskbar); display:flex; align-items:center; gap:var(--av-space-2); min-height:var(--av-control-min); padding:var(--av-space-2); background:var(--av-glass-bg-strong); border:1px solid var(--av-glass-border); border-radius:var(--av-radius-full); box-shadow:var(--av-elevation-float); backdrop-filter:blur(var(--av-glass-blur)); }
+.av-taskbar[data-position='bottom'] { left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); } .av-taskbar[data-position='top'] { left:50%; top:16px; transform:translateX(-50%); } .av-taskbar[data-position='inline'] { position:relative; inset:auto; transform:none; }
+.av-taskbar-item { display:inline-flex; align-items:center; justify-content:center; gap:var(--av-space-2); min-width:var(--av-control-min); min-height:var(--av-control-min); padding:0 var(--av-space-3); border:0; border-radius:var(--av-radius-sm); background:transparent; color:var(--av-text-secondary); font:inherit; cursor:pointer; }
+.av-taskbar-item:hover { background:var(--av-primary-soft); color:var(--av-text); } .av-taskbar-item[data-active='true'] { background:var(--av-primary); color:var(--av-surface); } .av-taskbar-item:focus-visible { outline:none; box-shadow:var(--av-focus-ring); }
+@keyframes av-overlay-in { from{opacity:0} to{opacity:1} } @keyframes av-scale-in { from{opacity:0;transform:translate(-50%,-50%) scale(.98)} to{opacity:1;transform:translate(-50%,-50%) scale(1)} } @keyframes av-anchor-in { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} } @keyframes av-slide-right-in { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} } @keyframes av-slide-left-in { from{opacity:0;transform:translateX(-24px)} to{opacity:1;transform:translateX(0)} } @keyframes av-slide-bottom-in { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important;scroll-behavior:auto!important}} @media(max-width:767px){.av-taskbar{max-width:calc(100vw - 16px);overflow-x:auto}.av-taskbar-item{min-width:var(--av-touch-min);min-height:var(--av-touch-min)}.av-overlay-panel[data-side='right'],.av-overlay-panel[data-side='left']{width:100vw;border-radius:0}.av-overlay-panel[data-anchored='true']{left:0;right:0;width:auto}}
+
+
+/* ===== src/styles/avenize-feedback.css ===== */
+.av-feedback-region{position:fixed;right:16px;bottom:16px;z-index:var(--av-layer-critical);display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 32px));pointer-events:none}.av-feedback-region>*{pointer-events:auto}.animate-slide-in{animation:av-toast-in 180ms var(--av-ease-enter) both}.animate-slide-out{animation:av-toast-out 160ms var(--av-ease-exit) both}.toast-progress{animation:av-toast-progress linear both}@keyframes av-toast-in{from{opacity:0;transform:translate3d(12px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes av-toast-out{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(12px,0,0)}}@keyframes av-toast-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(max-width:767px){.av-feedback-region{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:none}}@media(prefers-reduced-motion:reduce){.animate-slide-in,.animate-slide-out,.toast-progress{animation-duration:1ms!important}}
+
+
+/* ===== src/styles/avenize-interface-system.css ===== */
+/* Canonical Avenize interface system
+ * shadcn primitives are the foundation; Avenize owns the visual contract.
+ */
+
+button:not([data-radix-collection-item]), a[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--av-motion-fast) var(--av-ease-standard), color var(--av-motion-fast) var(--av-ease-standard), border-color var(--av-motion-fast) var(--av-ease-standard), box-shadow var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard);
+}
+button:not([disabled]):active, a[role="button"]:active { transform: translateY(1px); }
+button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--av-text); outline-offset: 2px; }
+
+/* ---------------- Canonical shadcn card system ---------------- */
+[data-slot="card"], .av-card-base, .card, .card-stat {
+  background: var(--av-surface-elevated) !important;
+  border: 1px solid color-mix(in srgb, var(--av-border) 82%, transparent) !important;
+  border-radius: var(--av-radius-lg) !important;
+  box-shadow: var(--av-shadow-sm) !important;
+  color: var(--av-text);
+  transition: border-color var(--av-motion-normal) var(--av-ease-standard), box-shadow var(--av-motion-normal) var(--av-ease-standard), transform var(--av-motion-normal) var(--av-ease-standard), background-color var(--av-motion-normal) var(--av-ease-standard);
+}
+[data-slot="card"][data-variant="flat"], .av-card-base[data-variant="flat"] { box-shadow: none !important; }
+[data-slot="card"][data-variant="elevated"], .av-card-base[data-variant="elevated"] { box-shadow: var(--av-shadow-sm) !important; }
+[data-slot="card"][data-variant="featured"], .av-card-base[data-variant="featured"] { border-color: var(--av-border-strong) !important; box-shadow: var(--av-shadow-md) !important; }
+[data-slot="card"][data-variant="interactive"], .av-card-base[data-variant="interactive"] { cursor: pointer; }
+[data-slot="card"][data-variant="interactive"]:hover, .av-card-base[data-variant="interactive"]:hover { border-color: var(--av-border-strong) !important; box-shadow: var(--av-shadow-md) !important; transform: translateY(-1px); }
+[data-slot="card"][data-selected="true"], .av-card-base[data-selected="true"] { border-color: var(--av-primary) !important; box-shadow: 0 0 0 1px var(--av-primary), var(--av-shadow-sm) !important; }
+[data-slot="card"][data-disabled="true"], .av-card-base[data-disabled="true"] { cursor: not-allowed; opacity: .55; box-shadow: none !important; }
+[data-slot="card-header"], .av-card-header { color: var(--av-text); }
+[data-slot="card-content"], .av-card-content { color: var(--av-text-secondary); }
+[data-slot="card-footer"], .av-card-footer { color: var(--av-text-secondary); }
+
+/* Legacy page cards are normalized at the shared style boundary. This keeps
+ * older screens on the approved visual language without rewriting business
+ * logic or creating a second component system. */
+[class~="rounded-xl"][class~="border"][class~="bg-white"],
+[class~="rounded-lg"][class~="border"][class~="bg-white"],
+[class~="rounded-2xl"][class~="border"][class~="bg-white"] {
+  background: var(--av-surface-elevated) !important;
+  border-color: color-mix(in srgb, var(--av-border) 82%, transparent) !important;
+  box-shadow: var(--av-shadow-sm) !important;
+}
+[class~="border-gray-200"], [class~="border-gray-100"], [class~="border-zinc-200"], [class~="border-slate-200"] { border-color: var(--av-border) !important; }
+[class~="text-gray-900"], [class~="text-gray-800"], [class~="text-zinc-900"], [class~="text-slate-900"] { color: var(--av-text) !important; }
+[class~="text-gray-700"], [class~="text-gray-600"], [class~="text-zinc-700"], [class~="text-slate-700"] { color: var(--av-text-secondary) !important; }
+[class~="text-gray-500"], [class~="text-gray-400"], [class~="text-zinc-500"], [class~="text-slate-500"] { color: var(--av-text-muted) !important; }
+[class~="bg-gray-50"], [class~="bg-gray-100"], [class~="bg-zinc-50"], [class~="bg-zinc-100"], [class~="bg-slate-50"], [class~="bg-slate-100"] { background: var(--av-surface-2) !important; }
+[class~="shadow-sm"] { box-shadow: var(--av-shadow-sm) !important; }
+
+/* ---------------- Canonical desktop taskbar ---------------- */
+.av-backdrop > aside {
+  width: 15rem !important;
+  border-color: var(--av-glass-border) !important;
+  background: var(--av-glass-bg-strong) !important;
+  box-shadow: 1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm) !important;
+  transition: width var(--av-motion-structural) var(--av-ease-standard), background-color var(--av-motion-normal) var(--av-ease-standard), border-color var(--av-motion-normal) var(--av-ease-standard), box-shadow var(--av-motion-normal) var(--av-ease-standard), transform var(--av-motion-structural) var(--av-ease-standard);
+}
+.av-backdrop > aside.w-16 { width: 4rem !important; }
+.av-backdrop > aside[data-collapsed="true"] { width: 4rem !important; }
+.av-backdrop > aside[data-collapsed="false"] { width: 15rem !important; }
+.av-backdrop > aside > div:first-child { min-height: 64px; }
+.av-backdrop > aside > div:first-child img[alt="Logo"] { max-width: 132px; max-height: 32px; }
+.av-backdrop > aside nav { scrollbar-width: thin; scrollbar-color: var(--av-border-strong) transparent; }
+
+/* The taskbar is a card system: each navigation group is an intentional
+ * surface with its own hierarchy, not a flat collection of sidebar links. */
+.av-backdrop > aside nav > div {
+  background: var(--av-surface-elevated);
+  border: 1px solid color-mix(in srgb, var(--av-border) 76%, transparent);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-sm);
+  padding: 4px;
+  margin: 0 0 6px;
+  transition: border-color var(--av-motion-fast) var(--av-ease-standard), box-shadow var(--av-motion-fast) var(--av-ease-standard), background-color var(--av-motion-fast) var(--av-ease-standard);
+}
+.av-backdrop > aside nav > div:hover { border-color: color-mix(in srgb, var(--av-border-strong) 72%, transparent); }
+.av-backdrop > aside nav > div:has(a[aria-current="page"]) { border-color: color-mix(in srgb, var(--av-primary) 18%, var(--av-border)); }
+.av-backdrop > aside nav > div.pt-2 { padding-top: 4px !important; border-top: 1px solid color-mix(in srgb, var(--av-border) 76%, transparent) !important; }
+.av-backdrop > aside nav > div > button { min-height: 36px; }
+.av-backdrop > aside nav a, .av-backdrop > aside nav button { min-height: 40px; border-radius: var(--av-radius-md) !important; }
+.av-backdrop > aside nav a[aria-current="page"], .av-backdrop > aside nav a.active { background: var(--av-primary) !important; color: var(--av-surface) !important; border-color: transparent !important; box-shadow: var(--av-shadow-sm) !important; font-weight: 600 !important; }
+.av-backdrop > aside nav a[aria-current="page"] svg, .av-backdrop > aside nav a.active svg { color: var(--av-surface) !important; }
+.av-backdrop > aside nav a:not([aria-current="page"]):hover, .av-backdrop > aside nav button:hover { background: var(--av-surface-2) !important; color: var(--av-text) !important; }
+.av-backdrop > aside nav a:not([aria-current="page"]):active, .av-backdrop > aside nav button:active { background: var(--av-surface-3) !important; }
+.av-backdrop > aside nav > div > button { color: var(--av-text-muted); letter-spacing: .055em; }
+.av-backdrop > aside nav > div > button:hover { color: var(--av-text) !important; }
+.av-backdrop > aside nav > div > div { padding-bottom: 2px; }
+.av-backdrop > aside > div:nth-last-child(2) a[href="/pricing"] { min-height: 42px; border: 1px solid var(--av-primary) !important; background: var(--av-primary) !important; color: #fff !important; box-shadow: var(--av-shadow-sm) !important; }
+.av-backdrop > aside button[aria-label^="Move taskbar"] { min-width: 36px !important; min-height: 36px !important; padding: 8px !important; border: 1px solid var(--av-border) !important; background: var(--av-surface) !important; }
+.av-backdrop > aside button[aria-label^="Move taskbar"]:hover { background: var(--av-surface-2) !important; border-color: var(--av-border-strong) !important; }
+.av-backdrop > aside button[aria-label^="Collapse taskbar"], .av-backdrop > aside button[aria-label^="Expand taskbar"] { min-width: 36px !important; min-height: 36px !important; padding: 8px !important; border: 1px solid var(--av-border) !important; background: var(--av-surface) !important; }
+.av-backdrop > aside button[aria-label^="Collapse taskbar"]:hover, .av-backdrop > aside button[aria-label^="Expand taskbar"]:hover { background: var(--av-surface-2) !important; border-color: var(--av-border-strong) !important; }
+.av-backdrop > aside.right-0 { box-shadow: -1px 0 0 rgba(17,17,17,.03), var(--av-shadow-sm) !important; }
+
+/* ---------------- Mobile taskbar ---------------- */
+.av-backdrop > nav.md\:hidden { min-height: calc(64px + env(safe-area-inset-bottom)); padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--av-glass-bg-strong) !important; border-color: var(--av-glass-border) !important; box-shadow: 0 -6px 20px rgba(17,17,17,.06) !important; }
+.av-backdrop > nav.md\:hidden a { min-width: 44px; min-height: 44px; border-radius: var(--av-radius-md); }
+.av-backdrop > nav.md\:hidden a[aria-current="page"] { background: var(--av-primary) !important; color: var(--av-surface) !important; }
+
+/* ---------------- Full-height app surfaces ----------------
+   On mobile browsers and in the Capacitor WebView the visible viewport shrinks
+   and grows as browser chrome and the keyboard appear. A plain 100vh is sized
+   against the LARGE viewport, so a chat or list surface overflows and its
+   composer input hides behind the keyboard. Fall back to the classic behaviour
+   on engines without dvh (iOS < 15.4), then upgrade where dvh is supported. */
+.av-full-height { height: calc(100vh - var(--av-full-height-offset, 0px)); }
+@supports (height: 100dvh) {
+  .av-full-height { height: calc(100dvh - var(--av-full-height-offset, 0px)); }
+}
+/* Offsets restore the previous per-surface reservations: the mobile shell
+   header + bottom nav on small screens, the desktop top bar on md+. */
+.av-full-height-app { --av-full-height-offset: 140px; }
+.av-full-height-shell { --av-full-height-offset: 64px; }
+@media (min-width: 768px) {
+  .av-full-height-app { --av-full-height-offset: 80px; }
+}
+
+/* ---------------- Logo contract ---------------- */
+.avenize-brand-mark { display: block; flex: 0 0 auto; color: var(--av-primary); transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard); }
+.avenize-brand-mark:hover { opacity: .88; }
+.av-backdrop > aside img[alt="Logo"], .av-backdrop > header img[alt="Logo"] { display: block; max-width: 132px; max-height: 32px; width: auto; object-fit: contain; object-position: left center; }
+
+/* ---------------- Functional motion ---------------- */
+.av-overlay-scrim { animation: av-scrim-in var(--av-motion-fast) var(--av-ease-enter) both; }
+.av-overlay-panel { animation: av-overlay-in var(--av-motion-normal) var(--av-ease-enter) both; transform-origin: center; }
+.av-overlay-panel[data-side="right"] { transform-origin: right center; }
+.av-overlay-panel[data-side="left"] { transform-origin: left center; }
+.av-overlay-panel[data-side="bottom"] { transform-origin: center bottom; }
+@keyframes av-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes av-overlay-in { from { opacity: 0; transform: translateY(4px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.av-motion-enter { animation: av-content-in var(--av-motion-normal) var(--av-ease-enter) both; }
+.av-motion-emphasis { animation: av-content-in var(--av-motion-emphasis) var(--av-ease-enter) both; }
+.av-motion-pop { animation: av-pop-in var(--av-motion-fast) var(--av-ease-enter) both; }
+@keyframes av-content-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes av-pop-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+.animate-ping { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) { .av-card-base, [data-slot="card"], button, a, .avenize-brand-mark, .av-backdrop > aside { transition-duration: 1ms !important; } .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; } }
+
+/* ===== src/styles/raylight-interface-standard.css ===== */
+/*
+ * RAYLIGHT INTERFACE STANDARD — AVENIZE QUALITY LAYER
+ *
+ * Avenize owns the information architecture and component contracts.
+ * Raylight governs the visible quality bar: spatial hierarchy, depth,
+ * surface separation, tactile interaction, icon language and purposeful motion.
+ */
+:root {
+  --av-raylight-surface-0:#f5f5f6;
+  --av-raylight-surface-1:#ffffff;
+  --av-raylight-surface-2:#fafafa;
+  --av-raylight-border-soft:rgba(17,17,17,.09);
+  --av-raylight-border-hover:rgba(17,17,17,.18);
+  --av-raylight-shadow-rest:0 1px 2px rgba(0,0,0,.045),0 8px 24px rgba(0,0,0,.045);
+  --av-raylight-shadow-hover:0 3px 7px rgba(0,0,0,.07),0 16px 36px rgba(0,0,0,.075);
+  --av-raylight-shadow-focus:0 0 0 3px rgba(17,17,17,.10),0 8px 24px rgba(0,0,0,.065);
+  --av-raylight-shadow-chrome:0 1px 2px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.065);
+  --av-raylight-duration:180ms;
+  --av-raylight-duration-structural:260ms;
+  --av-raylight-ease:cubic-bezier(.22,1,.36,1);
+}
+
+.av-backdrop {
+  background-color:var(--av-raylight-surface-0) !important;
+  background-image:radial-gradient(ellipse 900px 420px at 50% -80px,rgba(255,255,255,.98),transparent 72%) !important;
+  background-attachment:fixed;
+}
+
+[data-slot="card"],.av-card-base,.card,.card-stat {
+  background:var(--av-raylight-surface-1) !important;
+  border:1px solid var(--av-raylight-border-soft) !important;
+  box-shadow:var(--av-raylight-shadow-rest) !important;
+  transform:translateZ(0);
+}
+[data-slot="card"][data-variant="featured"],.av-card-base[data-variant="featured"] {box-shadow:var(--av-raylight-shadow-hover) !important}
+[data-slot="card"][data-variant="interactive"],.av-card-base[data-variant="interactive"] {transition:border-color var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease)}
+[data-slot="card"][data-variant="interactive"]:hover,.av-card-base[data-variant="interactive"]:hover {border-color:var(--av-raylight-border-hover) !important;box-shadow:var(--av-raylight-shadow-hover) !important;transform:translate3d(0,-3px,0)}
+[data-slot="card"]:focus-within,.av-card-base:focus-within {border-color:var(--av-raylight-border-hover) !important;box-shadow:var(--av-raylight-shadow-focus) !important}
+
+.av-backdrop h1,.av-backdrop h2,.av-backdrop h3,.av-backdrop h4 {letter-spacing:var(--av-tracking-tight);text-wrap:balance}
+.av-backdrop h1{font-weight:650}.av-backdrop h2,.av-backdrop h3{font-weight:620}
+
+.av-backdrop > header {
+  background:rgba(255,255,255,.88) !important;
+  box-shadow:0 1px 0 rgba(17,17,17,.045),0 8px 26px rgba(0,0,0,.045);
+  border-bottom-color:var(--av-raylight-border-soft) !important;
+  transition:left var(--av-raylight-duration-structural) var(--av-raylight-ease),right var(--av-raylight-duration-structural) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease);
+}
+
+.av-backdrop > aside {
+  background:rgba(255,255,255,.965) !important;
+  border-color:var(--av-raylight-border-soft) !important;
+  box-shadow:var(--av-raylight-shadow-chrome) !important;
+  transition:width var(--av-raylight-duration-structural) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease);
+}
+.av-backdrop > aside > div:first-child {background:rgba(255,255,255,.72)}
+.av-backdrop > aside nav > div {
+  background:rgba(255,255,255,.98) !important;
+  border:1px solid var(--av-raylight-border-soft) !important;
+  border-radius:14px;
+  box-shadow:0 1px 2px rgba(0,0,0,.025),0 5px 16px rgba(0,0,0,.035) !important;
+  padding:3px;
+  margin:3px 0;
+  transition:border-color var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease);
+}
+.av-backdrop > aside nav > div:hover {border-color:var(--av-raylight-border-hover) !important;box-shadow:0 2px 5px rgba(0,0,0,.04),0 9px 22px rgba(0,0,0,.045) !important;transform:translateY(-1px)}
+.av-backdrop > aside nav a,.av-backdrop > aside nav button {min-height:38px;transition:background-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease),transform var(--av-raylight-duration) var(--av-raylight-ease)}
+.av-backdrop > aside nav a[aria-current="page"] {box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 1px 2px rgba(0,0,0,.035)}
+
+/* Icon language: deliberate icon tiles, consistent optical weight and active-state depth. */
+.av-backdrop > aside nav svg {
+  width:18px !important;
+  height:18px !important;
+  min-width:18px;
+  min-height:18px;
+  stroke-width:1.9 !important;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:0 0 auto;
+  transition:transform var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease),filter var(--av-raylight-duration) var(--av-raylight-ease);
+}
+.av-backdrop > aside nav > div > button > svg {
+  width:30px !important;
+  height:30px !important;
+  padding:7px;
+  border-radius:10px;
+  background:var(--av-surface-muted);
+  color:var(--av-text-secondary);
+  box-shadow:inset 0 0 0 1px rgba(17,17,17,.045),0 1px 1px rgba(0,0,0,.025);
+}
+.av-backdrop > aside nav > div > button:hover > svg {background:#fff;color:var(--av-text);box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 2px 5px rgba(0,0,0,.05);transform:translateY(-1px)}
+.av-backdrop > aside nav > div > button.text-\[var\(--av-text\)\] > svg {background:var(--av-primary);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.av-backdrop > aside nav a svg {color:var(--av-text-muted)}
+.av-backdrop > aside nav a:hover svg {color:var(--av-text);transform:scale(1.04)}
+.av-backdrop > aside nav a[aria-current="page"] svg {color:var(--av-primary);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));transform:scale(1.04)}
+.av-backdrop > aside nav a[aria-current="page"] {box-shadow:inset 0 0 0 1px rgba(17,17,17,.08),0 1px 2px rgba(0,0,0,.035)}
+
+/* Folded taskbar is a compact rail, not a generic collapsed sidebar. */
+.av-backdrop > aside.w-16 {width:4rem !important}
+.av-backdrop > aside.w-16 nav > div {padding:3px;margin:3px 0;border-radius:13px}
+.av-backdrop > aside.w-16 nav a,.av-backdrop > aside.w-16 nav button {justify-content:center;min-width:40px;padding-left:8px !important;padding-right:8px !important}
+.av-backdrop > aside.w-16 nav > div > button > svg {width:32px !important;height:32px !important;padding:8px;border-radius:11px}
+.av-backdrop > aside.w-16 nav a svg {width:28px !important;height:28px !important;padding:5px;border-radius:9px;background:var(--av-surface-muted);box-shadow:inset 0 0 0 1px rgba(17,17,17,.045)}
+.av-backdrop > aside.w-16 nav a[aria-current="page"] svg {background:var(--av-primary);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+
+button:not([disabled]),a[role="button"]:not([aria-disabled="true"]) {transition:transform var(--av-raylight-duration) var(--av-raylight-ease),box-shadow var(--av-raylight-duration) var(--av-raylight-ease),background-color var(--av-raylight-duration) var(--av-raylight-ease),border-color var(--av-raylight-duration) var(--av-raylight-ease),color var(--av-raylight-duration) var(--av-raylight-ease)}
+button:not([disabled]):hover,a[role="button"]:not([aria-disabled="true"]):hover {box-shadow:0 2px 5px rgba(0,0,0,.045)}
+button:not([disabled]):active,a[role="button"]:active {transform:translateY(1px) scale(.995)}
+button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visible {outline:2px solid rgba(17,17,17,.72);outline-offset:3px}
+
+.av-motion-enter,.av-motion-emphasis,.av-motion-pop,.av-overlay-panel,.av-overlay-scrim {animation-timing-function:var(--av-raylight-ease)}
+
+@media (max-width:767px) {
+  .av-backdrop{background-image:none;background-attachment:initial}
+  .av-backdrop main > *{transition-duration:140ms}
+  .av-backdrop > nav{box-shadow:0 -10px 28px rgba(0,0,0,.07) !important}
+}
+@media (prefers-reduced-motion:reduce) {
+  .av-backdrop main > *,.av-backdrop > aside,.av-backdrop > aside nav > div,.av-backdrop > header,button,a[role="button"] {transition-duration:1ms !important;animation-duration:1ms !important}
+}
+
+
+/* ===== src/styles/raylight-icon-system.css ===== */
+/*
+ * RAYLIGHT ICON SYSTEM — AVENIZE
+ *
+ * Icons are interface controls, not decoration: consistent optical weight,
+ * predictable sizing, quiet containers, and clear active/disabled states.
+ */
+
+:root {
+  --av-icon-size-sm:16px;
+  --av-icon-size-md:18px;
+  --av-icon-size-lg:20px;
+  --av-icon-tile:34px;
+  --av-icon-tile-sm:30px;
+  --av-icon-stroke:1.9;
+}
+
+/* Standardize icons inside interactive controls without touching brand marks. */
+.av-backdrop button > svg,
+.av-backdrop a[role="button"] > svg {
+  width:var(--av-icon-size-md);
+  height:var(--av-icon-size-md);
+  min-width:var(--av-icon-size-md);
+  min-height:var(--av-icon-size-md);
+  stroke-width:var(--av-icon-stroke);
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:0 0 auto;
+  transition:transform 180ms cubic-bezier(.22,1,.36,1),color 180ms cubic-bezier(.22,1,.36,1),opacity 180ms cubic-bezier(.22,1,.36,1);
+}
+
+.av-backdrop button:hover:not([disabled]) > svg,
+.av-backdrop a[role="button"]:hover:not([aria-disabled="true"]) > svg {
+  transform:scale(1.035);
+}
+
+.av-backdrop button:active:not([disabled]) > svg,
+.av-backdrop a[role="button"]:active > svg {
+  transform:scale(.97);
+}
+
+.av-backdrop button[disabled] > svg,
+.av-backdrop a[aria-disabled="true"] > svg {
+  opacity:.45;
+}
+
+/* Icon-led controls get a small Raylight tile; text-only controls stay clean. */
+.av-backdrop button[data-icon-button="true"] > svg,
+.av-backdrop a[data-icon-button="true"] > svg {
+  width:var(--av-icon-tile);
+  height:var(--av-icon-tile);
+  padding:8px;
+  border-radius:10px;
+  background:var(--av-surface-muted);
+  box-shadow:inset 0 0 0 1px rgba(17,17,17,.045),0 1px 1px rgba(0,0,0,.025);
+}
+
+.av-backdrop button[data-icon-button="true"]:hover > svg,
+.av-backdrop a[data-icon-button="true"]:hover > svg {
+  background:var(--av-surface-elevated);
+  box-shadow:inset 0 0 0 1px rgba(17,17,17,.09),0 3px 8px rgba(0,0,0,.06);
+}
+
+/* Common icon wrappers in cards/lists. */
+.av-backdrop [data-icon-tile="true"] {
+  width:var(--av-icon-tile);
+  height:var(--av-icon-tile);
+  min-width:var(--av-icon-tile);
+  min-height:var(--av-icon-tile);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:10px;
+  background:var(--av-surface-muted);
+  color:var(--av-text-secondary);
+  box-shadow:inset 0 0 0 1px rgba(17,17,17,.045),0 1px 1px rgba(0,0,0,.02);
+}
+
+.av-backdrop [data-icon-tile="true"] > svg {
+  width:var(--av-icon-size-md);
+  height:var(--av-icon-size-md);
+  stroke-width:var(--av-icon-stroke);
+}
+
+.av-backdrop [data-icon-tile="true"][data-active="true"] {
+  background:var(--av-primary);
+  color:#fff;
+  box-shadow:0 3px 8px rgba(0,0,0,.12);
+}
+
+@media (max-width:767px) {
+  .av-backdrop button > svg,
+  .av-backdrop a[role="button"] > svg {
+    width:17px;
+    height:17px;
+    min-width:17px;
+    min-height:17px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .av-backdrop button > svg,
+  .av-backdrop a[role="button"] > svg {transition-duration:1ms !important}
+}
+
+
+/* ===== src/styles/avenize-features-home.css ===== */
+/* ============================================================================
+   AVENIZE FEATURES HOME — BUSINESS OPERATING SYSTEM
+   A product story for owners: understand the business, move the business,
+   intervene before the business breaks.
+   ============================================================================ */
+
+#product {
+  position: relative;
+  overflow: hidden;
+  background: #f4f4f5 !important;
+  padding-top: clamp(6rem, 10vw, 10rem) !important;
+  padding-bottom: clamp(6rem, 10vw, 10rem) !important;
+}
+
+#product::before {
+  content: '';
+  position: absolute;
+  width: 62vw;
+  height: 62vw;
+  max-width: 900px;
+  max-height: 900px;
+  right: -22vw;
+  top: 2%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(17,17,17,.065) 0%, rgba(17,17,17,0) 68%);
+  pointer-events: none;
+}
+
+#product > div { position: relative; z-index: 1; }
+
+/* --------------------------------------------------------------------------
+   INTRO — change the mental model from "features" to "running the company"
+   -------------------------------------------------------------------------- */
+#product > div > .mb-12 {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto clamp(3rem, 6vw, 5.5rem) !important;
+  text-align: left !important;
+}
+
+#product > div > .mb-12 > div:first-child {
+  display: inline-flex;
+  background: #111 !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 8px 13px !important;
+  font-size: 9px !important;
+  letter-spacing: .18em !important;
+  font-weight: 900 !important;
+}
+
+#product > div > .mb-12 h2 {
+  position: relative;
+  max-width: 1030px;
+  margin: 22px 0 0 !important;
+  font-size: clamp(3.35rem, 8vw, 8rem) !important;
+  line-height: .86 !important;
+  letter-spacing: -.075em !important;
+  color: #111 !important;
+}
+
+/* Replace generic headline visually with the owner question. */
+#product > div > .mb-12 h2 {
+  font-size: 0 !important;
+}
+#product > div > .mb-12 h2::before {
+  content: 'Run the business.\A Don’t chase the business.';
+  white-space: pre-line;
+  font-size: clamp(3.35rem, 8vw, 8rem);
+  line-height: .86;
+  letter-spacing: -.075em;
+  font-weight: 800;
+}
+
+#product > div > .mb-12 p {
+  max-width: 700px;
+  margin: 30px 0 0 !important;
+  color: #52525b !important;
+  font-size: clamp(1rem, 1.65vw, 1.22rem) !important;
+  line-height: 1.7 !important;
+}
+
+#product > div > .mb-12 p { font-size: 0 !important; }
+#product > div > .mb-12 p::before {
+  content: 'Avenize connects the signals that normally live across spreadsheets, chats, people and separate systems — so a serious owner can see what changed, what matters and what needs action.';
+  font-size: clamp(1rem, 1.65vw, 1.22rem);
+  line-height: 1.7;
+}
+
+#product > div > .mb-12::after {
+  content: 'BUSINESS STATE  /  REVENUE  /  OPERATIONS  /  PEOPLE  /  CASH  /  CUSTOMER  /  ACTION';
+  display: inline-flex;
+  margin-top: 32px;
+  padding: 11px 14px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: rgba(255,255,255,.72);
+  color: #71717a;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+
+/* --------------------------------------------------------------------------
+   CAPABILITY PANELS — editorial control-room composition
+   -------------------------------------------------------------------------- */
+#product .feature-row {
+  position: relative;
+  min-height: 690px;
+  margin: 18px 0 0 !important;
+  padding: 10px !important;
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: 10px !important;
+  border: 1px solid #d8d8dc !important;
+  border-radius: 34px !important;
+  background: #fff !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.07), 0 3px 10px rgba(0,0,0,.035) !important;
+  overflow: hidden;
+  transition: transform 320ms cubic-bezier(.2,0,0,1), box-shadow 320ms cubic-bezier(.2,0,0,1);
+}
+
+#product .feature-row:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 42px 110px rgba(0,0,0,.11), 0 5px 16px rgba(0,0,0,.045) !important;
+}
+
+#product .feature-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #111;
+  z-index: 5;
+}
+
+#product .feature-row:nth-of-type(3)::before { background: #8a5a00; }
+#product .feature-row:nth-of-type(4)::before { background: #176b42; }
+
+#product .feature-row::after {
+  content: '01 / SEE';
+  position: absolute;
+  z-index: 6;
+  top: 28px;
+  right: 30px;
+  color: #a1a1aa;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+#product .feature-row:nth-of-type(3)::after { content: '02 / INTERVENE'; }
+#product .feature-row:nth-of-type(4)::after { content: '03 / MOVE'; }
+
+/* Left editorial panel */
+#product .feature-copy {
+  min-width: 0;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(2rem, 4vw, 4.5rem) !important;
+}
+
+#product .feature-copy > div:first-child {
+  align-self: flex-start;
+  border-radius: 7px !important;
+  padding: 7px 10px !important;
+  background: #111 !important;
+  color: #fff !important;
+  font-size: 8px !important;
+  font-weight: 900 !important;
+  letter-spacing: .15em !important;
+}
+
+#product .feature-copy > div:nth-child(2) {
+  position: relative;
+  margin: 44px 0 17px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+#product .feature-copy > div:nth-child(2)::before {
+  content: 'THE BUSINESS SIGNAL';
+  display: block;
+  margin-bottom: 10px;
+  color: #a1a1aa;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+
+#product .feature-copy > div:nth-child(2) p {
+  color: #27272a !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  font-weight: 650 !important;
+}
+
+#product .feature-copy h3 {
+  max-width: 590px;
+  margin: 0 0 17px !important;
+  font-size: clamp(2.5rem, 4.6vw, 5rem) !important;
+  line-height: .9 !important;
+  letter-spacing: -.065em !important;
+}
+
+#product .feature-copy > p {
+  max-width: 540px;
+  margin-bottom: 20px !important;
+  color: #52525b !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+}
+
+#product .feature-copy ul {
+  max-width: 600px;
+  margin-top: 7px;
+}
+
+#product .feature-copy li {
+  padding: 11px 0;
+  border-top: 1px solid #ececf0;
+  color: #27272a !important;
+  font-size: 13px !important;
+  line-height: 1.45;
+}
+#product .feature-copy li:last-child { border-bottom: 1px solid #ececf0; }
+
+#product .feature-copy li > span {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #111;
+  color: #fff !important;
+  margin-top: 0 !important;
+}
+
+#product .feature-copy::after {
+  content: 'SIGNAL  →  DECISION  →  ACTION';
+  display: block;
+  margin-top: 25px;
+  color: #a1a1aa;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .17em;
+}
+
+/* --------------------------------------------------------------------------
+   RIGHT SYSTEM SCREEN — makes the product tangible and business-specific
+   -------------------------------------------------------------------------- */
+#product .feature-visual {
+  min-width: 0;
+  min-height: 100%;
+  padding: 0 !important;
+}
+
+#product .feature-visual > div {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+#product .feature-visual > div > div:first-child { display: none; }
+
+#product .feature-visual > div > div:last-child {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  padding: clamp(1.25rem, 2.6vw, 2.4rem) !important;
+  border: 1px solid #292929 !important;
+  border-radius: 26px !important;
+  background: #101010 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 22px 60px rgba(0,0,0,.22) !important;
+  display: flex;
+  align-items: center;
+}
+
+#product .feature-visual > div > div:last-child::before {
+  content: 'AVENIZE  /  BUSINESS CONTROL';
+  position: absolute;
+  left: 22px;
+  top: 20px;
+  color: #77777d;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .15em;
+}
+
+#product .feature-visual > div > div:last-child::after {
+  content: 'LIVE OPERATING VIEW';
+  position: absolute;
+  right: 22px;
+  top: 19px;
+  color: #a1a1aa;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+
+/* Make the three existing mockups read as distinct business systems. */
+#product .feature-visual .space-y-2,
+#product .feature-visual .space-y-3,
+#product .feature-visual .space-y-4 {
+  width: 100%;
+  padding-top: 38px;
+}
+
+#product .feature-visual .space-y-2 > div,
+#product .feature-visual .space-y-3 > div,
+#product .feature-visual .space-y-4 > div {
+  border-color: rgba(255,255,255,.1) !important;
+  box-shadow: none !important;
+}
+
+#product .feature-visual .space-y-2 > div {
+  min-height: 54px;
+  border-radius: 11px !important;
+  padding: 0 15px !important;
+}
+#product .feature-visual .space-y-2 > div:nth-child(4) {
+  min-height: 68px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.32) !important;
+}
+
+#product .feature-visual .space-y-3 > div {
+  border-radius: 14px !important;
+  padding: 18px !important;
+}
+#product .feature-visual .space-y-3 > div::after {
+  content: 'ACTION REQUIRED';
+  float: right;
+  color: #8d8d94;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .13em;
+}
+
+#product .feature-visual .space-y-4 > div {
+  padding: 15px !important;
+  border-radius: 12px !important;
+  background: #191919 !important;
+}
+
+/* Middle capability deliberately reverses the control-room composition. */
+#product .feature-row:nth-of-type(3) {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
+}
+#product .feature-row:nth-of-type(3) .feature-copy { order: 2; }
+#product .feature-row:nth-of-type(3) .feature-visual { order: 1; }
+
+/* --------------------------------------------------------------------------
+   MOBILE — preserve the editorial hierarchy without shrinking desktop
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  #product .feature-row,
+  #product .feature-row:nth-of-type(3) {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  #product .feature-row:nth-of-type(3) .feature-copy,
+  #product .feature-row:nth-of-type(3) .feature-visual {
+    order: initial;
+  }
+  #product .feature-copy { padding: 2rem !important; }
+  #product .feature-visual { min-height: 440px; }
+  #product .feature-visual > div > div:last-child { min-height: 440px; }
+}
+
+@media (max-width: 640px) {
+  #product {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  #product > div > .mb-12 { margin-bottom: 2.5rem !important; }
+  #product > div > .mb-12 h2::before {
+    font-size: clamp(3rem, 15vw, 4.6rem);
+    line-height: .88;
+  }
+  #product > div > .mb-12::after {
+    max-width: 100%;
+    border-radius: 10px;
+    line-height: 1.5;
+  }
+  #product .feature-row {
+    margin-top: 12px !important;
+    padding: 7px !important;
+    border-radius: 22px !important;
+  }
+  #product .feature-copy {
+    padding: 1.15rem !important;
+  }
+  #product .feature-copy > div:nth-child(2) { margin-top: 30px !important; }
+  #product .feature-copy h3 { font-size: 2.55rem !important; }
+  #product .feature-visual,
+  #product .feature-visual > div > div:last-child { min-height: 340px; }
+  #product .feature-visual > div > div:last-child { border-radius: 16px !important; }
+  #product .feature-row::after { top: 19px; right: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #product .feature-row { transition: none !important; }
+}
+
+
+/* ===== src/styles/avenize-features-home-v3.css ===== */
+/* AVENIZE FEATURES — OWNER-FIRST BUSINESS CONTROL ROOM v3
+ * Applied to the existing Landing.tsx feature structure so the canonical
+ * owner-first experience is actually rendered, without duplicating markup.
+ */
+#product{position:relative;overflow:hidden;background:#f4f4f5}
+#product:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 82% 14%,rgba(0,0,0,.055),transparent 32%),radial-gradient(circle at 8% 72%,rgba(0,0,0,.035),transparent 28%)}
+#product>.max-w-7xl{position:relative;z-index:1}
+
+/* Owner-first section header */
+#product>.max-w-7xl>div:first-child{max-width:900px;margin-left:auto;margin-right:auto;text-align:left}
+#product>.max-w-7xl>div:first-child>div:first-child{background:#111!important;border-color:#111!important;color:#fff!important;border-radius:999px!important;padding:9px 13px!important;font-size:9px!important;letter-spacing:.16em!important}
+#product>.max-w-7xl>div:first-child h2{font-size:clamp(3rem,7vw,6.7rem)!important;line-height:.86!important;letter-spacing:-.07em!important;color:#111!important;max-width:850px;margin-bottom:22px!important}
+#product>.max-w-7xl>div:first-child h2:after{content:"";display:block;width:82px;height:4px;background:#111;margin-top:25px;border-radius:99px}
+#product>.max-w-7xl>div:first-child p{font-size:17px!important;line-height:1.65!important;max-width:720px!important;color:#52525b!important}
+
+/* The existing feature rows become the canonical large control panels. */
+#product .feature-row{position:relative;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:0!important;min-height:620px;margin:18px 0 0!important;padding:0!important;border:1px solid #d4d4d8!important;border-radius:32px!important;background:#fff!important;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.08)!important}
+#product .feature-row:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#111;z-index:3}
+#product .feature-row:nth-of-type(even){grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr)}
+#product .feature-row:nth-of-type(even) .feature-copy{order:2}
+#product .feature-row:nth-of-type(even) .feature-visual{order:1}
+
+#product .feature-copy{padding:clamp(30px,5vw,68px)!important;display:flex;flex-direction:column;justify-content:center}
+#product .feature-copy>div:first-child{align-self:flex-start;background:#111!important;color:#fff!important;border-color:#111!important;border-radius:999px!important;padding:9px 13px!important;font:900 9px/1.2 system-ui!important;letter-spacing:.15em!important}
+#product .feature-copy>div:nth-child(2){margin:0 0 22px!important;padding:0!important;border:0!important;background:transparent!important}
+#product .feature-copy>div:nth-child(2):before{content:"THE BUSINESS SIGNAL";display:block;margin:27px 0 12px;font:900 9px/1 system-ui;color:#71717a;letter-spacing:.18em}
+#product .feature-copy>div:nth-child(2) p{font:800 clamp(1.55rem,2.8vw,2.45rem)/1.02 system-ui!important;letter-spacing:-.045em;color:#111!important}
+#product .feature-copy h3{font:800 clamp(2.5rem,5vw,5.2rem)/.88 system-ui!important;letter-spacing:-.065em!important;color:#111!important;margin:0 0 20px!important}
+#product .feature-copy>p{font:500 16px/1.7 system-ui!important;color:#52525b!important;max-width:520px;margin:0 0 26px!important}
+#product .feature-copy ul{border-top:1px solid #e4e4e7;padding-top:0!important}
+#product .feature-copy li{padding:12px 0;border-bottom:1px solid #e4e4e7;font:650 13px/1.45 system-ui!important;color:#27272a!important}
+#product .feature-copy li>span{width:22px;height:22px;border-radius:5px;background:#111;color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-top:0!important}
+#product .feature-copy li>span svg{width:11px;height:11px}
+
+/* Visual side: serious operating-system screen, not a generic card. */
+#product .feature-visual{position:relative;padding:10px!important;background:#111;display:flex;align-items:stretch;min-width:0}
+#product .feature-visual:before{content:"AVENIZE  /  LIVE BUSINESS STATE";position:absolute;top:28px;left:34px;z-index:4;font:900 8px/1 system-ui;color:#777;letter-spacing:.16em}
+#product .feature-visual:after{content:"DECISION READY";position:absolute;top:28px;right:34px;z-index:4;font:900 8px/1 system-ui;color:#aaa;letter-spacing:.14em}
+#product .feature-visual>div{width:100%;display:flex;align-items:center}
+#product .feature-visual>div>div.absolute{display:none}
+#product .feature-visual>div>div.relative{width:100%;padding:38px 18px 18px!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+#product .feature-visual .space-y-2,#product .feature-visual .space-y-3,#product .feature-visual .space-y-4{display:flex;flex-direction:column;gap:10px!important}
+#product .feature-visual .space-y-2>div{border-radius:14px!important;padding:17px 18px!important;font:650 12px/1.3 system-ui!important;border:1px solid #292929!important;background:#191919!important;color:#fff!important;box-shadow:none!important;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+#product .feature-visual .space-y-2>div:first-child{border-left:3px solid #fff!important}
+#product .feature-visual .space-y-2>div:nth-child(4){background:#202020!important}
+#product .feature-visual .space-y-3>div,#product .feature-visual .space-y-4>div{border-radius:14px!important;background:#191919!important;border-color:#292929!important;box-shadow:none!important}
+#product .feature-visual .space-y-3>div:hover,#product .feature-visual .space-y-2>div:hover,#product .feature-visual .space-y-4>div:hover{transform:translateX(4px);border-color:#555!important}
+#product .feature-visual p{color:#d4d4d8!important}
+#product .feature-visual span{font-family:system-ui!important}
+#product .feature-visual button,#product .feature-visual [class*="bg-[var(--av-primary)]"]{border-radius:9px!important;font-weight:800!important;letter-spacing:.01em}
+
+/* Chat/communication visual becomes an operational event feed. */
+#product .feature-visual .space-y-4>div{padding:16px!important}
+#product .feature-visual .space-y-4>div>div:first-child{width:38px!important;height:38px!important;border-radius:10px!important;background:#242424!important;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+@media(max-width:900px){
+  #product .feature-row,#product .feature-row:nth-of-type(even){grid-template-columns:1fr;min-height:0}
+  #product .feature-row:nth-of-type(even) .feature-copy{order:1}
+  #product .feature-row:nth-of-type(even) .feature-visual{order:2}
+  #product .feature-copy{padding:32px 24px!important}
+  #product .feature-copy h3{font-size:clamp(2.5rem,10vw,4.2rem)!important}
+  #product .feature-visual{min-height:390px}
+}
+@media(max-width:560px){
+  #product{padding-top:56px!important;padding-bottom:56px!important}
+  #product>.max-w-7xl{padding-left:16px!important;padding-right:16px!important}
+  #product>.max-w-7xl>div:first-child h2{font-size:clamp(2.8rem,14vw,4.4rem)!important}
+  #product .feature-row{border-radius:24px!important;margin-top:12px!important}
+  #product .feature-copy{padding:26px 20px!important}
+  #product .feature-copy>div:nth-child(2):before{margin-top:20px}
+  #product .feature-visual{min-height:340px;padding:7px!important}
+  #product .feature-visual:before{left:20px;top:22px}
+  #product .feature-visual:after{right:20px;top:22px}
+  #product .feature-visual>div>div.relative{padding:35px 8px 8px!important}
+}
+@media(prefers-reduced-motion:reduce){#product .feature-visual *{transition:none!important}}
+
+
+/* ===== src/styles/avenize-landing-quality.css ===== */
+/* AVENIZE LANDING QUALITY PASS — interaction and brand normalization */
+
+/* The landing page must never become visually empty while GSAP is waiting for a
+   scroll trigger. Structural content owns visibility; motion is enhancement. */
+.animate-on-scroll,
+.problem-card,
+.snap-card,
+.feature-row,
+.feature-copy,
+.feature-visual {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Remove decorative pulse/entrance motion from the marketing surface. */
+.animate-ping,
+.animate-marquee {
+  animation: none !important;
+}
+
+/* Canonical Avenize mark treatment for the existing landing navbar markup. */
+nav a[href="/"] > div:first-child {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: #111 !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 4px 12px rgba(0,0,0,.22) !important;
+}
+
+nav a[href="/"] > div:first-child span {
+  font-weight: 850 !important;
+  letter-spacing: -.04em !important;
+}
+
+/* Make the marketing navigation feel like Avenize chrome, not a generic template. */
+nav.fixed.top-0 {
+  background: rgba(11,11,11,.94) !important;
+  border-bottom-color: rgba(255,255,255,.12) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.16) !important;
+}
+
+/* Feature panels are intentionally tactile, but interaction remains quiet. */
+#product .feature-row,
+#product .feature-visual > div > div:last-child {
+  will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* CRO REDESIGN OVERRIDES — canonical neutral-first marketing surface. */
+.av-marketing-nav { padding-top: max(8px, env(safe-area-inset-top)); pointer-events:none; }
+.av-marketing-nav__inner {
+  min-height:64px; padding:0 12px; margin-top:8px; border:1px solid rgba(17,17,17,.09);
+  border-radius:18px; background:rgba(255,255,255,.9); box-shadow:0 10px 35px rgba(17,17,17,.07), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); pointer-events:auto;
+  transition:box-shadow .25s ease,border-color .25s ease,transform .25s ease;
+}
+.av-marketing-nav__inner:hover { border-color:rgba(17,17,17,.15); box-shadow:0 14px 40px rgba(17,17,17,.1),inset 0 1px 0 rgba(255,255,255,.95); }
+.av-marketing-nav__link { display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--av-text-secondary);font-size:.875rem;transition:color .2s ease,background-color .2s ease,transform .2s ease; }
+.av-marketing-nav__link:hover { color:var(--av-text);background:var(--av-surface-2);transform:translateY(-1px); }
+.av-marketing-nav__cta,.av-primary-cta { display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 18px;border-radius:12px;background:#111;color:#fff;font-weight:600;font-size:.875rem;box-shadow:0 6px 18px rgba(17,17,17,.14);transition:transform .22s ease,box-shadow .22s ease,background-color .22s ease; }
+.av-marketing-nav__cta:hover,.av-primary-cta:hover { transform:translateY(-2px);box-shadow:0 10px 24px rgba(17,17,17,.18);background:#242424; }
+.av-marketing-nav__cta:active,.av-primary-cta:active { transform:translateY(0) scale(.98); }
+.av-secondary-cta { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(17,17,17,.12);background:#fff;color:var(--av-text);font-weight:600;font-size:.875rem;transition:transform .22s ease,border-color .22s ease,background-color .22s ease; }
+.av-secondary-cta:hover { transform:translateY(-2px);border-color:rgba(17,17,17,.25);background:var(--av-surface-2); }
+.av-marketing-mobile-menu { pointer-events:auto;margin:8px 16px 0;padding:8px;border:1px solid rgba(17,17,17,.09);border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 18px 45px rgba(17,17,17,.1);backdrop-filter:blur(18px); }
+.av-marketing-mobile-menu a { display:block;padding:13px 12px;border-radius:10px;color:var(--av-text);font-size:.9rem; }
+.av-marketing-logo { width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#111;color:#fff;font-weight:700;letter-spacing:-.04em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 5px 14px rgba(17,17,17,.16); }
+.av-eyebrow { margin-bottom:.75rem;color:var(--av-primary);font-size:.75rem;line-height:1.2;font-weight:700;letter-spacing:.12em;text-transform:uppercase; }
+.av-hero-title { max-width:780px;color:var(--av-text);font-size:clamp(3rem,7vw,5.8rem);line-height:.98;letter-spacing:-.055em;font-weight:650;text-wrap:balance;margin-bottom:1.5rem; }
+.av-hero-copy { max-width:650px;color:var(--av-text-secondary);font-size:clamp(1.08rem,1.7vw,1.3rem);line-height:1.65;margin-bottom:2rem; }
+.av-public-hero { position:relative;background:radial-gradient(circle at 82% 22%,rgba(17,17,17,.045),transparent 27%),linear-gradient(#fff,#fafafa); }
+.av-public-hero::after { content:'';position:absolute;inset:auto 0 0;height:1px;background:rgba(17,17,17,.08); }
+.av-hero-orbit { position:absolute;border:1px solid rgba(17,17,17,.07);border-radius:999px;pointer-events:none;animation:av-orbit 9s ease-in-out infinite; }
+.av-hero-orbit--one { width:520px;height:520px;right:-110px;top:-70px; }
+.av-hero-orbit--two { width:360px;height:360px;right:-30px;top:10px;animation-delay:-3s; }
+.av-product-window { position:relative;overflow:hidden;border:1px solid rgba(17,17,17,.1);border-radius:28px;background:rgba(255,255,255,.94);box-shadow:0 35px 80px rgba(17,17,17,.13),0 8px 24px rgba(17,17,17,.06);transform:rotate(.35deg); }
+.av-product-window__bar { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;padding:0 16px;border-bottom:1px solid rgba(17,17,17,.07);background:#fafafa; }
+.av-window-dot { width:7px;height:7px;border-radius:50%;background:#cfcfcf; }
+.av-avatar { width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#111;color:#fff;font-weight:650; }
+.av-product-panel { border:1px solid rgba(17,17,17,.08);border-radius:18px;padding:15px;background:#fff; }
+.av-action-row { display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid rgba(17,17,17,.07);animation:av-action-in .65s cubic-bezier(.2,.8,.2,1) both; }
+.av-action-index { width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:#f2f2f2;color:#555;font-size:.72rem;font-weight:700; }
+.av-metric-card { border:1px solid rgba(17,17,17,.07);border-radius:18px;padding:15px;background:#f7f7f7; }
+.av-metric-card--green { background:#f3f8f4; }
+.av-metric-card span,.av-metric-card small { display:block;color:var(--av-text-secondary);font-size:.72rem; }
+.av-metric-card strong { display:block;margin:.25rem 0;color:var(--av-text);font-size:1.8rem;letter-spacing:-.04em; }
+.av-explain-card { margin-top:12px;padding:14px 16px;border-radius:16px;background:#f8f8f8; }
+.av-explain-dot { width:8px;height:8px;border-radius:50%;background:var(--av-success);box-shadow:0 0 0 4px rgba(34,197,94,.1); }
+.av-trust-strip { display:flex;flex-wrap:wrap;margin-top:44px;border-top:1px solid rgba(17,17,17,.09);border-bottom:1px solid rgba(17,17,17,.09); }
+.av-trust-strip span { flex:1 1 160px;padding:15px 18px;color:var(--av-text-secondary);font-size:.8rem;text-align:center;border-right:1px solid rgba(17,17,17,.07); }
+.av-trust-strip span:last-child { border-right:0; }
+@keyframes av-action-in { from{opacity:0;transform:translateY(9px)} to{opacity:1;transform:translateY(0)} }
+@keyframes av-orbit { 0%,100%{transform:translate(0,0) scale(1);opacity:.55} 50%{transform:translate(-10px,8px) scale(1.025);opacity:.9} }
+@media (max-width:640px) {
+  .av-marketing-nav__inner { margin-top:6px;min-height:58px;border-radius:15px; }
+  .av-hero-title { font-size:clamp(2.7rem,14vw,4.2rem); }
+  .av-hero-copy { font-size:1.05rem; }
+  .av-product-window { transform:none;border-radius:22px; }
+  .av-product-window__bar { grid-template-columns:1fr auto; }
+  .av-product-window__bar > span:last-child { display:none; }
+  .av-trust-strip span { flex-basis:50%;border-bottom:1px solid rgba(17,17,17,.07); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .av-hero-orbit,.av-action-row { animation:none !important;opacity:1 !important; }
+}
+
+
+/* Perspective council / launch correction: the marketing shell is light-first.
+   This final selector intentionally outranks the legacy nav.fixed.top-0 rule above. */
+nav.av-marketing-nav.fixed.top-0 {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__inner {
+  background: rgba(255,255,255,.94) !important;
+  color: var(--av-text) !important;
+  border-color: rgba(17,17,17,.09) !important;
+  box-shadow: 0 10px 35px rgba(17,17,17,.07), inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__link,
+nav.av-marketing-nav.fixed.top-0 a:not(.av-marketing-nav__cta) {
+  color: var(--av-text-secondary) !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__link:hover,
+nav.av-marketing-nav.fixed.top-0 a:not(.av-marketing-nav__cta):hover {
+  color: var(--av-text) !important;
+}
+nav.av-marketing-nav.fixed.top-0 .av-marketing-nav__cta {
+  background: var(--av-text) !important;
+  color: #fff !important;
+}
+
+.av-perspective-strip { padding: 1.25rem; }
+.av-perspective-strip__intro { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
+.av-perspective-strip__steps { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; margin-top:1rem; }
+.av-perspective-strip__step { display:flex; align-items:flex-start; gap:.55rem; min-width:0; padding:.75rem; border:1px solid var(--av-border); border-radius:14px; background:var(--av-surface); }
+.av-perspective-strip__index { display:grid; place-items:center; width:22px; height:22px; flex:0 0 22px; border-radius:7px; background:var(--av-primary-soft); color:var(--av-primary); font-size:.68rem; font-weight:700; }
+.av-perspective-strip__step strong { display:block; color:var(--av-text); font-size:.78rem; }
+.av-perspective-strip__step small { display:block; margin-top:.15rem; color:var(--av-text-muted); font-size:.68rem; line-height:1.35; }
+@media (max-width:900px) { .av-perspective-strip__steps { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:560px) { .av-perspective-strip { padding:1rem; } .av-perspective-strip__steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+
+/* ===== src/styles/avenize-decision-attendance.css ===== */
+/* Canonical decision + presence interaction layer.
+ * These are structural states, not decorative styling: the user should be
+ * able to see where a decision is in its lifecycle and whether today's
+ * presence session is open or complete.
+ */
+
+/* Decision path: make Review an unmistakable middle state. */
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  position: relative;
+}
+
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0::before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 17px;
+  height: 1px;
+  background: var(--av-border);
+}
+
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div {
+  min-width: 0;
+  padding: 0 10px !important;
+  display: block;
+  text-align: center;
+}
+
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div > span {
+  margin: 0 auto 10px;
+  display: block;
+}
+
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div > div {
+  min-width: 0;
+}
+
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div:nth-child(2) {
+  background: var(--av-surface-2);
+  border: 1px solid color-mix(in srgb, var(--av-primary) 32%, var(--av-border));
+  border-radius: var(--av-radius-lg);
+  padding: 14px 12px !important;
+  box-shadow: var(--av-shadow-sm);
+  position: relative;
+  z-index: 2;
+}
+
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div:nth-child(2) > span {
+  border-color: var(--av-primary) !important;
+  background: var(--av-primary) !important;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--av-primary) 12%, transparent);
+}
+
+/* The connector is supplied by the grid, so remove the old vertical rail. */
+section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div > span.absolute {
+  display: none;
+}
+
+/* Attendance: make the two-step presence lifecycle visible at a glance. */
+.attendance-lifecycle {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.attendance-lifecycle-step {
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  background: var(--av-surface-elevated);
+}
+
+.attendance-lifecycle-step[data-state="active"] {
+  border-color: color-mix(in srgb, var(--av-success) 42%, var(--av-border));
+  background: var(--av-success-soft);
+}
+
+.attendance-lifecycle-step[data-state="pending"] {
+  border-color: color-mix(in srgb, var(--av-primary) 35%, var(--av-border));
+}
+
+.attendance-lifecycle-arrow {
+  color: var(--av-text-muted);
+  font-size: 18px;
+}
+
+@media (max-width: 767px) {
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0::before {
+    display: none;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div,
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div:nth-child(2) {
+    text-align: left;
+    padding: 12px !important;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div > span {
+    margin: 0 0 8px;
+  }
+
+  .attendance-lifecycle {
+    grid-template-columns: 1fr;
+  }
+
+  .attendance-lifecycle-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+}
+
+
+/* ===== src/styles/avenize-mobile-quality.css ===== */
+/* ============================================================================
+   AVENIZE MOBILE QUALITY — first-class phone layout
+   The mobile experience is a designed layout, not a collapsed desktop page.
+   ============================================================================ */
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --av-mobile-gutter: 16px;
+    --av-mobile-card-radius: 18px;
+    --av-mobile-bottom-nav: 72px;
+  }
+
+  body {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  /* ------------------------------------------------------------------------
+     APP SHELL — no desktop geometry may leak into the phone viewport.
+     ------------------------------------------------------------------------ */
+  main {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    overflow-x: clip;
+    box-sizing: border-box;
+  }
+
+  main > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Page roots often carry their own desktop px-6/px-8 wrapper. The shell already
+     owns the phone gutter, so remove only that duplicate root padding on mobile. */
+  main > .px-6,
+  main > .px-8,
+  main > [class*="px-6"],
+  main > [class*="px-8"] {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  header.md\:hidden {
+    min-height: 56px;
+    width: 100%;
+    box-sizing: border-box;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+
+  header.md\:hidden > * {
+    min-width: 0;
+  }
+
+  nav.md\:hidden {
+    min-height: var(--av-mobile-bottom-nav);
+    box-sizing: border-box;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.97) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 -8px 24px rgba(0,0,0,.07);
+  }
+
+  nav.md\:hidden > * {
+    min-width: 0;
+  }
+
+  /* Content must never sit underneath the fixed mobile navigation. */
+  main.pb-28 {
+    padding-bottom: calc(var(--av-mobile-bottom-nav) + 24px) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     LAYOUT — preserve component-owned responsive composition. Do not flatten
+     every grid/flex row globally; that creates long, awkward phone pages and
+     breaks intentional rails, compact controls, and paired form fields.
+     ------------------------------------------------------------------------ */
+  .grid,
+  .flex {
+    min-width: 0;
+  }
+
+  .grid > *,
+  .flex > * {
+    min-width: 0;
+  }
+
+  /* Preserve intentional horizontal controls/rails. */
+  .overflow-x-auto,
+  [data-horizontal-scroll="true"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ------------------------------------------------------------------------
+     TYPOGRAPHY — prevent headings/metrics from creating horizontal overflow.
+     ------------------------------------------------------------------------ */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  label,
+  [data-slot="card-title"],
+  [data-slot="card-description"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  /* Do not break icons or compact controls character-by-character. */
+  button,
+  [role="button"],
+  svg {
+    flex-shrink: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+     SURFACES — cards must breathe without becoming oversized desktop slabs.
+     ------------------------------------------------------------------------ */
+  [data-slot="card"],
+  .av-card,
+  .av-glass-card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  [data-slot="card-header"],
+  [data-slot="card-content"],
+  [data-slot="card-footer"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* ------------------------------------------------------------------------
+     TABLES / DATA — keep the page stable; the table itself may scroll.
+     ------------------------------------------------------------------------ */
+  table {
+    max-width: none;
+  }
+
+  [role="table"] {
+    min-width: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+     DIALOGS / DRAWERS — never render wider/taller than the phone viewport.
+     ------------------------------------------------------------------------ */
+  [role="dialog"],
+  [data-radix-dialog-content],
+  [data-radix-sheet-content] {
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 24px) !important;
+  }
+
+  /* Dynamic viewport upgrade — see avenize-surfaces.css for why the dvh value is
+     not a second declaration in the rule above (the CSS minifier would fold it and
+     drop the vh baseline). Dialogs track the viewport as the keyboard appears. */
+  @supports (height: 100dvh) {
+    [role="dialog"],
+    [data-radix-dialog-content],
+    [data-radix-sheet-content] {
+      max-height: calc(100dvh - 24px) !important;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     BUTTONS / FORM CONTROLS — comfortable touch targets without overflow.
+     ------------------------------------------------------------------------ */
+  button,
+  [role="button"] {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* ------------------------------------------------------------------------
+     HOMEPAGE WORK SESSION — check-in/check-out is one clean phone action.
+     ------------------------------------------------------------------------ */
+  .attendance-quick-action {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .attendance-quick-action .min-w-\[190px\] {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .attendance-quick-action button {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .attendance-lifecycle {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+
+  .attendance-lifecycle-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+
+  /* ------------------------------------------------------------------------
+     COMMAND CENTRE / DECISION PATH — each state owns the phone width.
+     ------------------------------------------------------------------------ */
+  section[aria-label$="command center"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div,
+  section[aria-label$="command center"] [data-slot="card-content"]:last-child .space-y-0 > div:nth-child(2) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* ------------------------------------------------------------------------
+     LANDING FEATURES — deliberate phone composition rather than squeezed
+     desktop panels.
+     ------------------------------------------------------------------------ */
+  #product {
+    padding-top: 4.5rem !important;
+    padding-bottom: 4.5rem !important;
+    overflow: hidden;
+  }
+
+  #product > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #product > div > .mb-12 {
+    margin-bottom: 2.5rem !important;
+    padding: 0 4px;
+  }
+
+  #product > div > .mb-12 h2::before {
+    font-size: clamp(2.65rem, 13vw, 4.2rem);
+    line-height: .9;
+    letter-spacing: -.065em;
+  }
+
+  #product > div > .mb-12 p::before {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  #product > div > .mb-12::after {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    line-height: 1.6;
+    flex-wrap: wrap;
+  }
+
+  #product .feature-row {
+    min-height: 0 !important;
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    margin: 12px 0 0 !important;
+    padding: 8px !important;
+    border-radius: 22px !important;
+  }
+
+  #product .feature-copy {
+    min-width: 0;
+    padding: 2rem 1.25rem 1.25rem !important;
+  }
+
+  #product .feature-copy > div:nth-child(2) {
+    margin-top: 28px !important;
+  }
+
+  #product .feature-copy h3 {
+    font-size: clamp(2.15rem, 11vw, 3.4rem) !important;
+  }
+
+  #product .feature-visual {
+    min-width: 0;
+    min-height: 300px !important;
+  }
+
+  #product .feature-visual > div,
+  #product .feature-visual > div > div:last-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #product .feature-visual > div > div:last-child {
+    min-height: 300px;
+    border-radius: 18px !important;
+    padding: 1rem !important;
+    overflow: hidden;
+  }
+
+  #product .feature-visual > div > div:last-child::before {
+    left: 14px;
+    top: 14px;
+  }
+
+  #product .feature-visual > div > div:last-child::after {
+    right: 14px;
+    top: 14px;
+  }
+
+  /* ------------------------------------------------------------------------
+     SMALL PHONES — tighten spacing rather than allowing visual distortion.
+     ------------------------------------------------------------------------ */
+  @media (max-width: 390px) {
+    #product > div > .mb-12 h2::before {
+      font-size: 2.45rem;
+    }
+
+    #product .feature-copy {
+      padding: 1.5rem 1rem 1rem !important;
+    }
+
+    #product .feature-copy h3 {
+      font-size: 2rem !important;
+    }
+
+    #product .feature-visual,
+    #product .feature-visual > div > div:last-child {
+      min-height: 260px !important;
+    }
+  }
+
+  /* Intentional fixed-size controls may remain fixed; the parent owns overflow. */
+  .flex > .shrink-0 {
+    flex-shrink: 0;
+  }
+
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ===== src/styles/avenize-design-direction.css ===== */
+/* Avenize Design Direction — research synthesis
+   Manus: intent-first interaction
+   Godly: editorial hierarchy + purposeful motion
+   Realtime Colors: role-based palette behavior
+   Shape Divider: restrained section continuity
+*/
+:root {
+  --av-ink: #202124;
+  --av-ink-2: #5f6368;
+  --av-paper: #fbfcfe;
+  --av-paper-warm: #f7f9fc;
+  --av-line: #e4e8ef;
+  --av-primary: #155bb4;
+  --av-primary-hover: #104b95;
+  --av-primary-soft: rgba(21,91,180,.08);
+  --av-primary-subtle: rgba(21,91,180,.045);
+  --av-success: #157342;
+  --av-warm: #a85a18;
+  --av-display-max: 1180px;
+  --av-public-radius: 28px;
+  --av-public-ease: cubic-bezier(.16,1,.3,1);
+}
+
+/* Human / editorial surfaces: less dashboard-like, more intentional. */
+.av-public-section {
+  position: relative;
+  isolation: isolate;
+}
+.av-public-section > * { position: relative; z-index: 1; }
+
+.av-public-hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(21,91,180,.09), transparent 30%),
+    radial-gradient(circle at 68% 72%, rgba(52,168,83,.06), transparent 26%),
+    #fbfcfe !important;
+}
+.av-public-hero::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: -1px;
+  height: 54px;
+  background: #fff;
+  clip-path: polygon(0 70%, 12% 52%, 25% 68%, 39% 42%, 53% 64%, 68% 48%, 82% 67%, 100% 45%, 100% 100%, 0 100%);
+  z-index: 0;
+  opacity: .92;
+}
+
+.av-public-section h1,
+.av-public-section h2 {
+  text-wrap: balance;
+  letter-spacing: -.035em;
+}
+.av-public-section p {
+  text-wrap: pretty;
+}
+.av-public-section .shadow-xl,
+.av-public-section .shadow-2xl {
+  box-shadow: 0 18px 55px rgba(32,33,36,.09), 0 2px 8px rgba(32,33,36,.04) !important;
+}
+.av-public-section .rounded-3xl,
+.av-public-section .rounded-\[2rem\] {
+  border-radius: var(--av-public-radius);
+}
+
+/* Godly-inspired motion: movement explains hierarchy, never decorates it. */
+.av-public-section .transition,
+.av-public-section .transition-all {
+  transition-timing-function: var(--av-public-ease);
+}
+.av-public-section a,
+.av-public-section button {
+  transition-duration: 180ms;
+}
+.av-public-section a:hover,
+.av-public-section button:hover {
+  transform: translateY(-1px);
+}
+.av-public-section a:active,
+.av-public-section button:active {
+  transform: translateY(0);
+}
+
+/* Shape-divider treatment only on major marketing transitions. */
+.av-public-section.av-public-divider::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 30px;
+  background: var(--av-paper);
+  clip-path: polygon(0 100%, 0 62%, 18% 28%, 36% 62%, 54% 20%, 72% 55%, 88% 30%, 100% 58%, 100% 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Realtime Colors principle: color has a role, not a decoration. */
+.av-role-primary { color: var(--av-primary) !important; }
+.av-role-primary-bg { background: var(--av-primary-soft) !important; }
+.av-role-success { color: var(--av-success) !important; }
+.av-role-warm { color: var(--av-warm) !important; }
+.av-focus-ring:focus-visible {
+  outline: 3px solid rgba(21,91,180,.28);
+  outline-offset: 3px;
+}
+
+/* Product surfaces: quieter than marketing, with clear object hierarchy. */
+.av-product-surface {
+  background: var(--av-paper-warm);
+}
+.av-product-card {
+  background: #fff;
+  border: 1px solid var(--av-line);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(32,33,36,.055);
+}
+.av-product-card:hover {
+  border-color: rgba(21,91,180,.22);
+  box-shadow: 0 12px 34px rgba(32,33,36,.075);
+}
+
+@media (max-width: 767px) {
+  .av-public-section h1 { letter-spacing: -.04em; }
+  .av-public-hero::after { height: 34px; }
+  .av-public-section.av-public-divider::after { height: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-public-section a:hover,
+  .av-public-section button:hover { transform: none; }
+}
+
+
+/* ===== src/styles/avenize-redesign-closeout.css ===== */
+/* Avenize redesign closeout system
+   Phase 1: canonical visual constitution expressed in runtime tokens.
+   Phases 2-7 progressively consume these primitives.
+*/
+:root {
+  --av-design-bg: #fbfcfe;
+  --av-design-surface: #ffffff;
+  --av-design-surface-muted: #f5f7fa;
+  --av-design-text: #202124;
+  --av-design-text-muted: #667085;
+  --av-design-line: #e4e8ef;
+  --av-design-primary: var(--av-primary);
+  --av-design-primary-soft: var(--av-primary-soft);
+  --av-design-success: #157342;
+  --av-design-warning: #a85a18;
+  --av-design-danger: #b3261e;
+  --av-design-radius-sm: 8px;
+  --av-design-radius-md: 12px;
+  --av-design-radius-lg: 16px;
+  --av-design-radius-xl: 24px;
+  --av-design-shadow: 0 1px 2px rgba(32,33,36,.05), 0 8px 24px rgba(32,33,36,.045);
+  --av-design-shadow-hover: 0 2px 4px rgba(32,33,36,.06), 0 14px 34px rgba(32,33,36,.075);
+  --av-design-ease: cubic-bezier(.2,0,0,1);
+}
+
+/* Runtime role correction: the redesign must not create a second brand palette. */
+.av-backdrop {
+  background: var(--av-design-bg) !important;
+  color: var(--av-design-text);
+}
+
+.av-backdrop > aside,
+.av-shell-sidebar {
+  background: rgba(255,255,255,.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: 1px 0 0 rgba(32,33,36,.025);
+}
+
+.av-shell-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: #d9dee7 transparent;
+}
+
+.av-shell-sidebar nav a,
+.av-shell-sidebar nav button {
+  transition: background-color 160ms var(--av-design-ease), color 160ms var(--av-design-ease), transform 160ms var(--av-design-ease);
+}
+
+.av-shell-sidebar nav a:hover,
+.av-shell-sidebar nav button:hover {
+  transform: translateX(1px);
+}
+
+.av-shell-sidebar nav a[aria-current="page"],
+.av-shell-sidebar nav a.active {
+  box-shadow: inset 3px 0 0 var(--av-design-primary);
+}
+
+.av-backdrop > header {
+  background: rgba(255,255,255,.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--av-design-line) !important;
+}
+
+/* Product object language: identity → status → relationship → context → next action. */
+.av-object,
+.av-product-card,
+.av-card-base,
+.av-card {
+  border-color: var(--av-design-line);
+  box-shadow: var(--av-design-shadow);
+  transition: box-shadow 180ms var(--av-design-ease), border-color 180ms var(--av-design-ease), transform 180ms var(--av-design-ease);
+}
+
+.av-object:hover,
+.av-product-card:hover,
+.av-card-base:hover,
+.av-card:hover {
+  border-color: var(--av-border-strong);
+  box-shadow: var(--av-design-shadow-hover);
+}
+
+[data-avenize-object] {
+  background: var(--av-design-surface);
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-lg);
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-status="success"] { color: var(--av-design-success); }
+[data-avenize-status="warning"] { color: var(--av-design-warning); }
+[data-avenize-status="danger"] { color: var(--av-design-danger); }
+
+/* Avoid card-within-card visual noise. */
+[data-avenize-surface="app"] .av-card .av-card,
+[data-avenize-surface="app"] .av-product-card .av-product-card {
+  box-shadow: none;
+  border-radius: var(--av-design-radius-md);
+}
+
+/* Forms: one calm control language. */
+[data-avenize-surface="app"] input,
+[data-avenize-surface="app"] select,
+[data-avenize-surface="app"] textarea {
+  border-color: var(--av-design-line);
+  border-radius: var(--av-design-radius-md);
+  transition: border-color 160ms var(--av-design-ease), box-shadow 160ms var(--av-design-ease);
+}
+
+[data-avenize-surface="app"] input:focus,
+[data-avenize-surface="app"] select:focus,
+[data-avenize-surface="app"] textarea:focus {
+  border-color: var(--av-primary);
+  box-shadow: 0 0 0 3px var(--av-primary-soft);
+  outline: none;
+}
+
+/* Four-state contract. */
+.av-state-loading { color: var(--av-design-text-muted); }
+.av-state-success { color: var(--av-design-success); }
+.av-state-error { color: var(--av-design-danger); }
+.av-state-empty { color: var(--av-design-text-muted); }
+
+.av-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #edf1f5;
+  border-radius: var(--av-design-radius-md);
+}
+.av-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+  animation: av-skeleton 1.2s var(--av-design-ease) infinite;
+}
+@keyframes av-skeleton { to { transform: translateX(100%); } }
+
+/* Sarah belongs to the product; no separate AI visual identity. */
+[data-avenize-sarah] {
+  --sarah-surface: var(--av-design-surface);
+  --sarah-line: var(--av-design-line);
+  --sarah-accent: var(--av-design-primary);
+}
+[data-avenize-sarah] [data-sarah-header] {
+  background: var(--av-design-surface) !important;
+}
+[data-avenize-sarah] [data-sarah-avatar] {
+  background: var(--av-design-primary) !important;
+  border-radius: 12px !important;
+}
+[data-avenize-sarah] [data-sarah-send] {
+  background: var(--av-design-primary) !important;
+}
+
+/* Public/product continuity. */
+.avenize-public-shell {
+  color: var(--av-design-text);
+}
+.avenize-public-shell .av-public-section {
+  scroll-margin-top: 80px;
+}
+
+/* Mobile-first: preserve hierarchy instead of shrinking desktop UI. */
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] main {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+  .av-shell-nav {
+    background: rgba(255,255,255,.98) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--av-design-line) !important;
+    box-shadow: 0 -8px 24px rgba(32,33,36,.06);
+  }
+  .av-shell-nav a {
+    min-height: 48px;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-skeleton::after { animation: none; }
+  .av-shell-sidebar nav a,
+  .av-shell-sidebar nav button,
+  .av-object,
+  .av-product-card,
+  .av-card-base,
+  .av-card { transition: none; }
+}
+
+/* Phase 2 — onboarding + marketing: progressive, calm, alive. */
+.av-onboarding-experience {
+  position: relative;
+  overflow: hidden;
+}
+.av-onboarding-experience::before {
+  content: "";
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--av-design-primary), var(--av-primary-soft));
+  transform-origin: left;
+  opacity: .9;
+  z-index: 50;
+}
+.av-onboarding-experience button {
+  transition: transform 180ms var(--av-design-ease), box-shadow 180ms var(--av-design-ease), background-color 180ms var(--av-design-ease);
+}
+.av-onboarding-experience button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(32,33,36,.08);
+}
+.avenize-public-shell section {
+  contain: paint;
+}
+.avenize-public-shell .av-public-divider {
+  overflow: clip;
+}
+.avenize-public-shell .av-public-section > * {
+  animation: av-section-enter 520ms var(--av-design-ease) both;
+}
+@keyframes av-section-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avenize-public-shell .av-public-section > * { animation: none; }
+}
+
+/* Phase 3 — shell + home: orientation → attention → understanding → action. */
+.av-app-shell main {
+  min-height: calc(100vh - 56px);
+}
+.av-app-shell main > * {
+  max-width: 100%;
+}
+.av-business-home {
+  color: var(--av-design-text);
+}
+.av-business-home > div {
+  max-width: 1180px;
+}
+.av-business-home [data-avenize-object],
+.av-business-home .av-card,
+.av-business-home .av-card-base {
+  background: var(--av-design-surface);
+}
+.av-business-home h1,
+.av-business-home h2,
+.av-business-home h3 {
+  letter-spacing: -.025em;
+}
+.av-business-home a,
+.av-business-home button {
+  transition: transform 160ms var(--av-design-ease), border-color 160ms var(--av-design-ease), box-shadow 160ms var(--av-design-ease);
+}
+.av-business-home a:hover,
+.av-business-home button:hover {
+  transform: translateY(-1px);
+}
+
+/* Phase 4 — business objects + relationship continuity. */
+[data-avenize-object="card"] {
+  position: relative;
+}
+[data-avenize-object="card"] a {
+  text-underline-offset: 3px;
+}
+.av-business-home [role="tablist"] {
+  border-color: var(--av-design-line);
+}
+.av-business-home [role="tab"][data-state="active"] {
+  color: var(--av-design-primary);
+  box-shadow: inset 0 -2px 0 var(--av-design-primary);
+}
+.av-business-home .rounded-xl.border-dashed {
+  background: var(--av-design-bg);
+}
+.av-business-home .group {
+  border-color: var(--av-design-line);
+}
+.av-business-home .group:hover {
+  border-color: var(--av-primary-soft);
+}
+
+/* Phase 5 — Sarah: thoughtful colleague, same product language. */
+[data-avenize-sarah="true"] {
+  border-color: var(--av-design-line) !important;
+  box-shadow: 0 18px 50px rgba(32,33,36,.12) !important;
+}
+[data-avenize-sarah="true"] input {
+  min-height: 44px;
+}
+[data-avenize-sarah="true"] button {
+  transition: transform 140ms var(--av-design-ease), background-color 140ms var(--av-design-ease), border-color 140ms var(--av-design-ease);
+}
+[data-avenize-sarah="true"] button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* Phase 6 — mobile + motion: semantic movement, no decorative noise. */
+html {
+  scroll-behavior: smooth;
+}
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 767px) {
+  .av-business-home > div {
+    padding-top: 18px !important;
+    padding-bottom: 92px !important;
+  }
+  .av-business-home .grid {
+    gap: 12px;
+  }
+  .av-business-home [data-avenize-object="card"] {
+    border-radius: 16px;
+  }
+  [data-avenize-surface="app"] .fixed {
+    max-width: 100vw;
+  }
+  [data-avenize-surface="app"] table {
+    min-width: 640px;
+  }
+  [data-avenize-surface="app"] .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+  [data-avenize-sarah="true"] {
+    touch-action: manipulation;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Phase 7 — visual QA hardening: legacy decorative accents resolve to semantic Avenize roles. */
+.av-app-shell .bg-violet-500,
+.av-app-shell .bg-violet-600,
+.av-app-shell .bg-purple-500,
+.av-app-shell .bg-purple-600,
+.av-app-shell .bg-indigo-500,
+.av-app-shell .bg-indigo-600 {
+  background-color: var(--av-primary) !important;
+}
+.av-app-shell .text-violet-500,
+.av-app-shell .text-violet-600,
+.av-app-shell .text-violet-700,
+.av-app-shell .text-purple-500,
+.av-app-shell .text-purple-600,
+.av-app-shell .text-purple-700,
+.av-app-shell .text-indigo-500,
+.av-app-shell .text-indigo-600,
+.av-app-shell .text-indigo-700 {
+  color: var(--av-primary) !important;
+}
+.av-app-shell .bg-violet-50,
+.av-app-shell .bg-violet-100,
+.av-app-shell .bg-purple-50,
+.av-app-shell .bg-purple-100,
+.av-app-shell .bg-indigo-50,
+.av-app-shell .bg-indigo-100 {
+  background-color: var(--av-primary-soft) !important;
+}
+.av-app-shell .from-violet-500,
+.av-app-shell .to-violet-500,
+.av-app-shell .from-purple-500,
+.av-app-shell .to-purple-500,
+.av-app-shell .from-indigo-500,
+.av-app-shell .to-indigo-500 {
+  --tw-gradient-from: var(--av-primary) !important;
+  --tw-gradient-to: rgba(21,91,180,0) !important;
+}
+
+
+/* Phase 8 — complete state system: loading, first-use, empty, processing,
+   success, error, partial, offline, permissions, not-found and no-results. */
+.av-state {
+  width: 100%;
+  color: var(--av-design-text);
+}
+.av-state-loading,
+.av-state-refreshing,
+.av-state-saving {
+  color: var(--av-design-text-muted);
+}
+.av-state-success { color: var(--av-design-success); }
+.av-state-error { color: var(--av-design-danger); }
+.av-state-partial { color: var(--av-design-warning); }
+.av-state-offline,
+.av-state-permission,
+.av-state-not-found,
+.av-state-no-results,
+.av-state-empty,
+.av-state-first-use { color: var(--av-design-text-muted); }
+
+.av-state button,
+.av-state a {
+  min-height: 44px;
+}
+
+.av-state[aria-busy="true"] {
+  cursor: progress;
+}
+
+.av-state-skeleton {
+  display: block;
+  width: 100%;
+}
+
+.av-state-skeleton > * {
+  animation: av-skeleton-enter 180ms var(--av-design-ease) both;
+}
+
+@keyframes av-skeleton-enter {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
+
+/* Never allow persistent UI to cover the mobile action area or safe area. */
+@media (max-width: 767px) {
+  .av-state {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .av-state button,
+  .av-state a {
+    width: 100%;
+  }
+}
+
+/* The state system obeys the user's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .av-state *,
+  .av-state-skeleton > * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Legacy UI purge — visual quarantine for old utility palettes.
+   Product semantics are expressed through Avenize tokens, not module colors. */
+[data-avenize-surface="app"] [class*="bg-blue-"],
+[data-avenize-surface="app"] [class*="bg-indigo-"],
+[data-avenize-surface="app"] [class*="bg-violet-"],
+[data-avenize-surface="app"] [class*="bg-purple-"],
+[data-avenize-surface="app"] [class*="bg-pink-"],
+[data-avenize-surface="app"] [class*="bg-cyan-"] {
+  background-color: var(--av-surface-2) !important;
+}
+[data-avenize-surface="app"] [class*="text-blue-"],
+[data-avenize-surface="app"] [class*="text-indigo-"],
+[data-avenize-surface="app"] [class*="text-violet-"],
+[data-avenize-surface="app"] [class*="text-purple-"],
+[data-avenize-surface="app"] [class*="text-pink-"],
+[data-avenize-surface="app"] [class*="text-cyan-"] {
+  color: var(--av-text-secondary) !important;
+}
+[data-avenize-surface="app"] [class*="border-blue-"],
+[data-avenize-surface="app"] [class*="border-indigo-"],
+[data-avenize-surface="app"] [class*="border-violet-"],
+[data-avenize-surface="app"] [class*="border-purple-"],
+[data-avenize-surface="app"] [class*="border-pink-"],
+[data-avenize-surface="app"] [class*="border-cyan-"] {
+  border-color: var(--av-border) !important;
+}
+[data-avenize-surface="public"] [class*="bg-blue-"],
+[data-avenize-surface="public"] [class*="bg-indigo-"],
+[data-avenize-surface="public"] [class*="bg-violet-"],
+[data-avenize-surface="public"] [class*="bg-purple-"],
+[data-avenize-surface="public"] [class*="bg-pink-"],
+[data-avenize-surface="public"] [class*="bg-cyan-"] {
+  background-color: var(--av-surface-2) !important;
+}
+[data-avenize-surface="public"] [class*="text-blue-"],
+[data-avenize-surface="public"] [class*="text-indigo-"],
+[data-avenize-surface="public"] [class*="text-violet-"],
+[data-avenize-surface="public"] [class*="text-purple-"],
+[data-avenize-surface="public"] [class*="text-pink-"],
+[data-avenize-surface="public"] [class*="text-cyan-"] {
+  color: var(--av-text-secondary) !important;
+}
+[data-avenize-surface="public"] [class*="border-blue-"],
+[data-avenize-surface="public"] [class*="border-indigo-"],
+[data-avenize-surface="public"] [class*="border-violet-"],
+[data-avenize-surface="public"] [class*="border-purple-"],
+[data-avenize-surface="public"] [class*="border-pink-"],
+[data-avenize-surface="public"] [class*="border-cyan-"] {
+  border-color: var(--av-border) !important;
+}
+
+
+/* Runtime activation — the approved redesign is the product shell, not a
+   compatibility skin. Keep surfaces quiet, make hierarchy visible, and let
+   interaction state provide the life. */
+[data-avenize-surface="app"] {
+  font-family: var(--av-font-product) !important;
+  background: var(--av-design-bg);
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar {
+  width: 15rem;
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: 1px 0 0 rgba(32,33,36,.025) !important;
+}
+
+[data-avenize-surface="app"] .av-shell-header {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: 0 1px 0 rgba(32,33,36,.025);
+}
+
+[data-avenize-surface="app"] .av-shell-search {
+  min-height: 40px;
+  box-shadow: none !important;
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar nav a {
+  min-height: 36px;
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] {
+  background: var(--av-design-text) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+[data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] svg {
+  color: #fff;
+}
+
+[data-avenize-surface="app"] .av-visual-card {
+  border-radius: var(--av-design-radius-lg);
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-surface="app"] .av-visual-card:hover {
+  transform: none;
+}
+
+[data-avenize-surface="app"] .av-visual-card--signal {
+  border-inline-start-color: var(--av-text);
+}
+
+[data-avenize-surface="app"] .av-visual-card--action {
+  border-inline-start-color: var(--av-primary);
+}
+
+[data-avenize-surface="app"] .av-visual-card--relationship {
+  border-inline-start-color: var(--av-info);
+}
+
+[data-avenize-surface="app"] .av-visual-card--workspace {
+  border-inline-start-color: var(--av-border-strong);
+}
+
+[data-avenize-surface="app"] .av-visual-card--story {
+  border-inline-start-color: var(--av-accent);
+}
+
+[data-avenize-surface="app"] h1,
+[data-avenize-surface="app"] h2,
+[data-avenize-surface="app"] h3,
+[data-avenize-surface="app"] h4 {
+  font-family: var(--av-font-product) !important;
+  letter-spacing: -.025em;
+}
+
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] .av-shell-sidebar { width: auto; }
+  [data-avenize-surface="app"] .av-shell-header.md\\:hidden {
+    background: var(--av-design-surface) !important;
+    border-color: var(--av-design-line) !important;
+  }
+}
+
+
+/* Shared primitive activation — legacy screens inherit the same product
+   language even before their page-specific composition is migrated. */
+[data-avenize-surface="app"] {
+  --av-page-gutter: clamp(14px, 2vw, 28px);
+}
+[data-avenize-surface="app"] main {
+  color: var(--av-design-text);
+}
+[data-avenize-surface="app"] main h1 {
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  line-height: 1.08;
+  font-weight: 700;
+}
+[data-avenize-surface="app"] main h2 {
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+  line-height: 1.15;
+  font-weight: 650;
+}
+[data-avenize-surface="app"] main h3 {
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 650;
+}
+[data-avenize-surface="app"] table {
+  border-color: var(--av-design-line);
+}
+[data-avenize-surface="app"] thead {
+  background: var(--av-design-surface-muted);
+}
+[data-avenize-surface="app"] th {
+  color: var(--av-design-text-muted);
+  font-size: .6875rem;
+  font-weight: 650;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+[data-avenize-surface="app"] td {
+  border-color: var(--av-design-line);
+}
+[data-avenize-surface="app"] dialog,
+[data-avenize-surface="app"] [role="dialog"] {
+  border-color: var(--av-design-line);
+  border-radius: var(--av-design-radius-xl);
+}
+[data-avenize-surface="app"] :focus-visible {
+  outline: 2px solid var(--av-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] main h1 { font-size: 1.5rem; }
+  [data-avenize-surface="app"] main h2 { font-size: 1.125rem; }
+  [data-avenize-surface="app"] main [role="dialog"] {
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+
+/* Phase 9 — live-screen composition normalization.
+   This is intentionally scoped to the authenticated app surface. It turns
+   remaining utility-composed screens into the approved Canvas → Group → Card
+   hierarchy without rewriting business logic or public marketing surfaces. */
+[data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-xl"],
+[data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-2xl"] {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-surface="app"] main [class~="rounded-xl"][class~="shadow-sm"],
+[data-avenize-surface="app"] main [class~="rounded-xl"][class~="shadow"],
+[data-avenize-surface="app"] main [class~="rounded-2xl"][class~="shadow-sm"],
+[data-avenize-surface="app"] main [class~="rounded-2xl"][class~="shadow"] {
+  box-shadow: var(--av-design-shadow);
+}
+
+[data-avenize-surface="app"] main [class~="rounded-xl"][class~="shadow-lg"],
+[data-avenize-surface="app"] main [class~="rounded-2xl"][class~="shadow-lg"] {
+  box-shadow: var(--av-design-shadow-hover);
+}
+
+[data-avenize-surface="app"] main [class~="rounded-3xl"] {
+  border-radius: var(--av-design-radius-xl);
+}
+
+[data-avenize-surface="app"] main [class~="border-slate-200"],
+[data-avenize-surface="app"] main [class~="border-gray-200"],
+[data-avenize-surface="app"] main [class~="border-gray-100"] {
+  border-color: var(--av-design-line) !important;
+}
+
+[data-avenize-surface="app"] main [class~="bg-gray-50"],
+[data-avenize-surface="app"] main [class~="bg-slate-50"] {
+  background: var(--av-design-surface-muted) !important;
+}
+
+[data-avenize-surface="app"] main [class~="text-gray-900"],
+[data-avenize-surface="app"] main [class~="text-slate-900"],
+[data-avenize-surface="app"] main [class~="text-gray-800"],
+[data-avenize-surface="app"] main [class~="text-slate-800"] {
+  color: var(--av-design-text) !important;
+}
+
+[data-avenize-surface="app"] main [class~="text-gray-500"],
+[data-avenize-surface="app"] main [class~="text-slate-500"],
+[data-avenize-surface="app"] main [class~="text-gray-400"],
+[data-avenize-surface="app"] main [class~="text-slate-400"] {
+  color: var(--av-design-text-muted) !important;
+}
+
+/* Utility-composed tab bars become quiet grouped controls rather than
+   floating mini-cards. */
+[data-avenize-surface="app"] main [role="tablist"] {
+  background: var(--av-design-surface-muted);
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-lg);
+  padding: 4px;
+}
+
+[data-avenize-surface="app"] main [role="tab"] {
+  min-height: 40px;
+  border-radius: var(--av-design-radius-md);
+  transition: background-color 160ms var(--av-design-ease), color 160ms var(--av-design-ease);
+}
+
+[data-avenize-surface="app"] main [role="tab"][aria-selected="true"] {
+  background: var(--av-design-surface);
+  color: var(--av-design-text);
+  box-shadow: 0 1px 2px rgba(32,33,36,.06);
+}
+
+/* Do not allow decorative gradients to become the dominant visual language
+   inside authenticated product workspaces. */
+[data-avenize-surface="app"] main [class*="bg-gradient-to-"],
+[data-avenize-surface="app"] main [class*="bg-gradient-to-r"],
+[data-avenize-surface="app"] main [class*="bg-gradient-to-b"] {
+  background-image: none !important;
+}
+
+@media (max-width: 767px) {
+  [data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-xl"],
+  [data-avenize-surface="app"] main [class~="bg-white"][class~="rounded-2xl"] {
+    border-radius: var(--av-design-radius-lg);
+  }
+  [data-avenize-surface="app"] main [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-avenize-surface="app"] main [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+
+/* Phase 10 — auth journey: calm, trustworthy, conversion-focused. */
+.av-auth-page {
+  min-height: 100vh;
+  background: var(--av-design-bg);
+  color: var(--av-design-text);
+  font-family: var(--av-font-product);
+}
+.av-auth-page input,
+.av-auth-page select,
+.av-auth-page textarea { min-height: 48px; }
+.av-auth-page button,
+.av-auth-page a { -webkit-tap-highlight-color: transparent; }
+.av-auth-page [class~="bg-white"][class~="rounded-xl"],
+.av-auth-page [class~="bg-white"][class~="rounded-2xl"] { border-color: var(--av-design-line); }
+.av-auth-page [class~="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.av-auth-success > div {
+  border: 1px solid var(--av-design-line);
+  box-shadow: var(--av-design-shadow);
+}
+@media (max-width: 767px) {
+  .av-auth-page { padding-bottom: env(safe-area-inset-bottom); }
+  .av-auth-page input,
+  .av-auth-page select,
+  .av-auth-page button { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-auth-page *,
+  .av-auth-success * { transition: none !important; animation: none !important; }
+}
+
+
+/* Phase 11 — visible redesign runtime.
+   The redesign must be perceptible in the live product, not merely encoded
+   as dormant tokens. These primitives establish the actual Canvas → Group →
+   Card → Action hierarchy across authenticated screens. */
+[data-avenize-surface="app"] body {
+  background: var(--av-design-bg);
+  color: var(--av-design-text);
+}
+[data-avenize-surface="app"] main {
+  background: transparent;
+}
+[data-avenize-surface="app"] main button:not([aria-label="Close"]):not(.unstyled),
+[data-avenize-surface="app"] main a[role="button"] {
+  min-height: 44px;
+  border-radius: 12px;
+  font-family: var(--av-font-product);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+[data-avenize-surface="app"] main input,
+[data-avenize-surface="app"] main select,
+[data-avenize-surface="app"] main textarea {
+  border-radius: 12px;
+  border-color: var(--av-design-line);
+  background: var(--av-design-surface);
+  color: var(--av-design-text);
+  min-height: 44px;
+}
+[data-avenize-surface="app"] main input:focus,
+[data-avenize-surface="app"] main select:focus,
+[data-avenize-surface="app"] main textarea:focus {
+  border-color: var(--av-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--av-primary) 12%, transparent);
+  outline: none;
+}
+.av-redesign-payment {
+  color: var(--av-design-text);
+}
+.av-redesign-payment__surface {
+  background: var(--av-design-surface);
+  border: 1px solid var(--av-design-line);
+  border-radius: 20px;
+  box-shadow: var(--av-design-shadow);
+}
+.av-redesign-payment__eyebrow {
+  color: var(--av-design-text-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.av-redesign-payment__primary {
+  min-height: 52px !important;
+  padding: 0 20px;
+  border-radius: 14px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.av-redesign-payment__primary > svg,
+.av-redesign-payment__secondary > svg {
+  flex: 0 0 auto;
+}
+.av-redesign-payment__secondary {
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.av-redesign-payment__trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 24px;
+  line-height: 1.3;
+}
+@media (max-width: 767px) {
+  .av-redesign-payment__primary,
+  .av-redesign-payment__secondary {
+    width: 100%;
+  }
+}
+
+
+[data-avenize-surface="app"] .av-ask-button {
+  background: var(--av-design-text) !important;
+  color: #fff !important;
+  border: 1px solid var(--av-design-text);
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 12px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+}
+[data-avenize-surface="app"] .av-ask-button:hover {
+  background: var(--av-primary) !important;
+  border-color: var(--av-primary);
+}
+[data-avenize-surface="app"] .av-mobile-nav-item {
+  min-height: 48px;
+  transition: background-color 160ms var(--av-design-ease), color 160ms var(--av-design-ease);
+}
+[data-avenize-surface="app"] .av-shell-nav {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+}
+
+
+/* ===== MATERIAL + STATE CONSTITUTION =====
+   Metal: high-signal emphasis only.
+   Liquid glass: selective hierarchy surfaces, never the whole application.
+   Obsidian: dark focus contexts only (security/AI/developer surfaces).
+   Loading: structural placeholders, never decorative noise.
+   Bencho: direct manipulation, touch-safe and reduced-motion aware.
+   Kobra: security state is visible as pass/warn/fail without exposing secrets.
+*/
+.av-material-metal {
+  background: linear-gradient(145deg,#f7f7f7,#d9d9d9 48%,#fafafa) !important;
+  border: 1px solid #c9c9c9 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 24px rgba(17,17,17,.10) !important;
+  color: var(--av-text) !important;
+}
+.av-material-glass {
+  background: color-mix(in srgb, var(--av-surface-elevated,#fff) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--av-border,#e7e7e7) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  box-shadow: 0 12px 40px rgba(17,17,17,.08);
+}
+.av-material-obsidian {
+  background: #0b0b0b !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.12) !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.24) !important;
+}
+.av-material-obsidian :is(h1,h2,h3,h4,p,span,label) { color: inherit; }
+.av-loading-structure {
+  position: relative;
+  overflow: hidden;
+  background: var(--av-surface-2);
+  border-radius: var(--av-radius-md);
+}
+.av-loading-structure::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);
+  animation:av-loading-sweep 1.2s var(--av-ease-standard) infinite;
+}
+@keyframes av-loading-sweep { to { transform:translateX(100%); } }
+.av-direct-manipulation {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--av-motion-fast) var(--av-ease-standard), box-shadow var(--av-motion-fast) var(--av-ease-standard);
+}
+.av-direct-manipulation:active { transform: scale(.985); }
+.av-security-state {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:32px;
+  padding:6px 10px;
+  border:1px solid var(--av-border);
+  border-radius:999px;
+  font-weight:600;
+}
+.av-security-state[data-security="pass"] { color:var(--av-success); background:var(--av-success-soft); }
+.av-security-state[data-security="warn"] { color:var(--av-warning); background:var(--av-warning-soft); }
+.av-security-state[data-security="fail"] { color:var(--av-danger); background:var(--av-danger-soft); }
+.av-state-error { color:var(--av-danger); }
+.av-state-success { color:var(--av-success); }
+.av-state-warning { color:var(--av-warning); }
+
+@media (prefers-reduced-motion: reduce) {
+  .av-material-glass { backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .av-loading-structure::after { animation:none; }
+  .av-direct-manipulation:active { transform:none; }
+}
+
+
+
+/* ===== CONSOLIDATED: src/styles/avenize-public-constitution.css ===== */
+/* Avenize Public Surface Constitution
+ * One visual system for marketing, policy, legal, auth and public web.
+ * Business/app surfaces consume the same tokens through the canonical brand layer.
+ */
+
+:root {
+  --av-public-max: 1240px;
+  --av-public-radius: 18px;
+  --av-public-radius-sm: 12px;
+}
+
+.av-public-section {
+  background: var(--av-surface-muted) !important;
+  color: var(--av-text) !important;
+}
+
+.av-public-hero {
+  background: var(--av-surface-muted) !important;
+}
+
+.av-public-section h1,
+.av-public-section h2,
+.av-public-section h3,
+.av-public-section h4 {
+  color: var(--av-text) !important;
+}
+
+.av-public-section p,
+.av-public-section li {
+  color: var(--av-text-secondary);
+}
+
+.av-public-section a:not([class*="text-white"]) {
+  color: var(--av-text);
+}
+
+.av-public-section [class*="gradient"] {
+  background-image: none !important;
+}
+
+.av-public-section button,
+.av-public-section a[role="button"] {
+  border-radius: var(--av-public-radius-sm);
+}
+
+.av-public-section .shadow-2xl,
+.av-public-section .shadow-xl,
+.av-public-section .shadow-lg {
+  box-shadow: var(--av-shadow-float) !important;
+}
+
+.av-public-section input,
+.av-public-section textarea,
+.av-public-section select {
+  border-color: var(--av-border) !important;
+  border-radius: var(--av-public-radius-sm);
+}
+
+.av-public-section :focus-visible {
+  outline: 2px solid var(--av-primary);
+  outline-offset: 2px;
+}
+
+/* Remove old Google/AI-style palette leaks from public surfaces while
+   preserving semantic success/warning/danger colors. */
+[data-avenize-surface="public"] .bg-blue-50,
+[data-avenize-surface="public"] .bg-indigo-50,
+[data-avenize-surface="public"] .bg-purple-50,
+[data-avenize-surface="public"] .bg-violet-50 {
+  background-color: var(--av-primary-subtle) !important;
+}
+
+[data-avenize-surface="public"] .text-blue-500,
+[data-avenize-surface="public"] .text-blue-600,
+[data-avenize-surface="public"] .text-indigo-500,
+[data-avenize-surface="public"] .text-indigo-600,
+[data-avenize-surface="public"] .text-purple-500,
+[data-avenize-surface="public"] .text-purple-600,
+[data-avenize-surface="public"] .text-violet-500,
+[data-avenize-surface="public"] .text-violet-600 {
+  color: var(--av-text) !important;
+}
+
+[data-avenize-surface="public"] .border-blue-100,
+[data-avenize-surface="public"] .border-indigo-100,
+[data-avenize-surface="public"] .border-purple-100,
+[data-avenize-surface="public"] .border-violet-100 {
+  border-color: var(--av-border) !important;
+}
+
+@media (max-width: 640px) {
+  .av-public-section {
+    overflow-x: clip;
+  }
+
+  .av-public-section h1 {
+    letter-spacing: -0.035em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-public-section *,
+  .av-public-section *::before,
+  .av-public-section *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ===== CONSOLIDATED: src/styles/avenize-motion-system.css ===== */
+/* Avenize Motion + Surface System — inspired by purposeful motion, semantic iconography and restrained glass. */
+:root {
+  --av-motion-fast: 100ms;
+  --av-motion-normal: 200ms;
+  --av-motion-structural: 280ms;
+  --av-motion-emphasis: 360ms;
+  --av-motion-ease: cubic-bezier(.2, 0, 0, 1);
+  --av-glass-bg: color-mix(in srgb, var(--av-surface-elevated, #fff) 72%, transparent);
+  --av-glass-border: color-mix(in srgb, var(--av-border, #e7e5e4) 72%, transparent);
+  --av-glass-blur: blur(18px) saturate(135%);
+}
+
+.av-glass {
+  background: var(--av-glass-bg);
+  border: 1px solid var(--av-glass-border);
+  -webkit-backdrop-filter: var(--av-glass-blur);
+  backdrop-filter: var(--av-glass-blur);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, .08);
+}
+
+.av-glass-soft {
+  background: color-mix(in srgb, var(--av-surface, #fafaf9) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--av-border, #e7e5e4) 55%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+.av-motion-item {
+  transition:
+    transform var(--av-motion-structural) var(--av-motion-ease),
+    opacity var(--av-motion-normal) var(--av-motion-ease),
+    box-shadow var(--av-motion-structural) var(--av-motion-ease);
+}
+
+.av-motion-item:hover,
+.av-motion-item:focus-within {
+  transform: translateY(-2px);
+}
+
+.av-press {
+  transition: transform var(--av-motion-fast) var(--av-motion-ease);
+}
+
+.av-press:active {
+  transform: scale(.985);
+}
+
+.av-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: var(--av-radius-md, 8px);
+  transition:
+    background-color var(--av-motion-fast) var(--av-motion-ease),
+    color var(--av-motion-fast) var(--av-motion-ease),
+    transform var(--av-motion-fast) var(--av-motion-ease);
+}
+
+.av-icon-button:hover,
+.av-icon-button:focus-visible {
+  background: var(--av-primary-soft);
+}
+
+.av-icon-button:active {
+  transform: scale(.94);
+}
+
+.av-route-enter {
+  animation: av-route-enter var(--av-motion-structural) var(--av-motion-ease) both;
+}
+
+@keyframes av-route-enter {
+  from { opacity: .92; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-motion-item,
+  .av-press,
+  .av-icon-button {
+    transition: none;
+  }
+
+  .av-motion-item:hover,
+  .av-motion-item:focus-within,
+  .av-icon-button:active {
+    transform: none;
+  }
+
+  .av-route-enter {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .av-glass {
+    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    backdrop-filter: blur(12px) saturate(125%);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+  }
+}
+
+
+/* ===== CONSOLIDATED: src/styles/premium-motion.css ===== */
+.premium-gradient-border{position:relative;border-radius:inherit}.premium-gradient-border::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(120deg,rgba(71,85,105,.32),rgba(124,58,237,.16),rgba(3,105,161,.2));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:0;transition:opacity .28s cubic-bezier(.2,0,0,1)}.premium-gradient-border:hover::before,.premium-gradient-border:focus-within::before{opacity:1}.premium-shine{position:relative;overflow:hidden}.premium-shine::after{content:'';position:absolute;inset:-120% -40%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-55%) rotate(8deg);transition:transform .8s cubic-bezier(.16,1,.3,1);pointer-events:none}.premium-shine:hover::after,.premium-shine:focus-within::after{transform:translateX(55%) rotate(8deg)}.glass-card,.av-glass{background:var(--av-glass-bg,color-mix(in srgb,#fff 72%,transparent));border:1px solid var(--av-glass-border,color-mix(in srgb,var(--av-border,#e7e5e4) 72%,transparent));-webkit-backdrop-filter:var(--av-glass-blur,blur(18px) saturate(135%));backdrop-filter:var(--av-glass-blur,blur(18px) saturate(135%));}.glass-card{box-shadow:0 12px 40px rgba(15,23,42,.06)}[data-premium-card]{will-change:transform}[data-premium-reveal]{will-change:transform,opacity}@media (max-width:767px){.glass-card,.av-glass{-webkit-backdrop-filter:blur(12px) saturate(125%);backdrop-filter:blur(12px) saturate(125%)}}@media (prefers-reduced-motion:reduce){.premium-shine::after,.premium-gradient-border::before{transition:none}.premium-shine:hover::after,.premium-shine:focus-within::after{transform:none}}
