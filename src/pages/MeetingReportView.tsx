@@ -1,4 +1,4 @@
-import { formatLocalizedDate, formatTime, formatDateTime } from '../lib/format'
+import { formatDateTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
@@ -77,7 +77,7 @@ export default function MeetingReportView() {
     }
   }
 
-  const formatDate = (dateStr: string) => {
+  const formatMeetingDate = (dateStr: string) => {
     try {
       return formatDate(new Date(dateStr), { day: 'numeric', month: 'long', year: 'numeric' })
     } catch {
@@ -85,7 +85,7 @@ export default function MeetingReportView() {
     }
   }
 
-  const formatTime = (timeStr: string) => {
+  const formatMeetingTime = (timeStr: string) => {
     try {
       const [h, m] = timeStr.split(':')
       const hour = parseInt(h, 10)
@@ -186,11 +186,11 @@ export default function MeetingReportView() {
               </h1>
               <div className="flex flex-wrap gap-4 text-sm" style={{ color: BRAND.textSecondary }}>
                 <span className="flex items-center gap-1.5">
-                  <Calendar size={14} /> {formatDate(selectedReport.report_data.meeting.date)}
+                  <Calendar size={14} /> {formatMeetingDate(selectedReport.report_data.meeting.date)}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Clock size={14} /> {formatTime(selectedReport.report_data.meeting.start_time)}
-                  {selectedReport.report_data.meeting.end_time && ` — ${formatTime(selectedReport.report_data.meeting.end_time)}`}
+                  <Clock size={14} /> {formatMeetingTime(selectedReport.report_data.meeting.start_time)}
+                  {selectedReport.report_data.meeting.end_time && ` — ${formatMeetingTime(selectedReport.report_data.meeting.end_time)}`}
                 </span>
                 {selectedReport.report_data.meeting.location && (
                   <span className="flex items-center gap-1.5">
@@ -317,7 +317,7 @@ export default function MeetingReportView() {
                         <div className="flex gap-3 mt-1">
                           <span className="text-xs" style={{ color: BRAND.textMuted }}>{act.priority}</span>
                           {act.due_date && (
-                            <span className="text-xs" style={{ color: BRAND.textMuted }}>Due: {formatDate(act.due_date)}</span>
+                            <span className="text-xs" style={{ color: BRAND.textMuted }}>Due: {formatMeetingDate(act.due_date)}</span>
                           )}
                           {act.task_id && (
                             <span className="text-xs" style={{ color: BRAND.success }}>Linked to task</span>
@@ -332,8 +332,8 @@ export default function MeetingReportView() {
 
             {/* Footer */}
             <div className="pt-6 mt-6 text-xs text-center no-print" style={{ borderTop: `1px solid ${BRAND.border}`, color: BRAND.textMuted }}>
-              Generated {formatDate(selectedReport.report_data.generated_at)} at{' '}
-              {formatTime(new Date(selectedReport.report_data.generated_at), { timeStyle: 'short' })}
+              Generated {formatMeetingDate(selectedReport.report_data.generated_at)} at{' '}
+              {formatDateTime(new Date(selectedReport.report_data.generated_at))}
               {selectedReport.sent_at && (
                 <> · Notified {selectedReport.sent_to.length} attendee{selectedReport.sent_to.length > 1 ? 's' : ''}</>
               )}
