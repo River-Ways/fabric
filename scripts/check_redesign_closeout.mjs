@@ -3,7 +3,7 @@ import path from 'node:path'
 
 const root = process.cwd()
 const required = [
-  'src/styles/avenize-redesign-closeout.css',
+  'src/styles/avenize-design-constitution.css',
   'src/styles/avenize-brand.css',
   'src/pages/LandingEnhanced.tsx',
   'src/pages/Onboarding.tsx',
@@ -20,10 +20,10 @@ if (missing.length) {
 }
 
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
-const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-redesign-closeout.css'), 'utf8')
+const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const checks = [
   ['Geist canonical font', /--av-font-sans:\s*['"]Geist Variable['"]/i.test(brand)],
-  ['redesign stylesheet wired', /avenize-redesign-closeout\.css/.test(brand)],
+  ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
   ['Sarah product surface', /data-avenize-sarah/.test(fs.readFileSync(path.join(root, 'src/components/SarahChat.tsx'), 'utf8'))],
