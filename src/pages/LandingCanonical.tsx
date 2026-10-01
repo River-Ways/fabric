@@ -1,7 +1,7 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Menu, X, Users, Wallet, BriefcaseBusiness, FolderKanban, CalendarDays, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, Menu, X, Users, Wallet, FolderKanban, CalendarDays, ShieldCheck, Sparkles } from 'lucide-react'
 
 const modules = [
   { name: 'Customers', icon: Users, tone: 'crm' },
@@ -65,7 +65,7 @@ export default function LandingCanonical() {
 
       <section className="av-public-hero px-4 pb-20 pt-32 sm:px-6 lg:pb-28 lg:pt-40">
         <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[.88fr_1.12fr] lg:gap-20">
-          <div data-premium-reveal>
+          <div>
             <p className="av-eyebrow">The Avenue for Business</p>
             <h1 className="av-hero-title">Know what matters. Move the business forward.</h1>
             <p className="av-hero-copy">
@@ -82,7 +82,7 @@ export default function LandingCanonical() {
           </div>
 
           <div className="relative" data-premium-reveal>
-            <div className="av-product-window" data-premium-card>
+            <div className="av-product-window">
               <div className="av-product-window__bar">
                 <div className="flex gap-2" aria-hidden="true">
                   <span className="av-window-dot" /><span className="av-window-dot" /><span className="av-window-dot" />
