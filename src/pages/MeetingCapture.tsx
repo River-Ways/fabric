@@ -121,7 +121,9 @@ export default function MeetingCapture(){
  useEffect(()=>{Object.entries(remoteStreams).forEach(([id,stream])=>{const el=remoteVideoRefs.current[id];if(el&&el.srcObject!==stream)el.srcObject=stream;if(recording)addRecordAudioStream(stream)})},[remoteStreams,recording])
 
  const startMedia=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});localStreamRef.current=stream;if(localVideoRef.current)localVideoRef.current.srcObject=stream;setMicOn(true);setCameraOn(true);setMediaReady(true);Object.values(peersRef.current).forEach(pc=>stream.getTracks().forEach(track=>{const sender=pc.getSenders().find(s=>s.track?.kind===track.kind);if(sender)sender.replaceTrack(track)}));}catch(e){console.error(e);setMediaReady(false);showToast('Camera and microphone permission is required for an Avenize meeting','error')}}
- useEffect(()=>{if(meeting)void startMedia();return()=>{if(recorderRef.current?.state==='recording')recorderRef.current.stop();localStreamRef.current?.getTracks().forEach(t=>t.stop())}},[meeting])\n useEffect(()=>{if(!meeting||!mediaReady||connectionState!=='online'||recording||recordingAutoStartedRef.current)return;recordingAutoStartedRef.current=true;startRecording()},[meeting,mediaReady,connectionState,recording])\n
+ useEffect(()=>{if(meeting)void startMedia();return()=>{if(recorderRef.current?.state==='recording')recorderRef.current.stop();localStreamRef.current?.getTracks().forEach(t=>t.stop())}},[meeting])
+ useEffect(()=>{if(!meeting||!mediaReady||connectionState!=='online'||recording||recordingAutoStartedRef.current)return;recordingAutoStartedRef.current=true;startRecording()},[meeting,mediaReady,connectionState,recording])
+
 
  const toggleMic=()=>{const next=!micOn;localStreamRef.current?.getAudioTracks().forEach(t=>t.enabled=next);setMicOn(next)}
  const toggleCamera=()=>{const next=!cameraOn;localStreamRef.current?.getVideoTracks().forEach(t=>t.enabled=next);setCameraOn(next)}
