@@ -3046,3 +3046,27 @@ button, a, input, select, textarea {
   .av-module-card:hover,
   .av-module-card:focus-within { transform: none; }
 }
+
+
+/* ===== LEGACY VISUAL DRIFT HARDENING =====
+   Central correction for legacy utility styling. New code must use tokens directly.
+*/
+#root .shadow-xl,
+#root .shadow-2xl {
+  box-shadow: var(--av-shadow-md, 0 14px 40px rgba(15,23,42,.07)) !important;
+}
+#root .shadow-lg {
+  box-shadow: var(--av-shadow-sm, 0 8px 30px rgba(15,23,42,.05)) !important;
+}
+#root .rounded-3xl {
+  border-radius: var(--av-radius-xl, 20px) !important;
+}
+#root .rounded-[2rem] {
+  border-radius: var(--av-radius-xl, 20px) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .transition,
+  #root .transition-all {
+    transition: none !important;
+  }
+}
