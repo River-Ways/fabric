@@ -1,4 +1,4 @@
-import AvenizeMark from '../components/AvenizeMark'
+import { AvenizeMark } from '../components/AvenizeMark'
 import { formatCurrency } from '../lib/format'
 import { getActiveLocale } from '../lib/localizationRuntime'
 
