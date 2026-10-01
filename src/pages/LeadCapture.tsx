@@ -74,7 +74,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
           <div className="w-20 h-20 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={40} className="text-[var(--av-success)]" />
