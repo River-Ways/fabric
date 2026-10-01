@@ -41,7 +41,7 @@
   },
   "tokens": {
     "$comment": "The token foundation. Components must consume these, never re-declare.",
-    "foundation": "src/styles/avenize-surfaces.css",
+    "foundation": "src/styles/avenize-design-constitution.css",
     "brand": "src/styles/avenize-brand.css",
     "runtime_override": "src/styles/avenize-brand-final.css"
   },
