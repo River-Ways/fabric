@@ -55,3 +55,6 @@ Those are evidence gates, not missing code in the ASAL-5 implementation.
 
 ## 2026-10-01 verification trigger
 A documentation-only main-branch commit is being used to trigger the repository's configured GitHub/Vercel production automation so the current main lineage can be observed end-to-end. This does not by itself constitute a successful verification result; the resulting workflow and deployment evidence must be checked separately.
+
+## Verification PR
+This controlled verification branch exists solely to exercise the repository security workflow and deployment evidence path from the current main lineage.
