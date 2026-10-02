@@ -5,7 +5,7 @@ const root = process.cwd()
 const required = [
   'src/styles/avenize-design-constitution.css',
   'src/styles/avenize-brand.css',
-  'src/pages/LandingEnhanced.tsx',
+  'src/pages/LandingCanonical.tsx',
   'src/pages/Onboarding.tsx',
   'src/pages/BusinessHomeExperience.tsx',
   'src/components/Shell.tsx',
