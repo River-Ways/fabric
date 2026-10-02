@@ -44,7 +44,7 @@ This creates visual inconsistency - cold, clinical feel instead of warm, premium
 ### ✅ FULLY COMPLIANT (5 files)
 - `Dashboard.tsx` - Uses BRAND constants
 - `CompanyHome.tsx` - Uses BRAND constants
-- `LandingEnhanced.tsx` - Uses BRAND constants
+- `LandingCanonical.tsx` - Uses BRAND constants
 - `Login.tsx` - Complete rewrite with brand colors
 - All Priority 1-3 pages - Hardcoded colors fixed
 
