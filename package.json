@@ -62,7 +62,8 @@
     "security:secrets": "node scripts/security/secret-scan.mjs",
     "security:production": "node scripts/security/production-security-probe.mjs",
     "security:all": "npm run security:secrets && npm run security:asal5",
-    "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs"
+    "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
+    "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs"
   },
   "homepage": "https://avenize.com",
   "dependencies": {

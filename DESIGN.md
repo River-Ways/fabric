@@ -202,6 +202,12 @@ External design references are used as research material.
 
 Recommended research sources include:
 
+- UI Skills / UI Skills Library — practical UI heuristics and component guidance;
+- UI/UX Pro Max — searchable design-pattern and UX intelligence;
+- Web Design Guidelines — web, responsive and accessibility checks;
+- Product Design Guidelines — product flows, information architecture and usability;
+- Interface Design Guidelines — interface hierarchy and interaction conventions;
+- Dribbble — visual exploration only; never a usability authority;
 - Mobbin — real product flows;
 - Pageflows — end-to-end UX flows;
 - Nielsen Norman Group — usability research;
