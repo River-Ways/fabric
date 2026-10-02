@@ -3,6 +3,7 @@ name: Avenize Product & UX Lead
 title: Product and UX Lead
 reportsTo: ../ceo/AGENTS.md
 skills:
+  - avenize-design-intelligence
   - product-closeout
   - ux-verification
 ---
