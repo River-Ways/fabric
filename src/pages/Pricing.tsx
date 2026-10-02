@@ -1,6 +1,5 @@
+import { AvenizeMark } from '../components/AvenizeMark'
 import { formatCurrency } from '../lib/format'
-import { getActiveLocale } from '../lib/localizationRuntime'
-
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronDown, Lock, LogOut, Menu, UserCircle, X } from 'lucide-react'
@@ -35,45 +34,62 @@ const money = (cents: number, currency: 'NGN' | 'USD') => formatCurrency(Math.ro
 const withVat = (cents: number) => Math.round(cents * 1.075)
 
 function PricingNavbar() {
-  const { session, loading: authLoading, signOut } = useAuth()
+  const { session, signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
-  if (authLoading || !session) return null
   const close = () => setMobileOpen(false)
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-black/[0.08] bg-white/95 backdrop-blur" aria-label="Account navigation">
+    <nav className="av-marketing-nav fixed top-0 left-0 right-0 z-50" aria-label="Main navigation">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="min-h-16 flex items-center justify-between gap-4">
-          <Link to="/app" className="flex items-center gap-2 min-h-11 font-semibold text-lg text-black" onClick={close}>
-            <span className="grid place-items-center w-8 h-8 rounded-lg bg-[var(--av-primary)] text-white text-sm font-bold" aria-hidden="true">A</span>
+        <div className="av-marketing-nav__inner flex items-center justify-between gap-4">
+          <Link to={session ? "/app" : "/"} className="flex items-center gap-2.5 min-h-11 font-semibold text-lg" style={{ color: 'var(--av-text)' }} onClick={close}>
+            <AvenizeMark size={36} aria-label="Avenize" className="text-[var(--av-text)]" />
             Avenize
           </Link>
           <div className="hidden md:flex items-center gap-1">
-            <Link to="/app" className="px-3 min-h-10 inline-flex items-center text-sm text-black/65 hover:text-black">Business</Link>
-            <Link to="/pricing" className="px-3 min-h-10 inline-flex items-center text-sm font-medium text-black">Pricing</Link>
-            <Link to="/resources" className="px-3 min-h-10 inline-flex items-center text-sm text-black/65 hover:text-black">Resources</Link>
-            <Link to="/answers" className="px-3 min-h-10 inline-flex items-center text-sm text-black/65 hover:text-black">Answers</Link>
+            {session && <Link to="/app" className="av-marketing-nav__link">Business</Link>}
+            <Link to="/pricing" className="av-marketing-nav__link">Pricing</Link>
+            <Link to="/resources" className="av-marketing-nav__link">Resources</Link>
+            <Link to="/answers" className="av-marketing-nav__link">Answers</Link>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/app/settings/profile" className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-lg text-sm text-black/70 hover:bg-black/[0.04]" aria-label="Open profile">
-              <UserCircle size={18} />
-              <span className="max-w-40 truncate">{session.user.email || 'Account'}</span>
-            </Link>
-            <button onClick={() => void signOut()} className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-lg text-sm text-black/70 hover:bg-black/[0.04]">
-              <LogOut size={17} /> Sign out
-            </button>
-            <button className="md:hidden min-h-11 min-w-11 grid place-items-center rounded-lg text-black" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle account navigation" aria-expanded={mobileOpen}>
+            {session ? (
+              <>
+                <Link to="/app/settings/profile" className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--av-radius-md)] text-sm" style={{ color: 'var(--av-text-secondary)' }} aria-label="Open profile">
+                  <UserCircle size={18} />
+                  <span className="max-w-40 truncate">{session.user.email || 'Account'}</span>
+                </Link>
+                <button onClick={() => void signOut()} className="hidden sm:inline-flex items-center gap-2 min-h-10 px-3 rounded-[var(--av-radius-md)] text-sm" style={{ color: 'var(--av-text-secondary)' }}>
+                  <LogOut size={17} /> Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="hidden sm:inline-flex min-h-10 items-center px-3 text-sm" style={{ color: 'var(--av-text-secondary)' }}>Sign in</Link>
+                <Link to="/signup" className="av-marketing-nav__cta hidden sm:inline-flex">Get started <ArrowRight size={15} /></Link>
+              </>
+            )}
+            <button className="md:hidden min-h-11 min-w-11 grid place-items-center rounded-[var(--av-radius-md)]" style={{ color: 'var(--av-text)' }} onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation" aria-expanded={mobileOpen}>
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {mobileOpen && (
-          <div className="md:hidden border-t border-black/[0.08] py-3 grid gap-1">
-            <Link to="/app" onClick={close} className="px-3 py-2 rounded-lg text-sm">Business</Link>
-            <Link to="/pricing" onClick={close} className="px-3 py-2 rounded-lg text-sm font-medium">Pricing</Link>
-            <Link to="/resources" onClick={close} className="px-3 py-2 rounded-lg text-sm">Resources</Link>
-            <Link to="/answers" onClick={close} className="px-3 py-2 rounded-lg text-sm">Answers</Link>
-            <Link to="/app/settings/profile" onClick={close} className="px-3 py-2 rounded-lg text-sm">Profile</Link>
-            <button onClick={() => { close(); void signOut() }} className="px-3 py-2 rounded-lg text-left text-sm">Sign out</button>
+          <div className="md:hidden av-marketing-mobile-menu">
+            {session && <Link to="/app" onClick={close}>Business</Link>}
+            <Link to="/pricing" onClick={close}>Pricing</Link>
+            <Link to="/resources" onClick={close}>Resources</Link>
+            <Link to="/answers" onClick={close}>Answers</Link>
+            {session ? (
+              <>
+                <Link to="/app/settings/profile" onClick={close}>Profile</Link>
+                <button onClick={() => { close(); void signOut() }}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={close}>Sign in</Link>
+                <Link to="/signup" onClick={close}>Get started</Link>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -131,8 +147,8 @@ export default function Pricing() {
     ['Can I change plans later?', 'Yes. You can upgrade or downgrade according to the subscription rules shown in your account.'],
     ['Is there a free trial?', 'No. Avenize is paid from the first subscription payment.'],
   ]
-  return <div className="min-h-screen bg-white"><PricingNavbar />
-    <section className="pt-24 pb-14 px-4 bg-[#F8F9FA]"><div className="max-w-5xl mx-auto text-center"><Link to="/" className="inline-flex items-center min-h-11 px-2 -mx-2 text-2xl font-semibold text-black">Avenize</Link><h1 className="text-4xl sm:text-5xl font-bold text-black mt-8 mb-4">Simple, honest pricing</h1><p className="text-lg text-black/60 mb-7">Choose a paid plan. Pay securely with the payment provider for your billing region. Start using Avenize after server-side payment verification.</p><div className="inline-flex rounded-full p-1 bg-white border border-black/10 mb-4"><button onClick={() => setCurrency('NGN')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'NGN' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Nigeria · NGN</button><button onClick={() => setCurrency('USD')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'USD' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>International · USD</button></div><div><span className="inline-flex rounded-full p-1 bg-white border border-black/10"><button onClick={() => setYearly(false)} className={`px-5 min-h-11 rounded-full text-sm ${!yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Monthly</button><button onClick={() => setYearly(true)} className={`px-5 min-h-11 rounded-full text-sm ${yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Yearly · save ~17%</button></span></div></div></section>
+  return <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen bg-white"><PricingNavbar />
+    <section className="pt-24 pb-14 px-4 bg-[#F8F9FA]"><div className="max-w-5xl mx-auto text-center"><Link to="/" className="inline-flex items-center gap-2 min-h-11 px-2 -mx-2 text-2xl font-semibold" style={{ color: "var(--av-text)" }}><AvenizeMark size={32} aria-label="Avenize" />Avenize</Link><h1 className="text-4xl sm:text-5xl font-bold text-black mt-8 mb-4">Simple, honest pricing</h1><p className="text-lg text-black/60 mb-7">Choose a paid plan. Pay securely with the payment provider for your billing region. Start using Avenize after server-side payment verification.</p><div className="inline-flex rounded-full p-1 bg-white border border-black/10 mb-4"><button onClick={() => setCurrency('NGN')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'NGN' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Nigeria · NGN</button><button onClick={() => setCurrency('USD')} className={`px-5 min-h-11 rounded-full text-sm ${currency === 'USD' ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>International · USD</button></div><div><span className="inline-flex rounded-full p-1 bg-white border border-black/10"><button onClick={() => setYearly(false)} className={`px-5 min-h-11 rounded-full text-sm ${!yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Monthly</button><button onClick={() => setYearly(true)} className={`px-5 min-h-11 rounded-full text-sm ${yearly ? 'bg-[var(--av-primary)] text-white' : 'text-black/60'}`}>Yearly · save ~17%</button></span></div></div></section>
     <section className="py-16 px-4"><div className="max-w-6xl mx-auto">
       {loadFailed && <div role="alert" className="mb-6 rounded-xl bg-[var(--av-warning-soft)] p-4 text-sm text-[var(--av-text)]">We could not load the latest prices, so the amounts shown are the last published ones. <button onClick={() => window.location.reload()} className="font-medium text-[var(--av-primary)] underline underline-offset-4">Reload prices</button></div>}
       {loading ? <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4" aria-busy="true" aria-label="Loading pricing plans">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-64 rounded-2xl bg-[var(--av-surface-2)] animate-pulse" />)}</div>

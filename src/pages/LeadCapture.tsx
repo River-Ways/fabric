@@ -1,3 +1,4 @@
+import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -73,7 +74,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 max-w-md w-full text-center shadow-2xl">
           <div className="w-20 h-20 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={40} className="text-[var(--av-success)]" />
@@ -107,9 +108,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
     <div className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 max-w-md w-full shadow-2xl">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-[#4285F4] flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-bold text-xl">A</span>
-          </div>
+          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-[var(--av-text)]">Get Started with Avenize</h1>
           <p className="text-[var(--av-text)] mt-2">Tell us about your business and we'll help you get started</p>
         </div>

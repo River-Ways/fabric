@@ -17,7 +17,6 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import MarketingLaunchBridge from './components/MarketingLaunchBridge'
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
@@ -70,7 +69,6 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <GlobalOrganismRuntime />
       <PremiumMotion />
-      <MarketingLaunchBridge />
       <AppRoot />
     </BrowserRouter>
   </StrictMode>,

@@ -16,7 +16,7 @@ export default function PremiumMotion() {
   const location = useLocation()
 
   useEffect(() => {
-    if (isReducedMotion()) return
+    if (isReducedMotion() || PUBLIC_PATHS.has(location.pathname) || location.pathname.startsWith('/landing')) return
     const lenis = new Lenis({ duration: 1.05, smoothWheel: true, syncTouch: false })
     let frame = 0
     const tick = (time: number) => {
@@ -29,10 +29,11 @@ export default function PremiumMotion() {
       cancelAnimationFrame(frame)
       lenis.destroy()
     }
-  }, [])
+  }, [location.pathname])
 
   useEffect(() => {
     const reduced = isReducedMotion()
+    if (PUBLIC_PATHS.has(location.pathname) || location.pathname.startsWith('/landing')) return
     const ctx = gsap.context(() => {
       const root = document.querySelector('#root')
       if (root && !reduced) {
