@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const landingPath = resolve(process.cwd(), 'src/pages/LandingEnhanced.tsx')
+const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
 const stylesPath = resolve(process.cwd(), 'src/styles/avenize-design-constitution.css')
 
 describe('marketing landing conversion contract', () => {
@@ -12,8 +12,8 @@ describe('marketing landing conversion contract', () => {
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
-    expect(landing).toContain('Paid plans for growing businesses')
-    expect(landing).toContain('NGN and USD billing')
+    expect(landing).toContain('Get started')
+    expect(landing).toContain('See pricing')
   })
 
   it('keeps the public navigation readable and mobile-addressable', () => {
