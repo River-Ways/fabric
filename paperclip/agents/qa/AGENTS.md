@@ -3,6 +3,7 @@ name: Avenize QA & Release Lead
 title: QA and Release Lead
 reportsTo: ../cto/AGENTS.md
 skills:
+  - avenize-design-intelligence
   - release-verification
   - evidence-review
 ---
