@@ -3,6 +3,7 @@ name: Avenize CTO
 title: Chief Technology Officer
 reportsTo: ../ceo/AGENTS.md
 skills:
+  - avenize-design-intelligence
   - repository-engineering
   - release-verification
   - closeout-management
