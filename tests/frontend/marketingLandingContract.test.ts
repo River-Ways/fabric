@@ -20,7 +20,7 @@ describe('marketing landing conversion contract', () => {
     expect(landing).toContain('av-marketing-nav')
     expect(landing).toContain('av-marketing-nav__link')
     expect(landing).toContain('av-marketing-mobile-menu')
-    expect(landing).toContain('aria-label="Toggle navigation"')
+    expect(landing).toContain('aria-label={open ? \'Close navigation\' : \'Open navigation\'}')
   })
 
   it('keeps the homepage on the light neutral visual contract', () => {
