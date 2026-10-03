@@ -38,6 +38,11 @@ on:
         options:
           - monthly
           - yearly
+      production_e2e_reference:
+        description: "Existing Paystack reference to verify after the payment is completed"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -108,8 +113,13 @@ jobs:
           PRODUCTION_E2E_CURRENCY: ${{ inputs.production_e2e_currency }}
           PRODUCTION_E2E_PLAN: ${{ inputs.production_e2e_plan }}
           PRODUCTION_E2E_BILLING: ${{ inputs.production_e2e_billing }}
+          PRODUCTION_E2E_REFERENCE: ${{ inputs.production_e2e_reference }}
+          PRODUCTION_E2E_INIT_ONLY: ${{ inputs.production_e2e_reference == '' && '1' || '0' }}
           PRODUCTION_E2E_REFUND: "0"
         run: |
-          echo "A real payment is required. The script will print the canonical Paystack authorization URL."
-          echo "Complete the payment in the designated test account, then allow the verifier to confirm webhook -> ledger -> entitlement."
+          if [ -n "$PRODUCTION_E2E_REFERENCE" ]; then
+            echo "Verifying the supplied Paystack reference after manual payment completion."
+          else
+            echo "Initializing the real Paystack conversion proof. This phase does not wait for payment."
+          fi
           npm run test:production:payment
