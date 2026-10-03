@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { evaluateJevChoice } from '../_shared/jev.ts'
+import { evaluateJevChoice } from './jev.ts'
 import { getCorsHeaders } from '../_shared/security.ts'
 
 const reply = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
