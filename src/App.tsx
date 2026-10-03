@@ -355,6 +355,15 @@ function mg(module: ModuleKey, el: React.ReactElement) {
   return <RequireModule module={module}>{el}</RequireModule>
 }
 
+function PaymentReturnLanding() {
+  const [params] = useSearchParams()
+  const reference = params.get('reference') || params.get('trxref')
+  if (!reference) return <LandingCanonical />
+  const provider = params.get('provider') === 'paddle' ? 'paddle' : 'paystack'
+  const nativeReturn = params.get('nativeReturn') === '1' ? '&nativeReturn=1' : ''
+  return <Navigate to={`/app/subscription?reference=${encodeURIComponent(reference)}&provider=${provider}${nativeReturn}`} replace />
+}
+
 function AppRoutes() {
   // Backward-compatible redirects: old flat paths → new /app/... paths
   const appRoutes = [
@@ -371,7 +380,7 @@ function AppRoutes() {
       <RouteMeta />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-        <Route path="/" element={<LandingCanonical />} />
+        <Route path="/" element={<PaymentReturnLanding />} />
         <Route path="/growth" element={<GrowthTools />} />
         <Route path="/answers" element={<PublicAnswers />} />
         <Route path="/answers/:slug" element={<PublicAnswers />} />
