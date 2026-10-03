@@ -1,12 +1,18 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { evaluateJevChoice } from './jev.ts'
-import { getCorsHeaders } from '../_shared/security.ts'
 
-const reply = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
+const ALLOWED_ORIGINS = new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com'])
+const corsHeaders = (origin?: string | null) => ({
+  'Access-Control-Allow-Origin': origin && ALLOWED_ORIGINS.has(origin) ? origin : 'https://app.avenize.com',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Vary': 'Origin',
+})
+const reply = (body: unknown, status = 200, headers: Record<string, string> = corsHeaders()) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
 
 Deno.serve(async req => {
-  const cors = getCorsHeaders(req.headers.get('Origin'))
+  const cors = corsHeaders(req.headers.get('Origin'))
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405, cors)
 
