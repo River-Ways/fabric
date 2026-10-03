@@ -38,10 +38,18 @@ jobs:
           echo "OS: ${RUNNER_OS}"
           node --version
           npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --check scripts/ads-readiness-gate.mjs
+          node --check scripts/payment-production-proof.mjs
+          node --check scripts/run-production-auth-funnel.mjs
+          node --check scripts/verify-cloudflare-production.mjs
+          node --check scripts/store-readiness.mjs
           test -f package.json
           test -f scripts/ads-readiness-gate.mjs
           test -f scripts/payment-production-proof.mjs
           test -f scripts/run-production-auth-funnel.mjs
           test -f scripts/verify-cloudflare-production.mjs
           test -f scripts/store-readiness.mjs
+          test -f .github/workflows/production-evidence.yml
+          test -f .github/workflows/mobile-signed-release.yml
           echo "AVENIZE RUNNER SMOKE: PASS"
