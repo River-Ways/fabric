@@ -1,19 +1,16 @@
 import { test, expect } from '@playwright/test'
 
-test.describe('Wave 1-2 business intelligence surfaces', () => {
-  test('Business Map route is registered in the application', async ({ page }) => {
-    await page.goto('/app/business-map')
-    await expect(page).toHaveURL(/\/app\/business-map/)
-  })
+const protectedRoutes = [
+  '/app/business-map',
+  '/app/agent-organization',
+  '/app/capabilities',
+]
 
-  test('Agent Organization route is registered in the application', async ({ page }) => {
-    await page.goto('/app/agent-organization')
-    await expect(page).toHaveURL(/\/app\/agent-organization/)
-  })
-})
-
-
-test('Capability Registry route is registered in the application', async ({ page }) => {
-  await page.goto('/app/capabilities')
-  await expect(page).toHaveURL(/\/app\/capabilities/)
+test.describe('Wave 1-3 capability route contracts', () => {
+  for (const route of protectedRoutes) {
+    test(`${route} is registered and protected`, async ({ page }) => {
+      await page.goto(route)
+      await expect(page).toHaveURL(new RegExp(`/login\\?redirect=.*${route.replaceAll('/', '\\/')}`))
+    })
+  }
 })
