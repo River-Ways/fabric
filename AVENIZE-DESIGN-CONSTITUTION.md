@@ -287,7 +287,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Geist typography;
+- Hanken Grotesk Variable typography;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -333,7 +333,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Geist is the canonical Avenize product typeface.
+Hanken Grotesk Variable is the canonical Avenize product typeface.
 
 Typography must establish hierarchy through:
 - size;
