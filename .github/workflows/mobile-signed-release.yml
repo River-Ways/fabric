@@ -49,6 +49,19 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           test -s android/app/build/outputs/bundle/release/app-release.aab
           jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
+      - name: Scan signed Android APK with MobSFscan
+        run: |
+          python3 -m pip install --upgrade mobsfscan
+          mkdir -p security-artifacts
+          mobsfscan --json --output security-artifacts/mobsfscan-android.json android/app/build/outputs/apk/release/app-release.apk
+      - name: Upload Android security evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-android-security-${{ github.run_id }}
+          path: security-artifacts/mobsfscan-android.json
+          if-no-files-found: warn
+          retention-days: 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-android-release
@@ -130,6 +143,21 @@ jobs:
             -archivePath "$RUNNER_TEMP/Avenize.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export"
+      - name: Scan signed iOS IPA with MobSFscan
+        run: |
+          python3 -m pip install --upgrade mobsfscan
+          mkdir -p security-artifacts
+          IPA="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -s "$IPA"
+          mobsfscan --json --output security-artifacts/mobsfscan-ios.json "$IPA"
+      - name: Upload iOS security evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-ios-security-${{ github.run_id }}
+          path: security-artifacts/mobsfscan-ios.json
+          if-no-files-found: warn
+          retention-days: 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-ios-release
