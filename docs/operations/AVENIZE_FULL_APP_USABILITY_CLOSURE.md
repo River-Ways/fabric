@@ -151,14 +151,14 @@ Every UNKNOWN reference is a closure item.
 
 ## 8. Security closure
 
-Current live Supabase advisors show outstanding findings, including:
+Historical Supabase advisor snapshot from 2026-09-24 showed outstanding findings, including:
 - 27 RLS-enabled tables with no policies
 - 1 mutable function search_path finding
 - 17 anonymous-executable SECURITY DEFINER functions
 - 324 authenticated-executable SECURITY DEFINER functions
 - additional policy/performance findings
 
-These must be triaged by intended exposure, not blindly removed. Public token endpoints may be intentional; sensitive functions must fail closed and verify membership/authorization. Each remediation must be tested after change.
+These findings are a historical snapshot and must be re-run against the current project before remediation decisions. Triage by intended exposure, not blindly remove public boundaries. Public token endpoints may be intentional; sensitive functions must fail closed and verify membership/authorization. Each remediation must be tested after change.
 
 ## 9. Route closure
 
