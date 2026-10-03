@@ -1,0 +1,155 @@
+name: Avenize Free Security Certification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/free-security-certification.yml'
+      - 'src/**'
+      - 'scripts/**'
+      - 'supabase/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'android/**'
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL JavaScript + Actions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript,actions
+          queries: security-and-quality
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-actions
+
+  gitleaks:
+    name: Gitleaks secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run Gitleaks
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks:latest \
+            detect --source=/repo --no-banner --redact --exit-code 1
+
+  trufflehog:
+    name: TruffleHog verified/unknown secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            trufflesecurity/trufflehog:latest \
+            git file:///repo --results=verified,unknown --fail
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v4
+
+  scorecard:
+    name: OpenSSF Scorecard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Run Scorecard analysis
+        uses: ossf/scorecard-action@v2.4.0
+        with:
+          results_file: scorecard-results.sarif
+          results_format: sarif
+          publish_results: true
+      - name: Upload Scorecard SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: scorecard-results.sarif
+      - name: Upload Scorecard evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-scorecard-${{ github.run_id }}
+          path: scorecard-results.sarif
+          retention-days: 7
+
+  mobsfscan:
+    name: MobSFscan source security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install MobSFscan
+        run: python3 -m pip install --upgrade mobsfscan
+      - name: Scan source
+        run: |
+          mkdir -p security-artifacts
+          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
+            code=$?
+            test -s security-artifacts/mobsfscan.json || exit $code
+            cat security-artifacts/mobsfscan.json
+            exit $code
+          }
+      - name: Upload MobSFscan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-mobsfscan-${{ github.run_id }}
+          path: security-artifacts/mobsfscan.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  package-audit:
+    name: npm high/critical dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm audit --audit-level=high --omit=dev
