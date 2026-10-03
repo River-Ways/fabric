@@ -19,7 +19,7 @@ concurrency:
 jobs:
   static-security:
     name: Security invariants
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout exact revision
@@ -56,7 +56,7 @@ jobs:
 
   migrations:
     name: Fresh database migration chain
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
       postgres:
