@@ -20,6 +20,9 @@ on:
   push:
     branches:
       - strix-run-once
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
