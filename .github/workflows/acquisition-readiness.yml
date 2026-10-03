@@ -8,6 +8,8 @@ on:
       - 'scripts/store-readiness.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
       - 'scripts/localization-*.mjs'
+      - 'src/lib/passwordSecurity.ts'
+      - 'tests/frontend/lib/passwordSecurity.test.ts'
       - 'package.json'
       - 'wrangler.jsonc'
       - '.github/workflows/acquisition-readiness.yml'
@@ -20,7 +22,6 @@ jobs:
   source-gate:
     name: Fail-closed acquisition source gate
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +32,10 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Run acquisition readiness gate
-        run: npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
       - name: Preserve gate evidence
         if: always()
         uses: actions/upload-artifact@v4
