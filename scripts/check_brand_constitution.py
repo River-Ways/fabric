@@ -56,8 +56,8 @@ def check_runtime_identity() -> list[str]:
             for token in prohibited:
                 if token.lower() in text.lower():
                     failures.append(f"retired runtime identity token {token} found in {path.relative_to(ROOT)}")
-            if re.search(r"Google Sans", text, re.IGNORECASE):
-                failures.append(f"retired Google Sans runtime reference found in {path.relative_to(ROOT)}")
+            if re.search(r"Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
+                failures.append(f"retired Google Sans/Geist runtime reference found in {path.relative_to(ROOT)}")
     return sorted(set(failures))
 
 
