@@ -16,9 +16,19 @@ past_due → cancelled (cancel_at_period_end).
 included; only genuinely custom enterprise is contact-based) → subscription-management
 createCheckout (owner/admin gate; server-side price; pending ledger row; 10-min
 idempotent reuse) → Paystack → paystack-webhook settles → entitlements unlock →
-receipt email queued. Return path: ?reference= → paystack-verify (membership-gated;
-informational — the ledger is authoritative) + entitlement refresh. Manual
-bank-transfer rail remains as fallback.
+receipt email queued.
+
+**Payment-return contract (single destination):** Every hosted payment return lands
+on `/app/subscription` — Paystack as `/app/subscription?reference=<REFERENCE>` and
+Paddle as `/app/subscription?provider=paddle&reference=<REFERENCE>`. Paystack appends
+its transaction reference to the configured callback URL; Avenize then extracts the
+reference and calls the provider verification Edge Function. A callback/redirect is
+never treated as proof of payment. The authenticated ledger and provider verification
+remain authoritative. Native checkout preserves the same contract through the
+`nativeReturn=1` browser handoff and the `com.avenize.app://checkout/return` deep link.
+The marketing homepage is only a compatibility bridge for stray provider returns;
+it grants nothing and immediately forwards the opaque reference to the authenticated
+subscription surface. Manual bank-transfer rail remains as fallback.
 
 **Permissions:** checkout owner/admin; verify membership-gated; webhook is
 HMAC-authenticated (no platform JWT); ledger writes only via the webhook path.
