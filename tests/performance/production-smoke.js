@@ -21,7 +21,7 @@ export default function () {
   })
 
   check(response, {
-    'target responds': (r) => r.status >= 200 && r.status < 500,
+    'target responds': (r) => r.status >= 200 && r.status < 400,
     'target is not a server error': (r) => r.status < 500,
   })
 
