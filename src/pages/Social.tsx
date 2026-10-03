@@ -68,7 +68,7 @@ export default function Social() {
   // Branding state
   const [brandName, setBrandName] = useState('')
   const [brandTagline, setBrandTagline] = useState('')
-  const [primaryColor, setPrimaryColor] = useState('#FF7A59')
+  const [primaryColor, setPrimaryColor] = useState('#111111')
   const [secondaryColor, setSecondaryColor] = useState('#111111')
   const [brandAssets, setBrandAssets] = useState<BrandAsset[]>([])
 
