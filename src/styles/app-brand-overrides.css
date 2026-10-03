@@ -21,7 +21,7 @@
   --av-glass-bg-strong: #FFFFFF;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: var(--av-font-sans);
   --avenize-gradient-start: #111111;
   --avenize-gradient-mid: #111111;
