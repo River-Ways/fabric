@@ -10,7 +10,8 @@ test.describe('Wave 1-3 capability route contracts', () => {
   for (const route of protectedRoutes) {
     test(`${route} is registered and protected`, async ({ page }) => {
       await page.goto(route)
-      await expect(page).toHaveURL(new RegExp(`/login\\?redirect=.*${route.replaceAll('/', '\\/')}`))
+      await expect(page).toHaveURL(/\/login\?redirect=/)
+      expect(new URL(page.url()).searchParams.get('redirect')).toBe(route)
     })
   }
 })
