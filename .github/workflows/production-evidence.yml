@@ -1,0 +1,115 @@
+name: Avenize Production Evidence Gates
+
+# Manual-only by design. These jobs can touch live systems and, for payment proof,
+# can create a real Paystack transaction. Never make this a push-triggered workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      run_cloudflare:
+        description: "Verify live Cloudflare production HTTP/auth routing"
+        required: true
+        default: true
+        type: boolean
+      run_auth:
+        description: "Run authenticated production signup/onboarding/RLS funnel"
+        required: true
+        default: true
+        type: boolean
+      run_payment:
+        description: "Run the real Paystack conversion proof (requires manual payment)"
+        required: true
+        default: false
+        type: boolean
+      production_e2e_currency:
+        description: "Currency for the payment proof"
+        required: false
+        default: NGN
+        type: string
+      production_e2e_plan:
+        description: "Plan code for the payment proof"
+        required: false
+        default: starter
+        type: string
+      production_e2e_billing:
+        description: "Billing cycle for the payment proof"
+        required: false
+        default: monthly
+        type: choice
+        options:
+          - monthly
+          - yearly
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-production-evidence
+  cancel-in-progress: false
+
+jobs:
+  cloudflare:
+    if: inputs.run_cloudflare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Verify Cloudflare production
+        run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
+
+  auth:
+    if: inputs.run_auth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run authenticated production funnel
+        env:
+          APP_URL: https://app.avenize.com/app
+          PLAYWRIGHT_BASE_URL: https://app.avenize.com
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          PRODUCTION_E2E_CURRENCIES: ${{ inputs.production_e2e_currency }}
+        run: npm run test:production:auth
+
+  payment:
+    if: inputs.run_payment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run real Paystack conversion proof
+        env:
+          APP_URL: https://app.avenize.com
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          PRODUCTION_E2E_CURRENCY: ${{ inputs.production_e2e_currency }}
+          PRODUCTION_E2E_PLAN: ${{ inputs.production_e2e_plan }}
+          PRODUCTION_E2E_BILLING: ${{ inputs.production_e2e_billing }}
+          PRODUCTION_E2E_REFUND: "0"
+        run: |
+          echo "A real payment is required. The script will print the canonical Paystack authorization URL."
+          echo "Complete the payment in the designated test account, then allow the verifier to confirm webhook -> ledger -> entitlement."
+          npm run test:production:payment
