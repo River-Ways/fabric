@@ -87,7 +87,7 @@ create or replace function public.country_market_analysis(
   p_business_id uuid, p_target_country text, p_source_country text default null, p_days integer default 365
 )
 returns jsonb
-language plpgsql security definer stable set search_path = public, pg_temp
+language plpgsql security definer stable set search_path = ''
 as $function$
 declare
   v_source_country text;
