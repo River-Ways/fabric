@@ -62,7 +62,7 @@ export async function openPaddleCheckout(transactionId: string) {
       variant: 'one-page',
       theme: 'light',
       locale: 'en',
-      successUrl: `${window.location.origin}/app/subscription?provider=paddle`,
+      successUrl: `${window.location.origin}/app/subscription?provider=paddle&reference=${encodeURIComponent(transactionId)}`,
     },
   })
 }
