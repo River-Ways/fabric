@@ -1,0 +1,62 @@
+name: Avenize Production Browser Certification
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Authorized production base URL"
+        required: true
+        default: https://app.avenize.com
+        type: string
+      run_full_e2e:
+        description: "Run the full production E2E suite after the auth funnel"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-production-browser-certification
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    name: Playwright production funnel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
+      APP_URL: ${{ inputs.base_url }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      PRODUCTION_E2E_CURRENCIES: ${{ vars.PRODUCTION_E2E_CURRENCIES || 'NGN' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Verify production auth/funnel
+        run: npm run test:production:auth
+      - name: Run broader production E2E suite
+        if: inputs.run_full_e2e
+        run: npx playwright test tests/e2e --project=chromium
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-production-playwright-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 7
