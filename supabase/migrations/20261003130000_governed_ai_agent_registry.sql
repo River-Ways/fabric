@@ -46,8 +46,11 @@ CREATE OR REPLACE FUNCTION public.bootstrap_default_ai_agents(p_business_id UUID
 RETURNS INTEGER LANGUAGE plpgsql SECURITY INVOKER AS $$
 DECLARE v_count INTEGER;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM get_current_staff() WHERE business_id = p_business_id) THEN
-    RAISE EXCEPTION 'business access denied';
+  IF NOT EXISTS (
+    SELECT 1 FROM get_current_staff()
+    WHERE business_id = p_business_id AND role IN ('owner','admin','manager')
+  ) THEN
+    RAISE EXCEPTION 'agent registry management requires owner, admin, or manager access';
   END IF;
   INSERT INTO public.ai_agent_definitions
     (business_id, agent_key, display_name, role, owner, skills, allowed_tools, business_scopes, approval_policy, evidence_policy, outcome_policy, status)
