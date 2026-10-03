@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCanonicalAuthRedirect } from './productionDomain'
 import { trackSignUp } from './ga4'
+import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSecurity'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -44,6 +45,23 @@ supabase.auth.signInWithOAuth = (credentials) =>
 
 const originalSignUp = supabase.auth.signUp.bind(supabase.auth)
 supabase.auth.signUp = async (credentials) => {
+  const password = credentials.password
+  if (password) {
+    const passwordCheck = await checkPasswordCompromised(password)
+    const passwordError = passwordSecurityMessage(passwordCheck)
+    if (passwordError) {
+      return {
+        data: { user: null, session: null },
+        error: {
+          name: 'PasswordSecurityError',
+          message: passwordError,
+          status: 422,
+          __isAuthError: true,
+        } as never,
+      }
+    }
+  }
+
   const result = await originalSignUp({
     ...credentials,
     options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
