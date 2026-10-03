@@ -19,6 +19,7 @@
     "resend-webhook",
     "sarah-adjudicate",
     "sarah-approval",
+    "sarah-decision",
     "sarah-delegate",
     "sarah-execute",
     "sarah-plan",
@@ -34,9 +35,9 @@
     "execute-automation",
     "portal-invitation-send",
     "sarah-adjudicate",
-    "sarah-approval",
     "sarah-execute",
     "sarah-plan",
+    "sarah-approval",
     "webauthn"
   ]
 }
