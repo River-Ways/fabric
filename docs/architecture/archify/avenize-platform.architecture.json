@@ -1,0 +1,343 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Avenize Business OS — Evidence Architecture",
+    "subtitle": "Source-backed view of the operational system, intelligence layer, payments and production edge",
+    "output": "avenize-platform.html",
+    "animation": "none",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/akinsify00511-cpu/fabric",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "70868ba75645fd8e7c1aaf39e1289086c63b499b"
+    },
+    "views": [
+      {
+        "id": "business",
+        "label": "Business OS",
+        "focus": [
+          "browser",
+          "operations",
+          "intelligence"
+        ],
+        "note": "How business activity becomes decisions and outcomes."
+      },
+      {
+        "id": "money",
+        "label": "Money Flow",
+        "focus": [
+          "browser",
+          "operations",
+          "payments"
+        ],
+        "note": "How commercial activity reaches payment state."
+      },
+      {
+        "id": "production",
+        "label": "Production",
+        "focus": [
+          "browser",
+          "edge",
+          "supabase"
+        ],
+        "note": "How the product reaches production infrastructure."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      80,
+      80
+    ],
+    "cols": 3,
+    "gapX": 90,
+    "gapY": 90,
+    "cellW": 260,
+    "cellH": 120
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Avenize Web + Mobile",
+      "sublabel": "React / Capacitor",
+      "tag": "PRODUCT",
+      "icon": "frontend",
+      "pos": [
+        80,
+        80
+      ],
+      "size": [
+        260,
+        120
+      ],
+      "sources": [
+        {
+          "path": "src/App.tsx",
+          "label": "Application routes"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "type": "backend",
+      "label": "Business Operations",
+      "sublabel": "CRM · Finance · Projects · HR · Meetings",
+      "tag": "SOURCE OF TRUTH",
+      "icon": "briefcase",
+      "pos": [
+        430,
+        80
+      ],
+      "size": [
+        320,
+        120
+      ],
+      "sources": [
+        {
+          "path": "docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md",
+          "label": "Master architecture"
+        }
+      ]
+    },
+    {
+      "id": "intelligence",
+      "type": "backend",
+      "label": "Business Intelligence",
+      "sublabel": "Graph · Health · Recommendations · Brain",
+      "tag": "INTERPRETATION",
+      "icon": "active",
+      "pos": [
+        830,
+        80
+      ],
+      "size": [
+        300,
+        120
+      ],
+      "sources": [
+        {
+          "path": "AVENIZE_INTELLIGENCE_ARCHITECTURE.md",
+          "label": "Intelligence architecture"
+        }
+      ]
+    },
+    {
+      "id": "supabase",
+      "type": "database",
+      "label": "Supabase",
+      "sublabel": "Postgres · RLS · Auth · Storage",
+      "tag": "DATA + AUTH",
+      "icon": "database",
+      "pos": [
+        430,
+        310
+      ],
+      "size": [
+        320,
+        120
+      ],
+      "sources": [
+        {
+          "path": "docs/architecture/AVENIZE_MASTER_PRODUCT_ARCHITECTURE.md",
+          "label": "Data boundary"
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "type": "messagebus",
+      "label": "Business Event Bus",
+      "sublabel": "Events → relationships → freshness",
+      "tag": "CONTEXT",
+      "icon": "messagebus",
+      "pos": [
+        830,
+        310
+      ],
+      "size": [
+        300,
+        120
+      ],
+      "sources": [
+        {
+          "path": "supabase/migrations/058_business_event_bus.sql",
+          "label": "Event bus"
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "type": "external",
+      "label": "Paystack",
+      "sublabel": "Checkout + webhook settlement",
+      "tag": "PAYMENTS",
+      "icon": "external",
+      "pos": [
+        80,
+        540
+      ],
+      "size": [
+        260,
+        120
+      ],
+      "sources": [
+        {
+          "path": "docs/domains/PAYMENTS.md",
+          "label": "Payment domain"
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "cloud",
+      "label": "Cloudflare Edge",
+      "sublabel": "Authoritative production delivery",
+      "tag": "PRODUCTION",
+      "icon": "cloud",
+      "pos": [
+        430,
+        540
+      ],
+      "size": [
+        320,
+        120
+      ],
+      "sources": [
+        {
+          "path": "docs/operations/CLOUDFLARE_RELEASE.md",
+          "label": "Production release"
+        }
+      ]
+    },
+    {
+      "id": "resend",
+      "type": "external",
+      "label": "Resend",
+      "sublabel": "Transactional email",
+      "tag": "INTEGRATION",
+      "icon": "external",
+      "pos": [
+        830,
+        540
+      ],
+      "size": [
+        300,
+        120
+      ],
+      "sources": [
+        {
+          "path": "docs/domains/INTEGRATIONS.md",
+          "label": "Integration boundary"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Avenize Tenant Boundary",
+      "wraps": [
+        "browser",
+        "operations",
+        "intelligence",
+        "supabase",
+        "events"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "External Services",
+      "wraps": [
+        "payments",
+        "resend"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-edge",
+      "from": "browser",
+      "to": "edge",
+      "label": "delivered through",
+      "variant": "default",
+      "route": "orthogonal-v"
+    },
+    {
+      "id": "edge-supabase",
+      "from": "edge",
+      "to": "supabase",
+      "label": "authenticated data access",
+      "variant": "security",
+      "route": "orthogonal-v"
+    },
+    {
+      "id": "browser-operations",
+      "from": "browser",
+      "to": "operations",
+      "label": "business actions",
+      "variant": "default",
+      "route": "straight"
+    },
+    {
+      "id": "operations-supabase",
+      "from": "operations",
+      "to": "supabase",
+      "label": "authoritative records",
+      "variant": "default",
+      "route": "orthogonal-v"
+    },
+    {
+      "id": "operations-events",
+      "from": "operations",
+      "to": "events",
+      "label": "emits business events",
+      "variant": "default",
+      "route": "straight"
+    },
+    {
+      "id": "events-intelligence",
+      "from": "events",
+      "to": "intelligence",
+      "label": "refreshes context + intelligence",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "supabase-intelligence",
+      "from": "supabase",
+      "to": "intelligence",
+      "label": "governed reads",
+      "variant": "default",
+      "route": "orthogonal-h"
+    },
+    {
+      "id": "operations-payments",
+      "from": "operations",
+      "to": "payments",
+      "label": "checkout / payment state",
+      "variant": "default",
+      "route": "orthogonal-v"
+    },
+    {
+      "id": "payments-supabase",
+      "from": "payments",
+      "to": "supabase",
+      "label": "verified webhook / ledger",
+      "variant": "security",
+      "route": "orthogonal-h"
+    },
+    {
+      "id": "operations-resend",
+      "from": "operations",
+      "to": "resend",
+      "label": "transactional email",
+      "variant": "default",
+      "route": "orthogonal-v"
+    }
+  ]
+}
