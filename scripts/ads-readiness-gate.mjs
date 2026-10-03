@@ -47,6 +47,7 @@ const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.tes
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
 const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
+const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
 else fail('Authoritative deploy path is Cloudflare')
@@ -84,7 +85,9 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
-block('GitHub Actions runner availability must be restored before CI evidence can certify release')
+if (runnerSmoke?.includes('runs-on: ubuntu-latest') && runnerSmoke?.includes('AVENIZE RUNNER SMOKE: PASS')) pass('GitHub Actions runner smoke evidence workflow is installed and fail-fast')
+else fail('GitHub Actions runner smoke evidence workflow')
+block('A successful GitHub Actions runner execution must be observed before CI evidence can certify release')
 
 const hardFails = checks.filter((c) => c.status === 'FAIL')
 const blockers = checks.filter((c) => c.status === 'BLOCKED')
