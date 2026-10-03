@@ -29,7 +29,7 @@ interface Subsidiary {
 const EMPTY: Partial<Subsidiary> = {
   display_name: '', legal_name: '', description: '', industry: '', business_model: '',
   target_customer: '', currency_code: 'NGN', country_code: 'NG', timezone: 'Africa/Lagos',
-  logo_url: '', primary_color: '#2563EB', website_url: '', phone: '', email: '', address: '',
+  logo_url: '', primary_color: 'var(--av-primary)', website_url: '', phone: '', email: '', address: '',
   revenue_target: null, sales_target: null,
 }
 
