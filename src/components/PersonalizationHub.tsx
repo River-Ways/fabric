@@ -61,7 +61,7 @@ export default function PersonalizationHub() {
               engagement('suggestion_accepted', { suggestion })
               setDismissed(true)
             }}
-            className="flex-1 py-2 rounded-lg bg-[var(--av-primary, #0891B2)] text-white text-sm font-medium"
+            className="flex-1 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
           >
             Try it
           </button>
@@ -84,7 +84,7 @@ export default function PersonalizationHub() {
                 key={i}
                 onClick={() => setActiveSuggestion(i)}
                 className={`w-2 h-2 rounded-full transition ${
-                  i === activeSuggestion ? 'bg-[var(--av-primary, #0891B2)]' : 'bg-black/20'
+                  i === activeSuggestion ? 'bg-[var(--av-primary)]' : 'bg-black/20'
                 }`}
               />
             ))}
@@ -293,7 +293,7 @@ export function AchievementCelebration({ achievement, onDismiss }: { achievement
         
         <button
           onClick={onDismiss}
-          className="w-full py-3 rounded-xl bg-[var(--av-primary, #0891B2)] text-white font-semibold"
+          className="w-full py-3 rounded-xl bg-[var(--av-primary)] text-white font-semibold"
         >
           Awesome!
         </button>
