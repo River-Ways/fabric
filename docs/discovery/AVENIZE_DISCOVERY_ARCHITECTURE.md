@@ -19,8 +19,7 @@
 ## Technical SEO
 
 - `public/sitemap.xml`: public routes only.
-- Real assets: og-image.png (1200×630) + logo.png (both were 404s before — verify
-  referenced assets exist when adding meta).
+- Real assets: og-image.png (1200×630) + the canonical `/logo.svg`. Verify referenced assets exist when adding meta.
 - Canonical URLs + metadata in `index.html`; theme-color matches the unified primary.
 - Structured data tells the truth: no fabricated aggregateRating, no fake SOC-2 or
   savings claims, schema pricing matches the real NGN tiers (Google policy compliance
