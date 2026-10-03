@@ -97,6 +97,15 @@ async function main(){
    if(refundStatus!=='processed')throw Error('Paystack refund did not reach processed state: '+refundStatus)
    pass('Paystack refund processed')
   }
+  const subRow=await jf(cfg.url+'/rest/v1/business_subscriptions?select=business_id&status=eq.active&limit=1',{headers:auth})
+  const businessId=subRow.body?.[0]?.business_id
+  if(businessId){
+   const cancel=await jf(cfg.url+'/rest/v1/rpc/cancel_subscription',{method:'POST',headers:auth,body:JSON.stringify({p_business_id:businessId,p_cancel_at_period_end:false})})
+   if(!cancel.response.ok)throw Error('Immediate subscription closure failed after refund: '+JSON.stringify(cancel.body))
+   pass('refunded test subscription closed immediately')
+  }else{
+   pass('refunded test subscription already closed')
+  }
  }
  if(disposable&&SERVICE_KEY)await fetch(cfg.url+'/auth/v1/admin/users/'+disposable,{method:'DELETE',headers:{...headers,Authorization:'Bearer '+SERVICE_KEY}}).catch(()=>{})
 }
