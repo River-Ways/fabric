@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 
 export default function UpdatePassword() {
   const navigate = useNavigate()
@@ -50,6 +51,14 @@ export default function UpdatePassword() {
     
     setLoading(true)
     setError(null)
+
+    const passwordCheck = await checkPasswordCompromised(password)
+    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
+    if (passwordSecurityError) {
+      setError(passwordSecurityError)
+      setLoading(false)
+      return
+    }
 
     const { error } = await supabase.auth.updateUser({
       password,
