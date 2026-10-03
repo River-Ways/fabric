@@ -9,6 +9,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
 import { Globe, Loader2, ExternalLink, Plus, RefreshCw, TrendingUp, TrendingDown, Minus, MessageSquareText } from 'lucide-react'
+import CountryMarketAnalysis from '../components/CountryMarketAnalysis'
 
 type Observation = {
   id: string; signal_type: string; direction: string; headline: string; observation: string
@@ -80,6 +81,7 @@ export default function MarketIndex() {
       </div>
     </div>
     {error&&<div className="mb-4"><ClaimNote tone="warn">{error}</ClaimNote></div>}
+    <div className="mb-5"><CountryMarketAnalysis /></div>
     {loading?<div className="p-12 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]"/></div>:<div className="space-y-5">
       <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]">
         <div className="flex items-center justify-between mb-4"><div><h2 className="font-semibold text-[var(--av-text)]">What your demand is saying</h2><p className="text-xs text-[var(--av-text-tertiary)] mt-1">CRM leads, last 90 days · <ClaimTag type="FACT"/></p></div><TrendingUp size={19} className="text-[var(--av-primary)]"/></div>
