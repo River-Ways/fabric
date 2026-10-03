@@ -43,7 +43,7 @@ Primary design qualities:
 - A surface exists to group meaningful information or action.
 
 ### Typography
-- Geist is canonical for product UI.
+- Hanken Grotesk Variable is canonical for product UI.
 - Use sentence case.
 - Establish hierarchy through size, weight, line-height, tracking and measure.
 - Numeric business data may use tabular figures where useful.
