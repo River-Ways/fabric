@@ -5,12 +5,12 @@ import { execFileSync } from 'node:child_process'
 // Generate the Android launcher + splash art from the canonical Avenize mark so
 // the installed app shows the real brand instead of the stock Capacitor
 // template resources (which shipped a #5FB AFF blue placeholder glyph).
-const BRAND_DARK = '#111111'
-const BRAND_MAIN = '#27272A'
+const BRAND_DARK = '#0B1F44'
+const BRAND_MAIN = '#D4AF37'
 const GROUND = '#FFFFFF'
 
-const source = readFileSync('public/icons/app-icon.svg', 'utf8')
-const inner = source.slice(source.indexOf('<g transform'), source.lastIndexOf('</g>') + 4)
+const source = readFileSync('public/logo.svg', 'utf8')
+const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\\s\\S]*?<\\/title>/, '').replace(/<\\/svg>\\s*$/, '').trim()
 
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
