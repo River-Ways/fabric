@@ -132,9 +132,9 @@ Purple must not be used as an AI identity colour.
 
 ### Primary typeface
 
-**Geist**
+**Hanken Grotesk Variable**
 
-Geist is the single Avenize brand typeface for marketing, product UI, onboarding, Sarah, documentation, and campaign creative.
+Hanken Grotesk Variable is the single Avenize brand typeface for marketing, product UI, onboarding, Sarah, documentation, and campaign creative.
 
 System fallbacks are allowed for resilience, but no secondary display family is part of the Avenize identity.
 
@@ -255,7 +255,7 @@ Real people, real business situations, and real product interfaces are preferred
 ## 14. Non-negotiable rules
 
 1. **Avenize means The Avenue for Business.**
-2. **Geist is the single brand typeface.**
+2. **Hanken Grotesk Variable is the single brand typeface.**
 3. **Neutral-first colour is the identity.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
@@ -271,7 +271,7 @@ Brand enforcement is part of the release gate.
 
 The repository must verify:
 
-- Geist is the canonical typeface in runtime styles.
+- Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
 - The canonical brand line is present in the public metadata.
 - The primary identity remains neutral-first.
