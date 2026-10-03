@@ -5,11 +5,11 @@ import { fetchGraphOverview, type GraphOverview } from '../lib/businessOS'
 import { ClaimNote } from '../components/Evidence'
 
 const LENSES = [
-  { key: 'people', label: 'People', icon: Users },
-  { key: 'customers', label: 'Customers', icon: Users },
-  { key: 'work', label: 'Work', icon: Briefcase },
-  { key: 'money', label: 'Money', icon: Wallet },
-  { key: 'decisions', label: 'Decisions', icon: Target },
+  { key: 'people', label: 'People', icon: Users, entityTypes: ['staff', 'person', 'people'] },
+  { key: 'customers', label: 'Customers', icon: Users, entityTypes: ['customer', 'contact', 'lead'] },
+  { key: 'work', label: 'Work', icon: Briefcase, entityTypes: ['task', 'project', 'work', 'activity'] },
+  { key: 'money', label: 'Money', icon: Wallet, entityTypes: ['invoice', 'payment', 'transaction', 'expense', 'money'] },
+  { key: 'decisions', label: 'Decisions', icon: Target, entityTypes: ['decision', 'objective', 'recommendation'] },
 ] as const
 
 export default function BusinessMap() {
@@ -90,7 +90,10 @@ export default function BusinessMap() {
             <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-0">
               {LENSES.map((lens, index) => {
                 const Icon = lens.icon
-                const row = (graph.nodes_by_type ?? []).find(n => n.entity_type.toLowerCase().includes(lens.key.slice(0, -1)))
+                const row = (graph.nodes_by_type ?? []).find(n => {
+                  const type = n.entity_type.toLowerCase()
+                  return lens.entityTypes.some(candidate => type === candidate || type.includes(candidate))
+                })
                 return (
                   <div key={lens.key} className="flex items-center flex-1">
                     <div tabIndex={0} className="w-full rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]">
