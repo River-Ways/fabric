@@ -1,0 +1,65 @@
+name: Avenize Free Self-Hosted Certification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-free-self-hosted-certification
+  cancel-in-progress: true
+
+jobs:
+  runner-smoke:
+    # This lane intentionally uses the user's own runner so it consumes
+    # no GitHub-hosted Actions minutes. Keep it manual-only and use it only
+    # for trusted repository code.
+    runs-on: [self-hosted, avenize-free]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Runtime and repository smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "Runner: $env:RUNNER_NAME"
+          Write-Host "OS: $env:RUNNER_OS"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+
+          node --check scripts/ads-readiness-gate.mjs
+          node --check scripts/payment-production-proof.mjs
+          node --check scripts/run-production-auth-funnel.mjs
+          node --check scripts/verify-cloudflare-production.mjs
+          node --check scripts/store-readiness.mjs
+
+          $required = @(
+            "package.json",
+            "scripts/ads-readiness-gate.mjs",
+            "scripts/payment-production-proof.mjs",
+            "scripts/run-production-auth-funnel.mjs",
+            "scripts/verify-cloudflare-production.mjs",
+            "scripts/store-readiness.mjs",
+            ".github/workflows/production-evidence.yml",
+            ".github/workflows/mobile-signed-release.yml",
+            ".github/workflows/free-security-certification.yml",
+            ".github/workflows/production-browser-certification.yml",
+            ".github/workflows/mobile-maestro-certification.yml",
+            ".github/workflows/performance-certification.yml",
+            ".maestro/smoke.yaml",
+            "tests/performance/production-smoke.js"
+          )
+
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) {
+              throw "Required certification file is missing: $path"
+            }
+          }
+
+          Write-Host "AVENIZE FREE SELF-HOSTED RUNNER: PASS"
