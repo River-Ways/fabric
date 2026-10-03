@@ -1,4 +1,4 @@
-name: Strix Security Assessment
+name: Strix Open-Source Security Assessment
 
 on:
   workflow_dispatch:
@@ -23,9 +23,9 @@ permissions:
 
 jobs:
   strix:
-    name: Run Strix pentest
+    name: Run Strix from upstream source
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       STRIX_LLM: ${{ vars.STRIX_LLM || 'openai/gpt-5.4' }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -37,19 +37,32 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate Strix credentials
+      - name: Checkout upstream Strix open-source repository
+        uses: actions/checkout@v4
+        with:
+          repository: usestrix/strix
+          path: .strix-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Validate credentials
         run: |
           test -n "$LLM_API_KEY" || {
-            echo "::error::Repository secret LLM_API_KEY is not configured."
+            echo "::error::GitHub Actions secret LLM_API_KEY is not configured."
             exit 1
           }
 
-      - name: Install Strix
+      - name: Install Strix directly from GitHub source
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install strix-agent
+          python3 -m pip install -e .strix-source
 
-      - name: Run Strix against Avenize
+      - name: Verify Strix source installation
+        run: |
+          strix --version
+          python3 -c "import strix; print('Strix source import OK')"
+
+      - name: Run authorized Strix assessment
         shell: bash
         run: |
           set -euo pipefail
@@ -60,18 +73,16 @@ jobs:
           if [[ "$TARGET_SCOPE" == "live" || "$TARGET_SCOPE" == "both" ]]; then
             args+=(--target "$LIVE_TARGET")
           fi
-
-          echo "Starting authorized Strix assessment."
+          echo "Starting authorized Strix assessment from usestrix/strix."
           echo "Scope: $TARGET_SCOPE"
           echo "Live target: $LIVE_TARGET"
-          strix "${args[@]}"
+          strix -n "${args[@]}"
 
       - name: Upload Strix evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: strix-security-results-${{ github.run_id }}
-          path: |
-            strix_runs/**
+          name: strix-open-source-results-${{ github.run_id }}
+          path: strix_runs/**
           if-no-files-found: warn
           retention-days: 7
