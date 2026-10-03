@@ -17,6 +17,9 @@ const requiredFiles = [
   'src/components/AvenizeState.tsx',
   'mobile/src/components/AvenizeMark.tsx',
   'mobile/src/components/LoginScreen.tsx',
+  'public/logo.svg',
+  'public/brand/avenize-mark.svg',
+  'public/brand/avenize-mark-mono.svg',
 ]
 
 for (const file of requiredFiles) {
@@ -45,6 +48,21 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
   const ok = hay.toLowerCase().includes(rule.toLowerCase())
   console.log((ok ? 'PASS' : 'FAIL') + ' rule: ' + rule)
   if (!ok) failures.push('rule:' + rule)
+}
+
+const brandMark = read('src/components/AvenizeMark.tsx')
+const brandConstitution = read('src/styles/avenize-design-constitution.css')
+const brandAsset = read('public/logo.svg')
+const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const brandChecks = [
+  ['canonical brand tokens', brandConstitution.includes('--av-brand-navy: #0B1F44') && brandConstitution.includes('--av-brand-gold: #D4AF37')],
+  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
+  ['canonical SVG uses approved geometry', brandAsset.includes('M7 22.5 32 7') && brandAsset.includes('#0B1F44') && brandAsset.includes('#D4AF37')],
+  ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+]
+for (const [name, ok] of brandChecks) {
+  console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
+  if (!ok) failures.push('brand:' + name)
 }
 
 const shadcnChecks = [
