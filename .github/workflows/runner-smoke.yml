@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/runner-smoke.yml'
+      - '.github/workflows/free-security-certification.yml'
+      - '.github/workflows/production-browser-certification.yml'
+      - '.github/workflows/mobile-maestro-certification.yml'
+      - '.github/workflows/performance-certification.yml'
+      - '.maestro/smoke.yaml'
+      - 'tests/performance/production-smoke.js'
       - 'package.json'
       - 'scripts/ads-readiness-gate.mjs'
       - 'scripts/payment-production-proof.mjs'
@@ -52,4 +58,10 @@ jobs:
           test -f scripts/store-readiness.mjs
           test -f .github/workflows/production-evidence.yml
           test -f .github/workflows/mobile-signed-release.yml
+          test -f .github/workflows/free-security-certification.yml
+          test -f .github/workflows/production-browser-certification.yml
+          test -f .github/workflows/mobile-maestro-certification.yml
+          test -f .github/workflows/performance-certification.yml
+          test -f .maestro/smoke.yaml
+          test -f tests/performance/production-smoke.js
           echo "AVENIZE RUNNER SMOKE: PASS"
