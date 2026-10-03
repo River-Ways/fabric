@@ -97,6 +97,20 @@ const mobileSemantics = mobileLogin.includes('accessibilityLabel="Email"') &&
 console.log((mobileSemantics ? 'PASS' : 'FAIL') + ' mobile interaction semantics')
 if (!mobileSemantics) failures.push('mobile-semantics')
 
+
+const indexHtml = read('index.html')
+const manifestJson = read('public/manifest.json')
+const metadataChecks = [
+  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
+  ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
+  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
+]
+for (const [name, ok] of metadataChecks) {
+  console.log((ok ? 'PASS' : 'FAIL') + ' metadata: ' + name)
+  if (!ok) failures.push('metadata:' + name)
+}
+
 if (failures.length) {
   console.error('\nAvenize design skill stack gate: FAIL')
   for (const failure of failures) console.error(' - ' + failure)
