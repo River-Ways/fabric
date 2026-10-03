@@ -3,7 +3,7 @@
 
 This gate protects the v3 Avenize identity:
 - The Avenue for Business
-- Geist typography
+- Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
@@ -84,11 +84,11 @@ def main() -> int:
     wrangler = read("wrangler.jsonc")
 
     deps = package.get("dependencies", {})
-    if deps.get("@fontsource-variable/geist") != "5.3.0":
-        fail("package.json must pin @fontsource-variable/geist to 5.3.0", failures)
-    if "@fontsource-variable/geist/wght.css" not in main_ts:
+    if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
+        fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
+    if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
         fail("src/main.tsx must load the self-hosted Geist variable font", failures)
-    if "--av-font-sans:" not in brand_css or "Geist Variable" not in brand_css:
+    if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
         fail("the canonical brand CSS must define Geist as --av-font-sans", failures)
     for path, text in {
         "src/main.tsx": main_ts,
@@ -139,7 +139,7 @@ def main() -> int:
 
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Avenue for Business")
-    print("typeface: Geist (self-hosted)")
+    print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
