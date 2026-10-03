@@ -126,9 +126,9 @@ The old blue-to-violet signature gradient is retired as an Avenize identity trea
 ## 07. Typography
 
 ### Primary typeface
-**Geist**
+**Hanken Grotesk Variable**
 
-Geist is the only Avenize brand typeface across marketing, product UI, onboarding, Sarah, documents and campaigns.
+Hanken Grotesk Variable is the only Avenize brand typeface across marketing, product UI, onboarding, Sarah, documents and campaigns.
 
 System fallbacks are allowed for resilience.
 
