@@ -17,6 +17,47 @@ serve(async(req)=>{
   const {data:staff}=await admin.from('staff').select('role,business_id').eq('user_id',user.id).eq('active',true).maybeSingle()
   if(!staff?.business_id || !['owner','admin'].includes(staff.role)) return json({error:'Only a business owner or admin can reconcile payments'},403,corsHeaders)
 
+  const body=await req.json().catch(()=>({}))
+  const externalReference=String(body.reference||'').trim()
+  const requestedPlan=String(body.planCode||'').trim()
+  const requestedBilling=body.billingCycle==='yearly'?'yearly':'monthly'
+  const requestedCurrency=String(body.currency||'NGN').toUpperCase()==='USD'?'USD':'NGN'
+
+  // External Paystack Shop/payment-link references are intentionally NOT
+  // accepted as subscriptions by the webhook because they bypass the Avenize
+  // checkout ledger. This admin-only bridge may bind one external reference
+  // only when it is proven to be a genuine Avenize plan payment at the exact
+  // server-side price. It never accepts a client-supplied amount.
+  if(externalReference){
+    if(!requestedPlan || !['starter','team','business','pro','scale'].includes(requestedPlan)) return json({error:'planCode is required for external reconciliation'},400,corsHeaders)
+    const {data:basePrice,error:priceError}=await admin.rpc(requestedCurrency==='USD'?'plan_price_usd_cents':'plan_price_cents',{p_plan_code:requestedPlan,p_billing_cycle:requestedBilling})
+    if(priceError || !basePrice) return json({error:'Could not resolve server-side plan price'},500,corsHeaders)
+    const expectedAmount=Number(basePrice)+(requestedCurrency==='NGN'?Math.round(Number(basePrice)*0.075):0)
+    const {data:existing}=await admin.from('payment_transactions').select('id,status,business_id').eq('provider','paystack').eq('provider_reference',externalReference).maybeSingle()
+    if(existing) return json({error:'Reference already exists in Avenize ledger',status:existing.status},409,corsHeaders)
+    const providerRes=await fetch('https://api.paystack.co/transaction/verify/'+encodeURIComponent(externalReference),{headers:{Authorization:`Bearer ${secret}`}})
+    const providerBody=await providerRes.json().catch(()=>null)
+    if(!providerRes.ok || !providerBody?.status) return json({error:'Could not verify external Paystack reference'},502,corsHeaders)
+    const p=providerBody.data||{}
+    if(String(p.status)!=='success') return json({error:'External Paystack reference is not successful',providerStatus:p.status||'unknown'},409,corsHeaders)
+    const amount=Number(p.amount||0), requestedAmount=Number(p.requested_amount||0), currency=String(p.currency||'')
+    if(requestedAmount!==expectedAmount || amount<expectedAmount || currency!==requestedCurrency) return json({error:'External payment does not exactly match the selected Avenize plan price',expectedAmount,requestedAmount,amount,currency},409,corsHeaders)
+    const payerEmail=String(p.customer?.email||'').trim().toLowerCase()
+    const staffEmail=String((await admin.auth.admin.getUserById(user.id)).data.user?.email||'').trim().toLowerCase()
+    if(!payerEmail || !staffEmail || payerEmail!==staffEmail) return json({error:'External payment payer email must match the authenticated Avenize account'},403,corsHeaders)
+    const reference=externalReference
+    const paidAt=String(p.paid_at||new Date().toISOString())
+    const {data:inserted,error:insertError}=await admin.from('payment_transactions').insert({business_id:staff.business_id,user_id:user.id,provider:'paystack',provider_reference:reference,kind:'subscription_checkout',plan_code:requestedPlan,billing_cycle:requestedBilling,amount_cents:expectedAmount,currency:requestedCurrency,status:'success',paid_at:paidAt,verified_at:new Date().toISOString(),metadata:{kind:'subscription_checkout',external_reconciliation:true,source:'paystack_external_payment_link',paystack_status:'success',payer_email:payerEmail,requested_amount:requestedAmount,amount,fees:p.fees??null,gateway_response:p.gateway_response??null}}).select('id').single()
+    if(insertError) return json({error:'Could not create Avenize payment ledger entry'},500,corsHeaders)
+    const planNames:Record<string,string>={starter:'Starter',team:'Team',business:'Business',pro:'Pro',scale:'Scale'}
+    const next=new Date(paidAt); requestedBilling==='yearly'?next.setFullYear(next.getFullYear()+1):next.setMonth(next.getMonth()+1)
+    const {data:sub,error:subError}=await admin.from('business_subscriptions').upsert({business_id:staff.business_id,provider:'paystack',plan_code:requestedPlan,plan_name:planNames[requestedPlan],status:'active',billing_cycle:requestedBilling,amount_cents:expectedAmount,currency:requestedCurrency,start_date:paidAt,next_billing_date:next.toISOString(),cancel_at_period_end:false,last_payment_reference:reference,updated_at:new Date().toISOString()},{onConflict:'business_id'}).select('id').single()
+    if(subError||!sub) return json({error:'Ledger created but subscription activation failed; do not retry blindly',ledgerId:inserted.id},500,corsHeaders)
+    const {data:existingPayment}=await admin.from('subscription_payments').select('id').eq('provider_payment_id',reference).maybeSingle()
+    if(!existingPayment) await admin.from('subscription_payments').insert({business_id:staff.business_id,subscription_id:sub.id,provider:'paystack',provider_payment_id:reference,amount_cents:expectedAmount,currency:requestedCurrency,status:'successful',description:planNames[requestedPlan]+' plan ('+requestedBilling+')',paid_at:paidAt})
+    return json({reference,status:'success',externalReconciliation:true,planCode:requestedPlan,billingCycle:requestedBilling,currency:requestedCurrency,amountCents:expectedAmount},200,corsHeaders)
+  }
+
   const {data:rows,error}=await admin.from('payment_transactions').select('id,provider_reference,status,amount_cents,currency,kind,plan_code,billing_cycle,business_id,metadata').eq('provider','paystack').eq('business_id',staff.business_id).eq('status','processing').order('created_at',{ascending:false}).limit(50)
   if(error) return json({error:error.message},500,corsHeaders)
   const results=[]
