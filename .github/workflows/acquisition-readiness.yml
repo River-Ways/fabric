@@ -1,0 +1,42 @@
+name: Avenize Acquisition Readiness Evidence
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ads-readiness-gate.mjs'
+      - 'scripts/store-readiness.mjs'
+      - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/localization-*.mjs'
+      - 'package.json'
+      - 'wrangler.jsonc'
+      - '.github/workflows/acquisition-readiness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-gate:
+    name: Fail-closed acquisition source gate
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run acquisition readiness gate
+        run: npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
+      - name: Preserve gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acquisition-readiness-evidence-${{ github.run_id }}
+          path: acquisition-readiness.json
+          if-no-files-found: error
+          retention-days: 7
