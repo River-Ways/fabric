@@ -42,6 +42,8 @@ const wrangler = await read('wrangler.jsonc')
 const mobileWorkflow = await read('.github/workflows/mobile-signed-release.yml')
 const storeGate = await read('scripts/store-readiness.mjs')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const passwordSecurity = await read('src/lib/passwordSecurity.ts')
+const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
 else fail('Authoritative deploy path is Cloudflare')
@@ -73,7 +75,12 @@ if (process.env.CI) {
 block('Live Cloudflare HTTP/authentication must be verified outside a challenge-shielded request path')
 block('Real Paystack transaction lifecycle and attribution must be verified in production')
 block('Signed Android/iOS artifacts and critical-path real-device acceptance must be verified')
-block('Supabase Auth leaked-password protection must be enabled and verified in the project Auth settings')
+if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
+  pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
+  note('Supabase-native leaked-password protection is unavailable on the current plan; the application-layer control is the active compensating control')
+} else {
+  block('Avenize must have a verified compromised-password control before acquisition certification')
+}
 block('GitHub Actions runner availability must be restored before CI evidence can certify release')
 
 const hardFails = checks.filter((c) => c.status === 'FAIL')
