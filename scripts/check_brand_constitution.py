@@ -87,9 +87,9 @@ def main() -> int:
     if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
         fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
     if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
-        fail("src/main.tsx must load the self-hosted Geist variable font", failures)
+        fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
     if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
-        fail("the canonical brand CSS must define Geist as --av-font-sans", failures)
+        fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
     for path, text in {
         "src/main.tsx": main_ts,
         "src/styles/avenize-brand-final.css": brand_css,
