@@ -322,6 +322,26 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
   END;
 END IF; END $$;
 
+-- TEST GROUP 6: builder-only cross-business analytics RPC must be revoked
+-- from tenant roles. It is consumed internally by builder_dashboard(), which
+-- is itself platform-admin gated.
+DO $
+DECLARE
+  v_denied BOOLEAN := false;
+BEGIN
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+  BEGIN
+    PERFORM public.sector_module_usage();
+  EXCEPTION WHEN OTHERS THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated tenant can execute sector_module_usage (cross-business analytics leak)';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 6 PASS: sector_module_usage is tenant-inaccessible';
+END $;
+
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
