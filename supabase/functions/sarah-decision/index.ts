@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { evaluateJevChoice } from './jev.ts'
+import { evaluateNativeDecision } from './native.ts'
 
 const ALLOWED_ORIGINS = new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com'])
 const corsHeaders = (origin?: string | null) => ({
@@ -44,24 +44,15 @@ Deno.serve(async req => {
     const question = String(body?.question || '').trim()
     if (!question || question.length > 2000) return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
 
-    const decision = await evaluateJevChoice(
-      {
-        question,
-        business_id: staff.business_id,
-        request_kind: String(body?.request_kind || 'general'),
-        deterministic_risk: String(body?.deterministic_risk || 'low'),
-      },
-      String(body?.instructions || 'Choose the appropriate automation disposition for this request.'),
-      {
-        autonomous: 'Safe to continue without human review when the application policy also permits it.',
-        review: 'A human should review before the application performs a consequential action.',
-        block: 'The request should not be executed automatically.',
-      },
-    )
+    const decision = evaluateNativeDecision({
+      question,
+      request_kind: String(body?.request_kind || 'general'),
+      deterministic_risk: String(body?.deterministic_risk || 'low'),
+    })
 
     return reply({
       decision,
-      policy: 'Jev is advisory intelligence only. Avenize permissions, deterministic risk rules, approval state, and database policy remain authoritative.',
+      policy: 'Avenize native decision engine is authoritative pre-ads. External decision providers are optional adapters and are not required for operation.',
     }, 200, cors)
   } catch (error) {
     console.error('[sarah-decision]', error)
