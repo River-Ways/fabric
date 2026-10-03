@@ -73,6 +73,12 @@ export default function PremiumMotion() {
           el.addEventListener('mouseleave', leave)
           el.addEventListener('focusin', enter)
           el.addEventListener('focusout', leave)
+          ctx.add(() => {
+            el.removeEventListener('mouseenter', enter)
+            el.removeEventListener('mouseleave', leave)
+            el.removeEventListener('focusin', enter)
+            el.removeEventListener('focusout', leave)
+          })
         })
       }
     })
