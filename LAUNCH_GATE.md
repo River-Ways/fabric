@@ -164,3 +164,19 @@ The paid-acquisition verdict therefore remains fail-closed: the remaining extern
 4. Complete Android/iOS real-device acceptance.
 5. Restore GitHub Actions runner availability and collect fresh CI evidence.
 6. Re-run the launch gate from fresh production evidence; only then permit paid acquisition.
+
+## Continuous execution evidence — 2026-10-03
+
+- Canonical design branch is now promoted to `main`; the retired `LandingEnhanced` implementation is absent and `LandingCanonical` is the active marketing surface.
+- The design skill stack is now enforced in CI through `npm run avenize:design:skill-stack`, covering the seven reference lenses, legacy-zero, normalization, browser verification, interaction-state vocabulary, reduced motion, and mobile mark/accessibility checks.
+- The native mobile login no longer renders the legacy single-letter `A`; it uses the canonical `AvenizeMark` component with accessibility semantics.
+- Typography authority was reconciled: Hanken Grotesk Variable is now the runtime product/brand font; the retired Geist runtime dependency/import was removed, and the brand constitution, design guidance, CSS tokens, package manifest and lockfile were aligned.
+- `package-lock.json` was revalidated as valid JSON after the dependency cleanup.
+- DNS for `app.avenize.com` resolves through Cloudflare (A: `188.114.97.7`, `188.114.96.7`; AAAA records also present). This proves DNS resolution, not successful application delivery.
+- Connected web verification still cannot access `https://app.avenize.com` or `https://avenize.com`; therefore authoritative browser production delivery remains unverified and is not marked green.
+- Production payment recheck: `payment_transactions` = 0 processing / 0 successful; `business_subscriptions` = 0 active; non-free entitlements = 0; `paystack_plan_mappings` = 0.
+- GitHub Actions has accepted new main-push runs, but the current runs remain queued without executable jobs. CI is therefore not falsely marked green.
+- Physical Android/iOS acceptance remains an external evidence gate; the repository-side mobile legacy-mark and accessibility fixes are now implemented.
+
+The fail-closed acquisition rule remains unchanged: code completion is not treated as live production proof. The remaining external evidence gates are authoritative Cloudflare browser delivery, one independently initiated successful Paystack transaction followed through entitlement/refund, authenticated production browser E2E, physical-device acceptance, and executable CI runner evidence.
+
