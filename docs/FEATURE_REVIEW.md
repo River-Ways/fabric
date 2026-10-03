@@ -296,7 +296,7 @@ This document reviews all features in the Avenize codebase against their actual 
 
 ### 34. Landing Page
 **Status**: ✅ STATIC
-- **File**: `src/pages/Landing.tsx`, `src/pages/LandingEnhanced.tsx`
+- **File**: `src/pages/LandingCanonical.tsx`
 - **Status**: Static marketing pages - no backend needed
 
 ---
