@@ -57,7 +57,7 @@ export default function WorkspaceSettings() {
   if (ctxLoading || selLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="animate-spin text-[var(--av-primary,#0891B2)]" size={28} />
+        <Loader2 className="animate-spin text-[var(--av-primary)]" size={28} />
       </div>
     )
   }
@@ -99,14 +99,14 @@ export default function WorkspaceSettings() {
                       locked
                         ? 'border-[var(--av-border,#E8EAED)] bg-[var(--av-surface,#F8F9FA)] opacity-60 cursor-not-allowed'
                         : selected
-                          ? 'border-[var(--av-primary,#0891B2)] bg-[var(--av-primary-soft,rgba(8,145,178,0.08))]'
+                          ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft,rgba(8,145,178,0.08))]'
                           : 'border-[var(--av-border,#E8EAED)] hover:border-[var(--av-border-strong,#DADCE0)]'
                     }`}
                   >
                     <span
                       className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded ${
                         selected && !locked
-                          ? 'bg-[var(--av-primary,#0891B2)] text-white'
+                          ? 'bg-[var(--av-primary)] text-white'
                           : 'bg-black/5 text-transparent'
                       }`}
                     >
@@ -136,7 +136,7 @@ export default function WorkspaceSettings() {
         {selectionCompleted && selectedTools.length > 0 && (
           <button
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--av-primary,#0891B2)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--av-primary)] hover:underline"
           >
             <RotateCcw size={14} /> Reset to all
           </button>
