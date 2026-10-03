@@ -14,8 +14,15 @@ const required = [
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
-if (missing.length) {
-  console.error('Missing redesign files:', missing.join(', '))
+const legacyPaths = ['src/pages/LandingEnhanced.tsx', 'src/pages/Landing.tsx']
+const legacyBridge = 'src/main.tsx'
+const legacyMissing = legacyPaths.filter(file => fs.existsSync(path.join(root, file)))
+const mainSource = fs.readFileSync(path.join(root, legacyBridge), 'utf8')
+const bridgePresent = mainSource.includes('MarketingLaunchBridge')
+if (missing.length || legacyMissing.length || bridgePresent) {
+  if (missing.length) console.error('Missing redesign files:', missing.join(', '))
+  if (legacyMissing.length) console.error('Retired landing files still present:', legacyMissing.join(', '))
+  if (bridgePresent) console.error('Retired MarketingLaunchBridge still wired in src/main.tsx')
   process.exit(1)
 }
 
