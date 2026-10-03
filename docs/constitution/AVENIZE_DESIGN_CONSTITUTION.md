@@ -24,7 +24,7 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D3 — Typography (HARD RULE)
 
-1. **Geist is the single Avenize typeface.**
+1. **Hanken Grotesk Variable is the single Avenize typeface.**
 2. System fallbacks are permitted for resilience.
 3. A second display family is not part of the Avenize identity.
 4. Google Sans is not an Avenize runtime font.
@@ -128,7 +128,7 @@ The existing drift gate remains active, but enforcement now also verifies the br
 
 The gate verifies:
 
-- the canonical font is Geist;
+- the canonical font is Hanken Grotesk Variable;
 - Google Sans is not used in runtime brand styles;
 - the canonical line **The Avenue for Business** is present in public metadata;
 - core identity styles remain neutral-first;
