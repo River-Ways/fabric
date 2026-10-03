@@ -17,7 +17,8 @@ export interface AvenizeAgentDefinition {
 }
 
 export async function bootstrapAndListAgents(businessId: string): Promise<AvenizeAgentDefinition[]> {
-  await supabase.rpc('bootstrap_default_ai_agents', { p_business_id: businessId })
+  const { error: bootstrapError } = await supabase.rpc('bootstrap_default_ai_agents', { p_business_id: businessId })
+  if (bootstrapError) throw bootstrapError
   const { data, error } = await supabase
     .from('ai_agent_definitions')
     .select('id,agent_key,display_name,role,owner,skills,allowed_tools,business_scopes,approval_policy,evidence_policy,outcome_policy,status,version')
