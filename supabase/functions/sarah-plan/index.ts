@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { evaluateJevChoice } from '../_shared/jev.ts'
 
 const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
@@ -44,6 +45,16 @@ Deno.serve(async req=>{
   const isAction=hasAny(q,['create','send','update','assign','approve','close','refund','schedule','change','fix'])
   const mode=isAction?'execute':sp==='customer-service'?'support':isInvestigation?'investigate':'answer'
   const risk=(hasAny(q,['refund','payment','approve','delete','permission','close'])?'high':isAction?'medium':'low') as Risk
+  const jevDecision=await evaluateJevChoice(
+   {question,mode,specialist:sp,deterministic_risk:risk,is_state_changing_action:isAction},
+   'Choose whether this request can proceed autonomously, should receive human review, or should be blocked. Treat Avenize permissions and deterministic policy as authoritative.',
+   {
+    autonomous:'No additional human review is suggested for this request when Avenize policy permits the action.',
+    review:'A human should review before any consequential action is performed.',
+    block:'The request should not be executed automatically.',
+   },
+  )
+  const jevRequiresReview=Boolean(isAction && jevDecision.choice && ['review','block'].includes(jevDecision.choice) && (jevDecision.confidence ?? 0) >= 0.75)
   const delegation={specialist:sp,objective:question,allowedInputs:['verified user intent','minimum relevant Avenize business data','authorized business context'],expectedOutput:sp==='platform'?'browser UI/imagery findings and verification evidence':'evidence-backed specialist findings',evidenceRequired:['source record, metric, or browser evidence for every material claim'],forbiddenActions:['invent facts','expand scope','bypass Avenize permissions']}
   const nodes:any[]=[
    {id:'understand',objective:'Classify the request and identify the business outcome.',inputs:['user request','user permissions','relevant memory'],output:'intent and success criteria',risk:'low',requiresApproval:false,dependsOn:[],verification:'intent is explicit and actionable'},
@@ -52,8 +63,8 @@ Deno.serve(async req=>{
   ]
   if(sp==='platform'&&skill.slug==='chrome-product-review')nodes.push({id:'browser-review',objective:'Inspect the rendered Avenize experience in Chrome and collect evidence for UI, imagery, responsiveness, accessibility, and visual consistency.',inputs:['target route or URL','selected review mode','rendered interface','viewport states'],output:'browser findings, screenshots/state evidence, and passed checks',risk:'low',requiresApproval:false,dependsOn:['delegate'],verification:skill.verification,specialist:'platform'})
   if(mode==='investigate')nodes.push({id:'investigate',objective:'Test explanations against live business signals.',inputs:['specialist findings','facts','metrics','relevant records'],output:'findings and evidence',risk:'low',requiresApproval:false,dependsOn:[sp==='platform'&&skill.slug==='chrome-product-review'?'browser-review':'delegate'],verification:'each material finding has supporting evidence',specialist:sp})
-  if(mode==='execute'||mode==='support'){nodes.push({id:'act',objective:'Execute the smallest permitted action that achieves the requested outcome.',inputs:['verified specialist findings','user permissions','business policy','skill contract'],output:'operation result',risk,requiresApproval:risk==='high'||Boolean(skill.approvalRequired),dependsOn:[sp==='platform'&&skill.slug==='chrome-product-review'?'browser-review':'delegate'],verification:'system confirms the requested state change',specialist:sp});nodes.push({id:'verify',objective:'Verify the real system state after execution.',inputs:['operation result','system of record'],output:'verification evidence',risk:'low',requiresApproval:false,dependsOn:['act'],verification:'post-action state matches the requested outcome'})}
-  const plan={runId:`sarah_${crypto.randomUUID()}`,mode,objective:question,specialist:sp,delegation,nodes,approvalRequired:nodes.some(n=>n.requiresApproval),policy:'Avenize-native-first; bounded delegation; skills are contracts; memory is contextual evidence only; Sarah adjudicates; evidence before completion claims',memoryContext:memoryContext(memories??[]),skill}
+  if(mode==='execute'||mode==='support'){nodes.push({id:'act',objective:'Execute the smallest permitted action that achieves the requested outcome.',inputs:['verified specialist findings','user permissions','business policy','skill contract','decision signal'],output:'operation result',risk,requiresApproval:risk==='high'||Boolean(skill.approvalRequired)||jevRequiresReview,dependsOn:[sp==='platform'&&skill.slug==='chrome-product-review'?'browser-review':'delegate'],verification:'system confirms the requested state change',specialist:sp});nodes.push({id:'verify',objective:'Verify the real system state after execution.',inputs:['operation result','system of record'],output:'verification evidence',risk:'low',requiresApproval:false,dependsOn:['act'],verification:'post-action state matches the requested outcome'})}
+  const plan={runId:`sarah_${crypto.randomUUID()}`,mode,objective:question,specialist:sp,delegation,decision:{provider:jevDecision.enabled?'jev':'deterministic',choice:jevDecision.choice??(isAction&&risk==='high'?'review':'autonomous'),confidence:jevDecision.confidence,probabilities:jevDecision.probabilities,error:jevDecision.error},nodes,approvalRequired:nodes.some(n=>n.requiresApproval),policy:'Avenize-native-first; bounded delegation; skills are contracts; memory is contextual evidence only; Sarah adjudicates; evidence before completion claims',memoryContext:memoryContext(memories??[]),skill}
   return reply({assistant:'Sarah',planner:'avenize-native',plan,memoryCount:(memories??[]).length,skill})
  }catch(error){console.error('[sarah-plan]',error);return reply({error:'Unable to create a Sarah plan.'},500)}
 })
