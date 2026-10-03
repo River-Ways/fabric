@@ -1,0 +1,40 @@
+name: Avenize Performance Certification
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Authorized endpoint to load test"
+        required: true
+        default: https://avenize.com
+        type: string
+      vus:
+        description: "Virtual users"
+        required: true
+        default: "5"
+        type: string
+      duration:
+        description: "Test duration"
+        required: true
+        default: 30s
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    name: k6 authorized smoke load
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      K6_TARGET_URL: ${{ inputs.target_url }}
+      K6_VUS: ${{ inputs.vus }}
+      K6_DURATION: ${{ inputs.duration }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: grafana/setup-k6-action@v1
+      - name: Run authorized performance smoke
+        run: k6 run tests/performance/production-smoke.js
