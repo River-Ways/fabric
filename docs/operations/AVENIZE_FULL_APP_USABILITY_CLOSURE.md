@@ -93,7 +93,7 @@ A record may change operational ownership without losing historical authorship.
 ## 5. UI/UX closure rules
 
 Apply the design constitution globally:
-- Geist + Avenize tokens only.
+- Hanken Grotesk Variable + Avenize tokens only.
 - Neutral-first visual language.
 - No AI-themed visual treatment.
 - Object-first cards and detail views.
