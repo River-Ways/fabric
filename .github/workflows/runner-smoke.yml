@@ -1,0 +1,47 @@
+name: Avenize Runner Smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/runner-smoke.yml'
+      - 'package.json'
+      - 'scripts/ads-readiness-gate.mjs'
+      - 'scripts/payment-production-proof.mjs'
+      - 'scripts/run-production-auth-funnel.mjs'
+      - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/store-readiness.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-runner-smoke
+  cancel-in-progress: true
+
+jobs:
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Runtime smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "GitHub runner: ${RUNNER_NAME}"
+          echo "OS: ${RUNNER_OS}"
+          node --version
+          npm --version
+          test -f package.json
+          test -f scripts/ads-readiness-gate.mjs
+          test -f scripts/payment-production-proof.mjs
+          test -f scripts/run-production-auth-funnel.mjs
+          test -f scripts/verify-cloudflare-production.mjs
+          test -f scripts/store-readiness.mjs
+          echo "AVENIZE RUNNER SMOKE: PASS"
