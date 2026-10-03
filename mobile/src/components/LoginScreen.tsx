@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native'
 import { supabase } from '../lib/supabase'
 import { colors, spacing, radius, fontSize } from '../theme'
+import { AvenizeMark } from './AvenizeMark'
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
@@ -24,9 +25,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
       <View style={styles.logoWrap}>
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>A</Text>
-        </View>
+        <AvenizeMark size={64} color={colors.primary} />
         <Text style={styles.title}>Avenize</Text>
         <Text style={styles.subtitle}>Your business operating system</Text>
       </View>
@@ -40,6 +39,7 @@ export default function LoginScreen() {
           onChangeText={setEmail}
           autoCapitalize="none"
           keyboardType="email-address"
+          accessibilityLabel="Email"
         />
         <TextInput
           style={styles.input}
@@ -48,12 +48,13 @@ export default function LoginScreen() {
           value={password}
           onChangeText={setPassword}
           secureTextEntry
+          accessibilityLabel="Password"
         />
-        {error && <Text style={styles.error}>{error}</Text>}
-        <TouchableOpacity style={styles.button} onPress={submit} disabled={loading}>
+        {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+        <TouchableOpacity style={styles.button} onPress={submit} disabled={loading} accessibilityRole="button" accessibilityState={{ disabled: loading }}>
           <Text style={styles.buttonText}>{loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>
+        <TouchableOpacity onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')} accessibilityRole="button">
           <Text style={styles.switchText}>
             {mode === 'signin' ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
           </Text>
@@ -66,8 +67,6 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface2, paddingHorizontal: spacing.xl, justifyContent: 'center' },
   logoWrap: { alignItems: 'center', marginBottom: spacing.xxl },
-  logo: { width: 64, height: 64, borderRadius: radius.lg, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
-  logoText: { color: '#fff', fontSize: 32, fontWeight: '700' },
   title: { fontSize: fontSize.xxl, fontWeight: '700', color: colors.text, marginTop: spacing.md },
   subtitle: { fontSize: fontSize.sm, color: colors.textSecondary, marginTop: spacing.xs },
   form: { gap: spacing.md },
