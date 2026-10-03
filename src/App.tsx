@@ -100,6 +100,7 @@ const PersonaHub = lazy(() => import('./pages/PersonaHub'))
 const ExecutiveCockpit = lazy(() => import('./pages/ExecutiveCockpit'))
 const BusinessMap = lazy(() => import('./pages/BusinessMap'))
 const AgentOrganization = lazy(() => import('./pages/AgentOrganization'))
+const CapabilityRegistry = lazy(() => import('./pages/CapabilityRegistry'))
 const CompanyWall = lazy(() => import('./pages/CompanyWall'))
 const MarketIndex = lazy(() => import('./pages/MarketIndex'))
 const Legal = lazy(() => import('./pages/Legal'))
@@ -518,6 +519,7 @@ function AppRoutes() {
         <Route path="cockpit" element={mg('cockpit', <ExecutiveCockpit />)} />
         <Route path="business-map" element={mg('intelligence', <BusinessMap />)} />
         <Route path="agent-organization" element={mg('intelligence', <AgentOrganization />)} />
+        <Route path="capabilities" element={mg('intelligence', <CapabilityRegistry />)} />
         <Route path="executive" element={mg('cockpit', <ExecutiveCockpit />)} />
         <Route path="wall" element={mg('wall', <CompanyWall />)} />
         <Route path="market" element={mg('market', <MarketIndex />)} />
