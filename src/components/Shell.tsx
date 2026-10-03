@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Home, Users2, FolderKanban, Wallet, Contact, Boxes, BarChart3, Settings as SettingsIcon,
+  Home, Bot, Users2, FolderKanban, Wallet, Contact, Boxes, BarChart3, Settings as SettingsIcon,
   LayoutGrid, Search, Share2, CheckSquare, Book, Headphones,
   Calendar as CalendarIcon, Clock, FileText, Activity, Network, Palette,
   Crown, MessageSquare as ChatIcon, Building2, Target, UserPlus, Briefcase, Award,
