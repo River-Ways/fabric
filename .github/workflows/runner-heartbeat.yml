@@ -1,0 +1,24 @@
+name: GitHub Runner Heartbeat
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat:
+    name: Hosted runner heartbeat
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Prove runner allocation and shell execution
+        run: |
+          set -euo pipefail
+          echo "runner=${{RUNNER_NAME}}"
+          echo "os=${{RUNNER_OS}}"
+          echo "arch=${{RUNNER_ARCH}}"
+          uname -a
+          echo "GitHub-hosted runner execution is available."
