@@ -7,7 +7,7 @@
   "scope": "https://app.avenize.com/",
   "display": "standalone",
   "background_color": "#FFFFFF",
-  "theme_color": "#111111",
+  "theme_color": "#0B1F44",
   "orientation": "portrait-primary",
   "icons": [
     {
