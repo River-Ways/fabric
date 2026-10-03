@@ -89,6 +89,18 @@ if (runnerSmoke?.includes('runs-on: ubuntu-latest') && runnerSmoke?.includes('AV
 else fail('GitHub Actions runner smoke evidence workflow')
 block('A successful GitHub Actions runner execution must be observed before CI evidence can certify release')
 
+for (const [path, label] of [
+  ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
+  ['.github/workflows/production-browser-certification.yml', 'Production Playwright certification workflow'],
+  ['.github/workflows/mobile-maestro-certification.yml', 'Android Maestro certification workflow'],
+  ['.github/workflows/performance-certification.yml', 'k6 performance certification workflow'],
+  ['tests/performance/production-smoke.js', 'k6 production smoke test'],
+  ['.maestro/smoke.yaml', 'Maestro Android smoke flow'],
+]) {
+  if (await exists(path)) pass(label + ' is installed')
+  else fail(label + ' is missing')
+}
+
 const hardFails = checks.filter((c) => c.status === 'FAIL')
 const blockers = checks.filter((c) => c.status === 'BLOCKED')
 console.log(JSON.stringify({
