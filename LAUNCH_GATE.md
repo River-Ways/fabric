@@ -85,7 +85,7 @@ Live payment data was rechecked after the reconciliation scheduler became active
 The continuous closeout pass independently rechecked the repository and landed two final QA corrections after the marketing conversion work:
 
 - PR #196 — homepage conversion foundation: removed duplicated homepage pricing authority, corrected stale plan-count language, added global billing/trust messaging, and made /pricing the canonical commercial destination.
-- PR #197 — launch QA hardening: updated the marketing smoke test to assert the current LandingEnhanced surface and canonical /pricing CTA; corrected the production payment matrix so NGN uses Paystack response semantics while USD uses Paddle transaction/reference semantics; added verify/reconcile/Paddle function probes.
+- PR #197 — launch QA hardening: updated the marketing smoke test to assert the current LandingCanonical surface and canonical /pricing CTA; corrected the production payment matrix so NGN uses Paystack response semantics while USD uses Paddle transaction/reference semantics; added verify/reconcile/Paddle function probes.
 
 These changes are source-verified on main. They do not close live gates that require access to the authoritative Cloudflare delivery path, real payment provider settlement, production-authenticated E2E, or physical mobile devices.
 
