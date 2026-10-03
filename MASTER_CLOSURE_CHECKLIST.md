@@ -7,7 +7,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - **Business-owner** — what the business owner/admin controls + sees (gating, analytics, configuration, permissions)
 - **Builder** — what the platform operator needs (deployment, cross-business intelligence, infra, the production bar)
 
-**Current closure state — 2026-09-29 (verified against repository + live Supabase)**
+**Current closure state — 2026-10-03 (verified against repository + live Supabase where connector evidence is available)**
 
 - Repository PR queue: **0 open**; obsolete localization closeout branches/PRs have been closed rather than left in the queue.
 - Repository issue queue: **0 open**.
@@ -17,10 +17,10 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Webhook delivery closeout: **IMPLEMENTED + LIVE-VERIFIED**. `trigger_webhook()` queues delivery records; `avenize-webhook-delivery-dispatch` runs every minute; the dispatcher uses a Vault-backed secret, retries pending deliveries, records delivery/log status, and a controlled production probe verified **queued delivery → worker claim → HTTP 200 → success delivery state → delivery log**; the probe rows were removed after verification.
 - Payment closeout functions exist in live Postgres, but `payment_closeout_report(90)` is admin-gated and remains **UNVERIFIED** from the current non-admin verification context; no customer payment/revenue certification is inferred from that limitation.
 - Localization runtime: **10 exposed locales** are represented in the supported locale type; all 10 contain the same translation-key set in `LocaleContext`. Repository UI formatting has been routed through the centralized locale formatter across the identified surfaces.
-- Production web certification: **NOT VERIFIED**. Cloudflare live HTTP/authenticated E2E/payment verification remains blocked by the external production reachability/challenge path.
-- GitHub Actions: **NOT CERTIFIABLE** from the repository because the documented runner-allocation outage remains external; workflow jobs have been failing before step execution.
-- Native release: signed Android/iOS workflow is implemented and merged, but **real signed artifacts and real-device verification are UNVERIFIED** because the release workflow has not successfully executed.
-- Ads readiness therefore remains **PARTIAL** until live Cloudflare access, authenticated E2E, controlled payment/revenue attribution, and native release evidence are closed.
+- Production web certification: **NOT VERIFIED**. Cloudflare live HTTP/authenticated E2E/payment verification remains external evidence; the repository now has a manual `production-evidence.yml` workflow to execute these gates without weakening the fail-closed policy.
+- GitHub Actions: **NOT CERTIFIABLE** from the repository. The latest queried closure commit returned **0 workflow runs**, so no CI execution is being inferred from source changes. Manual production-evidence and signed-release workflows are present for execution when runners are available.
+- Native release: signed Android/iOS workflow is implemented and merged, but **real signed artifacts and real-device verification are UNVERIFIED** because no successful release workflow execution has been evidenced.
+- Ads readiness therefore remains **PARTIAL** until live Cloudflare access, authenticated E2E, controlled payment/revenue attribution, and native release/device evidence are closed.
 
 - A fail-closed repository gate is now available as `npm run avenize:ads-readiness`; it verifies the source-side release contracts and explicitly reports the remaining external evidence blockers instead of allowing a false-green launch decision.
 - Multi-entity consolidation is now **IMPLEMENTED** at source level: live `get_organization_consolidated_metrics(uuid, integer)` is owner/admin-authorized, currency-scoped, and consumed by the Global Structure UI; live customer-data verification remains an external production-evidence item.
@@ -28,7 +28,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - Privacy/retention controls are now **IMPLEMENTED at the business-owner surface**: owner/admin users can configure organization retention/grace/export windows, enable processing, place/release legal holds, and create auditable processing-run plans. Destructive execution remains server-controlled and is not falsely represented as complete.
 
 - Privacy retention scheduling is now **LIVE-VERIFIED**: `avenize-privacy-retention-planner` runs hourly and evaluates eligible account-deletion requests against grace periods, processing enablement, and legal holds. It only schedules/blocks requests and records an audit run; destructive deletion remains separately controlled.
-- Supabase security advisor was re-run on 2026-09-29: the remaining notable project-level Auth warning is **leaked password protection disabled**; Supabase documents this as a Dashboard Auth setting on supported plans. This is tracked as an external configuration item rather than being falsely represented as source-complete. The `paystack_plan_mappings` RLS/no-policy finding is INFO and remains intentionally unchanged because the table is configuration-only and public pricing access is mediated by dedicated functions.
+- Supabase security advisor was re-run on 2026-10-03: the native **leaked password protection** warning remains because the current plan does not provide the Supabase-managed HIBP control. Avenize now has a free application-layer HIBP k-anonymity compensating control covering web signup and password-setting/reset flows, with fail-closed tests. The native Advisor warning is intentionally not marked cleared. The `paystack_plan_mappings` RLS/no-policy finding is INFO and remains intentionally unchanged because the table is configuration-only and public pricing access is mediated by dedicated functions.
 > The detailed historical sections below are retained as implementation history. For current status, use this header and the dedicated production/ads runbooks rather than older session-era status rows.
 
 **Status legend:**
