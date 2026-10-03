@@ -1,0 +1,95 @@
+name: Avenize Free Adversarial Security Battery
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      live_target:
+        description: "Authorized Avenize live URL to test"
+        required: true
+        default: https://app.avenize.com
+        type: string
+      active_scan:
+        description: "Run active ZAP/Nuclei against the authorized target"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-battery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: Semgrep source security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Semgrep Community Edition
+        run: python3 -m pip install --upgrade semgrep
+      - name: Run Semgrep
+        run: |
+          mkdir -p security-artifacts
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --json --output security-artifacts/semgrep.json || true
+      - name: Run deterministic Avenize security audit
+        run: python3 scripts/security_launch_audit.py
+      - name: Upload Semgrep evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-results-${{ github.run_id }}
+          path: security-artifacts/semgrep.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  nuclei:
+    name: Nuclei authorized live scan
+    if: github.event_name == 'workflow_dispatch' && inputs.active_scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Nuclei
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          nuclei -version
+      - name: Run Nuclei against authorized Avenize target
+        env:
+          TARGET: ${{ inputs.live_target }}
+        run: |
+          mkdir -p security-artifacts
+          nuclei -u "$TARGET" -severity info,low,medium,high,critical -stats -jsonl -o security-artifacts/nuclei.jsonl
+      - name: Upload Nuclei evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuclei-results-${{ github.run_id }}
+          path: security-artifacts/nuclei.jsonl
+          if-no-files-found: warn
+          retention-days: 7
+
+  zap:
+    name: OWASP ZAP authorized dynamic scan
+    if: github.event_name == 'workflow_dispatch' && inputs.active_scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ inputs.live_target }}
+          allow_issue_writing: false
+          fail_action: false
+
+  package-audit:
+    name: Dependency and repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Node dependency audit
+        run: npm audit --audit-level=high --omit=dev
