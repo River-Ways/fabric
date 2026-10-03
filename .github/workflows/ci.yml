@@ -78,6 +78,8 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_design_constitution.py
         name: Enforce Avenize Design Constitution
+      - run: npm run avenize:design:skill-stack
+        name: Enforce Avenize Design Skill Stack
 
   ui-constitution:
     name: UI/UX Constitution
