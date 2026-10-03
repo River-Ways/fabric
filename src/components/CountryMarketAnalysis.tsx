@@ -130,6 +130,10 @@ export default function CountryMarketAnalysis() {
         <Metric label="Open pipeline" value={snapshot?.open_pipeline ?? 0} />
         <Metric label="Won deals" value={snapshot?.won_deals ?? 0} />
         <Metric label="CRM contacts" value={snapshot?.crm_contacts ?? 0} />
+        <Metric label="Net cash" value={snapshot?.net_cash ?? 0} />
+        <Metric label="Active projects" value={snapshot?.active_projects ?? 0} />
+        <Metric label="Overdue tasks" value={snapshot?.overdue_tasks ?? 0} />
+        <Metric label="Open POs" value={snapshot?.open_purchase_orders ?? 0} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
