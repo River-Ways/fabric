@@ -77,6 +77,19 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
+    // Paystack may return to the merchant's public callback/home URL when a
+    // payment was initiated outside the canonical Avenize checkout. Never
+    // strand the customer on marketing: hand the opaque provider reference to
+    // the authenticated subscription verifier. The app decides whether it is
+    // a valid Avenize transaction; the redirect itself grants nothing.
+    if (MARKETING_HOSTS.has(host) && url.pathname === '/' && (url.searchParams.get('reference') || url.searchParams.get('trxref'))) {
+      const reference = url.searchParams.get('reference') || url.searchParams.get('trxref')
+      const target = new URL(`https://${APP_HOST}/app/subscription`)
+      target.searchParams.set('reference', reference!)
+      if (url.searchParams.get('provider') === 'paddle') target.searchParams.set('provider', 'paddle')
+      if (url.searchParams.get('nativeReturn') === '1') target.searchParams.set('nativeReturn', '1')
+      return Response.redirect(target.toString(), 307)
+    }
     if (host === 'avenize.com' && isAppPath(url.pathname)) return redirect(url, `https://${APP_HOST}${url.pathname}`)
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
 
