@@ -1,5 +1,6 @@
 export type CapabilityStatus =
   | 'native'
+  | 'implemented'
   | 'native-foundation'
   | 'operator-ready'
   | 'closed'
@@ -25,6 +26,9 @@ export interface AvenizeCapability {
 }
 
 export const AVENIZE_CAPABILITIES: readonly AvenizeCapability[] = [
+  { id: 'business-maps', status: 'implemented', patterns: ['archify'], owner: 'sarah', risk: 'evidence-first' },
+  { id: 'agent-organization', status: 'implemented', patterns: ['paperclip'], owner: 'sarah', risk: 'governed' },
+  { id: 'growth-intelligence', status: 'native-foundation', patterns: ['openseo'], owner: 'content', risk: 'evidence-first' },
   { id: 'ai-workforce', status: 'native', patterns: ['paperclip', 'agents-sdk'], owner: 'sarah', risk: 'governed' },
   { id: 'business-memory', status: 'native-foundation', patterns: ['mem0', 'graphiti'], owner: 'sarah', risk: 'tenant-scoped' },
   { id: 'skills', status: 'native', patterns: ['anthropic-skills', 'superpowers'], owner: 'sarah', risk: 'bounded' },
@@ -47,6 +51,6 @@ export function capabilityStatusSummary(): Record<CapabilityStatus, number> {
       summary[capability.status] += 1
       return summary
     },
-    { native: 0, 'native-foundation': 0, 'operator-ready': 0, closed: 0 } as Record<CapabilityStatus, number>,
+    { native: 0, implemented: 0, 'native-foundation': 0, 'operator-ready': 0, closed: 0 } as Record<CapabilityStatus, number>,
   )
 }
