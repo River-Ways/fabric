@@ -17,6 +17,9 @@ on:
         required: true
         default: https://app.avenize.com
         type: string
+  push:
+    branches:
+      - strix-run-once
 
 permissions:
   contents: read
@@ -29,8 +32,8 @@ jobs:
     env:
       STRIX_LLM: ${{ vars.STRIX_LLM || 'openai/gpt-5.4' }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-      LIVE_TARGET: ${{ inputs.live_target }}
-      TARGET_SCOPE: ${{ inputs.target_scope }}
+      LIVE_TARGET: ${{ github.event.inputs.live_target || 'https://app.avenize.com' }}
+      TARGET_SCOPE: ${{ github.event.inputs.target_scope || 'both' }}
     steps:
       - name: Checkout Avenize
         uses: actions/checkout@v4
