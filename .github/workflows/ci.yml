@@ -30,7 +30,7 @@ env:
 jobs:
   typecheck:
     name: Type Check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -45,7 +45,7 @@ jobs:
 
   lint:
     name: Lint
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -59,7 +59,7 @@ jobs:
 
   schema-drift:
     name: Schema Drift Check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -70,7 +70,7 @@ jobs:
 
   design-constitution:
     name: Design Constitution
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -86,7 +86,7 @@ jobs:
 
   ui-constitution:
     name: UI/UX Constitution
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -97,7 +97,7 @@ jobs:
 
   ui-contract:
     name: UI Contract
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -111,7 +111,7 @@ jobs:
 
   localization-gate:
     name: Localization Catalog Gate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -125,7 +125,7 @@ jobs:
 
   unit-tests:
     name: Unit Tests
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -144,7 +144,7 @@ jobs:
 
   database-tests:
     name: Migrations Apply Clean
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     services:
       postgres:
         image: postgres:15
@@ -193,7 +193,7 @@ jobs:
 
   mobile-typecheck:
     name: Mobile Type Check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -206,7 +206,7 @@ jobs:
 
   edge-functions:
     name: Edge Functions Type Check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
@@ -217,7 +217,7 @@ jobs:
 
   ux-tests:
     name: UX Gate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     env:
       VITE_SUPABASE_URL: https://example.supabase.co
       VITE_SUPABASE_ANON_KEY: ci-test-key
@@ -252,7 +252,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     needs: [typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests, mobile-typecheck]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -269,7 +269,7 @@ jobs:
 
   e2e-tests:
     name: E2E Tests (Playwright)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     needs: [typecheck, lint, unit-tests, database-tests, schema-drift, edge-functions, build]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -293,7 +293,7 @@ jobs:
 
   nightly-e2e:
     name: Nightly E2E (Full Suite)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     if: github.event_name == 'schedule'
     needs: [typecheck, lint, unit-tests, database-tests, schema-drift, edge-functions, build]
     steps:
