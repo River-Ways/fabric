@@ -716,7 +716,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
 }
 
 #product .feature-copy > div:nth-child(2) p {
-  color: #27272a !important;
+  color: var(--av-text-secondary) !important;
   font-size: 14px !important;
   line-height: 1.55 !important;
   font-weight: 650 !important;
