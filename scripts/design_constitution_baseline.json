@@ -235,14 +235,6 @@
     "hex": 3,
     "slop": 0
   },
-  "src/pages/Landing.tsx": {
-    "hex": 17,
-    "slop": 2
-  },
-  "src/pages/LandingEnhanced.tsx": {
-    "hex": 22,
-    "slop": 0
-  },
   "src/pages/LeadCapture.tsx": {
     "hex": 22,
     "slop": 0
