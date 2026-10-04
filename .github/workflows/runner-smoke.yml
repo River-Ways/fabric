@@ -40,8 +40,8 @@ jobs:
   runner:
     # Isolate the diagnostic lane from the standard VM pool that previously
     # failed before any workflow step started.
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
