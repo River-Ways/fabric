@@ -17,13 +17,23 @@ on:
       - 'scripts/run-production-auth-funnel.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
       - 'scripts/store-readiness.mjs'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/runner-smoke.yml'
+      - 'package.json'
+      - 'scripts/ads-readiness-gate.mjs'
+      - 'scripts/payment-production-proof.mjs'
+      - 'scripts/run-production-auth-funnel.mjs'
+      - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/store-readiness.mjs'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: avenize-runner-smoke
+  group: avenize-runner-smoke-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
