@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   runner:
-    # Trusted free lane: use the Avenize-owned Windows runner because the
-    # repository has exhausted GitHub-hosted Actions minutes.
-    runs-on: [self-hosted, avenize-free]
+    # Hosted fallback: the Avenize-owned runner is unavailable; this smoke test
+    # must remain executable so release evidence cannot deadlock on one machine.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
