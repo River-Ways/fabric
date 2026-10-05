@@ -15,7 +15,8 @@ concurrency:
 jobs:
   verify:
     name: Typecheck and unit tests
-    runs-on: [self-hosted, avenize-free]
+    # Hosted fallback while the free self-hosted runner is unavailable.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
