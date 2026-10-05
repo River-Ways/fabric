@@ -32,6 +32,10 @@ export interface PaymentVerdict {
 
 const trackedSuccessfulPayments = new Set<string>()
 
+export function checkoutProviderForCurrency(currency: CheckoutCurrency): 'paystack' | 'paddle' {
+  return currency === 'USD' ? 'paddle' : 'paystack'
+}
+
 async function callPaymentFunction<T>(functionName: string, body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session?.access_token) throw new Error('Session expired. Please sign in again.')
@@ -76,7 +80,7 @@ function attributionPayload() {
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
-  const provider = currency === 'USD' ? 'paddle' : 'paystack'
+  const provider = checkoutProviderForCurrency(currency)
   const functionName = provider === 'paddle' ? 'paddle-checkout' : 'subscription-management'
   const requestBody = provider === 'paddle'
     ? {
