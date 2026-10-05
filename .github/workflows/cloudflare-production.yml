@@ -36,7 +36,9 @@ concurrency:
 jobs:
   promote:
     if: github.ref == 'refs/heads/main' && inputs.confirm == 'PROMOTE'
-    runs-on: [self-hosted, avenize-free]
+    # Release-critical fallback: the Avenize-owned runner is currently unavailable.
+    # Standard hosted minutes are used only for this controlled production promotion.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
     steps:
