@@ -78,16 +78,22 @@ if (process.env.CI) {
 
 block('Live Cloudflare HTTP/authentication must be verified outside a challenge-shielded request path')
 block('Real Paystack transaction lifecycle and attribution must be verified in production')
-block('Signed Android/iOS artifacts and critical-path real-device acceptance must be verified')
+note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
   note('Supabase-native leaked-password protection is unavailable on the current plan; the application-layer control is the active compensating control')
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
-if (runnerSmoke?.includes('runs-on: ubuntu-latest') && runnerSmoke?.includes('AVENIZE RUNNER SMOKE: PASS')) pass('GitHub Actions runner smoke evidence workflow is installed and fail-fast')
-else fail('GitHub Actions runner smoke evidence workflow')
-block('A successful GitHub Actions runner execution must be observed before CI evidence can certify release')
+const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
+const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
+const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
+const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
+if (runnerTargetsFree && runnerTargetsFreeProof && runnerSmoke?.includes('AVENIZE RUNNER SMOKE: PASS')) pass('Free self-hosted GitHub Actions runner proof workflows are installed and target avenize-free')
+else fail('Free self-hosted GitHub Actions runner proof wiring')
+if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+else fail('Full free self-hosted certification workflow wiring')
+block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

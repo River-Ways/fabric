@@ -9,6 +9,7 @@ import { deriveFunction, functionLabel, deriveSeniority, seniorityLabel } from '
 import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { AlertTriangle, Briefcase, Camera, Check, Loader2, Shield, Trash2, X } from 'lucide-react'
 import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
+import { resolvePasswordIdentityState, type PasswordIdentityState } from '../lib/passwordIdentity'
 
 export default function Profile() {
   const navigate = useNavigate()
@@ -37,7 +38,7 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [securityLoading, setSecurityLoading] = useState(false)
-  const [hasPasswordIdentity, setHasPasswordIdentity] = useState<boolean | null>(null)
+  const [passwordIdentityState, setPasswordIdentityState] = useState<PasswordIdentityState>('unknown')
 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -66,11 +67,7 @@ export default function Profile() {
     let active = true
     void supabase.auth.getUserIdentities().then(({ data, error: identityError }) => {
       if (!active) return
-      if (identityError) {
-        setHasPasswordIdentity(null)
-        return
-      }
-      setHasPasswordIdentity(Boolean(data?.identities?.some(identity => identity.provider === 'email')))
+      setPasswordIdentityState(resolvePasswordIdentityState(data?.identities, identityError))
     })
     return () => { active = false }
   }, [])
@@ -165,6 +162,14 @@ export default function Profile() {
       setError('Passwords do not match.')
       return
     }
+    if (passwordIdentityState === 'unknown') {
+      setError('We could not verify your sign-in method. Refresh the page and try again.')
+      return
+    }
+    if (passwordIdentityState === 'password' && !currentPassword.trim()) {
+      setError('Enter your current password to continue.')
+      return
+    }
 
     setSecurityLoading(true)
     const passwordCheck = await checkPasswordCompromised(newPassword)
@@ -175,7 +180,7 @@ export default function Profile() {
       return
     }
 
-    const { error: updateError } = hasPasswordIdentity
+    const { error: updateError } = passwordIdentityState === 'password'
       ? await supabase.auth.updateUser({
           password: newPassword,
           current_password: currentPassword,
@@ -280,7 +285,7 @@ export default function Profile() {
       </div>}
 
       {activeTab === 'security' && <div className="space-y-6">
-        <form onSubmit={handlePasswordChange} className="bg-white rounded-2xl border border-black/[0.06] p-6 space-y-4"><div className="flex items-center gap-3"><Shield className="w-5 h-5" /><h2 className="font-semibold">{hasPasswordIdentity === false ? 'Set a password' : 'Password'}</h2></div>{hasPasswordIdentity === false ? <p className="text-sm text-black/50">You signed in with Google. You can create an Avenize password here so you can also sign in with your email and password.</p> : <input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} placeholder="Current password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" />}<input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder={hasPasswordIdentity === false ? 'Create password' : 'New password'} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><input type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Confirm password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><button disabled={securityLoading || hasPasswordIdentity === null} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{securityLoading ? 'Updating…' : hasPasswordIdentity === false ? 'Set password' : 'Update password'}</button></form>
+        <form onSubmit={handlePasswordChange} className="bg-white rounded-2xl border border-black/[0.06] p-6 space-y-4"><div className="flex items-center gap-3"><Shield className="w-5 h-5" /><h2 className="font-semibold">{passwordIdentityState === 'oauth' ? 'Set a password' : 'Password'}</h2></div>{passwordIdentityState === 'oauth' ? <p className="text-sm text-black/50">You signed in with Google. You can create an Avenize password here so you can also sign in with your email and password.</p> : passwordIdentityState === 'password' ? <input type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} placeholder="Current password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /> : <p className="text-sm text-black/50">We are verifying your sign-in method. Refresh the page before changing your password.</p>}<input type="password" autoComplete="new-password" required value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder={passwordIdentityState === 'oauth' ? 'Create password' : 'New password'} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><input type="password" autoComplete="new-password" required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Confirm password" className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><button disabled={securityLoading || passwordIdentityState === 'unknown'} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{securityLoading ? 'Updating…' : passwordIdentityState === 'oauth' ? 'Set password' : 'Update password'}</button></form>
         <div className="bg-white rounded-2xl border border-[var(--av-danger)]/30 p-6"><div className="flex items-start gap-4"><Trash2 className="w-5 h-5 text-[var(--av-danger)] mt-1" /><div className="flex-1"><h2 className="font-semibold text-[var(--av-danger)]">Delete account</h2><p className="text-sm text-black/60 mt-1">Request deletion of your personal Avenize account data. Organization-owned records are handled under retention and legal-hold rules.</p>{deleteStatus ? <div className="mt-4 rounded-lg bg-[var(--av-success-soft)] p-3 text-sm">Deletion request status: <strong>{deleteStatus}</strong></div> : !showDeleteConfirm ? <button type="button" onClick={() => setShowDeleteConfirm(true)} className="mt-4 px-4 py-2 rounded-lg border border-[var(--av-danger)]/30 text-[var(--av-danger)] text-sm font-medium">Request account deletion</button> : <div className="mt-4 space-y-3"><div className="rounded-lg bg-[var(--av-danger-soft)] p-3 text-xs flex gap-2"><AlertTriangle size={15} className="shrink-0" /><span>Type <strong>DELETE</strong> to confirm. The request is submitted to Avenize's privacy control plane; it does not directly delete organization-owned business records.</span></div><input value={deleteConfirmText} onChange={event => setDeleteConfirmText(event.target.value)} placeholder="Type DELETE" className="w-full rounded-lg border border-[var(--av-danger)]/30 px-4 py-3 text-sm" /><div className="flex gap-2"><button type="button" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText('') }} className="flex-1 py-2 rounded-lg border border-black/10 text-sm">Cancel</button><button type="button" onClick={() => void handleDeleteAccount()} disabled={deleteConfirmText !== 'DELETE' || deletingAccount} className="flex-1 py-2 rounded-lg bg-[var(--av-danger)] text-white text-sm disabled:opacity-50">{deletingAccount ? 'Submitting…' : 'Confirm deletion'}</button></div></div>}</div></div></div>
       </div>}
     </div>
