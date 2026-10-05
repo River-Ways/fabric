@@ -17,16 +17,6 @@ on:
       - 'scripts/run-production-auth-funnel.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
       - 'scripts/store-readiness.mjs'
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/runner-smoke.yml'
-      - 'package.json'
-      - 'scripts/ads-readiness-gate.mjs'
-      - 'scripts/payment-production-proof.mjs'
-      - 'scripts/run-production-auth-funnel.mjs'
-      - 'scripts/verify-cloudflare-production.mjs'
-      - 'scripts/store-readiness.mjs'
   workflow_dispatch:
 
 permissions:
@@ -38,9 +28,9 @@ concurrency:
 
 jobs:
   runner:
-    # Isolate the diagnostic lane from the standard VM pool that previously
-    # failed before any workflow step started.
-    runs-on: ubuntu-latest
+    # Trusted free lane: use the Avenize-owned Windows runner because the
+    # repository has exhausted GitHub-hosted Actions minutes.
+    runs-on: [self-hosted, avenize-free]
     timeout-minutes: 10
     steps:
       - name: Checkout
