@@ -68,7 +68,7 @@ jobs:
       - name: Build APK
         run: cd android && ./gradlew assembleRelease
       - name: Upload APK artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: avenize-android
           path: mobile/android/app/build/outputs/apk/release/*.apk
@@ -114,7 +114,7 @@ jobs:
           pod install
           xcodebuild -workspace Avenize.xcworkspace -scheme Avenize -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - name: Upload iOS simulator artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: avenize-ios
           path: mobile/ios/build/Build/Products/*.app

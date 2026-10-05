@@ -71,7 +71,7 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
       - name: Publish Android QA artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: avenize-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
@@ -119,7 +119,7 @@ jobs:
           test -d "$APP_PATH"
           ditto "$APP_PATH" ios-artifact/Avenize.app
       - name: Publish iOS QA artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: avenize-ios-simulator
           path: ios-artifact/Avenize.app
