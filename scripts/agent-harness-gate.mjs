@@ -70,7 +70,11 @@ check('ci:read-only', /permissions:\s*\n\s*contents:\s*read/.test(ci), 'canonica
 for (const job of ['typecheck:', 'lint:', 'unit-tests:', 'build:', 'e2e-tests:']) {
   check(`ci-job:${job}`, ci.includes(job), 'canonical CI contains the expected verification gate')
 }
-check('ci:build-depends-on-gates', /needs:\s*\[typecheck, lint, unit-tests,/.test(ci), 'build is downstream of deterministic verification gates')
+check(
+  'ci:build-depends-on-gates',
+  /needs:\s*\[[^\]]*agent-harness[^\]]*typecheck[^\]]*lint[^\]]*unit-tests[^\]]*/.test(ci),
+  'build is downstream of deterministic verification gates including the agent harness',
+)
 
 const browser = read('.github/workflows/production-browser-certification.yml') || ''
 check('production-browser:manual-only', /on:\s*\n\s*workflow_dispatch:/.test(browser) && !/^\s+push:/m.test(browser), 'live browser certification is manual-only and cannot silently execute on push')
