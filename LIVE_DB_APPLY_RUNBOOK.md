@@ -137,7 +137,7 @@ supabase secrets set \
   RESEND_API_KEY=re_... \
   EMAIL_FROM="Avenize <hello@avenize.app>" \
   RESEND_WEBHOOK_SECRET=whsec_... \
-  APP_URL=https://avenize.riverwayse.com \
+  APP_URL=https://app.avenize.com \
   EMAIL_SERVICE_CRON_SECRET=<random> \
   PLATFORM_HEALTH_CRON_SECRET=<random> \
   --project-ref kgsgqvatyleetyquffya
