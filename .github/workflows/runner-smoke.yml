@@ -3,20 +3,6 @@ name: Avenize Runner Smoke
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/runner-smoke.yml'
-      - '.github/workflows/free-security-certification.yml'
-      - '.github/workflows/production-browser-certification.yml'
-      - '.github/workflows/mobile-maestro-certification.yml'
-      - '.github/workflows/performance-certification.yml'
-      - '.maestro/smoke.yaml'
-      - 'tests/performance/production-smoke.js'
-      - 'package.json'
-      - 'scripts/ads-readiness-gate.mjs'
-      - 'scripts/payment-production-proof.mjs'
-      - 'scripts/run-production-auth-funnel.mjs'
-      - 'scripts/verify-cloudflare-production.mjs'
-      - 'scripts/store-readiness.mjs'
   workflow_dispatch:
 
 permissions:
