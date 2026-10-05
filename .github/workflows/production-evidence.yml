@@ -54,7 +54,7 @@ concurrency:
 jobs:
   cloudflare:
     if: inputs.run_cloudflare
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, avenize-free]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,7 +68,7 @@ jobs:
 
   auth:
     if: inputs.run_auth
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, avenize-free]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,7 +92,7 @@ jobs:
 
   payment:
     if: inputs.run_payment
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, avenize-free]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -116,10 +116,12 @@ jobs:
           PRODUCTION_E2E_REFERENCE: ${{ inputs.production_e2e_reference }}
           PRODUCTION_E2E_INIT_ONLY: ${{ inputs.production_e2e_reference == '' && '1' || '0' }}
           PRODUCTION_E2E_REFUND: "0"
+        shell: pwsh
         run: |
-          if [ -n "$PRODUCTION_E2E_REFERENCE" ]; then
-            echo "Verifying the supplied Paystack reference after manual payment completion."
-          else
-            echo "Initializing the real Paystack conversion proof. This phase does not wait for payment."
-          fi
+          $ErrorActionPreference = "Stop"
+          if (-not [string]::IsNullOrWhiteSpace($env:PRODUCTION_E2E_REFERENCE)) {
+            Write-Host "Verifying the supplied Paystack reference after manual payment completion."
+          } else {
+            Write-Host "Initializing the real Paystack conversion proof. This phase does not wait for payment."
+          }
           npm run test:production:payment

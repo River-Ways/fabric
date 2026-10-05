@@ -36,17 +36,18 @@ concurrency:
 jobs:
   promote:
     if: github.ref == 'refs/heads/main' && inputs.confirm == 'PROMOTE'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, avenize-free]
     timeout-minutes: 30
     environment: production
     steps:
       - name: Verify operator confirmation
+        shell: pwsh
         run: |
-          if [[ "${{ inputs.confirm }}" != "PROMOTE" ]]; then
-            echo "::error::Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
+          if ("${{ inputs.confirm }}" -ne "PROMOTE") {
+            Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
             exit 1
-          fi
-          echo "Production promotion confirmed."
+          }
+          Write-Host "Production promotion confirmed."
 
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -56,25 +57,26 @@ jobs:
 
       - name: Record source identity
         id: source
+        shell: pwsh
         run: |
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "Deploying commit: $(git rev-parse HEAD)"
+          $sha = git rev-parse HEAD
+          "sha=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "Deploying commit: $sha"
           git --no-pager log -1 --pretty='%h %s'
 
       - name: Enforce main-only production promotion
+        shell: pwsh
         run: |
-          # The release policy is that production deploys from main only.
-          # Enforce it rather than merely announcing it — an unenforced check is
-          # worse than none because it reads as a guarantee.
-          if [[ "${{ inputs.ref }}" != "main" ]]; then
-            echo "::error::Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'. Change the release policy deliberately if this must be overridden."
+          $branch = git rev-parse --abbrev-ref HEAD
+          if ("${{ inputs.ref }}" -ne "main") {
+            Write-Error "Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'."
             exit 1
-          fi
-          if [[ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]]; then
-            echo "::error::Checked-out branch is '$(git rev-parse --abbrev-ref HEAD)', expected 'main'."
+          }
+          if ($branch -ne "main") {
+            Write-Error "Checked-out branch is '$branch', expected 'main'."
             exit 1
-          fi
-          echo "Deploying from main as required by the release policy."
+          }
+          Write-Host "Deploying from main as required by the release policy."
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -98,11 +100,13 @@ jobs:
       # integrity check before it publishes, so no separate build step here.
       - name: Build and deploy to Cloudflare
         id: deploy
+        shell: pwsh
         run: |
-          npm run deploy:cloudflare 2>&1 | tee "$RUNNER_TEMP/wrangler-deploy.log"
-          # Wrangler prints the version/deployment identifiers; surface them so
-          # the deployment can be tied to the source SHA after the fact.
-          grep -Ei 'Version ID|Deployment ID|Uploaded|Published' "$RUNNER_TEMP/wrangler-deploy.log" >> "$GITHUB_STEP_SUMMARY" || true
+          $log = Join-Path $env:RUNNER_TEMP "wrangler-deploy.log"
+          npm run deploy:cloudflare 2>&1 | Tee-Object -FilePath $log
+          Select-String -Path $log -Pattern 'Version ID|Deployment ID|Uploaded|Published' |
+            ForEach-Object { $_.Line } |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -119,6 +123,7 @@ jobs:
 
       - name: Deployment summary
         if: always()
+        shell: bash
         run: |
           {
             echo "## Cloudflare Production Promotion"
