@@ -14,7 +14,7 @@
 # Secrets are NOT set by this script — set them once in the dashboard or via:
 #   supabase secrets set PAYSTACK_SECRET_KEY=... RESEND_API_KEY=... \
 #     EMAIL_FROM="Avenize <hello@avenize.app>" RESEND_WEBHOOK_SECRET=... \
-#     APP_URL=https://avenize.riverwayse.com \
+#     APP_URL=https://app.avenize.com \
 #     EMAIL_SERVICE_CRON_SECRET=<random> PLATFORM_HEALTH_CRON_SECRET=<random> \
 #     --project-ref $PROJECT_REF
 set -u
