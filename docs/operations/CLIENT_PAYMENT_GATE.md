@@ -38,7 +38,7 @@ export PAYSTACK_SECRET_KEY='sk_live_****'
 export RESEND_API_KEY='re_****'
 export EMAIL_FROM='Avenize <hello@avenize.app>'
 export RESEND_WEBHOOK_SECRET='whsec_****'
-export APP_URL='https://avenize.riverwayse.com'
+export APP_URL='https://app.avenize.com'
 export E2E_EMAIL='...'
 export E2E_PASSWORD='...'
 
