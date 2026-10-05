@@ -23,6 +23,18 @@ serve(async(req)=>{
   const requestedBilling=body.billingCycle==='yearly'?'yearly':'monthly'
   const requestedCurrency=String(body.currency||'NGN').toUpperCase()==='USD'?'USD':'NGN'
 
+  const testReference=String(body.testReference||'').trim()
+  if(testReference){
+    const providerRes=await fetch('https://api.paystack.co/transaction/verify/'+encodeURIComponent(testReference),{headers:{Authorization:`Bearer ${secret}`}})
+    const providerBody=await providerRes.json().catch(()=>null)
+    if(!providerRes.ok || !providerBody?.status) return json({error:'Could not verify the Paystack test reference'},502,corsHeaders)
+    const p=providerBody.data||{}
+    const payerEmail=String(p.customer?.email||'').trim().toLowerCase()
+    const staffEmail=String((await admin.auth.admin.getUserById(user.id)).data.user?.email||'').trim().toLowerCase()
+    if(payerEmail && staffEmail && payerEmail!==staffEmail) return json({error:'Test payment payer email does not match the authenticated Avenize account'},403,corsHeaders)
+    return json({reference:testReference,status:String(p.status||'unknown')==='success'?'success':'not_success',providerStatus:String(p.status||'unknown'),amount:Number(p.amount||0),requestedAmount:Number(p.requested_amount||0),currency:String(p.currency||''),paidAt:p.paid_at||null,channel:p.channel||null},200,corsHeaders)
+  }
+
   // External Paystack Shop/payment-link references are intentionally NOT
   // accepted as subscriptions by the webhook because they bypass the Avenize
   // checkout ledger. This admin-only bridge may bind one external reference
