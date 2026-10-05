@@ -28,6 +28,28 @@ env:
   SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
 
 jobs:
+  agent-harness:
+    name: Agent Harness
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Run evidence-first harness contract
+        env:
+          HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
+        run: node scripts/agent-harness-gate.mjs
+      - name: Upload harness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        with:
+          name: avenize-agent-harness-evidence-${{ github.run_id }}
+          path: .artifacts/agent-harness-evidence.json
+          if-no-files-found: error
+          retention-days: 7
+
   typecheck:
     name: Type Check
     runs-on: ubuntu-22.04
@@ -253,7 +275,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests, mobile-typecheck]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests, mobile-typecheck]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
