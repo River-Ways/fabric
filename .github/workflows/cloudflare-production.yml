@@ -123,6 +123,7 @@ jobs:
 
       - name: Deployment summary
         if: always()
+        shell: bash
         run: |
           {
             echo "## Cloudflare Production Promotion"
