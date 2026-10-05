@@ -76,19 +76,30 @@ function attributionPayload() {
 }
 
 export async function startPlanCheckout(planCode: string, billingCycle: 'monthly' | 'yearly', currency: CheckoutCurrency = 'NGN'): Promise<CheckoutStart> {
-  const data = await callPaymentFunction<CheckoutStart>('subscription-management', {
-    action: 'createCheckout',
-    planCode,
-    billingCycle,
-    currency,
-    attribution: attributionPayload(),
-    nativeApp: Capacitor.isNativePlatform(),
-  })
-  if (!data?.authorizationUrl || !data?.reference) {
-    throw new Error(`Paystack ${currency} checkout did not return a payment URL`)
+  const provider = currency === 'USD' ? 'paddle' : 'paystack'
+  const functionName = provider === 'paddle' ? 'paddle-checkout' : 'subscription-management'
+  const requestBody = provider === 'paddle'
+    ? {
+        planCode,
+        billingCycle,
+        attribution: attributionPayload(),
+        nativeApp: Capacitor.isNativePlatform(),
+      }
+    : {
+        action: 'createCheckout',
+        planCode,
+        billingCycle,
+        currency,
+        attribution: attributionPayload(),
+        nativeApp: Capacitor.isNativePlatform(),
+      }
+  const data = await callPaymentFunction<CheckoutStart & { checkoutUrl?: string }>(functionName, requestBody)
+  const checkoutUrl = data?.authorizationUrl || data?.checkoutUrl
+  if (!checkoutUrl || !data?.reference) {
+    throw new Error(`${provider === 'paddle' ? 'Paddle' : 'Paystack'} ${currency} checkout did not return a payment URL`)
   }
   if (data?.reference) rememberPendingCheckout(data.reference)
-  return { ...data, provider: 'paystack', currency }
+  return { ...data, authorizationUrl: checkoutUrl, provider, currency }
 }
 
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
