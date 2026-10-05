@@ -3,31 +3,44 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
-const stylesPath = resolve(process.cwd(), 'src/styles/avenize-design-constitution.css')
+const motionPath = resolve(process.cwd(), 'src/styles/avenize-homepage-excellence.css')
 
-describe('marketing landing conversion contract', () => {
+describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
-  const styles = readFileSync(stylesPath, 'utf8')
+  const motion = readFileSync(motionPath, 'utf8')
 
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
-    expect(landing).toContain('Get started')
-    expect(landing).toContain('See pricing')
+    expect(landing).toContain('Start with Avenize')
   })
 
-  it('keeps the public navigation readable and mobile-addressable', () => {
-    expect(landing).toContain('av-marketing-nav')
-    expect(landing).toContain('av-marketing-nav__link')
-    expect(landing).toContain('av-marketing-mobile-menu')
+  it('owns the Business Operating System category above the fold', () => {
+    expect(landing).toContain('The Business Operating System')
+    expect(landing).toContain('Your business is connected.')
+    expect(landing).toContain('One operating picture.')
+    expect(landing).toContain('The business in motion')
+  })
+
+  it('implements the perspective loop as an interactive surface', () => {
+    expect(landing).toContain('See')
+    expect(landing).toContain('Understand')
+    expect(landing).toContain('Decide')
+    expect(landing).toContain('Act')
+    expect(landing).toContain('Learn')
+    expect(landing).toContain('Improve')
+    expect(landing).toContain('role="tablist"')
+    expect(landing).toContain('aria-live="polite"')
+  })
+
+  it('ships purposeful motion with reduced-motion parity', () => {
+    expect(motion).toContain('.av-home-reveal')
+    expect(motion).toContain('.av-map-path')
+    expect(motion).toContain('prefers-reduced-motion:reduce')
+  })
+
+  it('keeps the mobile navigation keyboard-addressable', () => {
     expect(landing).toContain('aria-label={open ? \'Close navigation\' : \'Open navigation\'}')
-  })
-
-  it('keeps the homepage on the light neutral visual contract', () => {
-    expect(styles).toContain('.av-marketing-nav')
-    expect(styles).toContain('nav.av-marketing-nav.fixed.top-0')
-    expect(styles).toContain('background: rgba(255,255,255,.94) !important')
-    expect(styles).not.toContain('background: rgba(11,11,11,.94) !important')
-    expect(landing).not.toContain('BRAND.gradient')
+    expect(landing).toContain('aria-expanded={open}')
   })
 })
