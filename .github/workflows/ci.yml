@@ -106,6 +106,22 @@ jobs:
       - run: npm run avenize:design:skill-stack
         name: Enforce Avenize Design Skill Stack
 
+  anti-slop:
+    name: Anti-Slop Release Gate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Block prohibited runtime design/copy patterns
+        run: npm run avenize:anti-slop
+      - name: Enforce Avenize design constitution and skill stack
+        run: |
+          python3 scripts/check_design_constitution.py
+          npm run avenize:design:skill-stack
+
   ui-constitution:
     name: UI/UX Constitution
     runs-on: ubuntu-22.04
@@ -275,7 +291,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, ui-constitution, ui-contract, edge-functions, ux-tests, mobile-typecheck]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests, mobile-typecheck]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
