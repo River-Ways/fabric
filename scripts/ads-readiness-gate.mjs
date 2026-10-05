@@ -77,7 +77,7 @@ if (process.env.CI) {
 }
 
 block('Live Cloudflare HTTP/authentication must be verified outside a challenge-shielded request path')
-block('Real Paystack transaction lifecycle and attribution must be verified in production')
+block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
