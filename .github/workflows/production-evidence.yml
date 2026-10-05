@@ -69,7 +69,7 @@ jobs:
 
   auth:
     if: inputs.run_auth
-    runs-on: [self-hosted, avenize-free]
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,7 +93,7 @@ jobs:
 
   payment:
     if: inputs.run_payment
-    runs-on: [self-hosted, avenize-free]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
