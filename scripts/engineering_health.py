@@ -106,7 +106,7 @@ def run_production() -> tuple[str, str]:
 
     env = os.environ.copy()
     if "APP_URL" not in env and "SUPABASE_URL" not in env:
-        env.setdefault("APP_URL", "https://avenize.riverwayse.com")
+        env.setdefault("APP_URL", "https://app.avenize.com")
 
     res = _run(["bash", str(script)], timeout=300, env=env)
     tail = "\n".join(res.stdout.strip().splitlines()[-8:])
