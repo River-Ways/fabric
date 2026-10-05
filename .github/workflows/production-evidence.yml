@@ -54,7 +54,8 @@ concurrency:
 jobs:
   cloudflare:
     if: inputs.run_cloudflare
-    runs-on: [self-hosted, avenize-free]
+    # Hosted fallback while the free self-hosted runner is unavailable.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
