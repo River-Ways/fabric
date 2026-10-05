@@ -24,7 +24,7 @@ concurrency:
 jobs:
   browser:
     name: Playwright production funnel
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, avenize-free]
     timeout-minutes: 20
     env:
       PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
@@ -44,7 +44,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - name: Verify production auth/funnel
         run: npm run test:production:auth
       - name: Run broader production E2E suite
