@@ -58,7 +58,7 @@ def health_line(label: str, state: str, detail: str) -> str:
 
 
 def run_governance(write_report: bool) -> tuple[str, str]:
-    """Returns (state, detail}; runs the full governance gate."""
+    """Returns (state, detail); runs the full governance gate."""
     cmd = [sys.executable, str(ROOT / "scripts/governance/avenize_governance.py"), "check"]
     if write_report:
         cmd.append("--write-report")
@@ -70,7 +70,7 @@ def run_governance(write_report: bool) -> tuple[str, str]:
         detail = f"governance check exited {res.returncode} — compliance {score}%"
         if verdict.get("reasons"):
             detail += " — " + "; ".join(verdict["reasons"][:4])
-        return state, detail
+        return ("PASS" if _ok(res) and verdict.get("status", "PASS") in ("PASS", "OK", "GREEN") else "ATTENTION REQUIRED"), detail
     except Exception:
         return ("UNKNOWN", f"governance check exited {res.returncode} without readable report")
 
@@ -95,6 +95,8 @@ def run_tests() -> tuple[str, str]:
     if _ok(res):
         lines = [ln for ln in res.stdout.splitlines() if "Tests " in ln or "Test Files " in ln]
         return "PASSING", "vitest: " + (lines[-2] if lines else "ok")
+    lines = [ln.strip() for ln in (res.stdout + "\n" + res.stderr).splitlines() if ln.strip()]
+    return "FAILING", "vitest failed" + (f" — {lines[-1][:240]}" if lines else "")
 
 
 def run_production() -> tuple[str, str]:
@@ -106,7 +108,7 @@ def run_production() -> tuple[str, str]:
 
     env = os.environ.copy()
     if "APP_URL" not in env and "SUPABASE_URL" not in env:
-        env.setdefault("APP_URL", "https://avenize.riverwayse.com")
+        env.setdefault("APP_URL", "https://app.avenize.com")
 
     res = _run(["bash", str(script)], timeout=300, env=env)
     tail = "\n".join(res.stdout.strip().splitlines()[-8:])
@@ -166,6 +168,7 @@ def main() -> int:
 
     checks = [
         ("Application", *run_application()),
+        ("Governance", *run_governance(args.write_report)),
         ("Production", *run_production()),
         ("Database", *run_database()),
         ("Security", *run_security()),
@@ -181,7 +184,7 @@ def main() -> int:
     lines.append("═════════════════════════════")
     for label, state, detail in checks:
         lines.append(health_line(label, state, detail))
-        if "BLOCKED" in state or "FAILING" in state or "ATTENTION" in state or "MODIFIED" in state:
+        if state not in ("HEALTHY", "PASS", "PASSING") or "ATTENTION" in state or "MODIFIED" in state:
             blocked.append((label, state, detail))
     lines.append("")
     if blocked:
@@ -195,7 +198,7 @@ def main() -> int:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
-    return 1 if any(b[1] in ("RELEASE BLOCKED", "FAILING") for b in blocked) else 0
+    return 1 if blocked else 0
 
 
 if __name__ == "__main__":
