@@ -14,5 +14,8 @@ Verify critical flows at desktop and mobile widths. Look for:
 - missing loading/error/empty states
 - inaccessible controls
 - visual regressions
+- retired/legacy UI surviving alongside the current design
+
+For launch-critical visual work, use the real running application and capture reproducible evidence. Source review or a static screenshot alone does not establish runtime correctness.
 
 Record exact route and reproducible steps for every defect.
