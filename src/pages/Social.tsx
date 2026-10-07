@@ -1,4 +1,4 @@
-import { formatNumber } from '../lib/format'
+import { formatNumber, formatDateTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -6,7 +6,6 @@ import { useToast } from '../components/Toast'
 import { ListSkeleton } from '../components/Skeleton'
 import EntitlementGate from '../components/EntitlementGate'
 import { Globe, Camera, Calendar, BarChart3, Palette, Send, Image, Eye, Heart, MessageCircle, Share2 } from 'lucide-react'
-import { formatNumber, formatDateTime } from '../lib/format'
 
 type SocialPost = {
   id: string

@@ -182,22 +182,21 @@ export default function ProjectsNigeria() {
   const getJobTypeColor = (typeId: string): string => {
     const found = jobTypes.find(jt => jt.id === typeId)
     if (found) return found.color
-    return '#111111' // Default indigo
+    return '#111111' // Default neutral
   }
 
   // Helper function to get job type color classes for badges
   const getJobTypeColorClass = (typeId: string): string => {
     const color = getJobTypeColor(typeId)
-    // Map colors to Tailwind bg/text classes
+    // Map persisted job-type colors onto the canonical semantic tokens. Colors
+    // outside this set (including legacy indigo/violet values) resolve to the
+    // primary treatment rather than reintroducing retired identity tokens.
     const colorMap: Record<string, string> = {
-      '#111111': 'bg-[#111111]/10 text-[#111111]', // indigo
       '#10B981': 'bg-[var(--av-success-soft)] text-[var(--av-success)]',   // green
       '#F59E0B': 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',  // amber
-      '#111111': 'bg-[var(--av-surface-2)] text-[var(--av-text)]', // neutral
       '#EF4444': 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',       // red
-      '#3B82F6': 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',     // blue
     }
-    return colorMap[color] || 'bg-white text-black'
+    return colorMap[color] || 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'
   }
 
   const loadJobs = useCallback(async () => {

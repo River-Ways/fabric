@@ -242,7 +242,7 @@ export default function CurrencyExchangePage() {
             <div className="mt-2 px-4 py-3 rounded-xl border border-black/10 text-2xl font-bold bg-black/[0.02]">
               {convertedAmount !== null ? (
                 <span className="text-emerald-600">
-                  {toCurrencyData?.symbol}{formatNumber(convertedAmount, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {toCurrencyData?.symbol}{formatNumber(convertedAmount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               ) : (
                 <span className="text-black">Rate not available</span>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatNumber } from '../lib/format'
 import { ArrowRight, BarChart3, Globe2, Loader2, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -35,7 +36,7 @@ function labelFor(code: string) {
 function Metric({ label, value }: { label: string; value: number }) {
   return <div className="rounded-xl bg-[var(--av-surface)] p-3">
     <div className="text-[11px] uppercase tracking-wide text-[var(--av-text-muted)]">{label}</div>
-    <div className="text-lg font-semibold text-[var(--av-text)] mt-1">{Number(value || 0).toLocaleString()}</div>
+    <div className="text-lg font-semibold text-[var(--av-text)] mt-1">{formatNumber(Number(value || 0))}</div>
   </div>
 }
 

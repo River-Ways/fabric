@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatDateTime } from '../lib/format'
 import { ShieldCheck, Scale, PlayCircle, Plus, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -226,7 +227,7 @@ export default function PrivacyRetentionSection() {
 
         <div className="lg:col-span-2 rounded-xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-2 mb-3"><CheckCircle2 size={16}/><h3 className="font-medium">Processing history</h3></div>
-          {runs.length ? <div className="space-y-2">{runs.map(r=><div key={r.id} className="flex flex-wrap items-center gap-3 text-sm"><span className="font-medium capitalize">{r.status}</span><span className="text-[var(--av-text-muted)]">{new Date(r.started_at).toLocaleString()}</span><span>{r.processed_count} processed</span><span>{r.deferred_count} deferred</span><span>{r.candidates_count} candidates</span></div>)}</div> : <div className="text-sm text-[var(--av-text-muted)]">No privacy processing runs recorded.</div>}
+          {runs.length ? <div className="space-y-2">{runs.map(r=><div key={r.id} className="flex flex-wrap items-center gap-3 text-sm"><span className="font-medium capitalize">{r.status}</span><span className="text-[var(--av-text-muted)]">{formatDateTime(r.started_at)}</span><span>{r.processed_count} processed</span><span>{r.deferred_count} deferred</span><span>{r.candidates_count} candidates</span></div>)}</div> : <div className="text-sm text-[var(--av-text-muted)]">No privacy processing runs recorded.</div>}
           <p className="text-xs text-[var(--av-text-muted)] mt-3">Planning a run records an auditable request. Actual destructive deletion remains server-controlled and is never performed by this browser surface.</p>
         </div>
       </div>

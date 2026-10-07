@@ -1,4 +1,4 @@
-import { formatLocalizedDate } from '../lib/format'
+import { formatDate as formatDateLib } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
@@ -77,7 +77,7 @@ export default function MeetingIntelligenceView() {
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '—'
-    return formatDate(new Date(dateStr), { day: 'numeric', month: 'short', year: 'numeric' })
+    return formatDateLib(new Date(dateStr), { day: 'numeric', month: 'short', year: 'numeric' })
   }
 
   const handleCreateTask = async () => {

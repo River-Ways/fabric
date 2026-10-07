@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '../lib/format'
+import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock

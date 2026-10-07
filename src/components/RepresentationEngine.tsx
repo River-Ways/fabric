@@ -11,7 +11,7 @@
 //
 // No external charting library — SVG sparklines + CSS bars. Build-from-within.
 
-import { formatNumber } from '../lib/format'
+import { formatNumber, formatCurrency } from '../lib/format'
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import {
   Hash, TrendingUp, Target as TargetIcon, PieChart, Table as TableIcon,

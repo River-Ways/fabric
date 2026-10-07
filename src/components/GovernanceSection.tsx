@@ -74,7 +74,7 @@ const TITLE_TONES: Record<string, string> = {
 
 function fmtDate(d: string | null | undefined): string {
   if (!d) return '—'
-  return formatDate(new Date(d), undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return formatDate(new Date(d), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function fmtCompact(n: number): string {

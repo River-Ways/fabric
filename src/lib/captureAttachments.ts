@@ -6,7 +6,7 @@ import { formatNumber } from './format'
 // create_capture_attachment, uploads to storage (RLS-scoped), finalizes, and
 // reads back via generate_capture_attachment_url + createSignedUrl.
 
-import { formatNumber } from './format'\nimport { supabase } from './supabase'
+import { supabase } from './supabase'
 import { isSchemaAvailable, markSchemaUnavailable, isPermanentSchemaError } from './schemaAvailability'
 
 /** True while the capture-attachment RPC surface (migration 20260819050000)

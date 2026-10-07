@@ -20,11 +20,15 @@ Use this skill for product UI, UX, redesign, marketing-interface, responsive, ac
 External references are inputs, never authorities.
 
 ## Reference families
+- Impeccable: visual critique, polish, hierarchy and consistency review.
 - UI Skills / UI Skills Library: practical component and interface heuristics.
 - UI/UX Pro Max: searchable style, typography, palette, UX, icon, motion and product-pattern intelligence.
-- Web Design Guidelines: responsive, accessibility, semantic and interaction checks.
+- web-design-guidelines: responsive, accessibility, semantic and interaction checks.
 - Product Design Guidelines: information architecture, workflows, states and usability.
-- Interface Design Guidelines: hierarchy, controls, feedback and interaction conventions.
+- interface-design: hierarchy, controls, density and visual organization conventions.
+- interaction-design: affordances, feedback, transitions and state behavior.
+- Emil Kowalski: motion, timing, easing and interaction-quality principles.
+- shadcn/ui: project-aware component composition and implementation patterns.
 - Dribbble: visual exploration only, never proof of usability.
 - Existing Avenize redesign/taste skills: execution and anti-slop patterns.
 

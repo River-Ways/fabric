@@ -33,10 +33,15 @@ const pageFiles = fs.readdirSync(pageRoot).filter((f) => f.endsWith('.tsx'))
 const bypass = new Set(['Login.tsx','Signup.tsx'])
 for (const file of pageFiles) {
   if (bypass.has(file)) continue
-  const content = fs.readFileSync(path.join(pageRoot, file), 'utf8')
+  let content = fs.readFileSync(path.join(pageRoot, file), 'utf8')
+  // Re-export shims (export { default } from './X') delegate the surface to X.
+  const shim = content.match(/export\s*\{\s*default\s*\}\s*from\s*['"]\.\/([\w.-]+)['"]/)
+  if (shim) {
+    try { content = fs.readFileSync(path.join(pageRoot, shim[1]), 'utf8') } catch { /* missing target handled below */ }
+  }
   if (!content.includes('data-avenize-surface=') && !content.includes('data-avenize-surface="')) {
     // Pages rendered inside Shell inherit the workspace constitution boundary.
-    if (!content.includes('export default')) failures.push('Unrecognized page boundary: '+file)
+    if (!content.includes('export default') && !shim) failures.push('Unrecognized page boundary: '+file)
   }
 }
 

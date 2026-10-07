@@ -55,7 +55,7 @@ else fail('Authoritative deploy path is Cloudflare')
 if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
 else fail('app.avenize.com Cloudflare route declaration')
 
-if (storeGate && storeGate.includes('Android compile/target SDK 36') && storeGate.includes('privacy manifest')) pass('Native store-readiness gate covers Android/iOS release contracts')
+if (storeGate && storeGate.includes('Android targetSdk 36') && storeGate.includes('privacy manifest')) pass('Native store-readiness gate covers Android/iOS release contracts')
 else fail('Native store-readiness gate coverage')
 
 if (mobileWorkflow?.includes('android-release') && mobileWorkflow?.includes('ios-release')) pass('Signed Android/iOS workflow exists')

@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/format'
+import { formatTime as formatTimeLib } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -20,7 +20,7 @@ type AttendanceRecord = {
 }
 
 function formatTime(value: string | null) {
-  return value ? formatTime(value) : '—'
+  return value ? formatTimeLib(value) : '—'
 }
 
 function elapsedLabel(start: string, now: number) {

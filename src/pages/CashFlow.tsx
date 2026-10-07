@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '../lib/format'
+import { formatCurrency as formatCurrencyI18n, formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -57,7 +57,7 @@ export default function CashFlow() {
   const formatCurrency = (value: number) => {
     if (Math.abs(value) >= 1000000) return `\u20a6${(value / 1000000).toFixed(1)}M`
     if (Math.abs(value) >= 1000) return `\u20a6${(value / 1000).toFixed(1)}K`
-    return formatCurrency(value, 'NGN')
+    return formatCurrencyI18n(value, 'NGN')
   }
 
   if (loading) return <AvenizeState kind="loading" title="Preparing cash flow" description="Bringing income and expenses together." />

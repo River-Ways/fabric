@@ -10,7 +10,7 @@ const BRAND_MAIN = '#D4AF37'
 const GROUND = '#FFFFFF'
 
 const source = readFileSync('public/logo.svg', 'utf8')
-const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\\s\\S]*?<\\/title>/, '').replace(/<\\/svg>\\s*$/, '').trim()
+const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
 
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }

@@ -3,16 +3,11 @@
 import { formatCurrency, formatDate, formatNumber } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
-import { formatDate, formatNumber } from '../lib/format'
 import { useToast } from '../components/Toast'
-import { formatDate, formatNumber } from '../lib/format'
 import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type LeadRequest } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
-import { formatDate, formatNumber } from '../lib/format'
 import { ClipboardList, MapPin, Wallet } from 'lucide-react'
-import { formatDate, formatNumber } from '../lib/format'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
-import { formatDate, formatNumber } from '../lib/format'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const

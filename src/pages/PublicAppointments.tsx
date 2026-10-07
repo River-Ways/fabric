@@ -313,7 +313,7 @@ export default function PublicAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--av-surface-2)]"> flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-[var(--av-primary)]" />
       </div>
     )
@@ -332,7 +332,7 @@ export default function PublicAppointmentsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--av-surface-2)]
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
@@ -449,7 +449,7 @@ export default function PublicAppointmentsPage() {
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-[var(--av-text)]">
-                  {formatNumber(currentMonth, { month: 'long', year: 'numeric' })}
+                  {formatDate(currentMonth, { month: 'long', year: 'numeric' })}
                 </h3>
                 <div className="flex gap-2">
                   <button

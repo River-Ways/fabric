@@ -160,6 +160,8 @@ jobs:
       - run: npm ci
       - run: npm run avenize:localization:gate
         name: Enforce complete catalogs for every exposed language
+      - run: npm run avenize:localization:format-gate
+        name: Enforce canonical date/number/currency formatting
 
   unit-tests:
     name: Unit Tests

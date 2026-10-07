@@ -44,20 +44,20 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
         <div className="flex items-start gap-3">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-            style={{ background: 'var(--google-blue-light, rgba(66,133,244,0.08))' }}
+            style={{ background: 'var(--av-primary-soft)' }}
           >
             <Lightbulb size={18} style={{ color: 'var(--av-primary)' }} />
           </div>
           <div className="flex-1 min-w-0">
             <h3
               className="text-sm font-semibold"
-              style={{ color: 'var(--text-primary, #202124)' }}
+              style={{ color: 'var(--av-text)' }}
             >
               {content.title}
             </h3>
             <p
               className="mt-1 text-sm leading-relaxed"
-              style={{ color: 'var(--text-secondary, #5F6368)' }}
+              style={{ color: 'var(--av-text-secondary)' }}
             >
               {content.body}
             </p>
@@ -65,7 +65,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
           <button
             onClick={dismiss}
             className="shrink-0 rounded-full p-1 transition hover:bg-black/5"
-            style={{ color: 'var(--text-tertiary, #9AA0A6)' }}
+            style={{ color: 'var(--av-text-muted)' }}
             aria-label="Dismiss"
           >
             <X size={16} />
@@ -73,7 +73,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
         </div>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-xs" style={{ color: 'var(--text-tertiary, #9AA0A6)' }}>
+          <span className="text-xs" style={{ color: 'var(--av-text-muted)' }}>
             Shows once per tool
           </span>
           {content.cta && (
@@ -82,7 +82,7 @@ export default function ToolOnboardingPopup({ toolKey }: { toolKey: string }) {
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
               style={{
                 background: 'var(--av-primary)',
-                color: '#FFFFFF',
+                color: 'var(--av-surface)',
               }}
             >
               {content.cta}

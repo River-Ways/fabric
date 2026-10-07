@@ -285,7 +285,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               role: fallbackRole,
               job_title: null,
               active: identity.is_active,
-              is_active: identity.is_active,
               user: session?.user,
             }
             setStaff(fallback)

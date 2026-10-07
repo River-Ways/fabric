@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { formatCurrency, formatNumber } from '../lib/format'
 import { Building2, Globe2, Landmark, MapPin, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
@@ -306,5 +307,5 @@ function Summary({ icon, label, value }: { icon: ReactNode; label: string; value
 }
 
 function formatMetric(value: number, currency: string) {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value ?? 0) } catch { return `${currency} ${Number(value ?? 0).toLocaleString()}` }
+  try { return formatCurrency(value ?? 0, currency, { maximumFractionDigits: 0 }) } catch { return `${currency} ${formatNumber(Number(value ?? 0))}` }
 }
