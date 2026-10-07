@@ -1,8 +1,32 @@
 # CI Runner Outage — Evidence Report (2026-09-23)
 
-Status: OPEN — external GitHub Actions runner allocation failure.
+Status: CONFIRMED — account-level GitHub Actions spending limit set to `$0`.
 This document records observed evidence only. No workflow, branch-protection,
 check-requirement or application change was made to accommodate it.
+
+## Update 2026-10-07 — cause confirmed, repo-side burn corrected
+
+The owner confirmed the account's Actions spending limit is `$0`. Per GitHub's
+documented behaviour, a `$0` spending limit blocks all GitHub-hosted runners
+once the included quota is reached ("Members are now blocked from using all
+GitHub-hosted runners until ..."; "If your account does not have a valid payment
+method on file, usage is blocked once you use up your quota"). This matches the
+observed signature exactly: jobs are created, then fail before allocation with
+`runner_id=0`, empty `runner_name`, zero steps and no log blob.
+
+Repo-side actions taken (PR #381, commit `049ec0de`):
+
+- `platform-ops-cron.yml` reduced from `*/5 * * * *` (288 billed runs/day) to an
+  hourly backstop, with a concurrency guard; the real 5-minute check now runs in
+  the database via pg_cron (`supabase/migrations/20260921100000_pg_cron_platform_health_check.sql`).
+- Concurrency guards added to the remaining event-driven workflows.
+- The earlier identical remediation (commit `5f9f0aec`, 2026-09-21) had never
+  been merged to `main`; this PR restores it.
+
+Remaining owner action: raise the Actions spending limit above `$0` (or use a
+plan/allowance with available minutes), which GitHub documents as unblocking
+workflows immediately. Details for GitHub Support are in
+`docs/operations/GITHUB_ACTIONS_ESCALATION_2026-10-07.md`.
 
 ## Observed signature
 
