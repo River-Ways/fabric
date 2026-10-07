@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: avenize-release-provenance-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   provenance:
     name: Build and attest release artifact

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: avenize-wire-operational-intelligence-desks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   wire-and-verify:
     runs-on: ubuntu-latest

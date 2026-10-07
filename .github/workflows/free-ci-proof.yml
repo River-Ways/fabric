@@ -36,4 +36,4 @@ jobs:
         run: npm run test:unit
       - name: Evidence
         shell: bash
-        run: echo "AVENIZE FREE CI PROOF: PASS"
+        run: 'echo "AVENIZE FREE CI PROOF: PASS"'
