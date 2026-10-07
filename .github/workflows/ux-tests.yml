@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
 
+concurrency:
+  group: avenize-ux-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ux-tests:
     name: UX Tests (Desktop)

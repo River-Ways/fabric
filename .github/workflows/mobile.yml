@@ -11,6 +11,10 @@ on:
       - 'mobile/**'
   workflow_dispatch:
 
+concurrency:
+  group: avenize-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   typecheck:
     name: Mobile Type Check

@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: avenize-standalone-feature-gate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   standalone-feature-gate:
     name: Standalone Feature Registry

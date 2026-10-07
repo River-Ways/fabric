@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: avenize-security-launch-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   security:
     name: 20-point launch security gate

@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: avenize-acquisition-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   source-gate:
     name: Fail-closed acquisition source gate
