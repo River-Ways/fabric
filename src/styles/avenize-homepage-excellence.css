@@ -41,7 +41,7 @@
 .av-home-kicker{display:inline-flex;align-items:center;gap:9px;margin-bottom:22px;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#70757d}
 .av-home-kicker:before{content:"";width:28px;height:2px;background:var(--av-home-gold)}
 .av-home-title{max-width:760px;font-size:clamp(3.25rem,7.2vw,7.2rem);line-height:.91;letter-spacing:-.065em;font-weight:720}
-.av-home-title em{font-style:normal;color:#536aa8}
+.av-home-title em{font-style:normal;color:var(--av-home-ink)}
 .av-home-copy{max-width:640px;margin-top:28px;font-size:clamp(1.05rem,1.5vw,1.28rem);line-height:1.55;color:#5d626b}
 .av-home-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .av-home-primary,.av-home-secondary{min-height:52px;padding:0 20px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:700;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
@@ -130,7 +130,7 @@
  .av-home-nav__primary,.av-home-nav__status,.av-home-nav__login{display:none}
  .av-home-nav__brand{border-right:0}
  .av-home-nav__cta{display:none}
- .av-home-nav__menu{display:grid;place-items:center;width:52px;border:0;border-left:1px solid rgba(255,255,255,.12);background:transparent;color:#fff}
+ .av-home-nav__menu{display:grid;place-items:center;width:52px;border:0;border-left:1px solid rgba(16,17,20,.08);background:transparent;color:var(--av-home-ink)}
  .av-home-nav__mobile{display:block;margin:8px 0 0;background:rgba(255,255,255,.82);color:#101114;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(16,17,20,.2)}
  .av-home-nav__mobile-intro{display:flex;justify-content:space-between;align-items:center;padding:18px 18px;border-bottom:1px solid rgba(16,17,20,.08)}
  .av-home-nav__mobile-intro span{font-size:11px;font-weight:800;letter-spacing:.15em}.av-home-nav__mobile-intro small{font-size:9px;color:#858b94;text-transform:uppercase;letter-spacing:.1em}
