@@ -10,7 +10,7 @@
 // - My Team: what is my team doing? (managers)
 // - Culture: birthdays, recognition, polls
 
-import { formatMonth, formatNumber, formatCurrency } from '../lib/format'
+import { formatMonth, formatNumber, formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'

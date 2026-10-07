@@ -36,7 +36,6 @@ export const LANGUAGES: Language[] = GLOBAL_LANGUAGE_REGISTRY
       : language.code === 'hi' ? '🇮🇳'
       : '🌐',
   }))
-]
 
 type Locale = {
   language: string

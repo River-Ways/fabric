@@ -58,9 +58,10 @@ const SKIP_DIRS = new Set([
 // Bare specifiers that are never npm packages.
 const NOT_A_PACKAGE = new Set(['fs', 'path', 'crypto', 'https:', 'http:', 'url', 'os', 'util', 'events', 'stream', 'child_process', 'zlib', 'assert', 'buffer', 'npm:@simplewebauthn'])
 // Intentionally not in package.json: installed on demand by the workflow that
-// needs it (see .github/workflows/launch-performance.yml), so it stays out of
-// the production dependency tree.
-const INTENTIONALLY_UNDECLARED = new Set(['rollup-plugin-visualizer'])
+// needs it (see .github/workflows/launch-performance.yml and
+// performance-certification.yml), so it stays out of the production dependency
+// tree.
+const INTENTIONALLY_UNDECLARED = new Set(['rollup-plugin-visualizer', 'k6'])
 // mobile/ has its own package.json and toolchain.
 const MOBILE_PREFIX = 'mobile' + '/'
 

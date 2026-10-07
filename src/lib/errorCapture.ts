@@ -232,7 +232,7 @@ export function formatErrorsForDisplay(): string {
   return capturedErrors
     .slice(-5)
     .map((e, _i) => {
-      const time = formatTime(e.timestamp)
+      const time = formatTime(new Date(e.timestamp))
       return `[${time}] ${e.type}: ${e.message}`
     })
     .join('\n\n')

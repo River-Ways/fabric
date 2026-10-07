@@ -17,8 +17,8 @@ export function AvenizeMark({
   className = '',
   ...props
 }: AvenizeMarkProps) {
-  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-brand-navy, #0B1F44)'
-  const accent = variant === 'mono' ? 'currentColor' : 'var(--av-brand-gold, #D4AF37)'
+  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-brand-navy)'
+  const accent = variant === 'mono' ? 'currentColor' : 'var(--av-brand-gold)'
 
   return (
     <svg

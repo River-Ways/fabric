@@ -2,7 +2,7 @@ import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
-  CheckCircle2, AlertCircle, User,
+  CheckCircle2, AlertCircle, User, GitBranch,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -529,6 +529,8 @@ function TaskDetail({
   onUpdate,
   onToast,
   businessId,
+  allTasks,
+  onDependenciesChanged,
 }: {
   task: Task
   teamMembers: Staff[]

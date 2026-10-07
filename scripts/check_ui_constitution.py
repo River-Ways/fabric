@@ -125,26 +125,54 @@ def strip_comments(text: str) -> str:
 
 
 def _root_declarations(text: str) -> dict[str, str]:
-    """Token declarations made in a global (:root / html / body) block."""
+    """Token declarations made in a global (:root / html / body) block.
+
+    Only nodes whose entire ancestor chain is conditional-free count as global.
+    A `:root` nested under `@media (prefers-reduced-motion: reduce)` or
+    `@supports (...)` is a conditional override, not a second global
+    declaration, so it must not register as a conflicting root value.
+    """
     found: dict[str, str] = {}
     body = strip_comments(text)
-    # Walk top-level blocks; nested rules (e.g. @supports) are handled by also
-    # scanning the whole text for :root blocks below.
-    for selector, block in _BLOCK_RE.findall(body):
-        head = selector.strip().split("\n")[-1].strip()
-        if not head:
-            continue
-        if not re.search(r"(^|,)\s*(:root|html|body)\s*($|,)", head):
-            continue
-        for match in TOKEN_DECL_RE.finditer(block):
-            value = block[match.end():].split(";")[0].strip()
-            found[match.group(1)] = value
-    # `:root` blocks nested inside at-rules (e.g. @supports/@media) are not
-    # matched by the flat block walk, so collect them explicitly.
-    for match in re.finditer(r":root\s*\{([^{}]*)\}", body, re.S):
-        for decl in TOKEN_DECL_RE.finditer(match.group(1)):
-            value = match.group(1)[decl.end():].split(";")[0].strip()
-            found[decl.group(1)] = value
+
+    def at_rule_name(head: str) -> str:
+        token = head.split("(")[0].strip().split()[0] if head.strip() else ""
+        return token if token.startswith("@") else ""
+
+    CONDITIONAL = {"@media", "@supports", "@container"}
+
+    def walk(block: str, conditional: bool) -> None:
+        i = 0
+        n = len(block)
+        while i < n:
+            brace = block.find("{", i)
+            if brace == -1:
+                return
+            # Drop completed statements (e.g. a preceding `@import ...;`) so the
+            # head holds only the selector/at-rule prelude that opens this block.
+            head = block[i:brace].split(";")[-1].strip()
+            depth = 1
+            j = brace + 1
+            while j < n and depth:
+                if block[j] == "{":
+                    depth += 1
+                elif block[j] == "}":
+                    depth -= 1
+                j += 1
+            inner = block[brace + 1:j - 1]
+
+            at = at_rule_name(head)
+            if at:
+                walk(inner, conditional or at in CONDITIONAL)
+            else:
+                head_last = head.split("\n")[-1].strip()
+                if not conditional and re.search(r"(^|,)\s*(:root|html|body)\s*($|,)", head_last):
+                    for match in TOKEN_DECL_RE.finditer(inner):
+                        value = inner[match.end():].split(";")[0].strip()
+                        found[match.group(1)] = value
+            i = j
+
+    walk(body, False)
     return found
 
 

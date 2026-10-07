@@ -37,7 +37,7 @@ function Card({ children, className = '', kind = 'signal', interactive = false }
       data-avenize-object="card"
       data-avenize-card-kind={kind}
       data-interactive={interactive || undefined}
-      className={`av-card-base av-visual-card av-visual-card--${kind}${interactive ? ' av-visual-card--interactive' : ''} p-5 ${className}`}
+      className={['av-card-base', 'av-visual-card', `av-visual-card--${kind}`, interactive ? 'av-visual-card--interactive' : '', 'p-5', className].filter(Boolean).join(' ')}
     >
       {children}
     </section>

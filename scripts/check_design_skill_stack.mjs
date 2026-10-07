@@ -86,7 +86,7 @@ const motionCleanup = motion.includes('removeEventListener') && motion.includes(
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
-const mobileLegacyMark = mobileLogin.includes('logoText') || mobileLogin.includes('>A</Text>') || mobileLogin.includes('styles.logo')
+const mobileLegacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(mobileLogin)
 console.log((!mobileLegacyMark ? 'PASS' : 'FAIL') + ' mobile legacy mark removed')
 if (mobileLegacyMark) failures.push('mobile-legacy-mark')
 

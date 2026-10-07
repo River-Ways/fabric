@@ -34,6 +34,17 @@
   --av-motion-instant:0ms; --av-motion-fast:100ms; --av-motion-normal:200ms; --av-motion-structural:280ms; --av-motion-emphasis:360ms;
   --av-ease-standard:cubic-bezier(.2,0,0,1); --av-ease-enter:cubic-bezier(.16,1,.3,1); --av-ease-exit:cubic-bezier(.7,0,.84,0);
   --av-chrome-bg:#0B0B0B; --av-chrome-surface:#141414; --av-chrome-surface-hover:#1D1D1D; --av-chrome-text:#FFFFFF; --av-chrome-text-secondary:#C7C7C7; --av-chrome-border:rgba(255,255,255,.10);
+  /* Semantic aliases consumed by components/pages. Declaring them here keeps
+     every var(--av-*) reference resolvable instead of computing to nothing. */
+  --av-on-primary:var(--av-surface); --av-primary-contrast:var(--av-surface); --av-primary-soft-hover:rgba(11,31,68,.12);
+  --av-border-subtle:var(--av-border); --av-surface-1:var(--av-surface); --av-bg:var(--av-surface);
+  --av-text-tertiary:var(--av-text-muted); --av-text-faint:var(--av-text-disabled); --av-error:var(--av-danger);
+  --av-radius-pill:var(--av-radius-full); --av-elevation-4:var(--av-shadow-lg); --av-info-bg:var(--av-info-soft);
+  /* Business-area accents + tinted backgrounds. */
+  --av-sales:var(--av-primary); --av-finance:var(--av-success); --av-projects:var(--av-warning); --av-hr:var(--av-accent);
+  --av-sales-bg:var(--av-primary-soft); --av-finance-bg:var(--av-success-soft); --av-projects-bg:var(--av-warning-soft); --av-hr-bg:var(--av-accent-soft);
+  --av-accent-sales:var(--av-primary); --av-accent-finance:var(--av-success); --av-accent-projects:var(--av-warning); --av-accent-hr:var(--av-accent); --av-accent-comms:var(--av-info);
+  --av-module-crm:var(--av-primary); --av-module-finance:var(--av-success); --av-module-hr:var(--av-accent); --av-module-projects:var(--av-warning);
 }
 .av-surface{background-color:var(--av-surface)} .av-surface-2{background-color:var(--av-surface-2)} .av-surface-elevated{background-color:var(--av-surface-elevated)}
 .av-card{background-color:var(--av-surface-elevated);border-radius:var(--av-radius-xl);box-shadow:var(--av-shadow-float);border:1px solid rgba(228,228,231,.8)}

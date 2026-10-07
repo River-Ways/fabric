@@ -1,4 +1,5 @@
 import { ArrowRight, Brain, CheckCircle2, Clock3, MessageCircle, Radar, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import { formatNumber } from '../lib/format'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
@@ -23,7 +24,7 @@ type ForecastIssue = {
 }
 
 const money = (value: number | null | undefined) =>
-  new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Number(value || 0))
+  formatNumber(Number(value || 0), { maximumFractionDigits: 0 })
 
 const askSarah = (question: string) => {
   window.location.assign(`/app/ask?q=${encodeURIComponent(question)}`)

@@ -1,4 +1,4 @@
-import { formatCurrency as formatCurrencyLocale, formatDate as formatDateLocale } from '../lib/format'
+import { formatCurrency, formatDate as formatDateLocale } from '../lib/format'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 

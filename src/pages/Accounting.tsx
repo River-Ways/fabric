@@ -11,7 +11,7 @@ type Line = { journal_entry_id: string; account_id: string; debit: number | null
 type DraftLine = { account_id: string; debit: string; credit: string; description: string }
 
 const types = ['asset','liability','equity','revenue','expense'] as const
-const money = (n: number) => formatNumber(n, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function Accounting() {
   const { staff } = useAuth(); const { showToast } = useToast(); const businessId = staff?.business_id

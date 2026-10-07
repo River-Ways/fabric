@@ -2228,6 +2228,48 @@ button, a, input, select, textarea {
   min-height: 44px;
 }
 
+/* Canonical action inside an AvenizeState. Pages pass a bare button as a
+   child; that button adopts the primary treatment so no page needs to hand-
+   style a one-off action. */
+.av-state > * button.avenize-state__action,
+.av-state button.avenize-state__action,
+.av-state a.avenize-state__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--av-touch-min);
+  padding: var(--av-space-2) var(--av-space-5);
+  border: 0;
+  border-radius: var(--av-radius-md);
+  background: var(--av-primary);
+  color: var(--av-surface);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.av-state button.avenize-state__action:hover,
+.av-state a.avenize-state__action:hover {
+  background: var(--av-primary-hover);
+}
+
+/* Canonical primitive hooks referenced by pages/components. */
+.av-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--av-space-2);
+  min-height: var(--av-control-min);
+  border: 1px solid transparent;
+  border-radius: var(--av-radius-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+.av-button--primary { background: var(--av-primary); color: var(--av-surface); }
+.av-button--primary:hover { background: var(--av-primary-hover); }
+
+.av-company-home { background-color: var(--av-surface-muted); }
+.av-tool-onboarding { background: var(--av-design-surface, var(--av-surface-elevated)); }
+
 .av-state[aria-busy="true"] {
   cursor: progress;
 }

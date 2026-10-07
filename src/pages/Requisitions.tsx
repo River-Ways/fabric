@@ -1,4 +1,6 @@
 import { formatDate, formatNumber } from '../lib/format'
+import { AvenizeIcon } from '../components/ui/avenize-icon'
+import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -427,7 +429,6 @@ export default function Requisitions() {
                     <strong>Denial reason:</strong> {req.denial_reason}
                   </div>
                 )}
-              </div>
               </AvenizeVisualCard>
             )
           })

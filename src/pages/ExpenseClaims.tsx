@@ -275,7 +275,7 @@ export default function ExpenseClaimsPage() {
                             </div>
                             <div className="text-right">
                               <div className="text-xl font-bold">
-                                {claim.currency} {formatNumber(amount)}
+                                {claim.currency} {formatNumber(claim.amount)}
                               </div>
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${status.bg} ${status.text}`}>
                                 <StatusIcon size={10} />
@@ -325,7 +325,7 @@ export default function ExpenseClaimsPage() {
                         </div>
                         <div className="text-right">
                           <div className="text-xl font-bold text-emerald-600">
-                            {claim.currency} {formatNumber(amount)}
+                            {claim.currency} {formatNumber(claim.amount)}
                           </div>
                           <div className="text-xs text-black">{claim.category?.name}</div>
                         </div>

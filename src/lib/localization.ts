@@ -75,7 +75,8 @@ export function resolveRegionalSettings(input: RegionalContextInput = {}): Regio
   let firstDayOfWeek: 0 | 1 = DEFAULT_REGIONAL_SETTINGS.firstDayOfWeek
   try {
     const locale = new Intl.Locale(localeTag)
-    const weekInfo = typeof locale.getWeekInfo === 'function' ? locale.getWeekInfo() : undefined
+    const getWeekInfo = (locale as Intl.Locale & { getWeekInfo?: () => { firstDay?: number } }).getWeekInfo
+    const weekInfo = typeof getWeekInfo === 'function' ? getWeekInfo.call(locale) : undefined
     if (weekInfo?.firstDay === 7) firstDayOfWeek = 0
     else if (weekInfo?.firstDay === 1) firstDayOfWeek = 1
   } catch {

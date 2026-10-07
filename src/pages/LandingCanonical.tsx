@@ -46,7 +46,7 @@ function useReveal() {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.dataset.visible = 'true'
+          (entry.target as HTMLElement).dataset.visible = 'true'
           observer.unobserve(entry.target)
         }
       })
@@ -164,7 +164,7 @@ export default function LandingCanonical() {
               <div className="av-perspective-display__body">
                 <p className="av-home-eyebrow">{activePerspective.name}</p>
                 <h3 className="av-perspective-display__headline">{activePerspective.headline}</h3>
-                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#666b73]">{activePerspective.copy}</p>
+                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[var(--av-text-muted)]">{activePerspective.copy}</p>
                 <div className="av-perspective-display__cards">
                   {activePerspective.cards.map((card) => <div className="av-perspective-mini" key={card}><strong>{card}</strong><span>Context stays attached to the action.</span></div>)}
                 </div>
@@ -226,7 +226,7 @@ export default function LandingCanonical() {
               ['State of the business', 'One place to understand what is happening now.'],
               ['Context at the moment of action', 'The why, who, money and next step stay close to the work.'],
               ['A system that improves with you', 'The more your business runs through Avenize, the clearer its operating picture becomes.'],
-            ].map(([title, copy], i) => <article key={title} className="border-t border-black/15 pt-5"><span className="text-xs font-bold text-[#777c83]">0{i + 1}</span><h3 className="mt-8 text-2xl font-semibold tracking-tight">{title}</h3><p className="mt-3 max-w-sm text-sm leading-relaxed text-[#666b73]">{copy}</p></article>)}
+            ].map(([title, copy], i) => <article key={title} className="border-t border-black/15 pt-5"><span className="text-xs font-bold text-[var(--av-text-muted)]">0{i + 1}</span><h3 className="mt-8 text-2xl font-semibold tracking-tight">{title}</h3><p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p></article>)}
           </div>
         </div>
       </section>

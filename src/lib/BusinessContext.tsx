@@ -152,10 +152,8 @@ export function useBusiness(): BusinessContextValue {
  * useBusiness() directly.
  */
 export function useActiveBusinessId(staff: Staff | null | undefined): string | null {
-  try {
-    const ctx = useContext(BusinessContext)
-    return ctx?.activeBusinessId ?? staff?.business_id ?? null
-  } catch {
-    return staff?.business_id ?? null
-  }
+  // Called unconditionally so hook order stays stable; a missing provider
+  // yields null (no throw) and we fall back to the staff row.
+  const ctx = useContext(BusinessContext)
+  return ctx?.activeBusinessId ?? staff?.business_id ?? null
 }

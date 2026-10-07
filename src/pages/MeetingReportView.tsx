@@ -1,4 +1,4 @@
-import { formatDateTime } from '../lib/format'
+import { formatDateTime, formatDate } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
@@ -48,7 +48,7 @@ export default function MeetingReportView() {
     const [{data:media},{data:tx},{data:participants}] = await Promise.all([
       supabase.from('meeting_media').select('storage_path,duration_seconds,processing_status,created_at').eq('meeting_id',meetingId).eq('media_type','recording').eq('processing_status','available').is('deleted_at',null).order('created_at',{ascending:false}).limit(1),
       supabase.from('meeting_transcripts').select('full_text,language,duration_seconds,created_at').eq('meeting_id',meetingId).eq('processing_status','completed').order('created_at',{ascending:false}).limit(1).maybeSingle(),
-      supabase.from('meeting_participants').select('id,staff_id,guest_token,guest_name,guest_email,status,joined_at,left_at,total_seconds,staff:staff_id(name,full_name,email)').eq('meeting_id',meetingId).order('joined_at',{ascending:true)}
+      supabase.from('meeting_participants').select('id,staff_id,guest_token,guest_name,guest_email,status,joined_at,left_at,total_seconds,staff:staff_id(name,full_name,email)').eq('meeting_id',meetingId).order('joined_at',{ascending:true})
     ])
     setTranscript(tx ?? null)
     setAttendance(participants ?? [])
