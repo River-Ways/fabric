@@ -24,7 +24,8 @@ concurrency:
 jobs:
   browser:
     name: Playwright production funnel
-    runs-on: ubuntu-latest
+    # Hosted fallback while the free self-hosted runner is unavailable.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
@@ -44,7 +45,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - name: Verify production auth/funnel
         run: npm run test:production:auth
       - name: Run broader production E2E suite
@@ -52,7 +53,7 @@ jobs:
         run: npx playwright test tests/e2e --project=chromium
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: avenize-production-playwright-${{ github.run_id }}
           path: |

@@ -55,7 +55,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 | 1 | Error monitoring (platform feed) | ✅ | [code] errorCapture → Riverways Error Center |
 | 2 | Launch funnel analytics (landing→signup→pay) | ✅ | [code] usage_events + attribution.ts + platform activity stream |
 | 3 | SEO/GEO/AEO/AIO | ✅ | [code] robots.txt, sitemap.xml, llms.txt, RouteMeta canonical/robots controls, OpenGraph/Twitter metadata, and truthful Organization/SoftwareApplication/FAQ/WebSite JSON-LD verified; sitemap routes are limited to public discovery surfaces |
-| 4 | Mobile UX production pass | 🟡 | [code] Responsive shell + mobile app builds green; device pass pending |
+| 4 | Mobile UX production pass | ⏸️ | Explicitly deferred after 2026-10-05 launch-closeout decision; return after web production closeout |
 | 5 | Support/help readiness | ✅ | [code] Help Guide + support tickets module exist; fail-closed `docs/LAUNCH_RUNBOOK.md` added and covers delivery, funnel, payments, auth/security, global/mobile, and support/discoverability gates |
 
 ## Current verified production state — 2026-09-26
@@ -77,7 +77,7 @@ Live payment data was rechecked after the reconciliation scheduler became active
 1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
 2. Run one real Paystack transaction (small amount, refund after) and watch: checkout → attempt row → webhook → subscription active → entitlement plan → module gate.
 3. Run the 7-leg auth matrix against production. The repository exposes `npm run test:ux:production`, targeting `https://app.avenize.com` without starting a local server.
-4. Run the mobile/device pass.
+4. **Deferred:** Android/iOS device and store acceptance; return after web production closeout.
 5. Re-run this gate from fresh production evidence and only then permit paid acquisition.
 
 ## Execution closeout — 2026-09-26
@@ -132,7 +132,7 @@ The repository contract is explicit: `subscription-management` is the sole produ
 - Money/tax strict RPCs are not executable by anon; the new conversion RPCs have fixed search paths and no current function_search_path_mutable advisor finding.
 
 ### What remains external to code closure
-The fail-closed launch gate remains unchanged for the two deliberately deferred items: Cloudflare challenge UX tuning and real-customer Paystack success/refund certification. Production-authenticated browser E2E and physical-device verification also remain external evidence gates; they must not be marked green from source inspection alone.
+The fail-closed launch gate remains unchanged for the two deliberately deferred items: Cloudflare challenge UX tuning and real-customer Paystack success/refund certification. Production-authenticated browser E2E and physical-device verification (deferred) also remain external evidence gates; they must not be marked green from source inspection alone.
 
 ## Continuous closeout evidence — 2026-09-29
 
@@ -161,7 +161,7 @@ The paid-acquisition verdict therefore remains fail-closed: the remaining extern
 1. Restore a reachable authoritative production delivery path for `app.avenize.com`.
 2. Execute one real Paystack transaction and refund/close it while verifying the complete ledger → subscription → entitlement chain.
 3. Run the production authenticated browser matrix.
-4. Complete Android/iOS real-device acceptance.
+4. **Deferred:** Complete Android/iOS real-device acceptance after web launch closeout.
 5. Restore GitHub Actions runner availability and collect fresh CI evidence.
 6. Re-run the launch gate from fresh production evidence; only then permit paid acquisition.
 

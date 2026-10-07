@@ -1,0 +1,38 @@
+name: Avenize Agent Harness Gate
+
+on:
+  push:
+    branches: [main, develop, 'fix/continuous-operationalization-*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: avenize-agent-harness-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    name: Evidence-first Agent Harness
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Run deterministic harness contract
+        env:
+          HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
+        run: node scripts/agent-harness-gate.mjs
+      - name: Upload harness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        with:
+          name: avenize-agent-harness-evidence-${{ github.run_id }}
+          path: .artifacts/agent-harness-evidence.json
+          if-no-files-found: error
+          retention-days: 7

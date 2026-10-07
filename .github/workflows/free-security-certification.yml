@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: avenize-free-security-certification-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   codeql:
     name: CodeQL JavaScript + Actions
@@ -97,7 +101,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Run Scorecard analysis
-        uses: ossf/scorecard-action@v2.4.0
+        uses: ossf/scorecard-action@v2.4.4
         with:
           results_file: scorecard-results.sarif
           results_format: sarif
@@ -107,7 +111,7 @@ jobs:
         with:
           sarif_file: scorecard-results.sarif
       - name: Upload Scorecard evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: avenize-scorecard-${{ github.run_id }}
           path: scorecard-results.sarif
@@ -133,7 +137,7 @@ jobs:
           }
       - name: Upload MobSFscan evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: avenize-mobsfscan-${{ github.run_id }}
           path: security-artifacts/mobsfscan.json

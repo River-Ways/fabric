@@ -11,6 +11,10 @@ on:
     - cron: '30 0 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: avenize-contract-sentinel-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sentinel:
     runs-on: ubuntu-latest
@@ -25,7 +29,7 @@ jobs:
         id: app
         run: |
           A="${APP_URL:-${{ vars.APP_URL_DEFAULT }}}"
-          [ -n "$A" ] || A="https://avenize.riverwayse.com"
+          [ -n "$A" ] || A="https://app.avenize.com"
           echo "app_url=$A" >> "$GITHUB_OUTPUT"
           echo "APP_URL=$A" >> "$GITHUB_ENV"
 

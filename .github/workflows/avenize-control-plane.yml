@@ -13,6 +13,10 @@ permissions:
 env:
   APP_URL: https://app.avenize.com/app
 
+concurrency:
+  group: avenize-avenize-control-plane-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   control-plane:
     name: Unified contract and engineering gate

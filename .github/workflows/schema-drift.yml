@@ -18,6 +18,10 @@ on:
       - 'scripts/design_constitution_baseline.json'
       - 'scripts/check_pricing_constitution.py'
 
+concurrency:
+  group: avenize-schema-drift-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   schema-drift:
     runs-on: ubuntu-latest

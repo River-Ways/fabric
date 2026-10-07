@@ -119,7 +119,7 @@ Total Pages: 102
 
 ## 🚀 NEXT STEPS
 
-1. **Now:** Review site at https://avenize.riverwayse.com
+1. **Now:** Review site at https://app.avenize.com
 2. **Next:** Audit remaining pages for bg-white/gray-* violations
 3. **Optional:** Add linting rules to prevent regressions
 

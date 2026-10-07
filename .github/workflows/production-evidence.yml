@@ -1,7 +1,7 @@
 name: Avenize Production Evidence Gates
 
-# Manual-only by design. These jobs can touch live systems and, for payment proof,
-# can create a real Paystack transaction. Never make this a push-triggered workflow.
+# Manual-only by design. These jobs touch live systems and payment proof can
+# create a real provider transaction. Never make this push-triggered.
 on:
   workflow_dispatch:
     inputs:
@@ -16,12 +16,12 @@ on:
         default: true
         type: boolean
       run_payment:
-        description: "Run the real Paystack conversion proof (requires manual payment)"
+        description: "Run real production conversion proof (requires manual payment)"
         required: true
         default: false
         type: boolean
       production_e2e_currency:
-        description: "Currency for the payment proof"
+        description: "Currency: NGN=Paystack, USD=Paddle"
         required: false
         default: NGN
         type: string
@@ -39,7 +39,7 @@ on:
           - monthly
           - yearly
       production_e2e_reference:
-        description: "Existing Paystack reference to verify after the payment is completed"
+        description: "Existing provider reference to verify after payment completion"
         required: false
         default: ""
         type: string
@@ -54,7 +54,8 @@ concurrency:
 jobs:
   cloudflare:
     if: inputs.run_cloudflare
-    runs-on: ubuntu-latest
+    # Hosted fallback while the free self-hosted runner is unavailable.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,7 +69,7 @@ jobs:
 
   auth:
     if: inputs.run_auth
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,7 +93,8 @@ jobs:
 
   payment:
     if: inputs.run_payment
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,7 +104,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Run real Paystack conversion proof
+      - name: Run real provider-neutral conversion proof
         env:
           APP_URL: https://app.avenize.com
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -115,11 +117,13 @@ jobs:
           PRODUCTION_E2E_BILLING: ${{ inputs.production_e2e_billing }}
           PRODUCTION_E2E_REFERENCE: ${{ inputs.production_e2e_reference }}
           PRODUCTION_E2E_INIT_ONLY: ${{ inputs.production_e2e_reference == '' && '1' || '0' }}
-          PRODUCTION_E2E_REFUND: "0"
+        shell: pwsh
         run: |
-          if [ -n "$PRODUCTION_E2E_REFERENCE" ]; then
-            echo "Verifying the supplied Paystack reference after manual payment completion."
-          else
-            echo "Initializing the real Paystack conversion proof. This phase does not wait for payment."
-          fi
+          $ErrorActionPreference = "Stop"
+          $provider = if ($env:PRODUCTION_E2E_CURRENCY.ToUpper() -eq "USD") { "Paddle" } else { "Paystack" }
+          if (-not [string]::IsNullOrWhiteSpace($env:PRODUCTION_E2E_REFERENCE)) {
+            Write-Host "Verifying the supplied $provider reference after manual payment completion."
+          } else {
+            Write-Host "Initializing the real $provider conversion proof. This phase does not wait for payment."
+          }
           npm run test:production:payment

@@ -95,7 +95,7 @@ def parse_deployed(url: str) -> tuple[str, str]:
 
 
 def self_calibrate():
-    deployed_url = "https://avenize.riverwayse.com"
+    deployed_url = "https://app.avenize.com"
     return parse_deployed(deployed_url)
 
 
