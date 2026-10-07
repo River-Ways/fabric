@@ -139,6 +139,21 @@ self-hosted runner) with a registration token this token cannot mint. This is an
 external owner action, and it is not permitted to become a permanent release
 dependency.
 
+## Additional confirmation (2026-10-07T14:02Z)
+
+Repository-side closeout PR #384 (`closeout/ci-green-and-ui-constitution`, head
+`ee8b21ee`) was pushed and merged the same day. Its `pull_request` runs fail with
+the identical signature, confirming the block is unchanged at escalation time:
+
+| Job | Job ID | Label | runner_id | runner_name | steps | started -> completed |
+|---|---|---|---|---|---|---|
+| Security invariants | `112833375742` | ubuntu-latest | 0 | `""` | 0 | 14:02:56Z -> 14:03:00Z |
+| Fresh database migration chain | `112833376207` | ubuntu-latest | 0 | `""` | 0 | 14:02:56Z -> 14:03:00Z |
+
+The job graph resolves (jobs are created) and fails in ~4 s before runner
+allocation. All repository-side gate blockers have now been removed, so the only
+remaining cause of red CI is the account-level runner-provisioning refusal.
+
 ## Conclusion
 
 **GitHub Actions control-plane / runner provisioning failure for GitHub-hosted
