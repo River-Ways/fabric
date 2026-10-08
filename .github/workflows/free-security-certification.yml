@@ -153,7 +153,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts --no-fund
       - run: npm audit --audit-level=high --omit=dev

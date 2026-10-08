@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const read = (p: string) => readFileSync(resolve(p), 'utf8')
@@ -129,6 +129,23 @@ describe('deployment contract', () => {
     it('only one workflow materializes the native projects', () => {
       expect(existsSync(resolve('.github/workflows/mobile-native.yml'))).toBe(true)
       expect(existsSync(resolve('.github/workflows/mobile-native-bootstrap.yml'))).toBe(false)
+    })
+  })
+
+  describe('every gate runs on the toolchain that ships', () => {
+    // A gate that compiles on a different Node major than the deploy cannot be
+    // trusted to predict it. .nvmrc is the single source; a hardcoded literal in
+    // a workflow silently becomes the old version the next time it changes.
+    it('.nvmrc is the pin and no workflow hardcodes node-version', () => {
+      expect(read('.nvmrc').trim()).toMatch(/^\d+\.\d+\.\d+$/)
+      const dir = '.github/workflows'
+      const offenders: string[] = []
+      for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
+        if (/^\s*node-version:/m.test(read(`${dir}/${file}`))) offenders.push(file)
+      }
+      expect(offenders).toEqual([])
+      // The Cloudflare deploy path must actually consult it.
+      expect(read('.github/workflows/cloudflare-production.yml')).toContain("node-version-file: '.nvmrc'")
     })
   })
 })
