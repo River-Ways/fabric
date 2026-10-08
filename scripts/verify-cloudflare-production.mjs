@@ -9,6 +9,14 @@ async function read(path) {
 function pass(label) { checks.push(`PASS: ${label}`) }
 function fail(label) { checks.push(`FAIL: ${label}`) }
 function note(label) { checks.push(`NOTE: ${label}`) }
+// A failure caused by a Cloudflare account setting (a Managed Challenge, a
+// managed robots.txt) is an external blocker. Record it so certification can
+// attribute the cause instead of reporting a repository defect.
+const externallyBlocked = []
+function failCheck(check, label) {
+  fail(label)
+  if (check?.external) externallyBlocked.push(label)
+}
 function requireText(label, content, pattern) {
   if (!content || !pattern.test(content)) fail(label)
   else pass(label)
@@ -18,6 +26,8 @@ const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
 const vercel = await read('vercel.json')
+const robots = await read('public/robots.txt')
+const sitemap = await read('public/sitemap.xml')
 
 requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
@@ -35,6 +45,16 @@ requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+
+// Crawl surface. These files are built into dist/ and served as static assets,
+// but a Cloudflare-managed robots.txt or a challenge rule can silently replace
+// them in production. Assert the source is complete here and assert the SERVED
+// bytes below, so an override is a failing check rather than a silent loss of
+// the sitemap and the per-page allow list.
+requireText('robots.txt declares the sitemap', robots, /^Sitemap:\s*https:\/\/avenize\.com\/sitemap\.xml$/m)
+requireText('robots.txt keeps public pages crawlable', robots, /^Allow:\s*\/$/m)
+requireText('robots.txt excludes private surfaces', robots, /^Disallow:\s*\/app$/m)
+requireText('sitemap lists public pages', sitemap, /<loc>https:\/\/avenize\.com\/pricing<\/loc>/)
 
 // One mobile application, one distribution path. The Capacitor shell in
 // android/ + ios/ is the shippable mobile app: it wraps the verified web build
@@ -89,6 +109,23 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       status: 200,
       headers: { 'access-control-allow-origin': /.+/ },
     },
+    {
+      label: 'Public sitemap is reachable',
+      url: 'https://avenize.com/sitemap.xml',
+      status: 200,
+      headers: {},
+      external: true,
+    },
+    {
+      label: 'Served robots.txt is the repository file',
+      url: 'https://avenize.com/robots.txt',
+      status: 200,
+      headers: {},
+      // The repository file excludes private surfaces. A Cloudflare-managed
+      // robots.txt does not, and it also drops the Sitemap directive.
+      bodyIncludes: 'Disallow: /app',
+      external: true,
+    },
   ]
 
   for (const check of liveChecks) {
@@ -98,7 +135,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         const mitigation = response.headers.get('cf-mitigated')
         const ray = response.headers.get('cf-ray')
         const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
-        fail(`${check.label} (got HTTP ${response.status}${suffix ? `; ${suffix}` : ''})`)
+        failCheck(check, `${check.label} (got HTTP ${response.status}${suffix ? `; ${suffix}` : ''})`)
         continue
       }
       let ok = true
@@ -106,10 +143,15 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         const actual = response.headers.get(header)
         if (!actual || !expected.test(actual)) ok = false
       }
+      if (ok && check.bodyIncludes) {
+        const body = await response.text()
+        if (!body.includes(check.bodyIncludes)) ok = false
+      }
       if (ok) pass(check.label)
-      else fail(`${check.label} (required response headers missing or incorrect)`)
+      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
+      else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
     } catch (error) {
-      fail(`${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
+      failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
     }
   }
 }
@@ -117,11 +159,14 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 const failures = checks.filter((line) => line.startsWith('FAIL:'))
 const passes = checks.filter((line) => line.startsWith('PASS:'))
 const notes = checks.filter((line) => line.startsWith('NOTE:'))
-const externalBlocker = failures.some(line => line.includes('cf-mitigated=challenge'))
+const externalBlocker = failures.some(line => line.includes('cf-mitigated=challenge')) || externallyBlocked.length > 0
 console.log(checks.join('\n'))
 console.log(`\nCloudflare production configuration: ${passes.length}/${checks.length - notes.length} checks passing; ${notes.length} non-blocking note(s).`)
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1' && externalBlocker) {
   console.log('LIVE BLOCKER: Cloudflare challenge shielded at least one production probe. This requires a Cloudflare-side verifier allowlist/bypass or an operator browser verification; the application cannot safely override this from source code.')
+}
+if (process.env.VERIFY_CLOUDFLARE_LIVE === '1' && externallyBlocked.length) {
+  console.log(`LIVE BLOCKER (Cloudflare account settings, not repository defects):\n  ${externallyBlocked.join('\n  ')}`)
 }
 // Keep certification fail-closed, but distinguish an external delivery blocker
 // from a repository/configuration failure. Continuous execution can safely
