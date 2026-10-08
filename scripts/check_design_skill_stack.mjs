@@ -15,8 +15,7 @@ const requiredFiles = [
   'src/components/PremiumMotion.tsx',
   'src/components/ui/avenize-primitives.tsx',
   'src/components/AvenizeState.tsx',
-  'mobile/src/components/AvenizeMark.tsx',
-  'mobile/src/components/LoginScreen.tsx',
+  'src/pages/Login.tsx',
   'public/logo.svg',
   'public/brand/avenize-mark.svg',
   'public/brand/avenize-mark-mono.svg',
@@ -32,7 +31,7 @@ const stack = read('docs/design/AVENIZE_DESIGN_SKILL_STACK.md')
 const matrix = read('docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md')
 const intelligence = read('.agents/skills/avenize-design-intelligence/SKILL.md')
 const motion = read('src/components/PremiumMotion.tsx')
-const mobileLogin = read('mobile/src/components/LoginScreen.tsx')
+const loginSurface = read('src/pages/Login.tsx')
 const components = read('components.json')
 const states = read('src/components/AvenizeState.tsx')
 const constitution = read('AVENIZE-DESIGN-CONSTITUTION.md')
@@ -86,16 +85,20 @@ const motionCleanup = motion.includes('removeEventListener') && motion.includes(
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
-const mobileLegacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(mobileLogin)
-console.log((!mobileLegacyMark ? 'PASS' : 'FAIL') + ' mobile legacy mark removed')
-if (mobileLegacyMark) failures.push('mobile-legacy-mark')
+// The retired Expo login used a text/letter mark. The canonical login surface must
+// render AvenizeMark and must not reintroduce a lettered or styled-text logo.
+const legacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(loginSurface)
+const usesCanonicalMark = loginSurface.includes('AvenizeMark')
+const legacyMarkOk = !legacyMark && usesCanonicalMark
+console.log((legacyMarkOk ? 'PASS' : 'FAIL') + ' login uses canonical mark, no legacy letter mark')
+if (!legacyMarkOk) failures.push('login-canonical-mark')
 
-const mobileSemantics = mobileLogin.includes('accessibilityLabel="Email"') &&
-  mobileLogin.includes('accessibilityLabel="Password"') &&
-  mobileLogin.includes('accessibilityRole="alert"') &&
-  mobileLogin.includes('accessibilityState={{ disabled: loading }}')
-console.log((mobileSemantics ? 'PASS' : 'FAIL') + ' mobile interaction semantics')
-if (!mobileSemantics) failures.push('mobile-semantics')
+const loginSemantics = loginSurface.includes('aria-label="Email"') &&
+  loginSurface.includes('aria-label="Password"') &&
+  loginSurface.includes('role="alert"') &&
+  loginSurface.includes('aria-busy={loading}')
+console.log((loginSemantics ? 'PASS' : 'FAIL') + ' login interaction semantics')
+if (!loginSemantics) failures.push('login-semantics')
 
 
 const indexHtml = read('index.html')

@@ -62,8 +62,6 @@ const NOT_A_PACKAGE = new Set(['fs', 'path', 'crypto', 'https:', 'http:', 'url',
 // performance-certification.yml), so it stays out of the production dependency
 // tree.
 const INTENTIONALLY_UNDECLARED = new Set(['rollup-plugin-visualizer', 'k6'])
-// mobile/ has its own package.json and toolchain.
-const MOBILE_PREFIX = 'mobile' + '/'
 
 const IMPORT_RE = /(?:^|\s)(?:import|export)\s+(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\)/gm
 
@@ -82,7 +80,6 @@ function walk(dir) {
 const undeclared = new Map()
 for (const file of walk(ROOT)) {
   const rel = relative(ROOT, file)
-  if (rel.startsWith(MOBILE_PREFIX)) continue
   // generated/vendored public assets, not authored source
   if (rel.startsWith('public/')) continue
   // Deno edge functions resolve npm:/jsr: specifiers with their own toolchain

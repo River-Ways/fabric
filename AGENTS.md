@@ -5156,3 +5156,79 @@ zero horizontal overflow at 320/360/375/414px on `/`, `/pricing`,
 Deployable and locally/production-path verified; specific external blockers
 (items 1-4) remain. Not GREEN because no production evidence exists yet.
 
+---
+
+## Session 63 (2026-10-08): One mobile application — Expo stack retired
+
+Avenize was carrying **two competing mobile applications** and no recorded
+decision about which was ours:
+
+- **Capacitor** (`capacitor.config.ts`, `android/`, `ios/`, appId
+  `com.avenize.app`) — wraps the verified web build. Targeted by
+  `mobile-native-build` (PR + main), `mobile-native`,
+  `mobile-signed-release`, `mobile-maestro-certification`, `store-readiness`
+  and `free-security-certification`. Produces signed APK/AAB + IPA with
+  MobSFscan evidence. **Can actually be submitted to a store.**
+- **Expo/React Native** (`mobile/`, appId `avenize-mobile`) — a parallel
+  ~3,000-line app over 4 screens. `mobile.yml` produced an *unsigned* APK and
+  a *simulator-only* iOS build; no EAS/dev-client release channel; **could not
+  reach any store.** It also had 0 tests (CI typechecked only) and its Sarah
+  action branch (`confidence >= 0.85 && !needs_confirmation`) was unreachable
+  for **all 9** `parse-intent` event types — `DealWon` is the only 0.85 and it
+  always carries `needs_confirmation: true`; everything else is <= 0.80.
+
+`docs/mobile/STORE_RELEASE_GATE.md` describes the Capacitor app exclusively,
+so Capacitor is the intended path — the repo just never said so.
+
+### Decision: Capacitor is authoritative; `mobile/` retired
+Capacitor wins because it is the only shippable shell and it inherits every
+web fix automatically (including the mobile sign-in occlusion fix and the
+responsive/a11y work from the release closeout). Keeping the Expo app meant
+months of parity work plus a release channel before it could ship, two design
+surfaces to keep in token-sync, and two competing answers to "which app is
+ours". This is a closeout, not a new product line.
+
+### Removed
+- `mobile/` (26 files) and `.github/workflows/mobile.yml`.
+- `mobile-typecheck` job from `ci.yml` (dropped from `build.needs`).
+- `mobile:typecheck` npm script; the `MOBILE_PREFIX` exemption in
+  `scripts/verify-dependency-integrity.mjs`.
+- Kept: `mobile:sync` / `mobile:android` / `mobile:ios` / `mobile:doctor`
+  — those are Capacitor scripts and were always correctly named.
+
+### Real defect this uncovered (the guard was masking it)
+`scripts/check_design_skill_stack.mjs` used the Expo `LoginScreen.tsx` to
+assert interaction semantics. Retargeting that check at the **web**
+`src/pages/Login.tsx` revealed the web login had **no `aria-label`** on its
+email/password inputs — only `placeholder`, which is not an accessible name
+(placeholders are not announced as labels and vanish on input). Fixed. The
+mobile-only check had been standing in for a check the real surface needed.
+
+### Guardrail (so the decision is durable)
+`scripts/verify-cloudflare-production.mjs` now fails if `mobile/package.json`
+reappears, and asserts the shippable shell is the Capacitor app. A second
+mobile application must not be reintroduced implicitly — it needs its own
+release gate, distribution path and tests first. `STORE_RELEASE_GATE.md` now
+states the authoritative decision.
+
+### Still open before store submission (Capacitor, not code-blocking)
+1. **Platform billing rule** — `payments.ts` sends
+   `nativeApp: Capacitor.isNativePlatform()` and the edge function only uses
+   it to add `&nativeReturn=1` to the callback. The user still leaves the app
+   for Paystack. `subscription-management` does NOT block web checkout on
+   native. This is acceptable ONLY if the applicable Apple/Google rule permits
+   web checkout for Avenize's exact distribution model — confirm it, then
+   encode it in `store-readiness.mjs` (today it is a warning). This is the one
+   item that can get a build rejected outright.
+2. Real-device testing still outstanding for a shell that wraps a web app:
+   camera, microphone, photo library, auth callback, deep links,
+   offline/recovery, keyboard, push (per `STORE_RELEASE_GATE.md`).
+3. Production is unverifiable end-to-end while the Cloudflare managed
+   challenge blocks `app.avenize.com` / `assets.avenize.com` (Session 62).
+
+### Verified
+tsc 0; vitest 972/972; lint 0 errors; build clean; design skill stack PASS;
+Cloudflare config **18/18** (was 16/16 — two new guard checks); dependency
+integrity OK; no surviving references to the retired tree outside historical
+session logs.
+
