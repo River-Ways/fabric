@@ -5232,3 +5232,97 @@ Cloudflare config **18/18** (was 16/16 — two new guard checks); dependency
 integrity OK; no surviving references to the retired tree outside historical
 session logs.
 
+
+---
+
+## Session (2026-10-08): Release closeout — deployment chain, toolchain alignment, UI contrast, social metadata
+
+Mission: take merged main to production-ready/production-verified, looping
+inspect→implement→test→verify→commit→merge→deploy→verify. Four PRs merged:
+#399 `5ae05229` (deployment-chain defects), #400 `e90c0b59` (toolchain
+alignment), #401 `695a022b` (UI contrast + legacy tokens), #402 `ee39860c`
+(social metadata). main verified green after each.
+
+### Deployment-chain defects (PR #399)
+- Vercel made inert; security headers enforced at the Worker
+  (`vercel.json`, `asal5-gate.mjs`, removed `mobile-native-bootstrap.yml`).
+- Deploy-artifact → Supabase reachability preflight: `scripts/lib/bundle-env.mjs`,
+  `scripts/verify-deploy-env.mjs`, wired into preview/production workflows,
+  covered by `deployContract.test.ts`. This closes a real class of bug: a build
+  with no `VITE_SUPABASE_URL` still produces a valid-looking `index.html` + full
+  bundle, so the deploy could publish an app pointed at `placeholder.supabase.co`
+  while reporting success.
+- Vendored OCR (tesseract) runtime asserted to ship in the artifact.
+
+### Toolchain alignment (PR #400)
+19 workflows changed `node-version: <literal>` -> `node-version-file: '.nvmrc'`.
+CI previously compiled on Node 22 while `.nvmrc` and the Cloudflare image both
+use 24.18.0 — a gate that typechecks on a different major than the one that
+ships cannot be trusted to predict the deploy. (Same lesson as the 2026-09-19
+session, now applied everywhere rather than to one workflow.)
+`wrangler` invocations made non-interactive via `npx --yes wrangler@4.133.0` —
+without it `wrangler deploy` hung on an interactive prompt in non-interactive CI.
+Verified with `wrangler deploy --dry-run`: exit 0, 5.33 KiB worker, 316 assets.
+
+### UI contrast defects (PR #401) — found by auditing the rendered surface
+- `/knowledge` (HelpCenter) footer was `bg-black` with `text-black` content:
+  the copyright and Privacy/Terms/Cookies links rendered **black on black** on a
+  public, indexable page. The CTA block above it had
+  `text-[var(--av-primary)]/10` — primary text at 10% opacity on a primary
+  background, also invisible.
+- `OwnerInsights.tsx` used literal `#111111` as the active-tab background (the
+  rejected dark treatment) plus `#F5F5F5` rows/icons.
+- Three stray solid `bg-black` primary buttons (AttendanceQuickAction
+  check-in/out, PresencePolicyCard "use current location").
+- LESSON: grep for a *pair* of classes, not one. `bg-black` alone looks like a
+  legitimate modal scrim; `bg-black` + `text-black` in the same element is the
+  defect. `bg-black/<opacity>` scrims and the `<video>` letterbox are correct
+  and must not be "fixed".
+
+### Social metadata (PR #402) — SEO defect on the highest-value pages
+The 37 `public/**/index.html` marketing pages are hand-authored with correct
+titles/canonical/JSON-LD, but most carried **no Open Graph tags and none carried
+a Twitter card**. `pricing`, `security`, all 8 `features/*`, both `resources/*`
+had `og=0 twitter=0`. Sharing `avenize.com/pricing` produced a bare link.
+- `scripts/ensure-social-metadata.mjs` runs after `vite build` + the domain
+  normalizer, inside `npm run build`, so the Cloudflare path picks it up.
+- It only ADDS what is missing, deriving `og:url` from each page's own
+  `<link rel="canonical">` (so a share can never mis-point) and title/description
+  from the page's own. Idempotent: 37 updated, then 0 on a second pass.
+- `verify-cloudflare-build.mjs` now rejects a marketing page with no `og:title`,
+  no `twitter:card`, or an `og:url` disagreeing with its canonical.
+  Negative-tested. Artifact check 24 -> 25 checks.
+- LESSON: Twitter does not fall back to Open Graph for the *card type* — a page
+  can have a complete OG block and still render no preview on X.
+
+### Verified (final, @ ee39860c)
+tsc 0; vitest **1060/1060** (107 files); build clean; artifact check 25/25;
+Cloudflare config 30/30 (1 non-blocking note); ASAL-5 security exit 0;
+design constitution PASS (64 files with violations vs baseline 125; hex 595 vs
+1175; slop 0 vs 117); governance **RELEASE APPROVED**, blocking failures: none.
+
+### PRODUCTION BLOCKERS — both external, neither is a repository defect
+1. **Cloudflare Turnstile Managed Challenge** on `avenize.com`,
+   `app.avenize.com`, `assets.avenize.com`. Every request returns
+   `HTTP/2 403` + `cf-mitigated: challenge`. DNS is correct — all three resolve
+   to Cloudflare anycast (104.21.8.149 / 172.67.130.138) and HTTPS/HTTP2
+   terminates fine. Effect: unauthenticated browser smoke tests of the public
+   pages are impossible, and real users hit an interstitial before the app.
+   **Operator action:** Cloudflare dashboard -> Security -> WAF -> Managed Rules
+   / Bot Fight Mode — exclude the application hosts from the managed challenge
+   (or add a bypass rule). Cannot be changed from the repository.
+2. **Cloudflare-managed `robots.txt` overrides the repo file.** The Worker
+   serves the built `dist/robots.txt` correctly from `env.ASSETS`, but
+   Cloudflare serves its own managed "content signals" policy at the edge
+   instead. **Operator action:** Cloudflare dashboard -> disable the managed
+   robots.txt / content-signals feature for the zone.
+
+### Also outstanding (not attempted this session)
+- **GitHub Actions runner outage persists** (account-level): `runner=''`,
+  `steps=0`, ~3s, 0 successes across all branches. `gh pr checks` therefore
+  cannot produce evidence; all CI claims above are local evidence plus the
+  deploy-path scripts. Do not read "checks red" as a code signal.
+- The mission's broader UI sweep (avatars everywhere, record experience,
+  cross-module relationship surfacing, responsive 320->desktop matrix,
+  40-language layout stress, full legacy-visual-system consolidation) is NOT
+  covered by PR #401, which was a focused contrast/token pass.
