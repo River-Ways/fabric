@@ -234,12 +234,20 @@ export default function Chat() {
     if (error) {
       showToast(error.message, 'error')
     } else {
-      // Auto-join the new channel
-      await supabase.from('channel_members').insert({ channel_id: data.id, staff_id: staff?.id })
+      // Auto-join the new channel. The channel itself already exists, so a
+      // failure here must not be reported as a clean success -- the creator
+      // would have a channel they cannot see.
+      const { error: joinError } = await supabase
+        .from('channel_members')
+        .insert({ channel_id: data.id, staff_id: staff?.id })
       await loadChannels()
       setSelectedChannel({ ...data, unread_count: 0, last_message_at: null })
       setNewChannelName('')
       setCreatingChannel(false)
+      if (joinError) {
+        showToast(`#${data.name} was created, but you could not be added to it. Open it from the list to join.`, 'error')
+        return
+      }
       showToast(`#${data.name} created!`, 'success')
     }
   }
@@ -257,7 +265,8 @@ export default function Chat() {
   }
 
   const deleteMessage = async (messageId: string) => {
-    await supabase.from('messages').delete().eq('id', messageId)
+    const { error } = await supabase.from('messages').delete().eq('id', messageId)
+    if (error) { showToast('Could not delete the message. Please try again.', 'error'); return }
     setMessages((prev) => prev.filter((m) => m.id !== messageId))
     showToast('Message deleted', 'info')
   }

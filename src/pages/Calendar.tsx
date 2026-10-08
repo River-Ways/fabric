@@ -232,7 +232,8 @@ export default function Calendar() {
     if (!editingEvent) return
     if (!confirm('Delete this event?')) return
 
-    await supabase.from('events').delete().eq('id', editingEvent.id)
+    const { error } = await supabase.from('events').delete().eq('id', editingEvent.id)
+    if (error) { showToast('Could not delete the event. Please try again.', 'error'); return }
     showToast('Event deleted', 'info')
     setShowEventModal(false)
     loadEvents()

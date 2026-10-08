@@ -38,11 +38,12 @@ export default function LabQC() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await supabase.from('lab_samples').insert({
+    const { error } = await supabase.from('lab_samples').insert({
       ...form,
       business_id: businessId,
       status: 'received',
     })
+    if (error) { showToast('Could not register the sample. Please try again.', 'error'); return }
     showToast('Sample registered!', 'success')
     setShowForm(false)
     setForm({ sample_id: '', sample_type: '', client_name: '' })
@@ -171,7 +172,8 @@ export default function LabQC() {
                   onClick={async () => {
                     const nextStatus = sample.status === 'received' ? 'testing' : 
                                       sample.status === 'testing' ? 'completed' : 'reported'
-                    await supabase.from('lab_samples').update({ status: nextStatus }).eq('id', sample.id)
+                    const { error } = await supabase.from('lab_samples').update({ status: nextStatus }).eq('id', sample.id)
+                    if (error) { showToast('Could not update the sample status. Please try again.', 'error'); return }
                     showToast(`Status updated to ${nextStatus}`, 'success')
                     loadSamples()
                   }}

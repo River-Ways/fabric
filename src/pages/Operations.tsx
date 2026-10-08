@@ -229,11 +229,12 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await supabase.from('announcements').insert({
+    const { error } = await supabase.from('announcements').insert({
       ...form,
       business_id: businessId,
       created_by: staffId,
     })
+    if (error) { showToast('Could not publish the announcement. Please try again.', 'error'); return }
     showToast('Announcement published!', 'success')
     setShowForm(false)
     setForm({ title: '', content: '', category: 'general', priority: 'normal', is_pinned: false })
@@ -362,7 +363,8 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await supabase.from('issues').insert({ ...form, business_id: businessId, reported_by: staffId })
+    const { error } = await supabase.from('issues').insert({ ...form, business_id: businessId, reported_by: staffId })
+    if (error) { showToast('Could not report the issue. Please try again.', 'error'); return }
     showToast('Issue reported!', 'success')
     setShowForm(false)
     setForm({ title: '', description: '', issue_type: 'internal', priority: 'medium', category: '' })
@@ -440,7 +442,8 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
                   <p className="text-sm text-black/60 mt-1">{issue.description}</p>
                 </div>
                 <button onClick={async () => {
-                  await supabase.from('issues').update({ status: 'resolved' }).eq('id', issue.id)
+                  const { error } = await supabase.from('issues').update({ status: 'resolved' }).eq('id', issue.id)
+                  if (error) { showToast('Could not resolve the issue. Please try again.', 'error'); return }
                   showToast('Issue resolved!', 'success')
                   loadIssues()
                 }} className="text-sm text-[var(--av-success)] hover:underline">Resolve</button>
@@ -860,7 +863,8 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
                   {item.due_date && <p className="text-sm text-black mt-1">Due: {formatDate(new Date(item.due_date))}</p>}
                 </div>
                 <button onClick={async () => {
-                  await supabase.from('compliance_items').update({ status: 'compliant', reviewed_at: new Date().toISOString() }).eq('id', item.id)
+                  const { error } = await supabase.from('compliance_items').update({ status: 'compliant', reviewed_at: new Date().toISOString() }).eq('id', item.id)
+                  if (error) { showToast('Could not update this item. Please try again.', 'error'); return }
                   showToast('Marked as compliant!', 'success')
                   loadItems()
                 }} className="text-sm text-[var(--av-success)] hover:underline">Mark Compliant</button>

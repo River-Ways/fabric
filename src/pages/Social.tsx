@@ -140,7 +140,8 @@ export default function Social() {
   }
 
   const deletePost = async (id: string) => {
-    await supabase.from('social_posts').delete().eq('id', id)
+    const { error } = await supabase.from('social_posts').delete().eq('id', id)
+    if (error) { showToast('Could not delete the post. Please try again.', 'error'); return }
     showToast('Post deleted', 'info')
     load()
   }

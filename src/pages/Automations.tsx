@@ -184,7 +184,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   const deleteAutomation = async (id: string) => {
     if (!confirm('Delete this automation?')) return
-    await supabase.from('automations').delete().eq('id', id)
+    const { error } = await supabase.from('automations').delete().eq('id', id)
+    if (error) { showToast('Could not delete the automation. Please try again.', 'error'); return }
     showToast('Automation deleted', 'info')
     load()
   }
