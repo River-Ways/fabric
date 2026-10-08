@@ -203,6 +203,24 @@ def check_dead_ui() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_test_discovery() -> CheckResult:
+    """Every explicit CI test path is discoverable by its runner (P1).
+
+    A workflow step such as `npm run test:unit -- some/file.test.ts` reads as a
+    gate but proves nothing when the runner's include patterns exclude that
+    path: vitest reports "No test files found" and the suite never executes.
+    Two security suites were in exactly that state, so this is checked rather
+    than assumed.
+    """
+    script = ROOT / "scripts/check_test_discovery.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"missing": "check_test_discovery.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"undiscoverable": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_typescript() -> CheckResult:
     code, out = _run(["npx", "tsc", "-b", "--noEmit"], timeout=420)
     if code == 127:
@@ -518,6 +536,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_dead_ui,
         "summary": "No interactive control without a consequence (reviewed exceptions documented)",
+    },
+    "tests.discoverable": {
+        "layer": "developer",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_test_discovery,
+        "summary": "Every explicit CI test path is actually discoverable by its runner",
     },
     "types.clean": {
         "layer": "developer",

@@ -175,6 +175,16 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "developer",
+      "requirement": "Every explicit CI test path is actually discoverable by its runner",
+      "rule_id": "tests.discoverable",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_test_discovery",
+      "verification": "avenize_governance.py:tests.discoverable"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "developer",
       "requirement": "TypeScript compiles with zero errors",
       "rule_id": "types.clean",
       "severity": "P1",

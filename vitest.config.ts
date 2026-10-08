@@ -8,7 +8,11 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/frontend/setup.ts'],
-    include: ['tests/frontend/**/*.{test,spec}.{ts,tsx}'],
+    // Covers tests/frontend plus the unit/platform/security suites and any
+    // colocated src/**/*.test.ts. The Playwright-owned directories are excluded
+    // because those specs import @playwright/test and must run under Playwright.
+    include: ['tests/**/*.{test,spec}.{ts,tsx}', 'src/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['**/node_modules/**', '**/.git/**', 'tests/ux/**', 'tests/e2e/**', 'tests/database/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],

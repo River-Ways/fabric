@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
+import path from 'node:path'
 
 const read = (p: string) => fs.readFileSync(p, 'utf8')
+
+/** Read every file directly inside a directory (never a subdirectory). */
+const readDirFiles = (dir: string) =>
+  fs
+    .readdirSync(dir)
+    .filter((f) => fs.statSync(path.join(dir, f)).isFile())
+    .map((f) => read(path.join(dir, f)))
+    .join('\n')
 
 describe('ASAL-5 repository security contracts', () => {
   it('has no executable inline browser bootstrap or inline style in the root document', () => {
     const html = read('index.html')
     expect(html).not.toMatch(/<style[\s>]/i)
-    expect(html).not.toMatch(/<script(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i)
+    // An inline script is one with neither a src attribute nor an ld+json type.
+    // A plain <script src="..."> is external and is not an inline-bootstrap risk.
+    expect(html).not.toMatch(
+      /<script(?![^>]*\bsrc=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i,
+    )
   })
 
   it('does not write browser cookies from application source', () => {
@@ -16,15 +29,25 @@ describe('ASAL-5 repository security contracts', () => {
   })
 
   it('does not expose private provider secrets through client source', () => {
-    const source = fs.readdirSync('src/lib').map(f => read('src/lib/' + f)).join('\n')
+    const source = readDirFiles('src/lib')
     for (const name of ['SUPABASE_SERVICE_ROLE_KEY','PAYSTACK_SECRET_KEY','RESEND_API_KEY','OPENAI_API_KEY','PADDLE_API_KEY']) {
       expect(source).not.toContain('import.meta.env.' + name)
     }
   })
 
   it('uses strict executable-script CSP', () => {
-    expect(read('vercel.json')).not.toMatch(/script-src[^\n]*unsafe-inline/)
-    expect(read('cloudflare/worker.ts')).not.toMatch(/script-src[^\n]*unsafe-inline/)
+    // vercel.json no longer serves production (the Worker owns security headers),
+    // so it is only asserted when it still declares a CSP.
+    const vercel = read('vercel.json')
+    if (vercel.includes('script-src')) expect(vercel).not.toMatch(/script-src[^;]*unsafe-inline/)
+
+    // Assert the script-src DIRECTIVE only. The worker sets a full policy on one
+    // line, so a loose [^\n]* would also capture style-src-attr 'unsafe-inline',
+    // which is a style directive and not an executable-script weakening.
+    const worker = read('cloudflare/worker.ts')
+    const scriptSrc = worker.match(/script-src([^;]*)/)?.[1] ?? ''
+    expect(scriptSrc).not.toContain('unsafe-inline')
+    expect(scriptSrc).not.toContain('unsafe-eval')
   })
 
   it('keeps the payment-plan mapping service-only and meeting captures private/bounded', () => {

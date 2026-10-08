@@ -1134,7 +1134,7 @@
     },
     {
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "documents"
     },

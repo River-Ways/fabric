@@ -29,4 +29,15 @@ if [ "$FAIL" = "0" ]; then
 else
   echo "edge functions: TYPE ERRORS — fix before merging"
 fi
+
+# Run the edge-function unit tests. Without this they are never executed by any
+# workflow, so a stale fixture or a routing regression can sit in the repository
+# indefinitely while CI reports green.
+if deno test --node-modules-dir=none --allow-all supabase/functions/_shared/; then
+  echo "edge function tests: PASS"
+else
+  echo "edge function tests: FAILED — fix before merging"
+  FAIL=1
+fi
+
 exit $FAIL

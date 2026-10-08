@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 619
+    "functions": 621
   },
   "functions": [
     {
@@ -627,14 +627,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20260817110100_presence_field_rpcs.sql",
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
       "frontend_referenced": true,
       "name": "clock_in_staff",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260924193007_overnight_clock_out_repair.sql",
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
       "frontend_referenced": true,
       "name": "clock_out_staff",
       "security_sensitive": true,
@@ -3196,6 +3196,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "frontend_referenced": true,
+      "name": "resolve_stale_attendance_session",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "frontend_referenced": false,
       "name": "resolve_tax_rule",
@@ -3892,6 +3899,13 @@
       "defined_in": "055_timesheets_approval_cycle.sql",
       "frontend_referenced": true,
       "name": "submit_timesheet",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "frontend_referenced": false,
+      "name": "supersede_abandoned_attendance_sessions",
       "security_sensitive": true,
       "signature": ""
     },

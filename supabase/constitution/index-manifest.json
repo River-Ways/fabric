@@ -769,17 +769,17 @@
       "table": "comment_attachments"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "zzzzzzz_live_schema_reconcile_docs_comments.sql",
       "index": "idx_comments_created",
       "table": "comments"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "zzzzzzz_live_schema_reconcile_docs_comments.sql",
       "index": "idx_comments_entity",
       "table": "comments"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "zzzzzzz_live_schema_reconcile_docs_comments.sql",
       "index": "idx_comments_parent",
       "table": "comments"
     },

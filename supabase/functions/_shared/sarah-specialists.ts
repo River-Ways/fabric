@@ -25,6 +25,12 @@ export function routeSarahSpecialist(question: string): SarahSpecialist {
   const q = question.toLowerCase()
   if (hasAny(q, ['refund', 'invoice', 'cash', 'cashflow', 'cash flow', 'expense', 'profit', 'revenue', 'payment', 'budget', 'finance'])) return 'finance'
   if (hasAny(q, ['lead', 'deal', 'pipeline', 'sales', 'quote', 'order', 'prospect', 'conversion'])) return 'sales'
+  // Specific service intent must win over the generic 'customer'/'contact' terms
+  // below: a complaint is a service matter, not a relationship matter, and the
+  // customer-service specialist exists for exactly this. Only unambiguous
+  // service terms are promoted here — broad ones ('help', 'issue', 'problem')
+  // stay in the fallback branch so they cannot shadow hr/operations.
+  if (hasAny(q, ['complaint', 'ticket', 'support', 'refund request'])) return 'customer-service'
   if (hasAny(q, ['customer', 'client', 'contact', 'crm', 'follow up', 'follow-up'])) return 'crm'
   if (hasAny(q, ['employee', 'staff', 'leave', 'attendance', 'payroll', 'hr', 'hiring', 'recruit'])) return 'hr'
   if (hasAny(q, ['task', 'project', 'workflow', 'process', 'operations', 'operational', 'capacity'])) return 'operations'

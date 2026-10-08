@@ -11,10 +11,13 @@ Deno.test('Sarah creates a bounded investigation graph', () => {
 
   assertEquals(plan.mode, 'investigate')
   assertEquals(plan.approvalRequired, false)
+  // understand -> check-data -> delegate are the shared spine; investigate is
+  // appended for investigation mode, so the graph is bounded to 4 nodes.
   assert(plan.nodes.length <= 4)
   assertEquals(plan.nodes[0].id, 'understand')
   assertEquals(plan.nodes[1].id, 'check-data')
-  assertEquals(plan.nodes[2].id, 'investigate')
+  assertEquals(plan.nodes[2].id, 'delegate')
+  assertEquals(plan.nodes[3].id, 'investigate')
 })
 
 Deno.test('Sarah marks consequential actions for approval', () => {
@@ -50,6 +53,6 @@ Deno.test('Sarah completion and failure states are explicit', () => {
     hasLiveData: true,
   })
 
-  assertEquals(isPlanComplete(plan, { understand: 'verified', 'check-data': 'verified', act: 'verified', verify: 'verified' }), true)
-  assertEquals(hasBlockingFailure(plan, { understand: 'verified', 'check-data': 'verified', act: 'failed', verify: 'pending' }), true)
+  assertEquals(isPlanComplete(plan, { understand: 'verified', 'check-data': 'verified', delegate: 'verified', act: 'verified', verify: 'verified' }), true)
+  assertEquals(hasBlockingFailure(plan, { understand: 'verified', 'check-data': 'verified', delegate: 'verified', act: 'failed', verify: 'pending' }), true)
 })
