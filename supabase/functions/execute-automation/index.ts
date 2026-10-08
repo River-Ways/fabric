@@ -423,7 +423,7 @@ async function executeUpdateDeal(
 
 function interpolate(template: string, payload: Record<string, unknown>): string {
   return template.replace(/\\{\\{\\s*([a-zA-Z0-9_.-]+)\\s*\\}\\}/g, (_match, key) => {
-    const value = key.split('.').reduce<unknown>((current, part: string) => {
+    const value = (String(key).split('.') as string[]).reduce<unknown>((current: unknown, part: string) => {
       if (current && typeof current === 'object') return (current as Record<string, unknown>)[part]
       return undefined
     }, payload)
