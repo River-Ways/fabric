@@ -40,7 +40,8 @@ MODE_SUBSETS = {
         "money.pricing.constitution", "security.session.lifecycle",
     },
     "e2e": {"units.pass", "types.clean"},
-    "meta": {"autonomy.registry", "features.registry", "const.registry.governing", "const.hierarchy"},
+    "meta": {"autonomy.registry", "features.registry", "const.registry.governing",
+             "const.hierarchy", "primitives.canonical"},
     "reconcile": None,  # regen manifest + enforcement registry, then verify
 }
 

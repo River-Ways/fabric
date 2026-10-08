@@ -94,6 +94,16 @@
     {
       "blocking": false,
       "escalation": "incident",
+      "layer": "architecture",
+      "requirement": "First-class system primitives have a canonical object",
+      "rule_id": "primitives.canonical",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_canonical_primitives",
+      "verification": "avenize_governance.py:primitives.canonical"
+    },
+    {
+      "blocking": false,
+      "escalation": "incident",
       "layer": "operations",
       "requirement": "No dead /app links",
       "rule_id": "routes.integrity",
