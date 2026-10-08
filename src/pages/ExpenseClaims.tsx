@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import AvenizeState from '../components/AvenizeState'
+import { Avatar } from '../components/ImageComponents'
 
 interface ExpenseCategory {
   id: string
@@ -78,7 +79,7 @@ export default function ExpenseClaimsPage() {
       if (isAdmin) {
         const { data: pending } = await supabase
           .from('expense_claims')
-          .select('*, staff:staff(full_name, email), category:expense_categories(*)')
+          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
@@ -319,9 +320,12 @@ export default function ExpenseClaimsPage() {
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
-                        <div>
-                          <div className="font-medium">{claim.staff?.full_name}</div>
-                          <div className="text-sm text-black">{claim.staff?.email}</div>
+                        <div className="flex items-center gap-3">
+                          <Avatar name={claim.staff?.full_name || 'Staff'} src={claim.staff?.avatar_url} size={36} />
+                          <div>
+                            <div className="font-medium">{claim.staff?.full_name}</div>
+                            <div className="text-sm text-black">{claim.staff?.email}</div>
+                          </div>
                         </div>
                         <div className="text-right">
                           <div className="text-xl font-bold text-emerald-600">
