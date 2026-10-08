@@ -1,10 +1,10 @@
 {
   "counts": {
-    "tables": 516,
+    "tables": 541,
     "views": 6,
-    "functions": 585,
-    "buckets": 8,
-    "edge_functions": 28
+    "functions": 619,
+    "buckets": 10,
+    "edge_functions": 35
   },
   "objects": [
     {
@@ -102,6 +102,22 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "ai_memory_entries",
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "ai_skill_definitions",
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -418,7 +434,7 @@
     {
       "kind": "table",
       "name": "avenize_audit_events",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false
@@ -506,7 +522,7 @@
     {
       "kind": "table",
       "name": "avenize_feature_contracts",
-      "defined_in": "20260910000500_thick_core_runtime_contract.sql",
+      "defined_in": "20260910000550_thick_core_runtime_contract.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -610,7 +626,7 @@
     {
       "kind": "table",
       "name": "avenize_stock_reconciliations",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -849,8 +865,56 @@
     },
     {
       "kind": "table",
+      "name": "business_market_exposures",
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "business_object_fields",
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "business_object_relations",
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "business_object_views",
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "business_objects",
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "business_ontology",
       "defined_in": "060_context_graph_ontology_trust.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "business_product_entitlements",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -985,11 +1049,35 @@
     },
     {
       "kind": "table",
+      "name": "comment_attachments",
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "comments",
       "defined_in": "038_critical_infrastructure.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "commercial_prices",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "commercial_products",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -1121,6 +1209,22 @@
     },
     {
       "kind": "table",
+      "name": "country_market_metrics",
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "country_market_profiles",
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "creditors",
       "defined_in": "034_sales_tax_banking.sql",
       "repairable": true,
@@ -1147,6 +1251,14 @@
       "kind": "table",
       "name": "currency_balances",
       "defined_in": "038_critical_infrastructure.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "currency_catalog",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -1273,11 +1385,19 @@
     },
     {
       "kind": "table",
+      "name": "decision_audit_log",
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "decision_log",
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -1365,7 +1485,7 @@
       "defined_in": "20260819090000_discovery_intelligence.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -1701,7 +1821,7 @@
       "defined_in": "013_notifications_calendar.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -2169,6 +2289,14 @@
     },
     {
       "kind": "table",
+      "name": "legal_entities",
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "legal_obligations",
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "repairable": true,
@@ -2238,6 +2366,22 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "market_voice_observations",
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "marketplace_fee_schedules",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -2317,7 +2461,7 @@
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -2441,6 +2585,14 @@
     },
     {
       "kind": "table",
+      "name": "operating_units",
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "operational_intelligence_case_actions",
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
       "repairable": true,
@@ -2481,11 +2633,27 @@
     },
     {
       "kind": "table",
+      "name": "organization_data_retention_policies",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "organization_legal_holds",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "organization_memberships",
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -2501,7 +2669,7 @@
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -2606,6 +2774,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "paystack_plan_mappings",
+      "defined_in": "20260927100000_paystack_plan_catalog.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -2841,6 +3017,14 @@
     },
     {
       "kind": "table",
+      "name": "privacy_processing_runs",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
       "name": "process_drift_findings",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "repairable": true,
@@ -2859,6 +3043,14 @@
       "kind": "table",
       "name": "products",
       "defined_in": "001_initial_schema.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "project_templates",
+      "defined_in": "20260928230100_project_templates_closeout.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
@@ -3485,7 +3677,7 @@
       "defined_in": "014_sso_auth.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -3570,7 +3762,7 @@
     {
       "kind": "table",
       "name": "staff_offboarding_cases",
-      "defined_in": "20260924230000_staff_offboarding_data_continuity.sql",
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -3578,7 +3770,7 @@
     {
       "kind": "table",
       "name": "staff_offboarding_items",
-      "defined_in": "20260924230000_staff_offboarding_data_continuity.sql",
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -3707,6 +3899,14 @@
       "kind": "table",
       "name": "tax_configurations",
       "defined_in": "034_sales_tax_banking.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "tax_rules",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -4085,7 +4285,7 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4225,6 +4425,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "account_deletion_retention_check",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_request_id uuid"
       ]
     },
     {
@@ -4560,7 +4771,7 @@
     {
       "kind": "function",
       "name": "avenize_create_audit_event",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4615,7 +4826,7 @@
     {
       "kind": "function",
       "name": "avenize_post_stock_reconciliation",
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4824,6 +5035,17 @@
     },
     {
       "kind": "function",
+      "name": "can_access_marketplace",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_product_code text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "can_access_module",
       "defined_in": "20260101000005_two_flag_module_gate.sql",
       "repairable": false,
@@ -5000,6 +5222,17 @@
     },
     {
       "kind": "function",
+      "name": "check_edge_rate_limit",
+      "defined_in": "20260925231155_webhook_egress_hardening.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "check_in_attendee",
       "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
       "repairable": false,
@@ -5051,6 +5284,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "claim_account_deletion_requests",
+      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_limit int4"
       ]
     },
     {
@@ -5352,6 +5596,17 @@
     },
     {
       "kind": "function",
+      "name": "convert_currency_strict",
+      "defined_in": "20260927032142_global_money_tax_currency_security_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_amount numeric, p_from_currency text, p_to_currency text, p_as_of date"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "copilot_daily_usage",
       "defined_in": "20260819040000_copilot_governance.sql",
       "repairable": false,
@@ -5414,6 +5669,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "country_market_analysis",
+      "defined_in": "20261003120000_country_market_holistic_metrics.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_target_country text, p_source_country text, p_days int4"
       ]
     },
     {
@@ -5552,7 +5818,7 @@
     {
       "kind": "function",
       "name": "create_invoice",
-      "defined_in": "20260818140000_server_derived_invoice_totals.sql",
+      "defined_in": "20261003000003_security_redteam_invoice_tenant_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5617,6 +5883,17 @@
     },
     {
       "kind": "function",
+      "name": "create_organization_legal_hold",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_organization_id uuid, p_scope_type text, p_scope_id uuid, p_data_domain text, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "create_portal_session",
       "defined_in": "016_customer_portal.sql",
       "repairable": false,
@@ -5624,6 +5901,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_invitation_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_project_from_template",
+      "defined_in": "20260928230100_project_templates_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_template_id uuid, p_project_name text, p_description text, p_owner_id uuid, p_due_date date"
       ]
     },
     {
@@ -5651,10 +5939,10 @@
     {
       "kind": "function",
       "name": "create_recording_upload_path",
-      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
+      "defined_in": "20260926193000_meeting_recording_rpc_reconcile.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid, p_capture_id uuid, p_media_type text"
       ]
@@ -6499,6 +6787,17 @@
     },
     {
       "kind": "function",
+      "name": "finalize_account_deletion",
+      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_request_id uuid, p_success boolean, p_note text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "finalize_capture_attachment",
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "repairable": false,
@@ -6544,7 +6843,7 @@
     {
       "kind": "function",
       "name": "generate_api_key",
-      "defined_in": "015_api_webhooks.sql",
+      "defined_in": "20261003000002_security_redteam_api_key_owner_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6798,7 +7097,7 @@
     {
       "kind": "function",
       "name": "get_current_staff",
-      "defined_in": "20260924230000_staff_offboarding_data_continuity.sql",
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6870,6 +7169,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_from_currency text, p_to_currency text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_exchange_rate_strict",
+      "defined_in": "20260927032142_global_money_tax_currency_security_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_from_currency text, p_to_currency text, p_as_of date"
       ]
     },
     {
@@ -6971,6 +7281,39 @@
       "signatures": [
         "",
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_organization_consolidated_metrics",
+      "defined_in": "20260928235000_organization_consolidated_metrics.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_organization_id uuid, p_days int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_organization_consolidation_scope",
+      "defined_in": "20260926224200_global_business_structure_security_hardening_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_organization_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_organization_operating_structure",
+      "defined_in": "20260927031927_global_structure_operating_read_contract_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_organization_id uuid"
       ]
     },
     {
@@ -7248,6 +7591,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "growth_unit_economics",
+      "defined_in": "20260928220000_growth_unit_economics.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_days int4"
       ]
     },
     {
@@ -7638,7 +7992,7 @@
     {
       "kind": "function",
       "name": "join_meeting",
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7671,7 +8025,7 @@
     {
       "kind": "function",
       "name": "leave_meeting",
-      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7743,6 +8097,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_event_id uuid, p_limit int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "list_exportable_business_tables",
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -7890,6 +8255,17 @@
     },
     {
       "kind": "function",
+      "name": "mark_chat_conversation_read",
+      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_conversation_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "mark_notification_read",
       "defined_in": "036_notifications_system.sql",
       "repairable": false,
@@ -7941,6 +8317,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_metric text, p_geography text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "market_voice_overview",
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_days int4"
       ]
     },
     {
@@ -8013,6 +8400,17 @@
     },
     {
       "kind": "function",
+      "name": "notify_comment_mentions",
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "notify_critical_recommendation",
       "defined_in": "099_intelligence_notifications.sql",
       "repairable": false,
@@ -8080,7 +8478,7 @@
     {
       "kind": "function",
       "name": "offboard_staff",
-      "defined_in": "20260924230001_staff_lifecycle_reproducibility.sql",
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8201,12 +8599,23 @@
     {
       "kind": "function",
       "name": "payment_is_e2e_test",
-      "defined_in": "20260925160000_payment_e2e_test_classification.sql",
+      "defined_in": "20260925231353_fix_payment_e2e_classifier_regex.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "paystack_reconcile_cron_authorized",
+      "defined_in": "20260926223426_paystack_reconcile_cron_schedule.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_metadata jsonb"
+        "p_secret text"
       ]
     },
     {
@@ -8421,7 +8830,7 @@
     {
       "kind": "function",
       "name": "queue_payment_lifecycle_email",
-      "defined_in": "20260822170000_resend_email_subsystem.sql",
+      "defined_in": "20261005080000_canonical_email_app_host.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8432,7 +8841,7 @@
     {
       "kind": "function",
       "name": "queue_subscription_lifecycle_email",
-      "defined_in": "20260822170000_resend_email_subsystem.sql",
+      "defined_in": "20261005080000_canonical_email_app_host.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8520,12 +8929,23 @@
     {
       "kind": "function",
       "name": "reconcile_staff_offboarding_active_configuration",
-      "defined_in": "20260925002000_staff_offboarding_active_configuration_continuity.sql",
+      "defined_in": "20260925002050_staff_offboarding_active_configuration_continuity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_ai_memory",
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_subject_type text, p_subject_id uuid, p_predicate text, p_object_text text, p_object_id uuid, p_source_type text, p_source_id uuid, p_confidence numeric, p_valid_from timestamptz, p_valid_to timestamptz, p_metadata jsonb"
       ]
     },
     {
@@ -8625,7 +9045,7 @@
       "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_decision_id uuid, p_actual_outcome text, p_what_worked text, p_what_learned text, p_tags text[]"
       ]
@@ -8639,6 +9059,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_rule_id text, p_symptom_metric text, p_cause_metric text, p_headline text, p_relationship text, p_impact_amount numeric, p_severity text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_discovery_observation",
+      "defined_in": "20260929090050_discovery_observation_write_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_target_id uuid, p_engine text, p_avenize_present boolean, p_avenize_cited boolean, p_citation_url text, p_position int4, p_competitors jsonb, p_ai_statement text, p_notes text, p_observed_by uuid, p_observed_at timestamptz"
       ]
     },
     {
@@ -8677,12 +9108,45 @@
     {
       "kind": "function",
       "name": "record_invoice_payment",
-      "defined_in": "20260914172208_security_harden_invoice_payment_mutation_v1.sql",
+      "defined_in": "20261003000003_security_redteam_invoice_tenant_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
         "p_invoice_id uuid, p_amount numeric, p_payment_method text, p_reference text, p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_manual_payment",
+      "defined_in": "20261003000005_security_redteam_payment_ledger_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_type text, p_amount numeric, p_method text, p_reference text, p_description text, p_category text, p_invoice_id uuid, p_invoice_number text, p_client_name text, p_date date, p_notes text, p_currency text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_meeting_join_attempt",
+      "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_meeting_id uuid, p_guest_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "record_meeting_participant_event",
+      "defined_in": "20260926152642_meeting_attendance_connection_restore_fix.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_meeting_id uuid, p_participant_id uuid, p_event_type text, p_metadata jsonb"
       ]
     },
     {
@@ -8805,6 +9269,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_run_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "release_organization_legal_hold",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_hold_id uuid"
       ]
     },
     {
@@ -8937,6 +9412,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_error_id uuid, p_resolution_note text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "resolve_tax_rule",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_legal_entity_id uuid, p_tax_type text, p_as_of date"
       ]
     },
     {
@@ -9315,6 +9801,17 @@
     },
     {
       "kind": "function",
+      "name": "run_platform_health_check",
+      "defined_in": "20260921100000_pg_cron_platform_health_check.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "run_recommendation_rules",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -9344,6 +9841,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_report_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "run_scenario_rehearsal",
+      "defined_in": "20260927090000_scenario_rehearsal_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_scenario text, p_inputs jsonb"
       ]
     },
     {
@@ -9432,6 +9940,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sanitize_comment_mentions",
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9916,6 +10435,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "start_privacy_processing_run",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_organization_id uuid, p_notes text"
       ]
     },
     {
@@ -10482,6 +11012,17 @@
     },
     {
       "kind": "function",
+      "name": "upsert_organization_retention_policy",
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_organization_id uuid, p_retention_days int4, p_deletion_grace_days int4, p_export_window_days int4, p_processing_enabled boolean, p_notes text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "upsert_platform_oncall",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
@@ -10559,6 +11100,28 @@
     },
     {
       "kind": "function",
+      "name": "validate_finance_global_dimensions",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "validate_global_business_structure_links",
+      "defined_in": "20260927031925_global_business_structure_parent_integrity_v1.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "validate_invite_token",
       "defined_in": "999_security_fixes.sql",
       "repairable": false,
@@ -10625,6 +11188,17 @@
     },
     {
       "kind": "function",
+      "name": "verify_webhook_dispatch_secret",
+      "defined_in": "20260928203000_webhook_delivery_dispatch.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_secret text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "workflow_funnel",
       "defined_in": "20260101000010_owner_intelligence.sql",
       "repairable": false,
@@ -10660,8 +11234,24 @@
     },
     {
       "kind": "bucket",
+      "name": "data-exports",
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "bucket",
       "name": "documents",
       "defined_in": "1001_documents_storage_bucket.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "bucket",
+      "name": "files",
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
@@ -10711,6 +11301,9 @@
     ],
     "accept_portal_invitation": [
       "p_token text"
+    ],
+    "account_deletion_retention_check": [
+      "p_request_id uuid"
     ],
     "acknowledge_incident": [
       "p_incident_id uuid, p_reason text"
@@ -10875,6 +11468,9 @@
     "calculate_level": [
       "p_xp int4"
     ],
+    "can_access_marketplace": [
+      "p_business_id uuid, p_product_code text"
+    ],
     "can_access_module": [
       "p_business_id uuid, p_module_key text"
     ],
@@ -10923,6 +11519,9 @@
     "check_deal_automations": [
       ""
     ],
+    "check_edge_rate_limit": [
+      "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4"
+    ],
     "check_in_attendee": [
       "p_registration_id uuid"
     ],
@@ -10937,6 +11536,9 @@
     ],
     "check_task_automations": [
       ""
+    ],
+    "claim_account_deletion_requests": [
+      "p_limit int4"
     ],
     "claim_sarah_action": [
       "p_run_id uuid, p_action_payload jsonb"
@@ -11019,6 +11621,9 @@
     "convert_currency": [
       "p_amount numeric, p_from_currency text, p_to_currency text"
     ],
+    "convert_currency_strict": [
+      "p_amount numeric, p_from_currency text, p_to_currency text, p_as_of date"
+    ],
     "copilot_daily_usage": [
       "p_business_id uuid"
     ],
@@ -11036,6 +11641,9 @@
     ],
     "cost_governor_rollup": [
       "p_business_id uuid"
+    ],
+    "country_market_analysis": [
+      "p_business_id uuid, p_target_country text, p_source_country text, p_days int4"
     ],
     "create_action_task": [
       "p_action_id uuid, p_title text, p_assignee_id uuid, p_due_date date, p_priority text"
@@ -11092,8 +11700,14 @@
     "create_notification": [
       "p_user_id uuid, p_business_id uuid, p_title text, p_message text, p_category notification_category, p_channel notification_channel, p_entity_type text, p_entity_id uuid, p_data jsonb, p_action_url text, p_action_text text, p_scheduled_for timestamptz"
     ],
+    "create_organization_legal_hold": [
+      "p_organization_id uuid, p_scope_type text, p_scope_id uuid, p_data_domain text, p_reason text"
+    ],
     "create_portal_session": [
       "p_invitation_id uuid"
+    ],
+    "create_project_from_template": [
+      "p_business_id uuid, p_template_id uuid, p_project_name text, p_description text, p_owner_id uuid, p_due_date date"
     ],
     "create_quote": [
       "p_lead_id uuid, p_title text, p_items jsonb, p_request_id uuid, p_subtotal numeric, p_vat numeric, p_valid_until timestamptz, p_assigned_to uuid"
@@ -11334,6 +11948,9 @@
     "feature_discovery": [
       "p_business_id uuid"
     ],
+    "finalize_account_deletion": [
+      "p_request_id uuid, p_success boolean, p_note text"
+    ],
     "finalize_capture_attachment": [
       "p_attachment_id uuid, p_size_bytes int8, p_width int4, p_height int4, p_duration_seconds int4"
     ],
@@ -11437,6 +12054,9 @@
     "get_exchange_rate": [
       "p_from_currency text, p_to_currency text"
     ],
+    "get_exchange_rate_strict": [
+      "p_from_currency text, p_to_currency text, p_as_of date"
+    ],
     "get_full_team": [
       "p_staff_id uuid"
     ],
@@ -11465,6 +12085,15 @@
     "get_org_chart": [
       "",
       "p_business_id uuid"
+    ],
+    "get_organization_consolidated_metrics": [
+      "p_organization_id uuid, p_days int4"
+    ],
+    "get_organization_consolidation_scope": [
+      "p_organization_id uuid"
+    ],
+    "get_organization_operating_structure": [
+      "p_organization_id uuid"
     ],
     "get_pending_approvals": [
       ""
@@ -11542,6 +12171,9 @@
     ],
     "graph_overview": [
       "p_business_id uuid"
+    ],
+    "growth_unit_economics": [
+      "p_business_id uuid, p_days int4"
     ],
     "handle_new_business_defaults": [
       ""
@@ -11678,6 +12310,9 @@
     "list_capture_attachments": [
       "p_event_id uuid, p_limit int4"
     ],
+    "list_exportable_business_tables": [
+      ""
+    ],
     "list_metric_targets": [
       "p_business_id uuid"
     ],
@@ -11717,6 +12352,9 @@
     "mark_automation_run_success": [
       "p_run_id uuid"
     ],
+    "mark_chat_conversation_read": [
+      "p_conversation_id uuid"
+    ],
     "mark_notification_read": [
       "p_notification_id uuid, p_user_id uuid"
     ],
@@ -11731,6 +12369,9 @@
     ],
     "market_intelligence": [
       "p_metric text, p_geography text"
+    ],
+    "market_voice_overview": [
+      "p_business_id uuid, p_days int4"
     ],
     "meeting_analytics": [
       "p_period_days int4",
@@ -11751,6 +12392,9 @@
     ],
     "next_best_action": [
       "p_business_id uuid"
+    ],
+    "notify_comment_mentions": [
+      ""
     ],
     "notify_critical_recommendation": [
       ""
@@ -11805,6 +12449,9 @@
     ],
     "payment_is_e2e_test": [
       "p_metadata jsonb"
+    ],
+    "paystack_reconcile_cron_authorized": [
+      "p_secret text"
     ],
     "pending_payment_requests": [
       ""
@@ -11893,6 +12540,9 @@
     "reconcile_staff_offboarding_active_configuration": [
       ""
     ],
+    "record_ai_memory": [
+      "p_business_id uuid, p_subject_type text, p_subject_id uuid, p_predicate text, p_object_text text, p_object_id uuid, p_source_type text, p_source_id uuid, p_confidence numeric, p_valid_from timestamptz, p_valid_to timestamptz, p_metadata jsonb"
+    ],
     "record_analytics_event": [
       "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
       "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text",
@@ -11926,6 +12576,9 @@
     "record_diagnosis": [
       "p_business_id uuid, p_rule_id text, p_symptom_metric text, p_cause_metric text, p_headline text, p_relationship text, p_impact_amount numeric, p_severity text"
     ],
+    "record_discovery_observation": [
+      "p_business_id uuid, p_target_id uuid, p_engine text, p_avenize_present boolean, p_avenize_cited boolean, p_citation_url text, p_position int4, p_competitors jsonb, p_ai_statement text, p_notes text, p_observed_by uuid, p_observed_at timestamptz"
+    ],
     "record_discovery_referral": [
       "p_business_id uuid, p_source text, p_medium text, p_campaign text, p_content_url text, p_referrer text, p_landing_path text, p_entity_type text, p_entity_id uuid"
     ],
@@ -11937,6 +12590,15 @@
     ],
     "record_invoice_payment": [
       "p_invoice_id uuid, p_amount numeric, p_payment_method text, p_reference text, p_business_id uuid"
+    ],
+    "record_manual_payment": [
+      "p_type text, p_amount numeric, p_method text, p_reference text, p_description text, p_category text, p_invoice_id uuid, p_invoice_number text, p_client_name text, p_date date, p_notes text, p_currency text"
+    ],
+    "record_meeting_join_attempt": [
+      "p_meeting_id uuid, p_guest_token text"
+    ],
+    "record_meeting_participant_event": [
+      "p_meeting_id uuid, p_participant_id uuid, p_event_type text, p_metadata jsonb"
     ],
     "record_otp_verification": [
       "p_pin_id text, p_success boolean"
@@ -11971,6 +12633,9 @@
     ],
     "reject_sarah_action": [
       "p_run_id uuid, p_reason text"
+    ],
+    "release_organization_legal_hold": [
+      "p_hold_id uuid"
     ],
     "reprocess_failed_automations": [
       ""
@@ -12007,6 +12672,9 @@
     ],
     "resolve_platform_error": [
       "p_error_id uuid, p_resolution_note text"
+    ],
+    "resolve_tax_rule": [
+      "p_legal_entity_id uuid, p_tax_type text, p_as_of date"
     ],
     "respond_to_quote": [
       "p_token text, p_accept boolean"
@@ -12110,6 +12778,9 @@
     "run_operational_intelligence_escalations": [
       ""
     ],
+    "run_platform_health_check": [
+      ""
+    ],
     "run_recommendation_rules": [
       "p_business_id uuid"
     ],
@@ -12118,6 +12789,9 @@
     ],
     "run_report": [
       "p_report_id uuid"
+    ],
+    "run_scenario_rehearsal": [
+      "p_business_id uuid, p_scenario text, p_inputs jsonb"
     ],
     "run_scheduled_workflows": [
       ""
@@ -12142,6 +12816,9 @@
     ],
     "sales_performance_intelligence": [
       "p_business_id uuid"
+    ],
+    "sanitize_comment_mentions": [
+      ""
     ],
     "sanitize_platform_payload": [
       "p_payload jsonb"
@@ -12274,6 +12951,9 @@
     ],
     "start_meeting": [
       "p_meeting_id uuid"
+    ],
+    "start_privacy_processing_run": [
+      "p_organization_id uuid, p_notes text"
     ],
     "start_time_tracking": [
       "p_description text, p_task_id uuid, p_project_id uuid, p_tags text[]"
@@ -12429,6 +13109,9 @@
     "update_user_streak": [
       "p_user_id uuid"
     ],
+    "upsert_organization_retention_policy": [
+      "p_organization_id uuid, p_retention_days int4, p_deletion_grace_days int4, p_export_window_days int4, p_processing_enabled boolean, p_notes text"
+    ],
     "upsert_platform_oncall": [
       "p_id uuid, p_name text, p_email text, p_phone text, p_channel text, p_is_active boolean"
     ],
@@ -12450,6 +13133,12 @@
     "validate_customer_success_tenant_links": [
       ""
     ],
+    "validate_finance_global_dimensions": [
+      ""
+    ],
+    "validate_global_business_structure_links": [
+      ""
+    ],
     "validate_invite_token": [
       "p_token text"
     ],
@@ -12468,6 +13157,9 @@
     "verify_portal_session": [
       "p_token text"
     ],
+    "verify_webhook_dispatch_secret": [
+      "p_secret text"
+    ],
     "workflow_funnel": [
       "p_business_id uuid"
     ]
@@ -12477,29 +13169,36 @@
     "ask-avenize",
     "campaign-send",
     "capture-process",
+    "discovery-source-ingest",
+    "dispatch-webhook-deliveries",
     "dispatch-webhooks",
     "email-service",
     "execute-automation",
+    "export-business-data",
     "paddle-checkout",
     "paddle-verify",
     "paddle-webhook",
     "parse-intent",
     "paystack-initialize",
+    "paystack-plan-catalog-sync",
     "paystack-reconcile",
     "paystack-reconcile-cron",
     "paystack-verify",
     "paystack-webhook",
     "platform-health-check",
     "portal-invitation-send",
+    "process-account-deletions",
     "resend-webhook",
     "sarah-adjudicate",
     "sarah-approval",
+    "sarah-decision",
     "sarah-delegate",
     "sarah-execute",
     "sarah-plan",
     "sarah-specialist-run",
     "subscription-checkout",
     "subscription-management",
+    "transcribe-meeting",
     "webauthn"
   ],
   "frontend": {
@@ -12508,6 +13207,8 @@
       "accounts",
       "activity_timeline",
       "ai_agents",
+      "ai_memory_entries",
+      "ai_skill_definitions",
       "analytics_events",
       "announcement_views",
       "announcements",
@@ -12547,6 +13248,10 @@
       "business_events",
       "business_feature_overrides",
       "business_locations",
+      "business_object_fields",
+      "business_object_relations",
+      "business_object_views",
+      "business_objects",
       "business_risks",
       "business_subscriptions",
       "businesses",
@@ -12555,7 +13260,9 @@
       "channels",
       "chat_conversations",
       "chat_messages",
+      "comment_attachments",
       "comments",
+      "commercial_prices",
       "commission_rules",
       "commissions",
       "company_documents",
@@ -12574,13 +13281,11 @@
       "deal_analytics",
       "deals",
       "debtors",
-      "decision_log",
       "decisions",
       "delivery_orders",
       "demand_activity",
       "departments",
       "discovery_brand_checks",
-      "discovery_observations",
       "discovery_referrals",
       "discovery_targets",
       "document_folders",
@@ -12595,6 +13300,7 @@
       "expense_claims",
       "feature_flags",
       "field_visits",
+      "file_attachments",
       "forecast_integrity",
       "functional_role_tools",
       "functional_roles",
@@ -12626,11 +13332,13 @@
       "leave_types",
       "legal_cases",
       "legal_contracts",
+      "legal_entities",
       "legal_obligations",
       "liabilities",
       "loans",
       "maintenance_requests",
       "market_intelligence_signals",
+      "market_voice_observations",
       "meeting_actions",
       "meeting_captures",
       "meeting_chat_messages",
@@ -12638,6 +13346,7 @@
       "meeting_media",
       "meeting_participant_events",
       "meeting_participants",
+      "meeting_transcripts",
       "meetings",
       "merit_entries",
       "message_reactions",
@@ -12646,9 +13355,14 @@
       "monitors",
       "notification_preferences",
       "notifications",
+      "operating_units",
       "operational_intelligence_case_actions",
       "operational_intelligence_cases",
+      "organization_data_retention_policies",
+      "organization_legal_holds",
+      "organization_memberships",
       "organizational_memory",
+      "organizations",
       "payments",
       "payroll_items",
       "payroll_records",
@@ -12665,9 +13379,11 @@
       "portal_accounts",
       "portal_invitations",
       "pre_call_briefing",
+      "privacy_processing_runs",
       "process_drift_findings",
       "process_workflows",
       "products",
+      "project_templates",
       "projects",
       "properties",
       "property_commissions",
@@ -12705,6 +13421,7 @@
       "smart_call_list",
       "social_metrics",
       "social_posts",
+      "sso_connections",
       "sso_providers",
       "staff",
       "staff_assignments",
@@ -12744,6 +13461,7 @@
       "webhook_logs",
       "webhooks",
       "wht_records",
+      "work_dependencies",
       "workflow_runs",
       "workflows"
     ],
@@ -12767,6 +13485,7 @@
       "business_relationships",
       "business_search",
       "business_value_ledger",
+      "can_access_marketplace",
       "can_access_module",
       "cancel_subscription",
       "capacity_intelligence",
@@ -12787,6 +13506,7 @@
       "convenience_index",
       "convert_currency",
       "cost_governor",
+      "country_market_analysis",
       "create_action_task",
       "create_business_and_owner",
       "create_capture",
@@ -12799,8 +13519,11 @@
       "create_journal_entry_with_lines",
       "create_lead_request",
       "create_meeting",
+      "create_organization_legal_hold",
+      "create_project_from_template",
       "create_quote",
       "create_receipt_upload_path",
+      "create_recording_upload_path",
       "create_requisition",
       "create_sales_order",
       "create_subsidiary",
@@ -12851,6 +13574,9 @@
       "get_monitoring_summary",
       "get_my_channels",
       "get_org_chart",
+      "get_organization_consolidated_metrics",
+      "get_organization_consolidation_scope",
+      "get_organization_operating_structure",
       "get_pricing_tiers",
       "get_quote_by_token",
       "get_signature_request_by_token",
@@ -12858,6 +13584,7 @@
       "governance_overview",
       "governance_self_health",
       "graph_overview",
+      "growth_unit_economics",
       "incidents_feed",
       "increment_capture_view",
       "increment_saved_search_use",
@@ -12878,9 +13605,11 @@
       "list_platform_thresholds",
       "log_platform_error",
       "log_security_event",
+      "mark_chat_conversation_read",
       "mark_recommendation_acted",
       "mark_signature_viewed",
       "market_intelligence",
+      "market_voice_overview",
       "meeting_analytics",
       "monthly_review",
       "my_context",
@@ -12903,19 +13632,26 @@
       "recall_similar_problems",
       "recommend_plan",
       "recommendation_effectiveness",
+      "record_ai_memory",
       "record_analytics_event",
       "record_announcement_view",
       "record_audit",
       "record_auth_failure",
       "record_board_vote",
       "record_business_capture",
+      "record_decision_learning",
+      "record_discovery_observation",
       "record_discovery_referral",
       "record_invoice_payment",
+      "record_manual_payment",
+      "record_meeting_join_attempt",
+      "record_meeting_participant_event",
       "record_recommendation_outcome",
       "record_signature",
       "refresh_business_metrics",
       "register_for_event",
       "reject_receipt",
+      "release_organization_legal_hold",
       "request_account_deletion",
       "request_plan_payment",
       "request_time_off",
@@ -12949,6 +13685,7 @@
       "run_integrity_scan",
       "run_recommendation_rules",
       "run_reconciliation",
+      "run_scenario_rehearsal",
       "run_simulation",
       "run_system_health_audit",
       "said_vs_used",
@@ -12971,6 +13708,7 @@
       "set_recommendation_decision",
       "start_approval_protocol",
       "start_meeting",
+      "start_privacy_processing_run",
       "start_time_tracking",
       "stop_time_tracking",
       "submit_requisition",
@@ -12984,12 +13722,15 @@
       "update_platform_incident",
       "update_platform_threshold",
       "update_user_engagement",
+      "upsert_organization_retention_policy",
       "upsert_platform_oncall"
     ],
     "buckets": [
       "avatars",
       "brand-assets",
+      "data-exports",
       "documents",
+      "files",
       "meeting-captures",
       "meeting-recordings",
       "receipts",
@@ -12998,14 +13739,17 @@
     "edge_functions": [
       "ask-avenize",
       "campaign-send",
+      "discovery-source-ingest",
       "dispatch-webhooks",
       "execute-automation",
+      "export-business-data",
       "paystack-reconcile",
       "portal-invitation-send",
       "sarah-adjudicate",
       "sarah-approval",
       "sarah-execute",
       "sarah-plan",
+      "transcribe-meeting",
       "webauthn"
     ]
   }

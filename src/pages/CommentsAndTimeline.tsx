@@ -265,7 +265,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
         mentionedUserIds = mentionedUsers?.map(u => u.user_id) || []
       }
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('comments')
         .insert({
           business_id: staff.business_id,
