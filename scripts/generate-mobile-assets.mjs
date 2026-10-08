@@ -3,10 +3,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 // Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app shows the real brand instead of the stock Capacitor
-// template resources (which shipped a #5FB AFF blue placeholder glyph).
+// the installed app uses the same temporary layered structural identity as the web app.
 const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#D4AF37'
+const BRAND_MAIN = '#086CFF'
+const BRAND_ACCENT = '#0ED7FF'
 const GROUND = '#FFFFFF'
 
 const source = readFileSync('public/logo.svg', 'utf8')
@@ -19,7 +19,7 @@ function svgPage(innerContent, size, markScale, ground, rounded) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/>
+      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
     </linearGradient>
   </defs>
   ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}

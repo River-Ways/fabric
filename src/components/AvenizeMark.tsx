@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react'
+import { useId, type SVGProps } from 'react'
 
 interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
   size?: number
@@ -6,10 +6,11 @@ interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
 }
 
 /**
- * Canonical Avenize Business Architecture mark.
+ * Canonical Avenize structural mark.
  *
- * Three structural planes express the business foundation, value flow and
- * connected operating structure. The negative space creates an abstract A.
+ * Three interlocking planes express connected business structure and movement.
+ * The middle plane carries Avenize's blue energy; the mark remains geometric,
+ * legible and standalone at app-icon/favicons sizes.
  */
 export function AvenizeMark({
   size = 24,
@@ -17,8 +18,8 @@ export function AvenizeMark({
   className = '',
   ...props
 }: AvenizeMarkProps) {
-  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-brand-navy)'
-  const accent = variant === 'mono' ? 'currentColor' : 'var(--av-brand-gold)'
+  const gradientId = useId().replace(/:/g, '')
+  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-mark-navy, #0B1F44)'
 
   return (
     <svg
@@ -33,10 +34,20 @@ export function AvenizeMark({
       {...props}
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
-      <path d="M7 22.5 32 7l25 15.5-8 5L32 17 15 27.5 7 22.5Z" fill={primary} />
-      <path d="M7 35 32 19.5 57 35l-8 5L32 29.5 15 40 7 35Z" fill={accent} />
-      <path d="M15 40 23 45v9.2L32 59l9-4.8V45l8-5v9L32 61 15 49v-9Z" fill={primary} />
-      <path d="m27.5 35.5 4.5-2.8 4.5 2.8-4.5 2.8-4.5-2.8Z" fill="white" opacity=".96" />
+      {variant === 'brand' ? (
+        <defs>
+          <linearGradient id={gradientId} x1="7" y1="22" x2="57" y2="35" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="var(--av-mark-blue, #086CFF)" />
+            <stop offset="1" stopColor="var(--av-mark-cyan, #0ED7FF)" />
+          </linearGradient>
+        </defs>
+      ) : null}
+      <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill={primary} />
+      <path
+        d="M7 29 32 15l25 14v7L32 22 7 36v-7Z"
+        fill={variant === 'brand' ? `url(#${gradientId})` : 'currentColor'}
+      />
+      <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill={primary} />
     </svg>
   )
 }
