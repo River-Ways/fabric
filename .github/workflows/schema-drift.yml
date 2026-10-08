@@ -95,6 +95,17 @@ jobs:
       - name: Verify no control without a consequence
         run: python3 scripts/check_dead_ui.py
 
+  shadowed-columns:
+    # Every CREATE TABLE uses IF NOT EXISTS, so a table declared more than once
+    # silently keeps its FIRST definition. A column introduced only by a later
+    # file is never created and surfaces much later as a runtime 42703. The
+    # baseline records the debt that remains; the check fails on new debt.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Detect shadowed table definitions
+        run: python3 scripts/check_shadowed_table_definitions.py
+
   governance:
     runs-on: ubuntu-latest
     steps:

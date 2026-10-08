@@ -192,6 +192,17 @@ def main() -> int:
         if missing:
             shadowed[table] = sorted(missing)
 
+    if '--write-baseline' in sys.argv:
+        # Regenerate after a deliberate repair. The baseline records the debt
+        # that remains, so the check only ever fails on NEW shadowed columns.
+        os.makedirs(os.path.dirname(BASELINE), exist_ok=True)
+        with open(BASELINE, 'w') as fh:
+            json.dump({'shadowed': shadowed}, fh, indent=2, sort_keys=True)
+            fh.write('\n')
+        print(f'wrote {os.path.relpath(BASELINE, REPO)}: '
+              f'{len(shadowed)} table(s), {sum(len(v) for v in shadowed.values())} column(s)')
+        return 0
+
     known: dict[str, list[str]] = {}
     if os.path.exists(BASELINE):
         with open(BASELINE) as fh:

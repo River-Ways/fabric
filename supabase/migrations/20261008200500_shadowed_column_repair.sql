@@ -52,25 +52,13 @@ DO $t_attendance_records$ BEGIN
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS adjusted_by UUID;
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS adjustment_reason TEXT;
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_in_device TEXT;
-  ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_in_lat DECIMAL(10,8);
-  ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_in_lng DECIMAL(11,8);
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_in_location TEXT;
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_in_within_geo_fence BOOLEAN;
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_out_device TEXT;
-  ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_out_lat DECIMAL(10,8);
-  ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_out_lng DECIMAL(11,8);
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS check_out_location TEXT;
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS is_auto_check_out BOOLEAN DEFAULT FALSE;
   ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS is_manual_adjustment BOOLEAN DEFAULT FALSE;
-  ALTER TABLE public.attendance_records ADD COLUMN IF NOT EXISTS work_hours DECIMAL(5,2);
 END $t_attendance_records$;
-
--- ---------- audit_logs ----------
-DO $t_audit_logs$ BEGIN
-  IF to_regclass('public.audit_logs') IS NULL THEN RETURN; END IF;
-  ALTER TABLE public.audit_logs ADD COLUMN IF NOT EXISTS changed_fields TEXT[];
-  ALTER TABLE public.audit_logs ADD COLUMN IF NOT EXISTS session_id TEXT;
-END $t_audit_logs$;
 
 -- ---------- automation_runs ----------
 DO $t_automation_runs$ BEGIN
@@ -361,12 +349,6 @@ DO $t_loans$ BEGIN
   ALTER TABLE public.loans ADD COLUMN IF NOT EXISTS tenure_months INTEGER;
 END $t_loans$;
 
--- ---------- maintenance_records ----------
-DO $t_maintenance_records$ BEGIN
-  IF to_regclass('public.maintenance_records') IS NULL THEN RETURN; END IF;
-  ALTER TABLE public.maintenance_records ADD COLUMN IF NOT EXISTS priority TEXT DEFAULT 'medium';
-END $t_maintenance_records$;
-
 -- ---------- maintenance_schedules ----------
 DO $t_maintenance_schedules$ BEGIN
   IF to_regclass('public.maintenance_schedules') IS NULL THEN RETURN; END IF;
@@ -623,8 +605,6 @@ DECLARE
   v_rec RECORD;
 BEGIN
   FOR v_rec IN
-    SELECT 'attendance_records'::text AS tbl, 'work_hours'::text AS col
-    UNION ALL
     SELECT 'avenize_audit_events'::text AS tbl, 'action'::text AS col
     UNION ALL
     SELECT 'bank_accounts'::text AS tbl, 'account_name'::text AS col
@@ -944,19 +924,12 @@ BEGIN
       ('attendance_records', 'adjusted_by'),
       ('attendance_records', 'adjustment_reason'),
       ('attendance_records', 'check_in_device'),
-      ('attendance_records', 'check_in_lat'),
-      ('attendance_records', 'check_in_lng'),
       ('attendance_records', 'check_in_location'),
       ('attendance_records', 'check_in_within_geo_fence'),
       ('attendance_records', 'check_out_device'),
-      ('attendance_records', 'check_out_lat'),
-      ('attendance_records', 'check_out_lng'),
       ('attendance_records', 'check_out_location'),
       ('attendance_records', 'is_auto_check_out'),
       ('attendance_records', 'is_manual_adjustment'),
-      ('attendance_records', 'work_hours'),
-      ('audit_logs', 'changed_fields'),
-      ('audit_logs', 'session_id'),
       ('automation_runs', 'duration_ms'),
       ('avenize_audit_events', 'action'),
       ('avenize_audit_events', 'actor_id'),
@@ -1116,7 +1089,6 @@ BEGIN
       ('loans', 'principal_amount'),
       ('loans', 'staff_id'),
       ('loans', 'tenure_months'),
-      ('maintenance_records', 'priority'),
       ('maintenance_schedules', 'asset_id'),
       ('maintenance_schedules', 'interval_days'),
       ('maintenance_schedules', 'interval_usage_hours'),

@@ -58,6 +58,14 @@ CREATE_TABLE_RE = re.compile(
     r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s*\(',
     re.IGNORECASE,
 )
+ALTER_TABLE_RE = re.compile(
+    r'ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?',
+    re.IGNORECASE,
+)
+ADD_COLUMN_RE = re.compile(
+    r'ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?([a-z_][a-z0-9_]*)"?)',
+    re.IGNORECASE,
+)
 ALTER_ADD_RE = re.compile(
     r'ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?'
     r'\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?([a-z_][a-z0-9_]*)"?)',
@@ -162,8 +170,16 @@ def scan():
             body = extract_body(sql, sql.index('(', m.end() - 1))
             declarations.setdefault(table, []).append((fname, parse_columns(body)))
 
-        for m in ALTER_ADD_RE.finditer(sql):
-            added.add((m.group(1).lower(), m.group(2).lower()))
+        # Credit every ADD COLUMN in a statement, not just the first: an
+        # ALTER TABLE may add many columns at once, and crediting only one made
+        # already-repaired columns look unhandled (the same defect the checker had).
+        for stmt in sql.split(';'):
+            tm = ALTER_TABLE_RE.search(stmt)
+            if not tm:
+                continue
+            table = tm.group(1).lower()
+            for cm in ADD_COLUMN_RE.finditer(stmt):
+                added.add((table, cm.group(1).lower()))
 
     return declarations, added
 
