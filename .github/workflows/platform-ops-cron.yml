@@ -12,9 +12,11 @@ on:
     # 288 billed runs/day against a 2,000 minute/month private-repo allowance —
     # roughly 9x the entire quota — which exhausted the allowance and stopped
     # GitHub allocating runners to every workflow (runner_id 0, zero steps).
-    # Hourly keeps an out-of-band liveness check. Use workflow_dispatch for an
-    # immediate check.
-    - cron: '17 * * * *'
+    # Hourly was still 24 billed runs/day (~720 minutes/month, 36% of the
+    # GitHub Free allowance) for an out-of-band backstop whose real check runs
+    # every 5 minutes in-database via pg_cron. 4 runs/day keeps the liveness
+    # signal at negligible cost. Use workflow_dispatch for an immediate check.
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 concurrency:

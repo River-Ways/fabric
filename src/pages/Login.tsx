@@ -191,7 +191,17 @@ export default function Login() {
             </div>
             <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
             <button type="button" onClick={() => { setUseBackupCode(v => !v); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>{useBackupCode ? 'Use authentication code instead' : 'Use a backup code instead'}</button>
-            <button type="button" onClick={async () => { await supabase.auth.signOut(); setMfaChallenge(null); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Back to sign in</button>
+            <button type="button" onClick={async () => {
+              // scope MUST be 'local'. supabase-js defaults signOut() to
+              // scope: 'global', so abandoning the MFA challenge would revoke
+              // every session on every device — the user would be signed out of
+              // their phone and other browser too, having only cancelled a
+              // prompt. Abandoning a challenge ends this device's session only.
+              await supabase.auth.signOut({ scope: 'local' })
+              setMfaChallenge(null)
+              setMfaCode('')
+              setError(null)
+            }} className="w-full text-center text-xs transition" style={{ color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Back to sign in</button>
           </form>
         ) : (
           <>

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 621
+    "functions": 622
   },
   "functions": [
     {
@@ -1292,7 +1292,7 @@
       "signature": ""
     },
     {
-      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "defined_in": "20261008120000_repair_inventory_low_field_resolution.sql",
       "frontend_referenced": false,
       "name": "emit_inventory_low",
       "security_sensitive": true,
@@ -2534,6 +2534,13 @@
       "defined_in": "20260822125000_manual_payment_flow.sql",
       "frontend_referenced": false,
       "name": "my_payment_request",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzc_my_security_events.sql",
+      "frontend_referenced": true,
+      "name": "my_security_events",
       "security_sensitive": true,
       "signature": ""
     },

@@ -5629,3 +5629,197 @@ All workflows on `bd7dece` failed in ~7s with **`steps=0`, `runner=''`** —
 failure occurs BEFORE runner allocation, the documented Session-61/62 condition.
 A green local matrix is the only available evidence until the owner resolves
 Settings -> Billing -> Actions spending limit/quota.
+
+## Session (2026-10-08): Huly/Horilla depth benchmark — three P0 capability-vs-reality gaps
+
+Directive: a final, depth-first benchmark against Huly (Business OS relationship
+model) and Horilla (HR depth), at SOURCE level, not README claims. Explicitly
+NOT another shallow 20-repo sweep. Governed by
+`docs/OPEN_SOURCE_CAPABILITY_CONSTITUTION.md` (learn before implementing; no
+dependency for a capability we already own).
+
+### The class all three P0s belong to
+**The codebase asserted a capability the running system did not have.** They
+were invisible to `check_migration_apply.py`, `tsc`, lint and 1088 unit tests,
+because none of them performs a write against a real database and observes the
+result. That is the principle Huly and Horilla both apply, and the one that
+found these.
+
+### P0-1 — every `products` write failed (`emit_inventory_low`)
+`059_event_emitter_triggers.sql` (re-declared in `109_...`) read
+`COALESCE((NEW).stock, (NEW).quantity, 0)` and
+`COALESCE((NEW).reorder_level, (NEW).reorder_point, 0)`. `products` has NONE of
+`quantity`/`reorder_level`/`reorder_point`. plpgsql resolves a record field at
+execution time and `COALESCE` evaluates every argument, so the absent columns
+resolved on EVERY write. The trigger is attached for INSERT **and** UPDATE:
+
+    INSERT INTO products (...) -> ERROR: column "quantity" not found in data type products
+
+Silently blocked product creation, inventory, PO goods receipt, and the
+InventoryLow event. Fixed by branching on `TG_TABLE_NAME`
+(`20261008120000_repair_inventory_low_field_resolution.sql`), the pattern
+`emit_payment_received` already uses correctly in the same file.
+
+- Did NOT add `quantity`/`reorder_level`/`reorder_point` to `products`:
+  `products.stock` + `low_stock_threshold` are canonical, and a second column
+  for the same fact is two representations that can disagree.
+- Did NOT set `search_path = ''` (the usual SECURITY DEFINER hardening): it is
+  **inherited by nested calls**, and `emit_business_event` references
+  `business_events` unqualified — pinning it broke the nested insert
+  (`relation "business_events" does not exist`). Observed in verification; the
+  first version of the fix introduced it.
+- A `CASE` cannot replace the `IF`: its branches compile together, so naming an
+  absent column raises regardless of which is selected. Also observed.
+- The `inventory` branch was kept (second stock model) but its absent
+  `reorder_point` fallback dropped, and the branch is now EXERCISED by the test
+  rather than left as dead code — same shape as the original defect.
+
+### P0-2 — `CREATE TABLE IF NOT EXISTS` in 998 was a silent skip
+`998_create_all_missing_tables.sql` declares its schema with `IF NOT EXISTS`, a
+no-op for the 20 of its 23 tables an earlier migration already created. Its
+columns never landed: `tasks.project_id` (the Task→Project link),
+`user_achievements.progress_*`, `user_learning`, `user_xp`, `tickets`,
+`stock_movements`, `analytics_events.properties`.
+`user_achievements` also had only a NON-unique index on
+`(user_id, achievement_key)`, so the app's `onConflict` upsert could not be
+inferred by Postgres and would have failed even with the columns present.
+Reconciled additively in `zzzzzzzz_reconcile_998_shadowed_columns.sql`, with
+duplicates collapsed first (keeping the highest-progress row) so the unique index
+can be built on a database that already holds them.
+
+### P0-3 — cancelling MFA signed the user out of EVERY device
+`supabase-js` declares `async signOut(options = { scope: 'global' })`. Login.tsx
+"Back to sign in" (the escape hatch from the MFA challenge) called
+`supabase.auth.signOut()` bare. A user who could not find their authenticator and
+cancelled was silently signed out of their phone and every other browser. Fixed
+to `{ scope: 'local' }`.
+
+The guard for exactly this class (`scripts/check_session_lifecycle.py`) **had
+never been wired into any workflow** — it inspected AuthContext only, and no CI
+job referenced it. Extended to scan all `src/**/*.ts*` for argument-less
+`.signOut()` (reporting file+line) and wired into a new `session-lifecycle` job
+in `ci.yml` + the security job in `avenize-chain-verification.yml`.
+**A gate that does not run is not a gate.**
+
+NOTE: "That session is too old to close automatically. Ask an admin to correct
+it." is NOT in this repo — no source, migration or doc contains it, and it is not
+a GoTrue string for a scope this app uses. Nothing was suppressed; the reachable
+lifecycle defect was the one above.
+
+### The guard
+`tests/database/09_trigger_field_resolution.sql`, wired into `ci.yml` and
+`avenize-chain-verification.yml`. 12 assertions. Detection MUST be dynamic: a
+static scan over `pg_proc.prosrc` gave SEVEN false positives, because a reference
+can be valid in one `TG_TABLE_NAME` branch and absent in another. The suite
+performs real writes (products, invoices→paid, payments, email_campaigns→sent,
+staff deactivate, inventory via a probe trigger) and asserts `InventoryLow` fires
+once on a crossing and not on a touch. NEGATIVE-TESTED: reintroducing the
+original `COALESCE` chain fails it with the exact production error.
+Suite is re-runnable via a fresh org/business per run (teardown is avoided:
+`audit_row_change` writes an audit_logs row for a deleted business, which
+violates `audit_logs_business_id_fkey` while the parent is still being removed).
+
+### Benchmark ledger + what was NOT done
+`docs/architecture/HULY_HORILLA_DEPTH_BENCHMARK_2026-10-08.md` (required format).
+Every "already equivalent" row verified against a real file, not asserted:
+`entity_relationships`/`link_entities`/`recursive_neighbors` (060) =
+Huly's generic edge model; `business_events` (058) + `useBusinessPulse` =
+per-object activity; `staff` profile fields + `department_id`/`manager_id`/
+`active` + `Avatar` + `staff_documents` + `leave_requests` = Horilla's HR
+primitives. **No Huly/Horilla code, dependency or visual pattern imported. No new
+dashboard, settings surface or module.** Neither benchmark justified one.
+
+### Verified
+tsc 0; lint exit 0 (warnings only, all pre-existing); vitest 1088/1088 (108
+files); schema-drift OK (262 tables/25 RPCs/5 buckets); design constitution PASS;
+pricing constitution HOLDS; session-lifecycle contract HOLDS; both workflows
+YAML-valid; contract manifest deterministic. Migration chain: 32 pre-existing
+failures on a fresh DB (committed baseline is 9 — pre-existing, NOT introduced);
+neither new file appears in the failure list and both sort AFTER every failing
+file. Pushed to `fix/session-lifecycle-global-signout` (PR #405).
+
+### BLOCKER (unchanged, account-level — not a code signal)
+GitHub Actions runner outage persists: `runner=(none)`, `steps=0`. Every job of
+every workflow fails before runner allocation, so CI cannot produce evidence and
+PR checks cannot go green. Owner action: Settings → Billing → confirm the Actions
+spending limit/quota. Local + deploy-path evidence is what this session reports.
+
+---
+
+## Session (2026-10-08, continued): CI runner outage - root cause PROVEN, onset corrected
+
+Directive: the GitHub Actions blocker is the next task; do NOT assume it is an
+account/billing issue; prove the root cause first and fix any repository-,
+workflow-, or configuration-side cause.
+
+### The methodological error that hid the truth
+
+The prior conclusion ("no runner since 2026-09-09") was built on **run
+conclusions**. That is the wrong field. A job that fails *before* runner
+allocation reports `failure` exactly like a job that ran and failed. The only
+field that proves allocation is `runner_id` (with `steps`). Re-measured on that:
+
+| Day | Jobs allocated | `runner_id=0` |
+|---|---|---|
+| 2026-10-02 | **139** | 170 |
+| 2026-10-03 | **0** | 1,360 |
+| 2026-10-03 to 10-08 | **0** | 1,620 scanned |
+
+Last allocation `2026-10-02T17:59:11Z` (`verify`, `runner_id=1000053650`,
+16 steps). **Corrected onset: 2026-10-02T17:59:11Z to 2026-10-03T00:00Z** - a
+threshold crossed during the Oct 3 burst, not a permanent account state.
+LESSON: never infer "no runner" from a run conclusion. Read `runner_id`.
+
+### The Dependabot "counter-example" - and why it is not one
+
+Dependabot runs still allocated runners after the outage
+(`runner_id=1000061801`, 5 steps, success, 2026-10-07). This looks like proof
+the account can still run jobs, hence that the cause is repository config.
+GitHub documents the opposite: Dependabot on standard hosted runners **does not
+count towards included Actions minutes** and **bypasses both Actions policy
+checks and disablement at the repository or organization level**. Its survival
+is *expected* under this failure mode. LESSON: an exemption is not a
+counter-example - check what is exempted before treating it as evidence.
+
+### Repository-side ruled out DECISIVELY (the zero-`uses:` probe)
+
+Built a temporary probe workflow with **zero `uses:` references** and
+`permissions: {}`. It still failed `runner_id=0`, `steps=0`. Nothing in
+workflow content can cause that - it eliminates action allowlisting, action
+resolution and checkout entirely. Also verified: 38/38 workflows parse, 57/57
+`active`, repo `disabled=false`/`archived=false`, labels standard,
+`schedule`-triggered runs fail identically (no fork possible), re-dispatch
+identical, self-hosted lane queued 43m28s and never allocated (no such runner
+registered). Probe branch deleted after use.
+
+### Shipped (commits 2eb9423, 882e9a9 on fix/session-lifecycle-global-signout)
+
+- `docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md` - corrected onset,
+  the allocation measurement, the Dependabot explanation, and the honest
+  limitation that an in-CI diagnostic cannot run during a *total* outage.
+- `.github/workflows/runner-probe.yml` - reproducible diagnostic, manual-only,
+  deliberately minimal (a test locks it that way).
+- `scripts/check-ci-runner-health.mjs` - names the account action; never blocks
+  the build when it cannot determine state. Verified against the live API.
+- `tests/frontend/lib/ciRunnerProbe.test.ts` - 17 tests. Negative-tested:
+  adding a `uses:` reference to the probe fails the guard.
+- Supersede note on the older `CI_RUNNER_OUTAGE.md` so the disproven onset
+  cannot be reused as a premise.
+
+### Verified
+typecheck 0 - **1105/1105** unit tests (109 files, +17) - lint 0 errors
+(pre-existing warnings only) - schema drift 0 - session-lifecycle HOLDS -
+design constitution PASS - pricing constitution HOLDS - contract manifest
+deterministic (0 diff) - all 38 workflows YAML-valid.
+
+### BLOCKER (unchanged in substance, corrected in diagnosis)
+Account-level. The token cannot read the account state - 403
+`Resource not accessible by integration` on `/users/{u}/settings/billing/actions`,
+`/repos/{r}/actions/permissions` (GET and PUT), `/actions/runners`,
+`/actions/runners/registration-token`, `/check-runs/{id}` and GraphQL
+`statusCheckRollup`. `GET /actions/cache/usage` does succeed (HTTP 200), so the
+token is valid and repo-scoped; the 403s are permission scope.
+**Owner action:** Settings -> Billing and plans -> confirm the Actions spending
+limit is not `$0`; then re-run `.github/workflows/runner-probe.yml` (single job,
+no dependencies). `PROBE COMPLETED SUCCESSFULLY` = allocation recovered.
+NOTE: the probe must land on `main` to be `workflow_dispatch`-able.

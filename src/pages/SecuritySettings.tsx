@@ -8,13 +8,16 @@ import { useFeatureFlag, FEATURE_FLAG_KEYS } from '../lib/useFeatureFlag'
 import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
 import { BetaBadge } from '../components/BetaTesterGate'
 import {
-  Shield, Smartphone, Key, Clock, CheckCircle2, Trash2, AlertTriangle, Clock4, Fingerprint
+  Shield, Smartphone, Key, Clock, CheckCircle2, Trash2, AlertTriangle, Clock4, Fingerprint, LogOut
 } from 'lucide-react'
 import { TOTP, Secret } from 'otpauth'
 import { hashBackupCode } from '../lib/mfa'
 import {
   registerPasskey, fetchMyPasskeys, revokePasskey, passkeysSupported, type PasskeyCredential,
 } from '../lib/passkeys'
+import {
+  fetchMySecurityEvents, securityEventLabel, securityEventTone, type SecurityEvent,
+} from '../lib/securityEvents'
 
 type MFAStatus = {
   enabled: boolean
@@ -33,6 +36,8 @@ type AuditLog = {
   created_at: string
   ip_address: string
 }
+
+type SignOutAllState = 'idle' | 'working' | 'failed'
 
 // Secure random string using crypto API
 function generateSecureRandom(length: number): string {
@@ -53,14 +58,15 @@ function generateBackupCodes(count: number): string[] {
 
 export default function SecuritySettings() {
   const navigate = useNavigate()
-  const { session, signOut } = useAuth()
+  const { session, signOutAllDevices } = useAuth()
   const { showToast } = useToast()
   const { track } = useAnalytics()
   const [mfa, setMfa] = useState<MFAStatus | null>(null)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
+  const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([])
+  const [signOutAllState, setSignOutAllState] = useState<SignOutAllState>('idle')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [signingOutEverywhere, setSigningOutEverywhere] = useState(false)
   const [showSetup2FA, setShowSetup2FA] = useState(false)
   const [setupStep, setSetupStep] = useState<'verify' | 'backup'>('verify')
   const [totpSecret, setTotpSecret] = useState('')
@@ -98,13 +104,25 @@ export default function SecuritySettings() {
       })
     }
 
+    // Authentication events (failed sign-ins, sign-ins, passkey changes) live in
+    // security_audit_log, scoped to the caller. audit_logs below is business
+    // record changes and is owner/admin-readable, so it is a supplementary
+    // source rather than the primary one for "activity on your account".
+    const events = await fetchMySecurityEvents(50)
+    setSecurityEvents(events)
+
     const { data: logsData, error: logsError } = await supabase
       .from('audit_logs')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(50)
 
-    if (mfaError || logsError) setLoadError('Security information could not be fully loaded. Check your connection and retry.')
+    // An ordinary employee is not permitted to read audit_logs, so its error is
+    // expected for them and must not be reported as a load failure — the
+    // security events above are the part of this panel that always applies.
+    if (mfaError || (logsError && events.length === 0)) {
+      setLoadError('Security information could not be fully loaded. Check your connection and retry.')
+    }
     setAuditLogs((logsData as AuditLog[]) ?? [])
     setLoading(false)
   }
@@ -144,6 +162,27 @@ export default function SecuritySettings() {
     const ok = await revokePasskey(credentialId)
     showToast(ok ? 'Passkey removed.' : 'Could not remove the passkey.', ok ? 'success' : 'error')
     if (ok) setPasskeys(await fetchMyPasskeys())
+  }
+
+  // Destructive and account-wide, so it confirms first and reports the real
+  // outcome. A failed revocation leaves this device signed in and says so —
+  // it must never look like a successful "signed out everywhere".
+  const handleSignOutAllDevices = async () => {
+    const confirmed = window.confirm(
+      'Sign out of every device?\n\nAll other devices will be signed out. This device will be signed out too.',
+    )
+    if (!confirmed) return
+
+    setSignOutAllState('working')
+    track(ANALYTICS_EVENTS.SETTINGS_SIGN_OUT_ALL_DEVICES, { setting: 'sign_out_all_devices' })
+
+    const ok = await signOutAllDevices()
+    if (!ok) {
+      setSignOutAllState('failed')
+      showToast('Could not sign out of all devices. You are still signed in here; try again.', 'error')
+      return
+    }
+    // On success the provider clears the session, so this page unmounts.
   }
 
   const setup2FA = async () => {
@@ -221,26 +260,6 @@ export default function SecuritySettings() {
     setSetupStep('backup')
     loadSecurity()
     showToast('2FA enabled successfully!', 'success')
-  }
-
-  /**
-   * Revoke every session for this account, not just this device.
-   * `scope: 'global'` is what makes this different from a normal sign-out --
-   * AuthContext.signOut uses scope 'local' on purpose so signing out on one
-   * device does not disturb the others. Here the user explicitly asked for
-   * all devices, so this call does the global revoke itself and then hands
-   * over to the normal local teardown.
-   */
-  const signOutEverywhere = async () => {
-    if (!confirm('Sign out of Avenize on every device, including this one?')) return
-    setSigningOutEverywhere(true)
-    const { error } = await supabase.auth.signOut({ scope: 'global' })
-    if (error) {
-      setSigningOutEverywhere(false)
-      showToast('Could not sign out all devices. Please try again.', 'error')
-      return
-    }
-    await signOut()
   }
 
   const disable2FA = async () => {
@@ -517,13 +536,19 @@ Each code can only be used once!`
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-medium">Active Sessions</h2>
               <button
-                onClick={signOutEverywhere}
-                disabled={signingOutEverywhere}
-                className="text-xs text-[var(--av-danger)] hover:underline disabled:opacity-50"
+                onClick={handleSignOutAllDevices}
+                disabled={signOutAllState === 'working'}
+                className="inline-flex items-center gap-1.5 text-xs text-[var(--av-danger)] hover:underline disabled:opacity-50 disabled:no-underline"
               >
-                {signingOutEverywhere ? 'Signing out…' : 'Sign out all devices'}
+                <LogOut size={13} />
+                {signOutAllState === 'working' ? 'Signing out…' : 'Sign out all devices'}
               </button>
             </div>
+            {signOutAllState === 'failed' && (
+              <p role="alert" className="text-xs text-[var(--av-danger)] bg-[var(--av-danger-soft)] rounded-xl p-3 mb-3">
+                Could not sign out of all devices. You are still signed in here — try again.
+              </p>
+            )}
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 rounded-xl bg-black/[0.02]">
                 <div className="w-10 h-10 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center">
@@ -541,49 +566,99 @@ Each code can only be used once!`
       )}
 
       {activeTab === 'audit' && (
-        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] overflow-hidden">
-          <div className="p-4 border-b border-[var(--av-border-strong)]/[0.06]">
-            <h2 className="text-sm font-medium">Activity Log</h2>
-            <p className="text-xs text-[var(--av-text)]">Recent actions on your account</p>
-          </div>
-          <div className="divide-y divide-black/[0.04]">
-            {auditLogs.length === 0 ? (
-              <div className="p-8 text-center text-[var(--av-text)]">
-                <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                <p className="text-sm">No activity recorded yet</p>
-              </div>
-            ) : (
-              auditLogs.map((log) => (
-                <div key={log.id} className="p-4 flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    log.action === 'delete' ? 'bg-[var(--av-danger-soft)]' :
-                    log.action === 'login' ? 'bg-[var(--av-success-soft)]' :
-                    'bg-[var(--av-primary-soft)]'
-                  }`}>
-                    {log.action === 'login' ? (
-                      <CheckCircle2 className="w-4 h-4 text-[var(--av-success)]" />
-                    ) : log.action === 'delete' ? (
-                      <Trash2 className="w-4 h-4 text-[var(--av-danger)]" />
-                    ) : (
-                      <Clock className="w-4 h-4 text-[var(--av-primary)]" />
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm">
-                      <span className="font-medium">{getActionLabel(log.action)}</span>
-                      {' '}
-                      <span className="text-[var(--av-text)]/60">{log.resource_type}</span>
-                      {log.resource_name && `: ${log.resource_name}`}
-                    </p>
-                    <p className="text-xs text-[var(--av-text)]">
-                      {formatDateTime(new Date(log.created_at))}
-                      {log.ip_address && ` • ${log.ip_address}`}
-                    </p>
-                  </div>
+        <div className="space-y-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] overflow-hidden">
+            <div className="p-4 border-b border-[var(--av-border-strong)]/[0.06]">
+              <h2 className="text-sm font-medium">Account Security</h2>
+              <p className="text-xs text-[var(--av-text)]">
+                Sign-ins, failed attempts and credential changes on your account
+              </p>
+            </div>
+            <div className="divide-y divide-black/[0.04]">
+              {securityEvents.length === 0 ? (
+                <div className="p-8 text-center text-[var(--av-text)]">
+                  <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No sign-in activity recorded yet</p>
+                  <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
                 </div>
-              ))
-            )}
+              ) : (
+                securityEvents.map((event) => {
+                  const tone = securityEventTone(event)
+                  return (
+                    <div key={event.id} className="p-4 flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                        tone === 'danger' ? 'bg-[var(--av-danger-soft)]' :
+                        tone === 'success' ? 'bg-[var(--av-success-soft)]' :
+                        'bg-[var(--av-primary-soft)]'
+                      }`}>
+                        {tone === 'danger' ? (
+                          <AlertTriangle className="w-4 h-4 text-[var(--av-danger)]" />
+                        ) : tone === 'success' ? (
+                          <CheckCircle2 className="w-4 h-4 text-[var(--av-success)]" />
+                        ) : (
+                          <Key className="w-4 h-4 text-[var(--av-primary)]" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium">{securityEventLabel(event.event_type)}</p>
+                        <p className="text-xs text-[var(--av-text)]">
+                          {formatDateTime(new Date(event.created_at))}
+                        </p>
+                      </div>
+                      {!event.success && (
+                        <span className="text-[10px] px-2 py-1 rounded-full bg-[var(--av-danger-soft)] text-[var(--av-danger)] shrink-0">
+                          Failed
+                        </span>
+                      )}
+                    </div>
+                  )
+                })
+              )}
+            </div>
           </div>
+
+          {/* Business record changes are owner/admin-readable only. For an
+              ordinary employee this list is legitimately empty, so the section
+              is shown only when it actually has content. */}
+          {auditLogs.length > 0 && (
+            <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] overflow-hidden">
+              <div className="p-4 border-b border-[var(--av-border-strong)]/[0.06]">
+                <h2 className="text-sm font-medium">Business Record Changes</h2>
+                <p className="text-xs text-[var(--av-text)]">Changes made to your business records</p>
+              </div>
+              <div className="divide-y divide-black/[0.04]">
+                {auditLogs.map((log) => (
+                  <div key={log.id} className="p-4 flex items-center gap-3">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                      log.action === 'delete' ? 'bg-[var(--av-danger-soft)]' :
+                      log.action === 'login' ? 'bg-[var(--av-success-soft)]' :
+                      'bg-[var(--av-primary-soft)]'
+                    }`}>
+                      {log.action === 'login' ? (
+                        <CheckCircle2 className="w-4 h-4 text-[var(--av-success)]" />
+                      ) : log.action === 'delete' ? (
+                        <Trash2 className="w-4 h-4 text-[var(--av-danger)]" />
+                      ) : (
+                        <Clock className="w-4 h-4 text-[var(--av-primary)]" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm">
+                        <span className="font-medium">{getActionLabel(log.action)}</span>
+                        {' '}
+                        <span className="text-[var(--av-text)]/60">{log.resource_type}</span>
+                        {log.resource_name && `: ${log.resource_name}`}
+                      </p>
+                      <p className="text-xs text-[var(--av-text)]">
+                        {formatDateTime(new Date(log.created_at))}
+                        {log.ip_address && ` • ${log.ip_address}`}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

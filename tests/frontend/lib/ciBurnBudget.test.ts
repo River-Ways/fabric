@@ -1,0 +1,97 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+
+const read = (p: string) => readFileSync(resolve(p), 'utf8')
+
+/**
+ * CI burn budget.
+ *
+ * The account is GitHub Free (2,000 included minutes/month, private repo, $0
+ * spending limit). Once the allowance is consumed, GitHub blocks usage and
+ * allocates no runner: every workflow fails with runner_id=0 and zero steps.
+ * That is not a code failure and cannot be fixed in code — so the guard here
+ * is on the *cause*: high-frequency schedules that silently consume the
+ * allowance.
+ *
+ * Scope note: only scheduled runs are constrained. A cron-triggered run is
+ * never a required status check, so reducing it cannot deadlock a pull
+ * request. Push/pull_request triggers are deliberately NOT constrained here —
+ * without branch-protection visibility, narrowing one could leave a required
+ * check permanently "Expected" and block every PR.
+ */
+describe('scheduled CI burn stays inside the free allowance', () => {
+  const dir = '.github/workflows'
+  const files = readdirSync(dir).filter((f) => f.endsWith('.yml'))
+
+  const cronsOf = (file: string) =>
+    [...read(join(dir, file)).matchAll(/-\s*cron:\s*['"]([^'"]+)['"]/g)].map(
+      (m) => m[1],
+    )
+
+  it('no schedule fires more than 8 times per day', () => {
+    // ~every 3 hours is the floor. Hourly+ schedules on a private repo are what
+    // exhausted the allowance (platform-ops-cron alone was 288 runs/day at one
+    // point, ~9x the entire monthly quota).
+    const offenders: string[] = []
+    for (const file of files) {
+      for (const cron of cronsOf(file)) {
+        const [minute, hour] = cron.trim().split(/\s+/)
+        const hourSpan = hour === '*'
+          ? 24
+          : hour.startsWith('*/')
+            ? Math.ceil(24 / Number.parseInt(hour.slice(2), 10))
+            : 1
+        const minSpan = minute === '*'
+          ? 60
+          : minute.startsWith('*/')
+            ? Math.ceil(60 / Number.parseInt(minute.slice(2), 10))
+            : 1
+        if (hourSpan * minSpan > 8) offenders.push(`${file}: '${cron}'`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps the two former hourly backstops at a coarse cadence', () => {
+    // These two ran hourly and each performed a full npm ci + gate. Their real
+    // check now runs in-database via pg_cron at 5-minute resolution, costing no
+    // Actions minutes, so the workflow is only an out-of-band backstop.
+    for (const file of ['platform-ops-cron.yml', 'avenize-control-plane.yml']) {
+      const crons = cronsOf(file)
+      expect(crons.length).toBeGreaterThan(0)
+      for (const cron of crons) {
+        expect(cron).not.toBe('17 * * * *')
+      }
+    }
+  })
+
+  it('the burn-budget script exists and is wired as a gate input', () => {
+    expect(existsSync(resolve('scripts/check-ci-burn-budget.mjs'))).toBe(true)
+    const script = read('scripts/check-ci-burn-budget.mjs')
+    // It must explain the account-level consequence, not just the number.
+    expect(script).toContain('usage is blocked')
+    expect(script).toContain('runner_id=0')
+  })
+
+  it('the burn-budget script only constrains schedules, not PR gates', () => {
+    const script = read('scripts/check-ci-burn-budget.mjs')
+    // Guard against a future edit that starts failing builds for push triggers,
+    // which could deadlock required checks.
+    expect(script).toMatch(/cron/)
+    expect(script).not.toMatch(/pull_request.*offenders/)
+  })
+})
+
+describe('the runner outage is documented as an account limit, not a code defect', () => {
+  const doc = read('docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md')
+
+  it('states the exhausted-allowance cause and the block-on-quota rule', () => {
+    expect(doc).toMatch(/2,000/)
+    expect(doc).toMatch(/quota|allowance/i)
+  })
+
+  it('records that self-hosted is the zero-cost lane and was unavailable', () => {
+    expect(doc).toMatch(/self-hosted/i)
+  })
+})

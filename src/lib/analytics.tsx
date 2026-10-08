@@ -133,6 +133,7 @@ export const ANALYTICS_EVENTS = {
   SETTINGS_2FA_ENABLED: 'settings_2fa_enabled',
   SETTINGS_2FA_DISABLED: 'settings_2fa_disabled',
   SETTINGS_SSO_VIEWED: 'settings_sso_viewed',
+  SETTINGS_SIGN_OUT_ALL_DEVICES: 'settings_sign_out_all_devices',
   NAVIGATION_ERROR: 'navigation_error',
   PAGE_LOAD_ERROR: 'page_load_error',
   AUTOMATION_CREATED: 'automation_created',

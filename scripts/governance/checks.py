@@ -179,6 +179,24 @@ def check_pricing_constitution() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_session_lifecycle() -> CheckResult:
+    """Session-lifecycle contract (P0 security).
+
+    Sign-out scope must be explicit on both paths (Supabase's default is
+    'global', so an omitted scope silently ends other devices' sessions), the
+    all-devices control must be wired and confirm before acting, and the
+    security activity log must read the caller-scoped source rather than
+    audit_logs (owner/admin-only, and it never receives auth events).
+    """
+    script = ROOT / "scripts/check_session_lifecycle.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P0", True, {"missing": "check_session_lifecycle.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P0", True, {"session_lifecycle": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_design_constitution() -> CheckResult:
     code, out = _run([sys.executable, str(ROOT / "scripts/check_design_constitution.py")])
     if code != 0:
@@ -425,6 +443,81 @@ def check_platform_self_observability() -> CheckResult:
     return CheckResult("PASS")
 
 
+# First-class system primitives and the canonical object that must represent
+# each. A primitive listed here must not degrade into an ad-hoc field on an
+# unrelated module — that is the failure this check exists to catch.
+#
+# `table`  — the primitive must exist as a table/view in the contract.
+# `rpc`    — the primitive is a capability, so it must exist as a function.
+# `managed`— provided by the platform (Supabase auth), outside the chain.
+#
+# Aliases are allowed (a primitive may be represented by more than one object,
+# e.g. an Employee is `staff`, a Customer is `contacts`/`leads`); the check
+# fails only when NO listed object exists.
+CANONICAL_PRIMITIVES = {
+    "User":           {"managed": ["auth.users"]},
+    "Employee":       {"table": ["staff"]},
+    "Avatar":         {"table": ["staff"]},
+    "Organization":   {"table": ["organizations", "organization_memberships"]},
+    "Team":           {"table": ["teams"]},
+    "Department":     {"table": ["departments"]},
+    "Role":           {"table": ["staff", "functional_roles", "staff_secondary_roles"]},
+    "Permission":     {"table": ["functional_roles", "module_plan_tiers"]},
+    "Session":        {"table": ["security_audit_log", "webauthn_credentials", "portal_sessions"]},
+    "Activity":       {"table": ["business_events", "usage_events", "platform_activity_events"]},
+    "Notification":   {"table": ["notifications", "notification_templates"]},
+    "Comment":        {"table": ["chat_messages", "meeting_chat_messages"]},
+    "Attachment":     {"table": ["capture_attachments", "meeting_media"]},
+    "Document":       {"table": ["documents", "company_documents", "staff_documents"]},
+    "Search":         {"rpc": ["business_search"]},
+    "Audit event":    {"table": ["audit_logs", "security_audit_log"]},
+    "Approval":       {"table": ["approvals", "approval_actions", "business_approval_config"]},
+    "Workflow":       {"table": ["automations", "automation_runs"]},
+    "Task":           {"table": ["tasks"]},
+    "Project":        {"table": ["projects"]},
+    "Customer":       {"table": ["contacts", "leads"]},
+    "Company":        {"table": ["businesses", "organizations", "vendors"]},
+    "Contact":        {"table": ["contacts"]},
+    "Transaction":    {"table": ["transactions", "payment_transactions"]},
+    "Expense":        {"table": ["cashflow_entries", "recurring_expenses", "expense_claims"]},
+    "Invoice":        {"table": ["invoices"]},
+    "Subscription":   {"table": ["business_subscriptions", "pricing_tiers"]},
+    "Entitlement":    {"table": ["business_entitlements", "module_status", "module_plan_tiers"]},
+    "Meeting":        {"table": ["meetings", "meeting_participants"]},
+    "Calendar/event": {"table": ["events", "appointments"]},
+    "AI identity":    {"table": ["copilot_messages", "diagnosis_rules"]},
+    "Integration":    {"table": ["platform_integration_status", "payment_gateways", "settings"]},
+    "API key/token":  {"table": ["api_keys", "invites", "signature_signers"]},
+}
+
+
+def check_canonical_primitives() -> CheckResult:
+    manifest = _load_json(CONTRACT)
+    if not isinstance(manifest, dict) or not manifest.get("objects"):
+        return CheckResult("FAIL", "P1", True, {"missing": "production_contract.json"})
+
+    tables = {o["name"] for o in manifest["objects"] if o.get("kind") in ("table", "view")}
+    functions = {o["name"] for o in manifest["objects"] if o.get("kind") == "function"}
+
+    missing = []
+    for primitive, spec in CANONICAL_PRIMITIVES.items():
+        if spec.get("managed"):
+            continue  # provided by the platform, not the migration chain
+        candidates = spec.get("table", []) + spec.get("rpc", [])
+        pool = tables if spec.get("table") else functions
+        if not any(c in pool for c in candidates):
+            missing.append({"primitive": primitive, "expected_any_of": candidates})
+
+    if missing:
+        return CheckResult(
+            "FAIL",
+            "P1",
+            True,
+            {"primitives_without_canonical_object": missing},
+        )
+    return CheckResult("PASS", detail={"primitives": len(CANONICAL_PRIMITIVES)})
+
+
 def check_autonomy_registry() -> CheckResult:
     registry = _load_json(GOVERNANCE_DIR / "autonomy-policy-registry.json")
     if not isinstance(registry, dict) or not registry.get("policies"):
@@ -508,6 +601,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_pricing_constitution,
         "summary": "One Pricing Constitution: canonical plans + kobo prices identical everywhere",
+    },
+    "security.session.lifecycle": {
+        "layer": "security",
+        "severity": "P0",
+        "blocking": True,
+        "fn": check_session_lifecycle,
+        "summary": "Session lifecycle: explicit local/global sign-out scopes + wired all-devices control + caller-scoped security log",
     },
     "supabase.manifests": {
         "layer": "supabase",
@@ -606,5 +706,12 @@ CHECKS = {
         "blocking": False,
         "fn": check_feature_registry,
         "summary": "Feature registry entries complete",
+    },
+    "primitives.canonical": {
+        "layer": "architecture",
+        "severity": "P1",
+        "blocking": False,
+        "fn": check_canonical_primitives,
+        "summary": "First-class system primitives have a canonical object",
     },
 }

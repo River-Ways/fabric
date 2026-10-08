@@ -122,6 +122,8 @@ type AuthContextValue = {
   staffChecked: boolean
   membership: MembershipState
   signOut: () => Promise<void>
+  /** Ends every session for this account. Returns false if revocation failed. */
+  signOutAllDevices: () => Promise<boolean>
   refreshStaff: () => Promise<Staff | null>
   canManageStaff: boolean
   canApproveRequests: boolean
@@ -387,11 +389,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [fetchStaff, isOnline, session?.user?.id, staffChecked, staffError])
 
-  const signOut = async () => {
-    const signingOutUserId = session?.user?.id
-    if (signingOutUserId) {
-      logPlatformActivity('user.signed_out', { feature: 'auth', result: 'completed' })
-    }
+  // Local teardown shared by both sign-out paths. Kept in one place so a new
+  // per-session cache cannot be cleared by one path and missed by the other.
+  const clearLocalSession = useCallback((userId: string | undefined) => {
     authGenerationRef.current += 1
     fetchIdRef.current += 1
     sessionUserIdRef.current = null
@@ -403,7 +403,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     clearModuleAccessCache()
     clearExperienceContextCache()
-    if (signingOutUserId) clearMfaVerified(signingOutUserId)
+    if (userId) clearMfaVerified(userId)
+  }, [])
+
+  // Local-scoped by design: signing out of this browser must not end a session
+  // the same person is holding on another device. Use signOutAllDevices() when
+  // the intent is to end every session.
+  const signOut = async () => {
+    const signingOutUserId = session?.user?.id
+    if (signingOutUserId) {
+      logPlatformActivity('user.signed_out', { feature: 'auth', result: 'completed' })
+    }
+    clearLocalSession(signingOutUserId)
 
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) {
@@ -412,6 +423,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.warn('Sign-out completed locally but server sign-out returned an error:', error)
       }
     }
+  }
+
+  // Revokes every refresh token for this account, so the user is signed out of
+  // all devices. Distinct from signOut() above: the default signOut scope is
+  // 'global', so a caller that omitted the scope would silently end other
+  // devices' sessions — this is the explicit, named path for that intent.
+  //
+  // Local state is torn down only after the server confirms revocation.
+  // Supabase cannot revoke an access token already issued, so another device
+  // keeps working until its access token expires and its refresh is then
+  // refused. Returning false lets the caller report that honestly instead of
+  // claiming a sign-out that did not happen.
+  const signOutAllDevices = async (): Promise<boolean> => {
+    const signingOutUserId = session?.user?.id
+    const { error } = await supabase.auth.signOut({ scope: 'global' })
+
+    if (error) {
+      const code = (error as { code?: string }).code
+      if (code !== 'session_not_found') {
+        console.warn('Global sign-out failed; this device remains signed in:', error)
+        return false
+      }
+    }
+
+    if (signingOutUserId) {
+      logPlatformActivity('user.signed_out_all_devices', { feature: 'auth', result: 'completed' })
+    }
+    clearLocalSession(signingOutUserId)
+    return true
   }
 
   const refreshStaff = useCallback((): Promise<Staff | null> => {
@@ -444,6 +484,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       staffChecked,
       membership,
       signOut,
+      signOutAllDevices,
       refreshStaff,
       canManageStaff,
       canApproveRequests,

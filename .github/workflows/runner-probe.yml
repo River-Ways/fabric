@@ -1,0 +1,41 @@
+name: Runner Probe
+
+# Diagnostic, manual-only. Confirms whether this repository can obtain a
+# GitHub-hosted runner. Use it after any account/billing change to verify
+# recovery before re-running the full suite, and to distinguish "no runner was
+# allocated" from "the workflow ran and failed".
+#
+# Deliberately minimal: no `uses:` references, no secrets, `permissions: {}`.
+# If this job fails with runner_id=0 / steps=0, the cause is upstream of
+# workflow content. See docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: runner-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Can this repository get a runner?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Runner identity
+        run: |
+          echo "runner.name=$RUNNER_NAME"
+          echo "runner.os=$RUNNER_OS"
+          echo "runner.arch=$RUNNER_ARCH"
+          echo "GITHUB_RUN_ID=$GITHUB_RUN_ID"
+      - name: Verdict
+        run: echo "PROBE COMPLETED SUCCESSFULLY - runner allocation has recovered"
+
+      # Extra signal, not the verdict. The step above already proves allocation
+      # works for this job; this reports the wider allocation picture so a
+      # partial or throttled state is visible rather than inferred.
+      - name: Runner allocation health
+        continue-on-error: true
+        run: node scripts/check-ci-runner-health.mjs --workflow ci.yml --sample 3

@@ -2,7 +2,7 @@
   "counts": {
     "tables": 541,
     "views": 6,
-    "functions": 621,
+    "functions": 622,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -6413,7 +6413,7 @@
     {
       "kind": "function",
       "name": "emit_inventory_low",
-      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "defined_in": "20261008120000_repair_inventory_low_field_resolution.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8374,6 +8374,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "my_security_events",
+      "defined_in": "zzzc_my_security_events.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_limit int4"
       ]
     },
     {
@@ -12409,6 +12420,9 @@
     "my_payment_request": [
       ""
     ],
+    "my_security_events": [
+      "p_limit int4"
+    ],
     "my_workspace_arrangement": [
       ""
     ],
@@ -13642,6 +13656,7 @@
       "meeting_analytics",
       "monthly_review",
       "my_context",
+      "my_security_events",
       "my_workspace_arrangement",
       "next_best_action",
       "objective_cascade_tree",

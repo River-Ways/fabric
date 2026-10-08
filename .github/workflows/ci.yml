@@ -41,6 +41,13 @@ jobs:
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
         run: node scripts/agent-harness-gate.mjs
+      # Fails when a schedule is added that would exhaust the GitHub Free
+      # allowance again. Exhaustion blocks runner allocation for every workflow
+      # (runner_id=0, zero steps), so this guard protects the whole pipeline.
+      # Scheduled runs only: narrowing a push/pull_request trigger could leave a
+      # required status check permanently "Expected" and block every PR.
+      - name: Scheduled CI burn budget
+        run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
@@ -89,6 +96,21 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+
+  session-lifecycle:
+    name: Session Lifecycle Contract
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      # This gate existed but was wired into no workflow, so the defect it
+      # guards (an unscoped signOut() defaulting to scope: 'global' and ending
+      # every session on every device) shipped anyway. A gate that does not run
+      # is not a gate.
+      - run: python3 scripts/check_session_lifecycle.py
+        name: Enforce Avenize session-lifecycle contract
 
   design-constitution:
     name: Design Constitution
@@ -229,7 +251,26 @@ jobs:
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
 
       - name: Payment E2E closeout contract
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+
+      - name: Security event isolation (own-account only)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
+
+      # Runtime-only defect class: plpgsql resolves a record field at execution
+      # time, so a trigger naming a column absent from its own table type-checks
+      # and applies cleanly, then aborts every write to that table. This suite
+      # performs the real writes, which is the only reliable detection.
+      - name: Trigger field resolution + 998 shadowed columns
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
 
   edge-functions:
     name: Edge Functions Type Check

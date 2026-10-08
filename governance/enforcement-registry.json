@@ -94,6 +94,16 @@
     {
       "blocking": false,
       "escalation": "incident",
+      "layer": "architecture",
+      "requirement": "First-class system primitives have a canonical object",
+      "rule_id": "primitives.canonical",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_canonical_primitives",
+      "verification": "avenize_governance.py:primitives.canonical"
+    },
+    {
+      "blocking": false,
+      "escalation": "incident",
       "layer": "operations",
       "requirement": "No dead /app links",
       "rule_id": "routes.integrity",
@@ -120,6 +130,16 @@
       "severity": "P0",
       "validator": "scripts/governance/checks.py::check_no_hardcoded_secrets",
       "verification": "avenize_governance.py:security.secrets"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "security",
+      "requirement": "Session lifecycle: explicit local/global sign-out scopes + wired all-devices control + caller-scoped security log",
+      "rule_id": "security.session.lifecycle",
+      "severity": "P0",
+      "validator": "scripts/governance/checks.py::check_session_lifecycle",
+      "verification": "avenize_governance.py:security.session.lifecycle"
     },
     {
       "blocking": true,
