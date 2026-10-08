@@ -20,7 +20,10 @@ export type AttendanceState =
   | 'not_started'
   | 'active'
   | 'overnight_active'
+  | 'stale'
   | 'completed'
+
+export const MAX_ATTENDANCE_SESSION_HOURS = 24
 
 export interface AttendanceDisplay {
   state: AttendanceState
@@ -30,6 +33,10 @@ export interface AttendanceDisplay {
   overnight: boolean
   canCheckIn: boolean
   canCheckOut: boolean
+  /** True when the open session exceeded the server's maximum duration. */
+  stale: boolean
+  /** True when the UI should offer explicit stale-session recovery. */
+  canResolveStale: boolean
 }
 
 /**
@@ -48,14 +55,17 @@ export function resolveAttendanceDisplay(
 
   if (open) {
     const overnight = open.date !== todayKey
+    const stale = Boolean(open.check_in_at && Date.now() - new Date(open.check_in_at).getTime() > MAX_ATTENDANCE_SESSION_HOURS * 60 * 60 * 1000)
     return {
-      state: overnight ? 'overnight_active' : 'active',
+      state: stale ? 'stale' : overnight ? 'overnight_active' : 'active',
       active: open,
       overnight,
       // Never offer a second check-in while a session is open: that is how a
       // duplicate row gets created.
       canCheckIn: false,
-      canCheckOut: true,
+      canCheckOut: !stale,
+      stale,
+      canResolveStale: stale,
     }
   }
 
@@ -66,5 +76,7 @@ export function resolveAttendanceDisplay(
     overnight: false,
     canCheckIn: !completedToday,
     canCheckOut: false,
+    stale: false,
+    canResolveStale: false,
   }
 }
