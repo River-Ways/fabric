@@ -1,0 +1,125 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const read = (p: string) => readFileSync(resolve(p), 'utf8')
+
+/**
+ * The deployment contract.
+ *
+ * These lock the properties that decide whether a release actually reaches
+ * users. Each one corresponds to a defect that was found and fixed, so a
+ * regression fails here rather than in production.
+ */
+describe('deployment contract', () => {
+  describe('Cloudflare is the production path', () => {
+    it('wrangler routes both production custom domains', () => {
+      const wrangler = read('wrangler.jsonc')
+      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
+      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
+      expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
+    })
+
+    it('the deploy script targets Cloudflare, not Vercel', () => {
+      const pkg = JSON.parse(read('package.json'))
+      expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
+      expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
+      expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
+    })
+  })
+
+  describe('Vercel is disabled and cannot contradict the Worker', () => {
+    const vercel = JSON.parse(read('vercel.json'))
+
+    it('git deployments stay disabled and the ignore hook skips', () => {
+      expect(vercel.git.deploymentEnabled).toBe(false)
+      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    })
+
+    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
+      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    })
+
+    // The old file declared `Cache-Control: no-store` on every route, which
+    // contradicted the Worker's immutable caching for content-hashed assets.
+    // The Worker owns headers; a second policy here is a false lead.
+    it('declares no caching or security-header policy of its own', () => {
+      const raw = read('vercel.json')
+      expect(raw).not.toMatch(/"Cache-Control"/i)
+      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
+      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
+      expect(vercel.headers).toBeUndefined()
+    })
+  })
+
+  describe('the deploy artifact is verified before it is published', () => {
+    it('the build verifier checks bundle configuration, not just index.html', () => {
+      const script = read('scripts/verify-cloudflare-build.mjs')
+      expect(script).toContain('inspectBundle')
+      expect(script).toContain('bundleProblems')
+      // The marketing routes the Worker rewrites to `<page>/index.html`.
+      expect(script).toContain('dist/pricing/index.html')
+      expect(script).toContain('dist/robots.txt')
+    })
+
+    it('the bundle reader rejects the placeholder fallback', () => {
+      const lib = read('scripts/lib/bundle-env.mjs')
+      expect(lib).toContain('placeholder.supabase.co')
+      expect(lib).toMatch(/VITE_SUPABASE_URL was not set at build time/)
+      expect(lib).toMatch(/VITE_SUPABASE_ANON_KEY was not set at build time/)
+    })
+
+    it('web and native share one implementation of that check', () => {
+      const native = read('scripts/verify-native-bundle-env.mjs')
+      expect(native).toContain("from './lib/bundle-env.mjs'")
+    })
+
+    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+      expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
+      expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
+    })
+  })
+
+  describe('build-time environment contract', () => {
+    it('a deploy supplies the Supabase configuration to the build', () => {
+      for (const wf of [
+        '.github/workflows/cloudflare-production.yml',
+        '.github/workflows/cloudflare-preview.yml',
+      ]) {
+        const yml = read(wf)
+        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
+        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
+        // Preflight fails before the build is paid for.
+        expect(yml, wf).toContain('verify:deploy-env')
+        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
+      }
+    })
+
+    it('the env preflight fails on missing and on placeholder values', () => {
+      const script = read('scripts/verify-deploy-env.mjs')
+      expect(script).toContain('REQUIRE_DEPLOY_ENV')
+      expect(script).toMatch(/placeholder\.supabase\.co/)
+      expect(script).toMatch(/YOUR_|REPLACE_/)
+    })
+
+    it('the client env example assigns no server-only secret', () => {
+      const example = read('.env.example')
+      expect(example).toMatch(/VITE_SUPABASE_ANON_KEY=/)
+      // The file legitimately *warns* about the service-role key in a comment,
+      // so assert on assignments rather than on the word appearing.
+      const assignments = example
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#'))
+      expect(assignments.filter((line) => /SERVICE_ROLE/i.test(line))).toEqual([])
+      expect(assignments.filter((line) => /^VITE_.*SECRET/i.test(line))).toEqual([])
+    })
+  })
+
+  describe('no duplicate production writers', () => {
+    it('only one workflow materializes the native projects', () => {
+      expect(existsSync(resolve('.github/workflows/mobile-native.yml'))).toBe(true)
+      expect(existsSync(resolve('.github/workflows/mobile-native-bootstrap.yml'))).toBe(false)
+    })
+  })
+})

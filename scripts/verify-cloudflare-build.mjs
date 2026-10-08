@@ -1,18 +1,107 @@
+#!/usr/bin/env node
+/**
+ * Verify the artifact Cloudflare is about to serve.
+ *
+ * This runs inside `npm run deploy:cloudflare`, between the build and the
+ * `wrangler deploy`, so a bad artifact fails the deploy instead of reaching
+ * production.
+ *
+ * It previously asserted only that dist/index.html existed. That is not enough:
+ * a build with no VITE_SUPABASE_URL still produces an index.html and a full
+ * bundle, and the deploy would publish an app that connects to
+ * placeholder.supabase.co while the release reported success. The check now
+ * covers the bundle configuration and the static pages the Worker routes to.
+ */
 import { access, stat } from 'node:fs/promises'
+import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs'
 
-const required = ['dist/index.html']
+const failures = []
+const passes = []
 
-for (const artifact of required) {
+function fail(message) {
+  failures.push(message)
+}
+
+async function requireFile(artifact) {
   try {
     await access(artifact)
     const info = await stat(artifact)
     if (!info.isFile() || info.size === 0) throw new Error('file is missing or empty')
-    console.log(`PASS: ${artifact} exists and is non-empty`)
+    passes.push(`${artifact} exists and is non-empty`)
   } catch (error) {
-    console.error(`FAIL: ${artifact} is not a valid production build (${error instanceof Error ? error.message : 'unknown error'})`)
-    console.error('Run npm run build before attempting the Cloudflare deployment.')
-    process.exit(1)
+    fail(`${artifact} is not a valid production build (${error instanceof Error ? error.message : 'unknown error'})`)
   }
 }
 
-console.log('Cloudflare deployment artifact check passed.')
+// --- 1. The entry document ------------------------------------------------
+await requireFile('dist/index.html')
+
+// --- 2. The Worker's marketing routes -------------------------------------
+// cloudflare/worker.ts serves these from env.ASSETS by rewriting the path to
+// `<page>/index.html`. If a page is missing from dist the route silently falls
+// through to the SPA shell, so a public marketing URL starts returning the
+// application instead of the page. Assert the built files the Worker depends on.
+const STATIC_MARKETING_PAGES = [
+  'dist/marketing/index.html',
+  'dist/pricing/index.html',
+  'dist/security/index.html',
+  'dist/answers/index.html',
+  'dist/alternatives/index.html',
+  'dist/compare/index.html',
+  'dist/features/crm/index.html',
+  'dist/features/finance/index.html',
+  'dist/features/inventory/index.html',
+  'dist/features/accounting/index.html',
+  'dist/features/people/index.html',
+  'dist/features/projects/index.html',
+  'dist/features/tasks/index.html',
+  'dist/features/automations/index.html',
+  'dist/resources/business-operating-system/index.html',
+  'dist/resources/odoo-alternative-african-smes/index.html',
+]
+for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
+
+// --- 3. The crawl surface -------------------------------------------------
+// A Cloudflare-managed robots.txt can replace the served file, but the built
+// one must at least be correct — otherwise every deployment ships the wrong
+// crawl policy.
+await requireFile('dist/robots.txt')
+await requireFile('dist/sitemap.xml')
+
+// --- 4. The application can actually reach Supabase ------------------------
+// This is the check that was missing. Without it, the release path publishes a
+// dead artifact and reports success.
+const bundle = inspectBundle('dist/assets')
+if (!bundle.ok) {
+  fail(`cannot inspect the built bundle (${bundle.reason})`)
+} else {
+  const problems = bundleProblems(bundle)
+  if (problems.length === 0) {
+    passes.push(
+      `bundle carries a real Supabase configuration (${bundle.projectUrls.join(', ')}, publishable key present)`
+    )
+  } else {
+    for (const problem of problems) fail(problem)
+  }
+  if (bundle.placeholderRefs > 0) {
+    fail(
+      `bundle references the ${PLACEHOLDER} fallback ${bundle.placeholderRefs} time(s) — ` +
+        `VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY were not supplied to the build`
+    )
+  }
+}
+
+// --- Report ---------------------------------------------------------------
+for (const line of passes) console.log(`PASS: ${line}`)
+if (failures.length > 0) {
+  console.error('')
+  for (const line of failures) console.error(`FAIL: ${line}`)
+  console.error('\nThe artifact is not deployable. Fix the build inputs above and re-run.')
+  console.error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for the build step.')
+  process.exit(1)
+}
+
+console.log(
+  `\nCloudflare deployment artifact check passed (${passes.length} checks: entry document, ` +
+    `${STATIC_MARKETING_PAGES.length} marketing routes, crawl surface, bundle configuration).`
+)
