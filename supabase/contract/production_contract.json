@@ -6413,7 +6413,7 @@
     {
       "kind": "function",
       "name": "emit_inventory_low",
-      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "defined_in": "20261008120000_repair_inventory_low_field_resolution.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
