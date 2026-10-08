@@ -2285,3 +2285,17 @@ GRANT EXECUTE ON FUNCTION public.scan_exceptions(p_business_id uuid) TO service_
 GRANT EXECUTE ON FUNCTION public.seed_ai_roles(p_business_id uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.snapshot_config(p_business_id uuid, p_object_type text, p_object_id uuid, p_snapshot jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.trip_circuit_breaker(p_business_id uuid, p_agent_id uuid, p_anomaly text, p_threshold jsonb) TO service_role;
+
+-- =============================================================================
+-- ATTENDANCE SESSION HELPER — INTERNAL ONLY
+-- =============================================================================
+-- `supersede_abandoned_attendance_sessions` is SECURITY DEFINER and takes a
+-- staff id, so it is an internal helper for clock_in_staff / clock_out_staff
+-- (both resolve the caller from auth.uid() first). It is not a client API.
+-- The revoke inside its own migration does not hold: 998_create_all_missing_
+-- tables.sql grants EXECUTE on ALL functions and sorts AFTER every timestamped
+-- migration. This closure file sorts last, so the revoke survives here. The
+-- function also refuses any staff id that is not the caller's own, so the
+-- tenant boundary does not depend on the grant alone.
+REVOKE EXECUTE ON FUNCTION public.supersede_abandoned_attendance_sessions(uuid, uuid) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.supersede_abandoned_attendance_sessions(uuid, uuid) TO service_role;

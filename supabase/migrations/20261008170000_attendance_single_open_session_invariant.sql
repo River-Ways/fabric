@@ -143,6 +143,12 @@ grant execute on function public.clock_in_staff(numeric,numeric,numeric,text,tex
 
 -- Closing out also clears any OTHER abandoned open session, so one action cannot
 -- leave a stranded timer behind (the historical duplicate-open-row defect).
+--
+-- SECURITY: this is SECURITY DEFINER and takes a staff id, so the id MUST be
+-- derived from the caller's own session rather than trusted as an argument.
+-- An unauthenticated argument here let any authenticated user close another
+-- tenant's open sessions (verified: an outsider in business B closed business
+-- A's session). The caller's own staff row is the only one this may touch.
 create or replace function public.supersede_abandoned_attendance_sessions(
   p_staff_id uuid,
   p_except_record_id uuid default null
@@ -151,7 +157,16 @@ declare
   v_now timestamptz := now();
   v_max_hours integer := public.attendance_max_session_hours();
   v_count integer := 0;
+  v_self uuid;
 begin
+  -- Resolve the caller's own staff row. Internal callers (clock_in/clock_out)
+  -- pass the id they already resolved from auth.uid(); an external caller must
+  -- match it, so a forged id simply finds no matching row and does nothing.
+  select s.id into v_self from public.staff s where s.user_id = (select auth.uid()) limit 1;
+  if v_self is null or v_self <> p_staff_id then
+    return 0;
+  end if;
+
   update public.attendance_records
      set check_out_at=check_in_at + make_interval(hours => v_max_hours),
          check_out=(check_in_at + make_interval(hours => v_max_hours))::time,
