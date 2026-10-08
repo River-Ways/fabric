@@ -51,8 +51,25 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      - name: Deploy environment preflight
+        run: npm run verify:deploy-env
+        env:
+          REQUIRE_DEPLOY_ENV: '1'
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
       - name: Build
         run: npm run build
+        env:
+          # Same build-time contract as production. A preview built without these
+          # is a dead artifact, so fail here rather than publishing one.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://avenize.com
+          VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
+
+      - name: Verify the preview artifact
+        run: npm run verify:cloudflare-build
 
       - name: Deploy Cloudflare preview
         id: deploy

@@ -20,16 +20,24 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
   if (!pkg.scripts?.[key]) failures.push('missing npm script ' + key)
 }
 
-for (const [name,text] of [
-  ['vercel.json',fs.readFileSync('vercel.json','utf8')],
-  ['cloudflare/worker.ts',fs.readFileSync('cloudflare/worker.ts','utf8')]
-]) {
-  if (!/Strict-Transport-Security/.test(text)) failures.push(name + ': HSTS missing')
-  if (!/Content-Security-Policy/.test(text)) failures.push(name + ': CSP missing')
-  if (/script-src[^;]*unsafe-inline/.test(text)) failures.push(name + ': script-src still permits unsafe-inline')
-  if (!/X-Content-Type-Options/.test(text)) failures.push(name + ': nosniff missing')
-  if (!/X-Frame-Options/.test(text)) failures.push(name + ': frame protection missing')
-}
+// Security headers are enforced where production is actually served. Avenize
+// production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com;
+// Vercel is disabled (git.deploymentEnabled=false) and serves nothing, so a
+// header block there is not an enforcement point and must not be treated as one.
+// Asserting it there previously created a false requirement that both masked the
+// real surface and blocked removing vercel.json's contradictory
+// `Cache-Control: no-store`, which conflicted with the Worker's immutable
+// caching for content-hashed assets.
+const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
+if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
+if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')
+if (/script-src[^;]*unsafe-inline/.test(workerText)) failures.push('cloudflare/worker.ts: script-src still permits unsafe-inline')
+if (!/X-Content-Type-Options/.test(workerText)) failures.push('cloudflare/worker.ts: nosniff missing')
+if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: frame protection missing')
+
+const vercelText = fs.readFileSync('vercel.json', 'utf8')
+if (/"deploymentEnabled"\s*:\s*true/.test(vercelText)) failures.push('vercel.json: git deployments must stay disabled')
+if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the Worker owns them')
 
 const index = fs.readFileSync('index.html','utf8')
 if (/<script(?![^>]*\bsrc\s*=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')

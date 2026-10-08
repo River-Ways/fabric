@@ -22,6 +22,11 @@ function requireText(label, content, pattern) {
   else pass(label)
 }
 
+function requireAbsent(label, content, pattern) {
+  if (content && pattern.test(content)) fail(label)
+  else pass(label)
+}
+
 const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
@@ -45,6 +50,36 @@ requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+
+// The Worker owns security headers and caching. Vercel is disabled and must not
+// carry a second, contradictory policy: its old header block declared
+// `Cache-Control: no-store` on every route, which directly contradicted the
+// Worker's `max-age=31536000, immutable` for content-hashed assets. Assert the
+// contradiction cannot return.
+requireAbsent(
+  'Vercel config declares no caching policy (the Worker owns Cache-Control)',
+  vercel,
+  /"Cache-Control"/i
+)
+requireAbsent(
+  'Vercel config redeclares no security headers (the Worker owns them)',
+  vercel,
+  /"Content-Security-Policy"|"Strict-Transport-Security"/i
+)
+
+// Vite inlines the Supabase configuration at build time. A deploy workflow that
+// does not supply it publishes an app pointed at placeholder.supabase.co while
+// reporting success — proven by building without the variables and watching the
+// old build verifier pass. Assert both Cloudflare deploy workflows carry the
+// contract, so the gate cannot be silently bypassed by editing a workflow.
+const cfProduction = await read('.github/workflows/cloudflare-production.yml')
+const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
+requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
+requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
+requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
+requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
+requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
+requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace

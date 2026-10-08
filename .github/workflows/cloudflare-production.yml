@@ -98,6 +98,15 @@ jobs:
       - name: Localization catalog gate
         run: npm run avenize:localization:gate
 
+      # Fail before paying for the build when a required build-time variable is
+      # missing. verify:cloudflare-build still proves the artifact afterwards.
+      - name: Deploy environment preflight
+        run: npm run verify:deploy-env
+        env:
+          REQUIRE_DEPLOY_ENV: '1'
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
       - name: Build and deploy to Cloudflare
@@ -112,6 +121,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Build-time configuration. Vite inlines these into the bundle, so
+          # without them the deploy would publish an app pointed at
+          # placeholder.supabase.co and still report success. `npm run
+          # deploy:cloudflare` runs verify-cloudflare-build.mjs after the build
+          # and fails the promotion when they are empty or unresolved.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://avenize.com
+          VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
       # Intentionally fails the run when production cannot be verified. A red
       # result here after a successful deploy means "deployed but not verified",

@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:cloudflare": "npm run build && npx wrangler@4.133.0 dev",
+    "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
     "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
     "deploy": "npm run deploy:cloudflare",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx wrangler@4.133.0 deploy --config wrangler.jsonc",
-    "deploy:preview": "npm run build && npx wrangler@4.133.0 versions upload",
+    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
+    "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
@@ -67,7 +67,8 @@
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
     "avenize:harness": "node scripts/agent-harness-gate.mjs",
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
-    "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs"
+    "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
+    "verify:deploy-env": "node scripts/verify-deploy-env.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
