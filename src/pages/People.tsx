@@ -8,6 +8,7 @@ import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
+import { Avatar } from '../components/ImageComponents'
 
 const INVITABLE_KINDS: MemberKind[] = ['staff', 'consultant', 'vendor', 'expert', 'partner']
 
@@ -442,9 +443,7 @@ export default function People() {
                     {member.is_active === false && (
                       <span className="w-2 h-2 rounded-full bg-black/30" title="Former staff" />
                     )}
-                    <div className="w-10 h-10 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white font-medium">
-                      {member.name.charAt(0).toUpperCase()}
-                    </div>
+                    <Avatar name={member.name} src={member.avatar_url} size={40} className="shrink-0" />
                     <div>
                       <span className="font-medium">{member.name}</span>
                       {member.is_active === false && <div className="text-xs text-black/50">Former staff</div>}
