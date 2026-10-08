@@ -348,27 +348,42 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       if (error) throw error
 
       const createdComment = data as Comment
+      // The comment itself is already persisted at this point, so an attachment
+      // failure must not be swallowed: the user would see no error and no
+      // success, keep their text, and post a duplicate on the next click. Report
+      // what happened, clear the composer, and tell them the comment survived.
+      let attachmentFailure: string | null = null
       if (selectedFiles.length) {
         setUploadingFiles(true)
         for (const file of selectedFiles) {
-          if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than the 10 MB comment attachment limit.`)
+          if (file.size > 10 * 1024 * 1024) {
+            attachmentFailure = `${file.name} is larger than the 10 MB comment attachment limit.`
+            continue
+          }
           const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
           const storagePath = `${staff.business_id}/comments/${createdComment.id}/${crypto.randomUUID()}-${safeName}`
-          const { error: uploadError } = await supabase.storage.from('files').upload(storagePath, file, {
-            contentType: file.type || 'application/octet-stream', upsert: false,
-          })
-          if (uploadError) throw uploadError
-          const { data: fileRow, error: fileError } = await supabase.from('file_attachments').insert({
-            business_id: staff.business_id, uploader_id: staff.id, filename: file.name,
-            original_filename: file.name, file_size: file.size, mime_type: file.type || 'application/octet-stream',
-            storage_path: storagePath, storage_bucket: 'files',
-            category: file.type.startsWith('image/') ? 'image' : 'general', access_level: 'business',
-          }).select('id').single()
-          if (fileError) throw fileError
-          const { error: linkError } = await supabase.from('comment_attachments').insert({
-            business_id: staff.business_id, comment_id: createdComment.id, file_id: fileRow.id, created_by: staff.id,
-          })
-          if (linkError) throw linkError
+          try {
+            const { error: uploadError } = await supabase.storage.from('files').upload(storagePath, file, {
+              contentType: file.type || 'application/octet-stream', upsert: false,
+            })
+            if (uploadError) throw uploadError
+            const { data: fileRow, error: fileError } = await supabase.from('file_attachments').insert({
+              business_id: staff.business_id, uploader_id: staff.id, filename: file.name,
+              original_filename: file.name, file_size: file.size, mime_type: file.type || 'application/octet-stream',
+              storage_path: storagePath, storage_bucket: 'files',
+              category: file.type.startsWith('image/') ? 'image' : 'general', access_level: 'business',
+            }).select('id').single()
+            if (fileError) throw fileError
+            const { error: linkError } = await supabase.from('comment_attachments').insert({
+              business_id: staff.business_id, comment_id: createdComment.id, file_id: fileRow.id, created_by: staff.id,
+            })
+            if (linkError) throw linkError
+          } catch (attachmentError) {
+            // Keep the already-uploaded object from becoming an orphan when the
+            // database link fails after the storage write succeeded.
+            await supabase.storage.from('files').remove([storagePath]).catch(() => undefined)
+            attachmentFailure = `${file.name} could not be attached.`
+          }
         }
       }
 
@@ -390,9 +405,13 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       setShowMentionPopup(false)
       setUploadingFiles(false)
       loadData()
+      if (attachmentFailure) {
+        showToast(`Comment posted, but ${attachmentFailure} You can attach it by editing the comment.`, 'error')
+      }
     } catch (e) {
       console.error('Failed to add comment:', e)
       setUploadingFiles(false)
+      showToast('Your comment could not be posted. Nothing was saved — please try again.', 'error')
     }
   }
 
