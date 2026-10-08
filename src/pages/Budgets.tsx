@@ -8,9 +8,10 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { formatCurrency, formatNumber } from '../lib/format'
+import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import {
   Wallet, TrendingUp, Plus, ChevronDown,
-  ChevronRight, Target, PieChart, Edit2, Trash2, AlertTriangle, CheckCircle2
+  ChevronRight, Target, PieChart, Edit2, Trash2, AlertTriangle, CheckCircle2, X
 } from 'lucide-react'
 
 interface Budget {
@@ -502,14 +503,16 @@ export default function Budgets() {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl w-full max-w-lg mx-4 shadow-xl">
-            <div className="p-6 border-b border-[var(--av-border)]">
-              <h2 className="text-xl font-semibold">
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setShowModal(false) }} kind="modal" side="center" ariaLabel={editingBudget ? 'Edit Budget' : 'Create Budget'}>
+          <div className="av-modal-panel flex w-full flex-col">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
+              <h2 className="text-xl font-semibold text-[var(--av-text)]">
                 {editingBudget ? 'Edit Budget' : 'Create Budget'}
               </h2>
+              <button type="button" onClick={() => setShowModal(false)} aria-label="Close" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"><X size={18} /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form id="budget-form" onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto">
+            <div className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Budget Name</label>
                 <input
@@ -591,24 +594,16 @@ export default function Budgets() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] rounded-lg transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg hover:bg-[var(--av-primary-hover)] transition"
-                >
-                  {editingBudget ? 'Save Changes' : 'Create Budget'}
-                </button>
-              </div>
+            </div>
             </form>
+            <div className="px-6 pb-6">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setShowModal(false) }}
+                primary={{ label: editingBudget ? 'Save Changes' : 'Create Budget', type: 'submit', form: 'budget-form' }}
+              />
+            </div>
           </div>
-        </div>
+        </AvenizeOverlay>
       )}
     </div>
   )
