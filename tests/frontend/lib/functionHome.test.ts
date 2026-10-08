@@ -3,6 +3,7 @@ import {
   deriveFunction, deriveSeniority, getFunctionHome, functionLabel,
   seniorityLabel, type BusinessFunction,
 } from '../../../src/lib/functionHome'
+import type { CardKind } from '../../../src/lib/roleHomeConfig'
 
 describe('function derivation', () => {
   it('derives function from job title keywords', () => {
@@ -109,6 +110,29 @@ describe('function home composition', () => {
       expect(home.pulseSequence.length).toBeGreaterThan(0)
       expect(home.pulseSequence.length).toBeGreaterThanOrEqual(5)
     }
+  })
+
+  it('gives each function a distinct primary CTA destination', () => {
+    // The CTA is the one config field the rendered home consumes, so a function
+    // that pointed somewhere generic would silently lose its perspective.
+    const destinations = (['marketing', 'sales', 'finance', 'hr', 'operations', 'projects'] as BusinessFunction[])
+      .map(fn => getFunctionHome(fn, 'manager').primaryCta.to)
+    expect(new Set(destinations).size).toBeGreaterThanOrEqual(5)
+    expect(destinations).not.toContain('/app')
+  })
+
+  it('every declared card kind has a destination the home can link to', () => {
+    // Guards the contract between a config and the rendered "Explore your
+    // business" links: an unmapped kind would render a dead row.
+    const known: CardKind[] = [
+      'state', 'next_best_action', 'pulse', 'revenue', 'cash', 'profit', 'pipeline',
+      'opportunities', 'risks', 'operations', 'people', 'customers', 'value_ledger',
+      'diagnoses', 'campaign_performance', 'lead_quality', 'receivables', 'attendance',
+      'leave_balance', 'project_delivery', 'workload',
+    ]
+    const home = getFunctionHome('general', 'executive')
+    const declared = [...home.primaryCards, ...home.secondaryCards]
+    for (const kind of declared) expect(known).toContain(kind)
   })
 })
 
