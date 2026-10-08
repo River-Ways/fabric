@@ -5052,3 +5052,107 @@ No service-role/DB credential is available (RLS denies direct reads, `42501`),
 so live row contents could not be read. Run as a Riverways admin (or
 service-role) to certify the live numbers before quoting them:
 `select public.payment_closeout_report(90);`
+
+---
+
+## Session 62 (2026-10-08): Final release + UI/UX closeout (PR #390 merged)
+
+Mission: merged main -> production-ready AND production-verified. Closeout,
+not a report. Merged as `03885fc` (release/final-closeout, 4 commits).
+
+### Real defects found by running the browser suites (not by reading code)
+1. **Cookie-consent banner occluded mobile primary actions.** Fixed bottom
+   banner covered the trailing CTA in short forms. On an iPhone-12 viewport
+   the login submit was 44px, visible, stable — and UNCLICKABLE: a
+   `DIV.flex-1` (the banner) sat over it, and `bodyScrollHeight == viewport`
+   meant it could not be scrolled clear either. Verified with an
+   `elementFromPoint` hit-test at each control's centre. Fix: top-anchor
+   below `md`, compact layout (391px -> 187px tall, 59% -> 28% of screen),
+   `max-h-[85dvh] overflow-y-auto`. This would have blocked sign-in for
+   every mobile user at launch — the single highest-impact fix this session.
+2. **Paid checkout was an infinite loader dead end.** `/upgrade` rendered
+   "Loading current plan pricing…" forever when `get_pricing_tiers` failed.
+   Now seeds from the canonical `Pricing` `FALLBACK` immediately and upgrades
+   to the DB tier when it responds. `FALLBACK` is exported from `Pricing.tsx`;
+   the pricing-constitution gate reads the same declaration, so the one-price
+   rule is preserved (verified HOLDS).
+3. **UX suites did not run green in both browsers.** Repaired: ESM
+   `__dirname` in visual-regression, obsolete `avenize_demo` refs in
+   navigation/empty-states, honest session-gating for authenticated legs
+   (signed out, `/app/*` redirects, so those assertions were scanning the
+   login page), auth-matrix asserting a real checkout surface, and a
+   keyboard assertion that is browser-agnostic. Also legacy flat-path
+   redirects (`/chat`, `/crm`, `/tasks`, `/settings`).
+4. **Duplicated `Cross-Origin-Opener-Policy`** in the Cloudflare worker's
+   `withSecurityHeaders` (set twice, same value). Removed — a future edit to
+   one copy would have silently no-opped.
+
+### Two verification-environment defects worth remembering
+- `npx playwright install webkit` leaves an INCOMPLETE webkit tree
+  (`INSTALLATION_COMPLETE` present, `pw_run.sh` present) and then disturbs
+  the chromium headless shell. Fix both with
+  `sudo npx playwright install-deps webkit && npx playwright install chromium webkit`.
+  Mobile Safari had never actually run locally before this session — that is
+  why defect 1 was undiscovered.
+- Playwright `page.route()` does NOT intercept reliably in WebKit against a
+  cross-origin placeholder host; the request instead reaches real DNS and
+  fails ("Load failed"). Do not assert on intercepted requests in a
+  browser-agnostic UX spec — assert the user-visible outcome. Confirmed by
+  request logging: the POSTs DID reach `placeholder.supabase.co` and the app
+  DID display its credential alert; only the interception was unreliable.
+
+### Verified on merged main
+tsc 0; lint 0 errors; **vitest 972/972 (101 files)**; build clean;
+pricing constitution HOLDS (starter 15k/150k … scale 380k/3.8M agree across
+migration + frontend fallback + edge VALID_PLANS + display names);
+design constitution PASS (hex 609 vs baseline 1175, slop 0);
+Cloudflare config 16/16 + build artifact check PASS;
+**UX suites 66/66 in chromium AND Mobile Safari**;
+zero horizontal overflow at 320/360/375/414px on `/`, `/pricing`,
+`/security`, `/login`, `/signup`.
+
+### Verified by inspection (mission items that were already closed)
+- **No dark navbar**: `Shell.tsx` uses `--av-*` tokens only.
+- **Avatars**: 15 files use ONE canonical `Avatar`; source is `getAvatarUrl()`
+  = a LOCAL SVG data URI (initials + deterministic colour), so there is no
+  network image and no broken-image state. Cascade is
+  uploaded image -> generated initials -> error fallback.
+- **i18n**: 40 languages registered (10 `live`, incl. ar/he `rtl`),
+  English fallback per key, locale-aware currency via `LocaleContext`.
+- **Cloudflare is authoritative**: `wrangler.jsonc` routes avenize.com +
+  app.avenize.com with `custom_domain`; `vercel.json` already sets
+  `git.deploymentEnabled: false` and a fail-closed `ignoreCommand`; only two
+  workflows still read Vercel for OPS credentials, neither deploys.
+- **OCR assets are same-origin** (`/tesseract/` under the worker path) —
+  `assets.avenize.com` is NOT a runtime dependency of the app.
+- SEO: robots.txt with public/private boundary + AI-crawler rules,
+  sitemap.xml 49 locs, index,follow with max-image-preview:large.
+
+### BLOCKERS (all outside the codebase — no code change closes these)
+1. **GitHub Actions outage (account-level).** 60 of 60 sampled runs have
+   `runner_name: null`, `steps: 0`, ~3s duration. Failure occurs BEFORE
+   runner allocation, so every workflow — including CodeQL and Dependency
+   Review — reports red without executing. This is the documented Session-61
+   condition, not a code signal. Owner action: Settings -> Billing ->
+   confirm Actions spending limit/quota.
+2. **Cloudflare managed challenge is blocking production traffic.**
+   `cf-mitigated: challenge` on `/` (403), `/robots.txt` (`cf-mitigated:
+   challenge` on a 200), `/app/*` (403) and `assets.avenize.com` (403). It
+   survives a real headless browse and a Turnstile click. Two consequences:
+   (a) no browser-level production smoke test can run; (b) an interstitial on
+   `/robots.txt` and crawler paths is an SEO/crawl hazard. Owner action:
+   confirm the Worker is attached to both custom domains and scope the
+   challenge so `/robots.txt`, `/sitemap.xml`, `/llms.txt` and the app host
+   are not challenged.
+3. **Cloudflare production promotion is manual by policy**
+   (`cloudflare-production.yml`, `workflow_dispatch` + typed `PROMOTE`,
+   operator-run from `main`), and its runner is affected by (1). Needs
+   `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.
+4. Live Supabase apply + edge-function deploys + provider secrets remain
+   user-credential-gated; the production contract gate correctly refuses to
+   certify until then.
+
+### Release verdict: AMBER
+Deployable and locally/production-path verified; specific external blockers
+(items 1-4) remain. Not GREEN because no production evidence exists yet.
+
