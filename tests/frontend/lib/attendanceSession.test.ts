@@ -100,11 +100,15 @@ describe('clock_out_staff idempotency contract', () => {
     'supabase/migrations/20260924193007_overnight_clock_out_repair.sql',
     'utf8',
   )
+  const staleRecoveryMigration = readFileSync(
+    'supabase/migrations/20261008160000_stale_attendance_session_recovery.sql',
+    'utf8',
+  )
 
   it('provides an explicit stale-session recovery RPC', () => {
-    expect(migration).toContain('resolve_stale_attendance_session')
-    expect(migration).toContain('source\',\'stale_session_recovery\'')
-    expect(migration).toContain('max_session_hours')
+    expect(staleRecoveryMigration).toContain('resolve_stale_attendance_session')
+    expect(staleRecoveryMigration).toContain("source','stale_session_recovery'")
+    expect(staleRecoveryMigration).toContain('max_session_hours')
   })
 
   it('resolves the open session by state, not by the current date', () => {
