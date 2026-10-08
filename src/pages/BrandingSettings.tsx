@@ -293,18 +293,22 @@ export default function BrandingSettings() {
                     </p>
                   </div>
                 </div>
-                <button
-                  className="px-4 py-2 rounded-lg text-white text-sm font-medium mr-2"
+                {/* Style samples, not controls: rendered as spans so they are
+                    not focusable or announced as actions. */}
+                <span
+                  aria-hidden="true"
+                  className="inline-block px-4 py-2 rounded-lg text-white text-sm font-medium mr-2"
                   style={{ background: `linear-gradient(135deg, ${branding.primary_color}, ${branding.accent_color})` }}
                 >
                   Primary Button
-                </button>
-                <button
-                  className="px-4 py-2 rounded-lg border text-sm"
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block px-4 py-2 rounded-lg border text-sm"
                   style={{ borderColor: branding.accent_color, color: branding.accent_color }}
                 >
                   Secondary
-                </button>
+                </span>
               </div>
             </div>
           </div>

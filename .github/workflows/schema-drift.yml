@@ -57,6 +57,13 @@ jobs:
       - name: Run design constitution gate
         run: python3 scripts/check_design_constitution.py
 
+  dead-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify no control without a consequence
+        run: python3 scripts/check_dead_ui.py
+
   governance:
     runs-on: ubuntu-latest
     steps:

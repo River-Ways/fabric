@@ -1517,7 +1517,7 @@
       "defined_in": "038_critical_infrastructure.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -13317,6 +13317,7 @@
       "discovery_referrals",
       "discovery_targets",
       "document_folders",
+      "documents",
       "email_campaigns",
       "email_contacts",
       "entity_freshness",

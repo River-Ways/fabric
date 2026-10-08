@@ -5,6 +5,7 @@ import {
   DollarSign, Calendar, User, MessageSquare, AlertTriangle,
   Settings, RefreshCw
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 
@@ -45,6 +46,7 @@ const notificationColors: Record<string, string> = {
 }
 
 export default function NotificationsCenterPage() {
+  const navigate = useNavigate()
   const { staff } = useAuth()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
@@ -144,7 +146,12 @@ export default function NotificationsCenterPage() {
               Mark all read
             </button>
           )}
-          <button className="p-2 rounded-lg hover:bg-black/10">
+          <button
+            onClick={() => navigate('/app/notifications')}
+            aria-label="Notification preferences"
+            title="Notification preferences"
+            className="p-2 rounded-lg hover:bg-black/10"
+          >
             <Settings size={20} className="text-black" />
           </button>
         </div>

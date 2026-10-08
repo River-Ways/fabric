@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { Avatar } from '../components/ImageComponents'
 import { supabase } from '../lib/supabase'
+import { useToast } from '../components/Toast'
 
 interface Comment {
   id: string
@@ -72,6 +73,8 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
   const [mentionSearch, setMentionSearch] = useState('')
   const [mentionStartIndex, setMentionStartIndex] = useState(-1)
   const [selectedMentionIndex, setSelectedMentionIndex] = useState(0)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [openCommentMenu, setOpenCommentMenu] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -170,6 +173,68 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
         textareaRef.current.setSelectionRange(newPos, newPos)
       }
     }, 0)
+  }
+
+  /**
+   * Open the mention popup from the toolbar. Mirrors typing "@" at the caret so
+   * the keyboard flow and the button flow produce the same state.
+   */
+  const insertMentionTrigger = () => {
+    const el = textareaRef.current
+    const caret = el?.selectionStart ?? newComment.length
+    setMentionStartIndex(caret)
+    setMentionSearch('')
+    setSelectedMentionIndex(0)
+    setShowMentionPopup(true)
+    el?.focus()
+  }
+
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current
+    const caret = el?.selectionStart ?? newComment.length
+    const next = newComment.slice(0, caret) + emoji + newComment.slice(caret)
+    setNewComment(next)
+    setShowEmojiPicker(false)
+    // Restore the caret after the inserted emoji.
+    setTimeout(() => {
+      if (el) {
+        const pos = caret + emoji.length
+        el.focus()
+        el.setSelectionRange(pos, pos)
+      }
+    }, 0)
+  }
+
+  const { showToast } = useToast()
+
+  const isOwnComment = (comment: Comment) => !!staff?.user_id && comment.user_id === staff.user_id
+
+  const editComment = async (comment: Comment) => {
+    const next = window.prompt('Edit comment', comment.content)
+    if (next === null) return
+    const content = next.trim()
+    if (!content || content === comment.content) return
+    const { error } = await supabase
+      .from('comments')
+      .update({ content, is_edited: true })
+      .eq('id', comment.id)
+    if (error) {
+      console.error('Comment edit failed:', error)
+      showToast('Could not update the comment. Please try again.', 'error')
+      return
+    }
+    await loadData()
+  }
+
+  const deleteComment = async (comment: Comment) => {
+    if (!window.confirm('Delete this comment? Replies to it are removed as well.')) return
+    const { error } = await supabase.from('comments').delete().eq('id', comment.id)
+    if (error) {
+      console.error('Comment delete failed:', error)
+      showToast('Could not delete the comment. Please try again.', 'error')
+      return
+    }
+    await loadData()
   }
 
   // Handle keyboard in mention popup
@@ -443,9 +508,12 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
             
             <div className="flex items-center justify-between mt-2">
               <div className="flex items-center gap-2">
-                <button 
+                <button
+                  type="button"
+                  onClick={() => insertMentionTrigger()}
+                  aria-label="Mention someone"
                   className="p-1.5 rounded hover:bg-black/10 text-[var(--av-primary, #4285F4)]"
-                  title="Type @ to mention someone"
+                  title="Mention someone"
                 >
                   <AtSign size={16} />
                 </button>
@@ -453,10 +521,32 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                   <Paperclip size={16} />
                   <input type="file" multiple className="hidden" onChange={e => setSelectedFiles(Array.from(e.target.files || []))} />
                 </label>
-                <button className="p-1.5 rounded hover:bg-black/10 text-black">
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker(v => !v)}
+                  aria-label="Insert emoji"
+                  aria-expanded={showEmojiPicker}
+                  className="p-1.5 rounded hover:bg-black/10 text-black"
+                  title="Insert emoji"
+                >
                   <Smile size={16} />
                 </button>
               </div>
+              {showEmojiPicker && (
+                <div className="mt-2 flex flex-wrap gap-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-2" role="group" aria-label="Insert emoji">
+                  {['👍', '🎉', '✅', '👀', '🙏', '🔥', '💡', '❓'].map(emoji => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => insertEmoji(emoji)}
+                      aria-label={`Insert ${emoji}`}
+                      className="rounded px-2 py-1 text-lg hover:bg-black/5"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 onClick={handleSubmitComment}
                 disabled={(!newComment.trim() && selectedFiles.length === 0) || uploadingFiles}
@@ -505,9 +595,40 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                           <span className="text-xs text-black">
                             {formatDateTime(new Date(commentItem.created_at))}
                           </span>
-                          <button className="p-1 rounded hover:bg-black/10">
-                            <MoreHorizontal size={14} className="text-black" />
-                          </button>
+                          {isOwnComment(commentItem) && (
+                            <div className="relative">
+                              <button
+                                type="button"
+                                onClick={() => setOpenCommentMenu(openCommentMenu === commentItem.id ? null : commentItem.id)}
+                                aria-haspopup="menu"
+                                aria-expanded={openCommentMenu === commentItem.id}
+                                aria-label="Comment actions"
+                                className="p-1 rounded hover:bg-black/10"
+                              >
+                                <MoreHorizontal size={14} className="text-black" />
+                              </button>
+                              {openCommentMenu === commentItem.id && (
+                                <div role="menu" className="absolute right-0 z-20 mt-1 min-w-[8rem] rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-elevated)] py-1 shadow-lg">
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => { setOpenCommentMenu(null); void editComment(commentItem) }}
+                                    className="block w-full px-3 py-1.5 text-left text-sm text-[var(--av-text)] hover:bg-[var(--av-surface)]"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => { setOpenCommentMenu(null); void deleteComment(commentItem) }}
+                                    className="block w-full px-3 py-1.5 text-left text-sm text-[var(--av-danger)] hover:bg-[var(--av-surface)]"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                       {commentItem.content && <p className="text-sm whitespace-pre-wrap">{commentItem.content}</p>}

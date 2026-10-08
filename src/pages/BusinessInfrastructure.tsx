@@ -1,5 +1,6 @@
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { 
@@ -240,9 +241,15 @@ function PayrollTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="flex justify-end mb-4">
-        <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
+        {/* Payroll creation lives on the canonical Payroll surface, which owns
+            the full run lifecycle (draft -> approved -> paid) and per-staff
+            entries. Creating a second entry point here would fork that flow. */}
+        <Link
+          to="/app/payroll"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium"
+        >
           <Plus size={16} /> New Payroll Run
-        </button>
+        </Link>
       </div>
 
       {loading ? <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
