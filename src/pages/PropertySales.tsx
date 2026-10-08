@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Plus, Edit, Trash2, TrendingUp, DollarSign, CheckCircle2, Building } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 
@@ -337,8 +338,18 @@ export default function PropertySales() {
       )}
 
       {/* Sale modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Sale' : 'New Sale'} size="md">
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Sale' : 'New Sale'} size="md"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => setShowModal(false) }}
+              primary={{ label: editing ? 'Save Changes' : 'Create Sale', type: 'submit', form: 'form-showModal' }}
+            />
+          </div>
+        }
+      >
+
+        <form id="form-showModal" onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Property *</label>
             <select
@@ -409,16 +420,23 @@ export default function PropertySales() {
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
-          <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
-            <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">{editing ? 'Save Changes' : 'Create Sale'}</button>
-          </div>
+          
         </form>
       </Modal>
 
       {/* Commission modal */}
-      <Modal isOpen={showCommissionModal} onClose={() => setShowCommissionModal(false)} title="Create Commission" size="md">
-        <form onSubmit={handleCommissionSubmit} className="p-6 space-y-4">
+      <Modal isOpen={showCommissionModal} onClose={() => setShowCommissionModal(false)} title="Create Commission" size="md"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => setShowCommissionModal(false) }}
+              primary={{ label: 'Request Approval', type: 'submit', form: 'form-showCommissionModal' }}
+            />
+          </div>
+        }
+      >
+
+        <form id="form-showCommissionModal" onSubmit={handleCommissionSubmit} className="p-6 space-y-4">
           <div className="bg-[var(--av-primary)]/5 rounded-xl p-3 text-sm text-black/70">
             <p className="font-medium text-black">{commissionSale?.property_title}</p>
             <p>Agent: {commissionSale?.agent_name} · Offer: {commissionSale && fmtMoney(commissionSale.offer_amount, commissionSale.currency)}</p>
@@ -450,10 +468,7 @@ export default function PropertySales() {
             </div>
           </div>
           <p className="text-xs text-black/40">Splits must total ≤ 100%. The commission starts as "Pending Approval" and must be approved by a manager before payment.</p>
-          <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowCommissionModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
-            <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">Request Approval</button>
-          </div>
+          
         </form>
       </Modal>
     </div>

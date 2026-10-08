@@ -7,11 +7,12 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import {
   Plus, Search, MapPin, Clock,
   Wrench,
-  Phone, Trash2, Settings
+  Phone, Trash2, Settings, X
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AvenizeState from '../components/AvenizeState'
@@ -515,13 +516,13 @@ export default function ProjectsNigeria() {
 
       {/* New Job Modal */}
       {showNewJob && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 border-b border-black/5">
-              <h2 className="font-semibold">New Job</h2>
-              <button onClick={() => setShowNewJob(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setShowNewJob(false) }} kind="modal" side="center" ariaLabel="New Job">
+          <div className="av-modal-panel flex w-full flex-col">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--av-border)] px-4 py-4">
+              <h2 className="text-lg font-semibold text-[var(--av-text)]">New Job</h2>
+              <button type="button" onClick={() => setShowNewJob(false)} aria-label="Close" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"><X size={18} /></button>
             </div>
-            
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Job Type</label>
@@ -624,23 +625,16 @@ export default function ProjectsNigeria() {
                 </div>
               </div>
               
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={() => setShowNewJob(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={createJob}
-                  className="flex-1 px-4 py-2.5 rounded-xl avenize-gradient text-white font-medium"
-                >
-                  Create Job
-                </button>
               </div>
             </div>
+            <div className="px-4 pb-4">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setShowNewJob(false) }}
+                primary={{ label: 'Create Job', onClick: createJob }}
+              />
+            </div>
           </div>
-        </div>
+        </AvenizeOverlay>
       )}
 
       {/* Job Detail Modal */}

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 
@@ -541,8 +542,16 @@ export default function DocumentsHub() {
           setNewFolderName('')
         }}
         title="Create New Folder"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => setShowNewFolderModal(false) }}
+              primary={{ label: 'Create', type: 'submit', form: 'form-showNewFolderModal' }}
+            />
+          </div>
+        }
       >
-        <form onSubmit={handleCreateFolder} className="p-6">
+        <form id="form-showNewFolderModal" onSubmit={handleCreateFolder} className="p-6">
           <div className="mb-4">
             <label className="block text-sm font-medium mb-1">Folder Name</label>
             <input
@@ -554,21 +563,6 @@ export default function DocumentsHub() {
               placeholder="e.g., Contracts 2025"
               autoFocus
             />
-          </div>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setShowNewFolderModal(false)}
-              className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
-            >
-              Create
-            </button>
           </div>
         </form>
       </Modal>

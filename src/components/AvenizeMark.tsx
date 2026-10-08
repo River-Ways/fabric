@@ -19,7 +19,7 @@ export function AvenizeMark({
   ...props
 }: AvenizeMarkProps) {
   const gradientId = useId().replace(/:/g, '')
-  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-mark-navy, #0B1F44)'
+  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-mark-navy)'
 
   return (
     <svg
@@ -37,8 +37,8 @@ export function AvenizeMark({
       {variant === 'brand' ? (
         <defs>
           <linearGradient id={gradientId} x1="7" y1="22" x2="57" y2="35" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="var(--av-mark-blue, #086CFF)" />
-            <stop offset="1" stopColor="var(--av-mark-cyan, #0ED7FF)" />
+            <stop offset="0" stopColor="var(--av-mark-blue)" />
+            <stop offset="1" stopColor="var(--av-mark-cyan)" />
           </linearGradient>
         </defs>
       ) : null}

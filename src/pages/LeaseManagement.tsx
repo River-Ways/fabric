@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 
@@ -490,16 +491,27 @@ export default function LeaseManagement() {
       )}
 
       {/* Create Lease Modal */}
-      <Modal
-        isOpen={showLeaseModal}
+      <Modal isOpen={showLeaseModal}
         onClose={() => {
           setShowLeaseModal(false)
           resetLeaseForm()
         }}
         title="Create New Lease"
         size="lg"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => {
+                setShowLeaseModal(false)
+                resetLeaseForm()
+              } }}
+              primary={{ label: 'Create Lease', type: 'submit', form: 'form-showLeaseModal' }}
+            />
+          </div>
+        }
       >
-        <form onSubmit={handleCreateLease} className="p-6 space-y-4">
+
+        <form id="form-showLeaseModal" onSubmit={handleCreateLease} className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="block text-sm font-medium mb-1">Property *</label>
@@ -603,24 +615,7 @@ export default function LeaseManagement() {
             </div>
           </div>
 
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                setShowLeaseModal(false)
-                resetLeaseForm()
-              }}
-              className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
-            >
-              Create Lease
-            </button>
-          </div>
+          
         </form>
       </Modal>
     </div>

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 
@@ -394,16 +395,27 @@ export default function MaintenanceRequests() {
       )}
 
       {/* Create Request Modal */}
-      <Modal
-        isOpen={showModal}
+      <Modal isOpen={showModal}
         onClose={() => {
           setShowModal(false)
           resetForm()
         }}
         title="Report Maintenance Issue"
         size="lg"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => {
+                setShowModal(false)
+                resetForm()
+              } }}
+              primary={{ label: 'Submit Request', type: 'submit', form: 'form-showModal' }}
+            />
+          </div>
+        }
       >
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+
+        <form id="form-showModal" onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Property *</label>
             <select
@@ -480,24 +492,7 @@ export default function MaintenanceRequests() {
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                setShowModal(false)
-                resetForm()
-              }}
-              className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
-            >
-              Submit Request
-            </button>
-          </div>
+          
         </form>
       </Modal>
     </div>

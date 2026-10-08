@@ -48,6 +48,20 @@ describe('AvenizeActionFooter', () => {
     expect(screen.getByRole('button', { name: 'Create' })).toHaveAttribute('type', 'submit')
   })
 
+  it('associates the action with a form it is not nested inside', () => {
+    // The footer lives outside the scroll region, so it is also outside the
+    // <form>. The submit action must therefore name its form explicitly.
+    render(
+      <>
+        <form id="create-owner" onSubmit={(e) => e.preventDefault()} />
+        <AvenizeActionFooter primary={{ label: 'Create Owner', type: 'submit', form: 'create-owner' }} />
+      </>,
+    )
+    const primary = screen.getByRole('button', { name: 'Create Owner' })
+    expect(primary).toHaveAttribute('form', 'create-owner')
+    expect(primary).toHaveAttribute('type', 'submit')
+  })
+
   it('renders a long translated label in full rather than clipping it', () => {
     const longLabel = 'Bestaetigung der Abteilung fuer internationale Betriebsablaeufe'
     render(<AvenizeActionFooter primary={{ label: longLabel }} />)
