@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
@@ -68,7 +68,8 @@
     "avenize:harness": "node scripts/agent-harness-gate.mjs",
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
-    "verify:deploy-env": "node scripts/verify-deploy-env.mjs"
+    "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {

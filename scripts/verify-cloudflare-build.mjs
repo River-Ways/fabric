@@ -12,7 +12,7 @@
  * placeholder.supabase.co while the release reported success. The check now
  * covers the bundle configuration and the static pages the Worker routes to.
  */
-import { access, stat } from 'node:fs/promises'
+import { access, readFile, stat } from 'node:fs/promises'
 import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs'
 
 const failures = []
@@ -74,14 +74,35 @@ const OCR_ASSETS = [
 ]
 for (const asset of OCR_ASSETS) await requireFile(asset)
 
-// --- 4. The crawl surface -------------------------------------------------
+// --- 4. Social preview metadata -------------------------------------------
+// These pages are hand-authored, so a page can ship with a correct title and
+// canonical URL yet no social preview at all — which is what had happened to
+// pricing, security, every features/* page and both resources/* pages. Sharing
+// any of them produced a bare link.
+for (const page of STATIC_MARKETING_PAGES) {
+  const html = await readFile(page, 'utf8')
+  const canonical = (html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || [])[1]
+  const ogUrl = (html.match(/<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']/i) || [])[1]
+  const ogTitle = /<meta[^>]+property=["']og:title["'][^>]*content=["'][^"']+["']/i.test(html)
+  const twitterCard = /<meta[^>]+name=["']twitter:card["'][^>]*content=["'][^"']+["']/i.test(html)
+
+  if (!ogTitle) fail(`${page} has no og:title (no social preview)`)
+  if (!twitterCard) fail(`${page} has no twitter:card (no preview on X)`)
+  // og:url must agree with the canonical, or a share can point at another page.
+  if (canonical && ogUrl && canonical !== ogUrl) {
+    fail(`${page} og:url (${ogUrl}) does not match its canonical (${canonical})`)
+  }
+}
+passes.push('every marketing page carries a social preview')
+
+// --- 5. The crawl surface -------------------------------------------------
 // A Cloudflare-managed robots.txt can replace the served file, but the built
 // one must at least be correct — otherwise every deployment ships the wrong
 // crawl policy.
 await requireFile('dist/robots.txt')
 await requireFile('dist/sitemap.xml')
 
-// --- 5. The application can actually reach Supabase ------------------------
+// --- 6. The application can actually reach Supabase ------------------------
 // This is the check that was missing. Without it, the release path publishes a
 // dead artifact and reports success.
 const bundle = inspectBundle('dist/assets')
@@ -117,5 +138,5 @@ if (failures.length > 0) {
 console.log(
   `\nCloudflare deployment artifact check passed (${passes.length} checks: entry document, ` +
     `${STATIC_MARKETING_PAGES.length} marketing routes, ${OCR_ASSETS.length} OCR runtime assets, ` +
-    `crawl surface, bundle configuration).`
+    `crawl surface, social preview, bundle configuration).`
 )

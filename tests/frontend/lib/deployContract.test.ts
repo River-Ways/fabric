@@ -71,6 +71,20 @@ describe('deployment contract', () => {
       expect(existsSync(resolve('public/tesseract/worker.min.js'))).toBe(true)
     })
 
+    it('pre-rendered pages get social metadata from their own canonical/title', () => {
+      const gen = read('scripts/ensure-social-metadata.mjs')
+      // Adds what is missing; never rewrites a tag the page already states.
+      expect(gen).toContain('summary_large_image')
+      expect(gen).toContain('og:url')
+      expect(gen).toContain('twitter:card')
+      // og:url is derived from the canonical, so a share cannot mis-point.
+      expect(gen).toContain('canonicalUrl')
+      // It must run as part of the production build.
+      expect(JSON.parse(read('package.json')).scripts.build).toContain('ensure-social-metadata.mjs')
+      // And the deploy verifier must reject a page without a preview.
+      expect(read('scripts/verify-cloudflare-build.mjs')).toContain('has no twitter:card')
+    })
+
     it('the bundle reader rejects the placeholder fallback', () => {
       const lib = read('scripts/lib/bundle-env.mjs')
       expect(lib).toContain('placeholder.supabase.co')
