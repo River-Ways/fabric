@@ -2,6 +2,32 @@ name: Schema Drift Check
 
 on:
   workflow_dispatch:
+  # These are the contract gates. Without a pull_request trigger a contract
+  # violation (a frontend reference with no canonical definition, a stale
+  # generated manifest, a broken pricing vocabulary) merges to main before any
+  # job runs, so the first signal is a red main rather than a blocked PR. Every
+  # job here is read-only verification — none deploys or writes — so running
+  # them pre-merge is safe.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'supabase/migrations/**'
+      - 'supabase/contract/**'
+      - 'supabase/constitution/**'
+      - 'governance/**'
+      - 'package.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/**'
+      - 'scripts/schema-drift-check.sh'
+      - 'scripts/generate_contract_manifest.py'
+      - 'scripts/governance/**'
+      - 'scripts/check_design_constitution.py'
+      - 'scripts/design_constitution_baseline.json'
+      - 'scripts/check_pricing_constitution.py'
+      - 'scripts/check_test_discovery.py'
+      - 'scripts/check_dead_ui.py'
+      - 'supabase/functions/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*']
     paths:
@@ -11,12 +37,17 @@ on:
       - 'supabase/constitution/**'
       - 'governance/**'
       - 'package.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/**'
       - 'scripts/schema-drift-check.sh'
       - 'scripts/generate_contract_manifest.py'
       - 'scripts/governance/**'
       - 'scripts/check_design_constitution.py'
       - 'scripts/design_constitution_baseline.json'
       - 'scripts/check_pricing_constitution.py'
+      - 'scripts/check_test_discovery.py'
+      - 'scripts/check_dead_ui.py'
+      - 'supabase/functions/**'
 
 concurrency:
   group: avenize-schema-drift-${{ github.ref }}

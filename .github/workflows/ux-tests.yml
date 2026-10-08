@@ -1,6 +1,11 @@
 name: UX Tests
 
 on:
+  # Browser, accessibility, responsive and Lighthouse gates. These only ran on
+  # push, so a regression they would have caught reached main unopposed. All
+  # three jobs are read-only (no deploy, no repository writes).
+  pull_request:
+    branches: [main]
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
 
