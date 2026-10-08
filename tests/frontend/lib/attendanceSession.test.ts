@@ -31,6 +31,7 @@ describe('attendance session resolution', () => {
     expect(d.state).toBe('overnight_active')
     expect(d.overnight).toBe(true)
     expect(d.canCheckOut).toBe(true)
+    expect(d.stale).toBe(false)
     // Must not offer a second check-in while a session is open.
     expect(d.canCheckIn).toBe(false)
     expect(d.active?.id).toBe('overnight')
@@ -44,12 +45,23 @@ describe('attendance session resolution', () => {
     expect(d.active?.id).toBe('overnight')
   })
 
+  it('classifies a session older than 24 hours as stale and not normally closable', () => {
+    const old = row({ check_in_at: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString() })
+    const d = resolveAttendanceDisplay(null, old, '2026-09-22')
+    expect(d.state).toBe('stale')
+    expect(d.canCheckOut).toBe(false)
+    expect(d.canResolveStale).toBe(true)
+    expect(d.stale).toBe(true)
+  })
+
   it('reports completed once today is checked out', () => {
     const today = row({ check_out_at: '2026-09-21T17:00:00Z', work_hours: 9 })
     const d = resolveAttendanceDisplay(today, null, '2026-09-21')
     expect(d.state).toBe('completed')
     expect(d.canCheckIn).toBe(false)
     expect(d.canCheckOut).toBe(false)
+    expect(d.stale).toBe(false)
+    expect(d.canResolveStale).toBe(false)
     expect(d.active?.work_hours).toBe(9)
   })
 
@@ -88,6 +100,12 @@ describe('clock_out_staff idempotency contract', () => {
     'supabase/migrations/20260924193007_overnight_clock_out_repair.sql',
     'utf8',
   )
+
+  it('provides an explicit stale-session recovery RPC', () => {
+    expect(migration).toContain('resolve_stale_attendance_session')
+    expect(migration).toContain('source\',\'stale_session_recovery\'')
+    expect(migration).toContain('max_session_hours')
+  })
 
   it('resolves the open session by state, not by the current date', () => {
     // The open-session lookup must not be date-keyed — that is the original bug.
