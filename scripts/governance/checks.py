@@ -179,6 +179,24 @@ def check_pricing_constitution() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_session_lifecycle() -> CheckResult:
+    """Session-lifecycle contract (P0 security).
+
+    Sign-out scope must be explicit on both paths (Supabase's default is
+    'global', so an omitted scope silently ends other devices' sessions), the
+    all-devices control must be wired and confirm before acting, and the
+    security activity log must read the caller-scoped source rather than
+    audit_logs (owner/admin-only, and it never receives auth events).
+    """
+    script = ROOT / "scripts/check_session_lifecycle.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P0", True, {"missing": "check_session_lifecycle.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P0", True, {"session_lifecycle": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_design_constitution() -> CheckResult:
     code, out = _run([sys.executable, str(ROOT / "scripts/check_design_constitution.py")])
     if code != 0:
@@ -508,6 +526,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_pricing_constitution,
         "summary": "One Pricing Constitution: canonical plans + kobo prices identical everywhere",
+    },
+    "security.session.lifecycle": {
+        "layer": "security",
+        "severity": "P0",
+        "blocking": True,
+        "fn": check_session_lifecycle,
+        "summary": "Session lifecycle: explicit local/global sign-out scopes + wired all-devices control + caller-scoped security log",
     },
     "supabase.manifests": {
         "layer": "supabase",

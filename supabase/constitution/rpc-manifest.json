@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 621
+    "functions": 622
   },
   "functions": [
     {
@@ -2534,6 +2534,13 @@
       "defined_in": "20260822125000_manual_payment_flow.sql",
       "frontend_referenced": false,
       "name": "my_payment_request",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzc_my_security_events.sql",
+      "frontend_referenced": true,
+      "name": "my_security_events",
       "security_sensitive": true,
       "signature": ""
     },

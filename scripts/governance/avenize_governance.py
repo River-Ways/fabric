@@ -35,7 +35,10 @@ MODE_SUBSETS = {
         "platform.observability", "money.pricing.constitution",
         "ux.no_dead_ui", "tests.discoverable",
     },
-    "security": {"security.secrets", "security.dependency", "supabase.drift", "money.pricing.constitution"},
+    "security": {
+        "security.secrets", "security.dependency", "supabase.drift",
+        "money.pricing.constitution", "security.session.lifecycle",
+    },
     "e2e": {"units.pass", "types.clean"},
     "meta": {"autonomy.registry", "features.registry", "const.registry.governing", "const.hierarchy"},
     "reconcile": None,  # regen manifest + enforcement registry, then verify

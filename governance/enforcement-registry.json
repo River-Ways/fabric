@@ -124,6 +124,16 @@
     {
       "blocking": true,
       "escalation": "human_decision",
+      "layer": "security",
+      "requirement": "Session lifecycle: explicit local/global sign-out scopes + wired all-devices control + caller-scoped security log",
+      "rule_id": "security.session.lifecycle",
+      "severity": "P0",
+      "validator": "scripts/governance/checks.py::check_session_lifecycle",
+      "verification": "avenize_governance.py:security.session.lifecycle"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
       "layer": "supabase",
       "requirement": "Production contract regenerates deterministically",
       "rule_id": "supabase.contract.deterministic",

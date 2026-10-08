@@ -219,3 +219,31 @@ describe('attendance single-open-session invariant', () => {
     )
   })
 })
+
+// The STALE_SESSION branch is a *user-recoverable* state, not an escalation.
+// The message originally told the user to "ask an admin to correct it" while a
+// self-service recovery control existed on the same page — the two contradicted
+// each other and the copy was the only instruction the user saw in the toast.
+describe('stale session is self-serviceable', () => {
+  const attendance = readFileSync('src/pages/Attendance.tsx', 'utf8')
+  const quickAction = readFileSync('src/components/AttendanceQuickAction.tsx', 'utf8')
+
+  it('offers the user a recovery action rather than an admin escalation', () => {
+    expect(quickAction).toContain('resolve_stale_attendance_session')
+    expect(quickAction).toContain('Resolve stale session')
+  })
+
+  it('the STALE_SESSION message points at that recovery action', () => {
+    const staleBranch = attendance.slice(attendance.indexOf("message.includes('STALE_SESSION')"))
+    expect(staleBranch.slice(0, 220)).toContain('Resolve stale session')
+  })
+
+  it('no longer tells the user to ask an admin', () => {
+    // The recovery RPC is granted to authenticated, so no admin is needed.
+    expect(attendance).not.toMatch(/Ask an admin/i)
+  })
+
+  it('caps recorded time at the maximum rather than inventing a duration', () => {
+    expect(quickAction).toMatch(/records no more than 24 hours/)
+  })
+})
