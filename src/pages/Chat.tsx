@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
+import { Avatar } from '../components/ImageComponents'
 import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X } from 'lucide-react'
 
 type Channel = {
@@ -41,6 +42,7 @@ type StaffMember = {
   full_name: string | null
   name: string
   email?: string | null
+  avatar_url?: string | null
 }
 
 type SharedDocument = { id: string; title: string; file_url: string | null; document_type: string | null }
@@ -95,7 +97,7 @@ export default function Chat() {
       setChannels([])
     }
     const [{ data: team }, { data: docs }] = await Promise.all([
-      supabase.from('staff').select('id,full_name,name,email').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
+      supabase.from('staff').select('id,full_name,name,email,avatar_url').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
       supabase.from('company_documents').select('id,title,file_url,document_type').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
     ])
     setTeamMembers((team ?? []) as StaffMember[])
@@ -515,7 +517,7 @@ export default function Chat() {
       )}
 
       {showDirectPicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><div className="w-9 h-9 rounded-full avenize-gradient text-white flex items-center justify-center">{(m.full_name || m.name || 'U').charAt(0).toUpperCase()}</div><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
       )}
 
       {showDocumentPicker && selectedChannel && (

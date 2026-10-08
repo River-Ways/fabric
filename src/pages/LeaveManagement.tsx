@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { Avatar } from '../components/ImageComponents'
 
 interface LeaveType {
   id: string
@@ -367,9 +368,7 @@ export default function LeaveManagementPage() {
                 return (
                   <div key={pending.id} className="p-4">
                     <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-full bg-[var(--av-primary)] flex items-center justify-center text-white text-sm font-medium">
-                        {pending.requester?.full_name?.charAt(0) || 'U'}
-                      </div>
+                      <Avatar name={pending.requester?.full_name || 'Staff'} src={pending.requester?.avatar_url} size={40} className="shrink-0" />
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <div>

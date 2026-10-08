@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { Avatar } from '../components/ImageComponents'
 import {
   Users, Calendar, Clock, Award, FileText, Briefcase,
   Plus, Loader2, Check, X, AlertCircle,
@@ -853,9 +854,7 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
           {employees.map((emp) => (
             <div key={emp.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-[var(--av-primary, #111111)] flex items-center justify-center text-white font-semibold">
-                  {(emp.full_name || emp.name || 'U').charAt(0).toUpperCase()}
-                </div>
+                <Avatar name={emp.full_name || emp.name || 'Staff'} src={emp.avatar_url} size={48} />
                 <div className="flex-1">
                   <div className="font-medium">{emp.full_name || emp.name}</div>
                   <div className="text-sm text-[var(--av-text)]">{emp.department || 'No department'} • {emp.role}</div>

@@ -26,25 +26,18 @@ const BRAND = {
 // ============================================
 // MEETING ATTENDEE SELECTOR
 // ============================================
-interface Attendee {
-  id: string
-  name: string
-  email: string
-  status: 'pending' | 'accepted' | 'declined' | 'tentative'
-  checked_in?: boolean
-  check_in_time?: string
-}
-
 interface StaffMember {
   id: string
   full_name: string
   email: string
+  avatar_url?: string
 }
 
 interface Attendee {
   id: string
   name: string
   email: string
+  avatar_url?: string
   status: 'pending' | 'accepted' | 'declined' | 'tentative'
   checked_in?: boolean
   check_in_time?: string
@@ -66,6 +59,7 @@ export function AttendeeSelector({ allStaff, selectedAttendees, onAttendeesChang
       id: staff.id,
       name: staff.full_name,
       email: staff.email,
+      avatar_url: staff.avatar_url,
       status: 'pending'
     }])
     setShowDropdown(false)
@@ -136,7 +130,7 @@ export function AttendeeSelector({ allStaff, selectedAttendees, onAttendeesChang
                 onClick={() => addAttendee(staff)}
                 className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 text-left"
               >
-                <Avatar name={staff.full_name} size={32} style="adventurer" />
+                <Avatar name={staff.full_name} src={staff.avatar_url} size={32} style="adventurer" />
                 <div>
                   <div className="text-sm font-medium" style={{ color: BRAND.text }}>{staff.full_name}</div>
                   <div className="text-xs" style={{ color: BRAND.textMuted }}>{staff.email}</div>
