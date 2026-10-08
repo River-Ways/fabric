@@ -65,7 +65,6 @@
     "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
-    "mobile:typecheck": "npm --prefix mobile run typecheck",
     "avenize:harness": "node scripts/agent-harness-gate.mjs",
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs"

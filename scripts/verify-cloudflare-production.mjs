@@ -36,6 +36,18 @@ requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*f
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
+// One mobile application, one distribution path. The Capacitor shell in
+// android/ + ios/ is the shippable mobile app: it wraps the verified web build
+// and is what every store, security and signing gate targets. The retired Expo
+// project under mobile/ was a second, unshippable application (no release
+// channel, no store path, a duplicate design surface). A competing app tree
+// must never reappear silently — if a second mobile application is ever
+// intentional, it needs its own explicit release gate first.
+const retiredMobile = await read('mobile/package.json')
+if (retiredMobile) fail('Retired Expo app has been reinstated (mobile/package.json exists)')
+else pass('Single mobile application (no competing Expo app tree)')
+requireText('Shippable mobile shell is the Capacitor app', await read('capacitor.config.ts'), /appId:\s*'com\.avenize\.app'/)
+
 // A Workers Builds commit context is only available inside the Cloudflare build
 // environment. Never substitute a local sentinel: that turns a missing release
 // identity into a false-green production gate.

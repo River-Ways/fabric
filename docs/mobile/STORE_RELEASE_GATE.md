@@ -2,6 +2,16 @@
 
 This document is the release checklist for the native Capacitor application. Store approval is controlled by Apple, Google and each alternative store; source control can only make the submission technically ready and internally tested.
 
+## One mobile application (authoritative decision)
+
+Avenize has exactly **one** mobile application: the Capacitor shell in `android/` + `ios/`, built from the verified web bundle (`src/`), identified as `com.avenize.app`.
+
+A separate Expo/React Native application previously lived under `mobile/`. It was **retired** because it was a second, unshippable application: it could not reach a store (unsigned Android APK, simulator-only iOS, no EAS release channel), it reimplemented four screens of a full ERP without parity, it had no tests, and its Sarah action branch was unreachable in every branch of `parse-intent`'s confidence matrix. Maintaining two mobile applications meant two design surfaces, two release stories and no single answer to "which app is ours".
+
+`scripts/verify-cloudflare-production.mjs` fails if `mobile/package.json` reappears. A second mobile application must not be reintroduced implicitly: it requires its own release gate, distribution path and test suite first.
+
+Capacitor is authoritative because it is the only shell that can actually be submitted, and because it inherits every web fix automatically — including the mobile sign-in fix and the responsive/accessibility work verified in the release closeout.
+
 ## iOS
 
 - Bundle ID: `com.avenize.app`
