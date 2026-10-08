@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 633
+    "indexes": 634
   },
   "indexes": [
     {
@@ -2981,6 +2981,11 @@
     {
       "defined_in": "998_create_all_missing_tables.sql",
       "index": "idx_user_achievements_user",
+      "table": "user_achievements"
+    },
+    {
+      "defined_in": "zzzzzzzz_reconcile_998_shadowed_columns.sql",
+      "index": "uq_user_achievements_user_key",
       "table": "user_achievements"
     },
     {
