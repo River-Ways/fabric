@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { Avatar } from '../components/ImageComponents'
 
 interface AssetCategory {
   id: string
@@ -61,7 +62,7 @@ export default function AssetManagementPage() {
 
       const { data: asts } = await supabase
         .from('assets')
-        .select('*, category:asset_categories(*), assigned_to:staff(full_name, email)')
+        .select('*, category:asset_categories(*), assigned_to:staff(full_name, email, avatar_url)')
         .eq('business_id', staff.business_id)
         .order('name')
 
@@ -302,7 +303,7 @@ function AssetCard({
         )}
         {asset.assigned_to && (
           <div className="flex items-center gap-2 text-sm">
-            <User size={14} className="text-black" />
+            <Avatar name={asset.assigned_to.full_name} src={asset.assigned_to.avatar_url} size={28} />
             <span>{asset.assigned_to.full_name}</span>
           </div>
         )}
