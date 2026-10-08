@@ -202,3 +202,14 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/12_timesheet_decision_guard.sql
+      - name: Internal writer reachability
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/13_internal_writer_reachability.sql
+      - name: RPC authorization audit
+        env:
+          AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
+        run: |
+          pip install --quiet psycopg2-binary
+          python3 scripts/check_rpc_authorization.py
