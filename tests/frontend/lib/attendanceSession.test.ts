@@ -4,6 +4,7 @@ import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../../../sr
 
 const TEST_TODAY = new Date().toISOString().slice(0, 10)
 const TEST_CHECK_IN = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+const TEST_PREVIOUS_DAY = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 function row(over: Partial<AttendanceSessionRow>): AttendanceSessionRow {
   return { id: 'r1', date: TEST_TODAY, check_in_at: TEST_CHECK_IN, check_out_at: null, work_hours: null, ...over }
 }
@@ -28,7 +29,7 @@ describe('attendance session resolution', () => {
   // The defect this guards: after midnight the row is dated to the previous
   // day, so today is null. Reading today alone would show "not started".
   it('overnight session is active even though today has no row', () => {
-    const open = row({ id: 'overnight', date: '2026-09-21' })
+    const open = row({ id: 'overnight', date: TEST_PREVIOUS_DAY })
     const d = resolveAttendanceDisplay(null, open, TEST_TODAY)
     expect(d.state).toBe('overnight_active')
     expect(d.overnight).toBe(true)
