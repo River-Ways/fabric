@@ -25,5 +25,8 @@ describe('business primitive registry', () => {
     expect(getPrimitiveContract('business_event')?.canonicalSources).toContain('business_events')
     expect(getPrimitiveContract('search')?.canonicalSources).toContain('business_search')
     expect(getPrimitiveContract('ai_agent')?.canonicalSources).toContain('ai_agents')
+    expect(getPrimitiveContract('ownership')?.canonicalSources).toContain('owner_id fields')
+    expect(getPrimitiveContract('attachment')?.canonicalSources).toContain('file_attachments')
+    expect(getPrimitiveContract('provenance')?.canonicalSources).toContain('business events')
   })
 })
