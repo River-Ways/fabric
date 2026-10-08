@@ -7,6 +7,7 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { generateInvoicePDF } from '../lib/PDFGenerator'
 import FeatureSuggestions from '../components/FeatureSuggestions'
@@ -544,13 +545,13 @@ export default function FinanceNigeria() {
 
       {/* New Invoice Modal */}
       {showNewInvoice && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 border-b border-black/5">
-              <h2 className="font-semibold">New Invoice</h2>
-              <button onClick={() => setShowNewInvoice(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setShowNewInvoice(false) }} kind="modal" side="center" ariaLabel="New Invoice">
+          <div className="av-modal-panel flex w-full flex-col">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--av-border)] px-4 py-4">
+              <h2 className="text-lg font-semibold text-[var(--av-text)]">New Invoice</h2>
+              <button type="button" onClick={() => setShowNewInvoice(false)} aria-label="Close" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"><X size={18} /></button>
             </div>
-            
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
               {/* Client Info */}
               <div className="grid grid-cols-2 gap-3">
@@ -676,34 +677,27 @@ export default function FinanceNigeria() {
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={() => setShowNewInvoice(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={createInvoice}
-                  className="flex-1 px-4 py-2.5 rounded-xl avenize-gradient text-white font-medium"
-                >
-                  Create Invoice
-                </button>
               </div>
             </div>
+            <div className="px-4 pb-4">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setShowNewInvoice(false) }}
+                primary={{ label: 'Create Invoice', onClick: createInvoice }}
+              />
+            </div>
           </div>
-        </div>
+        </AvenizeOverlay>
       )}
 
       {/* Record Payment Modal */}
       {showRecordPayment && selectedInvoice && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md">
-            <div className="flex items-center justify-between p-4 border-b border-black/5">
-              <h2 className="font-semibold">Record Payment</h2>
-              <button onClick={() => setShowRecordPayment(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">×</button>
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setShowRecordPayment(false) }} kind="modal" side="center" ariaLabel="Record Payment">
+          <div className="av-modal-panel flex w-full flex-col">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--av-border)] px-4 py-4">
+              <h2 className="text-lg font-semibold text-[var(--av-text)]">Record Payment</h2>
+              <button type="button" onClick={() => setShowRecordPayment(false)} aria-label="Close" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"><X size={18} /></button>
             </div>
-            
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
               <div className="bg-white rounded-xl p-4">
                 <p className="font-medium">{selectedInvoice.client_name}</p>
@@ -765,23 +759,16 @@ export default function FinanceNigeria() {
                 />
               </div>
               
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={() => setShowRecordPayment(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={recordPayment}
-                  className="flex-1 px-4 py-2.5 rounded-xl avenize-gradient text-white font-medium"
-                >
-                  Record Payment
-                </button>
               </div>
             </div>
+            <div className="px-4 pb-4">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setShowRecordPayment(false) }}
+                primary={{ label: 'Record Payment', onClick: recordPayment }}
+              />
+            </div>
           </div>
-        </div>
+        </AvenizeOverlay>
       )}
 
       {/* Invoice Detail Modal */}

@@ -7,6 +7,12 @@ export interface AvenizeActionFooterAction {
   onClick?: () => void
   /** `submit` lets the action participate in the surrounding <form>. */
   type?: 'button' | 'submit' | 'reset'
+  /**
+   * Id of the <form> this action submits. Needed when the footer is rendered
+   * outside the form (the canonical layout keeps it out of the scroll area), so
+   * the submit action is not a descendant of the element it submits.
+   */
+  form?: string
   disabled?: boolean
   loading?: boolean
   icon?: ReactNode
@@ -81,6 +87,7 @@ function AvenizeActionButton({
   return (
     <button
       type={action.type ?? 'button'}
+      form={action.form}
       onClick={action.onClick}
       disabled={unavailable && !busy}
       aria-disabled={unavailable || undefined}

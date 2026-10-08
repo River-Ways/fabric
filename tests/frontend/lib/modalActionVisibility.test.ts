@@ -63,3 +63,93 @@ describe('modal action visibility contract', () => {
     }
   })
 })
+
+/**
+ * Migration coverage: the hand-rolled footers listed below were moved onto the
+ * canonical primitives. These assertions lock the structural guarantee
+ * (header -> scrollable body -> pinned footer) so a future edit cannot quietly
+ * return a page to the raw pattern that let the action scroll out of reach.
+ */
+describe('modal action footer migration', () => {
+  // Fully converted: no raw overlay remains on the page at all.
+  const FULLY_CONVERTED = [
+    'src/pages/LeaveManagement.tsx',
+    'src/pages/ExpenseClaims.tsx',
+    'src/pages/Announcements.tsx',
+    'src/pages/AssetManagement.tsx',
+  ]
+
+  // Converted action dialogs. These pages also render a read-only detail
+  // viewer that carries no actions, so a raw overlay legitimately remains;
+  // what must be true is that no action row does.
+  const ACTION_MODALS_CONVERTED = [
+    'src/pages/ProjectsNigeria.tsx',
+    'src/pages/FinanceNigeria.tsx',
+  ]
+
+  const RAW_OVERLAY_FILES = [...FULLY_CONVERTED, ...ACTION_MODALS_CONVERTED]
+
+  const MODAL_SHELL_FILES = [
+    'src/pages/PropertyOwners.tsx',
+    'src/pages/LeaseManagement.tsx',
+    'src/pages/PropertySales.tsx',
+    'src/pages/PurchaseOrders.tsx',
+    'src/pages/ElectronicSignatures.tsx',
+    'src/pages/MaintenanceRequests.tsx',
+    'src/pages/Services.tsx',
+    'src/pages/DocumentsHub.tsx',
+  ]
+
+  it.each(FULLY_CONVERTED)('%s no longer hand-rolls its overlay or footer', (file) => {
+    const page = read(file)
+    expect(page).toContain('AvenizeOverlay')
+    expect(page).toContain('AvenizeActionFooter')
+    // The raw overlay is what bypassed the modal layer and lost containment.
+    expect(page).not.toMatch(/fixed inset-0[^"']*\bz-50\b/)
+    // No left-over hand-rolled action row.
+    expect(page).not.toContain('className="flex gap-3 pt-4"')
+  })
+
+  it.each(ACTION_MODALS_CONVERTED)('%s no longer hand-rolls an action row', (file) => {
+    const page = read(file)
+    expect(page).toContain('AvenizeActionFooter')
+    expect(page).not.toContain('className="flex gap-3 pt-4"')
+    // Every converted action dialog must be a real modal with a scroll body.
+    expect(page).toContain('av-modal-panel')
+    expect(page).toContain('min-h-0 flex-1 overflow-y-auto')
+  })
+
+  it.each(RAW_OVERLAY_FILES)('%s scrolls the body, not the actions', (file) => {
+    const page = read(file)
+    expect(page).toContain('av-modal-panel')
+    expect(page).toContain('min-h-0 flex-1')
+    expect(page).toContain('overflow-y-auto')
+  })
+
+  it.each(MODAL_SHELL_FILES)('%s passes its actions through the footer slot', (file) => {
+    const page = read(file)
+    expect(page).toContain('AvenizeActionFooter')
+    expect(page).toContain('footer={')
+    expect(page).not.toContain('className="flex gap-3 pt-4"')
+  })
+
+  it('keeps the footer outside the scroll region in the Modal shell', () => {
+    // The footer must stay a sibling of the scroll container. If it moved back
+    // inside `overflow-y-auto` it would scroll away with the form body again.
+    const modal = read('src/components/Modal.tsx')
+    expect(modal).toContain('footer?:')
+    expect(modal).toMatch(/min-h-0 overflow-y-auto">\{children\}<\/div>/)
+    expect(modal).toMatch(/\{footer && <div className="border-t border-\[var\(--av-border\)\]">\{footer\}<\/div>\}/)
+  })
+
+  it('submits the form the footer action belongs to', () => {
+    // The footer sits outside its form, so the submit action has to name the
+    // form explicitly. Without `form` the primary button would do nothing.
+    for (const file of [...RAW_OVERLAY_FILES, ...MODAL_SHELL_FILES]) {
+      const page = read(file)
+      for (const m of page.matchAll(/form: '([^']+)'/g)) {
+        expect(page, `${file} names form ${m[1]}`).toContain(`id="${m[1]}"`)
+      }
+    }
+  })
+})

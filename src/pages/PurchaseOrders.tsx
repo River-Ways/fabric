@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 
@@ -440,8 +441,18 @@ export default function PurchaseOrders() {
       )}
 
       {/* PO create/edit modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? `Edit ${editing.po_number}` : 'New Purchase Order'} size="lg">
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? `Edit ${editing.po_number}` : 'New Purchase Order'} size="lg"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => setShowModal(false) }}
+              primary={{ label: editing ? 'Save Changes' : 'Create Draft PO', type: 'submit', form: 'form-showModal' }}
+            />
+          </div>
+        }
+      >
+
+        <form id="form-showModal" onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Vendor *</label>
@@ -545,18 +556,23 @@ export default function PurchaseOrders() {
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
-            <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">
-              {editing ? 'Save Changes' : 'Create Draft PO'}
-            </button>
-          </div>
+          
         </form>
       </Modal>
 
       {/* Goods receipt modal */}
-      <Modal isOpen={showReceiveModal} onClose={() => setShowReceiveModal(false)} title={`Record Receipt — ${receivingPO?.po_number}`} size="md">
-        <form onSubmit={handleReceiveSubmit} className="p-6 space-y-4">
+      <Modal isOpen={showReceiveModal} onClose={() => setShowReceiveModal(false)} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
+        footer={
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: () => setShowReceiveModal(false) }}
+              primary={{ label: 'Record Receipt', type: 'submit', form: 'form-showReceiveModal' }}
+            />
+          </div>
+        }
+      >
+
+        <form id="form-showReceiveModal" onSubmit={handleReceiveSubmit} className="p-6 space-y-4">
           <p className="text-sm text-black/60">Enter the quantity received for each line. Stock and PO status update automatically.</p>
           <div className="space-y-2">
             {receiveLines.map((l, idx) => (
@@ -578,10 +594,7 @@ export default function PurchaseOrders() {
               </div>
             ))}
           </div>
-          <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowReceiveModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
-            <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl font-medium hover:opacity-90 transition">Record Receipt</button>
-          </div>
+          
         </form>
       </Modal>
     </div>

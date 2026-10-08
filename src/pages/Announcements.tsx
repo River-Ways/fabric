@@ -2,10 +2,11 @@ import { formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Megaphone, Plus, Pin, AlertTriangle, Info, AlertCircle, RefreshCw,
-  Eye, Trash2, Edit2
+  Eye, Trash2, Edit2, X
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { Avatar } from '../components/ImageComponents'
 
 interface Announcement {
@@ -417,14 +418,20 @@ function AnnouncementModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-black/[0.06]">
-          <h2 className="text-lg font-bold">
-            {announcement ? 'Edit' : 'New'} Announcement
-          </h2>
-        </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <AvenizeOverlay open onOpenChange={(open) => { if (!open) onClose() }} kind="modal" side="center" ariaLabel="Announcement">
+        <div className="av-modal-panel flex w-full flex-col">
+          <div className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
+            <h2 className="text-lg font-semibold text-[var(--av-text)]">{announcement ? 'Edit' : 'New'} Announcement</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        <form id="announcement-form" onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
           <div>
             <label className="block text-sm font-medium mb-2">Title</label>
             <input
@@ -495,16 +502,14 @@ function AnnouncementModal({
             </label>
           </div>
 
-          <div className="flex gap-3 pt-4">
-            <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
-              Cancel
-            </button>
-            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, var(--av-primary))] text-white font-medium">
-              {announcement ? 'Update' : 'Publish'}
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+        <div className="px-6 pb-5">
+          <AvenizeActionFooter
+            secondary={{ label: 'Cancel', onClick: onClose }}
+            primary={{ label: 'Publish', type: 'submit', form: 'announcement-form' }}
+          />
+        </div>
+        </div>
+      </AvenizeOverlay>
   )
 }
