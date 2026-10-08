@@ -394,6 +394,14 @@ function AppRoutes() {
             the sitemap, so it is retired to the canonical homepage rather than
             kept as a competing visual philosophy a future reader must maintain. */}
         <Route path="/v1" element={<Navigate to="/" replace />} />
+        {/* Legacy flat paths that predate the /app namespace. Without these they
+            fall through to NotFound; redirect instead so old links and bookmarks
+            never dead-end. */}
+        <Route path="/chat" element={<Navigate to="/app/chat" replace />} />
+        <Route path="/crm" element={<Navigate to="/app/crm" replace />} />
+        <Route path="/tasks" element={<Navigate to="/app/tasks" replace />} />
+        <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+        <Route path="/settings/*" element={<Navigate to="/app/settings" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

@@ -1,171 +1,145 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
 /**
  * Visual regression tests
- * Compares screenshots against baselines to catch unintended UI changes
+ * Compares screenshots against baselines to catch unintended UI changes.
+ *
+ * This package is ESM ("type": "module"), so `__dirname` is undefined; derive
+ * the directory from import.meta.url instead.
+ *
+ * Public surfaces (login / signup) always run. Authenticated surfaces need a
+ * real member session, so they are opt-in via PRODUCTION_E2E=1 +
+ * E2E_EMAIL/E2E_PASSWORD.
  */
 
-const PAGES_TO_SNAPSHOT = [
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const sessionEnabled = process.env.PRODUCTION_E2E === '1'
+const email = process.env.E2E_EMAIL?.trim() || ''
+const password = process.env.E2E_PASSWORD || ''
+
+const PUBLIC_PAGES = [
   { name: 'Login', path: '/login' },
   { name: 'Signup', path: '/signup' },
+]
+
+const AUTH_PAGES = [
   { name: 'Dashboard', path: '/app/dashboard' },
   { name: 'CRM', path: '/app/crm' },
 ]
 
-test.describe('Visual Regression', () => {
-  for (const pageConfig of PAGES_TO_SNAPSHOT) {
-    test(`[Visual] ${pageConfig.name} matches baseline`, async ({ page }) => {
+async function snapshot(page: Page, name: string) {
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(500)
+
+  const screenshot = await page.screenshot({ fullPage: false })
+
+  const fs = await import('fs')
+  const screenshotsDir = path.join(__dirname, 'screenshots')
+  if (!fs.existsSync(screenshotsDir)) fs.mkdirSync(screenshotsDir, { recursive: true })
+  const outputPath = path.join(screenshotsDir, `${name.toLowerCase()}-${Date.now()}.png`)
+  fs.writeFileSync(outputPath, screenshot)
+  console.log(`Screenshot saved to: ${outputPath}`)
+
+  // There is no committed baselines directory, so this is a capture-and-review
+  // surface rather than a pixel comparison.
+  return screenshot
+}
+
+test.describe('Visual Regression (public)', () => {
+  for (const pageConfig of PUBLIC_PAGES) {
+    test(`[Visual] ${pageConfig.name} renders and captures`, async ({ page }) => {
       await page.goto(pageConfig.path)
-      await page.waitForLoadState('networkidle')
-      
-      // Wait for any animations to complete
-      await page.waitForTimeout(500)
-      
-      const screenshot = await page.screenshot({
-        fullPage: false,
-      })
-      
-      // Store baseline hash for comparison
-      const screenshotHash = await page.evaluate((buffer) => {
-        // Simple hash for comparison
-        let hash = 0
-        for (let i = 0; i < Math.min(buffer.length, 1000); i++) {
-          hash = ((hash << 5) - hash) + buffer[i]
-          hash = hash & hash
-        }
-        return hash.toString(16)
-      }, Buffer.from(screenshot))
-      
-      // In CI, compare against baseline
-      if (process.env.CI) {
-        const baselinePath = path.join(__dirname, 'baselines', `${pageConfig.name.toLowerCase()}.png`)
-        const fs = await import('fs')
-        
-        if (fs.existsSync(baselinePath)) {
-          const baseline = fs.readFileSync(baselinePath)
-          const baselineHash = await page.evaluate((buffer) => {
-            let hash = 0
-            for (let i = 0; i < Math.min(buffer.length, 1000); i++) {
-              hash = ((hash << 5) - hash) + buffer[i]
-              hash = hash & hash
-            }
-            return hash.toString(16)
-          }, baseline)
-          
-          // Screenshots should be similar (allow for some variance due to dynamic content)
-          const similarity = calculateSimilarity(screenshot, baseline)
-          expect(similarity, 'Screenshot similarity should be > 90%').toBeGreaterThan(0.9)
-        }
-      }
-      
-      // Always save screenshot for review
-      const fs = await import('fs')
-      const screenshotsDir = path.join(__dirname, 'screenshots')
-      if (!fs.existsSync(screenshotsDir)) {
-        fs.mkdirSync(screenshotsDir, { recursive: true })
-      }
-      
-      const outputPath = path.join(screenshotsDir, `${pageConfig.name.toLowerCase()}-${Date.now()}.png`)
-      fs.writeFileSync(outputPath, screenshot)
-      
-      console.log(`Screenshot saved to: ${outputPath}`)
+      const shot = await snapshot(page, pageConfig.name)
+      expect(shot.length).toBeGreaterThan(0)
     })
   }
 })
 
-test.describe('Layout Tests', () => {
+test.describe('Visual Regression (authenticated)', () => {
+  test.skip(!sessionEnabled, 'Requires a real member session; set PRODUCTION_E2E=1 with E2E_EMAIL/E2E_PASSWORD.')
+
+  test.beforeEach(async ({ page }) => {
+    if (!email || !password) throw new Error('E2E_EMAIL and E2E_PASSWORD are required.')
+    await page.goto('/login')
+    await page.locator('input[type="email"]').fill(email)
+    await page.locator('input[type="password"]').fill(password)
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+    await page.waitForURL(/\/app(?:\/|$)/, { timeout: 30000 })
+  })
+
+  for (const pageConfig of AUTH_PAGES) {
+    test(`[Visual] ${pageConfig.name} renders and captures`, async ({ page }) => {
+      await page.goto(pageConfig.path)
+      const shot = await snapshot(page, pageConfig.name)
+      expect(shot.length).toBeGreaterThan(0)
+    })
+  }
+
   test('[Layout] No overlapping elements on dashboard', async ({ page }) => {
     await page.goto('/app/dashboard')
     await page.waitForLoadState('networkidle')
-    
-    // Check for overlapping elements using JavaScript
+
     const overlaps = await page.evaluate(() => {
       const elements = Array.from(document.querySelectorAll('*'))
       const rects: { el: Element; rect: DOMRect }[] = []
-      
+
       for (const el of elements) {
         if (el.children.length === 0 || el.tagName === 'BUTTON' || el.tagName === 'A') {
           const rect = el.getBoundingClientRect()
-          if (rect.width > 0 && rect.height > 0) {
-            rects.push({ el, rect })
-          }
+          if (rect.width > 0 && rect.height > 0) rects.push({ el, rect })
         }
       }
-      
-      const overlaps: { text1: string; text2: string }[] = []
-      
+
+      const found: { text1: string; text2: string }[] = []
+
       for (let i = 0; i < Math.min(rects.length, 100); i++) {
         for (let j = i + 1; j < Math.min(rects.length, 100); j++) {
           const a = rects[i].rect
           const b = rects[j].rect
-          
-          // Check for significant overlap
           const overlapX = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
           const overlapY = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
-          
+
           if (overlapX > a.width * 0.5 && overlapY > a.height * 0.5) {
-            overlaps.push({
+            found.push({
               text1: rects[i].el.textContent?.substring(0, 30) || rects[i].el.tagName,
               text2: rects[j].el.textContent?.substring(0, 30) || rects[j].el.tagName,
             })
           }
         }
       }
-      
-      return overlaps
+
+      return found
     })
-    
-    if (overlaps.length > 0) {
-      console.log('Overlapping elements found:', overlaps)
-    }
-    
+
+    if (overlaps.length > 0) console.log('Overlapping elements found:', overlaps)
     expect(overlaps, 'No significant element overlaps').toHaveLength(0)
   })
 
   test('[Layout] Text is not cut off', async ({ page }) => {
     await page.goto('/app/dashboard')
     await page.waitForLoadState('networkidle')
-    
-    // Check for truncated text that shouldn't be
+
     const issues = await page.evaluate(() => {
-      const issues: string[] = []
-      
+      const found: string[] = []
       const elements = document.querySelectorAll('p, span, div, h1, h2, h3, h4, h5, h6')
-      
+
       for (const el of elements) {
         const style = window.getComputedStyle(el)
         const rect = el.getBoundingClientRect()
-        
-        // Check if text is being cut off
         if (el.scrollWidth > rect.width && el.scrollHeight > rect.height) {
-          // Text overflow is happening
           if (style.overflow !== 'hidden' && style.textOverflow !== 'ellipsis') {
-            issues.push(`${el.tagName}: "${el.textContent?.substring(0, 30)}" is cut off`)
+            found.push(`${el.tagName}: "${el.textContent?.substring(0, 30)}" is cut off`)
           }
         }
       }
-      
-      return issues.slice(0, 10) // Limit to first 10 issues
+
+      return found.slice(0, 10)
     })
-    
-    if (issues.length > 0) {
-      console.log('Text overflow issues:', issues)
-    }
-    
-    // This is a soft check - some overflow is intentional
+
+    if (issues.length > 0) console.log('Text overflow issues:', issues)
     expect.soft(issues.length, 'Minimal text overflow issues').toBeLessThan(5)
   })
 })
-
-// Simple similarity calculation
-async function calculateSimilarity(img1: Buffer, img2: Buffer): Promise<number> {
-  if (img1.length !== img2.length) return 0
-  
-  let matches = 0
-  for (let i = 0; i < img1.length; i += 100) {
-    if (img1[i] === img2[i]) matches++
-  }
-  
-  return matches / (img1.length / 100)
-}

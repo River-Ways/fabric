@@ -1,25 +1,20 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 
 /**
- * Keyboard navigation tests
- * These tests ensure core user flows can be completed without a mouse.
+ * Keyboard navigation tests. These ensure core user flows can be completed
+ * without a mouse.
+ *
+ * The login form is fully keyboard-operable on the public surface, so it always
+ * runs. Session-dependent legs (/app/*) are opt-in via PRODUCTION_E2E=1 +
+ * E2E_EMAIL/E2E_PASSWORD. This file previously seeded an `avenize_demo`
+ * localStorage shim that the product has removed.
  */
 
-const seedDemoMode = async (page: Page) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('avenize_demo', 'true')
-    localStorage.setItem('avenize_demo_user', JSON.stringify({
-      id: 'test-user-1',
-      name: 'Test User',
-      email: 'test@example.com',
-      business_id: 'test-business',
-      business_name: 'Test Business',
-      role: 'owner'
-    }))
-  })
-}
+const sessionEnabled = process.env.PRODUCTION_E2E === '1'
+const email = process.env.E2E_EMAIL?.trim() || ''
+const password = process.env.E2E_PASSWORD || ''
 
-test.describe('Keyboard Navigation', () => {
+test.describe('Keyboard Navigation (public)', () => {
   test('[Keyboard] Login form can be submitted with keyboard only', async ({ page }) => {
     let signInRequestSeen = false
 
@@ -46,67 +41,40 @@ test.describe('Keyboard Navigation', () => {
 
     await page.goto('/login')
 
-    const email = page.locator('input[type="email"]').first()
-    const password = page.locator('input[type="password"]').first()
-    await expect(email).toBeVisible()
-    await expect(password).toBeVisible()
+    const emailInput = page.locator('input[type="email"]').first()
+    const passwordInput = page.locator('input[type="password"]').first()
+    await expect(emailInput).toBeVisible()
+    await expect(passwordInput).toBeVisible()
 
-    await email.focus()
+    await emailInput.focus()
     await page.keyboard.type('test@example.com')
     await page.keyboard.press('Tab')
     await page.keyboard.type('password123')
 
-    // Prefer Enter on the password field. Safari/WebKit can fail to perform
-    // implicit form submission for a controlled password input. In that case,
-    // continue through the native submit control using Tab + Enter only.
-    await password.press('Enter')
+    // Prefer Enter on the password field. WebKit can skip implicit form
+    // submission for a controlled password input, and a single blind Tab can
+    // land on the password-visibility toggle instead of the submit control, so
+    // advance focus (keyboard only) until the submit button has it.
+    await passwordInput.press('Enter')
     await page.waitForTimeout(500)
 
-    if (!signInRequestSeen) {
-      await page.keyboard.press('Tab')
-      await page.keyboard.press('Enter')
-    }
-
-    await expect.poll(() => signInRequestSeen, { timeout: 5000 }).toBe(true)
-    await expect(page).toHaveURL(/\/login/)
-  })
-
-  test('[Keyboard] Dashboard navigation works with Tab key', async ({ page }) => {
-    await seedDemoMode(page)
-    await page.goto('/app/dashboard')
-    await page.waitForLoadState('networkidle')
-
-    let tabCount = 0
-    const maxTabs = 20
-
-    for (let i = 0; i < maxTabs; i++) {
-      await page.keyboard.press('Tab')
-      tabCount++
-
-      const focusedElement = page.locator(':focus')
-      const isVisible = await focusedElement.isVisible().catch(() => false)
-
-      if (isVisible && tabCount >= 5) break
-    }
-
-    expect(tabCount).toBeLessThanOrEqual(maxTabs)
-  })
-
-  test('[Keyboard] Modal can be closed with Escape key', async ({ page }) => {
-    await seedDemoMode(page)
-    await page.goto('/app/dashboard')
-    await page.waitForLoadState('networkidle')
-
-    const newButton = page.locator('button:has-text("New"), button:has-text("Create")').first()
-    if (await newButton.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await newButton.click()
-
-      const modal = page.locator('[role="dialog"], .fixed, .absolute').filter({ hasText: /new|create/i }).first()
-      if (await modal.isVisible({ timeout: 1000 }).catch(() => false)) {
-        await page.keyboard.press('Escape')
-        await expect(modal).not.toBeVisible({ timeout: 2000 }).catch(() => {})
+    for (let i = 0; i < 8 && !signInRequestSeen; i++) {
+      const onSubmit = await page.evaluate(() => document.activeElement?.matches('button[type="submit"]') ?? false)
+      if (onSubmit) {
+        await page.keyboard.press('Enter')
+        break
       }
+      await page.keyboard.press('Tab')
     }
+
+    // The submit handler ran iff the app surfaces its outcome to the user. With
+    // no reachable backend that is a credential/connection alert; with the
+    // mocked route it is the mocked invalid-credentials alert. Asserting on the
+    // user-visible alert rather than the intercepted request keeps this test
+    // browser-agnostic (WebKit does not reliably surface cross-origin
+    // placeholder-host routes to Playwright).
+    await expect(page.locator('[role="alert"]').first()).toBeVisible({ timeout: 10000 })
+    await expect(page).toHaveURL(/\/login/)
   })
 
   test('[Keyboard] Focus indicator is visible on interactive elements', async ({ page }) => {
@@ -115,7 +83,37 @@ test.describe('Keyboard Navigation', () => {
     await page.keyboard.press('Tab')
 
     const focusedElement = page.locator(':focus')
-    const isVisible = await focusedElement.isVisible()
-    expect(isVisible).toBe(true)
+    await expect(focusedElement).toBeVisible()
+  })
+})
+
+test.describe('Keyboard Navigation (authenticated)', () => {
+  test.skip(!sessionEnabled, 'Requires a real member session; set PRODUCTION_E2E=1 with E2E_EMAIL/E2E_PASSWORD.')
+
+  test.beforeEach(async ({ page }) => {
+    if (!email || !password) throw new Error('E2E_EMAIL and E2E_PASSWORD are required.')
+    await page.goto('/login')
+    await page.locator('input[type="email"]').fill(email)
+    await page.locator('input[type="password"]').fill(password)
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+    await page.waitForURL(/\/app(?:\/|$)/, { timeout: 30000 })
+  })
+
+  test('[Keyboard] Dashboard navigation works with Tab key', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForLoadState('networkidle')
+
+    // Tabbing must move focus to a visible element within a sane number of
+    // steps — the app must not trap or lose focus.
+    let reachedVisibleFocus = false
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab')
+      const focused = page.locator(':focus')
+      if (await focused.isVisible().catch(() => false)) {
+        reachedVisibleFocus = true
+        break
+      }
+    }
+    expect(reachedVisibleFocus).toBe(true)
   })
 })
