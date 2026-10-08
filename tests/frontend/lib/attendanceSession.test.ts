@@ -148,3 +148,74 @@ describe('clock_out_staff idempotency contract', () => {
     expect(dupAt).toBeLessThan(staleAt)
   })
 })
+
+// The single-open-session invariant. Reproduced on postgres:15: with one open
+// session 25h old, clock_out_staff raised STALE_SESSION while clock_in_staff
+// happily created a SECOND open row — leaving a timer no normal action cleared.
+describe('attendance single-open-session invariant', () => {
+  const invariantMigration = readFileSync(
+    'supabase/migrations/20261008170000_attendance_single_open_session_invariant.sql',
+    'utf8',
+  )
+
+  it('clock_in resolves the blocking session by open state, not by today\'s date', () => {
+    // The duplicate was created because the guard only looked for a row dated
+    // today, so an abandoned earlier-day session was invisible to it.
+    const body = invariantMigration.slice(
+      invariantMigration.indexOf('create or replace function public.clock_in_staff'),
+      invariantMigration.indexOf('create or replace function public.supersede_abandoned'),
+    )
+    expect(body).toContain('check_out_at is null')
+    // It must not reintroduce a date-keyed open-session lookup.
+    const openLookup = body.slice(body.indexOf('The session that can block a check-in'))
+    expect(openLookup.slice(0, 700)).not.toMatch(/check_out_at\s+is\s+null\s+and\s+date\s*=/)
+  })
+
+  it('a live open session still returns duplicate:true so a double-tap stays idempotent', () => {
+    const body = invariantMigration.slice(
+      invariantMigration.indexOf('create or replace function public.clock_in_staff'),
+      invariantMigration.indexOf('create or replace function public.supersede_abandoned'),
+    )
+    expect(body).toContain("'duplicate',true")
+    // The duplicate branch must be bounded by the maximum so an abandoned
+    // session is superseded rather than reported as an active duplicate.
+    expect(body).toContain('check_in_at >= v_now - make_interval(hours => v_max_hours)')
+  })
+
+  it('clock_out clears any other abandoned open session, so none is left stranded', () => {
+    const body = invariantMigration.slice(
+      invariantMigration.indexOf('create or replace function public.clock_out_staff'),
+    )
+    expect(body).toContain('supersede_abandoned_attendance_sessions(v_staff.id, v_record.id)')
+  })
+
+  it('explicit recovery repairs every abandoned session, not just the newest', () => {
+    const body = invariantMigration.slice(
+      invariantMigration.indexOf('create or replace function public.resolve_stale_attendance_session'),
+    )
+    // A loop over open sessions is what makes recovery finish the job.
+    expect(body).toMatch(/for\s+v_record\s+in/)
+    expect(body).toContain('v_repaired')
+    expect(body).toContain("'repaired',v_repaired")
+  })
+
+  it('recovery still distinguishes stale from healthy from absent', () => {
+    const body = invariantMigration.slice(
+      invariantMigration.indexOf('create or replace function public.resolve_stale_attendance_session'),
+    )
+    expect(body).toContain("message='SESSION_NOT_STALE'")
+    expect(body).toContain("message='NOT_CLOCKED_IN'")
+  })
+
+  it('never invents time: every superseded session is capped at the maximum', () => {
+    expect(invariantMigration).toContain('make_interval(hours => v_max_hours)')
+    expect(invariantMigration).toContain('round(v_max_hours::numeric,2)')
+    expect(invariantMigration).not.toMatch(/work_hours\s*=\s*round\(v_hours::numeric,2\),\s*verification_reason='Superseded/)
+  })
+
+  it('keeps the privileged helper closed to clients', () => {
+    expect(invariantMigration).toContain(
+      'revoke all on function public.supersede_abandoned_attendance_sessions(uuid,uuid) from public,anon,authenticated',
+    )
+  })
+})
