@@ -26,15 +26,6 @@ const BRAND = {
 // ============================================
 // MEETING ATTENDEE SELECTOR
 // ============================================
-interface Attendee {
-  id: string
-  name: string
-  email: string
-  status: 'pending' | 'accepted' | 'declined' | 'tentative'
-  checked_in?: boolean
-  check_in_time?: string
-}
-
 interface StaffMember {
   id: string
   full_name: string
