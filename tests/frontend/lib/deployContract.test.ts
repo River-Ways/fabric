@@ -62,6 +62,15 @@ describe('deployment contract', () => {
       expect(script).toContain('dist/robots.txt')
     })
 
+    it('the OCR runtime assets are asserted with the artifact', () => {
+      // Receipts.tsx loads tesseract from the app origin, so these must ship.
+      const script = read('scripts/verify-cloudflare-build.mjs')
+      expect(script).toContain('dist/tesseract/worker.min.js')
+      expect(script).toContain('dist/tesseract/lang/eng.traineddata.gz')
+      // And the vendored source they are copied from must exist.
+      expect(existsSync(resolve('public/tesseract/worker.min.js'))).toBe(true)
+    })
+
     it('the bundle reader rejects the placeholder fallback', () => {
       const lib = read('scripts/lib/bundle-env.mjs')
       expect(lib).toContain('placeholder.supabase.co')

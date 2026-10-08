@@ -61,14 +61,27 @@ const STATIC_MARKETING_PAGES = [
 ]
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
 
-// --- 3. The crawl surface -------------------------------------------------
+// --- 3. The OCR runtime ---------------------------------------------------
+// Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin
+// (`/tesseract/...`), deliberately vendored so there is no CDN fetch at
+// runtime. If these stop shipping, the feature breaks silently in production
+// rather than failing loudly, so assert them with the rest of the artifact.
+const OCR_ASSETS = [
+  'dist/tesseract/worker.min.js',
+  'dist/tesseract/tesseract-core-lstm.wasm.js',
+  'dist/tesseract/tesseract-core-lstm.wasm',
+  'dist/tesseract/lang/eng.traineddata.gz',
+]
+for (const asset of OCR_ASSETS) await requireFile(asset)
+
+// --- 4. The crawl surface -------------------------------------------------
 // A Cloudflare-managed robots.txt can replace the served file, but the built
 // one must at least be correct — otherwise every deployment ships the wrong
 // crawl policy.
 await requireFile('dist/robots.txt')
 await requireFile('dist/sitemap.xml')
 
-// --- 4. The application can actually reach Supabase ------------------------
+// --- 5. The application can actually reach Supabase ------------------------
 // This is the check that was missing. Without it, the release path publishes a
 // dead artifact and reports success.
 const bundle = inspectBundle('dist/assets')
@@ -103,5 +116,6 @@ if (failures.length > 0) {
 
 console.log(
   `\nCloudflare deployment artifact check passed (${passes.length} checks: entry document, ` +
-    `${STATIC_MARKETING_PAGES.length} marketing routes, crawl surface, bundle configuration).`
+    `${STATIC_MARKETING_PAGES.length} marketing routes, ${OCR_ASSETS.length} OCR runtime assets, ` +
+    `crawl surface, bundle configuration).`
 )
