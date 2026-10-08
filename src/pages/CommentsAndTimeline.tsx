@@ -6,6 +6,7 @@ import {
   CheckCircle, UserPlus, Bell
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { Avatar } from '../components/ImageComponents'
 import { supabase } from '../lib/supabase'
 
 interface Comment {
@@ -338,9 +339,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       {/* Comment Input */}
       <div className="bg-white rounded-xl border border-black/[0.06] p-4 relative">
         <div className="flex gap-3">
-          <div className="w-10 h-10 rounded-full from-[var(--av-primary, #4285F4)] /50 flex items-center justify-center text-white text-sm font-medium shrink-0">
-            {staff?.full_name?.charAt(0) || 'U'}
-          </div>
+          <Avatar name={staff?.full_name || staff?.name || 'User'} src={staff?.avatar_url} size={40} className="shrink-0" />
           <div className="flex-1">
             <div className="relative">
               <textarea
