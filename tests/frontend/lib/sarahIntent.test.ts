@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { classifyIntent } from '../../../src/components/SarahChat'
+import { classifyIntent } from '../../../src/lib/sarahIntent'
 
 // Session 30b — the Help Guide bot was rewritten from a static FAQ into an
 // intelligent, context-synced assistant. These tests lock the INTENT ROUTER

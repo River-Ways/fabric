@@ -150,7 +150,6 @@ const PropertySales = lazy(() => import('./pages/PropertySales'))
 const Premium = lazy(() => import('./pages/Premium'))
 const StaffProfile = lazy(() => import('./pages/StaffProfile'))
 const BusinessInfrastructure = lazy(() => import('./pages/BusinessInfrastructure'))
-const SarahChat = lazy(() => import('./components/SarahChat'))
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'))
 const ErrorBoundary = lazy(() => import('./components/ErrorBoundary'))
 const CookieConsent = lazy(() => import('./components/CookieConsent'))
@@ -341,7 +340,6 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   // MFA then show app
   return (
     <MfaGate>
-      <SarahChat />
       <BetaFeedbackButton />
       {children}
     </MfaGate>

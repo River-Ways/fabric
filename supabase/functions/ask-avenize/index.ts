@@ -2,6 +2,7 @@
 // No external AI provider. All reasoning is generated from live Avenize data.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
+const SEARCH_TYPES:Record<string,string>={staff:'person',contact:'contact',lead:'contact',deal:'deal',meeting:'meeting',objective:'project',quote:'invoice',order:'invoice',task:'task',activity:'document'}
 const H = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const CAP = 100
 
@@ -25,7 +26,7 @@ function priorities(ctx:Ctx){
   return p.sort((a,b)=>b.score-a.score).slice(0,3)
 }
 
-function reason(q:string,ctx:Ctx){
+async function reason(q:string,ctx:Ctx,userClient:any){
   const s=q.toLowerCase();const r=find(ctx,['revenue','income','sales']);const cash=find(ctx,['cashflow','cash flow','cash','net cash']);const p=priorities(ctx);const top=p[0]
   const has=(...x:string[])=>x.some(k=>s.includes(k))
   if(has('how is my business','how is the business','business doing','business health','overall health','state of my business')){
@@ -37,6 +38,41 @@ function reason(q:string,ctx:Ctx){
   if(has('overdue','unpaid','who owes','receivable','outstanding invoice','invoice')){if(ctx.overdue==null)return {intent:'collections',confidence:'low',sources:[],answer:'Invoice data is not available enough for a reliable collections assessment.'};return {intent:'collections',confidence:'high',sources:['invoices','decision engine'],answer:ctx.overdue===0?'There are no overdue invoices in the current live data.':`There are ${ctx.overdue} overdue invoice${ctx.overdue===1?'':'s'}. I would make collection follow-up a priority because recovering already-earned cash is usually lower-friction than creating new demand.`}}
   if(has('what should i','what do i','priority','what next','next best','focus on','where should i')){if(!top)return {intent:'next_action',confidence:'low',sources:[],answer:'I do not have a strong enough live signal to name a priority yet. I would rather tell you that than invent one.'};return {intent:'next_action',confidence:'high',sources:[top.source],answer:`Your highest-priority move is: ${top.text} Why: ${top.why}.`}}
   if(has('risk','danger','problem','wrong','concern','revenue at risk')){const risks:string[]=[];if(ctx.overdue)risks.push(`${ctx.overdue} overdue invoice${ctx.overdue===1?'':'s'}`);if(r?.current_value!=null&&r.target_value!=null&&r.target_value>0&&r.current_value<r.target_value)risks.push(`revenue at ${Math.round(r.current_value/r.target_value*100)}% of target`);if(ctx.health!=null&&ctx.health<60)risks.push(`health score ${Math.round(ctx.health)}/100`);if(!risks.length)return {intent:'risk',confidence:'medium',sources:['decision engine'],answer:'I do not see a material risk signal in the live data I can access right now. That means the current signals are not strong enough to flag one, not that risk is impossible.'};return {intent:'risk',confidence:'high',sources:['business metrics','invoices','decision engine'],answer:`The strongest current risk signals are: ${risks.join('; ')}. I would address the highest-impact item first.`}}
+  // Entity resolution — "what's happening with Acme?" must be answered with the
+  // account itself, not a paragraph about it. Records come from the canonical
+  // business_search RPC, so the object taxonomy, tenant scoping and ranking are
+  // the same ones global search uses. Search types are mapped to user-facing
+  // business-object types; technical names are never shown.
+  const query = q.replace(/[?!.]+$/,'').trim()
+  const entityMatch = /^(?:what'?s (?:happening|going on) with|tell me about|status of|what do we know about|show me|everything about|overview of|who is)\s+(.{2,80})$/i.exec(query)
+  const bareName = !entityMatch && /^[A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*){0,2}$/.test(query)
+  // business_search requires at least two characters, so a single-letter or
+  // one-word query falls through to the normal reasoning path instead.
+  if ((entityMatch || bareName) && (entityMatch ? entityMatch[1].trim() : query).length >= 2) {
+    const term = (entityMatch ? entityMatch[1] : query).trim()
+    let found:any = null
+    try { const r = await userClient.rpc('business_search', { p_query: term, p_limit: 12 }); found = r.data } catch (error) { console.error('[ask-avenize/search]', error) }
+    const results:any[] = Array.isArray(found?.results) ? found.results : []
+    if (found?.authorized === false) {
+      return { intent:'entity', confidence:'low', sources:[], objects:[], answer:'I could not check your business records just now. Nothing was changed.' }
+    }
+    if (results.length) {
+      const seen = new Set<string>()
+      const objects = results.slice(0,5).map((row:any) => {
+        const mapped = SEARCH_TYPES[row.type] || 'document'
+        return { type: mapped, title: String(row.title||''), subtitle: String(row.subtitle||'') || undefined,
+          route: String(row.route||'/app'), source: { label: 'Business records' } }
+      // Deduplicate identical rows without inventing any.
+      }).filter((o:any) => { const k = o.type+'|'+o.title; if (seen.has(k)) return false; seen.add(k); return true })
+      const primary = results.find((row:any) => Number(row.rank) === 0) || results[0]
+      const others = results.length - 1
+      return { intent:'entity', confidence:'high', sources:['business records'], objects,
+        answer: `Here is what your live business data has on ${String(primary.title||term)}${primary.subtitle?` (${String(primary.subtitle)})`:''}. I matched ${results.length} record${results.length===1?'':'s'}${others>0?' — the closest match is shown first':''}.` }
+    }
+    return { intent:'entity', confidence:'low', sources:[], objects:[],
+      answer: `I could not find any record matching "${term}" in your business data. If it is recorded under a different name, try that name — I would rather tell you I found nothing than invent a record.` }
+  }
+
   const snap:string[]=[];if(ctx.state)snap.push(`state: ${state(ctx.state)}`);if(ctx.health!=null)snap.push(`health: ${Math.round(ctx.health)}/100`);if(r?.current_value!=null)snap.push(`revenue: ${money(r.current_value,ctx.currency)}${trend(r)}`);if(ctx.overdue!=null)snap.push(`overdue invoices: ${ctx.overdue}`);let a=snap.length?`Sarah's current read: ${snap.join('; ')}.`:'I do not have enough live business context to answer that reliably.';if(top)a+=` The strongest action signal is: ${top.text}`;a+=' Tell me the decision you are facing and I will break it into facts, risks and the next move.';return {intent:'business_reasoning',confidence:snap.length?'medium':'low',sources:snap.length?['live business context','decision engine']:[],answer:a}
 }
 
@@ -51,9 +87,9 @@ Deno.serve(async(req:Request)=>{
     const {count}=await service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('role','user').gte('created_at',new Date(new Date().setHours(0,0,0,0)).toISOString());if((count??0)>=CAP)return reply({error:`Daily limit reached (${CAP} questions per business). Try again tomorrow.`},429)
     const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
     const hr=h.status==='fulfilled'?h.value.data:null;const ctx:Ctx={businessName:bs.status==='fulfilled'?bs.value.data?.name??null:null,currency:bs.status==='fulfilled'?bs.value.data?.currency??'NGN':'NGN',state:b.status==='fulfilled'?(b.value.data?.state?.state??b.value.data?.business_state?.state??null):null,health:(Array.isArray(hr)?hr[0]?.overall_score:hr?.overall_score)??null,metrics:m.status==='fulfilled'?(m.value.data||[]):[],recommendations:r.status==='fulfilled'?(r.value.data||[]):[],nba:b.status==='fulfilled'?(b.value.data?.next_best_action??b.value.data?.nba??null):null,overdue:i.status==='fulfilled'?(i.value.count??null):null}
-    const result=reason(q,ctx);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
+    const result=await reason(q,ctx,userClient);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
     await service.from('copilot_messages').insert([{business_id:staff.business_id,user_id:user.id,role:'user',content:q,context_snapshot:snap},{business_id:staff.business_id,user_id:user.id,role:'assistant',content:result.answer,provider:'native',sources:result.sources,intent:result.intent,context_snapshot:snap}])
     try{await service.rpc('emit_platform_activity',{p_event_type:'ai.completed',p_feature:'ask-avenize',p_business_id:staff.business_id,p_result:'completed',p_severity:'info',p_service:'edge-fn',p_correlation_id:null,p_payload:{intent:result.intent,provider:'native',duration_ms:Date.now()-started}})}catch{}
-    return reply({answer:result.answer,sources:result.sources,intent:result.intent,confidence:result.confidence,provider:'native',assistant:'Sarah'})
+    return reply({answer:result.answer,sources:result.sources,intent:result.intent,confidence:result.confidence,provider:'native',assistant:'Sarah',objects:(result as any).objects??[]})
   }catch(e){console.error('[ask-avenize]',e);return reply({error:'Something went wrong answering that. Try again.'},500)}
 })
