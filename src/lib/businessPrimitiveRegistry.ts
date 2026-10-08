@@ -18,6 +18,7 @@ export const AVENIZE_SYSTEM_PRIMITIVES = [
   'timeline',
   'task',
   'assignment',
+  'ownership',
   'team',
   'role',
   'permission',
@@ -27,6 +28,7 @@ export const AVENIZE_SYSTEM_PRIMITIVES = [
   'notification',
   'conversation',
   'document',
+  'attachment',
   'comment',
   'tag',
   'custom_field',
@@ -49,6 +51,7 @@ export const AVENIZE_SYSTEM_PRIMITIVES = [
   'business_context',
   'attention_item',
   'presence',
+  'provenance',
 ] as const
 
 export type AvenizeSystemPrimitive = typeof AVENIZE_SYSTEM_PRIMITIVES[number]
@@ -74,10 +77,12 @@ export const AVENIZE_PRIMITIVE_CONTRACTS: readonly PrimitiveContract[] = [
   { id: 'timeline', canonicalSources: ['activity_timeline'], reusableAcross: ['people', 'companies', 'deals', 'projects', 'finance'] },
   { id: 'task', canonicalSources: ['tasks'], reusableAcross: ['all work surfaces'] },
   { id: 'assignment', canonicalSources: ['staff_assignments', 'record owner fields'], reusableAcross: ['all owned work'] },
+  { id: 'ownership', canonicalSources: ['owner_id fields', 'business ownership rules'], reusableAcross: ['records', 'tasks', 'deals', 'projects', 'assets', 'approvals'] },
   { id: 'workflow', canonicalSources: ['workflows', 'automations', 'automation_runs'], reusableAcross: ['operations', 'finance', 'HR', 'marketing'] },
   { id: 'approval', canonicalSources: ['approval_actions', 'existing approval engines'], reusableAcross: ['finance', 'HR', 'procurement', 'AI'] },
   { id: 'notification', canonicalSources: ['notifications', 'event-driven notification system'], reusableAcross: ['all attention surfaces'] },
   { id: 'document', canonicalSources: ['company_documents', 'storage buckets'], reusableAcross: ['all modules'] },
+  { id: 'attachment', canonicalSources: ['file_attachments', 'capture_attachments', 'domain attachment metadata'], reusableAcross: ['comments', 'records', 'meetings', 'capture', 'documents'] },
   { id: 'custom_field', canonicalSources: ['business_object_fields'], reusableAcross: ['records', 'views', 'search', 'automation', 'AI'] },
   { id: 'saved_view', canonicalSources: ['saved_searches', 'business_object_views'], reusableAcross: ['tables', 'boards', 'calendar', 'lists'] },
   { id: 'search', canonicalSources: ['business_search', 'CommandPalette'], reusableAcross: ['all authenticated surfaces'] },
@@ -94,6 +99,7 @@ export const AVENIZE_PRIMITIVE_CONTRACTS: readonly PrimitiveContract[] = [
   { id: 'business_context', canonicalSources: ['my_context', 'context graph', 'governed metrics'], reusableAcross: ['navigation', 'records', 'AI', 'executive intelligence'] },
   { id: 'attention_item', canonicalSources: ['responsibility-scoped notification summaries', 'recommendations'], reusableAcross: ['My Day', 'notifications', 'Sarah'] },
   { id: 'presence', canonicalSources: ['user/session/meeting state'], reusableAcross: ['People', 'Meetings', 'collaboration'] },
+  { id: 'provenance', canonicalSources: ['capture provenance labels', 'business events', 'audit records'], reusableAcross: ['AI', 'capture', 'analytics', 'audit', 'executive intelligence'] },
 ] as const
 
 export function isAvenizeSystemPrimitive(value: string): value is AvenizeSystemPrimitive {
