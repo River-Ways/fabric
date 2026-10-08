@@ -16,7 +16,7 @@ BEGIN
   FROM public.staff s
   WHERE s.user_id=auth.uid();
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.offboard_staff(p_staff_id uuid, p_successor_staff_id uuid DEFAULT NULL::uuid, p_reason text DEFAULT NULL::text, p_effective_at timestamp with time zone DEFAULT now())
@@ -228,7 +228,7 @@ BEGIN
   UPDATE public.staff_offboarding_cases SET summary=v_summary WHERE id=v_case_id;
   RETURN v_summary;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.reactivate_staff(p_staff_id uuid)
@@ -251,7 +251,7 @@ BEGIN
  WHERE id=v_target.id RETURNING * INTO v_result;
  RETURN v_result;
 END;
-$function$
+$function$;
 
 
 REVOKE EXECUTE ON FUNCTION public.get_current_membership() FROM anon;

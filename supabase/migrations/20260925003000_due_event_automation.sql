@@ -22,6 +22,7 @@ end;
 $$;
 revoke all on function public.emit_due_operational_events() from public,anon,authenticated;
 
+-- Guarded: no pg_cron on a bare Postgres (CI), where cron.job does not exist.
 do $$
 begin
   if exists(select 1 from cron.job where jobname='avenize-reusable-processes') then
@@ -29,4 +30,5 @@ begin
   end if;
   perform cron.schedule('avenize-reusable-processes','* * * * *',
     'select public.emit_due_operational_events(); select public.run_scheduled_workflows(); select public.retry_failed_workflows();');
+exception when others then null;
 end $$;

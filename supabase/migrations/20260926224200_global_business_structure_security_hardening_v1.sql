@@ -1,4 +1,9 @@
 -- Security hardening: pin SECURITY DEFINER search paths and preserve least privilege.
+-- DROP first: 20260927031927 widens this function's TABLE columns and CREATE OR
+-- REPLACE cannot change OUT parameter names, so replaying this file over a
+-- fully-migrated database aborted here.
+DROP FUNCTION IF EXISTS public.get_organization_operating_structure(uuid);
+
 CREATE OR REPLACE FUNCTION public.get_organization_operating_structure(p_organization_id uuid)
 RETURNS TABLE(organization_id uuid,business_id uuid,business_name text,entity_type text,parent_business_id uuid,legal_entity_id uuid,legal_name text,operating_unit_id uuid,operating_unit_code text,operating_unit_name text,unit_type text,location_id uuid,location_name text,country_code text,timezone text)
 LANGUAGE sql SECURITY DEFINER SET search_path=''
@@ -14,6 +19,13 @@ AS $function$
     AND EXISTS (SELECT 1 FROM public.organization_memberships om WHERE om.organization_id=p_organization_id AND om.user_id=(select auth.uid()) AND om.is_active)
   ORDER BY b.name,ou.name;
 $function$;
+
+-- CREATE OR REPLACE cannot change a function's OUT parameter names. 20260926224005
+-- already created this with named TABLE columns, so redeclaring it anonymously
+-- raised "cannot change return type of existing function" on any re-apply (the
+-- migration replay is run twice). DROP first so the hardened definition replaces
+-- the earlier one cleanly; the signature is identical, only search_path differs.
+DROP FUNCTION IF EXISTS public.get_organization_consolidation_scope(uuid);
 
 CREATE OR REPLACE FUNCTION public.get_organization_consolidation_scope(p_organization_id uuid)
 RETURNS TABLE(business_id uuid,entity_type text,parent_business_id uuid)

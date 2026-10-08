@@ -104,8 +104,18 @@ CREATE TABLE IF NOT EXISTS storage.buckets (
   id TEXT PRIMARY KEY,
   name TEXT,
   public BOOLEAN DEFAULT FALSE,
+  -- Supabase's storage.buckets carries these two. Migrations that provision a
+  -- bucket with a size cap or a mime allowlist write them directly, so the shim
+  -- must expose them or those migrations fail on a bare Postgres.
+  file_size_limit BIGINT,
+  allowed_mime_types TEXT[],
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Buckets created before the two columns existed are upgraded in place, so the
+-- shim matches Supabase for databases initialised by an earlier revision.
+ALTER TABLE storage.buckets ADD COLUMN IF NOT EXISTS file_size_limit BIGINT;
+ALTER TABLE storage.buckets ADD COLUMN IF NOT EXISTS allowed_mime_types TEXT[];
 -- storage.foldername(name) — Supabase storage helper used in RLS policies
 -- (030). Returns the folder path components as a text array.
 CREATE OR REPLACE FUNCTION storage.foldername(p_name TEXT)

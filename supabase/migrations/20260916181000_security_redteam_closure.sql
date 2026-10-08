@@ -45,8 +45,17 @@ BEGIN
   INSERT INTO public.security_audit_log(event_type,user_id,email,ip_address,user_agent,business_id,metadata,success) VALUES(p_event_type,v_user_id,COALESCE(v_email,p_email),p_ip_address,p_user_agent,p_business_id,COALESCE(p_metadata,'{}'::jsonb),p_success);
 END; $function$;
 
+-- Same defensive resolution as 20260916192000: these three functions are not
+-- defined by any migration, so ::regprocedure aborted the file even though the
+-- loop had nothing to iterate over.
 DO $$ DECLARE r record; d text; BEGIN
-  FOR r IN SELECT oid FROM pg_proc WHERE oid IN ('public.verify_business_os_journeys(uuid)'::regprocedure,'public.verify_business_os_downstream_effects(uuid)'::regprocedure,'public.verify_business_os_transaction_chains(uuid)'::regprocedure) LOOP
+  FOR r IN SELECT oid FROM pg_proc WHERE oid IN (
+    SELECT to_regprocedure(n) FROM unnest(ARRAY[
+      'public.verify_business_os_journeys(uuid)',
+      'public.verify_business_os_downstream_effects(uuid)',
+      'public.verify_business_os_transaction_chains(uuid)'
+    ]) AS n WHERE to_regprocedure(n) IS NOT NULL
+  ) LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
     IF position('platform admin required' in d)=0 THEN
       d := regexp_replace(d,'BEGIN[[:space:]]*',E'BEGIN\n  IF current_setting(''request.jwt.claim.role'',true) <> ''service_role'' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''platform admin required'' USING ERRCODE=''42501''; END IF;\n',1);
@@ -55,18 +64,39 @@ DO $$ DECLARE r record; d text; BEGIN
   END LOOP;
 END $$;
 
-DO $$ BEGIN
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.derive_canonical_graph_links() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_canonical_transaction_event() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM PUBLIC, anon';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
-  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
+-- Each target is guarded: the verify_business_os_* family is not defined anywhere
+-- in the migration chain, so an unguarded REVOKE aborted the whole file and the
+-- policy hardening below it never applied on a fresh replay. Where a function is
+-- genuinely absent the revoke is a no-op, which is the intended fail-closed state.
+DO $$
+DECLARE fn text;
+BEGIN
+  FOREACH fn IN ARRAY ARRAY[
+    'public.derive_canonical_graph_links()',
+    'public.emit_canonical_transaction_event()',
+    'public.enforce_demand_state_transition()',
+    'public.post_invoice_to_ledger()',
+    'public.ensure_business_default_accounts(uuid,text)',
+    'public.verify_business_os_transaction_chains(uuid)',
+    'public.verify_business_os_journeys(uuid)',
+    'public.verify_business_os_downstream_effects(uuid)'
+  ] LOOP
+    BEGIN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', fn);
+    EXCEPTION WHEN undefined_function THEN NULL;
+    END;
+  END LOOP;
+
+  FOREACH fn IN ARRAY ARRAY[
+    'public.verify_business_os_transaction_chains(uuid)',
+    'public.verify_business_os_journeys(uuid)',
+    'public.verify_business_os_downstream_effects(uuid)'
+  ] LOOP
+    BEGIN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', fn);
+    EXCEPTION WHEN undefined_function THEN NULL;
+    END;
+  END LOOP;
 END $$;
 
 DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;
