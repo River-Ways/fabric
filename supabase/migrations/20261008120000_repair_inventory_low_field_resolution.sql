@@ -65,8 +65,12 @@ BEGIN
   -- together, so naming a column absent from the record raises regardless of
   -- which branch is selected. IF/ELSIF keeps each reference in its own statement.
   IF TG_TABLE_NAME = 'inventory' THEN
+    -- inventory has quantity + reorder_level. It has NO reorder_point column, so
+    -- the original chain's reorder_point fallback is dropped rather than carried
+    -- across: leaving it would reintroduce this exact defect the moment the
+    -- trigger is attached to inventory.
     v_stock   := COALESCE((NEW).quantity, 0);
-    v_reorder := COALESCE((NEW).reorder_level, (NEW).reorder_point, 0);
+    v_reorder := COALESCE((NEW).reorder_level, 0);
     v_name    := (NEW).name;
     IF TG_OP <> 'INSERT' THEN
       v_old_stock := COALESCE((OLD).quantity, 0);

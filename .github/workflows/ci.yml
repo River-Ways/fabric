@@ -90,6 +90,21 @@ jobs:
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
 
+  session-lifecycle:
+    name: Session Lifecycle Contract
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      # This gate existed but was wired into no workflow, so the defect it
+      # guards (an unscoped signOut() defaulting to scope: 'global' and ending
+      # every session on every device) shipped anyway. A gate that does not run
+      # is not a gate.
+      - run: python3 scripts/check_session_lifecycle.py
+        name: Enforce Avenize session-lifecycle contract
+
   design-constitution:
     name: Design Constitution
     runs-on: ubuntu-22.04

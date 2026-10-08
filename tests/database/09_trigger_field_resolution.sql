@@ -274,4 +274,47 @@ begin
 end
 $scan$;
 
+-- ---------------- 8. the inventory branch is exercised, not dead code
+-- emit_inventory_low serves two stock models but the trigger is attached only to
+-- products, so its inventory branch never runs in production. That is exactly how
+-- a field reference can sit broken and unnoticed — the original defect was the
+-- same shape. Attach the trigger to inventory and perform a real write.
+do $invbranch$
+declare
+  v_biz uuid := current_setting('trigfix.biz')::uuid;
+  v_inv uuid;
+  v_n int;
+begin
+  create trigger trg_inv_probe
+    after insert or update on public.inventory
+    for each row execute function public.emit_inventory_low();
+
+  begin
+    insert into public.inventory (business_id, sku, name, quantity, reorder_level)
+    values (v_biz, 'SKU-' || substr(gen_random_uuid()::text, 1, 8), 'probe', 50, 5)
+    returning id into v_inv;
+
+    update public.inventory set quantity = 1 where id = v_inv;
+
+    -- Scoped to this inventory row. Earlier sections emit InventoryLow for their
+    -- own products in the same business, so counting the business's events would
+    -- count those too.
+    select count(*) into v_n from public.business_events
+     where business_id = v_biz
+       and event_type = 'InventoryLow'
+       and entity_id = v_inv;
+
+    if v_n <> 1 then
+      raise exception 'inventory branch: expected 1 InventoryLow event for the row, got %', v_n;
+    end if;
+  exception when others then
+    drop trigger if exists trg_inv_probe on public.inventory;
+    raise exception 'inventory branch of emit_inventory_low is broken: % (%)', sqlerrm, sqlstate;
+  end;
+
+  drop trigger trg_inv_probe on public.inventory;
+  raise notice 'OK  inventory branch writes and emits on crossing';
+end
+$invbranch$;
+
 select 'ALL TRIGGER FIELD-RESOLUTION CHECKS PASSED' as result;

@@ -114,6 +114,24 @@ def main():
             "carries no raw event-type branching"
         )
 
+    # --- 6. No sign-out anywhere is left on the implicit default ----------
+    # supabase-js declares `async signOut(options = { scope: 'global' })`. An
+    # omitted scope therefore revokes EVERY session on EVERY device, while
+    # reading at the call site like an ordinary local sign-out. Found in
+    # Login.tsx: cancelling the MFA challenge signed the user out of their phone
+    # and other browsers too. Every call must state its scope.
+    unscoped = []
+    for path in sorted((ROOT / "src").rglob("*.ts*")):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"\.signOut\(\s*\)", text):
+            line = text[: m.start()].count("\n") + 1
+            unscoped.append(f"{path.relative_to(ROOT)}:{line}")
+    if unscoped:
+        violations.append(
+            "signOut() called without an explicit scope (defaults to 'global', "
+            "signing the user out of every device): " + ", ".join(unscoped)
+        )
+
     local_scope = "local" if re.search(r"scope: 'local'", auth) else "MISSING"
     global_scope = "global" if re.search(r"scope: 'global'", auth) else "MISSING"
     control = "wired" if "onClick={handleSignOutAllDevices}" in settings else "DEAD"

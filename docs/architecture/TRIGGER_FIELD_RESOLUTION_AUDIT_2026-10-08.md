@@ -117,7 +117,16 @@ and absent in another. The suite therefore performs the real writes:
 6. writes to every trigger-bearing table succeed (products, invoices, payments,
    email_campaigns, staff);
 7. a static companion flags only functions that neither branch on
-   `TG_TABLE_NAME` nor catch `undefined_column`.
+   `TG_TABLE_NAME` nor catch `undefined_column`;
+8. the **inventory** branch is exercised, not left as dead code.
+
+Check 8 exists because the trigger is attached only to `products`, so the
+`inventory` branch never runs in production — the same shape as the original
+defect, where a reference sat broken in a path nothing exercised. The suite
+attaches the trigger to `inventory`, performs a real insert and a threshold
+crossing, and asserts one `InventoryLow` event scoped to that row. It also
+confirmed `inventory` has no `reorder_point` column, so that fallback was
+dropped from the repair rather than carried across.
 
 Negative-tested: reintroducing the original `COALESCE` chain makes the suite
 fail with the exact production error.
