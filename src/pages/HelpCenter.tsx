@@ -127,7 +127,7 @@ export default function HelpCenter() {
           <h2 className="text-2xl font-bold text-white mb-4">
             {tr('stillNeedHelp', 'Still need help?')}
           </h2>
-          <p className="text-[var(--av-primary)]/10 mb-8">
+          <p className="text-white/90 mb-8">
             {tr('contactSubtitle', 'Our team is here to help you get up and running.')}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -150,13 +150,13 @@ export default function HelpCenter() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-4 bg-black">
-        <div className="max-w-4xl mx-auto text-center text-black text-sm">
+      <footer className="py-8 px-4 bg-[var(--av-primary)]">
+        <div className="max-w-4xl mx-auto text-center text-white/80 text-sm">
           <p>&copy; {new Date().getFullYear()} Avenize. {tr('allRights', 'All rights reserved.')}</p>
           <div className="flex items-center justify-center gap-4 mt-4">
-            <Link to="/privacy" className="hover:text-black">{tr('privacy', 'Privacy')}</Link>
-            <Link to="/terms" className="hover:text-black">{tr('terms', 'Terms')}</Link>
-            <Link to="/cookies" className="hover:text-black">{tr('cookies', 'Cookies')}</Link>
+            <Link to="/privacy" className="hover:text-white">{tr('privacy', 'Privacy')}</Link>
+            <Link to="/terms" className="hover:text-white">{tr('terms', 'Terms')}</Link>
+            <Link to="/cookies" className="hover:text-white">{tr('cookies', 'Cookies')}</Link>
           </div>
         </div>
       </footer>

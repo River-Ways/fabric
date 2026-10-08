@@ -67,7 +67,7 @@ export default function PresencePolicyCard() {
       <label className="text-sm">Radius (metres)<input value={radius} onChange={e=>setRadius(e.target.value)} type="number" min="10" max="5000" className="mt-1 w-full border rounded-lg px-3 py-2" /></label>
       <label className="flex items-center gap-2 text-sm md:col-span-2 mt-6"><input type="checkbox" checked={required} onChange={e=>setRequired(e.target.checked)} /> Require location evidence for clock-in/out</label>
     </div>
-    <div className="mt-4 flex flex-wrap gap-2"><MotionButton onClick={()=>void saveCurrentLocation()} disabled={saving} className="px-4 py-2 rounded-lg bg-black text-white flex items-center gap-2"><LocateFixed size={16}/> Use current location as workplace</MotionButton><button onClick={()=>void savePolicy()} disabled={saving} className="px-4 py-2 rounded-lg border">Save policy</button></div>
+    <div className="mt-4 flex flex-wrap gap-2"><MotionButton onClick={()=>void saveCurrentLocation()} disabled={saving} className="px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white hover:bg-[var(--av-primary-hover)] flex items-center gap-2"><LocateFixed size={16}/> Use current location as workplace</MotionButton><button onClick={()=>void savePolicy()} disabled={saving} className="px-4 py-2 rounded-lg border">Save policy</button></div>
     {location && <p className="text-xs text-black/50 mt-3">Primary workplace: {Number(location.latitude).toFixed(5)}, {Number(location.longitude).toFixed(5)} · {location.radius_meters}m radius</p>}
   </MotionCard>
 }
