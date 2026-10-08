@@ -25,6 +25,7 @@ interface Comment {
   is_edited: boolean
   created_at: string
   replies?: Comment[]
+  attachments?: Array<{ id: string; filename: string; storage_path: string; mime_type: string; file_size: number }>
 }
 
 interface TimelineItem {
@@ -62,6 +63,8 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
   const [newComment, setNewComment] = useState('')
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [uploadingFiles, setUploadingFiles] = useState(false)
   
   // @mention autocomplete
   const [mentionSuggestions, setMentionSuggestions] = useState<MentionSuggestion[]>([])
@@ -213,7 +216,27 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
         .eq('entity_id', entityId)
         .order('created_at', { ascending: false })
 
-      setComments(commentsData || [])
+      const rootComments = (commentsData || []) as Comment[]
+      const commentIds = rootComments.map(comment => comment.id)
+      let attachments: Array<{ id: string; comment_id: string; file_id: string; filename: string; storage_path: string; mime_type: string; file_size: number }> = []
+      if (commentIds.length) {
+        const { data: attachmentRows } = await supabase
+          .from('comment_attachments')
+          .select('id, comment_id, file:file_id(id, filename, storage_path, mime_type, file_size)')
+          .in('comment_id', commentIds)
+        attachments = (attachmentRows || []).flatMap((row: any) => row.file ? [{
+          id: row.id, comment_id: row.comment_id, file_id: row.file.id,
+          filename: row.file.filename, storage_path: row.file.storage_path,
+          mime_type: row.file.mime_type, file_size: row.file.file_size,
+        }] : [])
+      }
+      const byComment = new Map<string, Comment['attachments']>()
+      for (const attachment of attachments) {
+        const list = byComment.get(attachment.comment_id) || []
+        list.push(attachment)
+        byComment.set(attachment.comment_id, list)
+      }
+      setComments(rootComments.map(comment => ({ ...comment, attachments: byComment.get(comment.id) || [] })))
       setTimeline(timelineData || [])
     } catch (e) {
       console.error('Failed to load timeline:', e)
@@ -223,7 +246,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
   }
 
   async function handleSubmitComment() {
-    if (!newComment.trim() || !staff) return
+    if ((!newComment.trim() && selectedFiles.length === 0) || !staff) return
 
     try {
       // Extract mentions from content
@@ -259,6 +282,31 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
 
       if (error) throw error
 
+      const createdComment = data as Comment
+      if (selectedFiles.length) {
+        setUploadingFiles(true)
+        for (const file of selectedFiles) {
+          if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than the 10 MB comment attachment limit.`)
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+          const storagePath = `${staff.business_id}/comments/${createdComment.id}/${crypto.randomUUID()}-${safeName}`
+          const { error: uploadError } = await supabase.storage.from('files').upload(storagePath, file, {
+            contentType: file.type || 'application/octet-stream', upsert: false,
+          })
+          if (uploadError) throw uploadError
+          const { data: fileRow, error: fileError } = await supabase.from('file_attachments').insert({
+            business_id: staff.business_id, uploader_id: staff.id, filename: file.name,
+            original_filename: file.name, file_size: file.size, mime_type: file.type || 'application/octet-stream',
+            storage_path: storagePath, storage_bucket: 'files',
+            category: file.type.startsWith('image/') ? 'image' : 'general', access_level: 'business',
+          }).select('id').single()
+          if (fileError) throw fileError
+          const { error: linkError } = await supabase.from('comment_attachments').insert({
+            business_id: staff.business_id, comment_id: createdComment.id, file_id: fileRow.id, created_by: staff.id,
+          })
+          if (linkError) throw linkError
+        }
+      }
+
       // Also add to timeline
       await supabase.from('activity_timeline').insert({
         business_id: staff.business_id,
@@ -272,12 +320,21 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       })
 
       setNewComment('')
+      setSelectedFiles([])
       setReplyingTo(null)
       setShowMentionPopup(false)
+      setUploadingFiles(false)
       loadData()
     } catch (e) {
       console.error('Failed to add comment:', e)
+      setUploadingFiles(false)
     }
+  }
+
+  async function openAttachment(storagePath: string) {
+    const { data, error } = await supabase.storage.from('files').createSignedUrl(storagePath, 60 * 60)
+    if (error || !data?.signedUrl) return
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
   async function handleReaction(commentId: string, emoji: string) {
@@ -392,20 +449,21 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                 >
                   <AtSign size={16} />
                 </button>
-                <button className="p-1.5 rounded hover:bg-black/10 text-black">
+                <label className="p-1.5 rounded hover:bg-black/10 text-black cursor-pointer" title="Attach files">
                   <Paperclip size={16} />
-                </button>
+                  <input type="file" multiple className="hidden" onChange={e => setSelectedFiles(Array.from(e.target.files || []))} />
+                </label>
                 <button className="p-1.5 rounded hover:bg-black/10 text-black">
                   <Smile size={16} />
                 </button>
               </div>
               <button
                 onClick={handleSubmitComment}
-                disabled={!newComment.trim()}
+                disabled={(!newComment.trim() && selectedFiles.length === 0) || uploadingFiles}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm disabled:opacity-50"
               >
                 <Send size={14} />
-                {replyingTo ? 'Reply' : 'Comment'}
+                {uploadingFiles ? 'Uploading…' : replyingTo ? 'Reply' : 'Comment'}
               </button>
             </div>
           </div>
@@ -452,7 +510,17 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
                           </button>
                         </div>
                       </div>
-                      <p className="text-sm whitespace-pre-wrap">{commentItem.content}</p>
+                      {commentItem.content && <p className="text-sm whitespace-pre-wrap">{commentItem.content}</p>}
+                      {!!commentItem.attachments?.length && (
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          {commentItem.attachments.map(file => (
+                            <button key={file.id} type="button" onClick={() => void openAttachment(file.storage_path)}
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs hover:bg-black/5">
+                              <Paperclip size={12} /><span className="max-w-48 truncate">{file.filename}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       
                       {/* Reactions */}
                       <div className="flex items-center gap-2 mt-3">
