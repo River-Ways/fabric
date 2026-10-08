@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck, Zap } from 'lucide-react'
 import { startPlanCheckout, type CheckoutCurrency } from '../lib/payments'
+import { FALLBACK } from './Pricing'
 import { trackInitiateCheckout, trackPageView } from '../lib/metaPixel'
 import { trackCheckoutStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
@@ -26,19 +27,25 @@ const formatMoney = (value: number, currency: CheckoutCurrency) => formatCurrenc
 export default function Premium() {
   const [params] = useSearchParams()
   const { session } = useAuth()
-  const [tier, setTier] = useState<PricingTier | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const planCode = params.get('plan') || 'starter'
   const billing = params.get('billing') === 'yearly' ? 'yearly' : 'monthly'
   const currency: CheckoutCurrency = params.get('currency') === 'USD' ? 'USD' : 'NGN'
+  // Seed from the canonical fallback so the checkout never hangs on a slow or
+  // unavailable pricing fetch. The DB tier replaces it when it arrives, and the
+  // fallback re-resolves if the plan in the URL changes within the SPA.
+  const fallbackTier = FALLBACK.find(item => item.plan_code === planCode) ?? FALLBACK[0]
+  const [dbTier, setDbTier] = useState<PricingTier | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const tier = dbTier ?? fallbackTier ?? null
   useEffect(() => {
     trackPageView()
     let active = true
+    setDbTier(null)
     supabase.rpc('get_pricing_tiers').then(({ data, error: rpcError }) => {
       if (!active || rpcError || !Array.isArray(data)) return
       const selected = (data as PricingTier[]).find(item => item.plan_code === planCode)
-      if (selected) setTier(selected)
+      if (selected) setDbTier(selected)
     })
     return () => { active = false }
   }, [planCode])

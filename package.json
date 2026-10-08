@@ -71,6 +71,9 @@
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs"
   },
   "homepage": "https://avenize.com",
+  "overrides": {
+    "dompurify": "^3.4.16"
+  },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
     "@capacitor/app": "^8.1.1",

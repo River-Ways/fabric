@@ -59,7 +59,10 @@ test.describe('Auth launch matrix — public surface', () => {
   test('pricing → upgrade route exists (checkout funnel entry)', async ({ page }) => {
     await page.goto('/upgrade?plan=team&billing=monthly')
     await expect(page.locator('body')).not.toContainText('404')
-    await expect(page.getByText(/complete your payment/i)).toBeVisible()
+    // The paid checkout surface (public; requires a session only to start the
+    // transaction) must present itself as a secure, paid checkout.
+    await expect(page.getByText(/secure checkout/i)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/order summary/i)).toBeVisible()
     // Paid checkout: no free-trial language anywhere on the checkout
     await expect(page.locator('body')).not.toContainText(/free trial/i)
   })

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 579
+    "indexes": 633
   },
   "indexes": [
     {
@@ -16,6 +16,16 @@
     {
       "defined_in": "057_multi_currency_and_payment_rails.sql",
       "index": "idx_accounts_currency",
+      "table": "accounts"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_accounts_legal_entity",
+      "table": "accounts"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_accounts_operating_unit",
       "table": "accounts"
     },
     {
@@ -37,6 +47,26 @@
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
       "index": "idx_ai_logs_agent",
       "table": "ai_agent_logs"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "index": "ai_memory_entries_business_idx",
+      "table": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "index": "ai_memory_entries_predicate_idx",
+      "table": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "index": "ai_memory_entries_subject_idx",
+      "table": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "index": "ai_skill_definitions_business_idx",
+      "table": "ai_skill_definitions"
     },
     {
       "defined_in": "998_create_all_missing_tables.sql",
@@ -309,7 +339,7 @@
       "table": "avenize_approval_requests"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "index": "idx_avenize_audit_events_business",
       "table": "avenize_audit_events"
     },
@@ -399,7 +429,7 @@
       "table": "avenize_reconciliation_runs"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "index": "idx_avenize_stock_reconciliation_business",
       "table": "avenize_stock_reconciliations"
     },
@@ -489,6 +519,11 @@
       "table": "business_entitlements"
     },
     {
+      "defined_in": "20260930001000_payment_hotpath_fk_indexes.sql",
+      "index": "idx_business_entitlements_business_id",
+      "table": "business_entitlements"
+    },
+    {
       "defined_in": "058_business_event_bus.sql",
       "index": "idx_business_events_business_type",
       "table": "business_events"
@@ -524,6 +559,36 @@
       "table": "business_locations"
     },
     {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "index": "business_market_exposures_business_country_idx",
+      "table": "business_market_exposures"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "index": "idx_business_object_fields_object",
+      "table": "business_object_fields"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "index": "idx_business_object_relations_source",
+      "table": "business_object_relations"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "index": "idx_business_object_relations_target",
+      "table": "business_object_relations"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "index": "idx_business_object_views_object",
+      "table": "business_object_views"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "index": "idx_business_objects_business",
+      "table": "business_objects"
+    },
+    {
       "defined_in": "095_risk_register.sql",
       "index": "idx_br_business",
       "table": "business_risks"
@@ -542,6 +607,16 @@
       "defined_in": "095_risk_register.sql",
       "index": "idx_br_status",
       "table": "business_risks"
+    },
+    {
+      "defined_in": "20260930001000_payment_hotpath_fk_indexes.sql",
+      "index": "idx_business_subscriptions_business_id",
+      "table": "business_subscriptions"
+    },
+    {
+      "defined_in": "20260927100000_paystack_plan_catalog.sql",
+      "index": "idx_business_subscriptions_provider_subscription",
+      "table": "business_subscriptions"
     },
     {
       "defined_in": "042_push_subscriptions.sql",
@@ -684,6 +759,16 @@
       "table": "clients"
     },
     {
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "index": "idx_comment_attachments_business",
+      "table": "comment_attachments"
+    },
+    {
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "index": "idx_comment_attachments_comment",
+      "table": "comment_attachments"
+    },
+    {
       "defined_in": "038_critical_infrastructure.sql",
       "index": "idx_comments_created",
       "table": "comments"
@@ -754,6 +839,11 @@
       "table": "cost_governor_limits"
     },
     {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "index": "country_market_metrics_country_idx",
+      "table": "country_market_metrics"
+    },
+    {
       "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
       "index": "idx_crm_pipeline_stages_business",
       "table": "crm_pipeline_stages"
@@ -789,6 +879,11 @@
       "table": "daily_time_summaries"
     },
     {
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "index": "idx_data_exports_business_created",
+      "table": "data_exports"
+    },
+    {
       "defined_in": "038_critical_infrastructure.sql",
       "index": "idx_exports_business",
       "table": "data_exports"
@@ -817,6 +912,16 @@
       "defined_in": "zzzzz_performance_indexes.sql",
       "index": "idx_deals_business_stage",
       "table": "deals"
+    },
+    {
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "index": "idx_decision_audit_business_created",
+      "table": "decision_audit_log"
+    },
+    {
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "index": "idx_decision_audit_decision",
+      "table": "decision_audit_log"
     },
     {
       "defined_in": "20260101000004_gap_fill_modules.sql",
@@ -1039,12 +1144,12 @@
       "table": "events"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "index": "idx_exchange_date",
       "table": "exchange_rates"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "index": "idx_exchange_pair",
       "table": "exchange_rates"
     },
@@ -1209,6 +1314,16 @@
       "table": "invoices"
     },
     {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_invoices_legal_entity",
+      "table": "invoices"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_invoices_operating_unit",
+      "table": "invoices"
+    },
+    {
       "defined_in": "026_job_types.sql",
       "index": "idx_job_types_business",
       "table": "job_types"
@@ -1244,9 +1359,29 @@
       "table": "journal_entries"
     },
     {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_journal_entries_legal_entity",
+      "table": "journal_entries"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_journal_entries_operating_unit",
+      "table": "journal_entries"
+    },
+    {
       "defined_in": "20260910004000_thick_core_fix_transaction_idempotency_scope.sql",
       "index": "uq_avenize_journal_entry_idempotency",
       "table": "journal_entries"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_journal_lines_legal_entity",
+      "table": "journal_lines"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_journal_lines_operating_unit",
+      "table": "journal_lines"
     },
     {
       "defined_in": "998_create_all_missing_tables.sql",
@@ -1394,6 +1529,16 @@
       "table": "legal_contracts"
     },
     {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "index": "legal_entities_business_idx",
+      "table": "legal_entities"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "index": "legal_entities_org_idx",
+      "table": "legal_entities"
+    },
+    {
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "index": "idx_legal_obligations_business",
       "table": "legal_obligations"
@@ -1442,6 +1587,16 @@
       "defined_in": "20260818000000_create_market_intelligence_signals.sql",
       "index": "market_intelligence_signals_org_idx",
       "table": "market_intelligence_signals"
+    },
+    {
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "index": "market_voice_observations_business_date_idx",
+      "table": "market_voice_observations"
+    },
+    {
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "index": "market_voice_observations_signal_idx",
+      "table": "market_voice_observations"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
@@ -1496,6 +1651,11 @@
     {
       "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
       "index": "idx_meeting_chat_meeting",
+      "table": "meeting_chat_messages"
+    },
+    {
+      "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "index": "idx_meeting_chat_meeting_created",
       "table": "meeting_chat_messages"
     },
     {
@@ -1554,7 +1714,7 @@
       "table": "meeting_participants"
     },
     {
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "defined_in": "20260926152856_meeting_attendance_participant_identity_fix.sql",
       "index": "meeting_participants_meeting_staff_key",
       "table": "meeting_participants"
     },
@@ -1634,6 +1794,11 @@
       "table": "meetings"
     },
     {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "index": "idx_messages_shared_document",
+      "table": "messages"
+    },
+    {
       "defined_in": "998_create_all_missing_tables.sql",
       "index": "idx_monitors_business",
       "table": "monitors"
@@ -1709,6 +1874,26 @@
       "table": "notifications"
     },
     {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "index": "operating_units_business_idx",
+      "table": "operating_units"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "index": "operating_units_legal_entity_idx",
+      "table": "operating_units"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "index": "operating_units_org_idx",
+      "table": "operating_units"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "index": "operating_units_parent_idx",
+      "table": "operating_units"
+    },
+    {
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
       "index": "idx_oi_case_actions_business_created",
       "table": "operational_intelligence_case_actions"
@@ -1752,6 +1937,16 @@
       "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
       "index": "idx_oi_saved_views_user_desk",
       "table": "operational_intelligence_saved_views"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "index": "organization_legal_holds_org_idx",
+      "table": "organization_legal_holds"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "index": "organization_legal_holds_scope_idx",
+      "table": "organization_legal_holds"
     },
     {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
@@ -1824,6 +2019,11 @@
       "table": "payment_requests"
     },
     {
+      "defined_in": "20260930001000_payment_hotpath_fk_indexes.sql",
+      "index": "idx_payment_transactions_business_id",
+      "table": "payment_transactions"
+    },
+    {
       "defined_in": "20260822150000_payment_provider_ledger.sql",
       "index": "payment_transactions_business_idx",
       "table": "payment_transactions"
@@ -1856,6 +2056,16 @@
     {
       "defined_in": "040_payments_email_whatsapp.sql",
       "index": "idx_payments_invoice",
+      "table": "payments"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_payments_legal_entity",
+      "table": "payments"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_payments_operating_unit",
       "table": "payments"
     },
     {
@@ -1892,6 +2102,11 @@
       "defined_in": "046_missing_table_backfill.sql",
       "index": "idx_payroll_staff",
       "table": "payroll_records"
+    },
+    {
+      "defined_in": "20260927100000_paystack_plan_catalog.sql",
+      "index": "idx_paystack_plan_mappings_lookup",
+      "table": "paystack_plan_mappings"
     },
     {
       "defined_in": "026_job_types.sql",
@@ -1992,6 +2207,16 @@
       "defined_in": "039_operations_backbone.sql",
       "index": "idx_positions_department",
       "table": "positions"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "index": "privacy_processing_runs_org_idx",
+      "table": "privacy_processing_runs"
+    },
+    {
+      "defined_in": "20260928230100_project_templates_closeout.sql",
+      "index": "idx_project_templates_business",
+      "table": "project_templates"
     },
     {
       "defined_in": "039_operations_backbone.sql",
@@ -2504,6 +2729,21 @@
       "table": "staff_functional_roles"
     },
     {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "index": "idx_staff_offboarding_cases_business",
+      "table": "staff_offboarding_cases"
+    },
+    {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "index": "idx_staff_offboarding_cases_staff",
+      "table": "staff_offboarding_cases"
+    },
+    {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "index": "idx_staff_offboarding_items_case",
+      "table": "staff_offboarding_items"
+    },
+    {
       "defined_in": "20260818250000_multi_role_switching.sql",
       "index": "idx_staff_secondary_roles_staff",
       "table": "staff_secondary_roles"
@@ -2532,6 +2772,11 @@
       "defined_in": "042_push_subscriptions.sql",
       "index": "idx_subscription_payments_business_id",
       "table": "subscription_payments"
+    },
+    {
+      "defined_in": "20260930001000_payment_hotpath_fk_indexes.sql",
+      "index": "idx_subscription_provider_attempts_business_id",
+      "table": "subscription_provider_attempts"
     },
     {
       "defined_in": "20260821170000_payment_entitlement_sync.sql",
@@ -2587,6 +2832,11 @@
       "defined_in": "998_create_all_missing_tables.sql",
       "index": "idx_tasks_status",
       "table": "tasks"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "index": "idx_tax_rules_entity_type_date",
+      "table": "tax_rules"
     },
     {
       "defined_in": "039_operations_backbone.sql",
@@ -2824,6 +3074,11 @@
       "table": "webhook_deliveries"
     },
     {
+      "defined_in": "20260928203000_webhook_delivery_dispatch.sql",
+      "index": "idx_webhook_deliveries_pending",
+      "table": "webhook_deliveries"
+    },
+    {
       "defined_in": "20240101000001_automation_webhook_tables.sql",
       "index": "idx_webhook_logs_created_at",
       "table": "webhook_logs"
@@ -2887,6 +3142,21 @@
       "defined_in": "038_critical_infrastructure.sql",
       "index": "idx_workflow_runs",
       "table": "workflow_runs"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "index": "idx_workflow_runs_workflow_status",
+      "table": "workflow_runs"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "index": "idx_workflows_business_active",
+      "table": "workflows"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "index": "idx_workflows_business_owner",
+      "table": "workflows"
     },
     {
       "defined_in": "072_rls_backfill_cross_tenant_tables.sql",

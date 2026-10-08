@@ -1,11 +1,23 @@
 import { test, expect } from '@playwright/test'
 
 /**
- * Gap-fill module tests — verify the new pages built to close the docs-vs-
- * codebase audit gaps render and don't 404. Covers the P0/P1 modules:
- * Executive Cockpit, Company Wall, Market Index, Legal, Procurement RFQ,
- * Organizational Memory, Reality Gap, Self-Audit.
+ * Gap-fill module tests — verify the pages built to close the docs-vs-codebase
+ * audit gaps render and don't 404: Executive Cockpit, Company Wall, Market
+ * Index, Legal, Procurement RFQ, Organizational Memory, Reality Gap, Self-Audit.
+ *
+ * These modules live behind the authenticated shell, so the checks are opt-in
+ * via PRODUCTION_E2E=1 + E2E_EMAIL/E2E_PASSWORD, matching
+ * production-auth-funnel.spec.ts. This file previously seeded an `avenize_demo`
+ * localStorage shim; the product removed demo mode, so the shim no longer
+ * creates a session.
+ *
+ * A signed-out leg always runs: these protected routes must fail closed to
+ * login rather than leaking module content.
  */
+
+const sessionEnabled = process.env.PRODUCTION_E2E === '1'
+const email = process.env.E2E_EMAIL?.trim() || ''
+const password = process.env.E2E_PASSWORD || ''
 
 const NEW_PAGES = [
   { name: 'Executive Cockpit', path: '/app/cockpit' },
@@ -18,23 +30,27 @@ const NEW_PAGES = [
   { name: 'Self-Audit', path: '/app/self-audit' },
 ]
 
-test.describe('Gap-fill modules', () => {
+test.describe('Gap-fill modules (signed out)', () => {
+  test('[Gap-fill] protected module routes fail closed to login', async ({ page }) => {
+    for (const p of NEW_PAGES) {
+      await page.goto(p.path)
+      await page.waitForLoadState('networkidle')
+      const url = decodeURIComponent(page.url())
+      expect(url, `${p.name} (${p.path}) must redirect signed-out users to login`).toContain('/login')
+    }
+  })
+})
+
+test.describe('Gap-fill modules (authenticated)', () => {
+  test.skip(!sessionEnabled, 'Requires a real member session; set PRODUCTION_E2E=1 with E2E_EMAIL/E2E_PASSWORD.')
+
   test.beforeEach(async ({ page }) => {
+    if (!email || !password) throw new Error('E2E_EMAIL and E2E_PASSWORD are required.')
     await page.goto('/login')
-    await page.evaluate(() => {
-      localStorage.clear()
-      localStorage.setItem('avenize_demo', 'true')
-      localStorage.setItem('avenize_demo_user', JSON.stringify({
-        id: 'test-user-1',
-        name: 'Test User',
-        email: 'test@example.com',
-        business_id: 'test-business',
-        business_name: 'Test Business',
-        role: 'owner',
-      }))
-    })
-    await page.reload()
-    await page.waitForLoadState('networkidle')
+    await page.locator('input[type="email"]').fill(email)
+    await page.locator('input[type="password"]').fill(password)
+    await page.getByRole('button', { name: /^sign in$/i }).click()
+    await page.waitForURL(/\/app(?:\/|$)/, { timeout: 30000 })
   })
 
   for (const p of NEW_PAGES) {
@@ -46,9 +62,7 @@ test.describe('Gap-fill modules', () => {
       const notFound = await page.getByText(/page not found|404/i).isVisible().catch(() => false)
       expect(notFound, `${p.name} should not 404`).toBe(false)
 
-      // The page should render an h1 heading
-      const h1 = page.locator('h1')
-      await expect(h1, `${p.name} should render a heading`).toBeVisible({ timeout: 5000 })
+      await expect(page.locator('h1'), `${p.name} should render a heading`).toBeVisible({ timeout: 5000 })
     })
   }
 

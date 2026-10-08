@@ -172,9 +172,12 @@ export default function CookieConsent() {
         />
       )}
 
-      {/* Banner */}
-      <div className={`fixed bottom-0 left-0 right-0 z-50 p-4 ${showSettings ? 'pb-4' : 'pb-safe'}`}>
-        <div className="max-w-4xl mx-auto">
+      {/* Banner — anchored to the bottom on desktop, but to the top on small
+          screens. A bottom-anchored banner collides with bottom-of-form primary
+          actions (e.g. the sign-in button) that a short viewport cannot scroll
+          clear. */}
+      <div className={`fixed inset-x-0 z-50 p-4 max-md:top-0 max-md:bottom-auto md:bottom-0 ${showSettings ? 'pb-4' : 'max-md:pb-4 md:pb-safe'}`}>
+        <div className="max-w-4xl mx-auto max-h-[85dvh] overflow-y-auto">
           {showSettings ? (
             // Settings Panel
             <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
@@ -283,8 +286,8 @@ export default function CookieConsent() {
             </div>
           ) : (
             // Main Banner
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
-              <div className="flex items-start gap-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-4 sm:p-6 animate-slide-up">
+              <div className="flex items-start gap-3 sm:gap-4">
                 <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
                 </div>
@@ -292,30 +295,30 @@ export default function CookieConsent() {
                   <h3 className="font-semibold text-black mb-1">
                     We value your privacy
                   </h3>
-                  <p className="text-sm text-black mb-4">
-                    We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies.
-                    {' '}
+                  <p className="text-sm text-black mb-3 sm:mb-4">
+                    <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
+                    <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
                     <Link to="/cookies" className="text-[#1B6FE0] hover:underline">
                       Learn more
                     </Link>
                   </p>
-                  <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex flex-row gap-2">
                     <button
                       onClick={() => setShowSettings(true)}
-                      className="px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-sm font-medium hover:bg-black/10 transition flex items-center justify-center gap-2"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-xs sm:text-sm font-medium hover:bg-black/10 transition flex items-center justify-center gap-1.5 sm:gap-2"
                     >
-                      <Settings className="w-4 h-4" />
+                      <Settings className="w-4 h-4 shrink-0" />
                       Customize
                     </button>
                     <button
                       onClick={handleRejectAll}
-                      className="px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-sm font-medium hover:bg-black/10 transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-xs sm:text-sm font-medium hover:bg-black/10 transition"
                     >
                       Reject All
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="px-4 min-h-11 bg-[#1B6FE0] text-white rounded-lg text-sm font-medium hover:bg-[#155BB4] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[#1B6FE0] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[#155BB4] transition"
                     >
                       Accept All
                     </button>

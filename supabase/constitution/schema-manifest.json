@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 514,
+    "tables": 541,
     "views": 6
   },
   "tables": [
@@ -75,6 +75,18 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "ai_capability_authorities"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "ai_skill_definitions"
     },
     {
       "defined_in": "20260818150000_proactive_digest_alerts.sql",
@@ -311,7 +323,7 @@
       "name": "avenize_approval_requests"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_audit_events"
@@ -377,7 +389,7 @@
       "name": "avenize_event_subscriptions"
     },
     {
-      "defined_in": "20260910000500_thick_core_runtime_contract.sql",
+      "defined_in": "20260910000550_thick_core_runtime_contract.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_feature_contracts"
@@ -455,7 +467,7 @@
       "name": "avenize_stock_locations"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_stock_reconciliations"
@@ -635,10 +647,46 @@
       "name": "business_locations"
     },
     {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "business_market_exposures"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "business_object_fields"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "business_object_relations"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "business_object_views"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "business_objects"
+    },
+    {
       "defined_in": "060_context_graph_ontology_trust.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "business_ontology"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "business_product_entitlements"
     },
     {
       "defined_in": "095_risk_register.sql",
@@ -737,10 +785,28 @@
       "name": "clients"
     },
     {
+      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "comment_attachments"
+    },
+    {
       "defined_in": "038_critical_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "comments"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "commercial_prices"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "commercial_products"
     },
     {
       "defined_in": "031_business_infrastructure.sql",
@@ -839,6 +905,18 @@
       "name": "cost_governor_limits"
     },
     {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "country_market_metrics"
+    },
+    {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "country_market_profiles"
+    },
+    {
       "defined_in": "034_sales_tax_banking.sql",
       "frontend_referenced": true,
       "kind": "table",
@@ -861,6 +939,12 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "currency_balances"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "currency_catalog"
     },
     {
       "defined_in": "022_business_branding.sql",
@@ -953,8 +1037,14 @@
       "name": "debtors"
     },
     {
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "decision_audit_log"
+    },
+    {
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "decision_log"
     },
@@ -1020,7 +1110,7 @@
     },
     {
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "discovery_observations"
     },
@@ -1272,7 +1362,7 @@
     },
     {
       "defined_in": "013_notifications_calendar.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "file_attachments"
     },
@@ -1625,6 +1715,12 @@
       "name": "legal_contracts"
     },
     {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "legal_entities"
+    },
+    {
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "frontend_referenced": true,
       "kind": "table",
@@ -1677,6 +1773,18 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "market_intelligence_signals"
+    },
+    {
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "market_voice_observations"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "marketplace_fee_schedules"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
@@ -1734,7 +1842,7 @@
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "meeting_transcripts"
     },
@@ -1829,6 +1937,12 @@
       "name": "onboarding_progress"
     },
     {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "operating_units"
+    },
+    {
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
       "frontend_referenced": true,
       "kind": "table",
@@ -1859,8 +1973,20 @@
       "name": "operational_intelligence_saved_views"
     },
     {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "organization_data_retention_policies"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "organization_legal_holds"
+    },
+    {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "organization_memberships"
     },
@@ -1872,7 +1998,7 @@
     },
     {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "organizations"
     },
@@ -1953,6 +2079,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "payroll_runs"
+    },
+    {
+      "defined_in": "20260927100000_paystack_plan_catalog.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "paystack_plan_mappings"
     },
     {
       "defined_in": "032_fix_plan_pricing.sql",
@@ -2129,6 +2261,12 @@
       "name": "pricing_tiers"
     },
     {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "privacy_processing_runs"
+    },
+    {
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "frontend_referenced": true,
       "kind": "table",
@@ -2145,6 +2283,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "products"
+    },
+    {
+      "defined_in": "20260928230100_project_templates_closeout.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "project_templates"
     },
     {
       "defined_in": "002_frontend_compat.sql",
@@ -2610,7 +2754,7 @@
     },
     {
       "defined_in": "014_sso_auth.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "sso_connections"
     },
@@ -2673,6 +2817,18 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "staff_functional_roles"
+    },
+    {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "staff_offboarding_cases"
+    },
+    {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "staff_offboarding_items"
     },
     {
       "defined_in": "20260818250000_multi_role_switching.sql",
@@ -2769,6 +2925,12 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "tax_configurations"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "tax_rules"
     },
     {
       "defined_in": "039_operations_backbone.sql",
@@ -3048,7 +3210,7 @@
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "kind": "table",
       "name": "work_dependencies"
     },
@@ -3065,8 +3227,8 @@
       "name": "workflow_instances"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "frontend_referenced": true,
       "kind": "table",
       "name": "workflow_runs"
     },

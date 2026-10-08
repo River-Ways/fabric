@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 303
+    "policies": 341
   },
   "policies": [
     {
@@ -67,6 +67,36 @@
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "policy": "aicap_viewable",
       "table": "ai_capability_authorities"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "policy": "ai_memory_entries_insert",
+      "table": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "policy": "ai_memory_entries_select",
+      "table": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "policy": "ai_memory_entries_update",
+      "table": "ai_memory_entries"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "policy": "ai_skill_definitions_insert",
+      "table": "ai_skill_definitions"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "policy": "ai_skill_definitions_select",
+      "table": "ai_skill_definitions"
+    },
+    {
+      "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
+      "policy": "ai_skill_definitions_update",
+      "table": "ai_skill_definitions"
     },
     {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
@@ -144,7 +174,7 @@
       "table": "automation_proposals"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "policy": "avenize_audit_events_select",
       "table": "avenize_audit_events"
     },
@@ -204,17 +234,17 @@
       "table": "avenize_reconciliation_runs"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "policy": "avenize_stock_reconciliations_insert",
       "table": "avenize_stock_reconciliations"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "policy": "avenize_stock_reconciliations_select",
       "table": "avenize_stock_reconciliations"
     },
     {
-      "defined_in": "20260909235900_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
       "policy": "avenize_stock_reconciliations_update",
       "table": "avenize_stock_reconciliations"
     },
@@ -379,6 +409,16 @@
       "table": "business_locations"
     },
     {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "policy": "business_market_exposures_read",
+      "table": "business_market_exposures"
+    },
+    {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "policy": "business_market_exposures_write",
+      "table": "business_market_exposures"
+    },
+    {
       "defined_in": "060_context_graph_ontology_trust.sql",
       "policy": "business_ontology_managing",
       "table": "business_ontology"
@@ -387,6 +427,16 @@
       "defined_in": "060_context_graph_ontology_trust.sql",
       "policy": "business_ontology_viewable",
       "table": "business_ontology"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "business_product_entitlements_manage",
+      "table": "business_product_entitlements"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "business_product_entitlements_read",
+      "table": "business_product_entitlements"
     },
     {
       "defined_in": "095_risk_register.sql",
@@ -429,6 +479,16 @@
       "table": "capture_attachments"
     },
     {
+      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "policy": "chat_conversations_update_manager",
+      "table": "chat_conversations"
+    },
+    {
+      "defined_in": "20260927051326_live_chat_message_edit_boundary.sql",
+      "policy": "chat_messages_update_own_or_manager",
+      "table": "chat_messages"
+    },
+    {
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "policy": "circuit_breaker_managing",
       "table": "circuit_breaker_events"
@@ -447,6 +507,16 @@
       "defined_in": "060_context_graph_ontology_trust.sql",
       "policy": "claims_viewable",
       "table": "claims"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "commercial_prices_read",
+      "table": "commercial_prices"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "commercial_products_read",
+      "table": "commercial_products"
     },
     {
       "defined_in": "064_org_memory_authority_multicompany.sql",
@@ -504,6 +574,21 @@
       "table": "cost_governor_limits"
     },
     {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "policy": "country_market_metrics_read",
+      "table": "country_market_metrics"
+    },
+    {
+      "defined_in": "20261003114706_country_market_analysis.sql",
+      "policy": "country_market_profiles_read",
+      "table": "country_market_profiles"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "policy": "currency_catalog_authenticated_read",
+      "table": "currency_catalog"
+    },
+    {
       "defined_in": "20260824170000_cost_governor.sql",
       "policy": "customer_cost_ledger_read",
       "table": "customer_cost_ledger"
@@ -537,6 +622,21 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "dead_wf_viewable",
       "table": "dead_workflow_findings"
+    },
+    {
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "policy": "decision_audit_log_insertable",
+      "table": "decision_audit_log"
+    },
+    {
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "policy": "decision_audit_log_updatable",
+      "table": "decision_audit_log"
+    },
+    {
+      "defined_in": "20261003150600_native_decision_audit_log.sql",
+      "policy": "decision_audit_log_viewable",
+      "table": "decision_audit_log"
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
@@ -734,6 +834,16 @@
       "table": "lead_requests"
     },
     {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "policy": "legal_entities_select_member",
+      "table": "legal_entities"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "policy": "legal_entities_write_admin",
+      "table": "legal_entities"
+    },
+    {
       "defined_in": "054_maintenance_unification.sql",
       "policy": "maintenance_property_managing_by_business",
       "table": "maintenance_records"
@@ -752,6 +862,11 @@
       "defined_in": "063_intelligence_domains.sql",
       "policy": "benchmarks_viewable",
       "table": "market_benchmarks"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "marketplace_fee_schedules_read",
+      "table": "marketplace_fee_schedules"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
@@ -821,6 +936,26 @@
     {
       "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
       "policy": "meeting_chat_insert_member",
+      "table": "meeting_chat_messages"
+    },
+    {
+      "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "policy": "meeting_chat_member_delete",
+      "table": "meeting_chat_messages"
+    },
+    {
+      "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "policy": "meeting_chat_member_insert",
+      "table": "meeting_chat_messages"
+    },
+    {
+      "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "policy": "meeting_chat_member_select",
+      "table": "meeting_chat_messages"
+    },
+    {
+      "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "policy": "meeting_chat_member_update",
       "table": "meeting_chat_messages"
     },
     {
@@ -994,6 +1129,16 @@
       "table": "notifications"
     },
     {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "policy": "operating_units_select_member",
+      "table": "operating_units"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "policy": "operating_units_write_admin",
+      "table": "operating_units"
+    },
+    {
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
       "policy": "oi_case_actions_insert",
       "table": "operational_intelligence_case_actions"
@@ -1057,6 +1202,26 @@
       "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
       "policy": "oi_saved_views_update",
       "table": "operational_intelligence_saved_views"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "policy": "organization_retention_policy_admin",
+      "table": "organization_data_retention_policies"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "policy": "organization_legal_holds_admin",
+      "table": "organization_legal_holds"
+    },
+    {
+      "defined_in": "20260929084000_privacy_retention_rls_write_hardening.sql",
+      "policy": "organization_legal_holds_insert_admin",
+      "table": "organization_legal_holds"
+    },
+    {
+      "defined_in": "20260929084000_privacy_retention_rls_write_hardening.sql",
+      "policy": "organization_legal_holds_update_admin",
+      "table": "organization_legal_holds"
     },
     {
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
@@ -1162,6 +1327,16 @@
       "defined_in": "20260818200000_pricing_engine.sql",
       "policy": "pricing_tiers_read",
       "table": "pricing_tiers"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "policy": "privacy_processing_runs_admin",
+      "table": "privacy_processing_runs"
+    },
+    {
+      "defined_in": "20260929084000_privacy_retention_rls_write_hardening.sql",
+      "policy": "privacy_processing_runs_insert_admin",
+      "table": "privacy_processing_runs"
     },
     {
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
@@ -1344,6 +1519,16 @@
       "table": "staff"
     },
     {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "policy": "staff_offboarding_cases_business",
+      "table": "staff_offboarding_cases"
+    },
+    {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "policy": "staff_offboarding_items_business",
+      "table": "staff_offboarding_items"
+    },
+    {
       "defined_in": "20260822135000_brand_assets_bucket.sql",
       "policy": "brand_assets_member_write",
       "table": "storage"
@@ -1407,6 +1592,11 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "sys_deps_viewable",
       "table": "system_dependencies"
+    },
+    {
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "policy": "tax_rules_member_read",
+      "table": "tax_rules"
     },
     {
       "defined_in": "055_timesheets_approval_cycle.sql",
