@@ -160,7 +160,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         setQueued(getPresenceQueue().length)
         showToast('Network interrupted. The event is safely queued and will retry.', 'info')
       } else {
-        showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('STALE_SESSION') ? 'That session is too old to close automatically. Ask an admin to correct it.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
+        if (message.includes('STALE_SESSION')) {
+          showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
+          await load()
+        } else {
+          showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
+        }
       }
     } finally {
       setBusy(false)
