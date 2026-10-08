@@ -4,7 +4,13 @@ on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
   schedule:
-    - cron: '17 * * * *'
+    # Was hourly ('17 * * * *'): 24 runs/day, each running npm ci plus the full
+    # production gate. On a private repo that alone consumed a large share of
+    # the 2,000-minute GitHub Free allowance and helped exhaust it, which blocks
+    # all GitHub-hosted runners once the quota is gone. The gate's value is
+    # unchanged at 4 runs/day; a broken contract is caught by the push/PR
+    # triggers long before the next scheduled sweep.
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:

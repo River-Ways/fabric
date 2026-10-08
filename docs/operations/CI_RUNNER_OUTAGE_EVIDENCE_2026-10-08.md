@@ -1,5 +1,90 @@
 # CI Runner Outage — Root-Cause Evidence (2026-10-08)
 
+Status: ROOT CAUSE CONFIRMED — exhausted included allowance.
+
+## Confirmed cause (2026-10-08, from the billing page)
+
+The account is **GitHub Free**: 2,000 included Actions minutes/month on a
+private repository, with the spending limit at **$0**. The billing page shows
+**2,000 / 2,000 minutes consumed** ($0 billable after included discounts, so no
+overage was ever charged).
+
+GitHub's documentation states: *"If your account does not have a valid payment
+method on file, usage is blocked once you use up your quota."* Usage being
+blocked is exactly the observed failure mode — no runner is allocated, and
+every job reports `runner_id=0` with `steps=0`.
+
+This is consistent with the measured onset below (a threshold crossed during
+the 2026-10-03 burst), and it supersedes the earlier "no runner since
+2026-09-09" claim.
+
+**Included usage resets in ~24 days.** The zero-cost remedies are:
+
+1. **A self-hosted runner.** GitHub documents that Actions usage *"is free for
+   self-hosted runners"*. This is the only lane that restores CI immediately at
+   zero cost. It was not available (see below) and needs a machine.
+2. **Wait for the reset.**
+3. **Make the repository public.** Actions is free for standard GitHub-hosted
+   runners in public repositories. This is a product/security decision, not a
+   repository fix, and is not recommended here.
+
+No repository change can restore runner allocation while the quota is
+exhausted. What the repository *can* do is stop exhausting it.
+
+### Self-hosted lane: not usable
+
+Proven three ways, so this is not an assumption:
+
+| Evidence | Result |
+|---|---|
+| `free-self-hosted-certification.yml` on 2026-10-07 | queued **43.4 min**, `runner_id=0`, `runner_name=''`, **0 steps**, then cancelled |
+| Same workflow re-dispatched 2026-10-08 | still `queued`, `runner_id=0`, `runner_name=''`, 0 steps |
+| `GET /repos/{r}/actions/runners` | **403** — token cannot list runners |
+
+`runner_name=''` with zero steps means no runner ever picked the job up: no
+runner matching `[self-hosted, avenize-free]` is registered or online for this
+repository. The token's 403 means registration cannot even be inspected from
+here.
+
+### What consumed the allowance
+
+Measured on 2026-10-02, the last full day runners were allocated — 139 jobs,
+**275 billed minutes** (GitHub rounds each job up to the nearest whole minute,
+so a 0.1-minute job still bills 1):
+
+| Workflow | Jobs | Billed minutes |
+|---|---|---|
+| CI | 48 | 126 |
+| CodeQL | 7 | 34 |
+| UX Tests | 15 | 34 |
+| Avenize Mobile Native Build | 3 | 12 |
+| Avenize Chain Verification | 8 | 10 |
+| (12 more) | 58 | 59 |
+
+At that rate the 2,000-minute allowance lasts roughly a week. Two structural
+causes:
+
+- **21 workflows run on every push to `main`**, and **7 of them independently
+  re-run `npm ci` + typecheck + unit tests** (ci.yml, asal5-security,
+  capability-foundation, cloudflare-preview, cloudflare-production,
+  free-ci-proof, operationalization).
+- **Two workflows ran hourly** (`platform-ops-cron.yml`,
+  `avenize-control-plane.yml`) — 48 scheduled runs/day, each doing a full
+  `npm ci` plus a production gate. `platform-ops-cron.yml` was previously on
+  `*/5 * * * *` (288 runs/day, ~9× the entire monthly allowance).
+
+### Measurement trap (recorded so it is not repeated)
+
+An early calculation produced exactly "2,000 billed minutes" for 2026-10-03 and
+looked like a perfect match for the quota. It was an artifact: jobs that fail
+*before* runner allocation still carry `started_at`/`completed_at` timestamps,
+but they are **not billable** because no runner ran. Only `runner_id > 0` is
+billable. Summing apparent durations over unallocated jobs inflates the total
+by an order of magnitude and happens to land near the quota. Always filter on
+`runner_id`.
+
+## Original onset analysis (still valid)
+
 Status: ROOT CAUSE ESTABLISHED FROM THE REPOSITORY SIDE.
 This report replaces the *onset* and *scope* claims in
 `CI_RUNNER_OUTAGE.md`. That document's conclusion (account-level Actions

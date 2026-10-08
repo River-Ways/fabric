@@ -41,6 +41,13 @@ jobs:
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
         run: node scripts/agent-harness-gate.mjs
+      # Fails when a schedule is added that would exhaust the GitHub Free
+      # allowance again. Exhaustion blocks runner allocation for every workflow
+      # (runner_id=0, zero steps), so this guard protects the whole pipeline.
+      # Scheduled runs only: narrowing a push/pull_request trigger could leave a
+      # required status check permanently "Expected" and block every PR.
+      - name: Scheduled CI burn budget
+        run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
