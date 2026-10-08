@@ -179,6 +179,7 @@ function IncidentsTab({ bid }: { bid?: string }) {
   const [incidents, setIncidents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [newTitle, setNewTitle] = useState('')
+  const [actionError, setActionError] = useState<string | null>(null)
 
   async function load() {
     if (!bid) return
@@ -190,17 +191,27 @@ function IncidentsTab({ bid }: { bid?: string }) {
 
   async function create() {
     if (!bid || !newTitle) return
-    await supabase.from('incidents').insert({ business_id: bid, title: newTitle, status: 'detected' })
-    setNewTitle(''); load()
+    // Supabase returns { error } rather than throwing: without this check the
+    // input cleared and the list reloaded as though the incident existed.
+    const { error } = await supabase.from('incidents').insert({ business_id: bid, title: newTitle, status: 'detected' })
+    if (error) { setActionError('The incident could not be created. Nothing was saved — please try again.'); return }
+    setActionError(null); setNewTitle(''); load()
   }
   async function advance(id: string, stage: string) {
-    await supabase.rpc('advance_incident', { p_incident_id: id, p_stage: stage }); load()
+    const { error } = await supabase.rpc('advance_incident', { p_incident_id: id, p_stage: stage })
+    if (error) { setActionError('The incident stage was not changed — please try again.'); return }
+    setActionError(null); load()
   }
 
   if (loading) return <Loading />
   const STAGES = ['detected','classified','contained','escalated','recovered','verified','reported','learned']
   return (
     <div className="space-y-3">
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+          {actionError}
+        </div>
+      )}
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
         Incident lifecycle: Detect → Classify → Contain → Escalate → Recover → Verify → Report → Learn.
       </div>

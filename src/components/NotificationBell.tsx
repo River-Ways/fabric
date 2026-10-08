@@ -166,34 +166,46 @@ export default function NotificationBell() {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen])
 
+  // Supabase returns { error } instead of throwing, so a try/catch here is dead
+  // code: a failed write left the optimistic update on screen permanently, so
+  // the bell showed a notification as read when the server still had it unread.
+  // Revert the optimistic change when the write reports an error.
   const markAsRead = useCallback(async (id: string) => {
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
-    try {
-      await supabase.from('notifications').update({ is_read: true, read_at: new Date().toISOString() }).eq('id', id)
-    } catch (err) {
-      console.error('Failed to mark notification as read:', err)
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq('id', id)
+    if (error) {
+      console.error('Failed to mark notification as read:', error)
+      setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
     }
   }, [])
 
   const markAllAsRead = useCallback(async () => {
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
+    const previous = notifications
     setNotifications((prev) => prioritise(prev.map((n) => ({ ...n, is_read: true }))))
-    try {
-      await supabase.from('notifications').update({ is_read: true, read_at: new Date().toISOString() }).in('id', unreadIds)
-    } catch (err) {
-      console.error('Failed to mark all as read:', err)
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .in('id', unreadIds)
+    if (error) {
+      console.error('Failed to mark all as read:', error)
+      setNotifications(previous)
     }
   }, [notifications])
 
   const dismissNotification = useCallback(async (id: string) => {
+    const previous = notifications
     setNotifications((prev) => prev.filter((n) => n.id !== id))
-    try {
-      await supabase.from('notifications').delete().eq('id', id)
-    } catch (err) {
-      console.error('Failed to dismiss notification:', err)
+    const { error } = await supabase.from('notifications').delete().eq('id', id)
+    if (error) {
+      console.error('Failed to dismiss notification:', error)
+      setNotifications(previous)
     }
-  }, [])
+  }, [notifications])
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
 

@@ -91,11 +91,16 @@ export default function NotificationBell() {
   }
 
   async function markAsRead(id: string) {
-    await supabase
+    // Update the server first: an optimistic flip with no rollback shows a
+    // notification as read while the database still has it unread.
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true, read_at: new Date().toISOString() })
       .eq('id', id)
-    
+    if (error) {
+      console.error('Failed to mark notification as read:', error)
+      return
+    }
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
     setUnreadCount(prev => Math.max(0, prev - 1))
   }
@@ -103,12 +108,16 @@ export default function NotificationBell() {
   async function markAllAsRead() {
     const unreadIds = notifications.filter(n => !n.read).map(n => n.id)
     if (unreadIds.length === 0) return
-    
-    await supabase
+
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true, read_at: new Date().toISOString() })
       .in('id', unreadIds)
-    
+    if (error) {
+      console.error('Failed to mark all notifications as read:', error)
+      return
+    }
+
     setNotifications(prev => prev.map(n => ({ ...n, read: true })))
     setUnreadCount(0)
   }

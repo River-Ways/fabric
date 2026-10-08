@@ -50,6 +50,7 @@ export default function NotificationsCenterPage() {
   const { staff } = useAuth()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
 
@@ -77,39 +78,47 @@ export default function NotificationsCenterPage() {
     }
   }
 
+  // Supabase returns { error } rather than throwing, so these try/catch blocks
+  // were dead: a failed write still reloaded the list as though it had landed.
   async function markAsRead(id: string) {
-    try {
-      await supabase
-        .from('notifications')
-        .update({ is_read: true, read_at: new Date().toISOString() })
-        .eq('id', id)
-      loadNotifications()
-    } catch (e) {
-      console.error('Failed to mark as read:', e)
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq('id', id)
+    if (error) {
+      console.error('Failed to mark as read:', error)
+      setActionError('That notification could not be marked as read — please try again.')
+      return
     }
+    setActionError(null)
+    loadNotifications()
   }
 
   async function markAllAsRead() {
     if (!staff?.id) return
-    try {
-      await supabase
-        .from('notifications')
-        .update({ is_read: true, read_at: new Date().toISOString() })
-        .eq('staff_id', staff.id)
-        .eq('is_read', false)
-      loadNotifications()
-    } catch (e) {
-      console.error('Failed to mark all as read:', e)
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq('staff_id', staff.id)
+      .eq('is_read', false)
+    if (error) {
+      console.error('Failed to mark all as read:', error)
+      setActionError('Notifications could not be marked as read — please try again.')
+      return
     }
+    setActionError(null)
+    loadNotifications()
   }
 
   async function deleteNotification(id: string) {
-    try {
-      await supabase.from('notifications').delete().eq('id', id)
-      loadNotifications()
-    } catch (e) {
-      console.error('Failed to delete:', e)
+    const { error } = await supabase.from('notifications').delete().eq('id', id)
+    if (error) {
+      console.error('Failed to delete:', error)
+      setActionError('That notification could not be removed — please try again.')
+      return
     }
+    setActionError(null)
+    loadNotifications()
   }
 
   const filteredNotifications = notifications.filter(n => {
@@ -123,6 +132,11 @@ export default function NotificationsCenterPage() {
 
   return (
     <div className="max-w-4xl mx-auto pb-20">
+      {actionError && (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+          {actionError}
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -336,19 +350,20 @@ export function useNotifications() {
   }) {
     if (!staff?.id) return
 
-    try {
-      await supabase.from('notifications').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
-        type: notification.type,
-        title: notification.title,
-        message: notification.message,
-        priority: notification.priority || 'normal',
-        link: notification.link,
-      })
-    } catch (e) {
-      console.error('Failed to show notification:', e)
-    }
+    // Best-effort by contract: every caller uses this as a fire-and-forget
+    // side channel, so a failure must not surface as an error in the caller's
+    // flow. Supabase resolves with { error } instead of throwing, so inspect it
+    // rather than relying on a catch that can never run.
+    const { error } = await supabase.from('notifications').insert({
+      staff_id: staff.id,
+      business_id: staff.business_id,
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      priority: notification.priority || 'normal',
+      link: notification.link,
+    })
+    if (error) console.error('Failed to show notification:', error)
   }
 
   return { showNotification }

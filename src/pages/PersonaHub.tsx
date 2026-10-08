@@ -58,6 +58,7 @@ function ProfilesTab({ bid }: { bid?: string }) {
   const [staffList, setStaffList] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<any | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   async function load() {
     if (!bid) return
@@ -71,16 +72,30 @@ function ProfilesTab({ bid }: { bid?: string }) {
 
   async function createFor(staffId: string) {
     if (!bid) return
-    await supabase.from('persona_profiles').insert({ business_id: bid, staff_id: staffId, role: 'staff' })
+    // Supabase returns { error } rather than throwing, so an unchecked write
+    // closed the panel and reloaded as though the profile had been created.
+    const { error } = await supabase.from('persona_profiles').insert({ business_id: bid, staff_id: staffId, role: 'staff' })
+    if (error) {
+      console.error('Failed to create persona profile:', error)
+      setSaveError('The persona profile could not be created. Nothing was saved — please try again.')
+      return
+    }
+    setSaveError(null)
     load()
   }
   async function save() {
     if (!editing) return
-    await supabase.from('persona_profiles').update({
+    const { error } = await supabase.from('persona_profiles').update({
       persona_type: editing.persona_type, objectives: editing.objectives,
       kpis: editing.kpis, responsibilities: editing.responsibilities,
       capability_level: editing.capability_level,
     }).eq('id', editing.id)
+    if (error) {
+      console.error('Failed to save persona profile:', error)
+      setSaveError('Your changes were not saved. The editor stays open so nothing is lost — please try again.')
+      return
+    }
+    setSaveError(null)
     setEditing(null); load()
   }
 
@@ -90,6 +105,11 @@ function ProfilesTab({ bid }: { bid?: string }) {
 
   return (
     <div className="space-y-4">
+      {saveError && (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+          {saveError}
+        </div>
+      )}
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
         A dynamic profile captures identity, role, authority, responsibilities, objectives, KPIs, skills, workload, interaction preferences, common tasks, pain points, behaviour patterns, information/decision/automation needs and accessibility.
       </div>

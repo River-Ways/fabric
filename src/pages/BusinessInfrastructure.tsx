@@ -647,7 +647,10 @@ function RecurringTab({ businessId }: { businessId?: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!businessId) return
-    await supabase.from('recurring_expenses').insert({ ...form, business_id: businessId, amount: parseFloat(form.amount) })
+    // Supabase returns { error } rather than throwing, so the form closed and
+    // the list reloaded as though the expense had been recorded.
+    const { error } = await supabase.from('recurring_expenses').insert({ ...form, business_id: businessId, amount: parseFloat(form.amount) })
+    if (error) { alert('Failed to save recurring expense: ' + error.message); return }
     setForm({ name: '', category: 'rent', amount: '', frequency: 'monthly', vendor: '' })
     setShowForm(false)
     loadExpenses()
@@ -740,7 +743,8 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!businessId || !staffId) return
-    await supabase.from('time_entries').insert({ ...form, business_id: businessId, staff_id: staffId, hours: parseFloat(form.hours) })
+    const { error } = await supabase.from('time_entries').insert({ ...form, business_id: businessId, staff_id: staffId, hours: parseFloat(form.hours) })
+    if (error) { alert('Failed to save time entry: ' + error.message); return }
     setForm({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
     setShowForm(false)
     loadEntries()

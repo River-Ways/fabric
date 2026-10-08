@@ -247,11 +247,21 @@ export default function People() {
   const saveRoles = async (memberId: string) => {
     setSaving(true)
     try {
-      // Delete existing mappings
-      await supabase
+      // Supabase returns { error } rather than throwing, so an unchecked
+      // delete/insert reported success after wiping the member's roles. Read
+      // the existing set first so a failed insert can be restored.
+      const { data: existing, error: readError } = await supabase
+        .from('staff_functional_roles')
+        .select('functional_role_id')
+        .eq('staff_id', memberId)
+      if (readError) throw readError
+      const previousRoleIds = (existing ?? []).map((row: { functional_role_id: string }) => row.functional_role_id)
+
+      const { error: deleteError } = await supabase
         .from('staff_functional_roles')
         .delete()
         .eq('staff_id', memberId)
+      if (deleteError) throw deleteError
 
       // Insert new mappings
       if (selectedRoles.length > 0) {
@@ -259,9 +269,26 @@ export default function People() {
           staff_id: memberId,
           functional_role_id: roleId,
         }))
-        await supabase
+        const { error: insertError } = await supabase
           .from('staff_functional_roles')
           .insert(inserts)
+        if (insertError) {
+          // The delete already succeeded, so the member currently has NO roles.
+          // Put the previous set back rather than leaving them stripped.
+          if (previousRoleIds.length > 0) {
+            const { error: restoreError } = await supabase.from('staff_functional_roles').insert(
+              previousRoleIds.map(roleId => ({ staff_id: memberId, functional_role_id: roleId })),
+            )
+            if (restoreError) {
+              // Both writes failed: the member has lost their roles. Say so
+              // rather than reporting a generic failure.
+              throw new Error(
+                `Roles were cleared and could not be restored (${restoreError.message}). Reassign them manually.`,
+              )
+            }
+          }
+          throw insertError
+        }
       }
 
       // Update local state
@@ -272,7 +299,15 @@ export default function People() {
       showToast('Roles updated', 'success')
     } catch (err) {
       console.error('Failed to save roles:', err)
-      showToast('Failed to update roles', 'error')
+      // A restore failure is a different, more serious outcome than a rejected
+      // save: the member's roles are gone and need reassigning by hand.
+      const detail = err instanceof Error ? err.message : ''
+      showToast(
+        detail.includes('could not be restored')
+          ? detail
+          : 'Roles were not changed. The previous roles were kept — please try again.',
+        'error',
+      )
     } finally {
       setSaving(false)
     }
