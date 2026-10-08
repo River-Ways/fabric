@@ -105,6 +105,22 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const active = display.active
   const checkedIn = display.canCheckOut
   const completed = display.state === 'completed'
+  const stale = display.stale
+  const recoverStale = async () => {
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('resolve_stale_attendance_session', { p_client_event_id: crypto.randomUUID() })
+      if (error) throw error
+      showToast(`Stale work session closed at the ${Number(data?.work_hours || 24).toFixed(2)}h maximum.`, 'success')
+      await load()
+    } catch (error: any) {
+      const message = String(error?.message || '')
+      showToast(message.includes('SESSION_NOT_STALE') ? 'This session is no longer stale. Refreshing its current state.' : message.includes('NOT_CLOCKED_IN') ? 'There is no open work session to recover.' : 'The stale work session could not be recovered. Try again.', 'error')
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
   const elapsed = useMemo(
     () => (active?.check_in_at && checkedIn ? elapsedLabel(active.check_in_at, now) : null),
     [active?.check_in_at, checkedIn, now],
@@ -172,12 +188,14 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-[190px]">
           {display.canCheckIn && <MotionButton onClick={() => void perform('clock_in')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
-          {checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
+          {stale && <MotionButton onClick={() => void recoverStale()} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-warning)] px-5 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"><LogOut size={17} /> {busy ? 'Resolving…' : 'Resolve stale session'}</MotionButton>}
+          {!stale && checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
           {completed && <div className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 text-sm font-semibold text-[var(--av-text)]"><CheckCircle2 size={17} className="text-[var(--av-success)]" /> Workday complete</div>}
         </div>
       </div>
       {display.canCheckIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. Avenize records the session against today’s attendance record.</p>}
-      {checkedIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><ShieldCheck size={13} /> Session is open{display.overnight ? ' from the previous day — it will close against the correct shift' : ''}. The timer updates continuously until you check out.</p>}
+      {stale && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-warning)]"><ShieldCheck size={13} /> This session exceeded the 24-hour maximum. Resolve it to stop the timer; Avenize records no more than 24 hours.</p>}
+      {!stale && checkedIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><ShieldCheck size={13} /> Session is open{display.overnight ? ' from the previous day — it will close against the correct shift' : ''}. The timer updates continuously until you check out.</p>}
     </section>
   )
 }
