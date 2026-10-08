@@ -58,8 +58,14 @@ CREATE SCHEMA IF NOT EXISTS auth;
 -- default), matching real Supabase behavior for an unauthenticated session.
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS UUID
 LANGUAGE sql STABLE AS $$
+  -- The ::json cast must come AFTER the empty-string guard. Casting first
+  -- raises "invalid input syntax for type json" on an empty GUC, so every
+  -- server-side call (no session) aborted instead of resolving to NULL.
   SELECT COALESCE(
-    NULLIF(current_setting('request.jwt.claims', true)::json->>'sub', ''),
+    NULLIF(
+      COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::json->>'sub',
+      ''
+    ),
     NULL
   )::UUID;
 $$;
