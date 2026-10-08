@@ -5743,3 +5743,83 @@ GitHub Actions runner outage persists: `runner=(none)`, `steps=0`. Every job of
 every workflow fails before runner allocation, so CI cannot produce evidence and
 PR checks cannot go green. Owner action: Settings → Billing → confirm the Actions
 spending limit/quota. Local + deploy-path evidence is what this session reports.
+
+---
+
+## Session (2026-10-08, continued): CI runner outage - root cause PROVEN, onset corrected
+
+Directive: the GitHub Actions blocker is the next task; do NOT assume it is an
+account/billing issue; prove the root cause first and fix any repository-,
+workflow-, or configuration-side cause.
+
+### The methodological error that hid the truth
+
+The prior conclusion ("no runner since 2026-09-09") was built on **run
+conclusions**. That is the wrong field. A job that fails *before* runner
+allocation reports `failure` exactly like a job that ran and failed. The only
+field that proves allocation is `runner_id` (with `steps`). Re-measured on that:
+
+| Day | Jobs allocated | `runner_id=0` |
+|---|---|---|
+| 2026-10-02 | **139** | 170 |
+| 2026-10-03 | **0** | 1,360 |
+| 2026-10-03 to 10-08 | **0** | 1,620 scanned |
+
+Last allocation `2026-10-02T17:59:11Z` (`verify`, `runner_id=1000053650`,
+16 steps). **Corrected onset: 2026-10-02T17:59:11Z to 2026-10-03T00:00Z** - a
+threshold crossed during the Oct 3 burst, not a permanent account state.
+LESSON: never infer "no runner" from a run conclusion. Read `runner_id`.
+
+### The Dependabot "counter-example" - and why it is not one
+
+Dependabot runs still allocated runners after the outage
+(`runner_id=1000061801`, 5 steps, success, 2026-10-07). This looks like proof
+the account can still run jobs, hence that the cause is repository config.
+GitHub documents the opposite: Dependabot on standard hosted runners **does not
+count towards included Actions minutes** and **bypasses both Actions policy
+checks and disablement at the repository or organization level**. Its survival
+is *expected* under this failure mode. LESSON: an exemption is not a
+counter-example - check what is exempted before treating it as evidence.
+
+### Repository-side ruled out DECISIVELY (the zero-`uses:` probe)
+
+Built a temporary probe workflow with **zero `uses:` references** and
+`permissions: {}`. It still failed `runner_id=0`, `steps=0`. Nothing in
+workflow content can cause that - it eliminates action allowlisting, action
+resolution and checkout entirely. Also verified: 38/38 workflows parse, 57/57
+`active`, repo `disabled=false`/`archived=false`, labels standard,
+`schedule`-triggered runs fail identically (no fork possible), re-dispatch
+identical, self-hosted lane queued 43m28s and never allocated (no such runner
+registered). Probe branch deleted after use.
+
+### Shipped (commits 2eb9423, 882e9a9 on fix/session-lifecycle-global-signout)
+
+- `docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md` - corrected onset,
+  the allocation measurement, the Dependabot explanation, and the honest
+  limitation that an in-CI diagnostic cannot run during a *total* outage.
+- `.github/workflows/runner-probe.yml` - reproducible diagnostic, manual-only,
+  deliberately minimal (a test locks it that way).
+- `scripts/check-ci-runner-health.mjs` - names the account action; never blocks
+  the build when it cannot determine state. Verified against the live API.
+- `tests/frontend/lib/ciRunnerProbe.test.ts` - 17 tests. Negative-tested:
+  adding a `uses:` reference to the probe fails the guard.
+- Supersede note on the older `CI_RUNNER_OUTAGE.md` so the disproven onset
+  cannot be reused as a premise.
+
+### Verified
+typecheck 0 - **1105/1105** unit tests (109 files, +17) - lint 0 errors
+(pre-existing warnings only) - schema drift 0 - session-lifecycle HOLDS -
+design constitution PASS - pricing constitution HOLDS - contract manifest
+deterministic (0 diff) - all 38 workflows YAML-valid.
+
+### BLOCKER (unchanged in substance, corrected in diagnosis)
+Account-level. The token cannot read the account state - 403
+`Resource not accessible by integration` on `/users/{u}/settings/billing/actions`,
+`/repos/{r}/actions/permissions` (GET and PUT), `/actions/runners`,
+`/actions/runners/registration-token`, `/check-runs/{id}` and GraphQL
+`statusCheckRollup`. `GET /actions/cache/usage` does succeed (HTTP 200), so the
+token is valid and repo-scoped; the 403s are permission scope.
+**Owner action:** Settings -> Billing and plans -> confirm the Actions spending
+limit is not `$0`; then re-run `.github/workflows/runner-probe.yml` (single job,
+no dependencies). `PROBE COMPLETED SUCCESSFULLY` = allocation recovered.
+NOTE: the probe must land on `main` to be `workflow_dispatch`-able.
