@@ -1,14 +1,15 @@
 import { AvenizeState } from '../components/AvenizeState'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Building2, Users, Plus, Edit2, Trash2, ChevronRight,
-  ChevronDown, User, RefreshCw,
+  ChevronDown, User, RefreshCw, X,
   Crown, Landmark, Globe2, ShieldCheck
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import GovernanceSection from '../components/GovernanceSection'
 import GlobalStructureSection from '../components/GlobalStructureSection'
 import PrivacyRetentionSection from '../components/PrivacyRetentionSection'
@@ -450,12 +451,12 @@ function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () =
   )
 }
 
-function OrgModal({ 
-  type, data, onSave, onClose, colors, departments 
-}: { 
+function OrgModal({
+  type, data, onSave, onClose, colors, departments
+}: {
   type: 'department' | 'team'
   data: any
-  onSave: (d: any) => void
+  onSave: (d: any) => Promise<void> | void
   onClose: () => void
   colors: string[]
   departments: Department[]
@@ -468,111 +469,150 @@ function OrgModal({
     description: data?.description || '',
     department_id: data?.department_id || '',
   })
+  const [saving, setSaving] = useState(false)
+  const uid = useId()
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    onSave(type === 'department' 
-      ? { name: form.name, code: form.code, color: form.color, parent_id: form.parent_id || null, description: form.description }
-      : { name: form.name, code: form.code, color: form.color, department_id: form.department_id || null }
-    )
+    if (saving) return
+    setSaving(true)
+    try {
+      const payload = type === 'department'
+        ? { name: form.name, code: form.code, color: form.color, parent_id: form.parent_id || null, description: form.description }
+        : { name: form.name, code: form.code, color: form.color, department_id: form.department_id || null }
+      // onSave owns the failure path (it keeps the dialog open and toasts), so
+      // the action only holds its busy state until the promise settles.
+      await onSave(payload)
+    } finally {
+      setSaving(false)
+    }
   }
 
+  const label = type === 'department' ? 'Department' : 'Team'
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="p-6 border-b border-black/[0.06]">
-          <h2 className="text-lg font-bold">
-            {data ? 'Edit' : 'Add'} {type === 'department' ? 'Department' : 'Team'}
-          </h2>
+    <AvenizeOverlay open onOpenChange={(open) => { if (!open) onClose() }} kind="modal" side="center" ariaLabel={`${data ? 'Edit' : 'Add'} ${label}`}>
+      {/* Header / body / footer. Only the body scrolls, so the primary action
+          stays reachable no matter how much content the form carries. */}
+      <div className="av-modal-panel flex w-full flex-col">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold text-[var(--av-text)]">
+              {data ? 'Edit' : 'Add'} {label}
+            </h2>
+            <p className="mt-0.5 text-sm text-[var(--av-text-secondary)]">
+              {type === 'department'
+                ? 'Departments group your teams and people.'
+                : 'Teams sit inside a department.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Close ${data ? 'edit' : 'add'} ${label.toLowerCase()}`}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"
+          >
+            <X size={18} />
+          </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Name</label>
-            <input
-              type="text"
-              value={form.name}
-              onChange={e => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
-              placeholder={`Enter ${type} name`}
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Code</label>
-            <input
-              type="text"
-              value={form.code}
-              onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
-              placeholder={`e.g., ${type === 'department' ? 'HR' : 'TEAM-A'}`}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Color</label>
-            <div className="flex gap-2">
-              {colors.map(c => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setForm({ ...form, color: c })}
-                  className={`w-8 h-8 rounded-full ${form.color === c ? 'ring-2 ring-offset-2 ring-black/20' : ''}`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-          </div>
-          {type === 'department' && (
+
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
             <div>
-              <label className="block text-sm font-medium mb-2">Parent Department (Optional)</label>
-              <select
-                value={form.parent_id}
-                onChange={e => setForm({ ...form, parent_id: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
-              >
-                <option value="">None (Top Level)</option>
-                {departments.filter(d => d.id !== data?.id).map(d => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          {type === 'team' && (
-            <div>
-              <label className="block text-sm font-medium mb-2">Department</label>
-              <select
-                value={form.department_id}
-                onChange={e => setForm({ ...form, department_id: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+              <label htmlFor={`${uid}-name`} className="mb-2 block text-sm font-medium text-[var(--av-text)]">Name</label>
+              <input
+                id={`${uid}-name`}
+                type="text"
+                value={form.name}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                className="w-full rounded-xl border border-[var(--av-border-strong)] px-4 py-3"
+                placeholder={`Enter ${type} name`}
+                autoFocus
                 required
-              >
-                <option value="">Select Department</option>
-                {departments.map(d => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          {type === 'department' && (
-            <div>
-              <label className="block text-sm font-medium mb-2">Description</label>
-              <textarea
-                value={form.description}
-                onChange={e => setForm({ ...form, description: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
-                rows={3}
               />
             </div>
-          )}
-          <div className="flex gap-3 pt-4">
-            <button type="button" onClick={onClose} className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium">
-              Cancel
-            </button>
-            <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium">
-              {data ? 'Update' : 'Create'}
-            </button>
+            <div>
+              <label htmlFor={`${uid}-code`} className="mb-2 block text-sm font-medium text-[var(--av-text)]">Code</label>
+              <input
+                id={`${uid}-code`}
+                type="text"
+                value={form.code}
+                onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                className="w-full rounded-xl border border-[var(--av-border-strong)] px-4 py-3"
+                placeholder={`e.g., ${type === 'department' ? 'HR' : 'TEAM-A'}`}
+              />
+            </div>
+            <fieldset>
+              <legend className="mb-2 block text-sm font-medium text-[var(--av-text)]">Colour</legend>
+              <div className="flex flex-wrap gap-2">
+                {colors.map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setForm({ ...form, color: c })}
+                    aria-label={`Use colour ${c}`}
+                    aria-pressed={form.color === c}
+                    className={`h-11 w-11 rounded-full border border-[var(--av-border)] ${form.color === c ? 'ring-2 ring-[var(--av-primary)] ring-offset-2' : ''}`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            {type === 'department' && (
+              <div>
+                <label htmlFor={`${uid}-parent`} className="mb-2 block text-sm font-medium text-[var(--av-text)]">Parent department</label>
+                <select
+                  id={`${uid}-parent`}
+                  value={form.parent_id}
+                  onChange={e => setForm({ ...form, parent_id: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--av-border-strong)] px-4 py-3"
+                >
+                  <option value="">None (top level)</option>
+                  {departments.filter(d => d.id !== data?.id).map(d => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {type === 'team' && (
+              <div>
+                <label htmlFor={`${uid}-dept`} className="mb-2 block text-sm font-medium text-[var(--av-text)]">Department</label>
+                <select
+                  id={`${uid}-dept`}
+                  value={form.department_id}
+                  onChange={e => setForm({ ...form, department_id: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--av-border-strong)] px-4 py-3"
+                  required
+                >
+                  <option value="">Select department</option>
+                  {departments.map(d => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {type === 'department' && (
+              <div>
+                <label htmlFor={`${uid}-desc`} className="mb-2 block text-sm font-medium text-[var(--av-text)]">Description</label>
+                <textarea
+                  id={`${uid}-desc`}
+                  value={form.description}
+                  onChange={e => setForm({ ...form, description: e.target.value })}
+                  className="w-full resize-none rounded-xl border border-[var(--av-border-strong)] px-4 py-3"
+                  rows={3}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="px-6 pb-5">
+            <AvenizeActionFooter
+              secondary={{ label: 'Cancel', onClick: onClose, disabled: saving }}
+              primary={{ label: data ? 'Update' : 'Create', type: 'submit', loading: saving }}
+            />
           </div>
         </form>
       </div>
-    </div>
+    </AvenizeOverlay>
   )
 }

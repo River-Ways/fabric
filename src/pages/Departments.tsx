@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import {
   Building2, Users, Plus, X, Edit3, Trash2,
   Search
@@ -27,6 +28,7 @@ export default function Departments() {
   const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editingTeam, setEditingTeam] = useState<Team | null>(null)
+  const [saving, setSaving] = useState(false)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -79,12 +81,18 @@ export default function Departments() {
     setShowModal(true)
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    await handleSave()
+  }
+
   async function handleSave() {
     if (!formData.name || !staff?.business_id) {
       showToast('Team name is required', 'error')
       return
     }
 
+    setSaving(true)
     try {
       if (editingTeam) {
         const { error } = await supabase
@@ -115,6 +123,8 @@ export default function Departments() {
     } catch (error) {
       console.error('Failed to save:', error)
       showToast('Failed to save team', 'error')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -231,70 +241,75 @@ export default function Departments() {
       )}
 
       {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-black">
-                {editingTeam ? 'Edit Team' : 'Add Team'}
-              </h2>
-              <button onClick={() => setShowModal(false)} className="p-2 hover:bg-black/5 rounded-lg">
-                <X size={20} className="text-black" />
-              </button>
-            </div>
+      <AvenizeOverlay
+        open={showModal}
+        onOpenChange={(open) => { if (!open) setShowModal(false) }}
+        kind="modal"
+        side="center"
+        ariaLabel={editingTeam ? 'Edit team' : 'Add team'}
+      >
+        <div className="av-modal-panel flex w-full flex-col">
+          <div className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
+            <h2 className="text-lg font-semibold text-[var(--av-text)]">
+              {editingTeam ? 'Edit Team' : 'Add Team'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              aria-label="Close"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"
+            >
+              <X size={18} />
+            </button>
+          </div>
 
-            <div className="space-y-4">
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div>
-                <label className="block text-sm font-medium text-black mb-1.5">Team Name *</label>
+                <label htmlFor="dept-team-name" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Team name *</label>
                 <input
+                  id="dept-team-name"
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., Sales, Engineering, Marketing"
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
+                  autoFocus
+                  required
+                  className="w-full rounded-xl border border-[var(--av-border-strong)] px-4 py-2.5 text-sm"
                 />
               </div>
-
               <div>
-                <label className="block text-sm font-medium text-black mb-1.5">Code (optional)</label>
+                <label htmlFor="dept-team-code" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Code (optional)</label>
                 <input
+                  id="dept-team-code"
                   type="text"
                   value={formData.code}
                   onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                   placeholder="e.g., SAL, ENG, MKT"
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
+                  className="w-full rounded-xl border border-[var(--av-border-strong)] px-4 py-2.5 text-sm"
                 />
               </div>
-
               <div>
-                <label className="block text-sm font-medium text-black mb-1.5">Description</label>
+                <label htmlFor="dept-team-desc" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">Description</label>
                 <textarea
+                  id="dept-team-desc"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Brief description of the team..."
                   rows={3}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10 resize-none"
+                  className="w-full resize-none rounded-xl border border-[var(--av-border-strong)] px-4 py-2.5 text-sm"
                 />
               </div>
             </div>
-
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-black/10 text-sm font-medium text-black hover:bg-black/5"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--av-text)] text-white text-sm font-medium"
-              >
-                {editingTeam ? 'Save Changes' : 'Create Team'}
-              </button>
+            <div className="px-6 pb-5">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setShowModal(false), disabled: saving }}
+                primary={{ label: editingTeam ? 'Save Changes' : 'Create Team', type: 'submit', loading: saving }}
+              />
             </div>
-          </div>
+          </form>
         </div>
-      )}
+      </AvenizeOverlay>
     </div>
   )
 }
