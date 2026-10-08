@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: '.nvmrc'
           cache: npm
       - name: Verify Cloudflare production
         run: VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
@@ -76,7 +76,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Run authenticated production funnel
@@ -101,7 +101,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Run real provider-neutral conversion proof
