@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { AvenizeActionFooter, AvenizeOverlay } from './ui'
 import {
   Bug,
   X,
@@ -114,8 +115,8 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
 
       {/* Modal */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setIsOpen(false) }} kind="modal" side="center" ariaLabel="Report a Bug">
+          <div className="av-modal-panel flex w-full flex-col">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-black/5">
               <div className="flex items-center gap-3">
@@ -138,6 +139,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
             </div>
 
             {/* Content */}
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
               {submitted ? (
                 <div className="text-center py-8">
@@ -212,35 +214,17 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
             </div>
 
             {/* Footer */}
+            </div>
             {!submitted && (
-              <div className="px-4 py-4 border-t border-black/5 flex justify-end gap-3">
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 text-sm text-black hover:text-black transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={submitFeedback}
-                  disabled={submitting || !description.trim()}
-                  className="flex items-center gap-2 px-4 py-2 bg-[var(--av-warning)] text-white text-sm font-medium rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    <>
-                      <Send size={16} />
-                      Send Feedback
-                    </>
-                  )}
-                </button>
+              <div className="px-4 pb-4">
+                <AvenizeActionFooter
+                  secondary={{ label: 'Cancel', onClick: () => setIsOpen(false) }}
+                  primary={{ label: submitting ? 'Sending...' : 'Send Feedback', onClick: submitFeedback, loading: submitting, disabled: !description.trim(), icon: <Send size={16} /> }}
+                />
               </div>
             )}
           </div>
-        </div>
+        </AvenizeOverlay>
       )}
     </>
   )

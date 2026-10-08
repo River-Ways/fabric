@@ -87,7 +87,21 @@ describe('modal action footer migration', () => {
     'src/pages/FinanceNigeria.tsx',
   ]
 
-  const RAW_OVERLAY_FILES = [...FULLY_CONVERTED, ...ACTION_MODALS_CONVERTED]
+  // Found by a repo-wide sweep for the same hand-rolled shape. Each had an
+  // uncapped panel, which is the defect: a long form grows the panel past the
+  // viewport and the submit button becomes unreachable.
+  const SWEEP_CONVERTED = [
+    'src/pages/Budgets.tsx',
+    'src/components/BetaFeedbackButton.tsx',
+  ]
+
+  // Short form, so no scroll region was needed; it was only missing the cap
+  // that keeps the action on screen when the keyboard shrinks the viewport.
+  const CAPPED_ONLY = [
+    'src/components/DecisionReviewCard.tsx',
+  ]
+
+  const RAW_OVERLAY_FILES = [...FULLY_CONVERTED, ...ACTION_MODALS_CONVERTED, ...SWEEP_CONVERTED]
 
   const MODAL_SHELL_FILES = [
     'src/pages/PropertyOwners.tsx',
@@ -117,6 +131,25 @@ describe('modal action footer migration', () => {
     // Every converted action dialog must be a real modal with a scroll body.
     expect(page).toContain('av-modal-panel')
     expect(page).toContain('min-h-0 flex-1 overflow-y-auto')
+  })
+
+  it.each(SWEEP_CONVERTED)('%s no longer hand-rolls an action row', (file) => {
+    const page = read(file)
+    expect(page).toContain('AvenizeActionFooter')
+    expect(page).not.toContain('className="flex gap-3 pt-4"')
+    expect(page).not.toContain('className="flex justify-end gap-3 pt-4"')
+    expect(page).toContain('av-modal-panel')
+    expect(page).toContain('min-h-0 flex-1 overflow-y-auto')
+  })
+
+  it.each(CAPPED_ONLY)('%s keeps its action on screen for long content', (file) => {
+    // No footer primitive needed on a short form, but the panel must still be
+    // capped: without a max-height the dialog overflows a shrunken viewport and
+    // the action leaves the screen.
+    const page = read(file)
+    const capped = /max-h-\[8[05]vh\]/.test(page) || page.includes('av-modal-panel')
+    expect(capped, `${file} must cap its panel`).toBe(true)
+    expect(page).toContain('overflow-y-auto')
   })
 
   it.each(RAW_OVERLAY_FILES)('%s scrolls the body, not the actions', (file) => {

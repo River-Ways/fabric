@@ -57,7 +57,7 @@ export function DecisionReviewCard({ businessId }:{businessId?:string|null}) {
       </div>
     </section>
     {selected&&<div className='fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-4 md:items-center' role='dialog' aria-modal='true' aria-labelledby='decision-review-dialog'>
-      <div className='w-full max-w-lg rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-5 shadow-[var(--av-design-shadow-hover)]'>
+      <div className='max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-5 shadow-[var(--av-design-shadow-hover)]'>
         <div className='flex items-start justify-between gap-4'><div><h3 id='decision-review-dialog' className='text-lg font-semibold text-[var(--av-text)]'>What actually happened?</h3><p className='mt-1 text-sm text-[var(--av-text-secondary)]'>{selected.title}</p></div><button aria-label='Close' onClick={()=>setSelected(null)}><X size={18}/></button></div>
         <div className='mt-4 space-y-3'>
           <label className='block'><span className='mb-1 block text-xs font-medium text-[var(--av-text-secondary)]'>Actual outcome</span><textarea value={outcome} onChange={e=>setOutcome(e.target.value)} rows={3} className='w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-sm' placeholder='What happened?' /></label>
