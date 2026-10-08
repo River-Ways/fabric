@@ -1,5 +1,13 @@
 # CI Runner Outage — Evidence Report (2026-09-23)
 
+> **Superseded in part — read this first.**
+> `CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md` re-measured this outage on
+> `runner_id` rather than run conclusions, and two claims below are wrong:
+> the onset is **2026-10-03**, not 2026-09-09, and runners were allocating
+> normally throughout 2026-10-02 (139 jobs). The account-level conclusion
+> stands; the corrected onset shows a threshold crossed during a burst, which
+> is what pointed at quota exhaustion. Use the newer report for the evidence.
+
 Status: CONFIRMED — account-level GitHub Actions spending limit set to `$0`.
 This document records observed evidence only. No workflow, branch-protection,
 check-requirement or application change was made to accommodate it.
