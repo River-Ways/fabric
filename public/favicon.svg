@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#fff"/>
-  <path d="M7 22.5 32 7l25 15.5-8 5L32 17 15 27.5 7 22.5Z" fill="#0B1F44"/>
-  <path d="M7 35 32 19.5 57 35l-8 5L32 29.5 15 40 7 35Z" fill="#D4AF37"/>
-  <path d="M15 40 23 45v9.2L32 59l9-4.8V45l8-5v9L32 61 15 49v-9Z" fill="#0B1F44"/>
-  <path d="m27.5 35.5 4.5-2.8 4.5 2.8-4.5 2.8-4.5-2.8Z" fill="#fff"/>
+  <rect width="64" height="64" rx="14" fill="#FFFFFF"/>
+  <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill="#0B1F44"/>
+  <defs>
+    <linearGradient id="avenize-favicon-accent" x1="7" y1="29" x2="57" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#086CFF"/>
+      <stop offset="1" stop-color="#0ED7FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M7 29 32 15l25 14v7L32 22 7 36v-7Z" fill="url(#avenize-favicon-accent)"/>
+  <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill="#0B1F44"/>
 </svg>
