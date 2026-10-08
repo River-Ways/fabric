@@ -3,10 +3,11 @@ import { useState, useEffect } from 'react'
 import { 
   FileSignature, Plus, Search, Send, Clock,
   CheckCircle, Eye, Download,
-  MoreVertical, Trash2, Edit, Link
+  Trash2, Edit, Link
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { useToast } from '../components/Toast'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -45,6 +46,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function ElectronicSignatures() {
   const { staff } = useAuth()
+  const { showToast } = useToast()
   const [requests, setRequests] = useState<SignatureRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -55,10 +57,11 @@ export default function ElectronicSignatures() {
     title: '',
     description: '',
     document_name: '',
-    document_url: '',
     expires_in_days: 7,
     signers: [{ name: '', email: '' }],
   })
+  const [documentFile, setDocumentFile] = useState<File | null>(null)
+  const [uploadingDocument, setUploadingDocument] = useState(false)
 
   useEffect(() => {
     fetchRequests()
@@ -119,7 +122,11 @@ export default function ElectronicSignatures() {
 
     const validSigners = formData.signers.filter(s => s.name && s.email)
     if (validSigners.length === 0) {
-      alert('Add at least one signer before creating the request.')
+      showToast('Add at least one signer before creating the request.', 'error')
+      return
+    }
+    if (!documentFile) {
+      showToast('Attach the document that needs signing.', 'error')
       return
     }
 
@@ -127,6 +134,23 @@ export default function ElectronicSignatures() {
     expiresAt.setDate(expiresAt.getDate() + formData.expires_in_days)
 
     try {
+      // The signer must be able to actually read the document, so the file is
+      // uploaded to the public 'documents' bucket and its URL is what gets
+      // stored. A request must never point at a placeholder path.
+      setUploadingDocument(true)
+      const safeName = documentFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const path = `${staff.business_id}/signatures/${crypto.randomUUID()}-${safeName}`
+      const { error: uploadError } = await supabase.storage
+        .from('documents')
+        .upload(path, documentFile, {
+          contentType: documentFile.type || 'application/octet-stream',
+          upsert: false,
+        })
+      if (uploadError) throw uploadError
+
+      const { data: publicUrl } = supabase.storage.from('documents').getPublicUrl(path)
+      const documentUrl = publicUrl.publicUrl
+
       // Insert the request, then its signers in a normalized two-step write.
       // (Supabase can't return the parent id in a single nested insert unless
       // the child FK is exposed, so we read the id back explicitly.)
@@ -135,8 +159,8 @@ export default function ElectronicSignatures() {
         .insert({
           title: formData.title,
           description: formData.description || null,
-          document_name: formData.document_name,
-          document_url: formData.document_url || '/docs/default.pdf',
+          document_name: documentFile.name,
+          document_url: documentUrl,
           business_id: staff.business_id,
           created_by: staff.id,
           status: 'draft',
@@ -145,7 +169,10 @@ export default function ElectronicSignatures() {
         .select('id')
         .single()
 
-      if (reqError) throw reqError
+      if (reqError) {
+        await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+        throw reqError
+      }
 
       const signerRows = validSigners.map((s, idx) => ({
         request_id: created.id,
@@ -161,24 +188,69 @@ export default function ElectronicSignatures() {
         .from('signature_signers')
         .insert(signerRows)
 
-      if (signersError) throw signersError
+      if (signersError) {
+        // No signers means the request is unusable -- roll back both the
+        // request row and the uploaded document rather than leaving an
+        // orphaned draft that points at a file nobody will sign.
+        await supabase.from('signature_requests').delete().eq('id', created.id)
+        await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+        throw signersError
+      }
 
       setShowModal(false)
       resetForm()
       fetchRequests()
     } catch (error) {
       console.error('Error creating signature request:', error)
-      alert('Could not create the signature request. Please try again.')
+      showToast('Could not create the signature request. Please try again.', 'error')
+    } finally {
+      setUploadingDocument(false)
     }
   }
 
   
 
+  /**
+   * Recover the storage object path from a public bucket URL so the file can
+   * be deleted alongside its row. Returns null for anything that is not a
+   * 'documents' object URL (e.g. legacy placeholder values), so a delete
+   * never removes an unrelated object.
+   */
+  const storagePathFromUrl = (url: string): string | null => {
+    const marker = '/storage/v1/object/public/documents/'
+    const index = url.indexOf(marker)
+    if (index === -1) return null
+    return decodeURIComponent(url.slice(index + marker.length)) || null
+  }
+
+  /**
+   * Deleting a request must not orphan its document in storage, so the
+   * object is removed after the row delete succeeds. Signers cascade with
+   * the request (FK ON DELETE CASCADE).
+   */
+  const deleteRequest = async (request: SignatureRequest) => {
+    if (!confirm(`Delete "${request.title}"? Signing links for it will stop working.`)) return
+    const { error } = await supabase
+      .from('signature_requests')
+      .delete()
+      .eq('id', request.id)
+      .eq('business_id', staff?.business_id)
+    if (error) {
+      showToast('Could not delete the request. Please try again.', 'error')
+      return
+    }
+    const storagePath = storagePathFromUrl(request.document_url)
+    if (storagePath) {
+      await supabase.storage.from('documents').remove([storagePath]).catch(() => undefined)
+    }
+    fetchRequests()
+  }
+
   const copySigningLink = (signer: Signer) => {
     if (!signer.signing_token) return
     const url = `${window.location.origin}/sign/${signer.signing_token}`
     navigator.clipboard.writeText(url)
-    alert(`Signing link copied for ${signer.name}:\n${url}`)
+    showToast(`Signing link copied for ${signer.name}.`, 'success')
   }
 
   // No external email service in this deployment: signing links are shared
@@ -189,7 +261,7 @@ export default function ElectronicSignatures() {
       .filter(s => s.signing_token)
       .map(s => `${s.name}: ${window.location.origin}/sign/${s.signing_token}`)
     if (links.length === 0) {
-      alert('No signing links available for this request yet.')
+      showToast('No signing links available for this request yet.', 'error')
       return
     }
     try {
@@ -202,10 +274,10 @@ export default function ElectronicSignatures() {
       .update({ status: 'sent' })
       .eq('id', request.id)
     if (error) {
-      alert('Links copied, but the request status could not be updated.')
+      showToast('Links copied, but the request status could not be updated.', 'error')
       return
     }
-    alert(`Copied ${links.length} signing link(s). Send each link to its signer through your own channel.`)
+    showToast(`Copied ${links.length} signing link(s). Send each link to its signer through your own channel.`, 'success')
     fetchRequests()
   }
 
@@ -214,10 +286,10 @@ export default function ElectronicSignatures() {
       title: '',
       description: '',
       document_name: '',
-      document_url: '',
       expires_in_days: 7,
       signers: [{ name: '', email: '' }],
     })
+    setDocumentFile(null)
   }
 
   const addSigner = () => {
@@ -458,14 +530,27 @@ export default function ElectronicSignatures() {
                           <Link size={16} className="text-[var(--av-primary)]" />
                         </button>
                       )}
-                      <button className="p-2 hover:bg-black/5 rounded-lg transition">
+                      <button
+                        onClick={() => window.open(request.document_url, '_blank', 'noopener,noreferrer')}
+                        className="p-2 hover:bg-black/5 rounded-lg transition"
+                        title="View document"
+                      >
                         <Eye size={16} className="text-black/60" />
                       </button>
-                      <button className="p-2 hover:bg-black/5 rounded-lg transition">
+                      <a
+                        href={request.document_url}
+                        download={request.document_name || 'document'}
+                        className="p-2 hover:bg-black/5 rounded-lg transition"
+                        title="Download document"
+                      >
                         <Download size={16} className="text-black/60" />
-                      </button>
-                      <button className="p-2 hover:bg-black/5 rounded-lg transition">
-                        <MoreVertical size={16} className="text-black/60" />
+                      </a>
+                      <button
+                        onClick={() => deleteRequest(request)}
+                        className="p-2 hover:bg-[var(--av-danger)]/10 rounded-lg transition"
+                        title="Delete request"
+                      >
+                        <Trash2 size={16} className="text-[var(--av-danger)]" />
                       </button>
                     </div>
                   </td>
@@ -491,7 +576,12 @@ export default function ElectronicSignatures() {
                 setShowModal(false)
                 resetForm()
               } }}
-              primary={{ label: 'Create Request', type: 'submit', form: 'form-showModal' }}
+              primary={{
+                label: uploadingDocument ? 'Uploading…' : 'Create Request',
+                type: 'submit',
+                form: 'form-showModal',
+                disabled: uploadingDocument,
+              }}
             />
           </div>
         }
@@ -522,15 +612,19 @@ export default function ElectronicSignatures() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Document Name *</label>
+            <label className="block text-sm font-medium mb-1">Document to sign *</label>
             <input
-              type="text"
+              type="file"
               required
-              value={formData.document_name}
-              onChange={(e) => setFormData({ ...formData, document_name: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
-              placeholder="e.g., contract-2025.pdf"
+              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+              onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
+              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--av-primary)]/10 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--av-primary)]"
             />
+            <p className="mt-1 text-xs text-black/50">
+              {documentFile
+                ? `${documentFile.name} · ${(documentFile.size / 1024 / 1024).toFixed(2)} MB`
+                : 'Your signers will see this exact file. PDF, Word or an image.'}
+            </p>
           </div>
 
           <div>

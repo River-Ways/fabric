@@ -5326,3 +5326,195 @@ design constitution PASS (64 files with violations vs baseline 125; hex 595 vs
   cross-module relationship surfacing, responsive 320->desktop matrix,
   40-language layout stress, full legacy-visual-system consolidation) is NOT
   covered by PR #401, which was a focused contrast/token pass.
+
+---
+
+## Session 64 (2026-10-08): Closeout — false-success sweep, attendance lifecycle, calm home (PR #406)
+
+Mission: final product/UX/operational closeout before paid advertising. Three
+P0-class defects found and closed, plus a systemic false-success class.
+
+### The false-success class (§9/§23 "never show false success")
+Wrote a detector for the pattern that matters: a **bare** `await
+supabase.from(t).insert|update|delete|upsert(...)` whose result is never
+inspected, followed by a success message. Found 18 candidates → **10 genuine**
+after removing false positives; all 10 fixed, re-scan → **0**.
+
+Genuine sites fixed: Operations (announcement publish, issue report, issue
+resolve, compliance update), LabQC (sample register, status update),
+SalesPerformance (target + commission-rule create), Automations (delete),
+Social (post delete), Calendar (event delete), Chat (message delete), and
+Chat's new-channel auto-join.
+
+The Chat auto-join is the subtlest: the channel row already exists at that
+point, so an unchecked join failure claimed a clean success for a channel the
+creator could not see. Now reports "created, but you could not be added".
+
+**Detector precision lesson (do not repeat the mistake):** the FIRST version
+flagged `const { error } = await supabase...` as a defect because it searched a
+window for the word `error` rather than requiring the write to be a *bare*
+expression. `RiskRegister.tsx` and `GovernanceSection.tsx` were false positives
+— both already check `error` correctly. Match `^\s*(?:\?|:)?\s*await\s+supabase`
+with no assignment, and require the absence of error handling, before calling
+something a defect. A detector that reports correct code as broken wastes more
+time than it saves.
+
+### Attendance stale-session — fix the lifecycle, not the message
+The quoted string ("That session is too old to close automatically. Ask an
+admin to correct it.") is **gone** (grep-verified) — but not by editing copy.
+Root cause was a **duplicate open session**: check-in keyed the open-session
+lookup on *today's date*, so an abandoned row from a previous day was
+invisible and a second open row was created; the stale row then blocked
+check-out forever. Fixed in
+`20261008170000_attendance_single_open_session_invariant.sql`: the open session
+is found regardless of the day it is dated to, check-in/check-out both clear
+abandoned sessions at the configured maximum, `resolve_stale_attendance_session`
+repairs ALL of them in one pass and returns a count, and recovery is
+self-service (no "ask an admin").
+
+### SECURITY — cross-tenant write found while re-verifying (the highest-value find)
+`supersede_abandoned_attendance_sessions(p_staff_id, ...)` is SECURITY DEFINER
+and took an arbitrary `p_staff_id` with **no membership/auth guard**. Exploited
+on a fresh chain: an outsider in business B closed business A's open session
+(`closed_count: 1`, `other_tenant_row_closed: t`).
+
+Its own REVOKE was also defeated — `998_create_all_missing_tables.sql:847`
+does `GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated` and
+sorts **after** every timestamped migration, so a revoke in a `2026...` file
+cannot hold. Closed twice over (defence in depth, not relying on the grant):
+1. the function resolves the caller's own staff row and refuses any other id;
+2. the revoke is re-asserted in `zz_rpc_role_authorization_closure.sql`, which
+   sorts last; `service_role` keeps EXECUTE for cron/edge use.
+
+Post-fix: `auth_can_execute = f`, `service_role = t`, cross-tenant call raises
+`permission denied`, other tenant's row untouched.
+**LESSON: a `zz_`-prefixed closure file is the ONLY place a REVOKE survives
+the 998 blanket grant. Verify with a live cross-tenant attempt, never by
+reading the migration.**
+
+### CI + migration gate: prove pre-existing before blaming your own change
+`scripts/check_migration_apply.py` fails with **23** migrations. Ran it against
+a clean worktree of `origin/main` (997e924) on its own fresh DB: the failure
+set is **byte-identical** (`diff` → identical, 23 vs 23). So the 23 are
+pre-existing upstream cascades (missing `cron.job`, `vault.decrypted_secrets`,
+`staff.is_active` vs `active`, forward refs) and my two migration files apply
+cleanly at their real sort positions and are absent from the list.
+
+**Two environment traps that produced a WRONG initial reading:**
+- The gate's own `assert_fresh_database()` refuses to run when `businesses`/
+  `staff` already exist. My first run re-applied over an already-migrated DB →
+  32 "failures" that were pure re-run artifacts. A baseline written from that
+  would have excused real breakage. Use a genuinely empty DB.
+- Comparing against `migration_apply_baseline.json` requires reading the
+  `known_failures` **key**; my first parse did `set(dict)` and got the keys
+  (`description`, `known_failures`) → a nonsense "9 vs 32" comparison.
+
+### GitHub Actions runner outage is STILL active (unchanged, owner action)
+Re-confirmed today: every job in every workflow fails in ~3s with
+`runner_name: ''`, `steps: 0` — failure occurs **before runner allocation**, so
+Type Check and Lint report red while passing locally. This is the documented
+account-level condition in `docs/operations/CI_RUNNER_OUTAGE.md`, not a code
+signal. Do not read "all checks red" as a code signal; local evidence stands in
+its place until the owner confirms the Actions spending limit/quota.
+
+### Verified (final, PR #406 @ 433f622)
+tsc 0; lint 0 errors (warnings pre-existing); build clean; vitest **1081/1081**
+(108 files); governance **RELEASE APPROVED** (compliance 94.7%, 18/19, **P0=0**,
+P1=1 = `edge.functions UNKNOWN` because deno is not installed locally — CI
+installs it); design constitution PASS; schema drift PASS (262 tables / 25 RPCs
+/ 5 buckets); pricing constitution HOLDS; contract manifest deterministic
+(regen → no diff). `businessHomeFocus.test.tsx` 10/10 asserts the rendered DOM
+hierarchy so the calm-home property cannot silently regress.
+
+### Homepage (the #1 user complaint)
+`/app` → `BusinessHome` → `BusinessHomeExperience` → `BusinessCommandCenter`
+(269 lines). Genuinely focus-first: one dominant focus ("What matters now"),
+a small "Also worth knowing" set, and detail behind `<details>` progressive
+revelation. Dead `BusinessHomeCards.tsx` (599 lines) and the unused
+`getRoleHomeConfig` were removed in an earlier commit on this branch.
+
+## Session (2026-10-08, continued): closeout gates — dead-UI gate, docs/comments reconciliation, attendance invariant PROVEN
+
+Branch `fix/attendance-invariant-and-calm-home`, strictly ahead of
+`origin/main` (997e924, PR #404) by 8 commits, 0 behind.
+
+### IMPORTANT: main shipped the *recovery*, not the underlying fix
+`origin/main` contains PR #404 "recover stale work sessions without stranded
+timers". Read it before assuming the attendance work is done: #404 added only
+`resolve_stale_attendance_session` (the explicit recovery action). Main's
+`clock_in_staff` STILL resolves "is a session open?" with
+`where staff_id=... and date=v_local_date` — so an abandoned session dated an
+earlier day is invisible and a SECOND open row is created. The mission requires
+fixing the underlying lifecycle rather than only offering a recovery action, so
+`20261008170000_attendance_single_open_session_invariant.sql` is genuinely
+required on top of #404 and neither duplicates nor reverts it (verified: #404's
+migration is byte-untouched on this branch).
+
+### Attendance invariant — PROVEN on postgres:15, not inferred
+Fixture: one employee, one open session dated yesterday (the stranded state).
+Apply the dependency chain in order or you get false negatives:
+ci_shim -> 001 -> 002 -> 024 -> 032 -> 20260817110000_presence_field_schema ->
+20260817110100_presence_field_rpcs ->
+20260924193504_harden_attendance_max_session_hours -> 20261008160000 (#404) ->
+20261008170000 (the invariant).
+- BEFORE 1 open session -> `clock_in_staff()` -> AFTER still exactly 1; the
+  abandoned row is closed at the configured 24h maximum (hours=24) and the new
+  day is open. The old code produced 2.
+- Double-tap still idempotent: `duplicate:true`, still 1 open row.
+- A real `clock_out_staff()` leaves 0 open rows (no stranded timer).
+- `resolve_stale_attendance_session()` now returns `"repaired": 2` — it repairs
+  EVERY abandoned session, not one (the prior behaviour).
+
+**Fixture gotcha worth remembering:** `attendance_records.updated_at` does NOT
+come from 039's `CREATE TABLE` even though 039 attaches
+`update_attendance_records_updated_at` to it. It is added later by
+`20260819020000_audit_logs_column_reconciliation.sql`. A minimal fixture that
+omits that migration makes any UPDATE fail with
+`record "new" has no field "updated_at"` — identical in shape to the documented
+`business_events` defect, but this one is a FIXTURE artifact, not a real bug.
+Confirm against the full chain before "fixing" it.
+
+### No dead UI — now a permanent gate
+`scripts/check_dead_ui.py` fails on a literal `<button>` with no handler. It is
+case-sensitive on the lowercase element on purpose: `<Button>` often gets its
+behaviour from a Radix `asChild` trigger, so flagging it is a false positive.
+Disabled controls and `type="submit"` (handled by the surrounding
+`<form onSubmit>`) are correctly not dead UI. Two reviewed exceptions are
+documented in the file with reasons. Negative-tested: injecting a handler-less
+button exits 1; restoring exits 0. Registered as blocking P1 `ux.no_dead_ui` in
+the governance registry, added to the `contracts` subset, and given its own CI
+job in schema-drift.yml. Running it surfaced a real defect: the Leads row expand
+control was a `<button>` with no handler (the row's `onClick` did the work by
+bubbling), so it was unreachable by keyboard — now a real button with
+`aria-expanded` + `stopPropagation`.
+
+### Contract integrity: documents / comments
+Frontend referenced columns the canonical schema lacks: `documents.url/type/
+size/is_starred` (canonical: `storage_path/file_type/size_bytes`),
+`document_folders.updated_at`, and the comment columns.
+`zzzzzzz_live_schema_reconcile_docs_comments.sql` adds them additively,
+backfills from the canonical columns, and is idempotent. Verified on the
+canonical 038 shape: columns added, BOTH comments RLS policies created, RLS on,
+re-apply leaves exactly 2 policies. Policies are guarded on
+`get_current_staff()` existing, so the file is safe in a chain that lacks it.
+
+`scripts/generate_contract_manifest.py`: `RE_FE_FROM` also matched the `.from(`
+inside `supabase.storage.from(...)`, and the global `refs["tables"] -=
+refs["buckets"]` subtraction therefore removed `documents` from tables. It is
+now recognised as both a table and a bucket — exactly one object changed,
+byte-identical on regeneration (the contract-manifest CI job requires that).
+
+### Canonical feedback primitive
+Replaced 20 bare `alert()`/`window.alert()` calls with the canonical `useToast`
+in CommentsAndTimeline, ElectronicSignatures, DocumentsHub and HumanResources.
+The one `alert()` deliberately kept is the clipboard-unavailable fallback in
+ElectronicSignatures, where the user must be able to read the raw signing links.
+Converting them caught a real scoping bug: the payslip handler lives in
+`PayrollTab`, which had no `showToast` in scope — tsc failed immediately, which
+is exactly why typecheck runs after every edit.
+
+### Verified
+tsc 0; lint 0 errors; vitest 1081/1081 (108 files); build clean; schema drift OK
+(262 tables / 25 RPCs / 5 buckets); design constitution PASS (hex 594 vs
+baseline 1175, slop 0); pricing constitution HOLDS; governance `contracts` gate
+green including `ux.no_dead_ui`.

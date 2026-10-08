@@ -190,6 +190,16 @@
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_unit_tests",
       "verification": "avenize_governance.py:units.pass"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "design",
+      "requirement": "No interactive control without a consequence (reviewed exceptions documented)",
+      "rule_id": "ux.no_dead_ui",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_dead_ui",
+      "verification": "avenize_governance.py:ux.no_dead_ui"
     }
   ],
   "severity_ladder": {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
@@ -17,7 +17,24 @@ export default function Profile() {
   const { selectedTools, toggleTool, selectionCompleted } = useWorkspaceSelection()
   const { confirm: dialogConfirm } = useAvenizeDialog()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [activeTab, setActiveTab] = useState<'profile' | 'tools' | 'security'>('profile')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTab = searchParams.get('tab')
+  const [activeTab, setActiveTab] = useState<'profile' | 'tools' | 'security'>(
+    requestedTab === 'tools' || requestedTab === 'security' ? requestedTab : 'profile',
+  )
+
+  // Keep the tab in the URL so a deep link (e.g. "Change Password" from
+  // Security) lands on the right tab and the browser back button works.
+  useEffect(() => {
+    const next = searchParams.get('tab')
+    if (next === 'tools' || next === 'security') setActiveTab(next)
+    else if (!next) setActiveTab('profile')
+  }, [searchParams])
+
+  function selectTab(tab: 'profile' | 'tools' | 'security') {
+    setActiveTab(tab)
+    setSearchParams(tab === 'profile' ? {} : { tab }, { replace: true })
+  }
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -243,7 +260,7 @@ export default function Profile() {
 
       <div className="flex flex-wrap gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
         {([['profile', 'Profile'], ['tools', 'Role & Tools'], ['security', 'Security & Privacy']] as const).map(([key, label]) => (
-          <button key={key} type="button" onClick={() => setActiveTab(key)} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === key ? 'bg-[var(--av-primary)] text-white' : 'text-black/60 hover:bg-black/[0.03]'}`}>{label}</button>
+          <button key={key} type="button" onClick={() => selectTab(key)} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === key ? 'bg-[var(--av-primary)] text-white' : 'text-black/60 hover:bg-black/[0.03]'}`}>{label}</button>
         ))}
       </div>
 

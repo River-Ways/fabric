@@ -64,6 +64,43 @@ export default function AdminAnalytics() {
     setLoading(false)
   }
 
+  /**
+   * Export exactly what is on screen. Values come from the loaded analytics
+   * payload, so the CSV can never disagree with the rendered report.
+   */
+  function exportAnalytics() {
+    if (!analytics) return
+    const rows: string[][] = [
+      ['Avenize analytics export'],
+      ['Period (days)', String(timeRange)],
+      ['Total events', String(analytics.totalEvents)],
+      ['Errors', String(analytics.errorCount)],
+      [],
+      ['Events by category', 'Count'],
+      ...analytics.eventsByCategory.map((row: any) => [String(row.category ?? row.label ?? ''), String(row.count ?? row.value ?? 0)]),
+      [],
+      ['Top features', 'Count'],
+      ...analytics.topFeatures.map((row: any) => [String(row.feature ?? row.label ?? ''), String(row.count ?? row.value ?? 0)]),
+      [],
+      ['Recent events', 'Category', 'Created at'],
+      ...recentEvents.map((event: any) => [
+        String(event.event_name ?? event.action ?? ''),
+        String(event.category ?? ''),
+        String(event.created_at ?? ''),
+      ]),
+    ]
+    const csv = rows
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `avenize-analytics-${timeRange}d-${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   // Calculate events grouped by time period
   function calculateEventsOverTime(events: any[], days: number) {
     const now = new Date()
@@ -172,7 +209,11 @@ export default function AdminAnalytics() {
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             Refresh
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm">
+          <button
+            onClick={exportAnalytics}
+            disabled={!analytics}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm disabled:opacity-50"
+          >
             <Download size={16} />
             Export
           </button>

@@ -325,7 +325,21 @@ export default function LeadsPage() {
             return (
               <div key={lead.id} data-avenize-object="card" data-avenize-card-kind="workspace" className="av-card-base av-visual-card av-visual-card--workspace overflow-hidden">
                 <div className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50" onClick={() => toggleExpanded(lead.id)}>
-                  <button className="text-[var(--av-text-disabled)]">{isExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}</button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      // The row itself toggles on click; stop the event here so
+                      // the control works standalone (keyboard + screen reader)
+                      // instead of only as a side effect of bubbling.
+                      e.stopPropagation()
+                      toggleExpanded(lead.id)
+                    }}
+                    aria-expanded={isExpanded}
+                    aria-label={isExpanded ? `Collapse ${lead.full_name}` : `Expand ${lead.full_name}`}
+                    className="text-[var(--av-text-disabled)]"
+                  >
+                    {isExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+                  </button>
                   <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><h3 className="font-medium text-[var(--av-text)] truncate">{lead.full_name}</h3><span className={`px-2 py-0.5 text-xs rounded-full ${statusConfig.color}`}><StatusIcon className="w-3 h-3 inline mr-1" />{statusConfig.label}</span></div><div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text-muted)]">{lead.company_name && <span className="flex items-center gap-1"><Building2 className="w-3 h-3" />{lead.company_name}</span>}<span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</span>{lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>}</div></div>
                   <div className="text-right text-sm"><p className="text-[var(--av-text-muted)]">{LEAD_SOURCES[lead.source as keyof typeof LEAD_SOURCES]?.icon} {lead.source}</p><p className="text-[var(--av-text-disabled)] text-xs">{formatDate(new Date(lead.created_at))}</p></div>
                 </div>

@@ -1,5 +1,6 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -74,6 +75,7 @@ export default function HumanResources() {
 
 // Overview Tab
 function OverviewTab({ businessId }: { businessId?: string }) {
+  const navigate = useNavigate()
   const [stats, setStats] = useState<any>({
     totalStaff: 0,
     onLeave: 0,
@@ -141,19 +143,28 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         <div className="av-visual-card av-visual-card--action rounded-2xl p-6">
           <h3 className="font-semibold mb-4" style={{ color: 'var(--av-text)' }}>Quick Actions</h3>
           <div className="space-y-2">
-            <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
+            <button
+              onClick={() => navigate('/app/leave')}
+              className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors"
+            >
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(251, 188, 5, 0.15)' }}>
                 <Calendar size={20} style={{ color: '#FBBC05' }} />
               </div>
               <span style={{ color: 'var(--av-text)' }}>Request Leave</span>
             </button>
-            <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
+            <button
+              onClick={() => navigate('/app/attendance')}
+              className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors"
+            >
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(66, 133, 244, 0.15)' }}>
                 <Clock size={20} style={{ color: '#111111' }} />
               </div>
               <span style={{ color: 'var(--av-text)' }}>Check In Today</span>
             </button>
-            <button className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors">
+            <button
+              onClick={() => navigate('/app/appraisals')}
+              className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors"
+            >
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(139, 92, 246, 0.15)' }}>
                 <Award size={20} style={{ color: '#3F3F46' }} />
               </div>
@@ -238,7 +249,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
       days_requested: days,
       reason: form.reason,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
     setForm({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
@@ -383,7 +394,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
       check_in: time,
       status: 'present',
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Checked in successfully!', 'success')
     loadRecords()
     setCheckingIn(false)
@@ -397,7 +408,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     const todayRecord = records.find(r => r.date === today)
     if (todayRecord) {
       const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { alert('Failed to save: ' + error.message); return }
+      if (error) { showToast('Could not save: ' + error.message, 'error'); return }
       showToast('Checked out successfully!', 'success')
       loadRecords()
     }
@@ -601,7 +612,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('job_postings').insert({ ...jobForm, business_id: businessId })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Job posting created!', 'success')
     setShowJobForm(false)
     setJobForm({ title: '', department: '', location: '', employment_type: 'full_time', description: '', salary_range: '' })
@@ -873,10 +884,45 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
 }
 
 // Payroll Tab
-function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
+/**
+ * payroll_records stores the authoritative totals in real columns and the
+ * per-line detail in a free-form `details` JSONB. Only the keys this list
+ * recognises are rendered, so an older or partial shape shows fewer lines
+ * instead of inventing a figure.
+ */
+const PAYSLIP_DETAIL_LABELS: Array<[string, string]> = [
+  ['basic_salary', 'Basic Salary'],
+  ['allowances', 'Allowances'],
+  ['housing_allowance', 'Housing Allowance'],
+  ['transport_allowance', 'Transport Allowance'],
+  ['other_allowances', 'Other Allowances'],
+  ['bonuses', 'Bonus'],
+  ['paye', 'PAYE Tax'],
+  ['pension', 'Pension'],
+  ['nhf', 'NHF'],
+  ['nsitf', 'NSITF'],
+  ['other_deductions', 'Other Deductions'],
+]
+
+const PAYSLIP_DEDUCTION_KEYS = new Set(['paye', 'pension', 'nhf', 'nsitf', 'other_deductions'])
+
+function payslipBreakdown(details: unknown): Array<[string, number]> {
+  if (!details || typeof details !== 'object') return []
+  const source = details as Record<string, unknown>
+  return PAYSLIP_DETAIL_LABELS.flatMap(([key, label]) => {
+    const amount = Number(source[key])
+    if (!Number.isFinite(amount) || amount === 0) return []
+    return [[label, PAYSLIP_DEDUCTION_KEYS.has(key) ? -amount : amount] as [string, number]]
+  })
+}
+
+function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
+  const { showToast } = useToast()
   const [payslips, setPayslips] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedPayslip, setSelectedPayslip] = useState<any>(null)
+  const [downloadingPayslip, setDownloadingPayslip] = useState(false)
+  const { staff } = useAuth()
 
   useEffect(() => {
     loadPayslips()
@@ -891,6 +937,30 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
       .order('pay_period', { ascending: false })
     setPayslips(data || [])
     setLoading(false)
+  }
+
+  async function downloadPayslip() {
+    if (!selectedPayslip) return
+    setDownloadingPayslip(true)
+    try {
+      const { generatePayslipPDF } = await import('../lib/PDFGenerator')
+      await generatePayslipPDF({
+        employee_name: staff?.full_name || staff?.name || 'Employee',
+        pay_period: selectedPayslip.pay_period,
+        gross_pay: Number(selectedPayslip.gross_pay) || 0,
+        deductions: Number(selectedPayslip.deductions) || 0,
+        net_pay: Number(selectedPayslip.net_pay) || 0,
+        status: selectedPayslip.status,
+        paid_at: selectedPayslip.paid_at,
+        details: selectedPayslip.details,
+        business_id: businessId ?? staff?.business_id,
+      })
+    } catch (error) {
+      console.error('Payslip PDF generation failed:', error)
+      showToast('Could not generate the payslip PDF. Please try again.', 'error')
+    } finally {
+      setDownloadingPayslip(false)
+    }
   }
 
 
@@ -948,77 +1018,34 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
               </button>
             </div>
             <div className="p-4 space-y-4">
-              {/* Earnings */}
-              <div>
-                <h4 className="text-sm font-medium text-[var(--av-text)] mb-2">EARNINGS</h4>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span>Basic Salary</span>
-                    <span className="font-medium">{formatCurrency(selectedPayslip.basic_salary)}</span>
-                  </div>
-                  {selectedPayslip.housing_allowance > 0 && (
-                    <div className="flex justify-between">
-                      <span>Housing Allowance</span>
-                      <span>{formatCurrency(selectedPayslip.housing_allowance)}</span>
-                    </div>
-                  )}
-                  {selectedPayslip.transport_allowance > 0 && (
-                    <div className="flex justify-between">
-                      <span>Transport Allowance</span>
-                      <span>{formatCurrency(selectedPayslip.transport_allowance)}</span>
-                    </div>
-                  )}
-                  {selectedPayslip.other_allowances > 0 && (
-                    <div className="flex justify-between">
-                      <span>Other Allowances</span>
-                      <span>{formatCurrency(selectedPayslip.other_allowances)}</span>
-                    </div>
-                  )}
-                  {selectedPayslip.bonus > 0 && (
-                    <div className="flex justify-between">
-                      <span>Bonus</span>
-                      <span className="text-[var(--av-success)]">{formatCurrency(selectedPayslip.bonus)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-semibold border-t border-black/10 pt-2">
-                    <span>Gross Pay</span>
-                    <span>{formatCurrency(selectedPayslip.gross_pay)}</span>
+              {payslipBreakdown(selectedPayslip.details).length > 0 ? (
+                <div>
+                  <h4 className="text-sm font-medium text-[var(--av-text)] mb-2">BREAKDOWN</h4>
+                  <div className="space-y-2">
+                    {payslipBreakdown(selectedPayslip.details).map(([label, value]) => (
+                      <div key={label} className="flex justify-between">
+                        <span>{label}</span>
+                        <span className={value < 0 ? 'text-[var(--av-danger)]' : undefined}>
+                          {formatCurrency(value)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
+              ) : (
+                <p className="text-sm text-[var(--av-text)]">
+                  No line-item breakdown was recorded for this period.
+                </p>
+              )}
 
-              {/* Deductions */}
-              <div>
-                <h4 className="text-sm font-medium text-[var(--av-text)] mb-2">DEDUCTIONS</h4>
-                <div className="space-y-2">
-                  {selectedPayslip.tax_deduction > 0 && (
-                    <div className="flex justify-between">
-                      <span>PAYE Tax</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.tax_deduction)}</span>
-                    </div>
-                  )}
-                  {selectedPayslip.pension_deduction > 0 && (
-                    <div className="flex justify-between">
-                      <span>Pension (Employee)</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.pension_deduction)}</span>
-                    </div>
-                  )}
-                  {selectedPayslip.health_insurance > 0 && (
-                    <div className="flex justify-between">
-                      <span>Health Insurance</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.health_insurance)}</span>
-                    </div>
-                  )}
-                  {selectedPayslip.other_deductions > 0 && (
-                    <div className="flex justify-between">
-                      <span>Other Deductions</span>
-                      <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.other_deductions)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-semibold border-t border-black/10 pt-2">
-                    <span>Total Deductions</span>
-                    <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.total_deductions)}</span>
-                  </div>
+              <div className="space-y-2 border-t border-black/10 pt-3">
+                <div className="flex justify-between font-semibold">
+                  <span>Gross Pay</span>
+                  <span>{formatCurrency(selectedPayslip.gross_pay)}</span>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <span>Total Deductions</span>
+                  <span className="text-[var(--av-danger)]">-{formatCurrency(selectedPayslip.deductions)}</span>
                 </div>
               </div>
 
@@ -1031,9 +1058,13 @@ function PayrollTab({ staffId }: { businessId?: string; staffId?: string }) {
               </div>
 
               {/* Download Button */}
-              <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--av-primary, #111111)] text-white font-medium">
+              <button
+                onClick={downloadPayslip}
+                disabled={downloadingPayslip}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
+              >
                 <Download size={18} />
-                Download Payslip PDF
+                {downloadingPayslip ? 'Preparing…' : 'Download Payslip PDF'}
               </button>
             </div>
           </div>
@@ -1143,7 +1174,7 @@ function TrainingTab(_props: { businessId?: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('training_records').insert(form)
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Training record added!', 'success')
     setShowForm(false)
     loadTrainings()

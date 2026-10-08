@@ -186,6 +186,23 @@ def check_design_constitution() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_dead_ui() -> CheckResult:
+    """No dead UI (closeout standard, P1).
+
+    A control that is focusable and announced as an action but does nothing is
+    indistinguishable from a working control, so it silently erodes trust in
+    every other control on the surface. Reviewed exceptions are documented in
+    the script itself.
+    """
+    script = ROOT / "scripts/check_dead_ui.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"missing": "check_dead_ui.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"dead_ui": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_typescript() -> CheckResult:
     code, out = _run(["npx", "tsc", "-b", "--noEmit"], timeout=420)
     if code == 127:
@@ -494,6 +511,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_design_constitution,
         "summary": "Design constitution gate passes (baseline-ratchet)",
+    },
+    "ux.no_dead_ui": {
+        "layer": "design",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_dead_ui,
+        "summary": "No interactive control without a consequence (reviewed exceptions documented)",
     },
     "types.clean": {
         "layer": "developer",

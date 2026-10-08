@@ -1,5 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -51,13 +52,15 @@ function generateBackupCodes(count: number): string[] {
 }
 
 export default function SecuritySettings() {
-  const { session } = useAuth()
+  const navigate = useNavigate()
+  const { session, signOut } = useAuth()
   const { showToast } = useToast()
   const { track } = useAnalytics()
   const [mfa, setMfa] = useState<MFAStatus | null>(null)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [signingOutEverywhere, setSigningOutEverywhere] = useState(false)
   const [showSetup2FA, setShowSetup2FA] = useState(false)
   const [setupStep, setSetupStep] = useState<'verify' | 'backup'>('verify')
   const [totpSecret, setTotpSecret] = useState('')
@@ -220,6 +223,26 @@ export default function SecuritySettings() {
     showToast('2FA enabled successfully!', 'success')
   }
 
+  /**
+   * Revoke every session for this account, not just this device.
+   * `scope: 'global'` is what makes this different from a normal sign-out --
+   * AuthContext.signOut uses scope 'local' on purpose so signing out on one
+   * device does not disturb the others. Here the user explicitly asked for
+   * all devices, so this call does the global revoke itself and then hands
+   * over to the normal local teardown.
+   */
+  const signOutEverywhere = async () => {
+    if (!confirm('Sign out of Avenize on every device, including this one?')) return
+    setSigningOutEverywhere(true)
+    const { error } = await supabase.auth.signOut({ scope: 'global' })
+    if (error) {
+      setSigningOutEverywhere(false)
+      showToast('Could not sign out all devices. Please try again.', 'error')
+      return
+    }
+    await signOut()
+  }
+
   const disable2FA = async () => {
     if (!user) return
     if (!confirm('Are you sure you want to disable 2FA? Your account will be less secure.')) return
@@ -353,11 +376,12 @@ Each code can only be used once!`
                         <p className="text-xs text-[var(--av-text)]">
                           {mfa.backup_codes_remaining} of {mfa.backup_codes_total} remaining
                         </p>
+                        <p className="text-xs text-[var(--av-text-muted)] mt-0.5">
+                          Codes are stored as one-way hashes and cannot be shown again. Keep the
+                          copy you saved when you enabled 2FA.
+                        </p>
                       </div>
                     </div>
-                    <button className="text-sm text-[var(--av-primary)] hover:underline">
-                      View Codes
-                    </button>
                   </div>
 
                   <button
@@ -424,10 +448,15 @@ Each code can only be used once!`
             <h2 className="text-sm font-medium mb-4">Password</h2>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm">Last changed</p>
-                <p className="text-xs text-[var(--av-text)]">Never</p>
+                <p className="text-sm">Change your password</p>
+                <p className="text-xs text-[var(--av-text)]">
+                  Use your profile Security tab to set or update it.
+                </p>
               </div>
-              <button className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-3)]">
+              <button
+                onClick={() => navigate('/app/settings/profile?tab=security')}
+                className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-3)]"
+              >
                 Change Password
               </button>
             </div>
@@ -487,8 +516,12 @@ Each code can only be used once!`
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-medium">Active Sessions</h2>
-              <button className="text-xs text-[var(--av-danger)] hover:underline">
-                Sign out all devices
+              <button
+                onClick={signOutEverywhere}
+                disabled={signingOutEverywhere}
+                className="text-xs text-[var(--av-danger)] hover:underline disabled:opacity-50"
+              >
+                {signingOutEverywhere ? 'Signing out…' : 'Sign out all devices'}
               </button>
             </div>
             <div className="space-y-3">

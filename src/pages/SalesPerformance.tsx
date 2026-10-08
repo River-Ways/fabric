@@ -91,12 +91,13 @@ function TargetsTab({ businessId }: { businessId?: string; staffId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await supabase.from('sales_targets').insert({
+    const { error } = await supabase.from('sales_targets').insert({
       ...form,
       business_id: businessId,
       revenue_target: parseFloat(form.revenue_target),
       deal_count_target: parseInt(form.deal_count_target),
     })
+    if (error) { showToast('Could not create the target. Please try again.', 'error'); return }
     showToast('Target created!', 'success')
     setShowForm(false)
     loadTargets()
@@ -232,12 +233,13 @@ function CommissionsTab({ businessId, staffId }: { businessId?: string; staffId?
 
   async function handleRuleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await supabase.from('commission_rules').insert({
+    const { error } = await supabase.from('commission_rules').insert({
       ...ruleForm,
       business_id: businessId,
       rate_percentage: parseFloat(ruleForm.rate_percentage),
       min_deal_value: parseFloat(ruleForm.min_deal_value) || 0,
     })
+    if (error) { showToast('Could not create the commission rule. Please try again.', 'error'); return }
     showToast('Commission rule created!', 'success')
     setShowRuleForm(false)
     loadData()

@@ -209,13 +209,18 @@ def parse_frontend():
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        refs["tables"].update(RE_FE_FROM.findall(text))
         refs["rpcs"].update(RE_FE_RPC.findall(text))
         refs["buckets"].update(RE_FE_BUCKET.findall(text))
         refs["edge_functions"].update(RE_FE_INVOKE.findall(text))
         refs["edge_functions"].update(RE_FE_EDGE_URL.findall(text))
-    # .storage.from('bucket') is not a table query
-    refs["tables"] -= refs["buckets"]
+        # RE_FE_FROM also matches the `.from(` inside `.storage.from(`, so
+        # remove the storage calls before scanning for table queries. Doing
+        # this per-file is what makes a name that is BOTH a table and a bucket
+        # (e.g. documents) resolve correctly: the storage call is dropped while
+        # the genuine `.from('documents')` query is kept. A global
+        # `tables -= buckets` instead erased such names from tables entirely,
+        # hiding a real table reference whenever a bucket shared its name.
+        refs["tables"].update(RE_FE_FROM.findall(RE_FE_BUCKET.sub(" ", text)))
     return {k: sorted(v) for k, v in refs.items()}
 
 

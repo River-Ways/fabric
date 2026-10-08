@@ -88,7 +88,6 @@ export default function BusinessHomeExperience() {
           actions={actions}
           functionLabel={functionLabel(fn)}
           seniorityLabel={seniorityLabel(sen)}
-          businessFunction={fn}
           homeConfig={homeConfig}
         />
       </div>

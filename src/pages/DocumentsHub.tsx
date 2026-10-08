@@ -2,9 +2,10 @@ import { formatDate as formatDateLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   Folder, File, FileText, Image, FileSpreadsheet, Upload,
-  Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star
+  Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star, Pencil, Trash2
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -45,6 +46,57 @@ const FILE_ICONS: Record<string, React.ElementType> = {
   'default': File,
 }
 
+/**
+ * Row overflow menu. Kept as a local primitive because the grid and the list
+ * both need the same two actions and Avenize has no shared menu component.
+ */
+function RowMenu({ items, align = 'right' }: {
+  items: Array<{ label: string; icon: React.ElementType; onSelect: () => void; danger?: boolean }>
+  align?: 'left' | 'right'
+}) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const close = () => setOpen(false)
+    window.addEventListener('click', close)
+    return () => window.removeEventListener('click', close)
+  }, [open])
+
+  return (
+    <div className="relative" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="More actions"
+        className="p-1 rounded-lg hover:bg-black/5 transition"
+      >
+        <MoreVertical size={16} className="text-black/40" />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className={`absolute z-20 mt-1 min-w-[9rem] rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] py-1 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}
+        >
+          {items.map(item => (
+            <button
+              key={item.label}
+              role="menuitem"
+              type="button"
+              onClick={() => { setOpen(false); item.onSelect() }}
+              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-[var(--av-surface)] ${item.danger ? 'text-[var(--av-danger)]' : 'text-[var(--av-text)]'}`}
+            >
+              <item.icon size={14} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const formatFileSize = (bytes: number) => {
   if (bytes === 0) return '0 B'
   const k = 1024
@@ -63,6 +115,7 @@ const formatDate = (date: string) => {
 
 export default function DocumentsHub() {
   const { staff } = useAuth()
+  const { showToast } = useToast()
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -205,7 +258,7 @@ export default function DocumentsHub() {
       await fetchDocuments()
     } catch (error) {
       console.error('Document upload failed:', error)
-      window.alert(error instanceof Error ? error.message : 'Could not upload the document.')
+      showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
     } finally {
       setLoading(false)
     }
@@ -215,7 +268,7 @@ export default function DocumentsHub() {
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300)
     if (error || !data?.signedUrl) {
       console.error('Could not open document:', error)
-      window.alert('This document could not be opened. Please try again.')
+      showToast('This document could not be opened. Please try again.', 'error')
       return
     }
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
@@ -225,7 +278,7 @@ export default function DocumentsHub() {
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300, { download: doc.name })
     if (error || !data?.signedUrl) {
       console.error('Could not download document:', error)
-      window.alert('This document could not be downloaded. Please try again.')
+      showToast('This document could not be downloaded. Please try again.', 'error')
       return
     }
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
@@ -242,6 +295,101 @@ export default function DocumentsHub() {
   const navigateToFolder = (folderId: string | null) => {
     setCurrentFolder(folderId)
     setSelectedDocuments([])
+  }
+
+  /**
+   * Delete a document and its storage object. The row is removed first: if
+   * that fails the file is still reachable, whereas deleting the file first
+   * would leave a row pointing at nothing.
+   */
+  const deleteDocument = async (doc: Document) => {
+    if (!staff?.business_id) return
+    if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return
+    const { error } = await supabase
+      .from('documents')
+      .delete()
+      .eq('id', doc.id)
+      .eq('business_id', staff.business_id)
+    if (error) {
+      console.error('Document delete failed:', error)
+      showToast('Could not delete the document. Please try again.', 'error')
+      return
+    }
+    // The row is gone; a storage failure now leaves an orphaned object rather
+    // than a row pointing at nothing, so it is reported without undoing the delete.
+    const { error: storageError } = await supabase.storage.from('documents').remove([doc.url])
+    setDocuments(prev => prev.filter(d => d.id !== doc.id))
+    setSelectedDocuments(prev => prev.filter(id => id !== doc.id))
+    if (storageError) {
+      console.error('Document file cleanup failed:', storageError)
+      showToast('Document removed, but its file could not be cleaned up.', 'error')
+      return
+    }
+    showToast('Document deleted.', 'success')
+  }
+
+  /** Rename a document in place; the name is the only editable field. */
+  const renameDocument = async (doc: Document) => {
+    if (!staff?.business_id) return
+    const next = window.prompt('Rename document', doc.name)
+    if (next === null) return
+    const name = next.trim()
+    if (!name || name === doc.name) return
+    const { error } = await supabase
+      .from('documents')
+      .update({ name })
+      .eq('id', doc.id)
+      .eq('business_id', staff.business_id)
+    if (error) {
+      console.error('Document rename failed:', error)
+      showToast('Could not rename the document. Please try again.', 'error')
+      return
+    }
+    setDocuments(prev => prev.map(d => (d.id === doc.id ? { ...d, name } : d)))
+    showToast('Document renamed.', 'success')
+  }
+
+  /**
+   * Delete a folder. Nested folders cascade (parent_id ON DELETE CASCADE), and
+   * documents keep their row but lose the folder link, so nothing is silently
+   * destroyed along with the folder.
+   */
+  const deleteFolder = async (folder: FolderItem) => {
+    if (!staff?.business_id) return
+    if (!window.confirm(`Delete folder "${folder.name}"? Its subfolders are removed; documents inside are kept.`)) return
+    const { error } = await supabase
+      .from('document_folders')
+      .delete()
+      .eq('id', folder.id)
+      .eq('business_id', staff.business_id)
+    if (error) {
+      console.error('Folder delete failed:', error)
+      showToast('Could not delete the folder. Please try again.', 'error')
+      return
+    }
+    setFolders(prev => prev.filter(f => f.id !== folder.id))
+    showToast('Folder deleted.', 'success')
+  }
+
+  /** Rename a folder in place. */
+  const renameFolder = async (folder: FolderItem) => {
+    if (!staff?.business_id) return
+    const next = window.prompt('Rename folder', folder.name)
+    if (next === null) return
+    const name = next.trim()
+    if (!name || name === folder.name) return
+    const { error } = await supabase
+      .from('document_folders')
+      .update({ name })
+      .eq('id', folder.id)
+      .eq('business_id', staff.business_id)
+    if (error) {
+      console.error('Folder rename failed:', error)
+      showToast('Could not rename the folder. Please try again.', 'error')
+      return
+    }
+    setFolders(prev => prev.map(f => (f.id === folder.id ? { ...f, name } : f)))
+    showToast('Folder renamed.', 'success')
   }
 
   const filteredItems = [...folders, ...documents].filter(item => {
@@ -414,9 +562,12 @@ export default function DocumentsHub() {
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
                     <Folder size={24} className="text-[var(--av-text)]" />
                   </div>
-                  <button className="p-1 opacity-0 group-hover:opacity-100 transition">
-                    <MoreVertical size={16} className="text-black/40" />
-                  </button>
+                  <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+                    <RowMenu items={[
+                      { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
+                      { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
+                    ]} />
+                  </div>
                 </div>
                 <h3 className="font-medium text-black truncate">{folder.name}</h3>
                 <p className="text-xs text-black/60 mt-1">Folder</p>
@@ -438,13 +589,19 @@ export default function DocumentsHub() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={(e) => { e.stopPropagation(); toggleStar(doc.id) }}
-                      className="p-1 opacity-0 group-hover:opacity-100 transition"
+                      aria-label={doc.is_starred ? `Unstar ${doc.name}` : `Star ${doc.name}`}
+                      className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                     >
                       <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
                     </button>
-                    <button className="p-1 opacity-0 group-hover:opacity-100 transition">
-                      <MoreVertical size={16} className="text-black/40" />
-                    </button>
+                    <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+                      <RowMenu items={[
+                        { label: 'Open', icon: Eye, onSelect: () => openDocument(doc) },
+                        { label: 'Download', icon: Download, onSelect: () => downloadDocument(doc) },
+                        { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
+                        { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
+                      ]} />
+                    </div>
                   </div>
                 </div>
                 <h3 className="font-medium text-black truncate" title={doc.name}>{doc.name}</h3>
@@ -486,9 +643,12 @@ export default function DocumentsHub() {
                   <td className="px-4 py-3 text-sm text-black/60">—</td>
                   <td className="px-4 py-3 text-sm text-black/60">{formatDate(folder.created_at)}</td>
                   <td className="px-4 py-3">
-                    <button className="p-2 hover:bg-black/5 rounded-lg transition">
-                      <MoreVertical size={16} className="text-black/60" />
-                    </button>
+                    <div className="flex justify-end">
+                      <RowMenu items={[
+                        { label: 'Rename', icon: Pencil, onSelect: () => renameFolder(folder) },
+                        { label: 'Delete', icon: Trash2, onSelect: () => deleteFolder(folder), danger: true },
+                      ]} />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -521,9 +681,10 @@ export default function DocumentsHub() {
                         <button onClick={() => downloadDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Download">
                           <Download size={16} className="text-black/60" />
                         </button>
-                        <button className="p-2 hover:bg-black/5 rounded-lg transition">
-                          <MoreVertical size={16} className="text-black/60" />
-                        </button>
+                        <RowMenu items={[
+                          { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
+                          { label: 'Delete', icon: Trash2, onSelect: () => deleteDocument(doc), danger: true },
+                        ]} />
                       </div>
                     </td>
                   </tr>
