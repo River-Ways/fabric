@@ -19,6 +19,8 @@ export * from './tabs'
 export * from './textarea'
 export * from './tooltip'
 export { AvenizeCard, AvenizeCardContent, AvenizeCardFooter, AvenizeCardHeader, AvenizeMotion, AvenizeOverlay, AvenizeTaskbar } from './avenize-primitives'
+export { AvenizeActionFooter } from './avenize-action-footer'
+export type { AvenizeActionFooterAction, AvenizeActionFooterProps, AvenizeActionTone } from './avenize-action-footer'
 export type { AvenizeCardProps, AvenizeCardVariant, AvenizeOverlayKind, AvenizeOverlayProps, AvenizeOverlaySide, AvenizeTaskbarItem, AvenizeTaskbarProps } from './avenize-primitives'
 
 export { AvenizeIcon } from './avenize-icon'

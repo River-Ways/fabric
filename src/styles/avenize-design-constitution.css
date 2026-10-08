@@ -3201,3 +3201,110 @@ button, a, input, select, textarea {
     transition: none !important;
   }
 }
+
+/* ============================================================================
+   AVENIZE ACTION FOOTER — one canonical action hierarchy
+   Header / body / footer is the only dialog layout. The primary action lives in
+   the footer primitive so no screen re-decides its position, wrapping, disabled
+   or loading behaviour. See components/ui/avenize-action-footer.tsx.
+   ============================================================================ */
+
+.av-action-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--av-space-3);
+  padding-top: var(--av-space-4);
+  border-top: 1px solid var(--av-border);
+}
+
+.av-action-footer-notice {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--av-text-secondary);
+}
+
+/* Narrow screens: stack, primary on top so it sits above the keyboard. */
+.av-action-footer-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--av-space-2);
+  width: 100%;
+}
+.av-action-footer-spacer { display: none; }
+
+.av-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--av-space-2);
+  width: 100%;
+  min-height: var(--av-touch-min);
+  padding: 0 var(--av-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--av-radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color var(--av-motion-fast) var(--av-ease-standard), border-color var(--av-motion-fast) var(--av-ease-standard), color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard);
+}
+
+/* Long translations wrap instead of overflowing. */
+.av-action-label { min-width: 0; overflow-wrap: anywhere; }
+
+.av-action-button[data-variant='primary'] { background: var(--av-primary); color: #fff; }
+.av-action-button[data-variant='primary']:hover:not([disabled]) { background: var(--av-primary-hover); }
+.av-action-button[data-variant='primary'][data-tone='danger'] { background: var(--av-danger); }
+
+.av-action-button[data-variant='secondary'] { background: var(--av-surface); border-color: var(--av-border-strong); color: var(--av-text); }
+.av-action-button[data-variant='secondary']:hover:not([disabled]) { background: var(--av-surface-2); }
+
+.av-action-button[data-variant='quiet'] { background: transparent; color: var(--av-danger); }
+.av-action-button[data-variant='quiet']:hover:not([disabled]) { background: var(--av-danger-soft); }
+
+/* A disabled action must stay legible. Hiding it is how primaries disappear. */
+.av-action-button[disabled],
+.av-action-button[aria-disabled='true'] { cursor: not-allowed; opacity: .55; }
+/* A busy action stays solid: never mistake "working" for "absent". */
+.av-action-button[aria-busy='true'] { opacity: .85; cursor: progress; }
+
+.av-action-button:focus-visible { outline: none; box-shadow: var(--av-focus-ring); }
+
+.av-action-spinner {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--av-radius-full);
+  animation: av-action-spin 640ms linear infinite;
+}
+@keyframes av-action-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .av-action-spinner { animation-duration: 1.6s; } }
+
+/* Wide screens: one row, primary last, right-aligned. */
+@media (min-width: 480px) {
+  .av-action-footer-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .av-action-footer-actions[data-align='end'] { justify-content: flex-end; }
+  .av-action-footer-actions[data-align='between'] { justify-content: space-between; }
+  .av-action-button { width: auto; min-width: 112px; }
+  .av-action-footer-spacer { display: block; flex: 1 1 auto; }
+  .av-action-footer-actions[data-align='between'] .av-action-footer-spacer { display: none; }
+}
+
+/* The footer itself must never clip the action it exists to expose. */
+.av-action-footer,
+.av-action-footer-actions { overflow: visible; }
+
+/* ----------------------------------------------------------------------------
+   Containing-block safety net
+   A transformed (or opacity<1, or filtered) ancestor becomes the containing
+   block for `position: fixed` and can clip or mis-position a fixed overlay --
+   a dialog, sheet or popover. The route-enter motion put a transform on #root
+   and on <main>, which are ancestors of every inline dialog, so a dialog opened
+   during the 320-360ms transition could be cut off.
+   Neutralise only the transform; the opacity fade still runs, so the motion is
+   preserved without the containing-block hazard.
+   ---------------------------------------------------------------------------- */
+.av-route-enter { transform: none !important; }
+
