@@ -5518,3 +5518,114 @@ tsc 0; lint 0 errors; vitest 1081/1081 (108 files); build clean; schema drift OK
 (262 tables / 25 RPCs / 5 buckets); design constitution PASS (hex 594 vs
 baseline 1175, slop 0); pricing constitution HOLDS; governance `contracts` gate
 green including `ux.no_dead_ui`.
+
+---
+
+## Session 64 (2026-10-08): Silent failures on persisted-write paths — the dead `try/catch` class
+
+Directive: gate-integrity work + hunt the defect class "silent failures on
+persisted-write paths" (§23 failure states, §9 no dead UI, §24 data freshness).
+One commit `bd7dece`, pushed.
+
+### The root cause, stated once
+
+**A supabase-js table builder RESOLVES with `{ data, error }`. It does not
+throw on a database error.** Therefore:
+
+```ts
+try { await supabase.from('t').insert(row) } catch (e) { /* DEAD — never runs */ }
+await supabase.from('t').insert(row)          // discarded — failure invisible
+```
+
+Both shapes report success on a failed write. Every defect below was one of
+these two. `supabase.auth.*`, `storage.*` and `functions.invoke()` DO reject,
+which is why a repo-wide `try/catch`-around-supabase scan is mostly noise —
+the signal is specifically the *table builder*.
+
+### Fixed (each with a user-visible outcome, not a console line)
+
+- **`People.saveRoles`** — delete-then-insert. A failed insert left the member
+  with NO roles while the UI said "Roles updated". Now reads the existing set
+  first and restores it; if the restore ALSO fails it says so explicitly,
+  because at that point the roles are genuinely gone and need reassigning.
+- **`NotificationBell.markAsRead`** — dead try/catch; the optimistic
+  `is_read: true` flip was never rolled back. Now inspects `{ error }` and reverts.
+- **`Notifications.markAsRead`/`markAllAsRead`** — optimistic updates with no
+  rollback. Now server-first: return before touching local state on failure.
+- **`NotificationsCenter`** x3 (`markAsRead`/`markAllAsRead`/
+  `deleteNotification`) — three dead try/catch blocks that called
+  `loadNotifications()` regardless, so the list simply reloaded unchanged and
+  looked fine. Now a `role="alert"` banner. Its `useNotifications.
+  showNotification` is best-effort **by contract** (callers ignore it) and now
+  inspects `{ error }` instead of catching nothing.
+- **`PersonaHub.createFor`/`save`** — no error handling at all; the editor
+  closed over a failed save.
+- **`BusinessInfrastructure`** (`recurring_expenses`, `time_entries`) — forms
+  closed and inputs cleared on a failed insert.
+- **`ControlAuditHub.IncidentsTab`** — incident title cleared on a failed
+  insert; the `advance_incident` RPC error was also unread.
+- **`Meetings.remind`** — showed "Reminders sent" even when EVERY insert
+  failed. Now reports the real count, and an error when none were delivered.
+
+### Gate added: the second check in `scripts/check_dead_ui.py`
+
+A mutation whose result is discarded *entirely* is now a gate failure. This is
+the same class as a handler-free button — a control that appears to act and
+silently does not — so it belongs in the existing dead-UI gate rather than a
+new one.
+
+Deliberately narrow: it ignores captured results (`const { error } = ...`,
+`.throwOnError()`, `.select().single()`) and `auth`/`storage`/`functions`
+calls. A repo-wide supabase `try/catch` scan found ~70 sites and was almost
+entirely false positives; the narrowed check found 45 real ones.
+
+**Ratchet, not a cliff.** 45 pre-existing sites are recorded in
+`scripts/dead_ui_mutation_baseline.json` (same pattern as
+`check_design_constitution.py`) so the gate blocks GROWTH while the debt burns
+down. Three files are named `MUTATION_EXCEPTIONS` with reasons
+(GamificationContext = optional feature, Meetings/CommentsAndTimeline =
+documented side channels). Negative-tested: a new violating file exits 1.
+
+This session took it 45 -> 40 sites. The remaining 40 are triaged as genuine
+best-effort side channels (`approvalWorkflow`, `auditLogger`, `eventTracker`,
+`crm`, `mfa`, `BrandingContext`) — logging/telemetry paths where a failure must
+not interrupt the user's flow. **They are recorded, not accepted as correct**:
+each is a place where a silent failure would still be invisible.
+
+### Tests
+
+`tests/frontend/lib/silentMutationFailure.test.ts` (8) asserts the *behaviour*
+per file — that the error branch runs BEFORE the optimistic mutation
+(`fn.indexOf('if (error)') < fn.indexOf('setEditing(null)')`), which is the
+actual invariant, not just "there is an `if (error)` somewhere". Verified to
+fail 7/7 against the pre-fix code and pass 8/8 after.
+
+### Lessons
+
+- **`await supabase.from(t).insert(...)` with the result discarded is a silent
+  failure, always.** Destructure `error`. The `try/catch` habit from
+  throw-based clients is actively harmful here because it *looks* like error
+  handling and reads as reviewed.
+- When a fix has an error path, test the ORDER (error check before optimistic
+  update), not just the presence of a check. Presence passes on code that
+  checks the error and then mutates state anyway.
+- A repo-wide grep for a pattern is a candidate generator, not a finding list.
+  Narrow to the construct that cannot be correct (discarded result) before
+  gating, or the gate fails on 70 false positives and gets ignored.
+- Restoring files during negative-testing: `cp /tmp/pre/*.tsx src/pages/` also
+  copies files whose basename belongs in `src/components/`, creating stray
+  untracked files and clobbering same-named pages. Verify `git status` after a
+  restore — this session briefly clobbered `src/pages/Notifications.tsx`.
+
+### Verified
+
+tsc 0; vitest **1119/1119** (117 files); vite build clean; dead-UI gate PASS
+(now with both checks); design constitution PASS; schema drift 0 (262 tables);
+governance **RELEASE APPROVED**, COMPLIANCE 100%, P0-P4 = 0. Working tree clean.
+
+### CI — still the account-level runner outage (unchanged, not a code signal)
+
+All workflows on `bd7dece` failed in ~7s with **`steps=0`, `runner=''`** —
+failure occurs BEFORE runner allocation, the documented Session-61/62 condition.
+A green local matrix is the only available evidence until the owner resolves
+Settings -> Billing -> Actions spending limit/quota.
