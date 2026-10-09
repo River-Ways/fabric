@@ -68,15 +68,18 @@ for step in select value from jsonb_array_elements(coalesce(w.steps,'[]'::jsonb)
       values(v_channel_id,actor.id,coalesce(cfg->>'message',w.name),'text');
       step_status:='completed';
     when 'share_document' then
-      channel_id:=nullif(cfg->>'channel_id','')::uuid;
+      -- `channel_id` was never declared (the variable is `v_channel_id`), so this
+      -- branch could not compile. The guard below also tested the message-step
+      -- variable, which is always null here, and so rejected every share.
+      v_channel_id:=nullif(cfg->>'channel_id','')::uuid;
       doc_id:=nullif(cfg->>'document_id','')::uuid;
       if v_channel_id is null or doc_id is null then raise exception 'Document sharing requires a document and conversation'; end if;
       if not exists(select 1 from public.company_documents d where d.id=doc_id and d.business_id=w.business_id and d.status='active')
       then raise exception 'Selected document does not belong to this business'; end if;
-      if not exists(select 1 from public.channel_members cm where cm.channel_id=channel_id and cm.staff_id=actor.id)
+      if not exists(select 1 from public.channel_members cm where cm.channel_id=v_channel_id and cm.staff_id=actor.id)
       then raise exception 'You are not a member of the selected conversation'; end if;
       insert into public.messages(channel_id,sender_id,content,message_type,shared_document_id,shared_document_access,shared_document_expires_at)
-      values(channel_id,actor.id,coalesce(cfg->>'message','Shared a business document with you.'),
+      values(v_channel_id,actor.id,coalesce(cfg->>'message','Shared a business document with you.'),
       'file',doc_id,coalesce(cfg->>'access','view'),
       case when nullif(cfg->>'expires_hours','') is null then null
       else now()+make_interval(hours=>greatest((cfg->>'expires_hours')::integer,1)) end);

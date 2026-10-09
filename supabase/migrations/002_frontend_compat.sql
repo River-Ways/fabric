@@ -54,6 +54,13 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 ALTER TABLE staff ADD COLUMN IF NOT EXISTS full_name TEXT;
 ALTER TABLE staff ADD COLUMN IF NOT EXISTS job_title TEXT;
 ALTER TABLE staff ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT TRUE;
+-- `is_active` is the same fact under the name the RLS helper and several
+-- security migrations use. It must exist from here, not only from the later
+-- repair migration, or every migration between the two that filters on it
+-- fails with `column s.is_active does not exist` and silently drops its
+-- policies. Kept in sync with `active` by trg_staff_active_flag_sync.
+ALTER TABLE staff ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
+UPDATE staff SET is_active = active WHERE is_active IS DISTINCT FROM active;
 
 -- Update full_name from name if empty
 UPDATE staff SET full_name = name WHERE full_name IS NULL;

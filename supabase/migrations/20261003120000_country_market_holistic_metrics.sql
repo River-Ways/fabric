@@ -126,7 +126,7 @@ begin
     'disclaimer','Analysis separates internal facts, external source-backed facts and inferences. Missing evidence is reported as a gap; Avenize does not invent market size, demand, returns or investment outcomes.'
   );
 end;
-$function$
+$function$;
 
 
 revoke all on function public.country_market_analysis(uuid,text,text,integer) from public, anon;

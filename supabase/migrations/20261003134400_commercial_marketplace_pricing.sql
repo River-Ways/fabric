@@ -52,6 +52,29 @@ create table if not exists public.business_product_entitlements (
   unique(business_id,product_code)
 );
 
+-- Catalog of sellable platform features. This file seeds it below (the
+-- marketplace/Pulse/Country-Intelligence rows) but never created it, so the
+-- seed aborted and the whole migration — including can_access_marketplace and
+-- the marketplace RLS policies — never applied on a fresh chain. Columns match
+-- the seed's insert list.
+create table if not exists public.platform_feature_catalog (
+  feature_key text primary key,
+  feature_name text not null,
+  category text not null,
+  description text,
+  is_marketable boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.platform_feature_catalog enable row level security;
+
+-- Platform catalog: readable (it is marketing/entitlement metadata, not tenant
+-- data), writable only through the service role.
+drop policy if exists platform_feature_catalog_read on public.platform_feature_catalog;
+create policy platform_feature_catalog_read on public.platform_feature_catalog
+  for select to anon, authenticated using (true);
+
 create table if not exists public.marketplace_fee_schedules (
   id uuid primary key default gen_random_uuid(),
   fee_code text not null unique,

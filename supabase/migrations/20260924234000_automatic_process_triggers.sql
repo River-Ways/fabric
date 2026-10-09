@@ -13,8 +13,16 @@ alter table public.workflow_runs
   add column if not exists dead_lettered boolean not null default false,
   add column if not exists last_attempted_at timestamptz;
 
-alter function public.execute_business_workflow(uuid,uuid,jsonb)
-  rename to execute_business_workflow_core;
+-- Rename is only valid the first time. On re-apply the core already exists, so
+-- guard it — otherwise the whole file aborts and the rest of the hardening never
+-- re-runs (this file is replayed by the idempotency gate).
+do $$
+begin
+  if to_regprocedure('public.execute_business_workflow_core(uuid,uuid,jsonb)') is null then
+    alter function public.execute_business_workflow(uuid,uuid,jsonb)
+      rename to execute_business_workflow_core;
+  end if;
+end $$;
 
 create or replace function public.execute_business_workflow_core(
   p_workflow_id uuid, p_actor_staff_id uuid default null, p_input jsonb default '{}'::jsonb
@@ -316,12 +324,16 @@ $$;
 
 revoke all on function public.retry_failed_workflows() from public,anon,authenticated;
 
+-- pg_cron is present on Supabase but absent on a bare Postgres (CI), where
+-- `cron.job` does not exist. Guarded so the migration no-ops instead of aborting;
+-- same pattern as 092_intelligence_cron_schedules.sql.
 do $$
 begin
   if not exists(select 1 from cron.job where jobname='avenize-reusable-processes') then
     perform cron.schedule('avenize-reusable-processes','* * * * *',
       'select public.run_scheduled_workflows(); select public.retry_failed_workflows();');
   end if;
+exception when others then null;
 end $$;
 
 comment on column public.workflows.schedule_interval_minutes is 'Automatic schedule interval in minutes for scheduled reusable processes.';

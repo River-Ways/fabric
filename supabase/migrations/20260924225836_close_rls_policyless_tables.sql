@@ -13,7 +13,11 @@ BEGIN
     'platform_oncall_contacts','platform_pages','platform_payment_instructions','report_filters',
     'report_snapshots','transactional_email_templates','webauthn_challenges','webhook_logs'
   ] LOOP
-    EXECUTE format('DROP POLICY IF EXISTS "deny_public_direct_access" ON public.%I', t);
-    EXECUTE format('CREATE POLICY "deny_public_direct_access" ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)', t);
+    -- `integrity_dependencies` is listed but created by no migration; without this
+    -- guard the file aborted and the other 26 tables kept no deny policy at all.
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('DROP POLICY IF EXISTS "deny_public_direct_access" ON public.%I', t);
+      EXECUTE format('CREATE POLICY "deny_public_direct_access" ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)', t);
+    END IF;
   END LOOP;
 END $$;

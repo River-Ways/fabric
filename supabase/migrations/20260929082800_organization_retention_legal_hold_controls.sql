@@ -100,10 +100,13 @@ CREATE OR REPLACE FUNCTION public.account_deletion_retention_check(p_request_id 
 RETURNS TABLE(eligible boolean,blocked_by_legal_hold boolean,grace_period_elapsed boolean,retention_policy_enabled boolean,explanation text)
 LANGUAGE sql SECURITY INVOKER SET search_path TO public,pg_temp AS $$
 WITH req AS (
- SELECT r.*, s.business_id, b.organization_id
+ -- `r.*` already carries business_id, so the staff-resolved one needs its own
+ -- name; selecting both unaliased made every later `r.business_id` reference
+ -- ambiguous and the function never compiled.
+ SELECT r.*, COALESCE(s.business_id, r.business_id) AS effective_business_id, b.organization_id
  FROM public.account_deletion_requests r
  LEFT JOIN LATERAL (SELECT s.business_id FROM public.staff s WHERE s.user_id=r.user_id ORDER BY s.active DESC, s.created_at DESC LIMIT 1) s ON true
- LEFT JOIN public.businesses b ON b.id=s.business_id
+ LEFT JOIN public.businesses b ON b.id=COALESCE(s.business_id, r.business_id)
  WHERE r.id=p_request_id
 ), policy AS (
  SELECT p.* FROM public.organization_data_retention_policies p JOIN req r ON r.organization_id=p.organization_id

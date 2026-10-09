@@ -295,6 +295,8 @@ revoke all on function public.process_due_business_workflows() from public;
 revoke execute on function public.process_due_business_workflows() from authenticated, anon;
 grant execute on function public.process_due_business_workflows() to postgres;
 
+-- pg_cron exists on Supabase, not on a bare Postgres (CI); guarded so a DB
+-- without it no-ops rather than aborting the migration.
 do $$
 begin
   if not exists (
@@ -307,4 +309,5 @@ begin
       'select public.process_due_business_workflows();'
     );
   end if;
+exception when others then null;
 end $$;

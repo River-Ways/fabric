@@ -50,10 +50,12 @@ alter table public.workflow_runs enable row level security;
 
 drop policy if exists "Admins can manage workflows" on public.workflows;
 drop policy if exists avenize_business_member_access on public.workflows;
+drop policy if exists "Business members can view workflows" on public.workflows;
 create policy "Business members can view workflows"
   on public.workflows for select to authenticated
   using (business_id in (select business_id from public.staff where user_id = (select auth.uid()) and is_active = true));
 
+drop policy if exists "Members can create workflows" on public.workflows;
 create policy "Members can create workflows"
   on public.workflows for insert to authenticated
   with check (
@@ -61,6 +63,7 @@ create policy "Members can create workflows"
     and (created_by is null or created_by = (select id from public.staff where user_id = (select auth.uid()) and is_active = true))
   );
 
+drop policy if exists "Owners can update their workflows" on public.workflows;
 create policy "Owners can update their workflows"
   on public.workflows for update to authenticated
   using (
@@ -72,6 +75,7 @@ create policy "Owners can update their workflows"
   )
   with check (business_id in (select business_id from public.staff where user_id = (select auth.uid()) and is_active = true));
 
+drop policy if exists "Owners can delete their workflows" on public.workflows;
 create policy "Owners can delete their workflows"
   on public.workflows for delete to authenticated
   using (
@@ -82,6 +86,7 @@ create policy "Owners can delete their workflows"
     )
   );
 
+drop policy if exists "Business members can view workflow runs" on public.workflow_runs;
 create policy "Business members can view workflow runs"
   on public.workflow_runs for select to authenticated
   using (
@@ -89,6 +94,7 @@ create policy "Business members can view workflow runs"
       select business_id from public.staff where user_id = (select auth.uid()) and is_active = true))
   );
 
+drop policy if exists "Business members can create workflow runs" on public.workflow_runs;
 create policy "Business members can create workflow runs"
   on public.workflow_runs for insert to authenticated
   with check (
@@ -96,6 +102,7 @@ create policy "Business members can create workflow runs"
       select business_id from public.staff where user_id = (select auth.uid()) and is_active = true))
   );
 
+drop policy if exists "Business members can update workflow runs" on public.workflow_runs;
 create policy "Business members can update workflow runs"
   on public.workflow_runs for update to authenticated
   using (
@@ -108,18 +115,19 @@ create policy "Business members can update workflow runs"
   );
 
 create or replace function public.is_channel_member(p_channel_id uuid)
-returns boolean language sql security definer set search_path = public stable as $
+returns boolean language sql security definer set search_path = public stable as $fn$
   select exists (
     select 1 from public.channel_members cm
     join public.staff s on s.id = cm.staff_id
     where cm.channel_id = p_channel_id and s.user_id = (select auth.uid()) and s.is_active = true
   );
-$;
+$fn$;
 revoke execute on function public.is_channel_member(uuid) from public, anon;
 grant execute on function public.is_channel_member(uuid) to authenticated;
 
 drop policy if exists "Channels visible to business" on public.channels;
 drop policy if exists channels_select_business on public.channels;
+drop policy if exists "Channels visible to members" on public.channels;
 create policy "Channels visible to members"
   on public.channels for select to authenticated
   using (
@@ -129,10 +137,12 @@ create policy "Channels visible to members"
 
 drop policy if exists "Channel members join" on public.channel_members;
 drop policy if exists channel_members_select on public.channel_members;
+drop policy if exists "Members can join as themselves" on public.channel_members;
 create policy "Members can join as themselves"
   on public.channel_members for insert to authenticated
   with check (staff_id = (select id from public.staff where user_id = (select auth.uid()) and is_active = true));
 
+drop policy if exists "Channel creators can add members" on public.channel_members;
 create policy "Channel creators can add members"
   on public.channel_members for insert to authenticated
   with check (

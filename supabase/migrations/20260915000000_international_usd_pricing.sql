@@ -2,10 +2,23 @@
 -- Paystack supports USD transactions for eligible Nigerian businesses when USD
 -- is enabled on the merchant account. The browser never supplies an amount.
 
+-- `usd_monthly_cents`/`usd_yearly_cents` hold the CURRENT USD price, mirroring
+-- founding_monthly_cents/founding_yearly_cents. The founding/future split is
+-- created here too because 20260924215000_align_usd_pricing_catalog_rpc.sql and
+-- 20260924230100_full_app_readiness_gate.sql read usd_founding_*/usd_future_*
+-- but no migration ever added them, so both files aborted on a fresh chain.
 ALTER TABLE public.pricing_tiers
   ADD COLUMN IF NOT EXISTS usd_monthly_cents BIGINT,
-  ADD COLUMN IF NOT EXISTS usd_yearly_cents BIGINT;
+  ADD COLUMN IF NOT EXISTS usd_yearly_cents BIGINT,
+  ADD COLUMN IF NOT EXISTS usd_founding_monthly_cents BIGINT,
+  ADD COLUMN IF NOT EXISTS usd_founding_yearly_cents BIGINT,
+  ADD COLUMN IF NOT EXISTS usd_future_monthly_cents BIGINT,
+  ADD COLUMN IF NOT EXISTS usd_future_yearly_cents BIGINT;
 
+-- Founding/future USD prices carry the SAME ~1.40 founding->future ratio the
+-- NGN catalog uses, so a founding-period expiry moves both currencies together
+-- instead of only NGN. The current-price columns mirror the founding values
+-- while the founding period is open (matching the NGN behaviour).
 UPDATE public.pricing_tiers SET
   usd_monthly_cents = CASE plan_code
     WHEN 'starter' THEN 1900
@@ -20,6 +33,34 @@ UPDATE public.pricing_tiers SET
     WHEN 'business' THEN 149000
     WHEN 'pro' THEN 299000
     WHEN 'scale' THEN 699000
+  END,
+  usd_founding_monthly_cents = CASE plan_code
+    WHEN 'starter' THEN 1900
+    WHEN 'team' THEN 5900
+    WHEN 'business' THEN 14900
+    WHEN 'pro' THEN 29900
+    WHEN 'scale' THEN 69900
+  END,
+  usd_founding_yearly_cents = CASE plan_code
+    WHEN 'starter' THEN 19000
+    WHEN 'team' THEN 59000
+    WHEN 'business' THEN 149000
+    WHEN 'pro' THEN 299000
+    WHEN 'scale' THEN 699000
+  END,
+  usd_future_monthly_cents = CASE plan_code
+    WHEN 'starter' THEN 2700
+    WHEN 'team' THEN 8300
+    WHEN 'business' THEN 20900
+    WHEN 'pro' THEN 41900
+    WHEN 'scale' THEN 97900
+  END,
+  usd_future_yearly_cents = CASE plan_code
+    WHEN 'starter' THEN 27000
+    WHEN 'team' THEN 83000
+    WHEN 'business' THEN 209000
+    WHEN 'pro' THEN 419000
+    WHEN 'scale' THEN 979000
   END
 WHERE plan_code IN ('starter','team','business','pro','scale');
 

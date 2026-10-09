@@ -58,6 +58,25 @@ SET legal_name = COALESCE(legal_name, name),
     fiscal_year_start_month = COALESCE(fiscal_year_start_month, 1),
     status = COALESCE(status, 'active');
 
+-- The operating-structure functions below resolve a business's jurisdiction from
+-- these columns, and three later migrations read them too, but no migration ever
+-- created them: every reference failed with `column b.<name> does not exist`,
+-- aborting the whole file and dropping the operating-structure functions with it.
+-- Created after the organizations block because the backfill reads that table.
+ALTER TABLE public.businesses
+  ADD COLUMN IF NOT EXISTS operating_country_code text,
+  ADD COLUMN IF NOT EXISTS legal_country_code text,
+  ADD COLUMN IF NOT EXISTS timezone text;
+
+-- Backfill from the owning organization so the structure reads are never null.
+UPDATE public.businesses b
+SET operating_country_code = COALESCE(b.operating_country_code, o.country_code, 'NG'),
+    legal_country_code     = COALESCE(b.legal_country_code, o.country_code, 'NG'),
+    timezone               = COALESCE(b.timezone, o.default_timezone, 'Africa/Lagos')
+FROM public.organizations o
+WHERE o.id = b.organization_id
+  AND (b.operating_country_code IS NULL OR b.legal_country_code IS NULL OR b.timezone IS NULL);
+
 ALTER TABLE public.organizations
   ALTER COLUMN country_code SET DEFAULT 'NG',
   ALTER COLUMN default_currency_code SET DEFAULT 'NGN',
@@ -106,6 +125,12 @@ CREATE POLICY operating_units_write_admin ON public.operating_units FOR ALL TO a
 USING (EXISTS (SELECT 1 FROM public.organization_memberships om WHERE om.organization_id=operating_units.organization_id AND om.user_id=auth.uid() AND om.is_active AND om.role IN ('group_owner','group_admin')))
 WITH CHECK (EXISTS (SELECT 1 FROM public.organization_memberships om WHERE om.organization_id=operating_units.organization_id AND om.user_id=auth.uid() AND om.is_active AND om.role IN ('group_owner','group_admin')));
 
+-- DROP first: 20260927031927_global_structure_operating_read_contract_v1 widens
+-- this function's TABLE columns (adds parent_operating_unit_id), and CREATE OR
+-- REPLACE cannot change OUT parameter names — so replaying this earlier file over
+-- a fully-migrated database aborted at this line.
+DROP FUNCTION IF EXISTS public.get_organization_operating_structure(uuid);
+
 CREATE OR REPLACE FUNCTION public.get_organization_operating_structure(p_organization_id uuid)
 RETURNS TABLE(organization_id uuid,business_id uuid,business_name text,entity_type text,parent_business_id uuid,legal_entity_id uuid,legal_name text,operating_unit_id uuid,operating_unit_code text,operating_unit_name text,unit_type text,location_id uuid,location_name text,country_code text,timezone text)
 LANGUAGE sql SECURITY DEFINER SET search_path TO public, pg_temp AS $function$
@@ -122,6 +147,11 @@ LANGUAGE sql SECURITY DEFINER SET search_path TO public, pg_temp AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.get_organization_operating_structure(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_organization_operating_structure(uuid) TO authenticated;
+
+-- DROP first: 20260926224200 hardens this function and CREATE OR REPLACE cannot
+-- change OUT parameter names, so whichever definition is applied second would
+-- otherwise abort on re-apply.
+DROP FUNCTION IF EXISTS public.get_organization_consolidation_scope(uuid);
 
 CREATE OR REPLACE FUNCTION public.get_organization_consolidation_scope(p_organization_id uuid)
 RETURNS TABLE(business_id uuid,entity_type text,parent_business_id uuid)
