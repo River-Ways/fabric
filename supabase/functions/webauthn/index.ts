@@ -191,17 +191,10 @@ Deno.serve(async (req: Request) => {
     // ------------------------------------------------------------------
     if (action === 'generate-authentication-options') {
       const email = (body.email || '').toLowerCase().trim()
-      if (email) {
-        const { data, error: rateLimitError } = await sb.rpc('check_auth_rate_limit', {
-          p_identifier: email, p_action: 'passkey_login', p_max_attempts: 10, p_window_seconds: 300, p_lockout_seconds: 900,
-        })
-        // TABLE-returning RPCs arrive as a row array, not a scalar boolean.
-        // Fail closed only on an explicit denied server-side verdict.
-        const verdict = Array.isArray(data) ? data[0] : data
-        if (!rateLimitError && verdict && typeof verdict === 'object' && verdict.allowed === false) {
-          return json({ error: 'Too many attempts. Try again later.' }, 429)
-        }
-      }
+      // Do not key throttling or account lockout on an email the caller supplied.
+      // The platform's native password throttles do not cover this custom
+      // WebAuthn ceremony; trusted IP/credential-aware abuse controls remain a
+      // launch requirement and are tracked in LAUNCH_GATE.md.
 
       const options = await generateAuthenticationOptions({
         rpID: rpID(),
