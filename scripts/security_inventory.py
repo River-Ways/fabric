@@ -23,11 +23,11 @@ OPTION_TAIL_LIMIT = 600
 PUBLIC_BY_DESIGN = {
     # These RPCs are intentionally reachable without a signed-in user because
     # they back tokenized portal/signature/quote flows or
-    # public pricing/discovery. Client-callable lockout RPCs are not safe exceptions.
+    # public pricing/discovery. Only actively used, least-data public contracts belong here.
     'accept_portal_invitation',
-    'convert_currency', 'decline_signature', 'get_appointment_by_reference',
-    'get_enabled_sso_providers', 'get_exchange_rate', 'get_portal_invitation',
-    'get_pricing_tiers', 'get_public_country_options', 'get_public_profile',
+    'convert_currency', 'decline_signature',
+    'get_enabled_sso_providers', 'get_exchange_rate',
+    'get_pricing_tiers', 'get_public_country_options',
     'get_public_regional_pricing', 'get_quote_by_token', 'mark_signature_viewed',
     'respond_to_quote', 'verify_portal_session',
 }
