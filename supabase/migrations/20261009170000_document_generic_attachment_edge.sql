@@ -1,0 +1,144 @@
+-- documents: a generic attachment edge (Huly depth benchmark, Gap 2 — P1).
+--
+-- FOUND BY: docs/architecture/HULY_DEEP_SOURCE_BENCHMARK_2026-10-09.md. Huly's
+-- `TAttachedDoc` lets ANY object own attachments through one shape
+-- (`attachedTo` / `attachedToClass` / `collection`). Avenize has that generic
+-- shape for comments (`comments.entity_type` + `entity_id`, 038) but NOT for
+-- documents. Modules worked around it four times over: `staff_documents`,
+-- `ticket_attachments`, `file_attachments`, `capture_attachments`.
+--
+-- WHY IT MATTERS (§7 / §16 of the directive)
+-- The benchmark's own question is whether CRM, Projects, Finance and HR behave
+-- as ONE connected system or as separate applications under one shell. A
+-- document that cannot point at the deal, project, invoice or employee it
+-- belongs to is exactly that separation — and §16 says an Attachment/Document
+-- primitive should not be represented by ad-hoc tables in unrelated modules.
+-- It also completes the graph surface shipped alongside this: `connected_records`
+-- can now traverse documents like any other record.
+--
+-- SCOPE. Deliberately additive and narrow:
+--   * two nullable columns + an index (no backfill, no rewrite of `documents`)
+--   * one membership-guarded RPC to set the edge, verifying BOTH rows share the
+--     caller's business
+--   * the four workaround tables are NOT modified here — migrating their data is
+--     a separate reviewed change with its own backfill and rollback story.
+-- Existing rows keep working: the columns are NULL and nothing reads them yet.
+
+-- ============================================================
+-- 1. The generic edge.
+-- ============================================================
+ALTER TABLE public.documents ADD COLUMN IF NOT EXISTS entity_type TEXT;
+ALTER TABLE public.documents ADD COLUMN IF NOT EXISTS entity_id UUID;
+
+COMMENT ON COLUMN public.documents.entity_type IS
+'Canonical type of the record this document is attached to (deal, project, invoice, employee, ...). NULL = a free-standing document.';
+COMMENT ON COLUMN public.documents.entity_id IS
+'The record this document belongs to. Interpretation depends on entity_type.';
+
+CREATE INDEX IF NOT EXISTS idx_documents_entity
+  ON public.documents(business_id, entity_type, entity_id)
+  WHERE entity_type IS NOT NULL AND entity_id IS NOT NULL;
+
+-- ============================================================
+-- 2. link_document: the only writer of the edge.
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.link_document(
+  p_document_id UUID,
+  p_entity_type TEXT,
+  p_entity_id UUID
+) RETURNS VOID AS $$
+DECLARE
+  v_business UUID;
+BEGIN
+  IF p_entity_type IS NULL OR btrim(p_entity_type) = '' THEN
+    RAISE EXCEPTION 'entity_type is required' USING ERRCODE = '22004';
+  END IF;
+  IF p_entity_id IS NULL THEN
+    RAISE EXCEPTION 'entity_id is required' USING ERRCODE = '22004';
+  END IF;
+
+  SELECT cs.business_id INTO v_business
+  FROM public.get_current_staff() cs
+  LIMIT 1;
+
+  IF v_business IS NULL THEN
+    RAISE EXCEPTION 'no business membership for caller' USING ERRCODE = '42501';
+  END IF;
+
+  -- The document must belong to the caller's business. The RLS UPDATE policy
+  -- already scopes the row, but this makes the failure explicit rather than a
+  -- silent zero-row update.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.documents d
+    WHERE d.id = p_document_id AND d.business_id = v_business
+  ) THEN
+    RAISE EXCEPTION 'document not found in caller business' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.documents
+  SET entity_type = btrim(lower(p_entity_type)),
+      entity_id = p_entity_id,
+      updated_at = NOW()
+  WHERE id = p_document_id AND business_id = v_business;
+
+  -- Also record the edge on the relationship graph, so `connected_records` and
+  -- impact analysis traverse documents like any other record. This is the point
+  -- of the change: the document stops being an island. Best-effort — a graph
+  -- failure must never lose the attachment itself (§24).
+  BEGIN
+    PERFORM public.link_entities(
+      v_business, 'document', p_document_id, 'attached_to',
+      btrim(lower(p_entity_type)), p_entity_id, 'explicit');
+  EXCEPTION WHEN others THEN NULL;
+  END;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+COMMENT ON FUNCTION public.link_document(UUID, TEXT, UUID) IS
+'Attach a document to a business record (deal, project, invoice, employee, ...). Membership-guarded: the document must belong to the caller''s business.';
+
+-- unlink_document: detach without deleting the file.
+CREATE OR REPLACE FUNCTION public.unlink_document(p_document_id UUID)
+RETURNS VOID AS $$
+DECLARE
+  v_business UUID;
+BEGIN
+  SELECT cs.business_id INTO v_business
+  FROM public.get_current_staff() cs
+  LIMIT 1;
+
+  IF v_business IS NULL THEN
+    RAISE EXCEPTION 'no business membership for caller' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.documents
+  SET entity_type = NULL, entity_id = NULL, updated_at = NOW()
+  WHERE id = p_document_id AND business_id = v_business;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+-- ============================================================
+-- 3. Least privilege. The role is checked first: on a bare Postgres (CI's
+--    migration-test image) `authenticated` does not exist and an unguarded
+--    GRANT aborts the file even though the functions were created.
+-- ============================================================
+DO $$
+BEGIN
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.link_document(UUID,TEXT,UUID) FROM PUBLIC';
+EXCEPTION WHEN undefined_function THEN NULL; WHEN undefined_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.unlink_document(UUID) FROM PUBLIC';
+EXCEPTION WHEN undefined_function THEN NULL; WHEN undefined_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.link_document(UUID,TEXT,UUID) TO authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.unlink_document(UUID) TO authenticated';
+  END IF;
+EXCEPTION WHEN undefined_function THEN NULL;
+END $$;

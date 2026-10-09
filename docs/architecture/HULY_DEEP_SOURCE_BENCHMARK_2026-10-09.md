@@ -100,6 +100,28 @@ than riding along with a P0 concurrency fix.
 **Priority.** P1. Not a launch blocker; it degrades cross-module depth, not
 correctness or security.
 
+**STATUS: CLOSED (2026-10-09).** Implemented as
+`supabase/migrations/20261009170000_document_generic_attachment_edge.sql`:
+additive nullable `entity_type` / `entity_id` on `documents` + a partial index,
+a membership-guarded `link_document` / `unlink_document` pair, and — the part
+that actually makes it one system — the edge is also written to
+`entity_relationships` via `link_entities`, so `connected_records` and impact
+analysis traverse documents like any other record instead of the document
+staying an island.
+
+The four workaround tables are deliberately NOT touched here; migrating their
+data is a separate reviewed change with its own backfill and rollback story, as
+the original proposal states.
+
+Verified on postgres:15: applies clean and is idempotent; a member links their
+own document to their own deal (normalizing `  PROJECT  ` -> `project`); the
+edge appears on the relationship graph as `document -attached_to-> deal`
+(origin `explicit`); a member of another tenant is denied `42501`; anon is
+denied `42501`; blank `entity_type` and null `entity_id` are rejected `22004`;
+`unlink_document` clears the edge and keeps the document.
+Tests: `tests/frontend/lib/documentAttachmentEdge.test.ts` (9 assertions,
+statically locking the guard, the normalization, and the graph wiring).
+
 ## Also checked, no gap
 
 - **Leave model.** Huly's leave types carry a signed `value` multiplier (-0.5

@@ -203,6 +203,24 @@ export async function fetchConnectedRecords(
   return (data || []) as ConnectedRecord[]
 }
 
+// Attach a document to a business record (deal, project, invoice, employee, ...).
+// The RPC verifies both rows belong to the caller's business and also records
+// the edge on the relationship graph, so the document becomes traversable by
+// `connected_records` rather than staying an island.
+export async function linkDocument(
+  documentId: string, entityType: string, entityId: string
+): Promise<void> {
+  const { error } = await supabase.rpc('link_document', {
+    p_document_id: documentId, p_entity_type: entityType, p_entity_id: entityId,
+  })
+  if (error) throw error
+}
+
+export async function unlinkDocument(documentId: string): Promise<void> {
+  const { error } = await supabase.rpc('unlink_document', { p_document_id: documentId })
+  if (error) throw error
+}
+
 // ---------- Recommendations + Outcome Loop (088) ----------
 // A recommendation is a `claims` row (claim_type='RECOMMENDATION'). These
 // wrap the lifecycle RPCs. Best-effort callers never block business ops.
