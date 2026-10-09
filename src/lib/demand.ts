@@ -216,7 +216,7 @@ export async function transitionDemand(entity: 'request' | 'quote' | 'order', id
 export interface PublicQuote {
   id: string; title: string; items: Array<{ name: string; quantity: number; unit_price: number }>
   subtotal: number; vat_amount: number; total: number; status: QuoteStatus
-  valid_until: string | null; business_name: string; lead_name: string | null; contact_name: string | null
+  valid_until: string | null; business_name: string
 }
 
 export async function getPublicQuote(token: string): Promise<PublicQuote | null> {
