@@ -116,7 +116,7 @@ export default function Terms() {
             <section>
               <h2>6. Intellectual Property</h2>
               <p>
-                The Service and its original content, features, and functionality are owned by Avenize, Inc. and are protected by international copyright, trademark, patent, and other intellectual property laws.
+                The Service and its original content, features, and functionality are owned by Avenize and are protected by international copyright, trademark, patent, and other intellectual property laws.
               </p>
               <p>
                 You may not copy, modify, distribute, sell, or lease any part of the Service without our written permission.
@@ -242,9 +242,7 @@ export default function Terms() {
                 Questions about these Terms should be sent to us:
               </p>
               <div className="bg-white rounded-xl p-4 mt-4">
-                <p className="font-medium text-black">Avenize, Inc.</p>
-                <p>123 Business Avenue, Suite 400</p>
-                <p>San Francisco, CA 94105</p>
+                <p className="font-medium text-black">Avenize</p>
                 <p className="mt-2">
                   <a href="mailto:legal@avenize.com" className="text-[var(--av-primary)] hover:underline inline-flex items-center gap-1">
                     <Mail size={14} />
