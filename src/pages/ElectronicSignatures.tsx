@@ -170,7 +170,8 @@ export default function ElectronicSignatures() {
         .single()
 
       if (reqError) {
-        await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+        const { error: storageError } = await supabase.storage.from('documents').remove([path])
+        if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
         throw reqError
       }
 
@@ -193,7 +194,8 @@ export default function ElectronicSignatures() {
         // request row and the uploaded document rather than leaving an
         // orphaned draft that points at a file nobody will sign.
         const { error: rollbackError } = await supabase.from('signature_requests').delete().eq('id', created.id)
-        await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+        const { error: storageError } = await supabase.storage.from('documents').remove([path])
+        if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
         if (rollbackError) {
           console.error('Rollback failed — an orphaned signature request remains:', rollbackError)
         }
@@ -244,7 +246,10 @@ export default function ElectronicSignatures() {
     }
     const storagePath = storagePathFromUrl(request.document_url)
     if (storagePath) {
-      await supabase.storage.from('documents').remove([storagePath]).catch(() => undefined)
+      // The request row is already deleted; a failed object removal leaves the
+      // uploaded file behind with nothing recording it.
+      const { error: storageError } = await supabase.storage.from('documents').remove([storagePath])
+      if (storageError) console.error('Could not remove the stored document:', storageError)
     }
     fetchRequests()
   }

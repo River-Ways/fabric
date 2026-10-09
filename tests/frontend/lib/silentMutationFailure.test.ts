@@ -145,6 +145,38 @@ describe('no mutation reports success it did not verify', () => {
     }
   })
 
+  it('storage: a swallowing .catch() cannot observe a StorageError', () => {
+    // storage-js RESOLVES with { data, error } for any StorageError (it rethrows
+    // only a non-StorageError), so `.catch(() => undefined)` hides exactly the
+    // failures that occur — a denied bucket policy or a missing object.
+    for (const file of [
+      'src/pages/DocumentsHub.tsx',
+      'src/pages/ElectronicSignatures.tsx',
+      'src/pages/CommentsAndTimeline.tsx',
+      'src/lib/captureAttachments.ts',
+    ]) {
+      const src = read(file)
+      expect(src, `${file} must not swallow a storage failure`).not.toMatch(
+        /storage\s*\n?\s*\.from\([^)]*\)\s*\n?\s*\.\s*(remove|upload|move|copy)\([^)]*\)\s*\n?\s*\.catch\(\s*\(\s*\)\s*=>/,
+      )
+    }
+  })
+
+  it('storage rollback paths report an orphaned object instead of discarding it', () => {
+    for (const file of [
+      'src/pages/DocumentsHub.tsx',
+      'src/pages/ElectronicSignatures.tsx',
+    ]) {
+      const src = read(file)
+      expect(src, `${file} must bind the storage result`).toMatch(
+        /const \{ error: storageError \} = await supabase\.storage/,
+      )
+      expect(src, `${file} must report it`).toMatch(
+        /if \(storageError\) console\.error\('Rollback failed/,
+      )
+    }
+  })
+
   it('Meetings: does not claim reminders were sent when none were', () => {
     const src = read('src/pages/Meetings.tsx')
     const at = src.indexOf('const remind=')

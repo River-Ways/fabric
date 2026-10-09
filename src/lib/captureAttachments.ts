@@ -274,7 +274,9 @@ export async function deleteCaptureAttachment(attachmentId: string): Promise<voi
     })
     if (error) { markPermanent('delete_capture_attachment', error); return }
     if (path) {
-      await supabase.storage.from(BUCKET).remove([path])
+      // The metadata row is already gone; a failed removal orphans the object.
+      const { error: removeError } = await supabase.storage.from(BUCKET).remove([path])
+      if (removeError) console.error('Could not remove the stored attachment:', removeError)
     }
   } catch {
     // best-effort

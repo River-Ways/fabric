@@ -381,7 +381,8 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
           } catch (attachmentError) {
             // Keep the already-uploaded object from becoming an orphan when the
             // database link fails after the storage write succeeded.
-            await supabase.storage.from('files').remove([storagePath]).catch(() => undefined)
+            const { error: cleanupError } = await supabase.storage.from('files').remove([storagePath])
+            if (cleanupError) console.error('Rollback failed — an orphaned upload remains:', cleanupError)
             attachmentFailure = `${file.name} could not be attached.`
           }
         }

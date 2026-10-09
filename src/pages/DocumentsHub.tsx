@@ -236,7 +236,8 @@ export default function DocumentsHub() {
           category: 'business',
         }).select('id').single()
         if (insertError || !insertedDocument) {
-          await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+          const { error: storageError } = await supabase.storage.from('documents').remove([path])
+          if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
           throw insertError || new Error('Could not create the document record.')
         }
 
@@ -250,7 +251,8 @@ export default function DocumentsHub() {
         })
         if (shareableInsertError) {
           const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
-          await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+          const { error: storageError } = await supabase.storage.from('documents').remove([path])
+          if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
           if (rollbackError) {
             console.error('Rollback failed — an orphaned document row remains:', rollbackError)
           }

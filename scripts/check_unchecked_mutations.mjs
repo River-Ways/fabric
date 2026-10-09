@@ -1,26 +1,35 @@
 #!/usr/bin/env node
 /**
- * Gate: a supabase table mutation whose result is discarded entirely.
+ * Gate: a supabase write whose result is discarded entirely.
  *
- * `await supabase.from(t).insert(row)` RESOLVES with { data, error } — it does
- * not throw on a database error. Discarding the result therefore makes a failed
- * write indistinguishable from a successful one: the UI proceeds as though it
- * worked and nothing anywhere reports otherwise.
+ * Two builders RESOLVE with { data, error } instead of throwing on a failure:
+ *
+ *   - the table builder — `await supabase.from(t).insert(row)`
+ *   - storage-js       — `await supabase.storage.from(b).remove([p])`, which
+ *     returns { data: null, error } for any StorageError and rethrows only a
+ *     non-StorageError. A `.catch()` therefore cannot observe a denied bucket
+ *     policy or a missing object; the failure is silent.
+ *
+ * Discarding either result makes a failed write indistinguishable from a
+ * successful one: the UI proceeds as though it worked and nothing reports
+ * otherwise.
  *
  *   await supabase.from('t').insert(row)                     // FLAGGED
  *   const { error } = await supabase.from('t').insert(row)   // fine (inspected)
  *   return supabase.from('t').insert(row)                    // fine (forwarded)
- *   supabase.from('t').insert(row).then(...)                 // fine (handled)
+ *   supabase.from('t').insert(row).then(handle)              // fine (handled)
+ *   storage.from(b).remove([p]).catch(() => undefined)       // FLAGGED (swallows)
+ *   storage.from(b).remove([p]).catch(e => { throw e })      // fine (reports)
  *
- * Only the *table builder* is checked. `supabase.auth.*`, `storage.*` and
- * `functions.invoke()` genuinely reject, so wrapping those is correct.
+ * `supabase.auth.*` and `functions.invoke()` genuinely reject, so wrapping
+ * those in try/catch is correct and they are not checked.
  *
  * Parsed, not pattern-matched. A regex cannot distinguish
  * `const { error } = cond ? await a() : await b()` (captured) from a bare
  * `await a()` on the next line (discarded), and it mis-handles nested braces —
  * both produced wrong verdicts when this gate was regex-based.
  *
- * The analysis walks OUTWARD from the mutation to the outermost link of the
+ * The analysis walks OUTWARD from the write to the outermost link of the
  * fluent chain, then asks how that value is used. Walking outward matters:
  * `...update(x).eq(...)` discards the result even though an inner `.update()`
  * looks like a statement of its own.
@@ -47,6 +56,10 @@ const EXCEPTIONS = {
 }
 
 const MUTATIONS = new Set(['insert', 'update', 'upsert', 'delete'])
+// storage-js resolves with { data, error } for any StorageError (it rethrows
+// only non-StorageError), so `.catch()` cannot observe the failures that
+// actually happen — a denied bucket policy or a missing object is silent.
+const STORAGE_MUTATIONS = new Set(['remove', 'upload', 'move', 'copy', 'update'])
 const CONSUMERS = new Set(['then', 'catch', 'finally', 'throwOnError', 'single', 'maybeSingle'])
 
 function walk(dir) {
@@ -83,6 +96,22 @@ function isTableMutation(node) {
   )
 }
 
+/** `supabase.storage.from(bucket).<mutation>(...)` */
+function isStorageMutation(node) {
+  if (node?.type !== 'CallExpression' || !isMember(node.callee)) return false
+  if (!STORAGE_MUTATIONS.has(node.callee.property?.name)) return false
+  const inner = node.callee.object
+  return (
+    inner?.type === 'CallExpression' &&
+    isMember(inner.callee) &&
+    inner.callee.property?.name === 'from' &&
+    inner.callee.object?.type === 'MemberExpression' &&
+    inner.callee.object.property?.name === 'storage' &&
+    inner.callee.object.object?.type === 'Identifier' &&
+    inner.callee.object.object.name === 'supabase'
+  )
+}
+
 function findDiscards(program) {
   const findings = []
   // parent map so we can walk outward without threading it through recursion
@@ -102,15 +131,29 @@ function findDiscards(program) {
   for (const stmt of program.body) record(stmt, null)
 
   for (const [node] of parents) {
-    if (!isTableMutation(node)) continue
-    if (isUsed(node, parents)) continue
+    const isTable = isTableMutation(node)
+    const isStorage = isStorageMutation(node)
+    if (!isTable && !isStorage) continue
+    if (isUsed(node, parents, isStorage)) continue
     findings.push(node)
   }
   return findings
 }
 
+/** True when a `.catch(handler)` handler swallows rather than reporting. */
+function handlerSwallows(handler) {
+  if (!handler) return true
+  // `() => undefined`, `.catch(() => {})`, `.catch(() => null)`
+  const body = handler.body
+  if (!body) return true
+  if (body.type !== 'BlockStatement') return body.type !== 'ThrowStatement'
+  // A block that never throws cannot surface the error it claims to handle.
+  const hasThrow = JSON.stringify(body).includes('"ThrowStatement"')
+  return !hasThrow
+}
+
 /** Walk outward through the fluent chain, awaits, parens, ternaries. */
-function isUsed(node, parents) {
+function isUsed(node, parents, isStorage) {
   let cur = node
   for (;;) {
     const p = parents.get(cur)
@@ -123,7 +166,16 @@ function isUsed(node, parents) {
     }
     if (p.type === 'CallExpression' && p.callee === cur) {
       // `.select()` / `.single()` / `.then()` consume the value outright.
-      if (isMember(cur) && CONSUMERS.has(cur.property?.name)) return true
+      if (isMember(cur) && CONSUMERS.has(cur.property?.name)) {
+        // For storage, `.catch()` is not a real handler: storage-js RESOLVES
+        // with { data, error } for a StorageError and only rethrows
+        // non-StorageError, so the callback cannot observe a denied policy or
+        // a missing object. A swallowing catch therefore hides the failure.
+        if (isStorage && cur.property.name === 'catch') {
+          return !handlerSwallows(p.arguments?.[0])
+        }
+        return true
+      }
       cur = p
       continue
     }
@@ -173,13 +225,14 @@ function main() {
   if (list) for (const f of findings) console.log(`${f.path}:${f.line}: .${f.kind}()`)
 
   if (findings.length) {
-    console.error('FAIL: supabase mutation whose result is discarded entirely:')
+    console.error('FAIL: supabase write whose result is discarded entirely:')
     for (const f of findings) console.error(`  ${f.path}:${f.line}: .${f.kind}()`)
     console.error(
-      '\nA supabase table builder resolves with { data, error } and does not throw, so ' +
-        'discarding the result means a failed write is indistinguishable from a successful ' +
-        'one. Destructure `error` and report it. If the failure genuinely must not interrupt ' +
-        'the user, add the file to EXCEPTIONS with the reason.',
+      '\nA supabase table builder and storage-js both RESOLVE with { data, error } and do not ' +
+        'throw, so discarding the result (or wrapping it in a swallowing .catch()) means a ' +
+        'failed write is indistinguishable from a successful one. Destructure `error` and ' +
+        'report it. If the failure genuinely must not interrupt the user, add the file to ' +
+        'EXCEPTIONS with the reason.',
     )
     return 1
   }
