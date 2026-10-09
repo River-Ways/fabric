@@ -264,12 +264,13 @@ export default function WorkflowBuilderPage() {
   async function handleDeleteWorkflow(id: string) {
     if (!confirm('Delete this workflow?')) return
 
-    try {
-      await supabase.from('workflows').delete().eq('id', id)
-      loadWorkflows()
-    } catch (e) {
-      console.error('Failed to delete workflow:', e)
+    const { error } = await supabase.from('workflows').delete().eq('id', id)
+    if (error) {
+      console.error('Failed to delete workflow:', error)
+      alert('That workflow could not be deleted — please try again.')
+      return
     }
+    loadWorkflows()
   }
 
   function editWorkflow(workflow: Workflow) {

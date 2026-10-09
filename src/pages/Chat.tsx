@@ -260,7 +260,11 @@ export default function Chat() {
   }
 
   const addReaction = async (messageId: string, emoji: string) => {
-    await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: staff?.id, emoji })
+    const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: staff?.id, emoji })
+    if (error) {
+      showToast('Could not add that reaction. Please try again.', 'error')
+      return
+    }
     setShowEmojiPicker(null)
   }
 

@@ -165,13 +165,19 @@ export default function Knowledge() {
       showToast('Saved!', 'success')
       // Save version
       const versionCount = history.length + 1
-      await supabase.from('kb_page_versions').insert({
+      const { error: versionError } = await supabase.from('kb_page_versions').insert({
         page_id: editingPage.id,
         title: editingPage.title,
         content: editingPage.content,
         version_number: versionCount,
         created_by: staff?.id,
       })
+      // The page itself is saved; without the version row, history would show a
+      // restore point that does not exist.
+      if (versionError) {
+        showToast('Page saved, but this version could not be archived', 'error')
+        return
+      }
       setHistory((prev) => [{ title: editingPage.title, content: editingPage.content }, ...prev].slice(0, 10))
     }
     setSaving(false)
@@ -207,7 +213,11 @@ export default function Knowledge() {
 
   const deletePage = async (pageId: string) => {
     if (!confirm('Archive this page?')) return
-    await supabase.from('kb_pages').update({ is_archived: true }).eq('id', pageId)
+    const { error } = await supabase.from('kb_pages').update({ is_archived: true }).eq('id', pageId)
+    if (error) {
+      showToast('Could not archive that page. Please try again.', 'error')
+      return
+    }
     showToast('Page archived', 'info')
     if (selectedPage?.id === pageId) {
       setSelectedPage(null)

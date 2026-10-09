@@ -113,8 +113,8 @@ export default function ResourceBookingPage() {
     const endTime = new Date(startTime)
     endTime.setHours(hour + 1, 0, 0, 0)
 
-    try {
-      await supabase.from('resource_bookings').insert({
+    {
+      const { error } = await supabase.from('resource_bookings').insert({
         resource_id: resourceId,
         booked_by: staff.id,
         start_time: startTime.toISOString(),
@@ -122,21 +122,25 @@ export default function ResourceBookingPage() {
         status: 'confirmed',
         title: 'Booked',
       })
+      if (error) {
+        console.error('Failed to create booking:', error)
+        alert('That slot could not be booked — please try again.')
+        return
+      }
       loadData()
-    } catch (e) {
-      console.error('Failed to book:', e)
     }
   }
 
   async function handleCancelBooking(bookingId: string) {
     if (!confirm('Cancel this booking?')) return
 
-    try {
-      await supabase.from('resource_bookings').update({ status: 'cancelled' }).eq('id', bookingId)
-      loadData()
-    } catch (e) {
-      console.error('Failed to cancel:', e)
+    const { error } = await supabase.from('resource_bookings').update({ status: 'cancelled' }).eq('id', bookingId)
+    if (error) {
+      console.error('Failed to cancel:', error)
+      alert('That booking could not be cancelled — please try again.')
+      return
     }
+    loadData()
   }
 
   function getBookingForSlot(resourceId: string, hour: number) {

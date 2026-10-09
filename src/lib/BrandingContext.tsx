@@ -76,7 +76,13 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { setBranding(DEFAULT_BRANDING); if (businessIdRef.current) { try { await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current) } catch (err) { console.error('Error resetting branding:', err) } } }, [])
+  const resetBranding = useCallback(async () => { setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
+    // Supabase resolves with { error }; the try/catch that used to be here could
+    // never fire, so a failed delete left the stored branding in place while the
+    // UI showed the defaults — it reappeared on the next load.
+    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current)
+    if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
+  } }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
 }
 export function useBranding() { const context = useContext(BrandingContext); if (!context) throw new Error('useBranding must be used within BrandingProvider'); return context }

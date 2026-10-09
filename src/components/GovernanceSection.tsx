@@ -1128,7 +1128,12 @@ function CommitteeModal({
         showToast('Could not save committee.', 'error')
         return
       }
-      await supabase.from('board_committee_members').delete().eq('committee_id', editing.id)
+      const { error: clearError } = await supabase.from('board_committee_members').delete().eq('committee_id', editing.id)
+      // Without this the old members stay and the re-insert below duplicates them.
+      if (clearError) {
+        showToast('Could not update this committee\u2019s members.', 'error')
+        return
+      }
     } else {
       const { data, error } = await supabase.from('board_committees').insert({ ...payload, business_id: businessId }).select('id').single()
       if (error || !data) {

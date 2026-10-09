@@ -422,7 +422,10 @@ export async function indexEntity(
   try {
     const searchVector = `${title} ${content}`
     
-    await supabase.from('search_indexes').upsert({
+    // Best-effort by contract (the search index is derived, never authoritative)
+    // but supabase resolves with { error } rather than throwing, so the
+    // enclosing catch could not fire and a stale index stayed invisible.
+    const { error } = await supabase.from('search_indexes').upsert({
       entity_type: entityType,
       entity_id: entityId,
       title,
@@ -432,6 +435,7 @@ export async function indexEntity(
     }, {
       onConflict: 'business_id,entity_type,entity_id',
     })
+    if (error) console.error('Failed to index entity:', error)
   } catch (e) {
     console.error('Failed to index entity:', e)
   }
@@ -502,10 +506,13 @@ export async function incrementSearchUsage(searchId: string) {
       .single()
     
     if (data) {
-      await supabase
+      // Best-effort: a use counter is not load-bearing, but the discarded result
+      // made a permanently failing increment invisible.
+      const { error } = await supabase
         .from('saved_searches')
         .update({ use_count: (data.use_count || 0) + 1 })
         .eq('id', searchId)
+      if (error) console.warn('[auditLogger] saved-search counter not updated:', error.message)
     }
   }
 }

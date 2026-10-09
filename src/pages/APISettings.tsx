@@ -173,10 +173,16 @@ export default function APISettings() {
   }
 
   const toggleWebhook = async (webhook: Webhook) => {
-    await supabase
+    // loadData() reloads the stored state, so a silent failure here simply
+    // flipped the switch back with no explanation.
+    const { error } = await supabase
       .from('webhooks')
       .update({ is_active: !webhook.is_active })
       .eq('id', webhook.id)
+    if (error) {
+      showToast('Could not update that webhook.', 'error')
+      return
+    }
     loadData()
   }
 

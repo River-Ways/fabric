@@ -27,6 +27,7 @@ on:
       - 'scripts/check_pricing_constitution.py'
       - 'scripts/check_test_discovery.py'
       - 'scripts/check_dead_ui.py'
+      - 'scripts/check_unchecked_mutations.mjs'
       - 'supabase/functions/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*']
@@ -47,6 +48,7 @@ on:
       - 'scripts/check_pricing_constitution.py'
       - 'scripts/check_test_discovery.py'
       - 'scripts/check_dead_ui.py'
+      - 'scripts/check_unchecked_mutations.mjs'
       - 'supabase/functions/**'
 
 concurrency:
@@ -92,8 +94,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci
       - name: Verify no control without a consequence
         run: python3 scripts/check_dead_ui.py
+      - name: Verify no write whose result is discarded
+        run: node scripts/check_unchecked_mutations.mjs
 
   governance:
     runs-on: ubuntu-latest

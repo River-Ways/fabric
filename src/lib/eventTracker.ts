@@ -524,17 +524,20 @@ class LearningLoop {
       lastUpdated: new Date().toISOString(),
     }
 
-    try {
-      await supabase.from('user_learning').upsert({
-        user_id: this.userId,
-        learning_data: learningData,
-        top_features: this.getTopFeatures(10),
-        last_learning_at: new Date().toISOString(),
-      }, {
-        onConflict: 'user_id',
-      })
-    } catch (e) {
-      console.warn('Learning tracking not available:', (e as any)?.message)
+    // Best-effort by contract: a learning signal is not load-bearing, so this
+    // must not throw into the caller. But supabase resolves with { error }
+    // rather than rejecting, so the try/catch that used to wrap this was dead
+    // and a permanently failing write looked like a working one.
+    const { error: learnError } = await supabase.from('user_learning').upsert({
+      user_id: this.userId,
+      learning_data: learningData,
+      top_features: this.getTopFeatures(10),
+      last_learning_at: new Date().toISOString(),
+    }, {
+      onConflict: 'user_id',
+    })
+    if (learnError) {
+      console.warn('Learning tracking not available:', learnError.message)
     }
   }
 
@@ -542,13 +545,14 @@ class LearningLoop {
   async recordFeedback(type: 'positive' | 'negative', _context: string) {
     if (!this.userId) return
 
-    try {
-      await supabase.from('user_learning').update({
-        positive_signals: type === 'positive' ? 1 : 0,
-        negative_signals: type === 'negative' ? 1 : 0,
-        updated_at: new Date().toISOString(),
-      }).eq('user_id', this.userId)
-    } catch (e) { console.warn('[eventTracker]', e) }
+    // Best-effort by contract (learning signal, not user-facing), but supabase
+    // resolves with { error } rather than throwing — the catch never fired.
+    const { error } = await supabase.from('user_learning').update({
+      positive_signals: type === 'positive' ? 1 : 0,
+      negative_signals: type === 'negative' ? 1 : 0,
+      updated_at: new Date().toISOString(),
+    }).eq('user_id', this.userId)
+    if (error) console.warn('[eventTracker]', error)
   }
 
   async recordSuggestionAccepted() {
@@ -623,7 +627,8 @@ class EngagementSystem {
       const newProgress = (data?.progress_current || 0) + 1
       const unlocked = newProgress >= config.target
 
-      await supabase.from('user_achievements').upsert({
+      // Best-effort: progress tracking must not block the action that earned it.
+      const { error: achievementError } = await supabase.from('user_achievements').upsert({
         user_id: userId,
         achievement_key: config.key,
         progress_current: newProgress,
@@ -635,6 +640,9 @@ class EngagementSystem {
       }, {
         onConflict: 'user_id,achievement_key',
       })
+      if (achievementError) {
+        console.warn('Achievement tracking not available:', achievementError.message)
+      }
 
       if (unlocked) {
         eventTracker.engagement('achievement_unlocked', { achievement: config.key })

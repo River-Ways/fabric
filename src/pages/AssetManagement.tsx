@@ -233,12 +233,15 @@ function AssetCard({
   const [showMenu, setShowMenu] = useState(false)
 
   async function handleStatusChange(newStatus: string) {
-    try {
-      await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id)
-      onUpdate()
-    } catch (e) {
-      console.error('Failed to update status:', e)
+    // Dead try/catch: the builder resolves with { error } instead of throwing,
+    // so a failed status change closed the menu as though it had applied.
+    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id)
+    if (error) {
+      console.error('Failed to update status:', error)
+      alert('That status could not be saved — please try again.')
+      return
     }
+    onUpdate()
     setShowMenu(false)
   }
 
@@ -359,12 +362,13 @@ function AssetModal({
 
     setSubmitting(true)
     try {
-      await supabase.from('assets').insert({
+      const { error } = await supabase.from('assets').insert({
         ...form,
         business_id: staff.business_id,
         purchase_cost: form.purchase_cost ? parseFloat(form.purchase_cost) : null,
         current_value: form.purchase_cost ? parseFloat(form.purchase_cost) : null,
       })
+      if (error) throw error
       onSuccess()
     } catch (e) {
       console.error('Failed to add asset:', e)

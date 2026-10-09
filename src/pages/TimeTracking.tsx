@@ -262,11 +262,14 @@ export default function TimeTracking() {
         .single()
       if (tsErr) throw tsErr
       // Attach this week's entries to the timesheet so totals lock.
-      await supabase.from('time_entries')
+      const { error: attachErr } = await supabase.from('time_entries')
         .update({ timesheet_id: ts.id })
         .eq('staff_id', staff.id)
         .gte('start_time', ws)
         .lte('start_time', we + 'T23:59:59')
+      // Submitting with unattached entries would lock a timesheet whose totals
+      // are wrong, so stop rather than proceed.
+      if (attachErr) throw attachErr
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
         p_timesheet_id: ts.id, p_submitter_id: staff.id,
       })

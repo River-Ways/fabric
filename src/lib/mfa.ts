@@ -132,11 +132,14 @@ export async function consumeBackupCode(
   remainingHashes: string[],
   newUsedCount: number
 ): Promise<void> {
-  await supabase
+  // A discarded error here would report the code as consumed while it stayed
+  // valid for reuse — a backup code must be single-use, so propagate.
+  const { error } = await supabase
     .from('user_mfa')
     .update({
       backup_codes_hash: remainingHashes.join(','),
       backup_codes_used: newUsedCount,
     })
     .eq('user_id', userId)
+  if (error) throw error
 }

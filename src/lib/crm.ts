@@ -58,11 +58,18 @@ export async function convertLeadToContact(
       return { success: false, error: contactError.message }
     }
 
-    // Update lead status to converted
-    await supabase
+    // Update lead status to converted. The contact is already created, so a
+    // failure here leaves the lead looking unconverted next to its own contact;
+    // surface it rather than returning success.
+    const { error: leadError } = await supabase
       .from('leads')
       .update({ status: 'converted' })
       .eq('id', lead.id)
+
+    if (leadError) {
+      console.error('Failed to mark lead converted:', leadError)
+      return { success: false, error: leadError.message }
+    }
 
     return { success: true, contact }
   } catch (error) {

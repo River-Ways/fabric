@@ -192,8 +192,11 @@ export default function ElectronicSignatures() {
         // No signers means the request is unusable -- roll back both the
         // request row and the uploaded document rather than leaving an
         // orphaned draft that points at a file nobody will sign.
-        await supabase.from('signature_requests').delete().eq('id', created.id)
+        const { error: rollbackError } = await supabase.from('signature_requests').delete().eq('id', created.id)
         await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+        if (rollbackError) {
+          console.error('Rollback failed — an orphaned signature request remains:', rollbackError)
+        }
         throw signersError
       }
 

@@ -93,6 +93,58 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/role="alert"/)
   })
 
+  it('mfa: a backup code that fails to persist is not reported as consumed', () => {
+    const src = read('src/lib/mfa.ts')
+    const at = src.indexOf('export async function consumeBackupCode')
+    const fn = src.slice(at, at + 700)
+    // A backup code must be single-use: a discarded error would let the caller
+    // proceed while the code stayed valid for reuse.
+    expect(fn).toMatch(/const \{ error \} = await supabase/)
+    expect(fn).toMatch(/if \(error\) throw error/)
+  })
+
+  it('approvalWorkflow: a failed decision row is not left as an unexplained approval', () => {
+    const src = read('src/lib/approvalWorkflow.ts')
+    // The request row is marked approved/rejected BEFORE the decision row is
+    // written, so a discarded insert leaves the ledger disagreeing with itself.
+    const inserts = src.match(/const \{ error: decisionError \} = await supabase\.from\('approval_decisions'\)\.insert/g) ?? []
+    expect(inserts.length).toBe(3)
+    expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
+  })
+
+  it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
+    const src = read('src/lib/approvalWorkflow.ts')
+    // Each of the 7 entity updates must be checked; a silent failure leaves the
+    // approval saying approved while the expense/PO/invoice stays pending.
+    for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
+      expect(src, `${table} must be checked`).toMatch(
+        new RegExp(`from\\('${table}'\\)[\\s\\S]{0,120}if \\(error\\) throw error`),
+      )
+    }
+  })
+
+  it('crm: a lead that fails to mark converted does not report success', () => {
+    const src = read('src/lib/crm.ts')
+    expect(src).toMatch(/const \{ error: leadError \} = await supabase[\s\S]{0,160}from\('leads'\)/)
+    expect(src).toMatch(/if \(leadError\)[\s\S]{0,200}success: false/)
+  })
+
+  it('ResourceBooking / CurrencyExchange / WorkflowBuilder: cancel, delete and cancel are not fire-and-forget', () => {
+    for (const [file, needle] of [
+      ['src/pages/ResourceBooking.tsx', "from('resource_bookings').update({ status: 'cancelled' })"],
+      ['src/pages/CurrencyExchange.tsx', "from('exchange_rates').delete()"],
+      ['src/pages/WorkflowBuilder.tsx', "from('workflows').delete()"],
+    ] as const) {
+      const src = read(file)
+      expect(src).toContain(needle)
+      // The binding precedes the call in the source, so look back from it.
+      const at = src.indexOf(needle)
+      const before = src.slice(Math.max(0, at - 200), at)
+      expect(before, `${file} must bind the result`).toMatch(/const \{ error[^}]*\} = await supabase/)
+      expect(src.slice(at, at + 400), `${file} must report the failure`).toMatch(/if \(error\)/)
+    }
+  })
+
   it('Meetings: does not claim reminders were sent when none were', () => {
     const src = read('src/pages/Meetings.tsx')
     const at = src.indexOf('const remind=')

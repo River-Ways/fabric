@@ -133,12 +133,13 @@ export default function CurrencyExchangePage() {
   async function handleDeleteRate(id: string) {
     if (!confirm('Delete this exchange rate?')) return
 
-    try {
-      await supabase.from('exchange_rates').delete().eq('id', id)
-      loadRates()
-    } catch (e) {
-      console.error('Failed to delete rate:', e)
+    const { error } = await supabase.from('exchange_rates').delete().eq('id', id)
+    if (error) {
+      console.error('Failed to delete rate:', error)
+      alert('That rate could not be deleted — please try again.')
+      return
     }
+    loadRates()
   }
 
   function swapCurrencies() {

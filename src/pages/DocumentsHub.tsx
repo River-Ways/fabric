@@ -249,8 +249,11 @@ export default function DocumentsHub() {
           status: 'active',
         })
         if (shareableInsertError) {
-          await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
+          const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
           await supabase.storage.from('documents').remove([path]).catch(() => undefined)
+          if (rollbackError) {
+            console.error('Rollback failed — an orphaned document row remains:', rollbackError)
+          }
           throw shareableInsertError
         }
       }

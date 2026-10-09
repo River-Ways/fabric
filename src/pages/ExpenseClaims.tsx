@@ -98,12 +98,13 @@ export default function ExpenseClaimsPage() {
 
   async function handleApprove(claimId: string) {
     try {
-      await supabase.from('expense_claims').update({
+      const { error } = await supabase.from('expense_claims').update({
         status: 'approved',
       }).eq('id', claimId)
+      if (error) throw error
       loadData()
     } catch (e) {
-      console.error('Failed to approve:', e)
+      alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 

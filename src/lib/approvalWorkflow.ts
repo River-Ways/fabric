@@ -263,13 +263,16 @@ export async function approveRequest(
     if (error) throw error
 
     // Record decision
-    await supabase.from('approval_decisions').insert({
+    const { error: decisionError } = await supabase.from('approval_decisions').insert({
       requisition_id: requestId,
       approver_id: approverId,
       level: currentLevel,
       decision: 'approved',
       comment,
     })
+    // The request is already marked approved above; without the decision row the
+    // audit trail shows an approval nobody decided.
+    if (decisionError) throw decisionError
 
     return data
   } else {
@@ -284,13 +287,16 @@ export async function approveRequest(
     if (error) throw error
 
     // Record decision
-    await supabase.from('approval_decisions').insert({
+    const { error: decisionError } = await supabase.from('approval_decisions').insert({
       requisition_id: requestId,
       approver_id: approverId,
       level: currentLevel,
       decision: 'approved',
       comment,
     })
+    // The request is already marked approved above; without the decision row the
+    // audit trail shows an approval nobody decided.
+    if (decisionError) throw decisionError
 
     // Update the original entity (e.g., approve expense, complete leave approval)
     await executePostApprovalActions(request)
@@ -323,13 +329,14 @@ export async function rejectRequest(
   if (error) throw error
 
   // Record decision
-  await supabase.from('approval_decisions').insert({
+  const { error: decisionError } = await supabase.from('approval_decisions').insert({
     requisition_id: requestId,
     approver_id: approverId,
     level: request.current_level,
     decision: 'rejected',
     comment,
   })
+  if (decisionError) throw decisionError
 
   // Execute post-rejection actions
   await executePostRejectionActions(request)
@@ -341,28 +348,40 @@ export async function rejectRequest(
 async function executePostApprovalActions(request: ApprovalRequest) {
   switch (request.type) {
     case 'expense':
-      await supabase
-        .from('expense_claims')
-        .update({ status: 'approved' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('expense_claims')
+          .update({ status: 'approved' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
     case 'leave':
-      await supabase
-        .from('leave_requests')
-        .update({ status: 'approved' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('leave_requests')
+          .update({ status: 'approved' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
     case 'purchase_order':
-      await supabase
-        .from('purchase_orders')
-        .update({ status: 'approved' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('purchase_orders')
+          .update({ status: 'approved' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
     case 'invoice':
-      await supabase
-        .from('invoices')
-        .update({ status: 'approved' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('invoices')
+          .update({ status: 'approved' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
   }
 }
@@ -371,22 +390,31 @@ async function executePostApprovalActions(request: ApprovalRequest) {
 async function executePostRejectionActions(request: ApprovalRequest) {
   switch (request.type) {
     case 'expense':
-      await supabase
-        .from('expense_claims')
-        .update({ status: 'rejected' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('expense_claims')
+          .update({ status: 'rejected' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
     case 'leave':
-      await supabase
-        .from('leave_requests')
-        .update({ status: 'rejected' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('leave_requests')
+          .update({ status: 'rejected' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
     case 'purchase_order':
-      await supabase
-        .from('purchase_orders')
-        .update({ status: 'rejected' })
-        .eq('id', request.entity_id)
+      {
+        const { error } = await supabase
+          .from('purchase_orders')
+          .update({ status: 'rejected' })
+          .eq('id', request.entity_id)
+        if (error) throw error
+      }
       break
   }
 }
