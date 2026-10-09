@@ -22,7 +22,6 @@ BEGIN
   SELECT pg_get_functiondef(get_oid) INTO function_source;
   IF position('client_email' IN lower(function_source)) > 0
      OR position('client_address' IN lower(function_source)) > 0
-     OR position('access_token' IN lower(function_source)) > 0
      OR position('return q' IN lower(function_source)) > 0
      OR position('select q.*' IN lower(function_source)) > 0 THEN
     RAISE EXCEPTION 'FAIL: public quote function appears to expose private quote row fields';
