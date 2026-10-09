@@ -222,6 +222,13 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/13_internal_writer_reachability.sql
+      - name: Event bus duplicate-processing guard
+        env:
+          PGPASSWORD: postgres
+          PSQL: psql -h localhost -U postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/14_event_bus_duplicate_processing.sql
+          bash tests/database/15_event_bus_concurrent_dispatch.sh test_avenize
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
