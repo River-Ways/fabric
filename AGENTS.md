@@ -1,3 +1,77 @@
+## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
+
+The remaining §15 gap was not "more tests" — it was that no test asserted a
+**persisted business consequence across modules**. Adding that found a real P0.
+
+### The defect: link_entities was unreachable from the event bus
+`link_entities` carried the canonical tenant guard from the Session-33 closure:
+
+```sql
+IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs
+               WHERE cs.business_id = p_business_id) THEN RETURN; END IF;
+```
+
+`get_current_staff()` resolves through `auth.uid()`. Correct for a browser,
+**wrong for every internal caller**: a trigger, a cron job, an edge function
+running as the service role, or a webhook carries **no JWT**, so `auth.uid()`
+is NULL and the guard **returns early**. The guard therefore made the graph
+unreachable from the only path that builds it — `handler_derive_relationships`,
+which runs on the event bus inside `process_business_event()`.
+
+MEASURED: a service-role payment insert produced **0 edges**; the same write
+with a JWT present produced **1**. The CRM → Project → Finance graph was
+silently empty for every webhook- and cron-driven event, and **nothing
+reported an error** because the guard RETURNS instead of raising.
+
+### The fix (follows existing precedent, do not reinvent)
+`zzzzzzzz_internal_writer_reachability_guards.sql` had already solved this shape
+for `save_meeting_decisions`: **a server-side session with no JWT is authorized
+by design; a browser session must still prove membership.** Applied the same
+pattern, plus `revoke all ... from public, anon` (no client caller exists).
+
+- NOT "allow any caller with no JWT" — a **hole**: `anon` holds EXECUTE on it,
+  and in a SECURITY DEFINER body `current_user` is always the owner, so **no
+  owner-based test can distinguish anon from a trigger**. Verified: that shape
+  would let an unauthenticated caller write graph rows into any business.
+- NOT `pg_trigger_depth() > 0` — fixes the trigger path but **breaks cron and
+  edge functions**, which run at depth 0.
+
+Resulting matrix (verified): `member=1, nonmember=0, internal(no JWT)=1,
+anon=blocked`. Both halves matter — the fix must not close one path while
+opening another.
+
+### Verification discipline worth reusing
+- `tests/database/16_cross_module_journeys.sql` — 7 journeys over the real
+  event bus (CRM→graph→Finance, settled, Employee lifecycle, failure+retry,
+  tenant isolation, idempotent replay, reporting surface).
+- **NEGATIVE CONTROL, and the reason the test is trustworthy:** with the old
+  guard reinstalled the matrix FAILS. The first draft of the test PASSED even
+  with the bug present, because it reused rows a previous run left behind.
+  **Self-isolation is not optional** — a journey test that does not clear its
+  own residue cannot detect the defect it exists for. Fixed by deleting the
+  fixture rows before asserting, then re-running the control.
+- Full chain replay on a fresh `postgres:15`: **426/426 applied, 0 failed**;
+  migration idempotent ×3; manifest regenerated (deterministic).
+
+### Blast-radius check (scoped, not assumed)
+Walked the event-bus call graph by regex over `pg_proc.prosrc` for reachable
+SECURITY DEFINER functions holding a `get_current_staff` guard — exactly **two**:
+`emit_business_lifecycle_event` (handles it correctly: resolves the actor inside
+a `begin/exception` and tolerates NULL) and `link_entities` (the bug). Every
+other guarded function is either membership-intended or not on the bus.
+
+### Process notes
+- The CI-burn / runner-outage issue re-verified on this push: every job is
+  `runner_name: ''`, `steps: 0`, ~3s — failure **before runner allocation**.
+  Not a code signal; account-level, needs owner billing action.
+- `avenize:governance:contracts` FAILs on a regenerated-but-uncommitted
+  manifest — `check_contract_manifest_deterministic` diffs against **git**, so
+  the manifest must be committed before the gate is meaningful.
+- `avenize:ui:constitution` fails on **clean main too** (conflicting
+  `--avenize-*` tokens between `avenize-brand-final.css` and `index.css`).
+  Pre-existing, unrelated to this work, not fixed here.
+
+
 ## Session 51 (2026-08-22): Strategy reversal — retain best-in-class infra + Production Contract Reconciliation System
 
 User directive: the "remove all external services" philosophy was wrong.
