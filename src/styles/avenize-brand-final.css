@@ -52,18 +52,6 @@
   --av-shadow-md: 0 4px 12px rgba(17, 17, 17, 0.06);
   --av-shadow-lg: 0 10px 28px rgba(17, 17, 17, 0.08);
 
-  /* Legacy workspace hooks become restrained semantic accents. */
-  --avenize-gradient-start: #111111;
-  --avenize-gradient-mid: #111111;
-  --avenize-gradient-end: #111111;
-  --avenize-sales: #111111;
-  --avenize-finance: #157342;
-  --avenize-projects: #845400;
-  --avenize-hr: #52525B;
-  --avenize-communication: #71717A;
-  --avenize-ai: #3F3F46;
-  --avenize-automation: #52525B;
-  --avenize-analytics: #71717A;
   --av-primary-soft: rgba(17, 17, 17, 0.08);
 }
 
