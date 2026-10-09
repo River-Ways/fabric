@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 542,
     "views": 6,
-    "functions": 622,
+    "functions": 623,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -1050,7 +1050,7 @@
     {
       "kind": "table",
       "name": "comment_attachments",
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
@@ -2873,6 +2873,14 @@
     },
     {
       "kind": "table",
+      "name": "platform_feature_catalog",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "platform_incident_investigations",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": true,
@@ -4584,7 +4592,7 @@
     {
       "kind": "function",
       "name": "approve_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "20261008211000_requisition_and_portal_tenant_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5895,7 +5903,7 @@
     {
       "kind": "function",
       "name": "create_portal_session",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "20261008211000_requisition_and_portal_tenant_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6094,7 +6102,7 @@
     {
       "kind": "function",
       "name": "decide_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261008212000_timesheet_decision_guard_and_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6193,7 +6201,7 @@
     {
       "kind": "function",
       "name": "deny_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "20261008211000_requisition_and_portal_tenant_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6755,7 +6763,7 @@
     {
       "kind": "function",
       "name": "fanout_email_event",
-      "defined_in": "20260822170000_resend_email_subsystem.sql",
+      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7097,7 +7105,7 @@
     {
       "kind": "function",
       "name": "get_current_staff",
-      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "defined_in": "20261008202000_staff_active_identity_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8412,7 +8420,7 @@
     {
       "kind": "function",
       "name": "notify_comment_mentions",
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8434,7 +8442,7 @@
     {
       "kind": "function",
       "name": "notify_email_channel",
-      "defined_in": "052_email_provider_wiring.sql",
+      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9967,7 +9975,7 @@
     {
       "kind": "function",
       "name": "sanitize_comment_mentions",
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10044,7 +10052,7 @@
     {
       "kind": "function",
       "name": "save_meeting_decisions",
-      "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
+      "defined_in": "zzzzzzzz_internal_writer_reachability_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10374,7 +10382,7 @@
     {
       "kind": "function",
       "name": "set_reporting_manager",
-      "defined_in": "023_company_home_blocks.sql",
+      "defined_in": "20261008210000_reporting_manager_tenant_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10641,6 +10649,17 @@
       "defined_in": "20260822050000_payments_missing_columns.sql",
       "repairable": true,
       "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_staff_active_flag",
+      "defined_in": "20261008202000_staff_active_identity_repair.sql",
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11284,7 +11303,7 @@
     {
       "kind": "bucket",
       "name": "files",
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
@@ -13040,6 +13059,9 @@
       ""
     ],
     "sync_payment_aliases": [
+      ""
+    ],
+    "sync_staff_active_flag": [
       ""
     ],
     "timesheet_recompute_on_entry_change": [
