@@ -11,9 +11,8 @@
 //   - Passkey login mints a session ONLY after a valid assertion, via a one-time
 //     magiclink token exchanged client-side. No password equivalent is exposed.
 //   - Authentication challenges are one-time and failures are logged to
-//     webauthn_audit_log. The historical email-keyed pre-auth limiter was
-//     removed from client access after lockout-poisoning review; deploy trusted
-//     IP/credential-aware abuse controls for this custom endpoint before launch.
+//     webauthn_audit_log. The custom ceremony consumes server-only limits keyed
+//     by a hashed Cloudflare client IP; client-supplied emails never key lockouts.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import {
@@ -22,6 +21,7 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
+import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -191,10 +191,13 @@ Deno.serve(async (req: Request) => {
     // ------------------------------------------------------------------
     if (action === 'generate-authentication-options') {
       const email = (body.email || '').toLowerCase().trim()
-      // Do not key throttling or account lockout on an email the caller supplied.
-      // The platform's native password throttles do not cover this custom
-      // WebAuthn ceremony; trusted IP/credential-aware abuse controls remain a
-      // launch requirement and are tracked in LAUNCH_GATE.md.
+      const limit = await consumePasskeyRateLimit(req.headers, sb, 'passkey_challenge', {
+        maxAttempts: 30, windowSeconds: 60, lockoutSeconds: 60,
+      })
+      if (!limit.allowed) return json({
+        error: limit.status === 503 ? 'Passkey authentication is temporarily unavailable.' : 'Too many passkey attempts. Try again shortly.',
+        retry_after: limit.retryAfter,
+      }, limit.status)
 
       const options = await generateAuthenticationOptions({
         rpID: rpID(),
@@ -213,6 +216,14 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === 'verify-authentication') {
+      const limit = await consumePasskeyRateLimit(req.headers, sb, 'passkey_login', {
+        maxAttempts: 10, windowSeconds: 300, lockoutSeconds: 900,
+      })
+      if (!limit.allowed) return json({
+        error: limit.status === 503 ? 'Passkey authentication is temporarily unavailable.' : 'Too many passkey attempts. Try again later.',
+        retry_after: limit.retryAfter,
+      }, limit.status)
+
       const challenge = await consumeChallenge('authentication')
       if (!challenge) {
         return json({ error: 'Challenge expired or already used. Try again.' }, 400)
