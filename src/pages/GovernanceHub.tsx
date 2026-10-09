@@ -62,6 +62,7 @@ export default function GovernanceHub() {
 function MemoryTab({ bid }: { bid?: string }) {
   const [decisions, setDecisions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) return
@@ -71,12 +72,13 @@ function MemoryTab({ bid }: { bid?: string }) {
         const { data } = await supabase.from('decisions').select('*')
           .eq('business_id', bid).order('decided_at', { ascending: false }).limit(20)
         if (active) setDecisions(data || [])
-      } catch (e) { if (active) console.warn('[GovernanceHub] load failed', e) } finally { if (active) setLoading(false) }
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : 'Could not load this section.') } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
   }, [bid])
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
   const reviewed = decisions.filter(d => d.status === 'reviewed')
   const pendingReview = decisions.filter(d => d.status === 'made' && d.review_date)
 
@@ -119,6 +121,7 @@ function MemoryTab({ bid }: { bid?: string }) {
 function AuthorityTab({ bid }: { bid?: string; staffId?: string }) {
   const [auth, setAuth] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) return
@@ -128,12 +131,13 @@ function AuthorityTab({ bid }: { bid?: string; staffId?: string }) {
         const { data } = await supabase.from('authority_graph').select('*')
           .eq('business_id', bid).eq('is_active', true).order('entity_type')
         if (active) setAuth(data || [])
-      } catch (e) { if (active) console.warn('[GovernanceHub] load failed', e) } finally { if (active) setLoading(false) }
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : 'Could not load this section.') } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
   }, [bid])
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)] flex items-start gap-2">
@@ -163,6 +167,7 @@ function AuthorityTab({ bid }: { bid?: string; staffId?: string }) {
 function AITab({ bid }: { bid?: string }) {
   const [agents, setAgents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) return
@@ -171,17 +176,19 @@ function AITab({ bid }: { bid?: string }) {
       try {
         let { data } = await supabase.from('ai_agents').select('*').eq('business_id', bid)
         if (!data || data.length === 0) {
-          await supabase.rpc('seed_ai_roles', { p_business_id: bid })
+          const { error: seedError } = await supabase.rpc('seed_ai_roles', { p_business_id: bid })
+          if (seedError) throw seedError
           const r = await supabase.from('ai_agents').select('*').eq('business_id', bid)
           data = r.data || []
         }
         if (active) setAgents(data || [])
-      } catch (e) { if (active) console.warn('[GovernanceHub] load failed', e) } finally { if (active) setLoading(false) }
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : 'Could not load this section.') } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
   }, [bid])
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
@@ -211,6 +218,7 @@ function AITab({ bid }: { bid?: string }) {
 function AutomationTab({ bid }: { bid?: string }) {
   const [props, setProps] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) return
@@ -220,12 +228,13 @@ function AutomationTab({ bid }: { bid?: string }) {
         const { data } = await supabase.from('automation_proposals').select('*')
           .eq('business_id', bid).order('created_at', { ascending: false })
         if (active) setProps(data || [])
-      } catch (e) { if (active) console.warn('[GovernanceHub] load failed', e) } finally { if (active) setLoading(false) }
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : 'Could not load this section.') } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
   }, [bid])
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)] flex items-start gap-2">
@@ -251,6 +260,7 @@ function AutomationTab({ bid }: { bid?: string }) {
 function ConvenienceTab({ bid }: { bid?: string }) {
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) return
@@ -259,12 +269,13 @@ function ConvenienceTab({ bid }: { bid?: string }) {
       try {
         const { data } = await supabase.rpc('convenience_index', { p_business_id: bid })
         if (active) setRows(data || [])
-      } catch (e) { if (active) console.warn('[GovernanceHub] load failed', e) } finally { if (active) setLoading(false) }
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : 'Could not load this section.') } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
   }, [bid])
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)] flex items-start gap-2">
@@ -293,6 +304,7 @@ function ConvenienceTab({ bid }: { bid?: string }) {
 function ContinuityTab({ bid }: { bid?: string }) {
   const [status, setStatus] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!bid) return
@@ -301,12 +313,13 @@ function ContinuityTab({ bid }: { bid?: string }) {
       try {
         const { data } = await supabase.rpc('continuity_status', { p_business_id: bid })
         if (active) setStatus(data)
-      } catch (e) { if (active) console.warn('[GovernanceHub] load failed', e) } finally { if (active) setLoading(false) }
+      } catch (e) { if (active) setLoadError(e instanceof Error ? e.message : 'Could not load this section.') } finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
   }, [bid])
 
   if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
   return (
     <div className="space-y-4">
       <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)] flex items-start gap-2">
@@ -336,6 +349,19 @@ function ContinuityTab({ bid }: { bid?: string }) {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// A failed read must not render as "no data" — the two look identical to the
+// user and only one of them is actionable.
+function LoadFailure({ message }: { message: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4 text-sm">
+      <div className="font-medium text-[var(--av-danger)] flex items-center gap-2">
+        <AlertTriangle size={16} /> This section could not be loaded
+      </div>
+      <div className="mt-1 text-[var(--av-text-secondary)]">{message}</div>
     </div>
   )
 }

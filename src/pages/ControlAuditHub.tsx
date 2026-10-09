@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { useToast } from '../components/Toast'
 import {
   ShieldCheck, AlertTriangle, RefreshCw, Activity, Flag,
   Loader2, Play, Zap, Workflow
@@ -118,6 +119,7 @@ function AuditTab({ bid }: { bid?: string }) {
 }
 
 function ReconTab({ bid }: { bid?: string }) {
+  const { showToast } = useToast()
   const [runs, setRuns] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [runningCheck, setRunningCheck] = useState<string | null>(null)
@@ -137,8 +139,17 @@ function ReconTab({ bid }: { bid?: string }) {
   async function runCheck(key: string) {
     if (!bid) return
     setRunningCheck(key)
-    try { await supabase.rpc('run_reconciliation', { p_business_id: bid, p_check_name: key }); await load() }
-    finally { setRunningCheck(null) }
+    // The RPC resolves with { error }; the old try/finally could not see a
+    // failure, so the spinner cleared and the list reloaded with no sign that
+    // the reconciliation never ran.
+    const { error } = await supabase.rpc('run_reconciliation', { p_business_id: bid, p_check_name: key })
+    if (error) {
+      setRunningCheck(null)
+      showToast('That reconciliation could not run. Please try again.', 'error')
+      return
+    }
+    await load()
+    setRunningCheck(null)
   }
 
   if (loading) return <Loading />

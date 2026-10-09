@@ -184,7 +184,12 @@ export default function MeetingCapture(){
    if(pathError||!pathData){showToast('Recording upload path could not be created','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    const storagePath=String(pathData);const {error:up}=await supabase.storage.from('meeting-recordings').upload(storagePath,blob,{contentType:resolvedMime,upsert:false})
    if(up){showToast('Meeting recording upload failed','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
-   const duration=recordingSecondsRef.current;await supabase.rpc('finalize_recording',{p_storage_path:storagePath,p_duration_seconds:duration,p_size_bytes:blob.size,p_meeting_id:meeting.id,p_capture_id:null})
+   const duration=recordingSecondsRef.current
+   // The upload already landed, so the recording is safe; but the media row is only
+   // registered by this RPC. If it fails the file exists in storage with no record
+   // pointing at it, which must not be reported as a clean save.
+   const {error:finalizeError}=await supabase.rpc('finalize_recording',{p_storage_path:storagePath,p_duration_seconds:duration,p_size_bytes:blob.size,p_meeting_id:meeting.id,p_capture_id:null})
+   if(finalizeError){showToast('Recording uploaded, but it could not be registered — it may not appear in your recordings.','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    recordingFinalizePromiseRef.current=Promise.resolve(storagePath);showToast('Meeting recording saved','success')
    try{const {data:sessionData}=await supabase.auth.getSession();const token=sessionData.session?.access_token
     if(token){const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/transcribe-meeting`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({meeting_id:meeting.id,storage_path:storagePath,duration_seconds:duration})});if(!res.ok)console.warn('Post-meeting transcription request failed',await res.text())}

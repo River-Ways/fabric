@@ -56,9 +56,13 @@ export default function DataQuality() {
     if (!bid) return
     setLoading(true)
     setLastRun(new Date().toISOString())
-    await scanDataQuality(bid)
+    const result = await scanDataQuality(bid)
     await load()
     setLoading(false)
+    if (!result.ok) {
+      showToast('The scan could not run. Please try again.', 'error')
+      return
+    }
     showToast('Data-quality scan complete', 'success')
   }
 

@@ -36,34 +36,42 @@ const ROOT = process.argv.includes("--components") ? "src/components" : "src/pag
 const ACTION =
   /^(handle|on[A-Z]|submit|save|create|update|delete|remove|add|edit|approve|reject|send|invite|upload|assign|complete|publish|toggle|confirm|cancel|archive|start|stop|mark|record|apply|import|export|generate|run|reset|link|unlink|share|move|set[A-Z])/
 
-// Sites that must stay silent, with the reason. Keyed by `<file>:<line>`.
+// Sites that must stay silent, with the reason.
+//
+// Keyed by `<path>:<handler>`, NOT `<path>:<line>`. A line number goes stale the
+// moment anyone edits above the site, which silently un-excepts it: the gate
+// then reports a reviewed decision as a fresh failure, or (worse) a real
+// regression inherits a stale exception and is never reported. Handler names
+// survive refactors far better and are what the reviewer actually reasoned about.
 const EXCEPTIONS = {
   // Cancelling the browser's screen-share picker rejects getDisplayMedia. That
   // is a user decision, not a failure, and an error message would be wrong.
-  'src/pages/MeetingCapture.tsx:130':
+  'src/pages/MeetingCapture.tsx:toggleScreen':
     'getDisplayMedia rejects when the user cancels the picker — not a failure',
   // Internal WebAudio wiring for the recording mix. A missing track here is
   // handled by the recorder continuing without that source.
-  'src/pages/MeetingCapture.tsx:151':
+  'src/pages/MeetingCapture.tsx:addRecordAudioStream':
     'optional audio-graph wiring; recording continues without the source',
   // Post-meeting transcription is a background follow-up after the recording is
   // already saved and confirmed to the user.
-  'src/pages/MeetingCapture.tsx:191':
+  'src/pages/MeetingCapture.tsx:startRecording':
     'background transcription after the recording is already saved',
-  // Reading the pre-signup context is a best-effort fallback; a miss returns ''.
-  'src/pages/Onboarding.tsx:174':
-    'pre-signup context read; a miss falls back to an empty value',
-  // Selection is advisory — a failure must not block onboarding completion.
-  'src/pages/Onboarding.tsx:314':
+  // The selection upsert is advisory: the business is already created by this
+  // point, so a failed curation write must not block onboarding completion.
+  'src/pages/Onboarding.tsx:completeSetup':
     'workspace selection is advisory; onboarding completion must not block',
-  'src/pages/Onboarding.tsx:355':
-    'localStorage cleanup after a successful signup — best effort',
-  'src/pages/Signup.tsx:109':
-    'localStorage cleanup after a successful signup — best effort',
   // The audit already falls back to a client-side scan when the RPC or the
   // findings table is unavailable; the outcome is reported to the user below.
-  'src/pages/SelfAudit.tsx:70':
+  'src/pages/SelfAudit.tsx:runAudit':
     'falls back to a client-side audit; the outcome is reported to the user',
+  // Clearing the pre-signup context is housekeeping after the account already
+  // exists; a failure here cannot affect the signup outcome.
+  'src/pages/Signup.tsx:handleSubmit':
+    'localStorage housekeeping after a successful signup — best effort',
+  // Display preference, not business data: the metric simply renders in its
+  // default representation on a browser that refuses storage.
+  'src/components/RepresentationEngine.tsx:savePref':
+    'a display preference for one browser; the default representation is used instead',
 }
 
 const MESSAGE_CALLS = [
@@ -150,7 +158,7 @@ for (const file of walk(ROOT)) {
       const name = ownerName(node, parents)
       if (!ACTION.test(name)) continue
       const line = src.slice(0, node.start).split('\n').length
-      if (EXCEPTIONS[`${rel}:${line}`]) continue
+      if (EXCEPTIONS[`${rel}:${name}`]) continue
       findings.push({ path: rel, line, name, kind: 'catch' })
       continue
     }
@@ -165,7 +173,7 @@ for (const file of walk(ROOT)) {
       if (!/console\.(error|warn)/.test(inner)) continue
       if (/(toast|Toast|alert|setError|set[A-Z]|throw|reject|dispatch)/.test(inner)) continue
       const line = src.slice(0, node.start + m.index).split('\n').length
-      if (EXCEPTIONS[`${rel}:${line}`]) continue
+      if (EXCEPTIONS[`${rel}:${name}`]) continue
       findings.push({ path: rel, line, name, kind: 'error-branch' })
     }
   }

@@ -246,4 +246,123 @@ describe('an action handler does not fail silently', () => {
     expect(src).toMatch(/console\.error\('Error creating folder:', error\)\n\s+alert\('That folder could not be created/)
     expect(src).toMatch(/console\.error\('Error updating document:', error\)\n\s+showToast\('That star could not be saved/)
   })
+
+  // The RPC family of the same defect. supabase.rpc() also resolves with
+  // { data, error }, so `try { await supabase.rpc(...) } catch {}` cannot see a
+  // rejected call — and a try/catch that toasts success on BOTH paths tells the
+  // user the operation worked whichever way it went.
+  it('MigrationPipeline: does not report a stage advance it never observed', () => {
+    const src = read('src/pages/MigrationPipeline.tsx')
+    const fn = src.slice(src.indexOf('async function advance'))
+    const body = fn.slice(0, fn.indexOf('\n  }\n'))
+    expect(body).not.toMatch(/try \{/)
+    expect(body).toMatch(/const \{ error \} = await supabase\.rpc\('advance_migration'/)
+    expect(body.indexOf("showToast('Could not advance', 'error')")).toBeLessThan(
+      body.indexOf('showToast(`Advanced to ${nextStage}`, \'success\')'),
+    )
+  })
+
+  it('Requisitions: a failed submit is not reported as submitted', () => {
+    const src = read('src/pages/Requisitions.tsx')
+    // The requisition row exists after create_requisition, so a failed
+    // submit_requisition must say so — otherwise it sits as a draft while the
+    // approver is told to expect it.
+    expect(src).toMatch(/const \{ error: submitError \} = await supabase\.rpc\('submit_requisition'/)
+    expect(src).toMatch(/created as a draft, but submitting it for approval failed/)
+    const submit = src.indexOf("rpc('submit_requisition'")
+    expect(src.indexOf('if (submitError)')).toBeGreaterThan(submit)
+    expect(src.indexOf("showToast('Requisition submitted for approval!', 'success')")).toBeGreaterThan(
+      src.indexOf('} else {', submit),
+    )
+  })
+
+  it('MeetingCapture: does not report a recording as saved before it is registered', () => {
+    const src = read('src/pages/MeetingCapture.tsx')
+    // The blob is already in storage, but the media row comes from this RPC.
+    // If it fails the file exists with no record pointing at it.
+    expect(src).toMatch(/const \{error:finalizeError\}=await supabase\.rpc\('finalize_recording'/)
+    expect(src.indexOf("showToast('Meeting recording saved','success')")).toBeGreaterThan(
+      src.indexOf('if(finalizeError)'),
+    )
+  })
+
+  it('DataQuality: a scan that could not run is not reported as complete', () => {
+    const src = read('src/pages/DataQuality.tsx')
+    expect(src).toMatch(/const result = await scanDataQuality\(bid\)/)
+    expect(src).toMatch(/if \(!result\.ok\)/)
+    expect(src.indexOf("showToast('Data-quality scan complete', 'success')")).toBeGreaterThan(
+      src.indexOf('if (!result.ok)'),
+    )
+    // And the wrapper must inspect the error rather than swallow it in a catch
+    // that a resolved { error } can never reach.
+    const os = read('src/lib/businessOS.ts')
+    const fn = os.slice(os.indexOf('export async function scanDataQuality'))
+    const body = fn.slice(0, fn.indexOf('\n}'))
+    expect(body).toMatch(/const \{ error \} = await supabase\.rpc\('scan_data_quality'/)
+    expect(body).toMatch(/return \{ ok: false, error: error\.message \}/)
+    expect(body).not.toMatch(/catch/)
+  })
+
+  it('ControlAuditHub: a reconciliation that could not run is not silently skipped', () => {
+    const src = read('src/pages/ControlAuditHub.tsx')
+    const fn = src.slice(src.indexOf('async function runCheck'))
+    const body = fn.slice(0, fn.indexOf('\n  }\n'))
+    expect(body).toMatch(/const \{ error \} = await supabase\.rpc\('run_reconciliation'/)
+    expect(body).toMatch(/That reconciliation could not run/)
+    // No try/finally, which would clear the spinner without ever inspecting.
+    expect(body).not.toMatch(/try \{/)
+  })
+
+  it('Chat: a failed channel join does not look like a successful one', () => {
+    const src = read('src/pages/Chat.tsx')
+    const fn = src.slice(src.indexOf('const joinChannel'))
+    const body = fn.slice(0, fn.indexOf('\n  }\n'))
+    expect(body).toMatch(/const \{ error \} = await supabase\.rpc\('join_channel'/)
+    expect(body).toMatch(/Could not join that channel/)
+    // The failure must return before the reload/select, or the UI proceeds as
+    // though the join succeeded.
+    expect(body.indexOf('Could not join that channel')).toBeLessThan(body.indexOf('await loadChannels()'))
+  })
+
+  it('GovernanceHub: a failed read renders as a failure, not as empty', () => {
+    const src = read('src/pages/GovernanceHub.tsx')
+    // Six tab loaders discarded the read error and rendered "no data", which is
+    // indistinguishable from a genuinely empty section — and only one of the two
+    // is actionable.
+    expect(src.match(/const \[loadError, setLoadError\] = useState<string \| null>\(null\)/g)).toHaveLength(6)
+    expect(src).not.toMatch(/console\.warn\('\[GovernanceHub\] load failed'/)
+    expect(src.match(/if \(loadError\) return <LoadFailure message=\{loadError\} \/>/g)).toHaveLength(6)
+    expect(src).toMatch(/function LoadFailure\(/)
+    // And the seed RPC failure propagates rather than yielding an empty tab.
+    expect(src).toMatch(/if \(seedError\) throw seedError/)
+  })
+
+  it('NotificationBell: a failed mark-as-read is not an invisible click', () => {
+    const src = read('src/components/Notifications.tsx')
+    // The optimistic update is skipped on error, so without a message the click
+    // appears to do nothing at all.
+    expect(src).toMatch(/setActionError\('That notification could not be marked as read\.'\)/)
+    expect(src).toMatch(/setActionError\('Your notifications could not be marked as read\.'\)/)
+    expect(src.match(/setActionError\(null\)/g)?.length).toBeGreaterThanOrEqual(2)
+    // Stored is not enough — it has to render, ahead of the list it describes.
+    expect(src).toMatch(/\{actionError && \(/)
+    expect(src.indexOf('{actionError && (')).toBeLessThan(src.indexOf('{loading ? ('))
+  })
+
+  it('gate exceptions are keyed by handler, not by line', () => {
+    // A line-keyed exception silently un-excepts its site the moment anyone
+    // edits above it — the gate then either reports a reviewed decision as a
+    // fresh failure, or (worse) lets a real regression inherit the stale
+    // exception. Both gates must key on something a refactor preserves.
+    for (const gate of ['scripts/check_silent_catch.mjs', 'scripts/check_unchecked_mutations.mjs']) {
+      const src = read(gate)
+      const block = src.slice(src.indexOf('const EXCEPTIONS'), src.indexOf('\n}', src.indexOf('const EXCEPTIONS')))
+      const keys = [...block.matchAll(/^\s*'([^']+)':/gm)].map((m) => m[1])
+      expect(keys.length).toBeGreaterThan(0)
+      for (const key of keys) {
+        // `<path>:<handler>` — a trailing numeric segment means a line number.
+        expect(key, `${gate} exception key looks line-keyed: ${key}`).not.toMatch(/:\d+$/)
+      }
+    }
+  })
 })

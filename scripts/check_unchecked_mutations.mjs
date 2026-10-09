@@ -53,6 +53,21 @@ const EXCEPTIONS = {
     'Gamification is optional: the loader falls back to zero XP, and a missing table must never block the app.',
   'src/pages/CommentsAndTimeline.tsx':
     'The timeline entry accompanies an already-persisted comment; the comment write and each attachment are handled individually.',
+  // Fire-and-forget telemetry and background jobs. These write a record the
+  // user never asked for and cannot act on, so surfacing a failure would be
+  // noise. Each one must still be a WRITE THAT CANNOT LOSE USER DATA — an
+  // event row, a counter, or a rate-limit reset. Anything a user pressed that
+  // persists business state must report its own failure instead.
+  'src/lib/analytics.tsx':
+    'Usage telemetry. The event is informational; the caller is a route/view observer with no user-visible outcome.',
+  'src/lib/auditLogger.ts':
+    'Audit-trail and search-counter writes. The audited action has already committed; failing the user here would misreport a success as an error.',
+  'src/lib/authSecurity.ts':
+    'Rate-limit reset after a successful sign-in. Best-effort by design: a failure must never block or fail a valid login.',
+  'src/lib/eventTracker.ts':
+    'Engagement/learning telemetry. Feeds analytics only; no user-facing consequence and no business record.',
+  'src/lib/businessOS.ts':
+    'Background intelligence refresh (run_recommendation_rules, compute_business_health) and a capture view counter. Server-side cron owns these; the inline call is an opportunistic nudge.',
 }
 
 const MUTATIONS = new Set(['insert', 'update', 'upsert', 'delete'])
@@ -81,6 +96,18 @@ function isSupabaseFrom(node) {
     node?.type === 'CallExpression' &&
     isMember(node.callee) &&
     node.callee.property?.name === 'from' &&
+    node.callee.object?.type === 'Identifier' &&
+    node.callee.object.name === 'supabase'
+  )
+}
+
+/** `supabase.rpc(...)` — an RPC can write, and supabase-js resolves with
+ * { data, error } rather than throwing, so a discarded result hides the error. */
+function isRpcCall(node) {
+  return (
+    node?.type === 'CallExpression' &&
+    isMember(node.callee) &&
+    node.callee.property?.name === 'rpc' &&
     node.callee.object?.type === 'Identifier' &&
     node.callee.object.name === 'supabase'
   )
@@ -133,7 +160,8 @@ function findDiscards(program) {
   for (const [node] of parents) {
     const isTable = isTableMutation(node)
     const isStorage = isStorageMutation(node)
-    if (!isTable && !isStorage) continue
+    const isRpc = isRpcCall(node)
+    if (!isTable && !isStorage && !isRpc) continue
     if (isUsed(node, parents, isStorage)) continue
     findings.push(node)
   }

@@ -34,6 +34,7 @@ export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -99,8 +100,12 @@ export default function NotificationBell() {
       .eq('id', id)
     if (error) {
       console.error('Failed to mark notification as read:', error)
+      // The optimistic update below is skipped, so without a message the click
+      // simply appears to do nothing.
+      setActionError('That notification could not be marked as read.')
       return
     }
+    setActionError(null)
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
     setUnreadCount(prev => Math.max(0, prev - 1))
   }
@@ -115,9 +120,11 @@ export default function NotificationBell() {
       .in('id', unreadIds)
     if (error) {
       console.error('Failed to mark all notifications as read:', error)
+      setActionError('Your notifications could not be marked as read.')
       return
     }
 
+    setActionError(null)
     setNotifications(prev => prev.map(n => ({ ...n, read: true })))
     setUnreadCount(0)
   }
@@ -176,6 +183,11 @@ export default function NotificationBell() {
 
           {/* Notification List */}
           <div className="max-h-96 overflow-y-auto">
+            {actionError && (
+              <div role="alert" className="px-4 py-2.5 text-xs text-[var(--av-danger)] bg-[var(--av-danger-soft)] border-b border-[var(--av-danger)]/20">
+                {actionError}
+              </div>
+            )}
             {loading ? (
               <div className="p-8 text-center text-black">
                 <div className="animate-spin w-6 h-6 border-2 border-current border-t-transparent rounded-full mx-auto" />

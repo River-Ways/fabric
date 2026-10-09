@@ -253,7 +253,11 @@ export default function Chat() {
   }
 
   const joinChannel = async (channelId: string) => {
-    await supabase.rpc('join_channel', { p_channel_id: channelId })
+    const { error } = await supabase.rpc('join_channel', { p_channel_id: channelId })
+    if (error) {
+      showToast('Could not join that channel. Please try again.', 'error')
+      return
+    }
     await loadChannels()
     const channel = channels.find((c) => c.id === channelId)
     if (channel) setSelectedChannel(channel)

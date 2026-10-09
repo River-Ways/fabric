@@ -162,9 +162,15 @@ export default function Requisitions() {
       if (error) {
         showToast('Failed to create', 'error')
       } else {
-        // Submit for approval
-        await supabase.rpc('submit_requisition', { p_requisition_id: data })
-        showToast('Requisition submitted for approval!', 'success')
+        // Submit for approval. The requisition exists either way, so a failed
+        // submit must not be reported as "submitted" — it would sit as a draft
+        // while the approver is told to expect it.
+        const { error: submitError } = await supabase.rpc('submit_requisition', { p_requisition_id: data })
+        if (submitError) {
+          showToast('Requisition created as a draft, but submitting it for approval failed.', 'error')
+        } else {
+          showToast('Requisition submitted for approval!', 'success')
+        }
         setShowNewModal(false)
         setFormData({
           title: '', description: '', amount: '', category_id: '',

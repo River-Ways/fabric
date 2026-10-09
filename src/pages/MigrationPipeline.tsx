@@ -44,11 +44,16 @@ export default function MigrationPipeline() {
   }
 
   async function advance(jobId: string, nextStage: string) {
-    try {
-      await supabase.rpc('advance_migration', { p_job_id: jobId, p_stage: nextStage })
-      showToast(`Advanced to ${nextStage}`, 'success')
-      load()
-    } catch { showToast('Could not advance', 'error') }
+    // The RPC resolves with { error } rather than throwing, so the old
+    // try/catch could not see a rejected advance — it reported success on the
+    // catch path too, meaning both outcomes showed a toast.
+    const { error } = await supabase.rpc('advance_migration', { p_job_id: jobId, p_stage: nextStage })
+    if (error) {
+      showToast('Could not advance', 'error')
+      return
+    }
+    showToast(`Advanced to ${nextStage}`, 'success')
+    load()
   }
 
   if (loading) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>

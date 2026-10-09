@@ -106,7 +106,9 @@ jobs:
       - name: Verify no write whose result is discarded
         run: node scripts/check_unchecked_mutations.mjs
       - name: Verify no action handler fails silently
-        run: node scripts/check_silent_catch.mjs
+        run: |
+          node scripts/check_silent_catch.mjs
+          node scripts/check_silent_catch.mjs --components
 
   governance:
     runs-on: ubuntu-latest

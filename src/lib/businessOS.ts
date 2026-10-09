@@ -279,13 +279,16 @@ export async function fetchDataQualityFindings(businessId: string) {
   return (data || []) as DataQualityFinding[]
 }
 
-// Best-effort scan trigger (non-blocking).
-export async function scanDataQuality(businessId: string) {
-  try {
-    await supabase.rpc('scan_data_quality', { p_business_id: businessId })
-  } catch (e) {
-    console.error('scan_data_quality failed (non-blocking):', e)
+// Runs the scanner and reports whether it actually ran. supabase-js resolves
+// with { data, error } rather than throwing, so a try/catch around the call
+// cannot see a database error — the caller has to inspect the result.
+export async function scanDataQuality(businessId: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc('scan_data_quality', { p_business_id: businessId })
+  if (error) {
+    console.error('scan_data_quality failed:', error)
+    return { ok: false, error: error.message }
   }
+  return { ok: true }
 }
 
 // ---------- Business Health (093 / §21) ----------
