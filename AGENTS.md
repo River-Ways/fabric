@@ -6006,3 +6006,79 @@ shadowed-column class with a different mechanism (generator + baseline ratchet,
 artifacts. It does not collide on migration filenames with the merged work, and
 it is its own session's scope - not touched here.
 
+---
+
+## Session 64 (2026-10-09): plpgsql OUT-parameter shadowing — a P0 that every gate missed (PR #413)
+
+### The defect class (reusable — read before touching the tenant-guard generator)
+`scripts/gen_rpc_tenant_guards.py` rewrites a pure `LANGUAGE sql` body into
+plpgsql so the membership guard can run first. In SQL, `RETURNS TABLE(depth
+INTEGER)` declares an **OUTPUT COLUMN** and a bare `depth` resolves to it. In
+plpgsql those same names become **VARIABLES**, and a bare identifier ambiguous
+between a variable and a real column raises
+`column reference "depth" is ambiguous` **at EXECUTION time only**.
+
+**Why no gate caught it:** the functions CREATE cleanly. Migration-apply,
+schema-drift, the contract manifest and the pricing/design gates all passed
+while 22 read RPCs were dead on arrival — including ALL THREE
+relationship-graph read surfaces (`recursive_neighbors`,
+`business_relationships`, `connected_records`) plus `open_recommendations`,
+`data_quality_findings`, `said_vs_used`, `intelligence_capacity`,
+`record_outcome`. A schema check cannot see this; only CALLING the function can.
+
+**Fix:** `#variable_conflict use_column` (tells plpgsql to prefer the column,
+which is what the original SQL body meant) — applied by
+`zzzzzzzzzzzzz_rpc_out_param_ambiguity_repair.sql` (sorts last; the committed
+closure file has diverged so regeneration is lossy — fix in a repair
+migration, not by regenerating) AND emitted at source in the generator so a
+regeneration cannot reintroduce it.
+
+### The runtime guard (the durable part)
+`tests/database/18_rpc_out_param_resolution.sql` — three layers:
+1. structural: no repaired RPC lost the pragma;
+2. **behavioural and deliberately GENERIC** — enumerate every plpgsql
+   SECURITY-DEFINER `RETURNS record` function whose body references
+   `get_current_staff` + `RETURN QUERY` and takes a `business_id` arg, then call
+   each one as a member. A NEW generator-emitted function with the same defect
+   is caught the FIRST time this runs, with nobody remembering to add it;
+3. fail-closed: a non-member must still get nothing (proves the fix was not
+   achieved by loosening a guard).
+Negative-tested: FAILS on unfixed main naming 12 functions, passes on branch.
+
+### Lessons
+- **A test that asserts source text is not a behavioural test.** The PR's own
+  `documentAttachmentEdge.test.ts` matched the string `'attached_to'` and passed
+  while the feature did not work. It now asserts the ARGUMENT ORDER of the
+  `link_entities` call. Ask "would this still pass if the behaviour were wrong?"
+  — for `'attached_to'` the answer was yes.
+- **Edge direction is load-bearing when traversal is directional.**
+  `recursive_neighbors` walks FORWARD ONLY and every other edge points from the
+  record you open to the record it reveals (`deal -> customer`,
+  `deal -> invoice`). `link_document` wrote `document -> deal`, so opening a
+  deal never showed its contract. Related: `connected_records` silently drops
+  any neighbour whose title is unresolvable (`WHERE x.title IS NOT NULL`), so a
+  missing CASE branch makes a record type INVISIBLE even when the edge is
+  correct — `document` was exactly that case.
+- **Check which suites CI actually runs before trusting a schema gate.** The
+  cross-module journey matrix (`16_*`) was NOT in any workflow. Both it and the
+  new guard are now steps in `avenize-chain-verification.yml`. A runtime defect
+  class needs a runtime test wired into CI, or the next occurrence is invisible.
+- **Fix measurement scripts before trusting their verdict.** Two of my own probe
+  bugs (stale output file; NOTICEs suppressed by `client_min_messages=warning`)
+  produced wrong conclusions before the real cause surfaced.
+- **Verify a negative control fails for the intended reason.** My guard first
+  failed on main with `unrecognized format() type specifier` (a bare `%` in my
+  own error message) instead of the real ambiguity report — an erroring test can
+  mask the very defect it exists to detect.
+
+### Verification (evidence)
+Fresh postgres:15 full chain **320/320 apply, 0 failures**; repair idempotent
+(`patched=0, already-fixed=22`); guard FAILS on unfixed main (12 ambiguous) and
+PASSES on branch; JOURNEY 9 passes; all 7 DB gate suites pass; tsc 0; build
+clean; **vitest 1234/1234** (was 1212); governance **RELEASE APPROVED**;
+contract manifest deterministic (empty diff on regen).
+
+### CI status
+Still the account-level Actions outage: `runner=None`, `steps=1` on every
+workflow; `check-runs` returns 0 for a freshly pushed commit. Not code-related.
+
