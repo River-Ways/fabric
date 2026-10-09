@@ -33,17 +33,18 @@
 -- session must still prove membership of the business it is writing to. This
 -- closes the internal path without opening the client path.
 --
--- WHY NOT "allow any caller with no JWT": anon is granted EXECUTE on this
--- function (verified), and in a SECURITY DEFINER body current_user is always
--- the owner, so no owner-based test can tell anon apart from a trigger. A
--- blanket no-JWT allowance would have let any unauthenticated caller write
--- relationship rows into any business. The claims check is the discriminator:
--- anon presents empty claims, a trigger presents no claims at all.
+-- WHY NOT "allow any caller with no JWT": in a SECURITY DEFINER body
+-- current_user is always the owner, so no owner-based test can tell an
+-- unauthenticated caller apart from a trigger. A blanket no-JWT allowance
+-- would have let any caller write relationship rows into any business had the
+-- grant not also been revoked. Both halves are needed: the revoke stops
+-- unauthenticated callers from reaching the function, and the claims check
+-- stops an authenticated non-member from writing across tenants.
 --
 -- WHY NOT restrict to pg_trigger_depth() > 0: that would fix the trigger path
--- but break the cron and edge-function path, which run at depth 0.
--- pg_trigger_depth() is recorded below as a discriminator but is deliberately
--- NOT the authorization decision, so out-of-band internal callers keep working.
+-- but break the cron and edge-function path, which run at depth 0. The claims
+-- setting is the discriminator instead, because it is absent for every
+-- internal caller class rather than only for triggers.
 
 create or replace function public.link_entities(
   p_business_id uuid,
