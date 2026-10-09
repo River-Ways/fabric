@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { classifyProductionResponse, REQUIRED_PRODUCTION_HEADERS } from '../../scripts/security/production-probe-classification.mjs'
 
-function headers(extra: Record<string, string> = {}) {
-  const values: Record<string, string> = {}
-  for (const name of REQUIRED_PRODUCTION_HEADERS) values[name] = 'present'
-  return new Headers({ ...values, ...extra })
+function headers(extra: Record<string, string> = {}, omit: string[] = []): Headers {
+  const values = new Map<string, string>()
+  for (const name of REQUIRED_PRODUCTION_HEADERS) {
+    if (!omit.includes(name)) values.set(name, 'present')
+  }
+  for (const [name, value] of Object.entries(extra)) values.set(name.toLowerCase(), value)
+  // The classifier only needs the standard Headers.entries() contract.
+  return values as unknown as Headers
 }
 
 describe('production security probe response classification', () => {
@@ -12,7 +16,7 @@ describe('production security probe response classification', () => {
     const result = classifyProductionResponse({
       url: 'https://app.avenize.com/app',
       status: 403,
-      headers: new Headers({ 'cf-mitigated': 'challenge' }),
+      headers: headers({ 'cf-mitigated': 'challenge' }),
     })
     expect(result.state).toBe('blocked')
     expect(result.reason).toMatch(/challenge/i)
@@ -38,12 +42,10 @@ describe('production security probe response classification', () => {
   })
 
   it('fails when any required security header is missing', () => {
-    const responseHeaders = headers()
-    responseHeaders.delete('content-security-policy')
     const result = classifyProductionResponse({
       url: 'https://avenize.com/',
       status: 200,
-      headers: responseHeaders,
+      headers: headers({}, ['content-security-policy']),
     })
     expect(result.state).toBe('fail')
     expect(result.missing).toContain('content-security-policy')
