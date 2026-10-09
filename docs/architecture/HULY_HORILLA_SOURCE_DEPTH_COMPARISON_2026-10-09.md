@@ -70,10 +70,10 @@ Closed in `zzzzzzzzz_event_bus_duplicate_processing_guard.sql` (transaction-scop
 advisory lock + re-check). Tests: `tests/database/14_event_bus_duplicate_processing.sql`,
 `tests/database/15_event_bus_concurrent_dispatch.sh` (negative-tested).
 
-### Huly Gap 2 — documents had no generic attachment edge (P1, closed)
+### Huly Gap 2 — documents have no generic attachment edge (P1, proposed)
 
 Huly's `TAttachedDoc` lets any object own attachments through one shape.
-Avenize had that edge for comments but not for documents — `documents` had no
+Avenize has that edge for comments but not for documents — `documents` has no
 `entity_type`/`entity_id`, so modules worked around it four times over
 (`staff_documents`, `ticket_attachments`, `file_attachments`,
 `capture_attachments`). A document that cannot point at the deal, project,
@@ -81,11 +81,12 @@ invoice or employee it belongs to is exactly the "separate applications under
 one shell" failure, and the §16 rule that an Attachment primitive should not be
 ad-hoc tables.
 
-Closed in `20261009170000_document_generic_attachment_edge.sql`: additive
-nullable columns + partial index, membership-guarded `link_document` /
-`unlink_document`, and — the part that makes it one system — the edge is also
-written to `entity_relationships` via `link_entities`, so the relationship graph
-and impact analysis traverse documents like any other record.
+**Not implemented.** This document previously stated it was "closed in
+`20261009170000_document_generic_attachment_edge.sql`". Verified false: no such
+file exists on any git ref (`git log --all --diff-filter=A --
+'*document_generic_attachment_edge*'` returns nothing). No additive columns, no
+`link_document` RPC. The proposed shape is recorded in the findings summary
+below and deliberately left for its own reviewed change.
 
 ## Horilla — HR depth
 
@@ -122,9 +123,31 @@ in more depth.
 | H1 | Huly | Event bus applied side effects twice under concurrent dispatch | P0 | **Closed on main** |
 | H2 | Huly | `tasks.project_id` absent on every migrated database (998 `CREATE TABLE IF NOT EXISTS` no-op) | P0 | **Closed on main** |
 | H3 | Huly | Every `products` write raised `column "quantity" not found` (trigger named absent columns) | P0 | **Closed on main** |
-| H4 | Huly | Documents had no generic attachment edge (four workaround tables) | P1 | **Closed on `feat/connected-records-huly-depth`** — not yet on main |
+| H4 | Huly | Documents had no generic attachment edge (four workaround tables) | P1 | **PROPOSED — not implemented** |
 | H5 | Huly (session model) | Bare `signOut()` signed the user out of every device when cancelling MFA | P0 | **Closed on main** |
 | O1 | Horilla | None — HR identity, reporting, attendance, leave and documents are equivalent or stronger | — | No gap |
+
+### H4 is a proposal, not a closure
+
+An earlier draft of this document and a mid-session note both recorded H4 as
+"closed on `feat/connected-records-huly-depth`". That was checked and is
+**false**: `git ls-remote` resolves the branch, but
+`git log origin/main..origin/feat/connected-records-huly-depth` returns no
+commits — the branch carries nothing main does not already have — and
+`git log --all --diff-filter=A -- '*document_generic_attachment_edge*'` finds
+no such file on any ref. The migration was written into this document as a
+proposal and never authored.
+
+Recorded here as **PROPOSED** so the deliverable does not overclaim. The
+original benchmark (`HULY_DEEP_SOURCE_BENCHMARK_2026-10-09.md`) also recorded
+it as proposed; that reading was correct.
+
+Scope, if it is ever taken up: additive nullable `entity_type` / `entity_id` on
+`documents` plus an index, and a membership-guarded `link_document` RPC that
+verifies both rows share the caller's `business_id`, with `staff_documents` and
+`ticket_attachments` reading through it. It is a schema change on a heavily used
+table and belongs in its own reviewed change with its own tests. It degrades
+cross-module depth, not correctness or security — P1, not a launch blocker.
 
 ## What was deliberately not done
 
