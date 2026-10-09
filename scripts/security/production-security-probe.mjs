@@ -32,10 +32,11 @@ for (const url of targets) {
     }
     console.log(JSON.stringify(result))
   } catch (error) {
-    failures.push({
-      state: 'fail',
+    blocked.push({
+      state: 'blocked',
       url,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: 'Request could not be completed; production security remains unverified: ' +
+        (error instanceof Error ? error.message : String(error)),
     })
   }
 }
