@@ -14,6 +14,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { isPublicWebhookTarget } from '../_shared/outbound-webhook-url.ts'
 
 const MAX_BODY_BYTES = 256 * 1024
 const MAX_PAYLOAD_KEYS = 100
@@ -32,45 +33,6 @@ interface DispatchRequest {
   payload: Record<string, unknown>
   business_id?: string
   secret?: string
-}
-
-function isPrivateIp(host: string): boolean {
-  const value = host.toLowerCase().replace(/^\[|\]$/g, '')
-  if (value === 'localhost' || value === '127.0.0.1' || value === '0.0.0.0' || value === '::1') return true
-  if (/^127\./.test(value) || /^10\./.test(value) || /^192\.168\./.test(value)) return true
-  if (/^172\.(1[6-9]|2[0-9]|3[01])\./.test(value) || value.startsWith('169.254.')) return true
-  if (/^(fc|fd)[0-9a-f]{2}:/i.test(value) || /^fe8[0-9a-f]:/i.test(value)) return true
-  if (/^::ffff:(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/i.test(value)) return true
-  return false
-}
-
-function isInternalUrl(urlStr: string): boolean {
-  try {
-    const url = new URL(urlStr)
-    const host = url.hostname
-    if (url.protocol !== 'https:') return true
-    if (isPrivateIp(host)) return true
-    if (host.endsWith('.local') || host.endsWith('.internal')) return true
-    return false
-  } catch {
-    return true
-  }
-}
-
-async function resolvedPublicHost(hostname: string): Promise<boolean> {
-  if (isPrivateIp(hostname) || hostname.endsWith('.local') || hostname.endsWith('.internal')) return false
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return !isPrivateIp(hostname)
-  try {
-    const [a, aaaa] = await Promise.all([
-      Deno.resolveDns(hostname, 'A').catch(() => [] as string[]),
-      Deno.resolveDns(hostname, 'AAAA').catch(() => [] as string[]),
-    ])
-    const addresses = [...a, ...aaaa]
-    if (addresses.length === 0) return false
-    return addresses.every((address) => !isPrivateIp(address))
-  } catch {
-    return false
-  }
 }
 
 function buildOutboundHeaders(webhook: { auth_type: string; auth_header: string | null; auth_value: string | null }, event: string, timestamp: string): Record<string, string> {
@@ -198,7 +160,7 @@ serve(async (req) => {
         const startTime = Date.now()
 
         // SSRF check
-        if (isInternalUrl(webhook.url) || !(await resolvedPublicHost(new URL(webhook.url).hostname))) {
+        if (!(await isPublicWebhookTarget(webhook.url, (host, type) => Deno.resolveDns(host, type)))) {
           await supabase.from('webhook_logs').insert({
             webhook_id: webhook.id,
             event,
@@ -216,6 +178,7 @@ serve(async (req) => {
             headers: buildOutboundHeaders(webhook, event, timestamp),
             body: JSON.stringify(webhookPayload),
             signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+            redirect: 'manual',
           })
 
           const duration = Date.now() - startTime
