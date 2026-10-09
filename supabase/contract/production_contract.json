@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 625,
+    "functions": 628,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -5538,6 +5538,17 @@
     },
     {
       "kind": "function",
+      "name": "connected_records",
+      "defined_in": "20261009150000_connected_records_readable_graph.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_start_type text, p_start_id uuid, p_max_depth int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "continuity_status",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -8072,6 +8083,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_attachment_id uuid, p_event_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "link_document",
+      "defined_in": "20261009170000_document_generic_attachment_edge.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_document_id uuid, p_entity_type text, p_entity_id uuid"
       ]
     },
     {
@@ -10876,6 +10898,17 @@
     },
     {
       "kind": "function",
+      "name": "unlink_document",
+      "defined_in": "20261009170000_document_generic_attachment_edge.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_document_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "unlock_achievement",
       "defined_in": "011_gamification.sql",
       "repairable": false,
@@ -11677,6 +11710,9 @@
     "confirm_receipt": [
       "p_receipt_id uuid"
     ],
+    "connected_records": [
+      "p_business_id uuid, p_start_type text, p_start_id uuid, p_max_depth int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -12374,6 +12410,9 @@
     ],
     "link_capture_to_event": [
       "p_attachment_id uuid, p_event_id uuid"
+    ],
+    "link_document": [
+      "p_document_id uuid, p_entity_type text, p_entity_id uuid"
     ],
     "link_entities": [
       "p_business_id uuid, p_source_type text, p_source_id uuid, p_relationship text, p_target_type text, p_target_id uuid, p_origin text, p_confidence numeric, p_metadata jsonb"
@@ -13143,6 +13182,9 @@
     "trust_index": [
       "p_business_id uuid"
     ],
+    "unlink_document": [
+      "p_document_id uuid"
+    ],
     "unlock_achievement": [
       "p_user_id uuid, p_achievement_id uuid"
     ],
@@ -13595,6 +13637,7 @@
       "compute_business_health",
       "compute_ebitda",
       "confirm_receipt",
+      "connected_records",
       "continuity_status",
       "convenience_index",
       "convert_currency",
@@ -13690,6 +13733,7 @@
       "join_meeting",
       "leave_meeting",
       "link_capture_to_event",
+      "link_document",
       "link_meeting_to_crm",
       "list_accessible_modules",
       "list_capture_attachments",
@@ -13813,6 +13857,7 @@
       "transition_operational_intelligence_case",
       "trial_assistance",
       "trust_health",
+      "unlink_document",
       "update_leave_balance",
       "update_platform_incident",
       "update_platform_threshold",
