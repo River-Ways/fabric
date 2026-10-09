@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, Phone, MapPin, Clock, MessageSquare, Users, HelpCircle, Bug, Lightbulb, Send, CheckCircle } from 'lucide-react'
+import { ArrowLeft, Mail, MessageSquare, Users, HelpCircle, Bug, Lightbulb, Send, CheckCircle } from 'lucide-react'
 
 type ContactType = 'general' | 'support' | 'sales' | 'feedback' | 'bug'
 
@@ -16,8 +16,9 @@ export default function Contact() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    const body = `Name: ${name}\nReply email: ${email}\nCategory: ${contactType}\n\n${message}`
+    const mailto = `mailto:hello@avenize.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    window.location.href = mailto
     setSubmitted(true)
     setLoading(false)
   }
@@ -52,9 +53,9 @@ export default function Contact() {
             <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-6">
               <CheckCircle className="w-8 h-8 text-[var(--av-success)]" />
             </div>
-            <h2 className="text-2xl font-bold text-black mb-2">Message Sent!</h2>
+            <h2 className="text-2xl font-bold text-black mb-2">Email draft prepared</h2>
             <p className="text-black mb-6 max-w-md mx-auto">
-              Thank you for contacting us. Our team will get back to you within 24 hours.
+              Your email app should open with a draft addressed to hello@avenize.com. Review and send it there; Avenize has not received your message unless you send the email.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
@@ -67,7 +68,7 @@ export default function Contact() {
                 }}
                 className="px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
               >
-                Send Another Message
+                Prepare Another Email
               </button>
               <Link
                 to="/"
@@ -115,33 +116,7 @@ export default function Contact() {
                     </div>
                   </div>
                 </div>
-                <div className="bg-white rounded-xl border border-black/5 p-4">
-                  <div className="flex items-center gap-3 text-sm">
-                    <Phone className="w-5 h-5 text-black" />
-                    <div>
-                      <p className="text-black">Phone</p>
-                      <a href="tel:+14155551234" className="text-[var(--av-primary)] hover:underline">(415) 555-1234</a>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-black/5 p-4">
-                  <div className="flex items-center gap-3 text-sm">
-                    <Clock className="w-5 h-5 text-black" />
-                    <div>
-                      <p className="text-black">Support Hours</p>
-                      <p className="text-black">Mon-Fri, 9am-6pm PST</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-black/5 p-4">
-                  <div className="flex items-center gap-3 text-sm">
-                    <MapPin className="w-5 h-5 text-black" />
-                    <div>
-                      <p className="text-black">Address</p>
-                      <p className="text-black">San Francisco, CA</p>
-                    </div>
-                  </div>
-                </div>
+
               </div>
             </div>
 
