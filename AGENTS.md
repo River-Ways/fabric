@@ -5823,3 +5823,112 @@ token is valid and repo-scoped; the 403s are permission scope.
 limit is not `$0`; then re-run `.github/workflows/runner-probe.yml` (single job,
 no dependencies). `PROBE COMPLETED SUCCESSFULLY` = allocation recovered.
 NOTE: the probe must land on `main` to be `workflow_dispatch`-able.
+
+---
+
+## Session (2026-10-08): Runner-allocation blocker closed as far as code can reach + PR #405 merged
+
+Directive: resolve the GitHub Actions runner-allocation blocker without paid
+usage, without weakening tests, without paid dependencies; then verify and close
+PR #405. Constraint: GitHub Free, $0 spending limit, 2,000/2,000 min consumed.
+
+### Root cause is proven, and it is not fixable from the repository
+Every job of every workflow on every commit fails with `runner_id: 0`,
+`runner_name: ""`, `steps: []`, in ~3-6s. Failure happens BEFORE runner
+allocation, so run `conclusion: failure` is indistinguishable from a real test
+failure in the UI. `runner_id` is the only allocation-proof field; the earlier
+`CI_RUNNER_OUTAGE.md` analysis read run conclusions and reached the wrong onset.
+
+GitHub's own documentation states the mechanism: with no valid payment method,
+"usage is blocked once you use up your quota". The allowance is exhausted, so
+GitHub allocates nothing. No workflow edit can restore allocation.
+
+### What the repository CAN do, and did: stop exhausting the allowance
+`platform-ops-cron.yml` and `avenize-control-plane.yml` each ran hourly (48
+scheduled runs/day), each doing a full `npm ci` plus a production gate. Their
+actual check already runs in-database via pg_cron at 5-minute resolution for
+zero Actions minutes, so the workflow is only a backstop. Moved both to every 6
+hours. Scheduled runs/day: **51 -> 11.1 (~22 min/day, ~669 min/month)**.
+
+`scripts/check-ci-burn-budget.mjs` (new) enforces this: it enumerates
+`.github/workflows/*.yml` with `readdirSync`, so a NEW scheduled workflow is
+covered automatically, and fails if any schedule fires >8x/day or total
+scheduled burn exceeds the daily budget. Wired into `ci.yml`'s agent-harness job
+(no `npm ci` needed). Negative-tested: restoring hourly -> exit 1.
+
+Scope is deliberately limited to scheduled triggers. A cron run is never a
+required status check, so reducing it cannot deadlock a PR. Push/pull_request
+triggers are untouched: branch protection is unreadable from here (403), and
+narrowing a required check could leave it permanently "Expected" and block every
+PR. That trade-off was made explicitly, not overlooked.
+
+### The measurement trap (worth remembering)
+Summing apparent job durations across runs that never got a runner inflates the
+total to ~2,000 minutes, which coincidentally matches the quota and makes the
+arithmetic look like proof. It is not: only `runner_id > 0` is billable, and a
+zero-runner job consumes nothing. Always check `runner_id` before quoting a
+minute total.
+
+### Self-hosted: the only zero-cost lane, and it is unavailable
+GitHub documents self-hosted runners as "free to use with GitHub Actions" and
+they do not consume the included minutes, so they would restore CI immediately
+at $0. Verified not available: the lane `[self-hosted, avenize-free]` queued
+43.4 min with `runner_name: ""` and 0 steps; a fresh dispatch today is still
+queued; the token cannot list runners (403). This needs a machine registered to
+the repository, which is an owner action.
+
+### PR #405 verified against the source, then merged
+Verified each substantive claim in the PR body rather than trusting it:
+`signOutAllDevices()` uses `{ scope: 'global' }` while `signOut()` keeps
+`{ scope: 'local' }`; `my_security_events` is `security definer` with
+`set search_path = ''` and the predicate pinned to `(select auth.uid())`;
+`security_audit_log` client grants stay revoked (no client SELECT policy added).
+Ran the PR's own regression suite on postgres:15 -
+`tests/database/08_security_event_isolation.sql` -> ALL CHECKS PASSED - and
+negative-tested `scripts/check_session_lifecycle.py` (breaking the global scope
+-> exit 1). Merged as squash `4864248` (repo convention is squash).
+
+### Rebase collisions resolved (three rounds)
+main moved 4, then 2, then 2 more commits during this session. Conflicts:
+`AGENTS.md` (session logs - kept both sides, chronological), `Attendance.tsx`
+(kept main's copy naming the recovery action), `SecuritySettings.tsx` (kept the
+provider-based `signOutAllDevices` implementation and removed main's superseded
+`signOutEverywhere` + its now-dead state), `attendanceSession.test.ts` (kept BOTH
+describe blocks - main's single-open-session invariant and mine), and the
+GENERATED artifacts (`production_contract.json`, `contract_integrity_seed.sql`,
+`rpc-manifest.json`, `index-manifest.json`). Generated artifacts are never
+hand-merged: restored from main and regenerated, then committed only after a
+second regeneration produced an empty diff (determinism).
+
+Also regenerated the constitution manifests that my own commits made stale:
+`emit_inventory_low` is now defined by
+`20261008120000_repair_inventory_low_field_resolution.sql`, and the
+shadowed-column reconcile adds `uq_user_achievements_user_key`.
+
+### Verified on merged main 4864248
+typecheck 0; **unit 1168/1168 (120 files)**; lint 0 errors; build 0 (incl.
+dependency integrity + security:all); governance contracts/security/standalone
+PASS; brand constitution PASS; design intelligence PASS; codebase-closure PASS;
+agent harness PASS; schema drift 0; session lifecycle contract HOLDS; burn guard
+within budget (11.1/day); both DB suites pass on postgres:15; working tree clean;
+**no dependency change** (package.json/lockfile untouched).
+
+`avenize:ui:constitution` reports 42 R1 token conflicts, and
+`verify:migrations` cannot connect to a DB locally. Both are PRE-EXISTING and
+unrelated: verified by running the same gate against a clean `origin/main`
+worktree (identical 42), and this branch touches zero CSS files.
+
+### Still blocked (owner action, unchanged)
+Runners stay unallocated until the included allowance resets at the start of the
+next billing cycle, or a payment method / self-hosted runner is added. Until
+then every workflow shows red for a reason that is not the code; the local gate
+matrix above is the evidence. The burn reduction prevents recurrence once the
+allowance resets - without it, 51 scheduled runs/day would exhaust it again.
+
+### PR #407 (parallel session) left open
+`fix/migration-replay-idempotency-and-shadowed-columns` solves the same
+shadowed-column class with a different mechanism (generator + baseline ratchet,
+`scripts/check_shadowed_table_definitions.py`) and shares the generated
+artifacts. It does not collide on migration filenames with the merged work, and
+it is its own session's scope - not touched here.
+
