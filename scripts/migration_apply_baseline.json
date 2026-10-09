@@ -1,14 +1,4 @@
 {
   "description": "Legacy migrations that do not apply cleanly from scratch. The CI migration gate fails on any failure NOT listed here. Remove entries as they are repaired (the gate reports them).",
-  "known_failures": [
-    "20260912223927_security_launch_hardening_v3.sql",
-    "20260913030000_sarah_action_approval_layer.sql",
-    "20260914165608_security_privileged_identifier_binding_v1.sql",
-    "20260914165822_security_auth_rate_limit_reset_boundary_v1.sql",
-    "20260914165845_security_internal_rpc_boundary_v1.sql",
-    "20260914172247_security_harden_financial_audit_sink_v1.sql",
-    "20260916181000_security_redteam_closure.sql",
-    "20260916190000_security_internal_table_api_lockdown.sql",
-    "20260916192000_security_remove_remaining_current_user_guards.sql"
-  ]
+  "known_failures": []
 }
