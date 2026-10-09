@@ -13,11 +13,17 @@
 -- graph, CRM -> Finance, Employee -> Activity, and the notification/reporting
 -- surfaces downstream.
 --
--- The matrix also asserts the two correctness properties the closeout
--- standard requires, which a happy-path test would miss:
+-- The matrix also asserts the correctness properties the closeout standard
+-- requires, which a happy-path test would miss:
 --   * IDEMPOTENCE  - replaying the same operation must not duplicate effects
---   * RETRYABILITY - a failed handler must be recorded and the event must
---                    remain eligible for retry
+--   * RETRYABILITY - a failed handler must be recorded, and the retry must be
+--                    exercised: it must re-fail honestly rather than quietly
+--                    succeed
+--   * AUTHORIZATION- both caller classes behave as intended: an internal
+--                    (no-JWT) caller may write to the graph, a non-member
+--                    browser caller may not. Asserting only one half would
+--                    pass a fix that unblocked internal callers by also
+--                    unblocking everyone else.
 --
 -- Every assertion is written to fail loudly. Run with ON_ERROR_STOP=1.
 --
@@ -56,7 +62,12 @@ declare
   -- journey 4 (failure + retry)
   v_fail_event uuid;
   v_err        text;
+  v_err2       text;
+  v_invoke_before integer;
+  v_invoke_after  integer;
   v_processed  boolean;
+  v_edges_before integer;
+  v_edges_after  integer;
 
   -- journey 5 (tenant isolation)
   v_leak       integer;
@@ -240,10 +251,23 @@ begin
   ---------------------------------------------------------------------------
   -- Register a handler that always fails, then emit its event type. The
   -- handler is created here rather than assumed, so the test is self-contained.
+  --
+  -- It records each invocation, which is the only reliable way to observe a
+  -- retry: process_business_event clears processing_error at the START of every
+  -- dispatch, so the error text cannot grow across runs.
+  --
+  -- A temp TABLE cannot record it - the handler's own raise unwinds the
+  -- subtransaction around it and the insert is rolled back with the failure.
+  -- A sequence is non-transactional, so nextval survives the rollback and is
+  -- the honest counter here.
+  execute 'create sequence if not exists journey_invocation_seq';
+  execute 'alter sequence journey_invocation_seq restart with 1';
+
   execute $fn$
     create or replace function public.journey_failing_handler(p_event_id uuid)
     returns void language plpgsql as $body$
     begin
+      perform nextval('journey_invocation_seq');
       raise exception 'journey handler intentionally failed';
     end;
     $body$;
@@ -263,11 +287,30 @@ begin
     v_fail := v_fail || E'\nJOURNEY 4: failing handler was not recorded (silent failure)';
   end if;
 
-  -- Retryability: the event must NOT be considered settled-and-done, because
-  -- it still carries an error. A second dispatch must therefore re-run.
-  select processed into v_processed from public.business_events where id = v_fail_event;
-  if v_processed is true and coalesce(v_err, '') = '' then
-    v_fail := v_fail || E'\nJOURNEY 4: failed event marked settled with no error (retry would be skipped)';
+  execute 'select last_value from journey_invocation_seq' into v_invoke_before;
+
+  if coalesce(v_invoke_before, 0) < 1 then
+    v_fail := v_fail || E'\nJOURNEY 4: handler was never invoked (failure was not real)';
+  end if;
+
+  -- Retryability, tested BEHAVIOURALLY: a second dispatch must actually
+  -- re-invoke the handler. Observing the invocation counter is the honest
+  -- evidence - reading processing_error or processed would pass even if the
+  -- retry path never re-ran anything.
+  perform public.process_business_event(v_fail_event);
+
+  execute 'select last_value from journey_invocation_seq' into v_invoke_after;
+
+  if coalesce(v_invoke_after, 0) <= coalesce(v_invoke_before, 0) then
+    v_fail := v_fail || E'\nJOURNEY 4: retry did not re-run the handler (no second invocation)';
+  end if;
+
+  -- The failure must survive the retry. A retry that left the errored event
+  -- settled-and-clean would silently drop the failure forever.
+  select coalesce(processing_error, '') into v_err2
+  from public.business_events where id = v_fail_event;
+  if v_err2 = '' then
+    v_fail := v_fail || E'\nJOURNEY 4: retry erased the failure (a failed retry must not look like success)';
   end if;
 
   ---------------------------------------------------------------------------
@@ -284,6 +327,60 @@ begin
     v_fail := v_fail || format(
       E'\nJOURNEY 5: cross-tenant relationship leak (%s rows under other business)', v_leak);
   end if;
+
+  ---------------------------------------------------------------------------
+  -- JOURNEY 8: AUTHORIZATION OF BOTH CALLER CLASSES
+  --
+  -- The fix under test changes WHO may write to the graph, so the matrix must
+  -- assert both halves. A fix that unblocks internal callers by also
+  -- unblocking anonymous ones would pass every other journey here.
+  --
+  -- Internal (no JWT): the event bus, cron jobs and edge functions carry no
+  -- claims. link_entities must write for them.
+  -- Browser (non-member): a session with claims for a different business must
+  -- be refused.
+  ---------------------------------------------------------------------------
+  select count(*) into v_edges_before
+  from public.entity_relationships where business_id = v_other_biz;
+
+  -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
+  -- trigger or a service-role edge function would present.
+  perform set_config('request.jwt.claims', '', false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: internal (no-JWT) caller could not write to the graph - the defect is NOT fixed';
+  end if;
+
+  -- Leave the fixture as found. J5 asserts v_other_biz holds zero edges, so a
+  -- probe edge left behind here would make the next run of this matrix fail
+  -- for the wrong reason - the self-isolation defect this file already hit
+  -- once. Restore claims too, since set_config with is_local=false persists.
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claims', '', false);
+
+  -- Browser caller with claims for a DIFFERENT business must still be refused.
+  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller wrote to another tenant''s graph';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
@@ -307,6 +404,7 @@ begin
   -- Clean up the fixture handler so the DB is left as found.
   delete from public.business_event_handlers where event_type = 'JourneyAlwaysFails';
   drop function if exists public.journey_failing_handler(uuid);
+  execute 'drop sequence if exists journey_invocation_seq';
 
   if v_fail <> '' then
     raise exception 'CROSS-MODULE JOURNEY MATRIX FAILED:%', v_fail;
@@ -317,9 +415,10 @@ begin
     v_rels, v_rel_deal_customer, v_rel_deal_owner, v_rel_deal_invoice;
   raise notice '  J2 event settled       : processed=%', v_processed;
   raise notice '  J3 Employee->graph     : edges touching staff=%', v_emp_rels;
-  raise notice '  J4 failure+retry       : error recorded, event retryable';
+  raise notice '  J4 failure+retry       : error recorded, retry re-failed honestly';
   raise notice '  J5 tenant isolation    : 0 cross-tenant rows';
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
+  raise notice '  J8 caller authorization: internal(no-JWT) allowed, non-member refused';
 end
 $journeys$;
