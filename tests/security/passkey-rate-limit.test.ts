@@ -11,7 +11,7 @@ describe('passkey IP rate limiter', () => {
       { maxAttempts: 10, windowSeconds: 300, lockoutSeconds: 900 },
     )
     expect(result.allowed).toBe(true)
-    const args = rpc.mock.calls[0][1]
+    const args = rpc.mock.calls[0][1] as { p_identifier: string }
     expect(args.p_identifier).not.toContain('203.0.113.9')
     expect(args.p_identifier).toMatch(/^passkey-ip-v1:[0-9a-f]{64}$/)
   })
