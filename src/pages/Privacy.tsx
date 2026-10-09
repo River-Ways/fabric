@@ -78,7 +78,7 @@ export default function Privacy() {
             <section>
               <h2>3. Information Sharing</h2>
               <p>
-                We do not sell, trade, or otherwise transfer your personal information to third parties, except in the following circumstances:
+                We may share personal information with third parties in the following circumstances:
               </p>
               <ul>
                 <li><strong>With Your Consent:</strong> When you have given explicit permission</li>
