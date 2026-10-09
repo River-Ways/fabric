@@ -146,7 +146,7 @@ export default function Privacy() {
             <section>
               <h2>9. International Transfers</h2>
               <p>
-                Your information may be transferred to and processed in countries other than your country of residence. The locations involved and the safeguards required for a particular transfer depend on the services and providers used. Avenize must confirm the applicable transfer arrangements for the relevant service before making a specific compliance representation.
+                Your information may be transferred to and processed in countries other than your country of residence. The safeguards applicable to a particular transfer depend on the destination, recipient, and applicable law. Contact privacy@avenize.com for information about transfers relevant to your account.
               </p>
             </section>
 
