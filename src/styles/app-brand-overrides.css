@@ -23,17 +23,6 @@
   --av-atmosphere: none;
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: var(--av-font-sans);
-  --avenize-gradient-start: #111111;
-  --avenize-gradient-mid: #111111;
-  --avenize-gradient-end: #111111;
-  --avenize-sales: #111111;
-  --avenize-finance: #157342;
-  --avenize-projects: #845400;
-  --avenize-hr: #52525B;
-  --avenize-communication: #71717A;
-  --avenize-ai: #3F3F46;
-  --avenize-automation: #52525B;
-  --avenize-analytics: #71717A;
 }
 
 [data-avenize-surface="app"] body,

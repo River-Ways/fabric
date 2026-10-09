@@ -187,11 +187,42 @@ def _normalise(value: str) -> str:
     return text
 
 
+def declared_token_layers() -> list[str]:
+    """The stylesheets the registry declares as governing the token foundation.
+
+    A token redeclared across files the registry already names is not drift: the
+    layering is the design (foundation -> brand -> runtime_override), and which
+    value wins is a recorded decision rather than an accident of import order.
+    A conflict that involves a file the registry does NOT name is still drift,
+    because nothing establishes that the override was intended.
+
+    Returns repo-relative posix paths, ordered as declared.
+    """
+    try:
+        config = json.loads(read(REGISTRY))
+    except (OSError, ValueError):
+        return []
+    tokens = config.get("tokens")
+    if not isinstance(tokens, dict):
+        return []
+    layers: list[str] = []
+    for key in ("foundation", "brand", "runtime_override"):
+        value = tokens.get(key)
+        if isinstance(value, str):
+            layers.append(value)
+    extra = tokens.get("runtime_layers")
+    if isinstance(extra, list):
+        layers.extend(v for v in extra if isinstance(v, str))
+    # Root declarations are keyed by basename, so compare on basename.
+    return [Path(v).name for v in layers]
+
+
 def check_undefined_tokens(stylesheets: set[Path]) -> list[str]:
     # token -> {scope: value}; scope 'root' is global, anything else is a theme.
     root_values: dict[str, dict[str, str]] = {}
     declared: dict[str, set[str]] = {}
     referenced: dict[str, set[str]] = {}
+    layers = set(declared_token_layers())
 
     scanned = sorted(stylesheets | {SRC / "index.css"})
     for path in scanned:
@@ -231,11 +262,22 @@ def check_undefined_tokens(stylesheets: set[Path]) -> list[str]:
             continue
         values = {_normalise(v) for v in by_file.values()}
         if len(values) > 1:
+            # A redeclaration spanning ONLY registry-declared layers is the
+            # documented precedence (foundation -> brand -> runtime_override),
+            # so the winner is decided by design. Anything else is drift.
+            if layers and set(by_file).issubset(layers):
+                continue
+            undeclared = sorted(f for f in by_file if f not in layers)
             detail = "; ".join(f"{f}={v}" for f, v in sorted(by_file.items()))
+            hint = (
+                f"undeclared layer(s): {', '.join(undeclared)} — declare the file "
+                "in the registry's tokens block, or move the value to the token foundation"
+                if undeclared
+                else "resolve to one value or scope the override to a selector"
+            )
             failures.append(
                 f"CONFLICTING TOKEN {token} declared at root scope in {len(by_file)} files "
-                f"({detail}) — the winner is decided by import order; resolve to one value "
-                "or scope the override to a selector"
+                f"({detail}) — the winner is decided by import order; {hint}"
             )
     return failures
 

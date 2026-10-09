@@ -40,10 +40,14 @@
     }
   },
   "tokens": {
-    "$comment": "The token foundation. Components must consume these, never re-declare.",
+    "$comment": "The token foundation. Components must consume these, never re-declare. `foundation`/`brand`/`runtime_override` are the precedence order for a token redeclared across them; `runtime_layers` names further sheets that legitimately re-declare foundation tokens at :root. A conflict involving a sheet NOT named here is drift and fails the gate.",
     "foundation": "src/styles/avenize-design-constitution.css",
     "brand": "src/styles/avenize-brand.css",
-    "runtime_override": "src/styles/avenize-brand-final.css"
+    "runtime_override": "src/styles/avenize-brand-final.css",
+    "runtime_layers": [
+      "src/styles/avenize-visual-system.css",
+      "src/styles/organism.css"
+    ]
   },
   "baseline": {
     "$comment": "Ratchet. Records permitted known exceptions that only burn down. Keys are check ids.",
