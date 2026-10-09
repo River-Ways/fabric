@@ -2,6 +2,7 @@
 // Secret-gated endpoint for scheduled platform health checks.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { hasValidSecretHeader } from '../_shared/request-secret.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -42,8 +43,9 @@ serve(async (req) => {
   }
 
   const cronSecret = Deno.env.get('PLATFORM_HEALTH_CRON_SECRET')
-  const provided = req.headers.get('x-cron-secret') || new URL(req.url).searchParams.get('secret')
-  if (!cronSecret || !provided || provided !== cronSecret) {
+  // Never accept a privileged secret in the URL: URLs may be logged by proxies,
+  // monitoring systems and browser history. The shared header check fails closed.
+  if (!hasValidSecretHeader(req.headers, 'x-cron-secret', cronSecret)) {
     return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 
