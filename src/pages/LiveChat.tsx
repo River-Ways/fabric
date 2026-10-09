@@ -171,6 +171,10 @@ export default function LiveChatPage() {
       )
     } catch (error) {
       console.error('Error marking as read:', error)
+      // The local badge is only cleared on success, so the UI still shows the
+      // unread count — but say the save failed rather than leaving the user to
+      // wonder why it keeps coming back.
+      showToast('That conversation could not be marked as read — please try again.', 'error')
     }
   }
 

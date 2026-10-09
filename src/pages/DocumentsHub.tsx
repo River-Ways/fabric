@@ -195,6 +195,7 @@ export default function DocumentsHub() {
       await fetchFolders()
     } catch (error) {
       console.error('Error creating folder:', error)
+      alert('That folder could not be created — please try again.')
     }
   }
 

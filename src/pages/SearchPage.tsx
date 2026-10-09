@@ -43,6 +43,7 @@ export default function SearchPage() {
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([])
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const [entityFilter, setEntityFilter] = useState<string[]>([])
+  const [searchError, setSearchError] = useState<string | null>(null)
   const [showSaveModal, setShowSaveModal] = useState(false)
   const [saveName, setSaveName] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(-1)
@@ -82,6 +83,7 @@ export default function SearchPage() {
     setLoading(true)
     setShowSuggestions(false)
     setSelectedIndex(-1)
+    setSearchError(null)
 
     try {
       const searchResults = await search(searchQuery, entityFilter.length > 0 ? entityFilter : undefined)
@@ -93,6 +95,8 @@ export default function SearchPage() {
       localStorage.setItem('recent_searches', JSON.stringify(recent))
     } catch (e) {
       console.error('Search failed:', e)
+      setResults([])
+      setSearchError('Search is unavailable right now. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -281,6 +285,12 @@ export default function SearchPage() {
       {/* Results / Empty State */}
       {loading ? (
         <AvenizeState kind="loading" title="Searching" description="Looking across your business records." />
+      ) : searchError ? (
+        <AvenizeState
+          kind="error"
+          title="Search is unavailable"
+          description={searchError}
+        />
       ) : results.length > 0 ? (
         <div className="space-y-3">
           {/* Result Actions */}

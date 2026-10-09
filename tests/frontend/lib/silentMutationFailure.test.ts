@@ -187,3 +187,40 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn).toMatch(/Reminders could not be sent/)
   })
 })
+
+// §23 — a failure must tell the user what happened and what they can do next.
+// The gate (scripts/check_silent_catch.mjs) enforces this across src/pages;
+// these lock the contract for the handlers fixed alongside it, so a regression
+// is caught by the unit suite as well as the gate.
+describe('an action handler does not fail silently', () => {
+  const ACTIONS: Array<[string, RegExp]> = [
+    ['Announcements', /That announcement could not be dismissed/],
+    ['Announcements', /could not be marked as read/],
+    ['AssetManagement', /That asset could not be saved/],
+    ['CommentsAndTimeline', /That reaction could not be saved/],
+    ['CurrencyExchange', /That exchange rate could not be saved/],
+    ['DocumentsHub', /That folder could not be created/],
+    ['ExpenseClaims', /That claim could not be submitted/],
+    ['LeaseManagement', /That lease could not be created/],
+    ['LeaseManagement', /could not be marked as paid/],
+    ['LeaveManagement', /That leave request could not be submitted/],
+    ['LiveChat', /could not be marked as read/],
+    ['MaintenanceRequests', /That request could not be created/],
+    ['MaintenanceRequests', /That status could not be saved/],
+    ['WorkflowBuilder', /That workflow could not be saved/],
+    ['WorkflowBuilder', /That workflow could not be updated/],
+  ]
+
+  it.each(ACTIONS)('%s reports the failure to the user', (page, message) => {
+    expect(read(`src/pages/${page}.tsx`)).toMatch(message)
+  })
+
+  it('SearchPage: shows an error state instead of an empty result set', () => {
+    const src = read('src/pages/SearchPage.tsx')
+    expect(src).toMatch(/const \[searchError, setSearchError\]/)
+    expect(src).toMatch(/setSearchError\('Search is unavailable right now/)
+    // The error state must render ahead of the "no results" branch, or a failed
+    // search still looks like a search that found nothing.
+    expect(src.indexOf('searchError ?')).toBeLessThan(src.indexOf('results.length > 0 ? ('))
+  })
+})

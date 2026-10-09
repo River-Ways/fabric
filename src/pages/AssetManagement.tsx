@@ -372,6 +372,7 @@ function AssetModal({
       onSuccess()
     } catch (e) {
       console.error('Failed to add asset:', e)
+      alert('That asset could not be saved — please try again.')
     } finally {
       setSubmitting(false)
     }

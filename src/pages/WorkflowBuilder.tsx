@@ -208,6 +208,7 @@ export default function WorkflowBuilderPage() {
       await loadWorkflows()
     } catch (e) {
       console.error('Failed to save workflow:', e)
+      alert('That workflow could not be saved — please try again.')
     }
   }
 
@@ -258,6 +259,7 @@ export default function WorkflowBuilderPage() {
       await loadWorkflows()
     } catch (e) {
       console.error('Failed to toggle workflow:', e)
+      alert('That workflow could not be updated — please try again.')
     }
   }
 

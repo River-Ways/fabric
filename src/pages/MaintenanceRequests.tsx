@@ -135,6 +135,7 @@ export default function MaintenanceRequests() {
       fetchRequests()
     } catch (error) {
       console.error('Error creating request:', error)
+      alert('That request could not be created — please try again.')
     }
   }
 
@@ -154,6 +155,7 @@ export default function MaintenanceRequests() {
       fetchRequests()
     } catch (error) {
       console.error('Error updating status:', error)
+      alert('That status could not be saved — please try again.')
     }
   }
 

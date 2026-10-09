@@ -164,6 +164,7 @@ export default function LeaseManagement() {
       fetchLeases()
     } catch (error) {
       console.error('Error creating lease:', error)
+      alert('That lease could not be created — please try again.')
     }
   }
 
@@ -181,6 +182,7 @@ export default function LeaseManagement() {
       fetchLeases()
     } catch (error) {
       console.error('Error marking payment:', error)
+      alert('That payment could not be marked as paid — please try again.')
     }
   }
 

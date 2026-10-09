@@ -433,6 +433,7 @@ function ExpenseModal({
       onSuccess()
     } catch (e) {
       console.error('Failed to submit:', e)
+      alert('That claim could not be submitted — please try again.')
     } finally {
       setSubmitting(false)
     }

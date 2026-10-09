@@ -448,6 +448,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
       loadData()
     } catch (e) {
       console.error('Failed to react:', e)
+      showToast('That reaction could not be saved — please try again.', 'error')
     }
   }
 

@@ -145,6 +145,7 @@ export default function AnnouncementsPage() {
       loadData()
     } catch (e) {
       console.error('Failed to dismiss:', e)
+      alert('That announcement could not be dismissed — please try again.')
     }
   }
 
@@ -159,6 +160,7 @@ export default function AnnouncementsPage() {
       loadData()
     } catch (e) {
       console.error('Failed to mark viewed:', e)
+      alert('That could not be marked as read — please try again.')
     }
   }
 

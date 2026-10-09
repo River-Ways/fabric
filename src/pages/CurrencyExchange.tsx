@@ -127,6 +127,7 @@ export default function CurrencyExchangePage() {
       loadRates()
     } catch (e) {
       console.error('Failed to add rate:', e)
+      alert('That exchange rate could not be saved — please try again.')
     }
   }
 

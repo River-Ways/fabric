@@ -496,6 +496,7 @@ function LeaveRequestModal({
       onSuccess()
     } catch (e) {
       console.error('Failed to submit leave request:', e)
+      showToast('That leave request could not be submitted — please try again.', 'error')
     } finally {
       setSubmitting(false)
     }
