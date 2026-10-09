@@ -88,6 +88,12 @@ BEGIN
                           WHERE t.id = r.entity_id AND t.business_id = p_business_id)
         WHEN 'project' THEN (SELECT pr.name FROM public.projects pr
                              WHERE pr.id = r.entity_id AND pr.business_id = p_business_id)
+        -- Documents are a first-class connection: a deal links to its contract
+        -- through the generic attachment edge. Without this branch the row is
+        -- dropped by the title filter below and the document is invisible on the
+        -- record it belongs to — the exact island this surface exists to remove.
+        WHEN 'document' THEN (SELECT d.name FROM public.documents d
+                              WHERE d.id = r.entity_id AND d.business_id = p_business_id)
         ELSE NULL
       END AS title,
       CASE r.entity_type
@@ -105,6 +111,8 @@ BEGIN
                           WHERE t.id = r.entity_id AND t.business_id = p_business_id)
         WHEN 'project' THEN (SELECT pr.status FROM public.projects pr
                              WHERE pr.id = r.entity_id AND pr.business_id = p_business_id)
+        WHEN 'document' THEN (SELECT COALESCE(d.file_type, d.category) FROM public.documents d
+                              WHERE d.id = r.entity_id AND d.business_id = p_business_id)
         ELSE NULL
       END AS subtitle
     FROM reachable r

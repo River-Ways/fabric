@@ -52,9 +52,25 @@ describe('document generic attachment edge (Gap 2)', () => {
     // The whole point: the document stops being an island reachable by nothing.
     expect(sql).toMatch(/link_entities\(/)
     expect(sql).toMatch(/'document'/)
-    expect(sql).toMatch(/'attached_to'/)
+    expect(sql).toMatch(/'has_document'/)
     // Best-effort: a graph failure must never lose the attachment itself.
     expect(sql).toMatch(/EXCEPTION WHEN others THEN NULL/)
+  })
+
+  it('writes the edge entity -> document, the direction traversal actually follows', () => {
+    // Direction is the difference between a working feature and a dead one.
+    // recursive_neighbors walks FORWARD ONLY and every other edge in the graph
+    // points from the record you open to the record it reveals (deal -> customer,
+    // deal -> invoice). Writing document -> deal leaves the document reachable
+    // only from the document, so opening the deal never shows its contract.
+    // A test that only checked "some edge exists" or "the string 'document'
+    // appears" passed while that was broken — assert the argument order.
+    const call = sql.match(
+      /link_entities\(\s*v_business,\s*btrim\(lower\(p_entity_type\)\),\s*p_entity_id,\s*'has_document',\s*'document',\s*p_document_id/s)
+    expect(call).not.toBeNull()
+    // And the reversed form must not be present anywhere.
+    expect(sql).not.toMatch(
+      /link_entities\(\s*v_business,\s*'document',\s*p_document_id/s)
   })
 
   it('guards the GRANT so the file does not abort on a bare Postgres', () => {

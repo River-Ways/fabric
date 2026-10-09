@@ -114,7 +114,17 @@ def main():
             sql_body = body.strip().rstrip(';')
             guard_ret = 'RETURN;' if setof else 'RETURN NULL;'
             ret_stmt = ('RETURN QUERY ' + sql_body + ';') if setof else ('RETURN (' + sql_body + ');')
-            new_body = '\nBEGIN\n' + guard_line(bparam).replace('RETURN;', guard_ret) + '\n  ' + ret_stmt + '\nEND;\n'
+            # Declaring `RETURNS TABLE(...)` in SQL creates OUTPUT COLUMNS; the
+            # same declaration in plpgsql creates VARIABLES. A bare identifier
+            # that is ambiguous between such a variable and a real column then
+            # raises `column reference "x" is ambiguous` at EXECUTION time — the
+            # function creates and applies cleanly, so nothing upstream catches
+            # it. `#variable_conflict use_column` tells plpgsql to prefer the
+            # column, which is what the original SQL body meant. Every sql->plpgsql
+            # rewrite needs this, so it is emitted here rather than patched later.
+            new_body = ('\n#variable_conflict use_column\nBEGIN\n'
+                        + guard_line(bparam).replace('RETURN;', guard_ret)
+                        + '\n  ' + ret_stmt + '\nEND;\n')
             new_tail = re.sub(r'LANGUAGE\s+sql', 'LANGUAGE plpgsql', f['tail'], flags=re.IGNORECASE)
         else:
             continue

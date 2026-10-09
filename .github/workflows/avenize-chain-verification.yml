@@ -127,6 +127,25 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/09_trigger_field_resolution.sql
+
+      # Runtime-only defect class: the tenant-guard generator rewrites pure SQL
+      # bodies into plpgsql, which turns declared OUTPUT COLUMNS into variables.
+      # A bare identifier that is then ambiguous between that variable and a
+      # column raises at EXECUTION time only. These functions CREATE cleanly, so
+      # migration-apply, schema-drift and the contract manifest all passed while
+      # every one of them was dead on arrival — 12 of them, including all three
+      # relationship-graph read surfaces. Only calling them detects it.
+      - name: RPC OUT-parameter resolution guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_rpc_out_param_resolution.sql
+
+      - name: Cross-module journey matrix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
       - name: Verify payment checkout rate-limit trigger exists
         env:
           PGPASSWORD: postgres

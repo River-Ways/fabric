@@ -65,6 +65,10 @@ declare
   v_err2       text;
   v_invoke_before integer;
   v_invoke_after  integer;
+
+  -- journey 9 (document -> generic attachment edge -> connected_records)
+  v_doc        uuid;
+  v_conn_has_doc integer;
   v_processed  boolean;
   v_edges_before integer;
   v_edges_after  integer;
@@ -399,6 +403,78 @@ begin
   end if;
 
   ---------------------------------------------------------------------------
+  -- JOURNEY 9: DOCUMENT -> generic attachment edge -> connected_records
+  --
+  -- "This contract belongs to the Riverside deal." The document is not a child
+  -- of any one module, so it is linked by the generic (entity_type, entity_id)
+  -- edge. Two consequences must hold, and only an end-to-end assertion catches
+  -- either:
+  --   * the graph gains a document edge reachable from the deal
+  --   * connected_records() — the read surface a CEO actually opens — reports
+  --     the document among the deal's connections
+  -- Asserting the write alone would pass while the read surface silently
+  -- omitted documents, which is the failure mode this surface exists to avoid.
+  ---------------------------------------------------------------------------
+  -- The membership-guarded calls below (link_document, connected_records) need a
+  -- session, exactly as the browser presents one. J8 deliberately leaves claims
+  -- cleared, so establish the member session here and restore it afterwards —
+  -- leaving a session behind would change the meaning of later probes.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+
+  insert into public.documents (id, business_id, name, file_type, size_bytes,
+                                storage_path, entity_type, entity_id)
+  values ('ee000000-0000-4000-8000-000000000009', v_biz,
+          'Riverside contract', 'pdf', 1024, 'contracts/riverside.pdf',
+          'deal', v_deal)
+  on conflict (id) do update set entity_type = excluded.entity_type,
+                                 entity_id = excluded.entity_id;
+  v_doc := 'ee000000-0000-4000-8000-000000000009';
+
+  begin
+    perform public.link_document(v_doc, 'deal', v_deal);
+  exception when others then
+    v_fail := v_fail || E'\nJOURNEY 9: link_document failed for a member on its own document';
+  end;
+
+  -- The typed edge must exist, or the graph cannot traverse deal -> document.
+  -- Direction is asserted deliberately: edges point from the record you open to
+  -- the record it reveals, and traversal is forward-only. An edge written the
+  -- other way round still satisfies a "some edge exists" check while leaving the
+  -- document invisible on the deal — the island this surface removes.
+  if not exists (
+    select 1 from public.entity_relationships
+    where business_id = v_biz
+      and source_type = 'deal' and source_id = v_deal
+      and target_type = 'document' and target_id = v_doc
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: document edge missing or reversed (deal must point to its document)';
+  end if;
+
+  -- The read surface must report it. connected_records returns the records
+  -- connected to one entity; a document edge that never surfaces there is
+  -- invisible to the user no matter how correct the table is. Counting first
+  -- (rather than assuming a payload shape) means a broken read surface fails the
+  -- journey instead of being silently tolerated.
+  begin
+    select count(*) into v_conn_has_doc
+    from public.connected_records(v_biz, 'deal', v_deal, 2) cr
+    where cr.entity_type = 'document' and cr.entity_id = v_doc;
+  exception when others then
+    v_fail := v_fail || format(
+      E'\nJOURNEY 9: connected_records raised on a member read: %', sqlerrm);
+    v_conn_has_doc := 0;
+  end;
+
+  if v_conn_has_doc = 0 then
+    v_fail := v_fail || E'\nJOURNEY 9: connected_records omitted the linked document from the deal';
+  end if;
+
+  -- Restore the no-session state J8 left behind, so nothing after this point
+  -- runs under an unintended identity.
+  perform set_config('request.jwt.claims', '', false);
+
+  ---------------------------------------------------------------------------
   -- RESULT
   ---------------------------------------------------------------------------
   -- Clean up the fixture handler so the DB is left as found.
@@ -420,5 +496,6 @@ begin
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
   raise notice '  J8 caller authorization: internal(no-JWT) allowed, non-member refused';
+  raise notice '  J9 document attachment  : deal -> document edge + readable via connected_records';
 end
 $journeys$;

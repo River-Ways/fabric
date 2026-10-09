@@ -85,10 +85,18 @@ BEGIN
   -- impact analysis traverse documents like any other record. This is the point
   -- of the change: the document stops being an island. Best-effort — a graph
   -- failure must never lose the attachment itself (§24).
+  --
+  -- Direction matters. Every other edge in this graph points from the record you
+  -- open to the record it reveals (deal -> customer, deal -> invoice), and
+  -- recursive_neighbors traverses FORWARD ONLY. Writing document -> deal would
+  -- therefore make the document reachable only by opening the document, which is
+  -- backwards: the user is on the deal and expects to see its contract. The edge
+  -- is written entity -> document, matching the `has_document` reading and the
+  -- rest of the graph.
   BEGIN
     PERFORM public.link_entities(
-      v_business, 'document', p_document_id, 'attached_to',
-      btrim(lower(p_entity_type)), p_entity_id, 'explicit');
+      v_business, btrim(lower(p_entity_type)), p_entity_id, 'has_document',
+      'document', p_document_id, 'explicit');
   EXCEPTION WHEN others THEN NULL;
   END;
 END;
