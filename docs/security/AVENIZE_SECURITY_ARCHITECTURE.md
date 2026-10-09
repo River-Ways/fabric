@@ -6,8 +6,10 @@
 
 ```text
 1. Supabase Auth (email/password, OAuth, TOTP MFA via MfaGate, WebAuthn passkeys)
-2. Rate limiting (check_auth_rate_limit read-only / record_auth_failure /
-   reset_auth_rate_limit — pre-auth callable, NOT membership-gated)
+2. Supabase Auth native rate limits + edge/perimeter abuse controls. Never trust
+   browser-supplied email/threshold values to write an account lockout. Custom
+   pre-auth lockout RPCs are not client-callable; trusted server/IP throttling
+   and anti-bot controls are required for custom passkey endpoints.
 3. Postgres RLS via get_current_staff() — the ONLY authorization boundary
 4. SECURITY DEFINER RPCs with explicit membership guards (zz_rpc_tenant_guards_closure)
 5. Edge-function auth matrix (per-function JWT policy — see below)

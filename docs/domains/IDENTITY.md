@@ -19,14 +19,19 @@ defer to it; a failed onboarding never destroys a session).
 route; expired session → /login?redirect=<original> → back to the same page;
 passkey login (discoverable credentials, counter-monotonic clone detection).
 
-**Permissions:** pre-auth RPCs (check_auth_rate_limit, log_security_event) are NOT
-membership-gated and are anon-callable by design; everything else requires a session.
+**Permissions:** only explicitly token-gated workflows are public. The browser must
+never create, reset or lock another account's rate-limit record using a caller-supplied
+email and lockout threshold. log_security_event remains best-effort telemetry;
+client-callable lockout RPCs are revoked by the final auth-hardening migration.
 
-**Database:** zzz_auth_protocol_repair.sql (canonical); rate-limit 3-function
-protocol; webauthn registry (public key + counter only — nothing secret stored).
+**Database:** zzz_auth_protocol_repair.sql contains historical auth helpers;
+zzzzzzzzzzzzzz_auth_rate_limit_rpc_lockdown.sql revokes client execution and makes
+the pre-auth check read-only. The webauthn registry stores public key + counter only.
 
-**APIs:** supabase auth client; webauthn edge fn; create_business_and_owner (onboarding
-boundary); check/record/reset_auth_rate_limit.
+**APIs:** Supabase Auth client; webauthn Edge Function; create_business_and_owner
+(onboarding boundary). Login/signup/password reset rely on Supabase Auth's native
+throttling until a trusted server-side limiter is implemented; the custom public
+email-keyed limiter is not a security boundary.
 
 **Events:** auth.sign_in / auth.sign_out → platform_activity_events.
 
@@ -38,16 +43,13 @@ not tab-close inference).
 
 **AI interaction:** none direct.
 
-**Failure states:** rate-limit unavailable → fail OPEN (never block login on infra);
-staff fetch failure → retry with backoff, membership 'error' state with retry-in-place
+**Failure states:** Supabase Auth throttling/provider unavailability → show a safe
+retry message. Do not fail open on a client-writable account lockout check.
+Staff fetch failure → retry with backoff, membership 'error' state with retry-in-place
 (never logout); MFA unavailable → honest message.
 
-**Recovery:** reset_auth_rate_limit on success; orphaned-membership reconciliation in
-LIVE_DB_APPLY_RUNBOOK.md.
-
-**Security:** see security/AVENIZE_SECURITY_ARCHITECTURE.md layers 1–2; threat model
-§1–2. MfaGate renders before RequireAuth; passkey registration requires an existing
-session (passkeys attach to accounts, never create them).
+**Recovery:** account recovery is owned by Supabase Auth; orphaned-membership
+reconciliation is described in LIVE_DB_APPLY_RUNBOOK.md.
 
 **Accessibility:** labeled inputs, keyboard-complete flows, focus on errors,
 WCAG 2.2 AA contrast.
@@ -55,8 +57,7 @@ WCAG 2.2 AA contrast.
 **Performance:** membership fetch is a single staff read with monotonic fetchId
 discarding stale fetches; no waterfall.
 
-**Tests:** authProtocol vitest suite (18); session-persistence 7-scenario audit;
-lockout/reset cycle on postgres:15.
+**Tests:** authProtocol Vitest suite; session-persistence 7-scenario audit; final database test asserts lockout RPCs are not executable by clients and the pre-auth check cannot write a lockout itself.
 
 **Definition of Done:** all 7 session scenarios verified; MFA gate enforced;
 lockout proven; onboarding never bricks an existing user.

@@ -9,10 +9,7 @@ import {
   type UserMfaRow,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
-import {
-  checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit,
-  logSecurityEvent, rateLimitMessage,
-} from '../lib/authSecurity'
+import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 
 // GOOGLE STANDARD BRAND COLORS
@@ -126,24 +123,15 @@ export default function Login() {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    const identifier = email.toLowerCase()
-    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
-    const verdict = await checkAuthRateLimit(identifier, 'login', limits)
-    if (!verdict.allowed) {
-      setError(rateLimitMessage(verdict, 'login'))
-      setLoading(false)
-      return
-    }
+    const identifier = email.trim().toLowerCase()
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
-      const after = await recordAuthFailure(identifier, 'login', limits)
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(after.allowed ? error.message : rateLimitMessage(after, 'login'))
+      setError(error.message)
       setLoading(false)
       return
     }
     if (data.session) {
-      void resetAuthRateLimit(identifier, 'login')
       const mfa = await getUserMfa(data.session)
       if (mfaRequired(mfa)) {
         setMfaChallenge(mfa)

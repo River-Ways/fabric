@@ -10,7 +10,6 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
-import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage } from '../lib/authSecurity'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -84,9 +83,6 @@ export default function Signup() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault(); setConfirmTouched(true); if (!validatePassword()) return
     setLoading(true); setError(null)
-    const identifier = email.trim().toLowerCase(); const limits = { maxAttempts: 5, windowSeconds: 3600, lockoutSeconds: 3600 }
-    const verdict = await checkAuthRateLimit(identifier, 'signup', limits)
-    if (!verdict.allowed) { setError(rateLimitMessage(verdict, 'signup')); setLoading(false); return }
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -103,12 +99,12 @@ export default function Signup() {
       },
     })
     if (signUpError) {
-      const after = await recordAuthFailure(identifier, 'signup', limits); const message = signUpError.message || ''; const existingAccount = /already registered|already exists|user already|email.*registered/i.test(message)
-      setError(existingAccount ? 'An account already exists with this email. Please sign in instead.' : after.allowed ? message : rateLimitMessage(after, 'signup')); setLoading(false); return
+      const message = signUpError.message || 'Could not create the account. Please try again.'
+      setError(message); setLoading(false); return
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
-    void resetAuthRateLimit(identifier, 'signup'); await createBusiness()
+    await createBusiness()
   }
 
   const createBusiness = async () => {

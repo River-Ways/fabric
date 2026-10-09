@@ -254,6 +254,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
 
+      - name: Pre-auth account lockout RPC grant and side-effect regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_auth_rate_limit_rpc_lockdown.sql
+
       - name: Payment E2E closeout contract
         env:
           PGPASSWORD: postgres
