@@ -1916,6 +1916,12 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 CREATE OR REPLACE FUNCTION public.refresh_business_metrics(p_business_id UUID)
 RETURNS TABLE(metric_key TEXT, status TEXT, sample_size INTEGER)
 AS $guard$
+-- The OUT parameter `status` is in scope for the whole body, so every bare
+-- `status` in the metric queries below was ambiguous (42702) against
+-- invoices.status / tasks.status / projects.status. Because the per-metric
+-- EXCEPTION block reports a swallowed failure as the string 'error', all 20
+-- metrics failed silently and kpi_metrics stayed empty. Prefer the column.
+#variable_conflict use_column
 
 DECLARE
   v_now TIMESTAMPTZ := NOW();

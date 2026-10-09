@@ -207,6 +207,50 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/13_internal_writer_reachability.sql
+      - name: Operational business graph E2E (real writes across the graph)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/14_operational_business_graph_e2e.sql
+      - name: Blanket function grant reconciliation (998 vs dated security revokes)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          # 998_create_all_missing_tables.sql sorts after every dated security
+          # migration ('9' > '2') and runs
+          #   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+          # which silently undoes each earlier REVOKE. These three are the
+          # cross-business aggregates 20260101000012 documents as REVOKED, with
+          # builder_dashboard() as the only authenticated-callable path. If any
+          # is reachable again, an ordinary staff member can read platform-wide
+          # cross-tenant data.
+          #
+          # check_rpc_authorization.py does NOT catch this class: it audits
+          # unguarded writers, and these are reads.
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            fn TEXT;
+          BEGIN
+            FOREACH fn IN ARRAY ARRAY[
+              'sector_module_usage',
+              'usage_cross_business_adoption',
+              'onboarding_conversion'
+            ] LOOP
+              CONTINUE WHEN to_regprocedure('public.' || fn || '()') IS NULL;
+              IF has_function_privilege('authenticated', 'public.' || fn || '()', 'EXECUTE') THEN
+                RAISE EXCEPTION
+                  'blanket-grant leak: authenticated can execute public.%()', fn;
+              END IF;
+            END LOOP;
+            -- The gated entry point must stay reachable, or the builder
+            -- dashboard silently 404s for its legitimate operator.
+            IF to_regprocedure('public.builder_dashboard()') IS NOT NULL
+               AND NOT has_function_privilege('authenticated', 'public.builder_dashboard()', 'EXECUTE') THEN
+              RAISE EXCEPTION 'builder_dashboard() is no longer callable by authenticated';
+            END IF;
+          END $$;
+          SQL
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
