@@ -269,6 +269,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_quote_portal_contract.sql
 
+      - name: Passkey trusted IP rate-limit RPC regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
+
       - name: Payment E2E closeout contract
         env:
           PGPASSWORD: postgres
