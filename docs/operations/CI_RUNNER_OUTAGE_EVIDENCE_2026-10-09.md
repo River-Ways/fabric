@@ -3,6 +3,46 @@
 **Classification: BLOCKED EXTERNALLY.** Not a repository defect. Not fixable
 from repository configuration. No application code was changed to hide it.
 
+## Update — re-confirmed on the merge commit `14bb243` (PR #414)
+
+The condition is unchanged after the scheduler/relation repair merged. All six
+workflows that fired for `14bb243` completed `failure`, and job-level inspection
+on the `CI` run (`37958096539`, 17 jobs) shows every job failed before
+allocation:
+
+```
+gh api repos/akinsify00511-cpu/fabric/actions/runs/37958096539/jobs \
+  --jq '.jobs[] | "\(.name) runner=\(.runner_name // "null") steps=\(.steps|length) conclusion=\(.conclusion)"'
+
+Session Lifecycle Contract runner= steps=0 conclusion=failure
+Agent Harness            runner= steps=0 conclusion=failure
+Edge Functions Type Check runner= steps=0 conclusion=failure
+Anti-Slop Release Gate   runner= steps=0 conclusion=failure
+Migrations Apply Clean   runner= steps=0 conclusion=failure
+Type Check               runner= steps=0 conclusion=failure
+Schema Drift Check       runner= steps=0 conclusion=failure
+Lint                     runner= steps=0 conclusion=failure
+```
+
+Job log for the first job returns `404 BlobNotFound`. The three configuration
+endpoints that would identify the account-level cause all return
+`403 Resource not accessible by integration` to the available token:
+
+```
+gh api repos/akinsify00511-cpu/fabric/actions/permissions                      → 403
+gh api repos/akinsify00511-cpu/fabric/actions/permissions/selected-actions     → 403
+gh api users/akinsify00511-cpu/settings/billing/actions                        → 403
+```
+
+Repository owner type is `User` (not an organization), so there is no
+organization-level Actions policy in play. Nothing in the repository controls
+runner allocation, and no repository-side change can restore it. Classification
+stands: **BLOCKED EXTERNALLY.**
+
+Because CI could not execute, every gate result for `14bb243` was produced by
+running the same scripts CI would run, locally, against a real `postgres:15`
+instance. Those results are recorded in PR #414; none of them are CI claims.
+
 ## Symptom
 
 Every workflow run on every branch completes with `conclusion: failure` in
