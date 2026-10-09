@@ -22,14 +22,14 @@ OPTION_TAIL_LIMIT = 600
 
 PUBLIC_BY_DESIGN = {
     # These RPCs are intentionally reachable without a signed-in user because
-    # they back tokenized portal/signature/quote flows, auth rate limiting, or
-    # public pricing/discovery. Keep this list explicit and review additions.
-    'accept_portal_invitation', 'check_auth_rate_limit',
+    # they back tokenized portal/signature/quote flows or
+    # public pricing/discovery. Client-callable lockout RPCs are not safe exceptions.
+    'accept_portal_invitation',
     'convert_currency', 'decline_signature', 'get_appointment_by_reference',
     'get_enabled_sso_providers', 'get_exchange_rate', 'get_portal_invitation',
     'get_pricing_tiers', 'get_public_country_options', 'get_public_profile',
     'get_public_regional_pricing', 'get_quote_by_token', 'mark_signature_viewed',
-    'record_auth_failure', 'respond_to_quote', 'verify_portal_session',
+    'respond_to_quote', 'verify_portal_session',
 }
 
 GUARD_PATTERNS = [
