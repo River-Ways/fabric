@@ -1,31 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isPublicWebhookTarget } from "../_shared/outbound-webhook-url.ts";
 
 const MAX = 50;
 const TIMEOUT = 30_000;
-
-function blocked(url: string) {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== "https:") return true;
-    const h = u.hostname.toLowerCase();
-    return h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") ||
-      /^127\.|^10\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
-      /^(fc|fd|fe8)/i.test(h);
-  } catch { return true; }
-}
-
-async function publicHost(host: string) {
-  if (blocked("https://" + host)) return false;
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return true;
-  try {
-    const [a, aaaa] = await Promise.all([
-      Deno.resolveDns(host, "A").catch(() => [] as string[]),
-      Deno.resolveDns(host, "AAAA").catch(() => [] as string[]),
-    ]);
-    return [...a, ...aaaa].length > 0;
-  } catch { return false; }
-}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -83,8 +61,7 @@ Deno.serve(async (req) => {
       let success = false;
 
       try {
-        const target = new URL(webhook.url);
-        if (blocked(webhook.url) || !(await publicHost(target.hostname))) {
+        if (!(await isPublicWebhookTarget(webhook.url, (host, type) => Deno.resolveDns(host, type)))) {
           throw new Error("Blocked: internal or non-public webhook URL");
         }
 
@@ -116,6 +93,7 @@ Deno.serve(async (req) => {
           signal: AbortSignal.timeout(
             Math.min(Math.max(Number(webhook.timeout || TIMEOUT), 1000), TIMEOUT),
           ),
+          redirect: 'manual',
         });
 
         status = response.status;
