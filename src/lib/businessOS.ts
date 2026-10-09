@@ -180,6 +180,29 @@ export async function fetchRelationships(
   return (data || []) as GraphNeighbor[]
 }
 
+// The readable half of the same graph: `fetchConnectedRecords` returns the
+// neighbours WITH their resolved display name, the relationship label and
+// depth, so a detail view can show "INV-1001 · created_invoice" instead of an
+// id. `business_relationships` stays the raw traversal; this composes on it.
+export interface ConnectedRecord {
+  entity_type: string
+  entity_id: string
+  title: string
+  subtitle: string | null
+  relationship: string | null
+  depth: number
+}
+
+export async function fetchConnectedRecords(
+  businessId: string, startType: string, startId: string, maxDepth = 2
+): Promise<ConnectedRecord[]> {
+  const { data, error } = await supabase.rpc('connected_records', {
+    p_business_id: businessId, p_start_type: startType, p_start_id: startId, p_max_depth: maxDepth,
+  })
+  if (error) throw error
+  return (data || []) as ConnectedRecord[]
+}
+
 // ---------- Recommendations + Outcome Loop (088) ----------
 // A recommendation is a `claims` row (claim_type='RECOMMENDATION'). These
 // wrap the lifecycle RPCs. Best-effort callers never block business ops.
