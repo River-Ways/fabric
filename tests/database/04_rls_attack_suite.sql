@@ -267,6 +267,65 @@ SELECT tests.assert_results_eq(
   'Owner A can read their own deals (positive control)'
 );
 
+-- TEST GROUP 4B: prove a record created by User A cannot be read, updated,
+-- or deleted by User B from another organization. A row-count check matters:
+-- RLS often hides a foreign row instead of returning HTTP 403 from SQL.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+INSERT INTO public.deals (id, business_id, title, stage, owner_id)
+VALUES ('dddd000c-0000-0000-0000-000000000001',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'User A isolation probe', 'prospect',
+        'aa000000-0000-0000-0000-000000000001');
+
+SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.deals WHERE id = ''dddd000c-0000-0000-0000-000000000001''',
+  ARRAY['0'],
+  'User B cannot read a record created by User A'
+);
+
+DO $isolation$
+DECLARE
+  v_rows integer;
+  v_blocked boolean;
+BEGIN
+  v_blocked := false;
+  BEGIN
+    UPDATE public.deals
+       SET title = 'User B changed User A record'
+     WHERE id = 'dddd000c-0000-0000-0000-000000000001';
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    v_blocked := (v_rows = 0);
+  EXCEPTION WHEN insufficient_privilege OR check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST FAIL: User B updated User A record';
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    DELETE FROM public.deals
+     WHERE id = 'dddd000c-0000-0000-0000-000000000001';
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    v_blocked := (v_rows = 0);
+  EXCEPTION WHEN insufficient_privilege OR check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST FAIL: User B deleted User A record';
+  END IF;
+
+  RAISE NOTICE 'TEST GROUP 4B PASS: cross-tenant read/update/delete blocked';
+END $isolation$;
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.deals WHERE id = ''dddd000c-0000-0000-0000-000000000001'' AND title = ''User A isolation probe''',
+  ARRAY['1'],
+  'User A record remains unchanged after User B update/delete attempts'
+);
+
 SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.deals WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
@@ -330,7 +389,8 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 DELETE FROM public.deals WHERE id IN (
   'dddd0001-0000-0000-0000-000000000001',
-  'dddd000a-0000-0000-0000-000000000001'
+  'dddd000a-0000-0000-0000-000000000001',
+  'dddd000c-0000-0000-0000-000000000001'
 );
 DELETE FROM public.contacts WHERE id = 'cccc0001-0000-0000-0000-000000000001';
 DELETE FROM public.invoices WHERE id = '11110001-0000-0000-0000-0000000000ff';
