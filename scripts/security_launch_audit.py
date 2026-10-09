@@ -45,7 +45,7 @@ def main() -> int:
     code_files = source_files(files)
     all_text = '\n'.join(read(p) for p in files)
     code_text = '\n'.join(read(p) for p in code_files)
-    vercel = read(ROOT / 'vercel.json')
+    worker = read(ROOT / 'cloudflare/worker.ts')
     package_lock = (ROOT / 'package-lock.json').exists()
 
     # Documentation may legitimately name a forbidden variable while explaining
@@ -93,9 +93,10 @@ def main() -> int:
     results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized as a response object field.' if not response_secrets else 'Potential privileged secret serialized into a response object field.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
-    headers_ok = all(h in vercel for h in required_headers)
-    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Vercel production response headers include HSTS, MIME sniffing, framing, referrer, isolation and permissions controls.'})
-    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if 'Strict-Transport-Security' in vercel and 'https://' in vercel else 'FAIL','evidence':'Production is HTTPS-only in configuration and HSTS is enforced.'})
+    headers_ok = all(h in worker for h in required_headers)
+    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Authoritative Cloudflare Worker source contains the required production response-header controls.' if headers_ok else 'One or more required response headers are missing from the authoritative Cloudflare Worker source.'})
+    https_ok = 'Strict-Transport-Security' in worker and "url.protocol !== 'https:'" in worker
+    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if https_ok else 'FAIL','evidence':'Authoritative Cloudflare Worker source enforces HTTPS and HSTS.' if https_ok else 'HTTPS redirect/HSTS enforcement could not be established from the authoritative Cloudflare Worker source.'})
     results.append({'id':20,'name':'Scan dependencies','status':'PASS' if package_lock else 'FAIL','evidence':'package-lock.json is present; CI/control-plane runs npm audit against the locked dependency graph.'})
 
     print(json.dumps({'schema_version':1,'controls':results}, indent=2))
