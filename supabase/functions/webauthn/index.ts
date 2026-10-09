@@ -10,8 +10,10 @@
 //   - Counter monotonicity enforced — a cloned authenticator regresses and is rejected.
 //   - Passkey login mints a session ONLY after a valid assertion, via a one-time
 //     magiclink token exchanged client-side. No password equivalent is exposed.
-//   - Auth attempts are rate-limited via check_auth_rate_limit (999); failures
-//     are logged via log_security_event + webauthn_audit_log.
+//   - Authentication challenges are one-time and failures are logged to
+//     webauthn_audit_log. The historical email-keyed pre-auth limiter was
+//     removed from client access after lockout-poisoning review; deploy trusted
+//     IP/credential-aware abuse controls for this custom endpoint before launch.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import {
@@ -190,10 +192,13 @@ Deno.serve(async (req: Request) => {
     if (action === 'generate-authentication-options') {
       const email = (body.email || '').toLowerCase().trim()
       if (email) {
-        const { data } = await sb.rpc('check_auth_rate_limit', {
+        const { data, error: rateLimitError } = await sb.rpc('check_auth_rate_limit', {
           p_identifier: email, p_action: 'passkey_login', p_max_attempts: 10, p_window_seconds: 300, p_lockout_seconds: 900,
         })
-        if (data === false) {
+        // TABLE-returning RPCs arrive as a row array, not a scalar boolean.
+        // Fail closed only on an explicit denied server-side verdict.
+        const verdict = Array.isArray(data) ? data[0] : data
+        if (!rateLimitError && verdict && typeof verdict === 'object' && verdict.allowed === false) {
           return json({ error: 'Too many attempts. Try again later.' }, 429)
         }
       }
