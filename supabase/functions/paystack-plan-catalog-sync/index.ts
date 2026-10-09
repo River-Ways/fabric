@@ -25,8 +25,14 @@ Deno.serve(async req=>{
  const {data:{user},error:authError}=await admin.auth.getUser(auth)
  if(authError||!user) return json({error:'Unauthorized'},401)
 
- const {data:staff}=await admin.from('staff').select('role,business_id').eq('user_id',user.id).eq('active',true).maybeSingle()
- if(!staff?.business_id||!['owner','admin'].includes(staff.role)) return json({error:'Owner or admin required'},403)
+ // This endpoint mutates Avenize's GLOBAL billing catalogue and creates provider
+ // plans. A tenant owner/admin is not a platform operator. Evaluate the
+ // allowlist RPC with the caller's JWT so auth.uid() is the verified caller.
+ const anonKey=Deno.env.get('SUPABASE_ANON_KEY')
+ if(!anonKey) return json({error:'Authentication is not configured'},503)
+ const userClient=createClient(url,anonKey,{global:{headers:{Authorization:\`Bearer \${auth}\`}}})
+ const {data:isPlatformAdmin,error:platformAdminError}=await userClient.rpc('is_platform_admin')
+ if(platformAdminError||isPlatformAdmin!==true) return json({error:'Platform admin required'},403)
 
  const headers={Authorization:'Bearer '+secret,'Content-Type':'application/json'}
  const plans:any[]=[]
