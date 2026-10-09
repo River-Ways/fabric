@@ -31,7 +31,7 @@ Deno.serve(async req=>{
  // allowlist RPC with the caller's JWT so auth.uid() is the verified caller.
  const anonKey=Deno.env.get('SUPABASE_ANON_KEY')
  if(!anonKey) return json({error:'Authentication is not configured'},503)
- const userClient=createClient(url,anonKey,{global:{headers:{Authorization:\`Bearer \${auth}\`}}})
+ const userClient=createClient(url,anonKey,{global:{headers:{Authorization:'Bearer '+auth}}})
  const isPlatformAdmin=await hasPlatformAdminAuthorization(userClient)
  if(!isPlatformAdmin) return json({error:'Platform admin required'},403)
 
