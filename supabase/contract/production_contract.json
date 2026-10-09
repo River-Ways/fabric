@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 623,
+    "functions": 625,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -5495,7 +5495,7 @@
     {
       "kind": "function",
       "name": "compute_business_health",
-      "defined_in": "zzzzzzz_business_health_current_period.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7282,7 +7282,7 @@
     {
       "kind": "function",
       "name": "get_org_chart",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzz_reconcile_broken_zero_arg_membership_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7971,6 +7971,17 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "is_scheduler_context",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
       "signatures": [
         ""
       ]
@@ -9248,7 +9259,7 @@
     {
       "kind": "function",
       "name": "refresh_business_metrics",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9766,7 +9777,7 @@
     {
       "kind": "function",
       "name": "run_behavior_recommendation_rules",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9843,7 +9854,7 @@
     {
       "kind": "function",
       "name": "run_recommendation_rules",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10095,8 +10106,19 @@
     },
     {
       "kind": "function",
+      "name": "scan_all_business_exceptions",
+      "defined_in": "20261008213000_observer_exception_scan_schedule.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "scan_data_quality",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10107,7 +10129,7 @@
     {
       "kind": "function",
       "name": "scan_exceptions",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10602,7 +10624,7 @@
     {
       "kind": "function",
       "name": "sync_kr_from_metric",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12326,6 +12348,9 @@
     "is_riverways_admin": [
       ""
     ],
+    "is_scheduler_context": [
+      ""
+    ],
     "issue_recommendation": [
       "p_business_id uuid, p_rule_id text, p_severity text, p_subject_type text, p_subject_id uuid, p_statement text, p_evidence jsonb, p_expected_impact jsonb, p_confidence numeric"
     ],
@@ -12906,6 +12931,9 @@
       "p_meeting_id uuid, p_full_text text, p_language text, p_duration_seconds int4, p_segments jsonb, p_summary text, p_key_points text[]"
     ],
     "scan_all_business_data_quality": [
+      ""
+    ],
+    "scan_all_business_exceptions": [
       ""
     ],
     "scan_data_quality": [
