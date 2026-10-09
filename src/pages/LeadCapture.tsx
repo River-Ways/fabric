@@ -20,7 +20,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
   })
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [,setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const interests = [
     { value: 'crm', label: 'CRM & Sales' },
@@ -55,18 +55,19 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
         })
 
       if (dbError) {
+        // Do NOT show the success screen. It promises a callback within 24
+        // hours, and the lead was never recorded — the customer would wait for
+        // a call that no one knows to make.
         console.error('Failed to save lead:', dbError)
-        // Don't show error to user - still show success
-        // Lead might not be critical enough to fail the form
+        setError('We could not send your details just now. Please try again, or email us at hello@avenize.com.')
+        return
       }
-      
+
       setSubmitted(true)
       onSuccess?.()
     } catch (err) {
       console.error('Lead capture error:', err)
-      // Still show success - we don't want to discourage users
-      setSubmitted(true)
-      onSuccess?.()
+      setError('We could not send your details just now. Please check your connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -199,6 +200,15 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
               />
             </div>
           </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/20 px-4 py-3 text-sm text-[var(--av-danger)]"
+            >
+              {error}
+            </div>
+          )}
 
           <button
             type="submit"

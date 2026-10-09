@@ -188,6 +188,7 @@ export default function DocumentsHub() {
       const { error } = await supabase.from('document_folders').insert([newFolder])
       if (error) {
         console.error('Error creating folder:', error)
+        alert('That folder could not be created — please try again.')
         return
       }
       setShowNewFolderModal(false)
@@ -206,6 +207,7 @@ export default function DocumentsHub() {
     const { error } = await supabase.from('documents').update({ is_starred: next }).eq('id', docId).eq('business_id', staff?.business_id)
     if (error) {
       console.error('Error updating document:', error)
+      showToast('That star could not be saved — please try again.', 'error')
       return
     }
     setDocuments(prev => prev.map(d => d.id === docId ? { ...d, is_starred: next } : d))

@@ -30,7 +30,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseSync } from 'oxc-parser'
 
-const ROOT = 'src/pages'
+const ROOT = process.argv.includes("--components") ? "src/components" : "src/pages"
 
 // Action handlers a user triggers directly.
 const ACTION =
@@ -124,23 +124,54 @@ function ownerName(node, parents) {
 const list = process.argv.includes('--list')
 const findings = []
 
+// A mutation's error is often inspected with `if (error) { … }` rather than a
+// catch. The same rule applies: inspecting an error and only logging it leaves
+// the user with an unchanged screen.
+const ERROR_BRANCH =
+  /if\s*\(\s*(?:[a-zA-Z_$][\w$]*)?[Ee]rror\s*\)\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g
+
 for (const file of walk(ROOT)) {
   const rel = relative(process.cwd(), file)
   const src = readFileSync(file, 'utf8')
   const { program } = parseSync(file, src)
   const parents = new Map()
 
-  for (const cat of collect(program, 'CatchClause', parents)) {
-    if (reports(cat.body)) continue
-    const name = ownerName(cat, parents)
+  const nodes = [
+    ...collect(program, 'CatchClause', parents),
+    ...collect(program, 'FunctionDeclaration', parents),
+    ...collect(program, 'VariableDeclarator', parents).filter(
+      (v) => v.init?.type === 'ArrowFunctionExpression' || v.init?.type === 'FunctionExpression',
+    ),
+  ]
+
+  for (const node of nodes) {
+    if (node.type === 'CatchClause') {
+      if (reports(node.body)) continue
+      const name = ownerName(node, parents)
+      if (!ACTION.test(name)) continue
+      const line = src.slice(0, node.start).split('\n').length
+      if (EXCEPTIONS[`${rel}:${line}`]) continue
+      findings.push({ path: rel, line, name, kind: 'catch' })
+      continue
+    }
+    // Function-level scan for `if (error) { … }` branches that only log.
+    const name = node.id?.name || ownerName(node, parents)
     if (!ACTION.test(name)) continue
-    const line = src.slice(0, cat.start).split('\n').length
-    if (EXCEPTIONS[`${rel}:${line}`]) continue
-    findings.push({ path: rel, line, name })
+    const body = src.slice(node.start, node.end)
+    ERROR_BRANCH.lastIndex = 0
+    let m
+    while ((m = ERROR_BRANCH.exec(body))) {
+      const inner = m[1]
+      if (!/console\.(error|warn)/.test(inner)) continue
+      if (/(toast|Toast|alert|setError|set[A-Z]|throw|reject|dispatch)/.test(inner)) continue
+      const line = src.slice(0, node.start + m.index).split('\n').length
+      if (EXCEPTIONS[`${rel}:${line}`]) continue
+      findings.push({ path: rel, line, name, kind: 'error-branch' })
+    }
   }
 }
 
-if (list) for (const f of findings) console.log(`${f.path}:${f.line}  ${f.name}`)
+if (list) for (const f of findings) console.log(`${f.path}:${f.line}  ${f.name}  [${f.kind}]`)
 
 if (findings.length) {
   console.error('FAIL: action handler that fails silently:')

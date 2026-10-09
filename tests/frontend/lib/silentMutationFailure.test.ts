@@ -223,4 +223,27 @@ describe('an action handler does not fail silently', () => {
     // search still looks like a search that found nothing.
     expect(src.indexOf('searchError ?')).toBeLessThan(src.indexOf('results.length > 0 ? ('))
   })
+
+  it('LeadCapture: never promises a callback for a lead it did not record', () => {
+    const src = read('src/pages/LeadCapture.tsx')
+    // The old code set submitted=true on BOTH the error branch and the catch,
+    // so a lost lead still showed "a sales representative will contact you
+    // within 24 hours" — a promise no one knew to keep.
+    expect(src).not.toMatch(/Don't show error to user/)
+    expect(src).not.toMatch(/Still show success/)
+    const handler = src.slice(src.indexOf('const handleSubmit'), src.indexOf('if (submitted)'))
+    // The success flag is set exactly once, after the write is known to land.
+    expect(handler.match(/setSubmitted\(true\)/g)).toHaveLength(1)
+    expect(handler.indexOf('setSubmitted(true)')).toBeGreaterThan(handler.indexOf('if (dbError)'))
+    expect(handler).toMatch(/setError\('We could not send your details/)
+    // And the message is rendered, not merely stored.
+    expect(src).toMatch(/\{error && \(/)
+  })
+
+  it('DocumentsHub: reports the inspected-error branch, not just the catch', () => {
+    const src = read('src/pages/DocumentsHub.tsx')
+    // Both branches of the same operation must report; only the catch did.
+    expect(src).toMatch(/console\.error\('Error creating folder:', error\)\n\s+alert\('That folder could not be created/)
+    expect(src).toMatch(/console\.error\('Error updating document:', error\)\n\s+showToast\('That star could not be saved/)
+  })
 })
