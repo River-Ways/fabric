@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { hasPlatformAdminAuthorization } from '../_shared/platform-billing-authorization.ts'
 
 const cors={ 'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS' }
 const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s,headers:cors})
@@ -25,8 +26,14 @@ Deno.serve(async req=>{
  const {data:{user},error:authError}=await admin.auth.getUser(auth)
  if(authError||!user) return json({error:'Unauthorized'},401)
 
- const {data:staff}=await admin.from('staff').select('role,business_id').eq('user_id',user.id).eq('active',true).maybeSingle()
- if(!staff?.business_id||!['owner','admin'].includes(staff.role)) return json({error:'Owner or admin required'},403)
+ // This endpoint mutates Avenize's GLOBAL billing catalogue and creates provider
+ // plans. A tenant owner/admin is not a platform operator. Evaluate the
+ // allowlist RPC with the caller's JWT so auth.uid() is the verified caller.
+ const anonKey=Deno.env.get('SUPABASE_ANON_KEY')
+ if(!anonKey) return json({error:'Authentication is not configured'},503)
+ const userClient=createClient(url,anonKey,{global:{headers:{Authorization:'Bearer '+auth}}})
+ const isPlatformAdmin=await hasPlatformAdminAuthorization(userClient)
+ if(!isPlatformAdmin) return json({error:'Platform admin required'},403)
 
  const headers={Authorization:'Bearer '+secret,'Content-Type':'application/json'}
  const plans:any[]=[]
