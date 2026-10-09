@@ -4,7 +4,7 @@
  * requester's JWT, never the service-role client.
  */
 export interface PlatformAdminRpcClient {
-  rpc(name: 'is_platform_admin'): Promise<{ data: unknown; error: unknown | null }>
+  rpc(name: 'is_platform_admin' ): PromiseLike<{ data: unknown; error: unknown | null }>
 }
 
 export async function hasPlatformAdminAuthorization(
