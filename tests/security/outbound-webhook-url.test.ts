@@ -24,10 +24,11 @@ describe('outbound webhook URL SSRF boundary', () => {
   it('rejects private, loopback, link-local, carrier-grade NAT, reserved and documentation IPv4', () => {
     for (const ip of [
       '0.0.0.0', '10.0.0.1', '100.64.0.1', '127.0.0.1', '169.254.169.254',
-      '172.16.0.1', '192.0.2.4', '192.168.1.4', '198.18.0.1',
+      '172.16.0.1', '192.0.0.8', '192.0.2.4', '192.168.1.4', '198.18.0.1',
       '198.51.100.7', '203.0.113.8', '224.0.0.1', '255.255.255.255',
     ]) expect(isGloballyRoutableAddress(ip), ip).toBe(false)
     expect(isGloballyRoutableAddress('1.1.1.1')).toBe(true)
+    expect(isGloballyRoutableAddress('192.0.1.5')).toBe(true)
   })
 
   it('rejects non-global IPv6 and permits public global-unicast addresses', () => {
