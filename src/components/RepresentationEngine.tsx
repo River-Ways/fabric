@@ -11,7 +11,7 @@
 //
 // No external charting library — SVG sparklines + CSS bars. Build-from-within.
 
-import { formatNumber, formatCurrency } from '../lib/format'
+import { formatNumber, formatCompactCurrency } from '../lib/format'
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import {
   Hash, TrendingUp, Target as TargetIcon, PieChart, Table as TableIcon,
@@ -62,11 +62,8 @@ export interface RepresentationOption {
 function formatValue(value: number | null, unit?: string): string {
   if (value == null || Number.isNaN(value)) return '—'
   if (unit === 'currency') {
-    const abs = Math.abs(value)
-    if (abs >= 1_000_000_000) return `₦${(value / 1_000_000_000).toFixed(1)}B`
-    if (abs >= 1_000_000) return `₦${(value / 1_000_000).toFixed(1)}M`
-    if (abs >= 1_000) return `₦${(value / 1_000).toFixed(0)}K`
-    return formatCurrency(Math.round(value), 'NGN')
+    // Locale/currency aware: the business currency, not a hard-coded naira symbol.
+    return formatCompactCurrency(value)
   }
   if (unit === 'percent') return `${Math.round(value)}%`
   if (unit === 'duration_days') return `${Math.round(value)}d`
