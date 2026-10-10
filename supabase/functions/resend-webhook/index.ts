@@ -126,15 +126,42 @@ serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: rows } = await admin
     .from('email_events')
-    .select('id, status')
+    .select('id, status, payload')
     .eq('provider_message_id', String(messageId))
     .limit(1)
 
   const row = rows?.[0]
   if (!row) return json({ status: 'ignored', reason: 'unknown message' })
 
+  let effectiveStatus = row.status
   if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[row.status] ?? 0)) {
-    await admin.from('email_events').update({ status: nextStatus }).eq('id', row.id)
+    const { data: updatedRows } = await admin.from('email_events')
+      .update({ status: nextStatus }).eq('id', row.id).select('status')
+    effectiveStatus = updatedRows?.[0]?.status || nextStatus
+  }
+
+  // Webhooks are also a recovery path: the sender may have committed the
+  // provider ID/status and then crashed before updating email_sends/campaigns.
+  // Reconcile from the event payload even when the webhook status was already
+  // current, so duplicate/late events can repair the derived campaign ledger.
+  const campaignId = typeof row.payload?.campaign_id === 'string' ? row.payload.campaign_id : ''
+  const sendId = typeof row.payload?.email_send_id === 'string' ? row.payload.email_send_id : ''
+  if (/^[0-9a-f-]{36}$/i.test(campaignId) && /^[0-9a-f-]{36}$/i.test(sendId)) {
+    const sendStatus = effectiveStatus === 'bounced'
+      ? 'bounced'
+      : effectiveStatus === 'complained'
+        ? 'spam'
+        : ['sent', 'delivered', 'opened'].includes(effectiveStatus)
+          ? effectiveStatus
+          : null
+    if (sendStatus) {
+      const sendUpdate = sendStatus === 'sent'
+        ? { status: sendStatus, sent_at: new Date().toISOString() }
+        : { status: sendStatus }
+      await admin.from('email_sends').update(sendUpdate)
+        .eq('id', sendId).eq('campaign_id', campaignId)
+      await admin.rpc('reconcile_email_campaign', { p_campaign_id: campaignId })
+    }
   }
 
   return json({ status: 'processed' })
