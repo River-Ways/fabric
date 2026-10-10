@@ -21,4 +21,4 @@ if (failures.length) {
   failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
-console.log('SECURITY: campaign send audit passed — strict request, server-side role gate, and atomic send claim.')
+console.log('SECURITY: campaign send audit passed — strict request, server-side role gate, atomic send claim, campaign-specific delivery, and confirmed sent counts.')
