@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Shield, Lock, Eye, FileText, Mail } from 'lucide-react'
+import { ArrowLeft, Shield, Lock, Eye, FileText } from 'lucide-react'
 
 export default function Privacy() {
   return (
@@ -146,7 +146,7 @@ export default function Privacy() {
             <section>
               <h2>9. International Transfers</h2>
               <p>
-                Your information may be transferred to and processed in countries other than your country of residence. The safeguards applicable to a particular transfer depend on the destination, recipient, and applicable law. Contact privacy@avenize.com for information about transfers relevant to your account.
+                Your information may be transferred to and processed in countries other than your country of residence. The safeguards applicable to a particular transfer depend on the destination, recipient, and applicable law. The official privacy contact channel has not yet been verified, so transfer-specific requests cannot yet be submitted through a confirmed channel.
               </p>
             </section>
 
@@ -160,17 +160,8 @@ export default function Privacy() {
             <section>
               <h2>11. Contact Us</h2>
               <p>
-                If you have questions about this Privacy Policy or our privacy practices, please contact us:
+                The official privacy contact channel has not yet been verified. A monitored address and a tested process for receiving, tracking, and fulfilling privacy requests must be published before paid subscriptions are enabled.
               </p>
-              <div className="bg-white rounded-xl p-4 mt-4">
-                <p className="font-medium text-black">Avenize</p>
-                <p className="mt-2">
-                  <a href="mailto:privacy@avenize.com" className="text-[var(--av-primary)] hover:underline inline-flex items-center gap-1">
-                    <Mail size={14} />
-                    privacy@avenize.com
-                  </a>
-                </p>
-              </div>
             </section>
           </div>
         </div>
