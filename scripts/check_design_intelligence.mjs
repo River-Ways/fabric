@@ -29,7 +29,7 @@ for (const [name,text,needle] of [
  ['VibeUI reference registered',registry,'VibeUI.online'],
  ['GetLayer reference registered',registry,'GetLayer'],
  ['Textura reference registered',registry,'Textura'],
- ['Brand boundaries documented',registry,'River Ways corporate identity'],
+ ['Brand boundaries documented',registry,"River Ways' corporate identity"],
 ]) {
  const ok=text.includes(needle)
  console.log((ok?'PASS':'FAIL')+' '+name)
