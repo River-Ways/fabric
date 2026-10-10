@@ -465,6 +465,27 @@ begin
     v_fail := v_fail || E'\nJOURNEY 9: rejected cross-tenant target changed the existing document link';
   end if;
 
+  -- Direct table writes must be guarded too; RPC validation alone is not an
+  -- authorization boundary when the table has an authenticated UPDATE policy.
+  v_target_rejected := false;
+  begin
+    update public.documents
+       set entity_type = 'deal', entity_id = v_foreign_deal
+     where id = v_doc and business_id = v_biz;
+  exception when others then
+    v_target_rejected := true;
+  end;
+  if not v_target_rejected then
+    v_fail := v_fail || E'\nJOURNEY 9: direct UPDATE bypassed document target ownership validation';
+  end if;
+
+  if not exists (
+    select 1 from public.documents d
+    where d.id = v_doc and d.entity_type = 'deal' and d.entity_id = v_deal
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: direct cross-tenant update changed the existing document link';
+  end if;
+
   if exists (
     select 1 from public.entity_relationships
     where business_id = v_biz and source_type = 'deal' and source_id = v_foreign_deal
