@@ -18,7 +18,7 @@ if (!/syncCampaignDelivery\(event, 'sent'\)/.test(source) || !/syncCampaignDeliv
 if (!/safe retry pending/.test(source)) failures.push('ambiguous network outcomes must remain recoverable instead of being falsely finalized')
 
 if (!/\.select\('id, status, payload'\)/.test(webhook)) failures.push('Resend webhook must load campaign correlation metadata')
-if (!/\.eq\('status', row\.status\)/.test(webhook)) failures.push('concurrent Resend webhooks must not overwrite a newer delivery status')
+if (!/for \(let attempt = 0; attempt < 3; attempt\+\+\)/.test(webhook) || !/\.eq\('status', effectiveStatus\)/.test(webhook)) failures.push('concurrent Resend webhooks must compare-and-set and retry without overwriting a newer delivery status')
 if (!/rpc\('reconcile_email_campaign', \{ p_campaign_id: campaignId \}\)/.test(webhook)) failures.push('Resend webhook must reconcile campaign totals after provider status events')
 
 if (failures.length) {
