@@ -112,7 +112,10 @@ serve(async (req) => {
     }
   }
 
-  const finalStatus = pending > 0 ? 'sending' : sent > 0 && failed === 0 ? 'sent' : sent > 0 ? 'sending' : 'cancelled'
+  // Never label a campaign sent when any recipient failed. Use paused for a
+  // completed batch with failures (including zero successful sends); keep
+  // sending only while outcomes are genuinely pending recovery.
+  const finalStatus = pending > 0 ? 'sending' : failed > 0 ? 'paused' : 'sent'
   const { error: campaignUpdateError } = await admin.from('email_campaigns').update({
     status: finalStatus,
     sent_count: sent,
