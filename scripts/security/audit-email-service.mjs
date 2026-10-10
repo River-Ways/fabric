@@ -14,6 +14,8 @@ if (!/status IN \('queued','processing','sent','delivered','opened','bounced','c
 if (!/status IN \('pending','queued','sent','delivered','opened','clicked','bounced','unsubscribed','spam','failed'\)/.test(migration)) failures.push('campaign send ledger must permit queued and failed recipient outcomes')
 if (!/CREATE OR REPLACE FUNCTION public\.reconcile_email_campaign/.test(migration) || !/GRANT EXECUTE ON FUNCTION public\.reconcile_email_campaign\(uuid\) TO service_role/.test(migration)) failures.push('campaign reconciliation must exist and be callable only by service_role')
 if (!/updated_at', staleBefore/.test(source) || !/updated_at', retryCutoff/.test(source)) failures.push('stale email claims must have a bounded recovery path')
+if (!/ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now\(\)/.test(migration)) failures.push('email_events must define updated_at before recovery queries/indexes use it')
+if (!/CREATE TRIGGER trg_email_events_touch_updated_at/.test(migration)) failures.push('email_events.updated_at must advance on state changes so stale claims can be recovered')
 if (!/syncCampaignDelivery\(event, 'sent'\)/.test(source) || !/syncCampaignDelivery\(event, 'failed'\)/.test(source)) failures.push('provider outcomes must reconcile recipient rows and campaign totals')
 if (!/safe retry pending/.test(source)) failures.push('ambiguous network outcomes must remain recoverable instead of being falsely finalized')
 
