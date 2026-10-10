@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const EMAIL_SERVICE_TIMEOUT_MS = 15000
 
@@ -35,14 +36,18 @@ serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser()
   if (userError || !userData.user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
-  const { data: staffRows, error: staffError } = await admin.from('staff').select('id,business_id,is_active,active').eq('user_id', userData.user.id).limit(1)
+  const { data: staffRows, error: staffError } = await admin.from('staff').select('id,business_id,is_active,active,role').eq('user_id', userData.user.id).limit(1)
   if (staffError) return json({ error: 'Unable to resolve membership' }, 500, corsHeaders)
   const staff = staffRows?.[0]
   if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
+  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
 
-  const body = await req.json().catch(() => ({}))
-  const campaignId = String(body.campaignId || '')
-  if (!campaignId) return json({ error: 'campaignId is required' }, 400, corsHeaders)
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
+  const body = parsedBody.value
+  if (rejectUnknownFields(body, ['campaignId']).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+  const campaignId = typeof body.campaignId === 'string' ? body.campaignId.trim() : ''
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(campaignId)) return json({ error: 'campaignId is invalid' }, 400, corsHeaders)
 
   const { data: campaign, error: campaignError } = await admin.from('email_campaigns').select('*').eq('id', campaignId).eq('business_id', staff.business_id).maybeSingle()
   if (campaignError) return json({ error: 'Failed to load campaign' }, 500, corsHeaders)
@@ -53,7 +58,16 @@ serve(async (req) => {
   if (contactsError) return json({ error: 'Failed to load recipients' }, 500, corsHeaders)
   if (!contacts?.length) return json({ error: 'No active email contacts' }, 409, corsHeaders)
 
-  await admin.from('email_campaigns').update({ status: 'sending', contact_count: contacts.length }).eq('id', campaign.id).eq('business_id', staff.business_id)
+  // Claim the campaign atomically. Two concurrent requests must not enqueue and send it twice.
+  const { data: claimedCampaign, error: claimError } = await admin.from('email_campaigns')
+    .update({ status: 'sending', contact_count: contacts.length })
+    .eq('id', campaign.id)
+    .eq('business_id', staff.business_id)
+    .in('status', ['draft', 'scheduled'])
+    .select('id')
+    .maybeSingle()
+  if (claimError) return json({ error: 'Failed to claim campaign for sending' }, 500, corsHeaders)
+  if (!claimedCampaign) return json({ error: 'Campaign is already being sent or is no longer sendable' }, 409, corsHeaders)
 
   let sent = 0
   const errors: string[] = []
