@@ -1,0 +1,84 @@
+# International Compliance Readiness Ledger — Avenize
+
+**Assessment date:** 2026-10-10  
+**Assessment type:** Repository evidence review; not a legal opinion, certification, penetration test, or live production audit.  
+**Status:** OPEN — international compliance is not yet verified.  
+**Baseline reviewed:** default branch `main` at `8572d7f0883e27635b053478c1cb4e57bbfeb8b9`; remediation branch `compliance/verified-claims-contact-fix`.  
+**Release gate:** GitHub issue #382 reports a main-branch typecheck failure with 93 syntax errors in nine files. Workflow runs associated with the remediation commit were observed failing; the reasons have not yet been individually diagnosed in this assessment.
+
+## Status vocabulary
+
+- **VERIFIED:** evidence supports the specific technical or operational claim and applicable requirement.
+- **IMPLEMENTED — UNVERIFIED:** source/configuration suggests a control exists, but effectiveness or production behavior has not been proved.
+- **GAP / CLAIM RISK:** code or public wording is absent, misleading, or unsupported by evidence currently available.
+- **LEGAL REVIEW REQUIRED:** applicability or sufficiency depends on facts, interpretation, or counsel.
+- **FOUNDER CONFIRMATION REQUIRED:** requires accurate business facts or operational decisions not inferable from source.
+
+No item is marked legally compliant merely because code or a policy exists.
+
+## Confirmed source-level findings
+
+| Area | Evidence observed | Status | Required action |
+|---|---|---|---|
+| Privacy/security marketing claims | On `main`, `src/pages/Privacy.tsx` states “GDPR Compliant”, “Full EU compliance”, “256-bit SSL/TLS”, “AES-256”, regular audits/penetration tests, and “SOC 2 Type II certified infrastructure”. Supporting evidence was not established in this review. | GAP / CLAIM RISK | PR #433 removes unsupported specific claims pending substantiation. Do not advertise certifications or technical specifics without evidence. |
+| Legal identity | `src/pages/Privacy.tsx` and `src/pages/Terms.tsx` contain “Avenize, Inc.” and/or a San Francisco street address in the reviewed source. Legal entity and address were not independently verified. | FOUNDER CONFIRMATION REQUIRED | Confirm exact legal entity, registration jurisdiction, service address and privacy contact before publishing. PR #433 removes the unverified address/suffix; this is a temporary accuracy safeguard, not a complete legal notice. |
+| Contact form | `src/pages/Contact.tsx` simulates submission using a timeout and displays “Message Sent!” without a backend request in the inspected file; placeholder phone/address/support-hour details were present. | GAP | PR #433 removes placeholder details and replaces simulated success with an email-draft flow. **The target mailbox must be confirmed and the behavior tested before this is treated as closed.** |
+| Absolute data-sharing promise | `src/pages/Privacy.tsx` contains a broad no-sale/no-transfer promise while third-party services are referenced elsewhere in the site. Actual contracts and data flows were not verified. | GAP / CLAIM RISK | PR #433 changes wording to describe sharing circumstances. Reconcile notice with real vendors, advertising/analytics configuration, contracts and any sale/share definitions applicable under law. |
+| International transfers | Main-branch privacy notice asserts Standard Contractual Clauses. Actual transfer map, vendor locations, applicable SCC modules, transfer assessments and supplementary measures were not verified. | LEGAL REVIEW REQUIRED | Confirm each transfer and lawful mechanism; update notice only after evidence exists. |
+| Cookie and tracking governance | `src/components/CookieConsent.tsx` implements stored preferences, a consent banner, consent-state updates, and consent-gated GTM loading. `src/pages/CookiePolicy.tsx` describes analytics/marketing technologies including GTM, Clarity and conditional Meta Pixel. Source inspection does not establish all runtime tags are blocked before consent or that every deployed container follows consent state. | IMPLEMENTED — UNVERIFIED | Test clean-browser first visit, reject-all, granular choices, withdrawal, reload persistence, all production domains, and network requests before/after consent. Inspect GTM container configuration and any direct tags/pixels. |
+| Cookie policy route | `src/pages/CookiePolicy.tsx` exists on main and privacy/terms link to `/cookies`. Route and live deployment behavior were not confirmed in this review. | IMPLEMENTED — UNVERIFIED | Confirm router registration and production URL return the intended page without redirect/challenge errors. |
+| Privacy rights and deletion | Privacy page describes rights and provides `privacy@avenize.com`; the operational request intake, identity verification, SLA tracking, export/correction/deletion, backup lifecycle and completion evidence were not verified. | IMPLEMENTED — UNVERIFIED / FOUNDER CONFIRMATION REQUIRED | Verify mailbox ownership and operational workflow; test each request type with synthetic accounts and document retention/deletion exceptions. |
+| Terms of service | `src/pages/Terms.tsx` includes renewal/cancellation/refund, retention and governing-law provisions. Enforceability and market-specific consumer-law compatibility have not been assessed. | LEGAL REVIEW REQUIRED | Counsel to review terms for consumer and business customers in intended launch jurisdictions; confirm actual billing behavior matches the words. |
+| Security tests / CI | `package.json` declares security and production-verification scripts; these definitions do not prove a successful run. CI statuses for the remediation commit were returned as failures; individual failure causes are not established here. | IMPLEMENTED — UNVERIFIED | Diagnose each required check, repair relevant failures, and record actual test output. Do not bypass release gates. |
+| Build/typecheck | Issue #382 reports 93 syntax errors across nine files on main. | GAP / RELEASE BLOCKER | Repair the baseline errors in a separate change, run clean install/typecheck/tests, and retain the release gate. |
+
+## Jurisdiction register
+
+### Nigeria
+- Assess Nigeria Data Protection Act 2023 and applicable NDPC regulations/guidance, including controller/processor role, lawful basis, privacy notices, data-subject requests, security, breach response, cross-border transfers and any registration/DPO obligations triggered by Avenize's facts.
+- Confirm Nigerian legal entity/contact, data locations, subprocessors, and actual customer categories.
+- Status: **LEGAL REVIEW REQUIRED + FOUNDER CONFIRMATION REQUIRED**. No complete Nigeria legal assessment was evidenced.
+
+### EU/EEA
+- Assess GDPR scope and roles, lawful bases, Article 13/14 notices, processor contracts, records of processing, data-subject rights, DPIA screening, DPO/representative requirements if triggered, international transfers, breach response, retention and security.
+- Assess ePrivacy/member-state cookie and direct-marketing rules against real tags and data flows.
+- Inventory AI features and assess AI Act roles/use cases, prohibited-practice screening, literacy/transparency/high-risk obligations where applicable, and relevant dates/exceptions.
+- Assess Cyber Resilience Act scope for the actual product/distribution model and applicable reporting and implementation dates; do not assume a cloud SaaS is automatically in or out of scope.
+- Status: **LEGAL REVIEW REQUIRED**. No blanket GDPR/AI Act/CRA compliance conclusion is justified.
+
+### United Kingdom
+- Assess UK GDPR, Data Protection Act 2018, PECR, international transfers and UK consumer/e-commerce obligations as applicable.
+- Status: **LEGAL REVIEW REQUIRED**.
+
+### United States
+- Map customer states and assess applicable federal laws, FTC Act, state comprehensive privacy laws, state breach-notification laws, and sector-specific regimes where relevant. Record each statute's thresholds, exemptions, effective dates, rights and response timelines rather than treating all states alike.
+- Assess California privacy requirements separately where applicable, including sale/share, targeted advertising, sensitive data and service-provider/contract rules based on actual behavior.
+- Status: **LEGAL REVIEW REQUIRED**. No state-by-state applicability determination is complete.
+
+### Other markets
+- Canada (federal/provincial), Australia/New Zealand, India (including phased commencement of the DPDP framework), Singapore, Brazil and other markets require separate scope and effective-date checks before targeted entry.
+- Status: **NOT ASSESSED beyond initial market register**. Do not claim worldwide compliance.
+
+## Technical verification plan (required evidence)
+
+1. **Data map:** identify each category of personal data, purpose, legal basis owner, data subjects, retention, source, destination, storage/backup/log location, vendor/subprocessor, and transfer mechanism.
+2. **Tenant authorization:** test direct API/database access across two synthetic tenants and roles; test object-ID tampering, exports, files, search, logs, reports and admin routes.
+3. **Consent:** use a fresh browser profile and network inspection to prove non-essential cookies/pixels are not set and non-essential requests are not sent before required consent; verify reject, granular save, withdrawal and reload.
+4. **Rights workflow:** test access/export/correction/deletion using synthetic records; verify identity checks, downstream processors, audit trail, backup exceptions and closure evidence.
+5. **Security controls:** validate secrets exposure, auth/MFA/session controls, RLS policies, privileged functions, rate limiting, logging, backup restoration, vulnerability handling and incident playbooks.
+6. **AI inventory:** list each feature, provider/model, inputs, outputs, data retention/training terms, user-facing disclosure, human oversight and applicable risk classification.
+7. **Production:** record current deployed commit for `avenize.com` and `app.avenize.com`, response/security headers, policy routes and consent behavior. A blocked/challenged request is UNVERIFIED, not a pass.
+8. **Release gates:** repair issue #382; diagnose all failed checks; run clean dependency install, typecheck, tests, security checks and build; document exact output and commit SHA.
+
+## Founder / counsel decisions required before claiming readiness
+
+- Confirm legal entity, registration number/jurisdiction, service address and official support/privacy mailboxes.
+- Approve actual product/data inventory and list of subprocessors/vendors and processing locations.
+- Confirm target customer/data-subject locations, business model, B2B/B2C scope, and first launch markets.
+- Confirm actual retention periods, deletion exceptions, support response commitments, refund/cancellation practices and billing terms.
+- Determine whether DPO/representative, regulatory registration, DPIA, transfer impact assessment, AI Act role classification or sector-specific duties are triggered.
+- Obtain qualified counsel's review of privacy notice, cookies, terms, DPA, transfer documents and launch-market requirements.
+
+## Closeout decision
+
+**Not closed.** Public claims can be corrected in code, but legal compliance cannot be certified from repository inspection alone. PR #433 remains draft pending verification of contact details, policy accuracy, tests, CI, and the main-branch typecheck blocker. Keep all unknowns explicit; do not convert them to “pass” to meet a launch date.
