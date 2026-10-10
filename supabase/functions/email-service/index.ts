@@ -135,10 +135,11 @@ serve(async (req) => {
         }),
       })
     } catch (error) {
-      const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out' : 'Resend delivery failed'
-      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
-      await syncCampaignDelivery(event, 'failed')
-      return { id: eventId, status: 'failed', error: message }
+      const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out; safe retry pending' : 'Resend delivery outcome uncertain; safe retry pending'
+      // Keep the claim in processing. The scheduled recovery retries with the
+      // same provider idempotency key before its 24-hour retention window ends.
+      await admin.from('email_events').update({ error: message }).eq('id', eventId).eq('status', 'processing')
+      return { id: eventId, status: 'processing', error: message }
     }
 
     const resBody = await res.json().catch(() => null)
