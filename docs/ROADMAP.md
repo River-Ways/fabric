@@ -128,6 +128,5 @@ These are not on the current roadmap:
 
 ## Support
 
-For questions about roadmap features or implementation:
-- Email: support@avenize.com
+The official support mailbox has not yet been verified. Do not publish or rely on an unmonitored address; confirm the monitored support channel before directing users to it.
 - Documentation: https://docs.avenize.com
