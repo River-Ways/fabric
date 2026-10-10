@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, AlertTriangle, Scale, Mail } from 'lucide-react'
+import { ArrowLeft, AlertTriangle, Scale } from 'lucide-react'
 
 export default function Terms() {
   return (
@@ -32,7 +32,7 @@ export default function Terms() {
           <div className="bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
             <p className="text-sm text-amber-800">
-              <strong>Important:</strong> By using Avenize, you agree to these Terms of Service. Please read them carefully before using our platform.
+              <strong>Legal review pending:</strong> This notice is not final. Avenize must confirm its contracting entity, governing law, and verified legal contact channel before enabling paid subscriptions. Do not rely on this page as a final statement of those details.
             </p>
           </div>
 
@@ -208,7 +208,7 @@ export default function Terms() {
             <section>
               <h2>13. Governing Law</h2>
               <p>
-                These Terms shall be governed by the laws of the State of California, USA, without regard to conflict of law principles. Any disputes shall be resolved in the courts of San Francisco County, California.
+                The contracting entity and applicable governing law and dispute venue have not yet been confirmed for publication. This section must be completed following confirmation of Avenize's legal entity and qualified legal review. Paid subscriptions must not be enabled while this notice remains incomplete.
               </p>
             </section>
 
@@ -238,17 +238,8 @@ export default function Terms() {
             <section>
               <h2>16. Contact Information</h2>
               <p>
-                Questions about these Terms should be sent to us:
+                The official legal contact channel has not yet been verified. Do not send confidential, personal, payment, or security-sensitive information through an unverified address. This section must be completed with a monitored legal contact before paid subscriptions are enabled.
               </p>
-              <div className="bg-white rounded-xl p-4 mt-4">
-                <p className="font-medium text-black">Avenize</p>
-                <p className="mt-2">
-                  <a href="mailto:legal@avenize.com" className="text-[var(--av-primary)] hover:underline inline-flex items-center gap-1">
-                    <Mail size={14} />
-                    legal@avenize.com
-                  </a>
-                </p>
-              </div>
             </section>
           </div>
         </div>
