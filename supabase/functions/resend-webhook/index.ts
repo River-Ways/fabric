@@ -13,6 +13,7 @@ const corsHeaders = {
 
 const EMAIL_STATUS_RANK: Record<string, number> = {
   queued: 0,
+  processing: 0,
   sent: 1,
   delivered: 2,
   opened: 3,
