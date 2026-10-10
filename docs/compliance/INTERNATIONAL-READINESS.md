@@ -83,3 +83,8 @@ No item is marked legally compliant merely because code or a policy exists.
 ## Closeout decision
 
 **Not closed.** Public claims can be corrected in code, but legal compliance cannot be certified from repository inspection alone. PR #433 remains draft pending verification of contact details, policy accuracy, tests, CI, and the main-branch typecheck blocker. Keep all unknowns explicit; do not convert them to “pass” to meet a launch date.
+
+
+## Additional public-contact sweep (2026-10-10)
+
+A repository search found that unverified mailboxes remained outside the Terms/Privacy pages: `privacy@avenize.com` in Cookie Policy, `hello@avenize.com` in Help Center, and the lead-capture error fallback. The compliance branch now removes those public references too. Cookie Policy states that the official privacy channel is unverified; Help Center routes users to the honest Contact page rather than claiming a verified direct mailbox; LeadCapture no longer sends users to an unverified fallback. Source re-fetch across Terms, Privacy, Cookie Policy, Contact, Help Center and LeadCapture found no remaining `privacy@avenize.com`, `legal@avenize.com`, `hello@avenize.com`, or fake “Message Sent!” claim. This is source inspection only; a verified monitored support/privacy/legal channel and live contact workflow remain required before paid subscriptions.
