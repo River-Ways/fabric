@@ -160,6 +160,12 @@ test.describe('Marketing responsive and accessibility smoke', () => {
 
   test('marketing interactive elements expose visible keyboard focus', async ({ page }) => {
     await page.goto('/')
+    // Focus a neutral element first. Without a prior interaction, WebKit's
+    // first Tab can land on the document/body, which is not an interactive
+    // element and never matches :focus-visible; the same pattern is used by
+    // tests/ux/keyboard-navigation.spec.ts so this assertion stays
+    // browser-agnostic.
+    await page.locator('body').click()
     await page.keyboard.press('Tab')
     const focusVisible = await page.evaluate(() => {
       const active = document.activeElement
