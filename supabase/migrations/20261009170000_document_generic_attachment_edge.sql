@@ -49,6 +49,8 @@ CREATE OR REPLACE FUNCTION public.link_document(
 ) RETURNS VOID AS $$
 DECLARE
   v_business UUID;
+  v_entity_type TEXT;
+  v_target_exists BOOLEAN := FALSE;
 BEGIN
   IF p_entity_type IS NULL OR btrim(p_entity_type) = '' THEN
     RAISE EXCEPTION 'entity_type is required' USING ERRCODE = '22004';
@@ -75,8 +77,38 @@ BEGIN
     RAISE EXCEPTION 'document not found in caller business' USING ERRCODE = '42501';
   END IF;
 
+  -- Normalize UI aliases to the graph's canonical labels, then prove the
+  -- target exists in the SAME tenant before storing either the typed edge or
+  -- the generic graph edge. link_entities only guards membership in the
+  -- business_id; it does not validate endpoint ownership for internal callers.
+  v_entity_type := CASE lower(btrim(p_entity_type))
+    WHEN 'contact' THEN 'customer'
+    WHEN 'person' THEN 'customer'
+    WHEN 'company' THEN 'customer'
+    WHEN 'organization' THEN 'customer'
+    WHEN 'employee' THEN 'staff'
+    ELSE lower(btrim(p_entity_type))
+  END;
+
+  v_target_exists := CASE v_entity_type
+    WHEN 'customer' THEN EXISTS (SELECT 1 FROM public.contacts x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'deal' THEN EXISTS (SELECT 1 FROM public.deals x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'invoice' THEN EXISTS (SELECT 1 FROM public.invoices x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'payment' THEN EXISTS (SELECT 1 FROM public.payments x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'staff' THEN EXISTS (SELECT 1 FROM public.staff x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'task' THEN EXISTS (SELECT 1 FROM public.tasks x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'project' THEN EXISTS (SELECT 1 FROM public.projects x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'document' THEN EXISTS (SELECT 1 FROM public.documents x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    ELSE FALSE
+  END;
+
+  IF NOT v_target_exists THEN
+    RAISE EXCEPTION 'target record not found in caller business or unsupported entity type'
+      USING ERRCODE = '42501';
+  END IF;
+
   UPDATE public.documents
-  SET entity_type = btrim(lower(p_entity_type)),
+  SET entity_type = v_entity_type,
       entity_id = p_entity_id,
       updated_at = NOW()
   WHERE id = p_document_id AND business_id = v_business;
@@ -95,7 +127,7 @@ BEGIN
   -- rest of the graph.
   BEGIN
     PERFORM public.link_entities(
-      v_business, btrim(lower(p_entity_type)), p_entity_id, 'has_document',
+      v_business, v_entity_type, p_entity_id, 'has_document',
       'document', p_document_id, 'explicit');
   EXCEPTION WHEN others THEN NULL;
   END;
