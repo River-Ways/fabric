@@ -166,6 +166,30 @@ serve(async (req) => {
 
   if (action === 'process') {
     const limit = Math.min(Number(body.limit) || 25, 100)
+    const now = Date.now()
+    const staleBefore = new Date(now - 5 * 60 * 1000).toISOString()
+    // Resend retains idempotency keys for 24h. Stop automatic retries well
+    // before expiry so a very old ambiguous event cannot duplicate delivery.
+    const retryCutoff = new Date(now - 23 * 60 * 60 * 1000).toISOString()
+
+    const { data: expiredProcessing } = await admin.from('email_events')
+      .select('*').eq('status', 'processing').lt('updated_at', retryCutoff).limit(limit)
+    for (const event of expiredProcessing ?? []) {
+      const { data: failedRows } = await admin.from('email_events')
+        .update({ status: 'failed', error: 'Delivery outcome unknown; idempotent retry window expired' })
+        .eq('id', event.id).eq('status', 'processing').select('id')
+      if (failedRows?.length) await syncCampaignDelivery(event, 'failed')
+    }
+
+    const { data: recoverable } = await admin.from('email_events')
+      .select('id').eq('status', 'processing')
+      .lt('updated_at', staleBefore).gte('updated_at', retryCutoff)
+      .order('updated_at', { ascending: true }).limit(limit)
+    for (const row of recoverable ?? []) {
+      await admin.from('email_events').update({ status: 'queued', error: null })
+        .eq('id', row.id).eq('status', 'processing')
+    }
+
     const { data: queued } = await admin
       .from('email_events')
       .select('id')
