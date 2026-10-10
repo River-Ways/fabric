@@ -17,6 +17,9 @@ if (!/result\?\.status === 'sent'/.test(source) || !/sent_count:\s*sent/.test(so
 if (/action:\s*'process',\s*limit:\s*Math\.min\(sent,\s*100\)/.test(source)) failures.push('campaign send must not use the global queue processor for campaign delivery accounting')
 if (!/pending > 0 \? 'sending' : failed > 0 \? 'paused' : 'sent'/.test(source)) failures.push('campaigns with failed recipients must not be labelled sent or cancelled; completed failures must be paused')
 
+if (!/campaign_id: campaign\\.id, email_send_id: sendRow\\.id/.test(source)) failures.push('each transactional event must carry campaign/send IDs for recovery reconciliation')
+if (!/rpc\\('reconcile_email_campaign', \\{ p_campaign_id: campaign\\.id \\}\\)/.test(source)) failures.push('campaign endpoint must reconcile from the authoritative recipient ledger')
+
 if (failures.length) {
   console.error('SECURITY: campaign send audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
