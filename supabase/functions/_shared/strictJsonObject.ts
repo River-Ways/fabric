@@ -18,10 +18,31 @@ export async function parseStrictJsonObject(
 
   let value: unknown;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > maxBytes) {
-      return { ok: false, status: 413, error: "Request body is too large" };
+    const reader = request.body?.getReader();
+    if (!reader) {
+      return { ok: false, status: 400, error: "Request body must be valid JSON" };
     }
+
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value: chunk } = await reader.read();
+      if (done) break;
+      totalBytes += chunk.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, status: 413, error: "Request body is too large" };
+      }
+      chunks.push(chunk);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     value = JSON.parse(raw);
   } catch {
     return { ok: false, status: 400, error: "Request body must be valid JSON" };
