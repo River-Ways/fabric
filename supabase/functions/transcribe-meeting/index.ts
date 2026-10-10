@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}})
 
@@ -17,11 +18,18 @@ Deno.serve(async (req)=>{
   const {data:{user},error:authError}=await admin.auth.getUser(token)
   if(authError||!user) return json({error:'Unauthorized'},401)
 
-  const body=await req.json().catch(()=>({}))
-  const meetingId=String(body.meeting_id||'')
-  const storagePath=String(body.storage_path||'')
-  const durationSeconds=Math.max(0,Number(body.duration_seconds||0))
-  if(!meetingId||!storagePath) return json({error:'meeting_id and storage_path are required'},400)
+  const parsedBody=await parseStrictJsonObject(req)
+  if(!parsedBody.ok) return json({error:parsedBody.error},parsedBody.status)
+  const body=parsedBody.value
+  if(rejectUnknownFields(body,['meeting_id','storage_path','duration_seconds']).length) return json({error:'Unknown request fields'},400)
+  if(typeof body.meeting_id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(body.meeting_id)) return json({error:'meeting_id is invalid'},400)
+  if(typeof body.storage_path!=='string'||!body.storage_path.trim()||body.storage_path.length>512||body.storage_path.includes('..')||body.storage_path.includes('\\')) return json({error:'storage_path is invalid'},400)
+  const meetingId=body.meeting_id
+  const storagePath=body.storage_path.trim()
+  if(!storagePath.startsWith(`meetings/${meetingId}/`)) return json({error:'Recording not found'},404)
+  const durationInput=body.duration_seconds===undefined?0:Number(body.duration_seconds)
+  if(!Number.isFinite(durationInput)||durationInput<0||durationInput>86400) return json({error:'duration_seconds is invalid'},400)
+  const durationSeconds=Math.round(durationInput)
 
   const {data:staffRows}=await admin.from('staff').select('id,business_id,active').eq('user_id',user.id).eq('active',true).limit(1)
   const staff=staffRows?.[0]
@@ -29,6 +37,11 @@ Deno.serve(async (req)=>{
 
   const {data:meeting}=await admin.from('meetings').select('id,business_id').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
   if(!meeting) return json({error:'Meeting not found'},404)
+
+  // Never let a caller use the service role to download an arbitrary object.
+  // The requested path must already be registered as media for this exact meeting.
+  const {data:media,error:mediaError}=await admin.from('meeting_media').select('id').eq('meeting_id',meetingId).eq('storage_path',storagePath).maybeSingle()
+  if(mediaError||!media) return json({error:'Recording not found'},404)
 
   const {data:file,error:downloadError}=await admin.storage.from('meeting-recordings').download(storagePath)
   if(downloadError||!file) return json({error:'Recording could not be read'},404)
