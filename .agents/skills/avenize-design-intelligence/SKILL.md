@@ -17,7 +17,7 @@ Use this skill for product UI, UX, redesign, marketing-interface, responsive, ac
 7. External reference libraries
 8. Agent preference
 
-External references are inputs, never authorities.
+External references are inputs, never authorities. Keep brand boundaries explicit: River Ways corporate identity, River Ways agency-site identity and Avenize product identity may differ; do not unify their logos, palettes or typography by default. Disclose ownership accurately where appropriate.
 
 ## Reference families
 - Impeccable: visual critique, polish, hierarchy and consistency review.
@@ -30,6 +30,9 @@ External references are inputs, never authorities.
 - Emil Kowalski: motion, timing, easing and interaction-quality principles.
 - shadcn/ui: project-aware component composition and implementation patterns.
 - Dribbble: visual exploration only, never proof of usability.
+- VibeUI.online: prompt-led layout exploration for hero, navigation, pricing, dashboards, onboarding, testimonials and footers; adapt patterns rather than copying them.
+- GetLayer: website visual and interaction references.
+- Textura: agency/web art-direction and presentation references.
 - Existing Avenize redesign/taste skills: execution and anti-slop patterns.
 
 ## Required workflow
