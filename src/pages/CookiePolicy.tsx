@@ -157,10 +157,7 @@ export default function CookiePolicy() {
             <section>
               <h2>7. Contact Us</h2>
               <p>
-                For questions about our use of cookies, please contact us:
-              </p>
-              <p className="mt-2">
-                <strong>Email:</strong> <a href="mailto:privacy@avenize.com" className="text-[var(--av-primary)] hover:underline">privacy@avenize.com</a>
+                The official privacy contact channel has not yet been verified. Do not send personal or sensitive information to an unverified address. You can manage or withdraw cookie preferences using the control above; privacy-contact readiness remains open until a monitored channel is published and tested.
               </p>
             </section>
           </div>
