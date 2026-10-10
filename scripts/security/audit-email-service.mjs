@@ -8,16 +8,17 @@ const failures = []
 if (!/update\(\{ status: 'processing', error: null \}\)[\s\S]*?\.eq\('id', eventId\)[\s\S]*?\.eq\('status', 'queued'\)[\s\S]*?\.select\('id'\)[\s\S]*?\.maybeSingle\(\)/.test(source)) failures.push('email-service must atomically claim only queued events before provider delivery')
 if (!/if \(!claimed\)[\s\S]*?return \{ id: eventId, status: currentRows\?\.\[0\]\?\.status \|\| 'missing' \}/.test(source)) failures.push('losing concurrent senders must return current event state without sending')
 if (!/'Idempotency-Key': event\.id/.test(source)) failures.push('provider request must use the stable event ID as its idempotency key')
-if (!/\.eq\('id', eventId\)\.eq\('status', 'processing'\)/.test(source)) failures.push('failure transitions must be conditional on the event still being processing')
+if (!/\.eq\('id', eventId\)\.eq\('status', 'processing'\)/.test(source)) failures.push('terminal event transitions must be conditional on the event still being processing')
 if (!/status IN \('queued','processing','sent','delivered','opened','bounced','complained','failed','cancelled'\)/.test(migration)) failures.push('database constraint must permit the processing claim state')
-
-if (!/status IN \\('pending','queued','sent','delivered','opened','clicked','bounced','unsubscribed','spam','failed'\\)/.test(migration)) failures.push('campaign send ledger must permit queued and failed recipient outcomes')
-if (!/CREATE OR REPLACE FUNCTION public\\.reconcile_email_campaign/.test(migration) || !/GRANT EXECUTE ON FUNCTION public\\.reconcile_email_campaign\\(uuid\\) TO service_role/.test(migration)) failures.push('campaign reconciliation must exist and be callable only by service_role')
-if (!/updated_at', staleBefore/.test(source)) failures.push('stale email claims must have a bounded recovery path')
+if (!/status IN \('pending','queued','sent','delivered','opened','clicked','bounced','unsubscribed','spam','failed'\)/.test(migration)) failures.push('campaign send ledger must permit queued and failed recipient outcomes')
+if (!/CREATE OR REPLACE FUNCTION public\.reconcile_email_campaign/.test(migration) || !/GRANT EXECUTE ON FUNCTION public\.reconcile_email_campaign\(uuid\) TO service_role/.test(migration)) failures.push('campaign reconciliation must exist and be callable only by service_role')
+if (!/updated_at', staleBefore/.test(source) || !/updated_at', retryCutoff/.test(source)) failures.push('stale email claims must have a bounded recovery path')
+if (!/syncCampaignDelivery\(event, 'sent'\)/.test(source) || !/syncCampaignDelivery\(event, 'failed'\)/.test(source)) failures.push('provider outcomes must reconcile recipient rows and campaign totals')
+if (!/safe retry pending/.test(source)) failures.push('ambiguous network outcomes must remain recoverable instead of being falsely finalized')
 
 if (failures.length) {
   console.error('SECURITY: email service audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
-console.log('SECURITY: email service audit passed — atomic claim, concurrency loser handling, idempotency key, conditional failures, and database state constraint.')
+console.log('SECURITY: email service audit passed — atomic claim, idempotency, bounded recovery, recipient sync, and privileged reconciliation.')
