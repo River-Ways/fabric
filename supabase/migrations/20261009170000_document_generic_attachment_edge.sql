@@ -95,6 +95,65 @@ CREATE TRIGGER validate_document_entity_link
   BEFORE INSERT OR UPDATE OF entity_type, entity_id, business_id ON public.documents
   FOR EACH ROW EXECUTE FUNCTION public.validate_document_entity_link();
 
+-- Keep the relationship graph transactionally consistent for RPC calls AND
+-- direct authorized table writes. Updating/detaching a document removes the
+-- previous edge; setting a valid target creates the canonical entity -> document
+-- edge; deleting a document removes all graph edges that reference it.
+CREATE OR REPLACE FUNCTION public.sync_document_entity_link()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    DELETE FROM public.entity_relationships
+     WHERE business_id = OLD.business_id
+       AND ((target_type = 'document' AND target_id = OLD.id)
+         OR (source_type = 'document' AND source_id = OLD.id));
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND (OLD.business_id, OLD.entity_type, OLD.entity_id)
+         IS DISTINCT FROM
+         (NEW.business_id, NEW.entity_type, NEW.entity_id)
+     AND OLD.entity_type IS NOT NULL
+     AND OLD.entity_id IS NOT NULL THEN
+    DELETE FROM public.entity_relationships
+     WHERE business_id = OLD.business_id
+       AND source_type = OLD.entity_type
+       AND source_id = OLD.entity_id
+       AND relationship = 'has_document'
+       AND target_type = 'document'
+       AND target_id = OLD.id;
+  END IF;
+
+  IF NEW.entity_type IS NOT NULL AND NEW.entity_id IS NOT NULL THEN
+    PERFORM public.link_entities(
+      NEW.business_id, NEW.entity_type, NEW.entity_id, 'has_document',
+      'document', NEW.id, 'explicit');
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS sync_document_entity_link ON public.documents;
+CREATE TRIGGER sync_document_entity_link
+  AFTER INSERT OR UPDATE OF entity_type, entity_id, business_id OR DELETE ON public.documents
+  FOR EACH ROW EXECUTE FUNCTION public.sync_document_entity_link();
+
+REVOKE ALL ON FUNCTION public.sync_document_entity_link() FROM PUBLIC;
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sync_document_entity_link() FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.sync_document_entity_link() FROM authenticated';
+  END IF;
+END $;
+
 REVOKE ALL ON FUNCTION public.validate_document_entity_link() FROM PUBLIC;
 DO $
 BEGIN
@@ -180,24 +239,9 @@ BEGIN
       updated_at = NOW()
   WHERE id = p_document_id AND business_id = v_business;
 
-  -- Also record the edge on the relationship graph, so `connected_records` and
-  -- impact analysis traverse documents like any other record. This is the point
-  -- of the change: the document stops being an island. Best-effort — a graph
-  -- failure must never lose the attachment itself (§24).
-  --
-  -- Direction matters. Every other edge in this graph points from the record you
-  -- open to the record it reveals (deal -> customer, deal -> invoice), and
-  -- recursive_neighbors traverses FORWARD ONLY. Writing document -> deal would
-  -- therefore make the document reachable only by opening the document, which is
-  -- backwards: the user is on the deal and expects to see its contract. The edge
-  -- is written entity -> document, matching the `has_document` reading and the
-  -- rest of the graph.
-  BEGIN
-    PERFORM public.link_entities(
-      v_business, v_entity_type, p_entity_id, 'has_document',
-      'document', p_document_id, 'explicit');
-  EXCEPTION WHEN others THEN NULL;
-  END;
+  -- The AFTER trigger synchronizes the graph edge in the same transaction.
+  -- That keeps direct authorized writes and RPC writes consistent and ensures
+  -- detach/relink operations cannot leave stale relationship edges.
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
