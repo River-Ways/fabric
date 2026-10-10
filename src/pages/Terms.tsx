@@ -145,10 +145,12 @@ export default function Terms() {
                 You may cancel your subscription at any time through your account settings. Upon cancellation:
               </p>
               <ul>
-                <li>Access to paid features ends at the current billing period</li>
-                <li>Your data is retained for 30 days</li>
-                <li>After 30 days, data may be permanently deleted</li>
+                <li>Access to paid features is handled according to the plan and cancellation terms applicable to your subscription.</li>
+                <li>Data retention and deletion depend on the applicable retention policy, contractual commitments, and legal obligations.</li>
               </ul>
+              <p>
+                The specific retention period and deletion schedule must be confirmed against the applicable plan, privacy notice, and legal requirements; this page does not promise a universal 30-day deletion period.
+              </p>
               <p>
                 We reserve the right to terminate or suspend access immediately for violations of these Terms.
               </p>
@@ -214,9 +216,6 @@ export default function Terms() {
               <h2>14. Dispute Resolution</h2>
               <p>
                 Before filing a claim, you agree to try to resolve the dispute informally by contacting us. If we cannot resolve the dispute within 60 days, either party may proceed with formal dispute resolution.
-              </p>
-              <p>
-                For EU users, you may also use the European Commission's Online Dispute Resolution platform: <a href="https://ec.europa.eu/consumers/odr/" className="text-[var(--av-primary)] hover:underline">https://ec.europa.eu/consumers/odr/</a>
               </p>
             </section>
 
