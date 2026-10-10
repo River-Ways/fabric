@@ -26,6 +26,10 @@ for (const [name,text,needle] of [
  ['Normalization chain',registry,'Reference → principle → Avenize pattern'],
  ['Browser verification',skill,'Verify rendered UI in a real browser'],
  ['Legacy anti-regression',registry,'obsolete Avenize visual language'],
+ ['VibeUI reference registered',registry,'VibeUI.online'],
+ ['GetLayer reference registered',registry,'GetLayer'],
+ ['Textura reference registered',registry,'Textura'],
+ ['Brand boundaries documented',registry,'River Ways corporate identity'],
 ]) {
  const ok=text.includes(needle)
  console.log((ok?'PASS':'FAIL')+' '+name)
