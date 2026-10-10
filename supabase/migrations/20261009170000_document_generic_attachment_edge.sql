@@ -165,7 +165,7 @@ BEGIN
     WHEN 'staff' THEN EXISTS (SELECT 1 FROM public.staff x WHERE x.id = p_entity_id AND x.business_id = v_business)
     WHEN 'task' THEN EXISTS (SELECT 1 FROM public.tasks x WHERE x.id = p_entity_id AND x.business_id = v_business)
     WHEN 'project' THEN EXISTS (SELECT 1 FROM public.projects x WHERE x.id = p_entity_id AND x.business_id = v_business)
-    WHEN 'document' THEN EXISTS (SELECT 1 FROM public.documents x WHERE x.id = p_entity_id AND x.business_id = v_business)
+    WHEN 'document' THEN EXISTS (SELECT 1 FROM public.documents x WHERE x.id = p_entity_id AND x.business_id = v_business AND x.id <> p_document_id)
     ELSE FALSE
   END;
 
