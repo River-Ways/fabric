@@ -13,6 +13,7 @@
 | Any tenant member could request transcription of another staff member's meeting recording | Require organizer (`meetings.staff_id`) or explicit `meeting_participants.staff_id` membership before privileged storage download. | Source re-fetched; organizer/participant checks present. Runtime/database authorization not tested. |
 | Any tenant member could read subscription and recent payment ledger through `subscription-management` status action | Move owner/admin gate before status response. | Source re-fetched; gate precedes status branch. Runtime authorization not tested. |
 | Any active tenant member could trigger bulk campaign send; concurrent requests could race on a draft campaign | Require owner/admin/manager, strict bounded JSON, allowlist `campaignId`, UUID validation, and conditional atomic claim of draft/scheduled status. | Source re-fetched; role guard and conditional claim present. Runtime concurrency not tested. |
+| Campaign delivery could process unrelated queued emails and report queued rows as sent | Campaign sender now calls `email-service` for the exact event IDs it created, records provider-confirmed `sent` outcomes in `sent_count`, and reports failed/pending counts without returning recipient addresses. | Source re-fetched; focused source assertions pass. Delivery, large-campaign behavior, and provider integration remain untested. |
 | Security checks lacked explicit guards for the newly identified patterns | Added `audit-campaign-send.mjs`; extended payment and meeting-transcription source audits; wired campaign audit into `npm run security:all`. | Assertions were inspected against current branch source. The scripts themselves have **not** been executed in a functioning runner. |
 
 Relevant commits on the branch include:
@@ -25,6 +26,9 @@ Relevant commits on the branch include:
 - `003c710c630934f32bed27b57ea7d40df765144c` — campaign send authorization and atomic claim
 - `4a5e0e97e598f604674a06c3040301f02ac7277c` — campaign send source audit
 - `c1fc11c8be1b49e26a507ad1ef8b702444835754` — security gate wiring
+- `2e70709d106f976b1818d88f05ff743d10bb797c` — campaign-specific delivery processing and truthful send counts
+- `2312f2d3891995bc946d0af3d785e3af9267f7db` — campaign delivery regression guard
+- `4dc230c657ce75e937dcae4a5340a0b60ca927a7` — audit success summary
 
 ## Unresolved blockers
 
@@ -33,9 +37,10 @@ Relevant commits on the branch include:
 - This does **not** prove TypeScript failed inside the compiler, and does not prove it passed. Build, unit tests, Deno tests, migration replay, RLS attacks, SAST, dependency review and security battery are not verified by this assessment.
 - Issue #382's original escape-corruption patterns were not found in the current copies of its nine named files, but typecheck remains unverified.
 
-### P1 — Campaign delivery correctness
-- `campaign-send` counts created queue rows as `sent`, then invokes the global email queue processor with a maximum batch of 100. The processor may work on older unrelated queued events first. Campaigns with more than 100 recipients can therefore be reported as sent even when their own messages remain queued.
-- Fixing authorization and duplicate claims does not close this accounting/delivery defect. Do not certify campaign delivery or Marketing → Revenue as complete until event-specific processing, truthful status/counts, and large-campaign behavior are corrected and tested.
+### P1 — Campaign delivery correctness (source remediation added; execution unverified)
+- The source defect was that `campaign-send` counted created queue rows as `sent` and invoked the global email queue processor, which could process unrelated older events first.
+- The branch now dispatches only the exact `email_events` IDs created for the campaign, counts `sent` only when `email-service` returns a confirmed `sent` result, updates the corresponding `email_sends` row, and returns aggregate failure/pending counts without echoing recipient addresses.
+- Focused source assertions pass after re-fetch. Actual delivery, large-campaign behavior, provider failures, timeout recovery and the campaign status lifecycle still require executable integration tests. Do not certify Marketing → Revenue as complete yet.
 
 ### P0/P1 — Compliance and external facts
 - PR #433 still contains `privacy@avenize.com` and `legal@avenize.com` as contact points although mailbox ownership and operational intake are unverified.
