@@ -1,5 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, Check, Menu, X, Users, Wallet, FolderKanban, UserRound,
@@ -64,7 +64,7 @@ export default function LandingCanonical() {
 
   const activePerspective = perspectives[perspective]
 
-  const handlePerspectiveKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+  const handlePerspectiveKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex = index
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % perspectives.length
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + perspectives.length) % perspectives.length
