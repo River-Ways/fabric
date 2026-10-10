@@ -114,22 +114,30 @@ BEGIN
     RETURN OLD;
   END IF;
 
-  IF TG_OP = 'UPDATE'
-     AND (OLD.business_id, OLD.entity_type, OLD.entity_id)
-         IS DISTINCT FROM
-         (NEW.business_id, NEW.entity_type, NEW.entity_id)
-     AND OLD.entity_type IS NOT NULL
-     AND OLD.entity_id IS NOT NULL THEN
-    DELETE FROM public.entity_relationships
-     WHERE business_id = OLD.business_id
-       AND source_type = OLD.entity_type
-       AND source_id = OLD.entity_id
-       AND relationship = 'has_document'
-       AND target_type = 'document'
-       AND target_id = OLD.id;
+  IF TG_OP = 'UPDATE' THEN
+    IF (OLD.business_id, OLD.entity_type, OLD.entity_id)
+       IS DISTINCT FROM
+       (NEW.business_id, NEW.entity_type, NEW.entity_id) THEN
+      IF OLD.entity_type IS NOT NULL AND OLD.entity_id IS NOT NULL THEN
+        DELETE FROM public.entity_relationships
+         WHERE business_id = OLD.business_id
+           AND source_type = OLD.entity_type
+           AND source_id = OLD.entity_id
+           AND relationship = 'has_document'
+           AND target_type = 'document'
+           AND target_id = OLD.id;
+      END IF;
+
+      IF NEW.entity_type IS NOT NULL AND NEW.entity_id IS NOT NULL THEN
+        PERFORM public.link_entities(
+          NEW.business_id, NEW.entity_type, NEW.entity_id, 'has_document',
+          'document', NEW.id, 'explicit');
+      END IF;
+    END IF;
+    RETURN NEW;
   END IF;
 
-  IF NEW.entity_type IS NOT NULL AND NEW.entity_id IS NOT NULL THEN
+  IF TG_OP = 'INSERT' AND NEW.entity_type IS NOT NULL AND NEW.entity_id IS NOT NULL THEN
     PERFORM public.link_entities(
       NEW.business_id, NEW.entity_type, NEW.entity_id, 'has_document',
       'document', NEW.id, 'explicit');
@@ -140,7 +148,7 @@ $;
 
 DROP TRIGGER IF EXISTS sync_document_entity_link ON public.documents;
 CREATE TRIGGER sync_document_entity_link
-  AFTER INSERT OR UPDATE OF entity_type, entity_id, business_id OR DELETE ON public.documents
+  AFTER INSERT OR UPDATE OR DELETE ON public.documents
   FOR EACH ROW EXECUTE FUNCTION public.sync_document_entity_link();
 
 REVOKE ALL ON FUNCTION public.sync_document_entity_link() FROM PUBLIC;
