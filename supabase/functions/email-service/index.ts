@@ -54,11 +54,23 @@ serve(async (req) => {
   const body = await req.json().catch(() => ({}))
   const action = String(body.action || 'process')
 
+  const syncCampaignDelivery = async (event: any, status: 'sent' | 'failed'): Promise<void> => {
+    const campaignId = typeof event.payload?.campaign_id === 'string' ? event.payload.campaign_id : ''
+    const sendId = typeof event.payload?.email_send_id === 'string' ? event.payload.email_send_id : ''
+    if (!/^[0-9a-f-]{36}$/i.test(campaignId) || !/^[0-9a-f-]{36}$/i.test(sendId)) return
+
+    const sendUpdate = status === 'sent'
+      ? { status: 'sent', sent_at: new Date().toISOString() }
+      : { status: 'failed' }
+    await admin.from('email_sends').update(sendUpdate).eq('id', sendId).eq('campaign_id', campaignId)
+    await admin.rpc('reconcile_email_campaign', { p_campaign_id: campaignId })
+  }
+
   const sendOne = async (eventId: string): Promise<{ id: string; status: string; error?: string }> => {
     const { data: eventRows } = await admin.from('email_events').select('*').eq('id', eventId).limit(1)
     const event = eventRows?.[0]
     if (!event) return { id: eventId, status: 'missing' }
-    if (event.status !== 'queued') return { id: eventId, status: event.status }
+    if (event.status !== 'queued') {\n      if (event.status === 'sent' || event.status === 'failed') await syncCampaignDelivery(event, event.status)\n      return { id: eventId, status: event.status }\n    }
 
     // Atomic claim: the insert trigger and campaign sender can invoke this
     // endpoint concurrently for the same event. Only one invocation may send.
@@ -83,6 +95,7 @@ serve(async (req) => {
     const template = templateRows?.[0]
     if (!template) {
       await admin.from('email_events').update({ status: 'failed', error: 'unknown template' }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: 'unknown template' }
     }
 
@@ -103,6 +116,7 @@ serve(async (req) => {
 
     if (!resendKey) {
       await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
@@ -123,6 +137,7 @@ serve(async (req) => {
     } catch (error) {
       const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out' : 'Resend delivery failed'
       await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: message }
     }
 
@@ -139,6 +154,7 @@ serve(async (req) => {
       .update({ status: 'sent', provider_message_id: resBody.id, provider: 'resend' })
       .eq('id', eventId)
       .eq('status', 'processing')
+    await syncCampaignDelivery(event, 'sent')
     return { id: eventId, status: 'sent' }
   }
 
