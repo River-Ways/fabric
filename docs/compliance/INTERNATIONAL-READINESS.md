@@ -4,7 +4,7 @@
 **Assessment type:** Repository evidence review; not a legal opinion, certification, penetration test, or live production audit.  
 **Status:** OPEN — international compliance is not yet verified.  
 **Baseline reviewed:** default branch `main` at `8572d7f0883e27635b053478c1cb4e57bbfeb8b9`; remediation branch `compliance/verified-claims-contact-fix`.  
-**Release gate:** GitHub issue #382 reports a main-branch typecheck failure with 93 syntax errors in nine files. Workflow runs associated with the remediation commit were observed failing; the reasons have not yet been individually diagnosed in this assessment.
+**Release gate:** Issue #382 historically reported 93 syntax errors in nine files. On 2026-10-10, the current `main` copies of those nine files were fetched and did not show the reported literal-newline/import/JSX corruption patterns. Typecheck/build status remains **UNVERIFIED**: the associated workflow jobs expose no step summaries or downloadable logs, and no fresh successful typecheck result is available. Do not infer that the compiler is clean or that the release gate has passed.
 
 ## Status vocabulary
 
