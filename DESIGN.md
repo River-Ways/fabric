@@ -208,6 +208,9 @@ Recommended research sources include:
 - Product Design Guidelines — product flows, information architecture and usability;
 - Interface Design Guidelines — interface hierarchy and interaction conventions;
 - Dribbble — visual exploration only; never a usability authority;
+- VibeUI.online — prompt-led exploration of layout patterns for hero sections, navigation, pricing, dashboards, onboarding, testimonials and footers; never a production-ready design system;
+- GetLayer — website visual and interaction reference exploration;
+- Textura — agency/web presentation and art-direction reference;
 - Mobbin — real product flows;
 - Pageflows — end-to-end UX flows;
 - Nielsen Norman Group — usability research;
@@ -218,6 +221,10 @@ Recommended research sources include:
 - Motion — production motion;
 - Typewolf — typography research;
 - Godly, Awwwards and Land-book — visual references.
+
+For River Ways agency work, preserve a distinct agency identity rather than reusing the parent company's corporate branding by default. Avenize remains a separately recognizable product identity. Make the ownership relationship clear in appropriate company/about/legal contexts, not by forcing identical logos or palettes.
+
+VibeUI, GetLayer and Textura are reference inputs: inspect patterns, adapt them to the intended audience, and verify the rendered result. Do not install generated packages or execute downloaded code just to reproduce a visual reference.
 
 The rule is:
 
