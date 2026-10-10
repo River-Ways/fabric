@@ -107,6 +107,7 @@ begin
   delete from public.deals    where id = 'ff000000-0000-4000-8000-000000000001';
   delete from public.contacts where id = 'ee000000-0000-4000-8000-000000000001';
   delete from public.deals    where id = 'ff000000-0000-4000-8000-000000000002';
+  delete from public.deals    where id = 'ff000000-0000-4000-8000-000000000003';
   delete from public.contacts where id = 'ee000000-0000-4000-8000-000000000002';
 
   insert into public.organizations (id, name)
