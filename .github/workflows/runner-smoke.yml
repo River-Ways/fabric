@@ -1,8 +1,7 @@
 name: Avenize Runner Smoke
 
 on:
-  push:
-    branches: [main]
+  # Runner diagnostics are on-demand; canonical CI already validates code.
   workflow_dispatch:
 
 permissions:
