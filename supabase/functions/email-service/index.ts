@@ -60,6 +60,20 @@ serve(async (req) => {
     if (!event) return { id: eventId, status: 'missing' }
     if (event.status !== 'queued') return { id: eventId, status: event.status }
 
+    // Atomic claim: the insert trigger and campaign sender can invoke this
+    // endpoint concurrently for the same event. Only one invocation may send.
+    const { data: claimed, error: claimError } = await admin.from('email_events')
+      .update({ status: 'processing', error: null })
+      .eq('id', eventId)
+      .eq('status', 'queued')
+      .select('id')
+      .maybeSingle()
+    if (claimError) return { id: eventId, status: 'failed', error: 'Unable to claim email event' }
+    if (!claimed) {
+      const { data: currentRows } = await admin.from('email_events').select('status').eq('id', eventId).limit(1)
+      return { id: eventId, status: currentRows?.[0]?.status || 'missing' }
+    }
+
     const { data: templateRows } = await admin
       .from('transactional_email_templates')
       .select('key, subject, body_html, body_text')
@@ -68,7 +82,7 @@ serve(async (req) => {
       .limit(1)
     const template = templateRows?.[0]
     if (!template) {
-      await admin.from('email_events').update({ status: 'failed', error: 'unknown template' }).eq('id', eventId)
+      await admin.from('email_events').update({ status: 'failed', error: 'unknown template' }).eq('id', eventId).eq('status', 'processing')
       return { id: eventId, status: 'failed', error: 'unknown template' }
     }
 
@@ -88,7 +102,7 @@ serve(async (req) => {
     }
 
     if (!resendKey) {
-      await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId)
+      await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId).eq('status', 'processing')
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
@@ -97,7 +111,7 @@ serve(async (req) => {
     try {
       res = await fetchWithTimeout('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': event.id },
         body: JSON.stringify({
           from,
           to: [event.recipient],
@@ -108,7 +122,7 @@ serve(async (req) => {
       })
     } catch (error) {
       const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out' : 'Resend delivery failed'
-      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId)
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
       return { id: eventId, status: 'failed', error: message }
     }
 
@@ -124,6 +138,7 @@ serve(async (req) => {
       .from('email_events')
       .update({ status: 'sent', provider_message_id: resBody.id, provider: 'resend' })
       .eq('id', eventId)
+      .eq('status', 'processing')
     return { id: eventId, status: 'sent' }
   }
 
