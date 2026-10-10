@@ -70,3 +70,6 @@ Relevant commits on the branch include:
 - `a66bcbfc90bb54a855e8a9b2011897c980d58f87`, `07dd171936de2a059345cf195e33fafcad2fb351`, `0a88efb10c1efa566720f8193c6fe92ef31efc59` — add and wire source-audit assertions for email claims, recovery and campaign reconciliation.
 
 **Evidence boundary:** source patterns have been re-fetched and inspected, and narrow in-memory assertions passed against the fetched text. The repository audit scripts, TypeScript checks, SQL migration replay, concurrency tests, and actual Resend delivery have NOT been executed in a working runner. The campaign/email subsystem remains unverified until those run against a clean migration replay and controlled provider test. The stale-claim recovery depends on the existing scheduled `process` action being invoked; verify that schedule in production before release.
+
+
+**Follow-up consistency check:** `2fd0321301a0588af09221fdbed4e20024f86064` repaired an escaped-newline syntax defect introduced during the source edit and made transient provider errors retryable; `7f727f229cf7470afa368e22d7c270e8ebc6f247` and `b2c12e4b09b9179247f8464b69638d77694f7490` corrected the email/campaign audit assertions. A subsequent in-memory source-contract check passed 13/13 assertions against fetched branch files. This is not execution of the repository audit scripts, a TypeScript compile, or SQL replay.
