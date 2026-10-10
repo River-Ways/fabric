@@ -101,7 +101,13 @@ def main() -> int:
 
     print(json.dumps({'schema_version':1,'controls':results}, indent=2))
     hard_fail = [r for r in results if r['status']=='FAIL']
-    return 1 if hard_fail else 0
+    unresolved = [r for r in results if r['status'] in {'BLOCKED', 'WARN'}]
+    if hard_fail:
+        return 1
+    # This is a release gate, not a report-only dashboard. Returning zero while
+    # history purge, auth throttling, tenant isolation, or route validation is
+    # BLOCKED/WARN would let CI label an unresolved security review as green.
+    return 2 if unresolved else 0
 
 
 if __name__ == '__main__':
