@@ -125,7 +125,7 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                To exercise these rights, contact us at <a href="mailto:privacy@avenize.com" className="text-[var(--av-primary)] hover:underline">privacy@avenize.com</a>.
+                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. Avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
               </p>
             </section>
 
