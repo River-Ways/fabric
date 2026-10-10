@@ -73,3 +73,6 @@ Relevant commits on the branch include:
 
 
 **Follow-up consistency check:** `2fd0321301a0588af09221fdbed4e20024f86064` repaired an escaped-newline syntax defect introduced during the source edit and made transient provider errors retryable; `7f727f229cf7470afa368e22d7c270e8ebc6f247` and `b2c12e4b09b9179247f8464b69638d77694f7490` corrected the email/campaign audit assertions. A subsequent in-memory source-contract check passed 13/13 assertions against fetched branch files. This is not execution of the repository audit scripts, a TypeScript compile, or SQL replay.
+
+
+**Release-gate truthfulness fix:** `cecc9e89c0e0c6f282336bd40b9ec97c091f093c` changes `scripts/security_launch_audit.py` to exit non-zero when any control is `BLOCKED` or `WARN`, rather than returning success while unresolved controls remain. The audit should remain red until those controls have evidence; this gate change itself has not been executed locally because the repository cannot be cloned in this environment and GitHub Actions exposes no steps/logs for the current head.
