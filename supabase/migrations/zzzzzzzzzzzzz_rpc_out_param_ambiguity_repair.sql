@@ -58,7 +58,6 @@
 -- surfaces (recursive_neighbors, business_relationships, connected_records) all
 -- return rows; re-apply is a no-op.
 
-\set ON_ERROR_STOP on
 
 do $repair$
 declare
