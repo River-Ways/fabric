@@ -29,6 +29,8 @@ Relevant commits on the branch include:
 - `2e70709d106f976b1818d88f05ff743d10bb797c` — campaign-specific delivery processing and truthful send counts
 - `2312f2d3891995bc946d0af3d785e3af9267f7db` — campaign delivery regression guard
 - `4dc230c657ce75e937dcae4a5340a0b60ca927a7` — audit success summary
+- `99e0e4c5b38fc9c6ab6ef4923ad1646bd9798207` — completed campaign batches with failures become `paused`, not misleadingly `cancelled`
+- `dad7671bddf8cabaa03f08ccbdc7f3b2af25b3bc` — regression guard for campaign failure status
 
 ## Unresolved blockers
 
