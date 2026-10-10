@@ -39,6 +39,73 @@ CREATE INDEX IF NOT EXISTS idx_documents_entity
   ON public.documents(business_id, entity_type, entity_id)
   WHERE entity_type IS NOT NULL AND entity_id IS NOT NULL;
 
+-- Enforce same-tenant targets even when a caller bypasses link_document and
+-- writes the nullable attachment columns directly through an allowed UPDATE.
+CREATE OR REPLACE FUNCTION public.validate_document_entity_link()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE
+  v_entity_type TEXT;
+  v_target_exists BOOLEAN := FALSE;
+BEGIN
+  IF NEW.entity_type IS NULL AND NEW.entity_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.entity_type IS NULL OR btrim(NEW.entity_type) = '' OR NEW.entity_id IS NULL THEN
+    RAISE EXCEPTION 'entity_type and entity_id must both be set'
+      USING ERRCODE = '22004';
+  END IF;
+
+  v_entity_type := CASE lower(btrim(NEW.entity_type))
+    WHEN 'contact' THEN 'customer'
+    WHEN 'person' THEN 'customer'
+    WHEN 'company' THEN 'customer'
+    WHEN 'organization' THEN 'customer'
+    WHEN 'employee' THEN 'staff'
+    ELSE lower(btrim(NEW.entity_type))
+  END;
+
+  v_target_exists := CASE v_entity_type
+    WHEN 'customer' THEN EXISTS (SELECT 1 FROM public.contacts x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'deal' THEN EXISTS (SELECT 1 FROM public.deals x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'invoice' THEN EXISTS (SELECT 1 FROM public.invoices x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'payment' THEN EXISTS (SELECT 1 FROM public.payments x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'staff' THEN EXISTS (SELECT 1 FROM public.staff x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'task' THEN EXISTS (SELECT 1 FROM public.tasks x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'project' THEN EXISTS (SELECT 1 FROM public.projects x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'document' THEN EXISTS (SELECT 1 FROM public.documents x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    ELSE FALSE
+  END;
+
+  IF NOT v_target_exists THEN
+    RAISE EXCEPTION 'target record not found in document business or unsupported entity type'
+      USING ERRCODE = '42501';
+  END IF;
+
+  NEW.entity_type := v_entity_type;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS validate_document_entity_link ON public.documents;
+CREATE TRIGGER validate_document_entity_link
+  BEFORE INSERT OR UPDATE OF entity_type, entity_id, business_id ON public.documents
+  FOR EACH ROW EXECUTE FUNCTION public.validate_document_entity_link();
+
+REVOKE ALL ON FUNCTION public.validate_document_entity_link() FROM PUBLIC;
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.validate_document_entity_link() FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.validate_document_entity_link() FROM authenticated';
+  END IF;
+END $;
+
 -- ============================================================
 -- 2. link_document: the only writer of the edge.
 -- ============================================================
