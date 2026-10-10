@@ -69,32 +69,56 @@ serve(async (req) => {
   if (claimError) return json({ error: 'Failed to claim campaign for sending' }, 500, corsHeaders)
   if (!claimedCampaign) return json({ error: 'Campaign is already being sent or is no longer sendable' }, 409, corsHeaders)
 
-  let sent = 0
+  const queuedEvents: Array<{ eventId: string; sendId: string }> = []
   const errors: string[] = []
   for (const contact of contacts) {
     const { data: sendRow, error: sendError } = await admin.from('email_sends').insert({ campaign_id: campaign.id, contact_id: contact.id, email: contact.email, status: 'queued' }).select('id').single()
-    if (sendError || !sendRow) { errors.push(`queue:${contact.email}`); continue }
+    if (sendError || !sendRow) { errors.push('queue_failed'); continue }
     const payload = { first_name: contact.first_name || '', last_name: contact.last_name || '', content_html: campaign.content_html || '', content_text: campaign.content_text || '', preheader: campaign.preheader || '' }
     const { data: event, error: eventError } = await admin.from('email_events').insert({ business_id: staff.business_id, recipient: contact.email, template: 'campaign_delivery', subject: campaign.subject, payload, status: 'queued' }).select('id').single()
-    if (eventError || !event) { await admin.from('email_sends').update({ status: 'failed' }).eq('id', sendRow.id); errors.push(`event:${contact.email}`); continue }
-    sent++
+    if (eventError || !event) {
+      await admin.from('email_sends').update({ status: 'failed' }).eq('id', sendRow.id)
+      errors.push('event_enqueue_failed')
+      continue
+    }
+    queuedEvents.push({ eventId: event.id, sendId: sendRow.id })
   }
 
-  let processError: string | null = null
-  try {
-    const response = await fetchWithTimeout(`${url}/functions/v1/email-service`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'process', limit: Math.min(sent, 100) }),
-    })
-    if (!response.ok) processError = await response.text().catch(() => `email-service returned ${response.status}`)
-  } catch (error) {
-    processError = error instanceof DOMException && error.name === 'AbortError'
-      ? 'email-service request timed out'
-      : String(error)
+  // Process only this campaign's event IDs. Draining the global queue here could
+  // consume the batch on unrelated mail and falsely mark this campaign as sent.
+  let sent = 0
+  let failed = errors.length
+  let pending = 0
+  for (const queued of queuedEvents) {
+    try {
+      const response = await fetchWithTimeout(`${url}/functions/v1/email-service`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', emailEventId: queued.eventId }),
+      })
+      const result = await response.json().catch(() => null) as { status?: string } | null
+      if (response.ok && result?.status === 'sent') {
+        sent++
+        await admin.from('email_sends').update({ status: 'sent' }).eq('id', queued.sendId)
+      } else if (result?.status === 'failed' || result?.status === 'missing' || !response.ok) {
+        failed++
+        await admin.from('email_sends').update({ status: 'failed' }).eq('id', queued.sendId)
+      } else {
+        pending++
+      }
+    } catch {
+      // The email event remains in the queue for normal recovery; do not claim sent.
+      pending++
+    }
   }
 
-  const finalStatus = sent > 0 && !processError ? 'sent' : sent > 0 ? 'sending' : 'cancelled'
-  await admin.from('email_campaigns').update({ status: finalStatus, sent_count: sent, sent_at: finalStatus === 'sent' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq('id', campaign.id).eq('business_id', staff.business_id)
-  return json({ campaignId: campaign.id, sent, failed: errors.length, status: finalStatus, errors: errors.slice(0, 10) }, 200, corsHeaders)
+  const finalStatus = pending > 0 ? 'sending' : sent > 0 && failed === 0 ? 'sent' : sent > 0 ? 'sending' : 'cancelled'
+  const { error: campaignUpdateError } = await admin.from('email_campaigns').update({
+    status: finalStatus,
+    sent_count: sent,
+    sent_at: finalStatus === 'sent' ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }).eq('id', campaign.id).eq('business_id', staff.business_id)
+  if (campaignUpdateError) return json({ error: 'Delivery attempts finished but campaign status could not be saved', campaignId: campaign.id, sent, failed, pending }, 500, corsHeaders)
+  return json({ campaignId: campaign.id, sent, failed, pending, status: finalStatus }, 200, corsHeaders)
 })
