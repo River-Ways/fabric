@@ -39,6 +39,25 @@ describe('marketing landing excellence contract', () => {
     expect(motion).toContain('prefers-reduced-motion:reduce')
   })
 
+  it('supports complete keyboard navigation and semantic relationships for perspective tabs', () => {
+    expect(landing).toContain("event.key === 'ArrowRight'")
+    expect(landing).toContain("event.key === 'ArrowLeft'")
+    expect(landing).toContain("event.key === 'Home'")
+    expect(landing).toContain("event.key === 'End'")
+    expect(landing).toContain('aria-controls="perspective-panel"')
+    expect(landing).toContain('aria-labelledby={`perspective-tab-${perspective}`}')
+    expect(landing).toContain('tabIndex={perspective === index ? 0 : -1}')
+  })
+
+  it('keeps perspective labels visible on narrow screens and removes ambient perpetual motion', () => {
+    expect(motion).toContain('.av-perspective-tabs{display:flex;flex-direction:row')
+    expect(motion).toContain('.av-perspective-tab__label{display:inline}')
+    expect(motion).not.toContain('animation:av-ring-turn')
+    expect(motion).not.toContain('animation:av-node-drift')
+    expect(motion).not.toContain('animation:av-core-float')
+    expect(motion).toContain('prefers-reduced-motion:reduce')
+  })
+
   it('keeps the mobile navigation keyboard-addressable', () => {
     expect(landing).toContain('aria-label={open ? \'Close navigation\' : \'Open navigation\'}')
     expect(landing).toContain('aria-expanded={open}')
