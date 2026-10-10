@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 625,
+    "functions": 626,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -5209,7 +5209,7 @@
     {
       "kind": "function",
       "name": "check_auth_rate_limit",
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzz_auth_rate_limit_rpc_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5534,6 +5534,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_receipt_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_auth_rate_limit",
+      "defined_in": "zzzzzzzzzzzzzz_passkey_ip_rate_limit.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
       ]
     },
     {
@@ -7382,7 +7393,7 @@
     {
       "kind": "function",
       "name": "get_quote_by_token",
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9469,7 +9480,7 @@
     {
       "kind": "function",
       "name": "respond_to_quote",
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11676,6 +11687,9 @@
     ],
     "confirm_receipt": [
       "p_receipt_id uuid"
+    ],
+    "consume_auth_rate_limit": [
+      "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
