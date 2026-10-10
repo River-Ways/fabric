@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -58,9 +59,14 @@ Deno.serve(async (req) => {
   } = await admin.auth.getUser(token)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401, origin)
 
-  const body = await req.json().catch(() => ({}))
-  const reference = String(body.reference || '')
-  if (!reference) return json({ error: 'reference is required' }, 400, origin)
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, origin)
+  const body = parsedBody.value
+  if (rejectUnknownFields(body, ['reference']).length) return json({ error: 'Unknown request fields' }, 400, origin)
+  if (typeof body.reference !== 'string' || !body.reference.trim() || body.reference.length > 200) {
+    return json({ error: 'reference is required' }, 400, origin)
+  }
+  const reference = body.reference.trim()
 
   const { data: ledgerRows, error: ledgerError } = await admin
     .from('payment_transactions')
