@@ -68,6 +68,8 @@ declare
 
   -- journey 9 (document -> generic attachment edge -> connected_records)
   v_doc        uuid;
+  v_foreign_deal uuid;
+  v_target_rejected boolean := false;
   v_conn_has_doc integer;
   v_processed  boolean;
   v_edges_before integer;
@@ -436,6 +438,39 @@ begin
   exception when others then
     v_fail := v_fail || E'\nJOURNEY 9: link_document failed for a member on its own document';
   end;
+
+  -- Adversarial target ownership: a member must not attach their own document
+  -- to a deal belonging to another business, even if the caller guesses its ID.
+  insert into public.deals (id, business_id, title, owner_id, stage)
+  values ('ff000000-0000-4000-8000-000000000003', v_other_biz,
+          'Foreign tenant deal', v_owner, 'won')
+  on conflict (id) do nothing;
+  v_foreign_deal := 'ff000000-0000-4000-8000-000000000003';
+
+  begin
+    perform public.link_document(v_doc, 'deal', v_foreign_deal);
+  exception when others then
+    v_target_rejected := true;
+  end;
+
+  if not v_target_rejected then
+    v_fail := v_fail || E'\nJOURNEY 9: link_document accepted a cross-tenant target';
+  end if;
+
+  if not exists (
+    select 1 from public.documents d
+    where d.id = v_doc and d.entity_type = 'deal' and d.entity_id = v_deal
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: rejected cross-tenant target changed the existing document link';
+  end if;
+
+  if exists (
+    select 1 from public.entity_relationships
+    where business_id = v_biz and source_type = 'deal' and source_id = v_foreign_deal
+      and target_type = 'document' and target_id = v_doc
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: cross-tenant target created a relationship edge';
+  end if;
 
   -- The typed edge must exist, or the graph cannot traverse deal -> document.
   -- Direction is asserted deliberately: edges point from the record you open to
