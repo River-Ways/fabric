@@ -11,6 +11,10 @@ if (!/'Idempotency-Key': event\.id/.test(source)) failures.push('provider reques
 if (!/\.eq\('id', eventId\)\.eq\('status', 'processing'\)/.test(source)) failures.push('failure transitions must be conditional on the event still being processing')
 if (!/status IN \('queued','processing','sent','delivered','opened','bounced','complained','failed','cancelled'\)/.test(migration)) failures.push('database constraint must permit the processing claim state')
 
+if (!/status IN \\('pending','queued','sent','delivered','opened','clicked','bounced','unsubscribed','spam','failed'\\)/.test(migration)) failures.push('campaign send ledger must permit queued and failed recipient outcomes')
+if (!/CREATE OR REPLACE FUNCTION public\\.reconcile_email_campaign/.test(migration) || !/GRANT EXECUTE ON FUNCTION public\\.reconcile_email_campaign\\(uuid\\) TO service_role/.test(migration)) failures.push('campaign reconciliation must exist and be callable only by service_role')
+if (!/updated_at', staleBefore/.test(source)) failures.push('stale email claims must have a bounded recovery path')
+
 if (failures.length) {
   console.error('SECURITY: email service audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
