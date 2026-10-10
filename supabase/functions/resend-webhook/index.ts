@@ -134,19 +134,29 @@ serve(async (req) => {
   if (!row) return json({ status: 'ignored', reason: 'unknown message' })
 
   let effectiveStatus = row.status
-  if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[row.status] ?? 0)) {
+  let statusUpdateSettled = false
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) <= (EMAIL_STATUS_RANK[effectiveStatus] ?? 0)) {
+      statusUpdateSettled = true
+      break
+    }
     const { data: updatedRows } = await admin.from('email_events')
       .update({ status: nextStatus })
       .eq('id', row.id)
-      .eq('status', row.status)
+      .eq('status', effectiveStatus)
       .select('status')
     if (updatedRows?.[0]?.status) {
       effectiveStatus = updatedRows[0].status
-    } else {
-      // Another webhook won the race; re-read instead of overwriting a newer state.
-      const { data: currentRows } = await admin.from('email_events').select('status').eq('id', row.id).limit(1)
-      effectiveStatus = currentRows?.[0]?.status || row.status
+      statusUpdateSettled = true
+      break
     }
+    // Another webhook won the compare-and-set race; re-read and retry without
+    // ever overwriting a status that has already advanced.
+    const { data: currentRows } = await admin.from('email_events').select('status').eq('id', row.id).limit(1)
+    effectiveStatus = currentRows?.[0]?.status || effectiveStatus
+  }
+  if (!statusUpdateSettled && (EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[effectiveStatus] ?? 0)) {
+    return json({ error: 'Concurrent delivery-state update; retry webhook' }, 503)
   }
 
   // Webhooks are also a recovery path: the sender may have committed the
