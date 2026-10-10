@@ -15,6 +15,7 @@ if (!/queuedEvents\.push\(\{ eventId: event\.id, sendId: sendRow\.id \}\)/.test(
 if (!/action:\s*'send',\s*emailEventId:\s*queued\.eventId/.test(source)) failures.push('campaign send must process only its own queued event IDs, not drain the global queue')
 if (!/result\?\.status === 'sent'/.test(source) || !/sent_count:\s*sent/.test(source)) failures.push('campaign sent_count must reflect confirmed provider sends, not queued rows')
 if (/action:\s*'process',\s*limit:\s*Math\.min\(sent,\s*100\)/.test(source)) failures.push('campaign send must not use the global queue processor for campaign delivery accounting')
+if (!/pending > 0 \? 'sending' : failed > 0 \? 'paused' : 'sent'/.test(source)) failures.push('campaigns with failed recipients must not be labelled sent or cancelled; completed failures must be paused')
 
 if (failures.length) {
   console.error('SECURITY: campaign send audit failed:')
