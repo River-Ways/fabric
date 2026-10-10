@@ -74,7 +74,7 @@ serve(async (req) => {
   for (const contact of contacts) {
     const { data: sendRow, error: sendError } = await admin.from('email_sends').insert({ campaign_id: campaign.id, contact_id: contact.id, email: contact.email, status: 'queued' }).select('id').single()
     if (sendError || !sendRow) { errors.push('queue_failed'); continue }
-    const payload = { first_name: contact.first_name || '', last_name: contact.last_name || '', content_html: campaign.content_html || '', content_text: campaign.content_text || '', preheader: campaign.preheader || '' }
+    const payload = { campaign_id: campaign.id, email_send_id: sendRow.id, first_name: contact.first_name || '', last_name: contact.last_name || '', content_html: campaign.content_html || '', content_text: campaign.content_text || '', preheader: campaign.preheader || '' }
     const { data: event, error: eventError } = await admin.from('email_events').insert({ business_id: staff.business_id, recipient: contact.email, template: 'campaign_delivery', subject: campaign.subject, payload, status: 'queued' }).select('id').single()
     if (eventError || !event) {
       await admin.from('email_sends').update({ status: 'failed' }).eq('id', sendRow.id)
@@ -99,10 +99,8 @@ serve(async (req) => {
       const result = await response.json().catch(() => null) as { status?: string } | null
       if (response.ok && result?.status === 'sent') {
         sent++
-        await admin.from('email_sends').update({ status: 'sent' }).eq('id', queued.sendId)
       } else if (result?.status === 'failed' || result?.status === 'missing' || !response.ok) {
         failed++
-        await admin.from('email_sends').update({ status: 'failed' }).eq('id', queued.sendId)
       } else {
         pending++
       }
@@ -115,13 +113,9 @@ serve(async (req) => {
   // Never label a campaign sent when any recipient failed. Use paused for a
   // completed batch with failures (including zero successful sends); keep
   // sending only while outcomes are genuinely pending recovery.
-  const finalStatus = pending > 0 ? 'sending' : failed > 0 ? 'paused' : 'sent'
-  const { error: campaignUpdateError } = await admin.from('email_campaigns').update({
-    status: finalStatus,
-    sent_count: sent,
-    sent_at: finalStatus === 'sent' ? new Date().toISOString() : null,
-    updated_at: new Date().toISOString(),
-  }).eq('id', campaign.id).eq('business_id', staff.business_id)
-  if (campaignUpdateError) return json({ error: 'Delivery attempts finished but campaign status could not be saved', campaignId: campaign.id, sent, failed, pending }, 500, corsHeaders)
-  return json({ campaignId: campaign.id, sent, failed, pending, status: finalStatus }, 200, corsHeaders)
+  // The email service also calls this reconciler after asynchronous recovery.
+  // Do not overwrite a newer provider outcome with this request's stale counters.
+  const { data: summary, error: reconcileError } = await admin.rpc('reconcile_email_campaign', { p_campaign_id: campaign.id })
+  if (reconcileError || !summary) return json({ error: 'Delivery attempts finished but campaign status could not be reconciled', campaignId: campaign.id, sent, failed, pending }, 500, corsHeaders)
+  return json(summary, 200, corsHeaders)
 })
