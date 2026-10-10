@@ -10,11 +10,18 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 | Product Design Guidelines | Flows, IA and usability reasoning | Avenize visual identity |
 | Interface Design Guidelines | Controls, hierarchy and interaction conventions | Brand authority |
 | Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
+| VibeUI.online | Prompt-led layout exploration for hero, navigation, pricing, dashboard, onboarding, testimonial and footer patterns | Production code, a complete design system, or a reason to copy layouts verbatim |
+| GetLayer | Website interaction and visual-reference exploration | Brand authority or proof of usability |
+| Textura | Agency/web design direction and presentation references | A template to reproduce without adaptation |
 
 ## Normalization
 **Reference → principle → Avenize pattern → shared component/token → browser verification**
 
 Never **reference → copy**.
+
+For River Ways agency work, keep the agency website's visual identity distinct from River Ways' corporate identity. Keep Avenize's own product identity distinct as well. Shared ownership does not require shared logos, palettes or typography; disclose ownership clearly where appropriate.
+
+Treat VibeUI as a pattern-discovery aid only. Do not install generated packages or run downloaded code just to reproduce a visual reference; prefer existing components and browser-native capabilities.
 
 ## Review dimensions
 Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, and Avenize brand continuity.
