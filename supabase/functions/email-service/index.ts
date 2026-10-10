@@ -70,7 +70,10 @@ serve(async (req) => {
     const { data: eventRows } = await admin.from('email_events').select('*').eq('id', eventId).limit(1)
     const event = eventRows?.[0]
     if (!event) return { id: eventId, status: 'missing' }
-    if (event.status !== 'queued') {\n      if (event.status === 'sent' || event.status === 'failed') await syncCampaignDelivery(event, event.status)\n      return { id: eventId, status: event.status }\n    }
+    if (event.status !== 'queued') {
+      if (event.status === 'sent' || event.status === 'failed') await syncCampaignDelivery(event, event.status)
+      return { id: eventId, status: event.status }
+    }
 
     // Atomic claim: the insert trigger and campaign sender can invoke this
     // endpoint concurrently for the same event. Only one invocation may send.
@@ -146,7 +149,13 @@ serve(async (req) => {
 
     if (!res.ok || !resBody?.id) {
       const message = resBody?.message || `HTTP ${res.status}`
-      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId)
+      const retryable = res.status === 429 || res.status >= 500 || res.ok || resBody?.name === 'concurrent_idempotent_requests'
+      if (retryable) {
+        await admin.from('email_events').update({ error: `${message}; safe retry pending` }).eq('id', eventId).eq('status', 'processing')
+        return { id: eventId, status: 'processing', error: message }
+      }
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: message }
     }
 
