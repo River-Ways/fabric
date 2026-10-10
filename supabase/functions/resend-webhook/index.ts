@@ -136,8 +136,17 @@ serve(async (req) => {
   let effectiveStatus = row.status
   if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[row.status] ?? 0)) {
     const { data: updatedRows } = await admin.from('email_events')
-      .update({ status: nextStatus }).eq('id', row.id).select('status')
-    effectiveStatus = updatedRows?.[0]?.status || nextStatus
+      .update({ status: nextStatus })
+      .eq('id', row.id)
+      .eq('status', row.status)
+      .select('status')
+    if (updatedRows?.[0]?.status) {
+      effectiveStatus = updatedRows[0].status
+    } else {
+      // Another webhook won the race; re-read instead of overwriting a newer state.
+      const { data: currentRows } = await admin.from('email_events').select('status').eq('id', row.id).limit(1)
+      effectiveStatus = currentRows?.[0]?.status || row.status
+    }
   }
 
   // Webhooks are also a recovery path: the sender may have committed the
