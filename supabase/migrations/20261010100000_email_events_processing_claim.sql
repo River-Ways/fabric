@@ -8,6 +8,28 @@ ALTER TABLE public.email_events
   ADD CONSTRAINT email_events_status_check
   CHECK (status IN ('queued','processing','sent','delivered','opened','bounced','complained','failed','cancelled'));
 
+-- The pre-existing email_events table did not have updated_at, although
+-- recovery logic orders and filters in-flight events by that timestamp.
+ALTER TABLE public.email_events
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+CREATE OR REPLACE FUNCTION public.touch_email_events_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+BEGIN
+  NEW.updated_at := pg_catalog.now();
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS trg_email_events_touch_updated_at ON public.email_events;
+CREATE TRIGGER trg_email_events_touch_updated_at
+  BEFORE UPDATE ON public.email_events
+  FOR EACH ROW
+  EXECUTE FUNCTION public.touch_email_events_updated_at();
+
 CREATE INDEX IF NOT EXISTS email_events_processing_idx
   ON public.email_events (updated_at)
   WHERE status = 'processing';
