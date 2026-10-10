@@ -10,6 +10,8 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 | Product Design Guidelines | Flows, IA and usability reasoning | Avenize visual identity |
 | Interface Design Guidelines | Controls, hierarchy and interaction conventions | Brand authority |
 | Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
+| GetLayers | Selective composition, depth, restrained motion and layered visual concepts | Avenize's layout or identity copied wholesale |
+| Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |
 
 ## Normalization
 **Reference → principle → Avenize pattern → shared component/token → browser verification**
