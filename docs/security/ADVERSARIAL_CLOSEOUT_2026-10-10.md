@@ -56,3 +56,17 @@ Relevant commits on the branch include:
 ## Approval decision
 
 **NOT APPROVED.** Keep PR #435 draft and issue #434 open. Source-level remediation is not equivalent to tested remediation. Approval requires actual executable outputs, review of complete diffs, a complete route/table/function authorization matrix, effective RLS/grants evidence, secret/history review, payment webhook/idempotency and entitlement verification, and resolution or explicit acceptance of remaining risks by the authorized owner. Never report blocked or unavailable checks as passes.
+
+
+## Additional campaign/email delivery defect found during continued closeout
+
+**Finding:** the marketing sender writes `queued` and `failed` into `email_sends.status`, but the original table constraint allowed neither value. This made campaign recipient inserts/updates fail at the database constraint. Separately, the transactional email insert trigger and campaign endpoint can invoke `email-service` concurrently for the same `email_events` row; the service previously used a read-then-send check without an atomic claim, permitting duplicate provider requests.
+
+**Source remediation committed on this branch:**
+- `5bc609e4a9b6441b43edd9de6ec281c238ae57b2` — atomically claim queued email events as `processing`; use stable event UUID as Resend `Idempotency-Key`; only transition claimed rows from `processing`.
+- `f531e0bae83b0d5c85e80a2cc27d08a441153e87`, later extended by `f2123234f04ddb97de01d6e7a46eecf0f9905d76` — migration allows processing email events and queued/failed campaign send rows; adds a service-role-only `reconcile_email_campaign(uuid)` RPC that computes totals from the recipient ledger.
+- `15aaad36352120785c544fe33773bf6ddcd027fc` and `e11eb89e77522bd7efe84a7102229f8d6052f909` — link campaign/send IDs to each event and reconcile from the authoritative send ledger rather than overwriting newer delivery outcomes with stale request counters.
+- `e760391a5af59a77ba8ae57a07e0e89ee7b5a92f`, `641b819e87610e86877a3e708846cda3435bfb64` — recover stale processing claims with the same provider idempotency key within the 24-hour provider retention window; ambiguous network timeouts remain pending for safe retry instead of being falsely marked failed.
+- `a66bcbfc90bb54a855e8a9b2011897c980d58f87`, `07dd171936de2a059345cf195e33fafcad2fb351`, `0a88efb10c1efa566720f8193c6fe92ef31efc59` — add and wire source-audit assertions for email claims, recovery and campaign reconciliation.
+
+**Evidence boundary:** source patterns have been re-fetched and inspected, and narrow in-memory assertions passed against the fetched text. The repository audit scripts, TypeScript checks, SQL migration replay, concurrency tests, and actual Resend delivery have NOT been executed in a working runner. The campaign/email subsystem remains unverified until those run against a clean migration replay and controlled provider test. The stale-claim recovery depends on the existing scheduled `process` action being invoked; verify that schedule in production before release.
