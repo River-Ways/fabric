@@ -4,6 +4,12 @@ This standard incorporates useful principles from Mobbin, Kombai and design engi
 
 ## Reference roles
 
+### VibeUI.online — layout-pattern discovery
+Use VibeUI to explore alternative structures for hero sections, navigation, pricing, dashboards, onboarding, testimonials and footers. Treat prompts as starting points for critique and adaptation, not as production-ready specifications. Reuse existing Avenize primitives and verify the implementation in a browser; do not add dependencies solely to reproduce a reference.
+
+### GetLayer and Textura — website/art-direction references
+Use these as visual and interaction references for agency and marketing-site work. Select only patterns that suit the intended audience and brand position. Keep the River Ways agency-site identity distinct from River Ways' corporate identity, and keep Avenize's product identity independently recognizable.
+
 ### Mobbin — real-world product patterns
 Use Mobbin as a research reference for mobile-first navigation and information architecture, onboarding, checkout, settings, search, profile and account flows, bottom sheets, dialogs, tabs, toasts, progressive disclosure and complete user journeys.
 
