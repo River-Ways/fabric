@@ -76,7 +76,7 @@ BEGIN
     WHEN 'staff' THEN EXISTS (SELECT 1 FROM public.staff x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
     WHEN 'task' THEN EXISTS (SELECT 1 FROM public.tasks x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
     WHEN 'project' THEN EXISTS (SELECT 1 FROM public.projects x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
-    WHEN 'document' THEN EXISTS (SELECT 1 FROM public.documents x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id)
+    WHEN 'document' THEN EXISTS (SELECT 1 FROM public.documents x WHERE x.id = NEW.entity_id AND x.business_id = NEW.business_id AND x.id <> NEW.id)
     ELSE FALSE
   END;
 
