@@ -1,8 +1,8 @@
 name: Avenize Free CI Proof
 
 on:
-  push:
-    branches: [main]
+  # Diagnostic duplicate of canonical CI; run on demand to conserve the
+  # private-repository included Actions allowance.
   workflow_dispatch:
 
 permissions:
