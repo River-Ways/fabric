@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -24,9 +25,14 @@ serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(token)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
-  const body = await req.json().catch(() => ({}))
-  const reference = String(body.reference || '')
-  if (!reference) return json({ error: 'reference is required' }, 400)
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
+  const body = parsedBody.value
+  if (rejectUnknownFields(body, ['reference']).length) return json({ error: 'Unknown request fields' }, 400)
+  if (typeof body.reference !== 'string' || !body.reference.trim() || body.reference.length > 200) {
+    return json({ error: 'reference is required' }, 400)
+  }
+  const reference = body.reference.trim()
 
   const { data: ledger, error: ledgerError } = await admin
     .from('payment_transactions')
