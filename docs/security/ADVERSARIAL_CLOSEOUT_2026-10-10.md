@@ -76,3 +76,6 @@ Relevant commits on the branch include:
 
 
 **Release-gate truthfulness fix:** `cecc9e89c0e0c6f282336bd40b9ec97c091f093c` changes `scripts/security_launch_audit.py` to exit non-zero when any control is `BLOCKED` or `WARN`, rather than returning success while unresolved controls remain. The audit should remain red until those controls have evidence; this gate change itself has not been executed locally because the repository cannot be cloned in this environment and GitHub Actions exposes no steps/logs for the current head.
+
+
+**Webhook reconciliation follow-up:** `0227f3ae6c6478b29aac3ece9cb6f03738e16bbd` makes signed Resend delivery webhooks reconcile campaign recipient rows and totals, including already-current duplicate/late events. `fe7b321a0ab68e4211acffee2a8fe2de0362e9c1` adds compare-and-set status updates to prevent concurrent webhook status downgrades; `dbddeb62b5b7031b6374aba1d0c9aaecee4f4833` retries the compare-and-set race and returns 503 if a newer status still cannot be safely reconciled. `8f6917cf0af4cae70dff6894fa5526f8f5d07595` updates the source audit for the webhook contract. A subsequent in-memory source-contract check passed 16/16 checks across the email service, webhook, campaign sender, migration, audits and fail-closed release gate. These are source assertions only, not executable tests or live delivery proof.
