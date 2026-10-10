@@ -1,5 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, Check, Menu, X, Users, Wallet, FolderKanban, UserRound,
@@ -59,9 +59,22 @@ function useReveal() {
 export default function LandingCanonical() {
   const [open, setOpen] = useState(false)
   const [perspective, setPerspective] = useState(0)
+  const perspectiveTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   useReveal()
 
   const activePerspective = perspectives[perspective]
+
+  const handlePerspectiveKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = index
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % perspectives.length
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + perspectives.length) % perspectives.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = perspectives.length - 1
+    else return
+    event.preventDefault()
+    setPerspective(nextIndex)
+    perspectiveTabRefs.current[nextIndex]?.focus()
+  }
 
   return (
     <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
@@ -153,13 +166,13 @@ export default function LandingCanonical() {
               {perspectives.map((item, index) => {
                 const Icon = item.icon
                 return (
-                  <button key={item.name} type="button" role="tab" aria-selected={perspective === index} className="av-perspective-tab" data-active={perspective === index} onClick={() => setPerspective(index)}>
+                  <button key={item.name} ref={(node) => { perspectiveTabRefs.current[index] = node }} id={`perspective-tab-${index}`} type="button" role="tab" aria-selected={perspective === index} aria-controls="perspective-panel" tabIndex={perspective === index ? 0 : -1} className="av-perspective-tab" data-active={perspective === index} onClick={() => setPerspective(index)} onKeyDown={(event) => handlePerspectiveKeyDown(event, index)}>
                     <span className="av-perspective-tab__num">0{index + 1}</span><Icon size={15} /><span className="av-perspective-tab__label">{item.name}</span>
                   </button>
                 )
               })}
             </div>
-            <div className="av-perspective-display" role="tabpanel" aria-live="polite">
+            <div id="perspective-panel" className="av-perspective-display" role="tabpanel" aria-labelledby={`perspective-tab-${perspective}`} tabIndex={0} aria-live="polite">
               <div className="av-perspective-display__bar"><span>Avenize perspective</span><span>{activePerspective.name}</span></div>
               <div className="av-perspective-display__body">
                 <p className="av-home-eyebrow">{activePerspective.name}</p>
