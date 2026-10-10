@@ -429,7 +429,7 @@ begin
                                 storage_path, entity_type, entity_id)
   values ('ee000000-0000-4000-8000-000000000009', v_biz,
           'Riverside contract', 'pdf', 1024, 'contracts/riverside.pdf',
-          'deal', v_deal)
+          NULL, NULL)
   on conflict (id) do update set entity_type = excluded.entity_type,
                                  entity_id = excluded.entity_id;
   v_doc := 'ee000000-0000-4000-8000-000000000009';
@@ -525,6 +525,27 @@ begin
 
   if v_conn_has_doc = 0 then
     v_fail := v_fail || E'\nJOURNEY 9: connected_records omitted the linked document from the deal';
+  end if;
+
+  -- Unlinking must clear both the typed columns and the graph edge; otherwise
+  -- a detached contract would remain visible on the deal forever.
+  begin
+    perform public.unlink_document(v_doc);
+  exception when others then
+    v_fail := v_fail || E'\nJOURNEY 9: unlink_document failed for the owning member';
+  end;
+  if exists (
+    select 1 from public.documents d
+    where d.id = v_doc and (d.entity_type is not null or d.entity_id is not null)
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: unlink_document did not clear the attachment columns';
+  end if;
+  if exists (
+    select 1 from public.entity_relationships
+    where business_id = v_biz and source_type = 'deal' and source_id = v_deal
+      and target_type = 'document' and target_id = v_doc
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: unlink_document left a stale graph edge';
   end if;
 
   -- Restore the no-session state J8 left behind, so nothing after this point
