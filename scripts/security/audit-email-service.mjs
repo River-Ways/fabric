@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const migration = readFileSync('supabase/migrations/20261010100000_email_events_processing_claim.sql', 'utf8')
+const webhook = readFileSync('supabase/functions/resend-webhook/index.ts', 'utf8')
 const failures = []
 
 if (!/update\(\{ status: 'processing', error: null \}\)[\s\S]*?\.eq\('id', eventId\)[\s\S]*?\.eq\('status', 'queued'\)[\s\S]*?\.select\('id'\)[\s\S]*?\.maybeSingle\(\)/.test(source)) failures.push('email-service must atomically claim only queued events before provider delivery')
@@ -15,6 +16,10 @@ if (!/CREATE OR REPLACE FUNCTION public\.reconcile_email_campaign/.test(migratio
 if (!/updated_at', staleBefore/.test(source) || !/updated_at', retryCutoff/.test(source)) failures.push('stale email claims must have a bounded recovery path')
 if (!/syncCampaignDelivery\(event, 'sent'\)/.test(source) || !/syncCampaignDelivery\(event, 'failed'\)/.test(source)) failures.push('provider outcomes must reconcile recipient rows and campaign totals')
 if (!/safe retry pending/.test(source)) failures.push('ambiguous network outcomes must remain recoverable instead of being falsely finalized')
+
+if (!/\.select\('id, status, payload'\)/.test(webhook)) failures.push('Resend webhook must load campaign correlation metadata')
+if (!/\.eq\('status', row\.status\)/.test(webhook)) failures.push('concurrent Resend webhooks must not overwrite a newer delivery status')
+if (!/rpc\('reconcile_email_campaign', \{ p_campaign_id: campaignId \}\)/.test(webhook)) failures.push('Resend webhook must reconcile campaign totals after provider status events')
 
 if (failures.length) {
   console.error('SECURITY: email service audit failed:')
