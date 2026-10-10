@@ -11,6 +11,10 @@ const campaignRead = source.indexOf(".from('email_campaigns').select('*')")
 if (roleGuard < 0 || campaignRead < 0 || roleGuard > campaignRead) failures.push('campaign send must authorize owner/admin/manager before reading or mutating campaigns')
 if (!/\.in\('status',\s*\['draft',\s*'scheduled'\]\)/.test(source) || !/\.select\('id'\)\s*\.maybeSingle\(\)/.test(source)) failures.push('campaign send must atomically claim only draft/scheduled campaigns')
 if (!/if \(!claimedCampaign\)/.test(source)) failures.push('campaign send must reject duplicate/concurrent sends when atomic claim fails')
+if (!/queuedEvents\.push\(\{ eventId: event\.id, sendId: sendRow\.id \}\)/.test(source)) failures.push('campaign send must retain the exact event IDs created for this campaign')
+if (!/action:\s*'send',\s*emailEventId:\s*queued\.eventId/.test(source)) failures.push('campaign send must process only its own queued event IDs, not drain the global queue')
+if (!/result\?\.status === 'sent'/.test(source) || !/sent_count:\s*sent/.test(source)) failures.push('campaign sent_count must reflect confirmed provider sends, not queued rows')
+if (/action:\s*'process',\s*limit:\s*Math\.min\(sent,\s*100\)/.test(source)) failures.push('campaign send must not use the global queue processor for campaign delivery accounting')
 
 if (failures.length) {
   console.error('SECURITY: campaign send audit failed:')
