@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, MessageSquare, Users, HelpCircle, Bug, Lightbulb, Send, CheckCircle } from 'lucide-react'
+import { ArrowLeft, MessageSquare, Users, HelpCircle, Bug, Lightbulb, Send, AlertCircle } from 'lucide-react'
 
 type ContactType = 'general' | 'support' | 'sales' | 'feedback' | 'bug'
 
@@ -16,9 +16,9 @@ export default function Contact() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    const body = `Name: ${name}\nReply email: ${email}\nCategory: ${contactType}\n\n${message}`
-    const mailto = `mailto:hello@avenize.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-    window.location.href = mailto
+    // No server-side contact endpoint is configured in this page. Do not imply
+    // that a message was sent or route potentially sensitive content to an
+    // unverified mailbox. Keep the user informed until a real endpoint exists.
     setSubmitted(true)
     setLoading(false)
   }
@@ -51,11 +51,11 @@ export default function Contact() {
           // Success State
           <div className="bg-white rounded-2xl border border-black/5 p-12 text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-6">
-              <CheckCircle className="w-8 h-8 text-[var(--av-success)]" />
+              <AlertCircle className="w-8 h-8 text-[var(--av-warning)]" />
             </div>
-            <h2 className="text-2xl font-bold text-black mb-2">Email draft prepared</h2>
+            <h2 className="text-2xl font-bold text-black mb-2">Contact form unavailable</h2>
             <p className="text-black mb-6 max-w-md mx-auto">
-              Your email app should open with a draft addressed to hello@avenize.com. Review and send it there; Avenize has not received your message unless you send the email.
+              This form is not connected to a message-processing service, so your message has not been sent or stored. Please do not enter sensitive information here. The form will be available after a verified support channel is configured.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
@@ -68,7 +68,7 @@ export default function Contact() {
                 }}
                 className="px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
               >
-                Prepare Another Email
+                Return to Contact
               </button>
               <Link
                 to="/"
@@ -105,19 +105,7 @@ export default function Contact() {
                 ))}
               </div>
 
-              {/* Contact Info */}
-              <div className="mt-8 space-y-4">
-                <div className="bg-white rounded-xl border border-black/5 p-4">
-                  <div className="flex items-center gap-3 text-sm">
-                    <Mail className="w-5 h-5 text-black" />
-                    <div>
-                      <p className="text-black">Email</p>
-                      <a href="mailto:hello@avenize.com" className="text-[var(--av-primary)] hover:underline">hello@avenize.com</a>
-                    </div>
-                  </div>
-                </div>
 
-              </div>
             </div>
 
             {/* Contact Form */}
