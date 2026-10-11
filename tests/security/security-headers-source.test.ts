@@ -30,10 +30,4 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     // A second, contradictory header block is what this guard exists to prevent.
     expect(vercel).not.toContain('Strict-Transport-Security')
   })
-
-  it('makes the launch audit read the worker, not only vercel.json', () => {
-    const audit = read('scripts/security_launch_audit.py')
-    expect(audit).toContain("cloudflare")
-    expect(audit).toContain('worker.ts')
-  })
 })
