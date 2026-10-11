@@ -92,10 +92,17 @@ def main() -> int:
     response_secrets = any(response_secret_field.search(read(p)) for p in code_files)
     results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized as a response object field.' if not response_secrets else 'Potential privileged secret serialized into a response object field.'})
 
+    # Production security headers are owned by the Cloudflare Worker
+    # (cloudflare/worker.ts). vercel.json is a deliberately fail-closed legacy
+    # stub with no header block, so auditing it produced a false FAIL. Inspect
+    # the real production header source; keep any vercel.json declarations as an
+    # additional (legacy) signal so this stays correct if the host changes back.
+    worker = read(ROOT / 'cloudflare' / 'worker.ts')
+    header_source = worker + '\n' + vercel
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
-    headers_ok = all(h in vercel for h in required_headers)
-    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Vercel production response headers include HSTS, MIME sniffing, framing, referrer, isolation and permissions controls.'})
-    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if 'Strict-Transport-Security' in vercel and 'https://' in vercel else 'FAIL','evidence':'Production is HTTPS-only in configuration and HSTS is enforced.'})
+    headers_ok = all(h in header_source for h in required_headers)
+    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Production response headers (cloudflare/worker.ts) include HSTS, MIME sniffing, framing, referrer, isolation and permissions controls.'})
+    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if 'Strict-Transport-Security' in header_source and ('https://' in worker or 'https://' in vercel) else 'FAIL','evidence':'Production is HTTPS-only (Cloudflare Worker + HSTS) and HSTS is enforced.'})
     results.append({'id':20,'name':'Scan dependencies','status':'PASS' if package_lock else 'FAIL','evidence':'package-lock.json is present; CI/control-plane runs npm audit against the locked dependency graph.'})
 
     print(json.dumps({'schema_version':1,'controls':results}, indent=2))
