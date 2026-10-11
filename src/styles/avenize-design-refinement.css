@@ -1,0 +1,97 @@
+/* Avenize design refinement layer
+ * Intent: improve clarity, feedback, keyboard access, and responsive comfort
+ * without replacing existing brand tokens, page architecture, or workflows.
+ * Keep effects restrained and respect the product's established components.
+ */
+
+/* Public marketing surface: make interactive elements feel deliberate and consistent. */
+html[data-avenize-surface="public"] .av-home-excellence :is(a, button, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-avenize-surface="public"] .av-home-excellence :is(a, button, [role="button"]):focus-visible {
+  outline: 3px solid var(--av-home-blue, #0b1f44);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+html[data-avenize-surface="public"] .av-home-excellence :is(.av-home-primary, .av-home-secondary, .av-home-nav__cta) {
+  min-height: 44px;
+  transition:
+    color 180ms cubic-bezier(.2, 0, 0, 1),
+    background-color 180ms cubic-bezier(.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(.2, 0, 0, 1),
+    transform 180ms cubic-bezier(.2, 0, 0, 1);
+}
+
+html[data-avenize-surface="public"] .av-home-excellence :is(.av-module-tile, .av-role-card, .av-perspective-display) {
+  overflow-wrap: anywhere;
+}
+
+html[data-avenize-surface="public"] .av-home-excellence .av-module-tile:focus-within {
+  outline: 2px solid var(--av-home-blue, #0b1f44);
+  outline-offset: 3px;
+}
+
+/* Authenticated product: improve focus and interaction feedback without changing
+   layout, data presentation, or the semantics of existing business controls. */
+html[data-avenize-surface="app"] :is(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 2px solid var(--av-primary, #2458d3);
+  outline-offset: 3px;
+}
+
+html[data-avenize-surface="app"] :is(button, [role="button"], input[type="checkbox"], input[type="radio"], [role="tab"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-avenize-surface="app"] :is(button, [role="button"]) {
+  touch-action: manipulation;
+}
+
+html[data-avenize-surface="app"] :is(
+  .av-card-base[data-variant="interactive"],
+  .card-interactive,
+  .tile-launcher
+):focus-within {
+  outline: 2px solid var(--av-primary, #2458d3);
+  outline-offset: 2px;
+}
+
+/* Do not make motion the price of a polished experience. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-avenize-surface="public"] .av-home-excellence *,
+  html[data-avenize-surface="public"] .av-home-excellence *::before,
+  html[data-avenize-surface="public"] .av-home-excellence *::after,
+  html[data-avenize-surface="app"] * ,
+  html[data-avenize-surface="app"] *::before,
+  html[data-avenize-surface="app"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Avoid hover-only affordances on touch devices and retain comfortable gutters. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-avenize-surface="public"] .av-home-excellence .av-module-tile:hover {
+    border-color: rgba(16, 17, 20, 0.22);
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-avenize-surface="public"] .av-home-excellence :is(.av-home-nav__cta, .av-home-primary, .av-home-secondary) {
+    min-height: 48px;
+  }
+}

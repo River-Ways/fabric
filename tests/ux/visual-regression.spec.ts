@@ -21,6 +21,7 @@ const email = process.env.E2E_EMAIL?.trim() || ''
 const password = process.env.E2E_PASSWORD || ''
 
 const PUBLIC_PAGES = [
+  { name: 'Marketing Home', path: '/' },
   { name: 'Login', path: '/login' },
   { name: 'Signup', path: '/signup' },
 ]
@@ -141,5 +142,36 @@ test.describe('Visual Regression (authenticated)', () => {
 
     if (issues.length > 0) console.log('Text overflow issues:', issues)
     expect.soft(issues.length, 'Minimal text overflow issues').toBeLessThan(5)
+  })
+})
+
+
+test.describe('Marketing responsive and accessibility smoke', () => {
+  test('home page has no horizontal overflow at mobile width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }))
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1)
+  })
+
+  test('marketing interactive elements expose visible keyboard focus', async ({ page }) => {
+    await page.goto('/')
+    // Focus a neutral element first. Without a prior interaction, WebKit's
+    // first Tab can land on the document/body, which is not an interactive
+    // element and never matches :focus-visible; the same pattern is used by
+    // tests/ux/keyboard-navigation.spec.ts so this assertion stays
+    // browser-agnostic.
+    await page.locator('body').click()
+    await page.keyboard.press('Tab')
+    const focusVisible = await page.evaluate(() => {
+      const active = document.activeElement
+      if (!(active instanceof HTMLElement)) return false
+      return active.matches(':focus-visible')
+    })
+    expect(focusVisible).toBe(true)
   })
 })
