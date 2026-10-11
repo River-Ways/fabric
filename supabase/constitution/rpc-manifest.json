@@ -1103,7 +1103,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261011120000_signature_token_expiry_state_guard.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "frontend_referenced": true,
       "name": "decline_signature",
       "security_sensitive": true,
@@ -2489,7 +2489,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261011120000_signature_token_expiry_state_guard.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "frontend_referenced": true,
       "name": "mark_signature_viewed",
       "security_sensitive": true,
@@ -3063,7 +3063,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261011120000_signature_token_expiry_state_guard.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "frontend_referenced": true,
       "name": "record_signature",
       "security_sensitive": true,
