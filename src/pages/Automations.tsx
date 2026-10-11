@@ -237,18 +237,9 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 Automate repetitive tasks with triggers and actions. When a deal is won, send a notification. 
                 When a task is overdue, award merit points. When a contact is added, create a welcome task.
               </p>
-              <div className="flex items-center gap-4">
-                <a
-                  href="mailto:support@avenize.com?subject=Automations%20Beta%20Access%20Request"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[var(--av-primary)] rounded-xl text-sm font-medium hover:bg-[var(--av-primary-soft)] transition"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Request Beta Access
-                </a>
-                <span className="text-white/80 text-sm">
-                  Join the beta program for early access
-                </span>
-              </div>
+              <p className="text-white/80 text-sm">
+                Beta access requests are temporarily unavailable while the official support intake is being verified.
+              </p>
             </div>
           </div>
         </div>
