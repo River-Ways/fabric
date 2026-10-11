@@ -46,7 +46,7 @@ export default function NotFound() {
           <p className="text-sm text-black mb-2">Need help finding something?</p>
           <a
             href="/app"
-            className="inline-flex items-center gap-2 text-sm text-[#1B6FE0] hover:text-[var(--av-primary)] font-medium"
+            className="inline-flex items-center gap-2 text-sm text-[#155BB4] hover:text-[var(--av-primary)] font-medium"
           >
             <Search size={14} />
             Browse all features
