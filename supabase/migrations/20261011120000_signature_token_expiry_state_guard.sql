@@ -8,20 +8,43 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
+DECLARE
+  v_signer_id uuid;
+  v_request_id uuid;
 BEGIN
   IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
     RETURN;
   END IF;
 
-  UPDATE public.signature_signers AS s
-  SET viewed_at = COALESCE(s.viewed_at, now()),
-      status = CASE WHEN s.status = 'pending' THEN 'viewed' ELSE s.status END
-  FROM public.signature_requests AS r
+  -- Keep the same signer-then-request lock order as record_signature.
+  SELECT s.id, s.request_id
+    INTO v_signer_id, v_request_id
+  FROM public.signature_signers AS s
   WHERE s.signing_token = p_token
-    AND s.request_id = r.id
     AND s.status IN ('pending', 'viewed')
+  FOR UPDATE OF s;
+
+  IF v_signer_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT r.id
+    INTO v_request_id
+  FROM public.signature_requests AS r
+  WHERE r.id = v_request_id
     AND (r.expires_at IS NULL OR r.expires_at > now())
-    AND r.status NOT IN ('signed', 'declined', 'voided', 'expired');
+    AND r.status NOT IN ('signed', 'declined', 'voided', 'expired')
+  FOR UPDATE OF r;
+
+  IF v_request_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.signature_signers
+  SET viewed_at = COALESCE(viewed_at, now()),
+      status = CASE WHEN status = 'pending' THEN 'viewed' ELSE status END
+  WHERE id = v_signer_id
+    AND status IN ('pending', 'viewed');
 END;
 $function$;
 
@@ -63,7 +86,6 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Recheck the signer state during the write; repeated token calls are no-ops.
   UPDATE public.signature_signers
   SET status = 'declined'
   WHERE id = v_signer_id
