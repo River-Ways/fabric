@@ -1,0 +1,19 @@
+PASS	typecheck	typecheck.log
+PASS	lint	lint.log
+PASS	security:all	security.log
+PASS	schema drift	schema-drift.log
+PASS	session lifecycle	session-lifecycle.log
+PASS	design constitution	design-constitution.log
+PASS	ui constitution	ui-constitution.log
+PASS	anti-slop	anti-slop.log
+PASS	design skill stack	design-skill-stack.log
+PASS	agent harness	agent-harness.log
+PASS	ci burn budget	ci-burn.log
+PASS	ui contract	ui-contract.log
+PASS	localization catalog	localization-catalog.log
+PASS	localization format	localization-format.log
+PASS	governance contracts	governance-contracts.log
+BLOCKED	edge functions	deno not installed (CI uses denoland/setup-deno@v2)
+PASS	unit tests	unit.log
+PASS	production build	build.log
+BLOCKED	database suites	could not start postgres:15 container (see pg-start.log)

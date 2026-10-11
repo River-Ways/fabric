@@ -146,17 +146,18 @@ if [ "$WITH_DB" = "1" ]; then
     DOCKER="docker"
     docker info >/dev/null 2>&1 || DOCKER="sudo docker"
     PGNAME="avenize-local-ci-pg"
+    PGPORT="${PGPORT:-55432}"
     $DOCKER rm -f "$PGNAME" >/dev/null 2>&1
     echo "── postgres:15 test container"
     if $DOCKER run -d --name "$PGNAME" \
          -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-         -e POSTGRES_DB=test_avenize -p 5432:5432 postgres:15 \
+         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" postgres:15 \
          > "$EVIDENCE_DIR/pg-start.log" 2>&1; then
       for _ in $(seq 1 30); do
         $DOCKER exec "$PGNAME" pg_isready -U postgres >/dev/null 2>&1 && break
         sleep 2
       done
-      export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize
+      export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
       for spec in \
