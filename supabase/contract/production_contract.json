@@ -5605,7 +5605,7 @@
     {
       "kind": "function",
       "name": "convert_currency",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7182,7 +7182,7 @@
     {
       "kind": "function",
       "name": "get_exchange_rate",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
