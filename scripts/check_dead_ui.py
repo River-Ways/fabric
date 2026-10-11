@@ -33,7 +33,42 @@ SRC = ROOT / "src"
 # Only the literal lowercase HTML element. The capitalized <Button> is a
 # component that frequently receives its behaviour from a Radix ``asChild``
 # trigger (PopoverTrigger, DialogTrigger), so flagging it is a false positive.
-BUTTON = re.compile(r"<button\b([^>]*)>", re.S)
+BUTTON_START = re.compile(r"<button\b")
+
+
+def _read_attrs(text: str, start: int) -> str:
+    """Return the attribute text between ``<button`` and its closing ``>``.
+
+    Tracks JSX brace depth and string quotes so a ``>`` inside an expression
+    (e.g. ``onClick={() => …}`` or ``ref={(n) => …}``) does not terminate the
+    tag early — a naive ``[^>]*`` does, which produced false positives on
+    perfectly handled buttons.
+    """
+    i = start
+    depth = 0
+    quote: str | None = None
+    out: list[str] = []
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == quote:
+                quote = None
+            out.append(ch)
+        elif ch in "\"'`":
+            quote = ch
+            out.append(ch)
+        elif ch == "{":
+            depth += 1
+            out.append(ch)
+        elif ch == "}":
+            depth = max(0, depth - 1)
+            out.append(ch)
+        elif ch == ">" and depth == 0:
+            break
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
 
 # Radix/shadcn primitives forward props to their own triggers; they legitimately
 # carry no onClick of their own.
@@ -73,11 +108,12 @@ def scan() -> list[tuple[str, int, str]]:
         if rel in EXCEPTIONS:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        for match in BUTTON.finditer(text):
-            if has_handler(match.group(1)):
+        for match in BUTTON_START.finditer(text):
+            attrs = _read_attrs(text, match.end())
+            if has_handler(attrs):
                 continue
             line = text[: match.start()].count("\n") + 1
-            findings.append((rel, line, " ".join(match.group(0).split())[:100]))
+            findings.append((rel, line, " ".join(f"<button{attrs}>".split())[:100]))
     return findings
 
 
