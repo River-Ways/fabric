@@ -39,22 +39,31 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Lock the signer and request before applying a terminal transition.
+  -- Use the same signer-then-request lock order as record_signature.
   SELECT s.id, s.request_id
     INTO v_signer_id, v_request_id
   FROM public.signature_signers AS s
-  JOIN public.signature_requests AS r ON r.id = s.request_id
   WHERE s.signing_token = p_token
     AND s.status IN ('pending', 'viewed')
-    AND (r.expires_at IS NULL OR r.expires_at > now())
-    AND r.status NOT IN ('signed', 'declined', 'voided', 'expired')
   FOR UPDATE OF s;
 
   IF v_signer_id IS NULL THEN
     RETURN;
   END IF;
 
-  -- Recheck the guarded state during the write; repeated token calls are no-ops.
+  SELECT r.id
+    INTO v_request_id
+  FROM public.signature_requests AS r
+  WHERE r.id = v_request_id
+    AND (r.expires_at IS NULL OR r.expires_at > now())
+    AND r.status NOT IN ('signed', 'declined', 'voided', 'expired')
+  FOR UPDATE OF r;
+
+  IF v_request_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  -- Recheck the signer state during the write; repeated token calls are no-ops.
   UPDATE public.signature_signers
   SET status = 'declined'
   WHERE id = v_signer_id
