@@ -16,7 +16,7 @@ on:
     # GitHub Free allowance) for an out-of-band backstop whose real check runs
     # every 5 minutes in-database via pg_cron. 4 runs/day keeps the liveness
     # signal at negligible cost. Use workflow_dispatch for an immediate check.
-    - cron: '17 */6 * * *'
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 concurrency:
