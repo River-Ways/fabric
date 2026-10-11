@@ -73,9 +73,43 @@ scripts/verify-local-ci.sh --quick    # source gates only
 
 ## 5. Results for this branch (real evidence)
 
-See `docs/operations/CI_LOCAL_VERIFICATION_2026-10-10.md` for the run table.
-Summary: all executable gates PASS; `edge functions` BLOCKED (deno not installed
-in this environment — CI installs `denoland/setup-deno@v2`).
+`scripts/verify-local-ci.sh --all` on commit `c562bc9` — **28 PASS, 1 BLOCKED,
+0 FAIL** (logs in `.artifacts/local-ci/`):
+
+| Gate | Status | Evidence |
+|---|---|---|
+| typecheck | PASS | `tsc -b --force` exit 0 |
+| lint | PASS | warnings only (pre-existing) |
+| security:all | PASS | ASAL-5 secret scan (580 files) + static gate |
+| schema drift | PASS | 0 unbacked frontend references |
+| session lifecycle | PASS | argument-less `signOut()` contract holds |
+| design constitution | PASS | hex 594 vs baseline 1175, slop 0 |
+| ui constitution | PASS | R1–R5 |
+| anti-slop | PASS | 421 runtime files, 0 prohibited patterns |
+| design skill stack | PASS | — |
+| agent harness | PASS | — |
+| ci burn budget | PASS | 5.1 scheduled runs/day, within budget |
+| ui contract | PASS | 7/7 persistent-taskbar contracts |
+| localization catalog / format | PASS | — |
+| governance contracts | PASS | **RELEASE APPROVED** (8/9; contract determinism now green) |
+| unit tests | PASS | **1232/1232** (126 files) |
+| production build | PASS | vite build clean + domain normalize + social metadata |
+| DB: ci_shim | PASS | bare-postgres Supabase surface |
+| DB: migrations apply | PASS | **436/436 clean** on a fresh postgres:15 |
+| DB: 04_rls_attack_suite | PASS | cross-tenant RPC denied |
+| DB: 17_money_table_write_lockdown | PASS | — |
+| DB: 18_auth_rate_limit_rpc_lockdown | PASS | — |
+| DB: 19_public_legacy_rpc_lockdown | PASS | 2 legacy RPCs present, not browser-callable |
+| DB: 20_quote_portal_contract | PASS | — |
+| DB: 21_passkey_rate_limit_rpc | PASS | — |
+| DB: 06_payment_e2e_closeout | PASS | — |
+| DB: 08_security_event_isolation | PASS | ALL CHECKS PASSED |
+| DB: 09_trigger_field_resolution | PASS | ALL CHECKS PASSED |
+| UX gate (chromium + Mobile Safari) | PASS | **58 passed / 52 skipped** |
+| edge functions | BLOCKED | deno not installed locally (CI installs denoland/setup-deno@v2) |
+
+The `schema "net" does not exist` lines in the DB logs are expected on bare
+postgres (pg_net absent); the suites still assert their contracts.
 
 ## 6. Defects found and fixed by this route
 
@@ -90,7 +124,29 @@ in this environment — CI installs `denoland/setup-deno@v2`).
    WebKit. Fixed to prime focus with a body click, matching the existing
    browser-agnostic `keyboard-navigation.spec.ts`.
 
-## 7. Remaining blockers (exact external dependencies)
+## 7. Live production verification (separate from repository checks)
+
+Probed independently of any CI:
+
+| Target | Result |
+|---|---|
+| `https://avenize.com/` | HTTP **403**, `cf-mitigated: challenge`, `server: cloudflare` |
+| `https://app.avenize.com/` | HTTP **403**, `cf-mitigated: challenge` |
+| `https://avenize.com/sitemap.xml` | HTTP **403** |
+| `https://avenize.com/robots.txt` | HTTP 200, but the body is **Cloudflare's managed content-signals policy**, not the repository's `public/robots.txt` |
+| Browser attempt | Turnstile "Verify you are human" interstitial; a real click does not clear it for an automated client |
+
+DNS and TLS are healthy (Cloudflare anycast, HTTP/2 terminates). The blocker is
+a **Cloudflare managed challenge on the application hosts**, plus Cloudflare's
+managed robots.txt overriding the repo file. Both are **operator actions in the
+Cloudflare dashboard** — not repository defects, and not changeable from a
+commit. Consequence: the marketing site, the app, and crawler paths cannot be
+browser-verified end-to-end from here, and the challenge is a real launch risk
+(users hit an interstitial, and crawlers see 403).
+
+**Status: BLOCKED** — exact cause and next action recorded in §8.
+
+## 8. Remaining blockers (exact external dependencies)
 
 | Blocker | Exact cause | Next action (owner) |
 |---|---|---|
