@@ -2,6 +2,16 @@
 -- SECURITY DEFINER review. Token possession does not override request expiry or
 -- terminal request state. Keep the public token contract, but enforce these
 -- invariants inside PostgreSQL rather than relying on the browser.
+
+-- The signature workflow already emits partially_signed after one of several
+-- signers completes. The live constraint omitted that state, so valid multi-
+-- signer flows could fail at the first partial completion.
+ALTER TABLE public.signature_requests
+  DROP CONSTRAINT IF EXISTS signature_requests_status_check;
+ALTER TABLE public.signature_requests
+  ADD CONSTRAINT signature_requests_status_check
+  CHECK (status IN ('draft', 'pending', 'viewed', 'partially_signed', 'signed', 'declined', 'expired', 'voided'));
+
 CREATE OR REPLACE FUNCTION public.mark_signature_viewed(p_token text)
 RETURNS void
 LANGUAGE plpgsql
@@ -33,7 +43,7 @@ BEGIN
   FROM public.signature_requests AS r
   WHERE r.id = v_request_id
     AND (r.expires_at IS NULL OR r.expires_at > now())
-    AND r.status IN ('sent', 'partially_signed')
+    AND r.status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE OF r;
 
   IF v_request_id IS NULL THEN
@@ -79,7 +89,7 @@ BEGIN
   FROM public.signature_requests AS r
   WHERE r.id = v_request_id
     AND (r.expires_at IS NULL OR r.expires_at > now())
-    AND r.status IN ('sent', 'partially_signed')
+    AND r.status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE OF r;
 
   IF v_request_id IS NULL THEN
@@ -98,7 +108,7 @@ BEGIN
         updated_at = now()
     WHERE id = v_request_id
       AND (expires_at IS NULL OR expires_at > now())
-      AND status IN ('sent', 'partially_signed');
+      AND status IN ('pending', 'viewed', 'partially_signed');
   END IF;
 END;
 $function$;
@@ -149,7 +159,7 @@ BEGIN
   FROM public.signature_requests
   WHERE id = v_request_id
     AND (expires_at IS NULL OR expires_at > now())
-    AND status IN ('sent', 'partially_signed')
+    AND status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -179,13 +189,13 @@ BEGIN
     SET status = 'signed',
         updated_at = now()
     WHERE id = v_request_id
-      AND status IN ('sent', 'partially_signed');
+      AND status IN ('pending', 'viewed', 'partially_signed');
   ELSE
     UPDATE public.signature_requests
     SET status = 'partially_signed',
         updated_at = now()
     WHERE id = v_request_id
-      AND status = 'sent';
+      AND status IN ('pending', 'viewed');
   END IF;
 
   RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
