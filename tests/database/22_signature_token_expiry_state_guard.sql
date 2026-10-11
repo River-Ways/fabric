@@ -1,0 +1,106 @@
+\set ON_ERROR_STOP on
+
+-- Self-isolating regression test for public signing-token expiry/state guards.
+-- Uses deterministic fixtures and removes them on success. A raised exception
+-- rolls the DO block back, so a failing run cannot leave green-looking residue.
+DO $test$
+DECLARE
+  v_org uuid := 'ab000000-0000-4000-8000-000000000001';
+  v_biz uuid := 'ab000000-0000-4000-8000-000000000002';
+  v_expired_request uuid := 'ab000000-0000-4000-8000-000000000011';
+  v_view_request uuid := 'ab000000-0000-4000-8000-000000000012';
+  v_decline_request uuid := 'ab000000-0000-4000-8000-000000000013';
+  v_terminal_request uuid := 'ab000000-0000-4000-8000-000000000014';
+  v_expired_signer uuid := 'ab000000-0000-4000-8000-000000000021';
+  v_view_signer uuid := 'ab000000-0000-4000-8000-000000000022';
+  v_decline_signer uuid := 'ab000000-0000-4000-8000-000000000023';
+  v_terminal_signer uuid := 'ab000000-0000-4000-8000-000000000024';
+  v_status text;
+  v_viewed timestamptz;
+BEGIN
+  DELETE FROM public.signature_signers
+  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer);
+  DELETE FROM public.signature_requests
+  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request);
+
+  INSERT INTO public.organizations (id, name)
+  VALUES (v_org, 'Signature token guard test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.businesses (id, name, organization_id)
+  VALUES (v_biz, 'Signature token guard test', v_org)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.signature_requests
+    (id, business_id, title, document_name, document_url, status, expires_at)
+  VALUES
+    (v_expired_request, v_biz, 'Expired request', 'expired.pdf', 'https://example.invalid/expired.pdf', 'sent', now() - interval '1 day'),
+    (v_view_request, v_biz, 'Active view request', 'view.pdf', 'https://example.invalid/view.pdf', 'sent', now() + interval '1 day'),
+    (v_decline_request, v_biz, 'Active decline request', 'decline.pdf', 'https://example.invalid/decline.pdf', 'sent', now() + interval '1 day'),
+    (v_terminal_request, v_biz, 'Terminal request', 'terminal.pdf', 'https://example.invalid/terminal.pdf', 'signed', now() + interval '1 day');
+
+  INSERT INTO public.signature_signers
+    (id, request_id, business_id, name, email, status, signing_token)
+  VALUES
+    (v_expired_signer, v_expired_request, v_biz, 'Expired signer', 'expired-token-guard@example.invalid', 'pending', repeat('a', 64)),
+    (v_view_signer, v_view_request, v_biz, 'View signer', 'view-token-guard@example.invalid', 'pending', repeat('b', 64)),
+    (v_decline_signer, v_decline_request, v_biz, 'Decline signer', 'decline-token-guard@example.invalid', 'pending', repeat('c', 64)),
+    (v_terminal_signer, v_terminal_request, v_biz, 'Terminal signer', 'terminal-token-guard@example.invalid', 'pending', repeat('d', 64));
+
+  -- Expired bearer tokens must not mutate signer or request state.
+  PERFORM public.mark_signature_viewed(repeat('a', 64));
+  PERFORM public.decline_signature(repeat('a', 64));
+  SELECT status, viewed_at INTO v_status, v_viewed
+  FROM public.signature_signers WHERE id = v_expired_signer;
+  IF v_status <> 'pending' OR v_viewed IS NOT NULL THEN
+    RAISE EXCEPTION 'expired token mutated signer state: status %, viewed_at %', v_status, v_viewed;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_requests WHERE id = v_expired_request;
+  IF v_status <> 'sent' THEN
+    RAISE EXCEPTION 'expired token mutated request state: %', v_status;
+  END IF;
+
+  -- Active token may mark the signer viewed, but only once.
+  PERFORM public.mark_signature_viewed(repeat('b', 64));
+  SELECT status, viewed_at INTO v_status, v_viewed
+  FROM public.signature_signers WHERE id = v_view_signer;
+  IF v_status <> 'viewed' OR v_viewed IS NULL THEN
+    RAISE EXCEPTION 'active token did not record view: status %, viewed_at %', v_status, v_viewed;
+  END IF;
+
+  -- Active token may decline; both signer and request reach terminal state.
+  PERFORM public.decline_signature(repeat('c', 64));
+  SELECT status INTO v_status FROM public.signature_signers WHERE id = v_decline_signer;
+  IF v_status <> 'declined' THEN
+    RAISE EXCEPTION 'active decline did not update signer: %', v_status;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_requests WHERE id = v_decline_request;
+  IF v_status <> 'declined' THEN
+    RAISE EXCEPTION 'active decline did not update request: %', v_status;
+  END IF;
+
+  -- Terminal requests cannot be mutated through stale bearer tokens.
+  PERFORM public.mark_signature_viewed(repeat('d', 64));
+  PERFORM public.decline_signature(repeat('d', 64));
+  SELECT status, viewed_at INTO v_status, v_viewed
+  FROM public.signature_signers WHERE id = v_terminal_signer;
+  IF v_status <> 'pending' OR v_viewed IS NOT NULL THEN
+    RAISE EXCEPTION 'terminal request mutated signer state: status %, viewed_at %', v_status, v_viewed;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_requests WHERE id = v_terminal_request;
+  IF v_status <> 'signed' THEN
+    RAISE EXCEPTION 'terminal request state changed: %', v_status;
+  END IF;
+
+  DELETE FROM public.signature_signers
+  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer);
+  DELETE FROM public.signature_requests
+  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request);
+  DELETE FROM public.businesses WHERE id = v_biz AND name = 'Signature token guard test';
+  DELETE FROM public.organizations WHERE id = v_org AND name = 'Signature token guard test';
+
+  RAISE NOTICE 'signature token expiry/state regression PASS';
+END
+$test$;
+
+SELECT 'SIGNATURE TOKEN EXPIRY/STATE REGRESSION PASS' AS result;
