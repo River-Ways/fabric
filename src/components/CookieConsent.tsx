@@ -338,18 +338,25 @@ export default function CookieConsent() {
       </div>
 
       <style>{`
+        /* Transform-only entrance: animating opacity made the banner text
+           transiently lighter, which axe (correctly) caught as a contrast
+           failure mid-animation. Moving without fading keeps text contrast
+           correct while the banner slides in. */
         @keyframes slide-up {
           from {
             transform: translateY(100%);
-            opacity: 0;
           }
           to {
             transform: translateY(0);
-            opacity: 1;
           }
         }
         .animate-slide-up {
           animation: slide-up 0.3s ease-out;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-slide-up {
+            animation: none;
+          }
         }
         .pb-safe {
           padding-bottom: max(1rem, env(safe-area-inset-bottom));
