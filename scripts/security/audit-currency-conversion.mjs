@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs'
+
+const helper = readFileSync('src/lib/auditLogger.ts', 'utf8')
+const page = readFileSync('src/pages/CurrencyExchange.tsx', 'utf8')
+const migration = readFileSync('supabase/migrations/20261011160000_currency_conversion_fail_closed.sql', 'utf8')
+const failures = []
+
+if (/return data \|\| amount/.test(helper)) failures.push('convertCurrency must not silently return the unconverted amount when the RPC fails')
+if (/return data \|\| 1/.test(helper)) failures.push('getExchangeRate must not fabricate a 1:1 rate when the RPC fails')
+if (!/Promise<number \| null>/.test(helper.slice(helper.indexOf('export async function convertCurrency'), helper.indexOf('export default'))) ||
+    !/Promise<number \| null>/.test(helper.slice(helper.indexOf('export async function getExchangeRate'), helper.indexOf('export default')))) {
+  failures.push('currency helper return types must represent an unavailable conversion')
+}
+if (!/return null/.test(helper.slice(helper.indexOf('export async function convertCurrency'), helper.indexOf('export default'))) ||
+    !/return null/.test(helper.slice(helper.indexOf('export async function getExchangeRate'), helper.indexOf('export default')))) {
+  failures.push('currency helper errors and missing rates must fail closed')
+}
+if (/RETURN COALESCE\(v_rate,\s*1\)/i.test(migration)) failures.push('get_exchange_rate must not default a missing pair to 1')
+if (!/RETURN v_rate;/i.test(migration)) failures.push('get_exchange_rate must return NULL when no effective rate exists')
+if (!/IF v_rate IS NULL OR v_rate <= 0 THEN\s+RETURN NULL;/i.test(migration)) failures.push('convert_currency must refuse missing or nonpositive rates')
+if (!/exchange_rates_rate_positive_check/.test(migration) || !/rate IS NULL OR rate > 0/.test(migration)) failures.push('database must reject nonpositive stored exchange rates')
+if (!/newRate\.rate <= 0/.test(page) || !/newRate\.base_currency === newRate\.target_currency/.test(page)) failures.push('rate editor must reject nonpositive rates and identical currency pairs')
+if (!/min="0\.00000001"/.test(page)) failures.push('rate editor must expose a positive minimum')
+
+if (failures.length) {
+  console.error('SECURITY: currency conversion audit failed:')
+  failures.forEach((failure) => console.error('- ' + failure))
+  process.exit(1)
+}
+console.log('SECURITY: currency conversion audit passed — missing rates fail closed and only positive distinct-currency rates can be added.')
