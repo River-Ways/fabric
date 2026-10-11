@@ -156,3 +156,131 @@ browser-verified end-to-end from here, and the challenge is a real launch risk
 | Live Supabase apply / edge deploys / payment smoke | `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY` not present | Apply migrations + deploy edge functions once credentials are supplied |
 
 None of these are repository defects, and none are closed by writing a report.
+
+---
+
+## 9. Pass 2 — outstanding-work recovery, final main, and re-verified evidence (2026-10-10)
+
+The zero-cost local route was used to **verify real code and close real work**,
+not to re-audit the outage.
+
+### 9.1 Final `main` verification (authoritative)
+
+`scripts/verify-local-ci.sh --all` on **`main` @ `1a7cfb3`** —
+**30 PASS, 0 FAIL, 0 BLOCKED** (evidence: `.artifacts/local-ci/`, route log
+committed alongside this doc).
+
+| Evidence | Result |
+|---|---|
+| Full local route (30 gates incl. DB + UX) | **PASS** |
+| `npx vitest run` | **1240/1240 (128 files)** |
+| `avenize:governance` | **COMPLIANCE 100.0% (23/23), RELEASE APPROVED, P0–P4 = 0** |
+| `avenize:security-audit` | 0 FAIL |
+| `tsc -b --force` | exit 0 |
+| migrations apply (fresh postgres:15) | PASS |
+| UX gate (chromium + Mobile Safari) | PASS |
+| edge functions (deno 2) | PASS |
+
+### 9.2 Pull-request resolution (this pass)
+
+| PR | Outcome | Basis |
+|---|---|---|
+| **#452** (cleanup: a11y contrast, `npm test` runner, currency, header-source guard) | **MERGED** `1a7cfb3` | Independent full-route PASS on its head `8310f130` before merge. |
+| **#451** (security hardening — recovers #435) | **MERGED** `bd41fb5` | 437/437 migrations; security:all PASS. |
+| **#450** (compliance — recovers #433) | **MERGED** `ebfba18` | unit + build + design gates PASS. |
+| **#449** (ads gate — recovers #438) | **MERGED** `b685cdf` | 12 passed / 0 failed / 3 blocked / 5 notes. |
+| **#448** (early recovery) | **MERGED** `cf9d7d8` | — |
+| **#435** | **CLOSED** | Superseded by #451 (reapplied on current main *and* the new migration delimiter bug fixed). |
+| **#441** | **CLOSED** | Superseded by merged #447 (same Vercel-dependency removal). |
+| **#438 / #433** | **CLOSED** | Superseded by #449 / #450. |
+| **#413** (plpgsql OUT-param + document edge) | **CLOSED — NOT mergeable as-is** | See 9.3. |
+| **#442** | **MERGED** `bdd1ae4` | Both recovery PRs now merged; leftover recovery PRs recovered over current main. |
+
+### 9.3 Why #413 was closed instead of forced green (honest failure)
+
+Executing #413 on its own head proved it was not merge-ready:
+
+1. **The migration does not parse.** `20261009170000_document_generic_attachment_edge.sql`
+   uses invalid single-`$` dollar-quote delimiters (`AS $ … $;`, twice) →
+   `psql:51: ERROR: syntax error at or near "$"` on a fresh postgres:15. The file
+   aborts before creating anything.
+2. **The PR's own contract tests fail against the PR's own migration** (4 tests):
+   `documentAttachmentEdge.test.ts` and `connectedRecordsResolution.test.ts`
+   assert the `link_document` **RPC** calls
+   `link_entities(v_business, btrim(lower(p_entity_type)), p_entity_id, 'has_document', 'document', p_document_id)`
+   wrapped in `EXCEPTION WHEN others THEN NULL`; the migration instead writes the
+   edge from an AFTER trigger using the CASE-normalised type with no exception
+   guard. Tests and SQL are two different design iterations.
+
+Merging as-is would either ship a migration that cannot apply, or require
+weakening/rewriting tests to make CI green — both forbidden by the mission.
+The underlying capability gap (documents reachable from the owning record) stays
+recorded on the design ledger as evidenced backlog.
+
+### 9.4 Runner outage — re-confirmed from run evidence (not conclusions)
+
+Fresh runs on `2026-10-11T01:08Z` (post-merge of recovery PRs):
+
+```
+$ gh api .../actions/runs/38100805241/jobs
+Agent Harness:       runner_id=0 runner="" steps=0 conclusion=failure
+Type Check:          runner_id=0 runner="" steps=0 conclusion=failure
+Lint:                runner_id=0 runner="" steps=0 conclusion=failure
+`gh api .../actions/runs/38100805259/jobs` (CodeQL)
+codeql (javascript-typescript): runner_id=0 runner="" steps=0 conclusion=failure
+```
+
+`runner_id=0` with `steps=0` means the job failed **before runner allocation** —
+it never executed repository code, so it is **not** an application test result.
+`/actions/permissions` and `/users/…/billing/actions` both return **403
+"Resource not accessible by integration"**; `git access` works, so the token is
+valid but lacks billing scope. The account-level state is not machine-readable
+from here — the precise owner action follows.
+
+### 9.5 Live Cloudflare deployment — re-probed (independent of repo checks)
+
+| Target | Result |
+|---|---|
+| `https://avenize.com/` | **403** `cf-mitigated: challenge` |
+| `https://app.avenize.com/` | **403** `cf-mitigated: challenge` |
+| `https://www.avenize.com/` | **403** `cf-mitigated: challenge` |
+| `https://avenize.com/sitemap.xml` | **403** |
+| `https://avenize.com/robots.txt` | 200, body is Cloudflare's managed content-signals policy (not the repo file) |
+| DNS / TLS | Healthy — Cloudflare anycast 104.21.8.149 / 172.67.130.138, TLS verify 0, HTTP/2 terminates |
+
+The challenge is a **zone-level Cloudflare config**, not a repo/DNS/TLS defect.
+Consequence: the marketing site, the app, and crawler paths cannot be
+browser-verified end-to-end from here, and the challenge is a genuine launch
+risk (users hit an interstitial; crawlers see 403). **Status: BLOCKED.**
+
+**Exact dependency to unblock production verification:** a Cloudflare
+operational credential (`CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`) **or**
+a dashboard change by the owner — exclude `avenize.com`, `app.avenize.com` and
+`assets.avenize.com` from the managed challenge and disable the managed
+robots.txt override. No credential is present in this environment (`env | grep
+-i cloudflare` → empty).
+
+### 9.6 Updated blocker ledger (exact cause → next action)
+
+| Blocker | Status | Exact cause | Next action (owner) |
+|---|---|---|---|
+| GitHub-hosted runners | **BLOCKED** | Actions allowance exhausted + $0 cap; `runner_id=0`, `steps=0` | Billing-cycle reset (free), or add a self-hosted runner on a machine you control, or add a payment method |
+| Hosted CI run of the full matrix | **BLOCKED** | same as above | Runs automatically once a runner is allocated |
+| Live production browser/E2E verification | **BLOCKED** | Cloudflare managed challenge 403 on app hosts | Cloudflare dashboard: exclude app hosts from managed challenge; disable managed robots.txt |
+| Live Supabase apply / edge deploy / payment smoke | **BLOCKED** | `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` not supplied | Provide the credentials, then run `scripts/apply_migrations_live.sh` + `scripts/deploy_edge_functions.sh` |
+| Documents-reachable-from-record capability | **NOT RUN (backlog)** | #413 closed as not merge-ready (§9.3) | Re-implement on one design, prove on Postgres, regenerate manifest |
+
+### 9.7 Reproducible zero-cost verification route (unchanged, still valid)
+
+```bash
+# prerequisites (free): docker, psql, deno, node matching .nvmrc
+export PATH="/tmp/deno-install/node_modules/.bin:$PATH"
+export DENO_BIN=/tmp/deno-install/node_modules/.bin/deno
+SKIP_INSTALL=1 bash scripts/verify-local-ci.sh --all
+# prints a single PASS/FAIL/BLOCKED/SKIP table; BLOCKED always carries a reason
+# and is never coerced to PASS.
+```
+
+No paid spend. No weakened gates. No fabricated green. Every status above is
+either **PASS** with a committed log, **FAIL** with the defect named, or
+**BLOCKED** with the exact external dependency.
