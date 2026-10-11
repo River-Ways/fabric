@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, Phone, HelpCircle, Book, Video, FileText } from 'lucide-react'
+import { ArrowLeft, Mail, HelpCircle, Book, Video, FileText } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 
 const FAQ_ITEMS = [
@@ -128,7 +128,7 @@ export default function HelpCenter() {
             {tr('stillNeedHelp', 'Still need help?')}
           </h2>
           <p className="text-white/90 mb-8">
-            {tr('contactSubtitle', 'Our team is here to help you get up and running.')}
+            {tr('contactSubtitle', 'Our verified support intake is not available yet. Check the Contact page for current status.')}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
@@ -138,13 +138,7 @@ export default function HelpCenter() {
               <Mail size={18} />
               {tr('contactSupport', 'Contact Support')}
             </Link>
-            <a
-              href="mailto:hello@avenize.com"
-              className="inline-flex items-center gap-2 px-6 py-3 border-2 border-white text-white font-semibold rounded-lg hover:bg-white transition"
-            >
-              <Phone size={18} />
-              hello@avenize.com
-            </a>
+
           </div>
         </div>
       </section>

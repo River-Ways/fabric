@@ -59,7 +59,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
         // hours, and the lead was never recorded — the customer would wait for
         // a call that no one knows to make.
         console.error('Failed to save lead:', dbError)
-        setError('We could not send your details just now. Please try again, or email us at hello@avenize.com.')
+        setError('We could not save your details just now. Please try again later. The official support contact channel is not currently available.')
         return
       }
 

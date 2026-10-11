@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Shield, Lock, Eye, FileText, Mail } from 'lucide-react'
+import { ArrowLeft, Shield, Lock, Eye, FileText } from 'lucide-react'
 
 export default function Privacy() {
   return (
@@ -32,18 +32,18 @@ export default function Privacy() {
           <div className="grid md:grid-cols-3 gap-4 mb-12">
             <div className="bg-[var(--av-success-soft)] rounded-xl p-4 text-center">
               <Lock className="w-6 h-6 text-[var(--av-success)] mx-auto mb-2" />
-              <h3 className="font-semibold text-green-800">Your Data is Secure</h3>
-              <p className="text-sm text-[var(--av-success)] mt-1">256-bit encryption protects all data</p>
+              <h3 className="font-semibold text-green-800">Security Measures</h3>
+              <p className="text-sm text-[var(--av-success)] mt-1">Safeguards are designed to protect information</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
               <Eye className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-[var(--av-primary)]">We Don't Sell Data</h3>
-              <p className="text-sm text-[var(--av-primary)] mt-1">Your information stays private</p>
+              <h3 className="font-semibold text-[var(--av-primary)]">Information Sharing</h3>
+              <p className="text-sm text-[var(--av-primary)] mt-1">See how service providers may be involved</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
               <FileText className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-[var(--av-primary)]">GDPR Compliant</h3>
-              <p className="text-sm text-[var(--av-primary)] mt-1">Full EU compliance</p>
+              <h3 className="font-semibold text-[var(--av-primary)]">Privacy Rights</h3>
+              <p className="text-sm text-[var(--av-primary)] mt-1">Rights depend on your location and applicable law</p>
             </div>
           </div>
 
@@ -78,7 +78,7 @@ export default function Privacy() {
             <section>
               <h2>3. Information Sharing</h2>
               <p>
-                We do not sell, trade, or otherwise transfer your personal information to third parties, except in the following circumstances:
+                We may share personal information with third parties in the following circumstances:
               </p>
               <ul>
                 <li><strong>With Your Consent:</strong> When you have given explicit permission</li>
@@ -91,16 +91,8 @@ export default function Privacy() {
             <section>
               <h2>4. Data Security</h2>
               <p>
-                We implement industry-standard security measures to protect your data:
+                We use technical and organizational measures intended to protect information. Specific technical controls, independent assessments, and certifications should be described only where they have been verified for the relevant service and environment.
               </p>
-              <ul>
-                <li>256-bit SSL/TLS encryption for data in transit</li>
-                <li>AES-256 encryption for data at rest</li>
-                <li>Regular security audits and penetration testing</li>
-                <li>SOC 2 Type II certified infrastructure</li>
-                <li>Multi-factor authentication support</li>
-                <li>Automatic session timeout</li>
-              </ul>
             </section>
 
             <section>
@@ -133,7 +125,7 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                To exercise these rights, contact us at <a href="mailto:privacy@avenize.com" className="text-[var(--av-primary)] hover:underline">privacy@avenize.com</a>.
+                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. Avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
               </p>
             </section>
 
@@ -154,7 +146,7 @@ export default function Privacy() {
             <section>
               <h2>9. International Transfers</h2>
               <p>
-                Your information may be transferred to and processed in countries other than your country of residence. We ensure appropriate safeguards are in place for such transfers, including Standard Contractual Clauses.
+                Your information may be transferred to and processed in countries other than your country of residence. The safeguards applicable to a particular transfer depend on the destination, recipient, and applicable law. The official privacy contact channel has not yet been verified, so transfer-specific requests cannot yet be submitted through a confirmed channel.
               </p>
             </section>
 
@@ -168,19 +160,8 @@ export default function Privacy() {
             <section>
               <h2>11. Contact Us</h2>
               <p>
-                If you have questions about this Privacy Policy or our privacy practices, please contact us:
+                The official privacy contact channel has not yet been verified. A monitored address and a tested process for receiving, tracking, and fulfilling privacy requests must be published before paid subscriptions are enabled.
               </p>
-              <div className="bg-white rounded-xl p-4 mt-4">
-                <p className="font-medium text-black">Avenize, Inc.</p>
-                <p>123 Business Avenue, Suite 400</p>
-                <p>San Francisco, CA 94105</p>
-                <p className="mt-2">
-                  <a href="mailto:privacy@avenize.com" className="text-[var(--av-primary)] hover:underline inline-flex items-center gap-1">
-                    <Mail size={14} />
-                    privacy@avenize.com
-                  </a>
-                </p>
-              </div>
             </section>
           </div>
         </div>
