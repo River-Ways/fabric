@@ -6006,3 +6006,46 @@ shadowed-column class with a different mechanism (generator + baseline ratchet,
 artifacts. It does not collide on migration filenames with the merged work, and
 it is its own session's scope - not touched here.
 
+## Session (2026-10-10): Zero-cost CI verification route + closeout (PR #444, #440, #442, #443 merged)
+
+Blocked CI is an ACCOUNT-level Actions quota exhaustion, not code. Confirmed
+from run evidence (not conclusions): every job has `runner_name: ""` and
+`steps: 0`, e.g. `shadowed-columns`/`pricing-constitution`/`contract-manifest`
+in one run all `runner= steps=0 conclusion=failure`. That is failure BEFORE
+runner allocation. Do NOT read "all checks red" as a test signal; the billing
+endpoint returns `403 Resource not accessible by integration` to the repo token,
+so the quota number itself is not readable from a session.
+
+### The route that makes commits verifiable with ZERO runners and $0
+`scripts/verify-local-ci.sh` runs the EXACT commands `ci.yml` runs and prints a
+PASS/FAIL/SKIP/BLOCKED table, one log per gate in `.artifacts/local-ci/`. A
+missing prerequisite (e.g. deno) is BLOCKED with a reason — never PASS. Results
+on merged main (`285ede7`): **28 PASS / 1 BLOCKED / 0 FAIL** — typecheck, lint,
+security:all, schema drift, session lifecycle, design+UI constitution, anti-slop,
+design skill stack, agent harness, burn budget, ui contract, localization,
+governance RELEASE APPROVED, unit 1232/1232, build, migrations 436/436 on fresh
+postgres:15, 9 DB/RLS suites, UX 64 passed across chromium + Mobile Safari.
+BLOCKED: edge functions (no deno locally).
+
+### Gotchas that cost time
+- `check_migration_apply.py` REFUSES a DB that already has `businesses`/`staff`
+  (by design). Start from a genuinely empty postgres:15 or you get false
+  "failures" from re-running DDL.
+- The DB branch of the local runner must NOT bind 5432 — a leftover container
+  holds it and the suite silently blocks. It now binds `PGPORT` (default 55432).
+- `server: cloudflare` + `cf-mitigated: challenge` + HTTP 403 on `/`, `/app/*`
+  and `/sitemap.xml` means a Cloudflare MANAGED CHALLENGE, not a repo defect;
+  and `/robots.txt` returns 200 with Cloudflare's managed content-signals policy
+  that OVERRIDES `public/robots.txt`. Operator action only; it blocks all
+  browser-level production verification and is itself a launch risk.
+- `git push --force-with-lease` can report "stale info" right after a rebase;
+  plain `--force` (on an owned branch) succeeds.
+
+### Merged this session
+#442 (`bdd1ae4`) burn mitigation; #440 (`171a8c1`) design refinement + a real
+WebKit focus-test fix (`:focus-visible` after a bare Tab is unreliable in
+WebKit — prime focus with a body click); #443 (`e797c59`) backlink ledger;
+#444 (`285ede7`) the route + two CI-blocking fixes (stale committed contract
+manifest; `19_public_legacy_rpc_lockdown.sql` asserting an RPC no migration
+creates).
+
