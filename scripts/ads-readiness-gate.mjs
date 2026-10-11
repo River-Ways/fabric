@@ -39,8 +39,6 @@ async function run(command, args, label) {
 
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
-const mobileWorkflow = await read('.github/workflows/mobile-signed-release.yml')
-const storeGate = await read('scripts/store-readiness.mjs')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
@@ -55,11 +53,7 @@ else fail('Authoritative deploy path is Cloudflare')
 if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
 else fail('app.avenize.com Cloudflare route declaration')
 
-if (storeGate && storeGate.includes('Android targetSdk 36') && storeGate.includes('privacy manifest')) pass('Native store-readiness gate covers Android/iOS release contracts')
-else fail('Native store-readiness gate coverage')
-
-if (mobileWorkflow?.includes('android-release') && mobileWorkflow?.includes('ios-release')) pass('Signed Android/iOS workflow exists')
-else fail('Signed Android/iOS workflow')
+note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
@@ -101,10 +95,8 @@ block('A successful GitHub Actions execution must be observed before CI evidence
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
   ['.github/workflows/production-browser-certification.yml', 'Production Playwright certification workflow'],
-  ['.github/workflows/mobile-maestro-certification.yml', 'Android Maestro certification workflow'],
   ['.github/workflows/performance-certification.yml', 'k6 performance certification workflow'],
   ['tests/performance/production-smoke.js', 'k6 production smoke test'],
-  ['.maestro/smoke.yaml', 'Maestro Android smoke flow'],
 ]) {
   if (await exists(path)) pass(label + ' is installed')
   else fail(label + ' is missing')

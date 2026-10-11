@@ -1,6 +1,17 @@
 name: Avenize Acquisition Readiness Evidence
 
 on:
+  pull_request:
+    paths:
+      - 'scripts/ads-readiness-gate.mjs'
+      - 'scripts/store-readiness.mjs'
+      - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/localization-*.mjs'
+      - 'src/lib/passwordSecurity.ts'
+      - 'tests/frontend/lib/passwordSecurity.test.ts'
+      - 'package.json'
+      - 'wrangler.jsonc'
+      - '.github/workflows/acquisition-readiness.yml'
   push:
     branches: [main]
     paths:
