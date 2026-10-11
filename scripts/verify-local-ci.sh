@@ -29,6 +29,10 @@
 #   EVIDENCE_DIR   where per-gate logs are written (default .artifacts/local-ci)
 #   SKIP_INSTALL=1     assume node_modules is present
 #   SKIP_PW_INSTALL=1  assume Playwright browsers are present
+#   DENO_BIN       explicit path to a deno binary for the edge-function gate
+#
+# Deno is free/open-source. To unblock the edge-function gate at no cost:
+#   npm i deno            # then DENO_BIN=./node_modules/.bin/deno, or it is auto-detected
 #
 set -uo pipefail
 
@@ -125,10 +129,22 @@ run_gate "localization format"  "localization-format"  npm run avenize:localizat
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
-if has deno; then
+# Deno may be installed without being on PATH (the npm-distributed binary lives
+# under node_modules/.bin). Accept an explicit DENO_BIN, a PATH deno, or a local
+# npm install so the edge-function gate is not needlessly BLOCKED.
+deno_path=""
+if [ -n "${DENO_BIN:-}" ] && [ -x "$DENO_BIN" ]; then deno_path="$DENO_BIN"
+elif command -v deno >/dev/null 2>&1; then deno_path="$(command -v deno)"
+else
+  for cand in "$ROOT/node_modules/.bin/deno" "$HOME/node_modules/.bin/deno" "$ROOT/.artifacts/deno/bin/deno"; do
+    if [ -x "$cand" ]; then deno_path="$cand"; break; fi
+  done
+fi
+if [ -n "$deno_path" ]; then
+  export PATH="$(dirname "$deno_path"):$PATH"
   run_gate "edge functions" "edge-functions" bash scripts/check_edge_functions.sh
 else
-  blocked "edge functions" "deno not installed (CI uses denoland/setup-deno@v2)"
+  blocked "edge functions" "deno not installed (set DENO_BIN, or 'npm i deno'; CI uses denoland/setup-deno@v2)"
 fi
 
 if [ "$QUICK" != "1" ]; then
