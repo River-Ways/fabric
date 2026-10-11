@@ -3,10 +3,12 @@
 -- fallback. With an empty exchange_rates table this silently treated every
 -- distinct currency pair as 1:1, corrupting displayed amounts.
 ALTER TABLE public.exchange_rates
+  ALTER COLUMN rate SET NOT NULL;
+ALTER TABLE public.exchange_rates
   DROP CONSTRAINT IF EXISTS exchange_rates_rate_positive_check;
 ALTER TABLE public.exchange_rates
   ADD CONSTRAINT exchange_rates_rate_positive_check
-  CHECK (rate IS NULL OR rate > 0);
+  CHECK (rate > 0);
 
 CREATE OR REPLACE FUNCTION public.get_exchange_rate(
   p_from_currency text,
