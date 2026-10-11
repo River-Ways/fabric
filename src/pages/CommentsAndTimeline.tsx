@@ -378,7 +378,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
               business_id: staff.business_id, comment_id: createdComment.id, file_id: fileRow.id, created_by: staff.id,
             })
             if (linkError) throw linkError
-          } catch (attachmentError) {
+          } catch  {
             // Keep the already-uploaded object from becoming an orphan when the
             // database link fails after the storage write succeeded.
             const { error: cleanupError } = await supabase.storage.from('files').remove([storagePath])

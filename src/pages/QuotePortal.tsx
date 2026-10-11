@@ -1,4 +1,4 @@
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 // QuotePortal — the customer-facing quote page at /quote/:token.
 // No login required: the access_token IS the authorization. The customer
 // sees the quote and can Accept or Reject directly (respond_to_quote RPC).

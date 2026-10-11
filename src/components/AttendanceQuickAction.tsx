@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldChec
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'

@@ -1,6 +1,6 @@
 import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDown, ArrowUp, Package, Plus, Search, X } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'

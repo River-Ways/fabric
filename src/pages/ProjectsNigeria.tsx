@@ -11,7 +11,6 @@ import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import {
   Plus, Search, MapPin, Clock,
-  Wrench,
   Phone, Trash2, Settings, X
 } from 'lucide-react'
 import { Link } from 'react-router-dom'

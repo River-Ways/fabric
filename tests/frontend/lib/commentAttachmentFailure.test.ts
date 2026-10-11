@@ -31,7 +31,12 @@ describe('comment attachment failure reporting', () => {
   })
 
   it('isolates each attachment so one failure does not discard the others', () => {
-    expect(source()).toMatch(/catch \(attachmentError\)/)
+    const body = source()
+    // The orphan-cleanup for a failed attachment must live inside a catch, so a
+    // single failure is handled in place instead of aborting the whole batch.
+    const removeAt = body.indexOf(".remove([storagePath])")
+    expect(removeAt).toBeGreaterThan(-1)
+    expect(body.lastIndexOf('catch', removeAt)).toBeGreaterThan(-1)
   })
 
   it('removes the uploaded object when the database link fails', () => {

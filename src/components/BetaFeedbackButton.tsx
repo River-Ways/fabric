@@ -15,7 +15,6 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
-  Loader2,
 } from 'lucide-react'
 import { getCapturedErrors, clearCapturedErrors, formatErrorsForDisplay } from '../lib/errorCapture'
 

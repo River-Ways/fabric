@@ -4,7 +4,7 @@ import { Activity, ArrowRight, BarChart3, Globe2, MousePointerClick, Users, Wall
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { fetchAttributionRevenue, fetchDiscoveryOverview, type AttributionRevenue, type DiscoveryOverview } from '../lib/businessOS'
-import { formatCurrency, formatNumber } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 
 const FUNNEL = [
   ['Onboarding started', 'onboarding_started'],

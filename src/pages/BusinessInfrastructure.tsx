@@ -1,4 +1,4 @@
-import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
+import { formatDate, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'

@@ -17,7 +17,7 @@ import {
 import { adjudicateSarahQuestion, type SarahAdjudicationResult } from '../lib/sarahAdjudication'
 import { SarahEvidenceCard } from '../components/SarahEvidenceCard'
 import { AiAnswer } from '../components/AiAnswer'
-import { deriveAssistantState, isAiMessageBusy, type AiMessageState } from '../lib/aiMessageState'
+import { isAiMessageBusy, type AiMessageState } from '../lib/aiMessageState'
 import { businessObjectRoute, type BusinessObject } from '../lib/businessObject'
 import { formatDateTime } from '../lib/format'
 

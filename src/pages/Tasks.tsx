@@ -85,7 +85,6 @@ export default function Tasks() {
   const [newEstimate, setNewEstimate] = useState('')
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
-  const [dependencyTasks, setDependencyTasks] = useState<Task[]>([])
 
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
@@ -667,7 +666,7 @@ function TaskDetail({
       setPrerequisiteId('')
       await onDependenciesChanged()
       onToast('Prerequisite added', 'success')
-    } catch (error) { onToast('Could not add prerequisite', 'error') }
+    } catch  { onToast('Could not add prerequisite', 'error') }
   }
   const removeDependency = async (id: string) => {
     try {
@@ -676,7 +675,7 @@ function TaskDetail({
       setDependencyRows((prev) => prev.filter((d) => d.id !== id))
       await onDependenciesChanged()
       onToast('Prerequisite removed', 'info')
-    } catch (error) { onToast('Could not remove prerequisite', 'error') }
+    } catch  { onToast('Could not remove prerequisite', 'error') }
   }
 
   return (

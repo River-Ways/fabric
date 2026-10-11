@@ -191,7 +191,7 @@ export function getRoleModules(role: Role): Module[] {
   const perms = PERMISSIONS[role]
   if (!perms) return []
   return Object.entries(perms)
-    .filter(([_, p]) => p && p.length > 0)
+    .filter(([, p]) => p && p.length > 0)
     .map(([m]) => m as Module)
 }
 

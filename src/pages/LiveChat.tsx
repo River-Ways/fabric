@@ -1,4 +1,4 @@
-import { formatTime, formatDate } from '../lib/format'
+import { formatDate } from '../lib/format'
 // Live Chat Page
 // Real-time customer support chat
 
@@ -6,7 +6,6 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { hasPermission } from '../lib/permissions'
 import {
   MessageSquare, Send, Search, Circle, X, Minimize2, Maximize2, CheckCircle2, Check
 } from 'lucide-react'

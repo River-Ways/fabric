@@ -4,7 +4,7 @@
 // personal Dashboard: this is the whole-business mirror for leaders.
 // Every metric is tagged fact/inference/estimate (§20 evidence model).
 
-import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
+import { formatDate, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'

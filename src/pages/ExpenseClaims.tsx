@@ -1,8 +1,8 @@
-import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
+import { formatCurrency, formatDate, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
-  FileText, RefreshCw, CreditCard, X
+  FileText, CreditCard, X
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'

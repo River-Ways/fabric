@@ -95,14 +95,6 @@ const [automations, setAutomations] = useState<Automation[]>([])
   const [actionType, setActionType] = useState('')
   const [triggerConfig, setTriggerConfig] = useState<Record<string, string>>({})
   const [actionConfig, setActionConfig] = useState<Record<string, string>>({})
-  const [chatChannels, setChatChannels] = useState<{ id: string; name: string }[]>([])
-
-  useEffect(() => {
-    if (!showBuilder || !staff?.business_id) return
-    supabase.rpc('get_my_channels').then(({ data }) => {
-      if (Array.isArray(data)) setChatChannels(data.map((c: any) => ({ id: c.id, name: c.name })))
-    })
-  }, [showBuilder, staff?.business_id])
 
   const load = async () => {
     setLoading(true)
@@ -168,18 +160,6 @@ const [automations, setAutomations] = useState<Automation[]>([])
       showToast(automation.enabled ? 'Automation paused' : 'Automation enabled', 'success')
       load()
     }
-  }
-
-  const runAutomation = async (automation: Automation) => {
-    const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id },
-    })
-    if (error || data?.error) {
-      showToast(data?.error || error?.message || 'Automation could not run', 'error')
-      return
-    }
-    showToast(`Automation run completed: ${data.successful || 0} successful`, 'success')
-    load()
   }
 
   const deleteAutomation = async (id: string) => {

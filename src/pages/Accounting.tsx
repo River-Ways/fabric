@@ -1,6 +1,6 @@
 import { formatDate, formatNumber } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BarChart3, FileText, Plus, Wallet, X } from 'lucide-react'
+import { FileText, Plus, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'

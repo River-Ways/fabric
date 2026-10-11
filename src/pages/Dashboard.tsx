@@ -1,4 +1,4 @@
-import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
+import { formatDate, formatCompactCurrency } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'

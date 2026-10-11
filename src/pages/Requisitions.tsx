@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import {
-  Plus, FileText, Clock, CheckCircle2, XCircle, AlertTriangle,
+  FileText, Clock, CheckCircle2, XCircle, AlertTriangle,
   Send, RefreshCw, Eye, Search, DollarSign, Calendar
 } from 'lucide-react'
 

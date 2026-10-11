@@ -1,4 +1,4 @@
-import { formatNumber, formatCurrency } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Clock, Tag, Edit, Trash2, Calendar } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'

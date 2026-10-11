@@ -1,6 +1,6 @@
 // Requests — the demand inbox. Every customer request across all leads.
 
-import { formatCurrency, formatDate, formatNumber } from '../lib/format'
+import { formatCurrency, formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -8,7 +8,6 @@ import { fetchRequests, transitionDemand, REQUEST_TYPES, REQUEST_STATUS, type Le
 import EmptyState from '../components/EmptyState'
 import { ClipboardList, MapPin, Wallet } from 'lucide-react'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
-import { AvenizeIcon } from '../components/ui/avenize-icon'
 
 const FILTERS = ['all', 'new', 'reviewing', 'qualified', 'quoted', 'accepted', 'fulfilled', 'rejected', 'abandoned'] as const
 

@@ -23,7 +23,6 @@ import { useExperienceContext } from '../lib/useExperienceContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
-import { useDbState } from '../lib/useDbState'
 import { AvenizeMark } from './AvenizeMark'
 import NotificationBell from './NotificationBell'
 import { SubsidiarySwitcher } from './SubsidiarySwitcher'
@@ -170,7 +169,6 @@ export default function Shell() {
   const { loading: roleSelLoading } = useWorkspaceSelection()
   useUsageTracking()
   const { events: pulseEvents, live: pulseLive } = useBusinessPulse(staff?.business_id)
-  const dbState = useDbState()
   const location = useLocation()
   const navigate = useNavigate()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})

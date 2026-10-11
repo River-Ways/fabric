@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   Zap, Plus, Play, Pause, Trash2, Edit2, Clock, AlertTriangle,
-  GitBranch, Database, Mail, Bell, User, FileText,
+  GitBranch, Bell, FileText,
   RefreshCw
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -40,48 +40,6 @@ const TRIGGER_TYPES = [
   { value: 'on_create', label: 'When it starts', desc: 'Run automatically when the selected business event happens' },
   { value: 'on_update', label: 'When it changes', desc: 'Run automatically when the selected business event happens' },
   { value: 'scheduled', label: 'On a schedule', desc: 'Run automatically at a repeat interval' },
-]
-
-const EVENT_OPTIONS = [
-  { value: 'lead_created', label: 'A new lead is created', entity: 'leads' },
-  { value: 'deal_created', label: 'A new deal is created', entity: 'deals' },
-  { value: 'invoice_created', label: 'A new invoice is created', entity: 'invoices' },
-  { value: 'invoice_sent', label: 'An invoice is sent', entity: 'invoices' },
-  { value: 'payment_failed', label: 'A payment fails', entity: 'payments' },
-  { value: 'expense_created', label: 'An expense is submitted', entity: 'expense_claims' },
-  { value: 'expense_approved', label: 'An expense is approved', entity: 'expense_claims' },
-  { value: 'expense_rejected', label: 'An expense is rejected', entity: 'expense_claims' },
-  { value: 'project_created', label: 'A project is created', entity: 'projects' },
-  { value: 'project_completed', label: 'A project is completed', entity: 'projects' },
-  { value: 'task_created', label: 'A task is created', entity: 'tasks' },
-  { value: 'task_overdue', label: 'A task becomes overdue', entity: 'tasks' },
-  { value: 'purchase_created', label: 'A purchase order is created', entity: 'purchase_orders' },
-  { value: 'purchase_approved', label: 'A purchase order is approved', entity: 'purchase_orders' },
-  { value: 'supplier_created', label: 'A supplier is created', entity: 'avenize_suppliers' },
-  { value: 'subscription_started', label: 'A subscription starts', entity: 'business_subscriptions' },
-  { value: 'subscription_cancelled', label: 'A subscription is cancelled', entity: 'business_subscriptions' },
-  { value: 'EmployeeJoined', label: 'New employee is added', entity: 'staff' },
-  { value: 'EmployeeExited', label: 'Employee exits', entity: 'staff' },
-  { value: 'DealWon', label: 'A deal is won', entity: 'deals' },
-  { value: 'DealLost', label: 'A deal is lost', entity: 'deals' },
-  { value: 'PaymentReceived', label: 'A payment is received', entity: 'payments' },
-  { value: 'InvoiceOverdue', label: 'An invoice becomes overdue', entity: 'invoices' },
-  { value: 'TaskCompleted', label: 'A task is completed', entity: 'tasks' },
-  { value: 'TaskOverdue', label: 'A task becomes overdue', entity: 'tasks' },
-  { value: 'ProjectDelayed', label: 'A project is delayed', entity: 'projects' },
-  { value: 'ContractExpiring', label: 'A contract is nearing expiry', entity: 'contracts' },
-  { value: 'CustomerInactive', label: 'A customer becomes inactive', entity: 'customers' },
-  { value: 'CampaignConverted', label: 'A campaign converts', entity: 'campaigns' },
-  { value: 'InventoryLow', label: 'Inventory becomes low', entity: 'inventory' },
-  { value: 'PayrollDue', label: 'Payroll becomes due', entity: 'payroll' },
-]
-
-const SCHEDULE_OPTIONS = [
-  { value: 15, label: 'Every 15 minutes' },
-  { value: 30, label: 'Every 30 minutes' },
-  { value: 60, label: 'Every hour' },
-  { value: 240, label: 'Every 4 hours' },
-  { value: 1440, label: 'Every day' },
 ]
 
 const ACTION_TYPES = [

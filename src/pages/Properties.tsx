@@ -276,11 +276,6 @@ export default function PropertiesPage() {
     }
   }
 
-  function formatCurrencyValue(amount?: number): string {
-    if (!amount) return '-'
-    return formatCurrencyLocale(amount, 'NGN', { maximumFractionDigits: 0 })
-  }
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}

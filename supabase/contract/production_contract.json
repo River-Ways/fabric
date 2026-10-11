@@ -13850,7 +13850,6 @@
       "campaign-send",
       "discovery-source-ingest",
       "dispatch-webhooks",
-      "execute-automation",
       "export-business-data",
       "paystack-reconcile",
       "portal-invitation-send",

@@ -1,4 +1,4 @@
-import { formatNumber, formatCurrency } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 // Sales Orders — committed demand moving through fulfilment to revenue.
 
 import { formatDate } from '../lib/format'

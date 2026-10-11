@@ -19,7 +19,7 @@ const STATUS_CONFIG = {
 export default function Campaigns() {
   const { staff } = useAuth(); const { showToast } = useToast(); const businessId = staff?.business_id
   const [campaigns, setCampaigns] = useState<Campaign[]>([]); const [contacts, setContacts] = useState<Contact[]>([]); const [loading, setLoading] = useState(true); const [activeTab, setActiveTab] = useState<'campaigns'|'contacts'|'templates'>('campaigns'); const [showBuilder, setShowBuilder] = useState(false)
-  const [name, setName] = useState(''); const [subject, setSubject] = useState(''); const [preheader, setPreheader] = useState(''); const [content, setContent] = useState(''); const [selectedContacts, setSelectedContacts] = useState<string[]>([])
+  const [name, setName] = useState(''); const [subject, setSubject] = useState(''); const [preheader, setPreheader] = useState(''); const [content, setContent] = useState('')
 
   const load = async () => {
     if (!businessId) { setCampaigns([]); setContacts([]); setLoading(false); return }
@@ -59,7 +59,7 @@ export default function Campaigns() {
     const { error } = await supabase.from('email_campaigns').delete().eq('id', id).eq('business_id', businessId)
     if (error) showToast('Failed to delete campaign', 'error'); else { showToast('Campaign deleted', 'info'); void load() }
   }
-  const resetBuilder = () => { setShowBuilder(false); setName(''); setSubject(''); setPreheader(''); setContent(''); setSelectedContacts([]) }
+  const resetBuilder = () => { setShowBuilder(false); setName(''); setSubject(''); setPreheader(''); setContent('') }
   const getOpenRate = (c: Campaign) => c.sent_count ? Math.round(c.opened_count / c.sent_count * 100) : 0
   const getClickRate = (c: Campaign) => c.sent_count ? Math.round(c.clicked_count / c.sent_count * 100) : 0
   const sentCampaigns = campaigns.filter(c => c.status === 'sent'); const withSends = campaigns.filter(c => c.sent_count > 0)

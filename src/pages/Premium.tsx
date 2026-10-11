@@ -1,5 +1,4 @@
 import { formatCurrency } from '../lib/format'
-import { getActiveLocale } from '../lib/localizationRuntime'
 
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'

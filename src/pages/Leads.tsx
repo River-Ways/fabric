@@ -16,7 +16,7 @@ import { fetchDemandFunnel, type DemandFunnel } from '../lib/demand'
 import { 
   Search, Phone, Mail, Building2, 
   ChevronDown, ChevronRight, CheckCircle2, XCircle, 
-  ArrowRight, Users, TrendingUp, Clock,
+  ArrowRight, TrendingUp, Clock,
   Upload, Download
 } from 'lucide-react'
 
