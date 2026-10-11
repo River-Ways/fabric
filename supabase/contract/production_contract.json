@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 626,
+    "functions": 628,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -8969,6 +8969,17 @@
     },
     {
       "kind": "function",
+      "name": "reconcile_email_campaign",
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_campaign_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "reconcile_staff_offboarding_active_configuration",
       "defined_in": "20260925002050_staff_offboarding_active_configuration_continuity.sql",
       "repairable": false,
@@ -10724,6 +10735,17 @@
       "kind": "function",
       "name": "touch_conversation_on_message",
       "defined_in": "046_missing_table_backfill.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "touch_email_events_updated_at",
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12631,6 +12653,9 @@
     "recompute_timesheet_totals": [
       "p_timesheet_id uuid"
     ],
+    "reconcile_email_campaign": [
+      "p_campaign_id uuid"
+    ],
     "reconcile_staff_offboarding_active_configuration": [
       ""
     ],
@@ -13113,6 +13138,9 @@
       ""
     ],
     "touch_conversation_on_message": [
+      ""
+    ],
+    "touch_email_events_updated_at": [
       ""
     ],
     "touch_quotes_updated_at": [

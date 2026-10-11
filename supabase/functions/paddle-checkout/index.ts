@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
 const PADDLE_API_VERSION = '1'
@@ -41,11 +42,28 @@ serve(async (req) => {
   if (!staff?.business_id) return json({ error: 'No business membership' }, 403)
   if (!['owner', 'admin'].includes(staff.role)) return json({ error: 'Only a business owner or admin can change the plan' }, 403)
 
-  const body = await req.json().catch(() => ({}))
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
+  const body = parsedBody.value
+  if (rejectUnknownFields(body, ['nativeApp', 'planCode', 'billingCycle', 'attribution']).length) {
+    return json({ error: 'Unknown request fields' }, 400)
+  }
+  if (body.nativeApp !== undefined && typeof body.nativeApp !== 'boolean') return json({ error: 'Invalid nativeApp value' }, 400)
   const nativeApp = body.nativeApp === true
-  const planCode = String(body.planCode || '')
+  if (typeof body.planCode !== 'string' || !VALID_PLANS.includes(body.planCode)) return json({ error: 'Invalid plan' }, 400)
+  const planCode = body.planCode
+  if (body.billingCycle !== undefined && body.billingCycle !== 'monthly' && body.billingCycle !== 'yearly') {
+    return json({ error: 'Invalid billing cycle' }, 400)
+  }
   const billingCycle: BillingCycle = body.billingCycle === 'yearly' ? 'yearly' : 'monthly'
-  if (!VALID_PLANS.includes(planCode)) return json({ error: 'Invalid plan' }, 400)
+  if (body.attribution !== undefined && body.attribution !== null) {
+    const allowedAttributionKeys = ['source', 'medium', 'campaign', 'term', 'content', 'gclid', 'fbclid', 'ttclid', 'msclkid', 'referrer', 'landingPath', 'firstSource', 'firstMedium', 'firstCampaign', 'firstTerm', 'firstContent', 'firstGclid', 'firstFbclid', 'firstTtclid', 'firstMsclkid', 'firstReferrer', 'firstLandingPath']
+    if (typeof body.attribution !== 'object' || Array.isArray(body.attribution)) return json({ error: 'Invalid attribution object' }, 400)
+    const attributionFields = body.attribution as Record<string, unknown>
+    if (Object.keys(attributionFields).some((key) => !allowedAttributionKeys.includes(key)) || Object.values(attributionFields).some((value) => value !== null && typeof value !== 'string')) {
+      return json({ error: 'Invalid attribution fields' }, 400)
+    }
+  }
 
   const priceId = Deno.env.get(priceEnvKey(planCode, billingCycle))
   if (!priceId) return json({ error: `Paddle price is not configured for ${planCode} ${billingCycle}` }, 503)
