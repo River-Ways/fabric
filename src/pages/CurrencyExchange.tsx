@@ -108,6 +108,14 @@ export default function CurrencyExchangePage() {
 
   async function handleAddRate() {
     if (!staff?.business_id) return
+    if (!Number.isFinite(newRate.rate) || newRate.rate <= 0) {
+      alert('Enter an exchange rate greater than zero.')
+      return
+    }
+    if (newRate.base_currency === newRate.target_currency) {
+      alert('Choose two different currencies for an exchange rate.')
+      return
+    }
 
     try {
       const { error } = await supabase
@@ -373,6 +381,7 @@ export default function CurrencyExchangePage() {
                 <label className="block text-sm font-medium mb-2">Exchange Rate</label>
                 <input
                   type="number"
+                  min="0.00000001"
                   step="0.0001"
                   value={newRate.rate || ''}
                   onChange={(e) => setNewRate({ ...newRate, rate: Number(e.target.value) })}
