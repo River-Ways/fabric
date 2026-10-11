@@ -6,6 +6,7 @@ import type { FunctionHomeConfig } from '../lib/functionHome'
 import type { CardKind } from '../lib/roleHomeConfig'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatCompactCurrency } from '../lib/format'
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 interface Props {
@@ -263,7 +264,6 @@ function SignalRow({ item }: { item: { title: string; detail: string; urgent: bo
 
 /** Plain-language value, without inventing precision the ledger does not have. */
 function formatRecordedValue(value: number): string {
-  if (value >= 1_000_000) return `₦${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 1_000) return `₦${Math.round(value / 1_000)}k`
-  return `₦${Math.round(value)}`
+  // Locale/currency aware: never hard-code the naira symbol in a generic surface.
+  return formatCompactCurrency(value)
 }

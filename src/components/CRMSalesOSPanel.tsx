@@ -1,5 +1,5 @@
 import { ArrowRight, Brain, CheckCircle2, Clock3, MessageCircle, Radar, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
-import { formatNumber } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
@@ -22,9 +22,6 @@ type ForecastIssue = {
   discrepancy_type: string
   discrepancy_reason: string
 }
-
-const money = (value: number | null | undefined) =>
-  formatNumber(Number(value || 0), { maximumFractionDigits: 0 })
 
 const askSarah = (question: string) => {
   window.location.assign(`/app/ask?q=${encodeURIComponent(question)}`)
@@ -112,7 +109,7 @@ export default function CRMSalesOSPanel() {
                   {signal.cold_reason && <div className="mt-1 truncate text-[11px] text-[var(--av-warning)]">{signal.cold_reason}</div>}
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-bold text-[var(--av-text)]">₦{money(signal.value)}</div>
+                  <div className="text-sm font-bold text-[var(--av-text)]">{formatCurrency(signal.value ?? 0)}</div>
                   <div className="text-[10px] text-[var(--av-text-secondary)]">priority {signal.call_score ?? 0}</div>
                 </div>
               </div>

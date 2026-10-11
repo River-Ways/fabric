@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatDateTime, formatCurrency } from '../lib/format'
 // DemandActionCentre — the lead-action layer.
 // Turns a lead record into an action centre: Request → Quote → Order,
 // with the complete chain visible inline. Non-blocking (§24): empty chain
@@ -79,10 +79,10 @@ export default function DemandActionCentre({ leadId, onToast }: Props) {
           <EntityList title="Requests" entities={requests.map((r) => ({ id: r.id, label: `Request #${r.request_number} — ${r.title}`, status: r.status, meta: `${REQUEST_TYPES[r.request_type]} · ${r.urgency}` }))} entity="request" onDone={() => void refresh()} />
         )}
         {quotes.length > 0 && (
-          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ₦${formatNumber(q.total)}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
+          <EntityList title="Quotes" entities={quotes.map((q) => ({ id: q.id, label: `Quote — ${formatCurrency(q.total)}`, status: q.status, meta: `valid until ${q.valid_until ? formatDate(q.valid_until) : '—'}` }))} entity="quote" onDone={() => void refresh()} />
         )}
         {orders.length > 0 && (
-          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ₦${formatNumber(o.total)}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
+          <EntityList title="Orders" entities={orders.map((o) => ({ id: o.id, label: `Order #${o.order_number} — ${formatCurrency(o.total)}`, status: o.status, meta: '' }))} entity="order" onDone={() => void refresh()} />
         )}
 
         {activity.length > 0 && (

@@ -4,6 +4,13 @@ const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL?.trim()
 
 export default defineConfig({
   testDir: './tests',
+  // Playwright specs live under tests/{ux,e2e,performance,platform,security}.
+  // Vitest specs (*.test.ts) live under tests/{unit,frontend} and are run by
+  // `vitest`, not Playwright. Without this filter, Playwright's default
+  // testMatch also collects the vitest files and `npm test` dies with
+  // "Cannot read properties of undefined (reading 'config')" instead of
+  // running the browser specs. testIgnore keeps the two runners separate.
+  testIgnore: ['**/*.test.ts', '**/database/**', '**/frontend/**', '**/unit/**'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

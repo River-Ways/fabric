@@ -10,7 +10,7 @@
 // - My Team: what is my team doing? (managers)
 // - Culture: birthdays, recognition, polls
 
-import { formatMonth, formatNumber, formatCurrency, formatDate } from '../lib/format'
+import { formatMonth, formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -103,7 +103,7 @@ export default function CompanyHome() {
 
         if (approvals) {
           approvals.forEach((a: any) => {
-            const amount = a.data?.amount ? `₦${formatNumber(Number(a.data.amount))}` : undefined
+            const amount = a.data?.amount ? formatCurrency(Number(a.data.amount)) : undefined
             items.push({
               id: a.id,
               type: 'approval',

@@ -10,7 +10,7 @@
 // §22: every number comes from recorded observations/referrals. Empty means
 // empty — the page teaches how to start, it never fabricates coverage.
 
-import { formatNumber, formatCurrency } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -242,7 +242,7 @@ export default function DiscoveryIntelligence() {
         <StatCard
           icon={Target}
           label="Attributed revenue"
-          value={roi?.attributed_revenue ? `₦${formatNumber(Math.round(roi.attributed_revenue))}` : '—'}
+          value={roi?.attributed_revenue ? formatCurrency(roi.attributed_revenue) : '—'}
           sub={roi?.linked ? `${roi.linked} linked` : 'no links yet'}
         />
       </div>
@@ -453,8 +453,8 @@ export default function DiscoveryIntelligence() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
               <MiniStat label="Visits" value={String(roi?.referrals ?? 0)} />
               <MiniStat label="Linked" value={String(roi?.linked ?? 0)} />
-              <MiniStat label="Won-deal revenue" value={`₦${formatNumber(Math.round(roi?.deal_revenue ?? 0))}`} />
-              <MiniStat label="Subscription revenue" value={`₦${formatNumber(Math.round(roi?.subscription_revenue ?? 0))}`} />
+              <MiniStat label="Won-deal revenue" value={formatCurrency(roi?.deal_revenue ?? 0)} />
+              <MiniStat label="Subscription revenue" value={formatCurrency(roi?.subscription_revenue ?? 0)} />
             </div>
             <div className="space-y-2">
               {(roi?.by_source ?? []).map((s) => (

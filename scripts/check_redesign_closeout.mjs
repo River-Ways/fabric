@@ -9,7 +9,7 @@ const required = [
   'src/pages/Onboarding.tsx',
   'src/pages/BusinessHomeExperience.tsx',
   'src/components/Shell.tsx',
-  'src/components/SarahChat.tsx',
+  'src/pages/AskAvenize.tsx',
   'src/components/AvenizeState.tsx',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
@@ -33,7 +33,10 @@ const checks = [
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
-  ['Sarah product surface', /data-avenize-sarah/.test(fs.readFileSync(path.join(root, 'src/components/SarahChat.tsx'), 'utf8'))],
+  // PR #393 removed the floating Sarah panel (a duplicate, shallower assistant)
+  // and made AskAvenize the single canonical Sarah surface. The invariant is now
+  // "one Sarah surface", so the retired component must stay gone.
+  ['Sarah canonical surface', !fs.existsSync(path.join(root, 'src/components/SarahChat.tsx')) && fs.existsSync(path.join(root, 'src/pages/AskAvenize.tsx'))],
   ['home orientation surface', /data-avenize-home/.test(fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8'))],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['complete state primitive', /type StateKind/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8'))],

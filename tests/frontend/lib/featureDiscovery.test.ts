@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { formatNaira } from '../../../src/lib/businessOS'
+import { setActiveCurrency } from '../../../src/lib/localizationRuntime'
 
 // The feature_discovery RPC (migration 20260818190000) ordering + estimate
 // contract is mirrored here. The rules:
@@ -87,5 +88,18 @@ describe('formatNaira', () => {
 
   it('rounds decimals (the estimate is a SUM, may be fractional)', () => {
     expect(formatNaira(45999.6)).toBe('₦46,000')
+  })
+
+  // Currency-leak regression guard: a non-NGN workspace must never see a
+  // hard-coded naira symbol. formatNaira resolves the active workspace
+  // currency, so switching the runtime currency changes the rendered symbol.
+  it('honours the workspace currency instead of hard-coding naira', () => {
+    try {
+      setActiveCurrency('USD')
+      expect(formatNaira(1500)).toBe('US$1,500')
+      expect(formatNaira(45000)).not.toContain('₦')
+    } finally {
+      setActiveCurrency('NGN')
+    }
   })
 })
