@@ -12,12 +12,12 @@ PASS	ci burn budget	ci-burn.log
 PASS	ui contract	ui-contract.log
 PASS	localization catalog	localization-catalog.log
 PASS	localization format	localization-format.log
-FAIL	governance contracts	governance-contracts.log (exit 1)
+PASS	governance contracts	governance-contracts.log
 PASS	edge functions	edge-functions.log
 PASS	unit tests	unit.log
 PASS	production build	build.log
 PASS	ci_shim	db-shim.log
-FAIL	migrations apply	db-migrations.log (exit 1)
+PASS	migrations apply	db-migrations.log
 PASS	db:04_rls_attack_suite	db-04_rls_attack_suite.log
 PASS	db:17_money_table_write_lockdown	db-17_money_table_write_lockdown.log
 PASS	db:18_auth_rate_limit_rpc_lockdown	db-18_auth_rate_limit_rpc_lockdown.log
@@ -27,3 +27,4 @@ PASS	db:21_passkey_rate_limit_rpc	db-21_passkey_rate_limit_rpc.log
 PASS	db:06_payment_e2e_closeout	db-06_payment_e2e_closeout.log
 PASS	db:08_security_event_isolation	db-08_security_event_isolation.log
 PASS	db:09_trigger_field_resolution	db-09_trigger_field_resolution.log
+PASS	ux gate	ux.log
