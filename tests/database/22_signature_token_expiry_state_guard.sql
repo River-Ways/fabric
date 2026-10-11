@@ -11,17 +11,20 @@ DECLARE
   v_view_request uuid := 'ab000000-0000-4000-8000-000000000012';
   v_decline_request uuid := 'ab000000-0000-4000-8000-000000000013';
   v_terminal_request uuid := 'ab000000-0000-4000-8000-000000000014';
+  v_draft_request uuid := 'ab000000-0000-4000-8000-000000000015';
   v_expired_signer uuid := 'ab000000-0000-4000-8000-000000000021';
   v_view_signer uuid := 'ab000000-0000-4000-8000-000000000022';
   v_decline_signer uuid := 'ab000000-0000-4000-8000-000000000023';
   v_terminal_signer uuid := 'ab000000-0000-4000-8000-000000000024';
+  v_draft_signer uuid := 'ab000000-0000-4000-8000-000000000025';
   v_status text;
   v_viewed timestamptz;
+  v_result jsonb;
 BEGIN
   DELETE FROM public.signature_signers
-  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer);
+  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer, v_draft_signer);
   DELETE FROM public.signature_requests
-  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request);
+  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request, v_draft_request);
 
   INSERT INTO public.organizations (id, name)
   VALUES (v_org, 'Signature token guard test')
@@ -37,7 +40,8 @@ BEGIN
     (v_expired_request, v_biz, 'Expired request', 'expired.pdf', 'https://example.invalid/expired.pdf', 'sent', now() - interval '1 day'),
     (v_view_request, v_biz, 'Active view request', 'view.pdf', 'https://example.invalid/view.pdf', 'sent', now() + interval '1 day'),
     (v_decline_request, v_biz, 'Active decline request', 'decline.pdf', 'https://example.invalid/decline.pdf', 'sent', now() + interval '1 day'),
-    (v_terminal_request, v_biz, 'Terminal request', 'terminal.pdf', 'https://example.invalid/terminal.pdf', 'signed', now() + interval '1 day');
+    (v_terminal_request, v_biz, 'Terminal request', 'terminal.pdf', 'https://example.invalid/terminal.pdf', 'signed', now() + interval '1 day'),
+    (v_draft_request, v_biz, 'Draft request', 'draft.pdf', 'https://example.invalid/draft.pdf', 'draft', now() + interval '1 day');
 
   INSERT INTO public.signature_signers
     (id, request_id, business_id, name, email, status, signing_token)
@@ -45,7 +49,8 @@ BEGIN
     (v_expired_signer, v_expired_request, v_biz, 'Expired signer', 'expired-token-guard@example.invalid', 'pending', repeat('a', 64)),
     (v_view_signer, v_view_request, v_biz, 'View signer', 'view-token-guard@example.invalid', 'pending', repeat('b', 64)),
     (v_decline_signer, v_decline_request, v_biz, 'Decline signer', 'decline-token-guard@example.invalid', 'pending', repeat('c', 64)),
-    (v_terminal_signer, v_terminal_request, v_biz, 'Terminal signer', 'terminal-token-guard@example.invalid', 'pending', repeat('d', 64));
+    (v_terminal_signer, v_terminal_request, v_biz, 'Terminal signer', 'terminal-token-guard@example.invalid', 'pending', repeat('d', 64)),
+    (v_draft_signer, v_draft_request, v_biz, 'Draft signer', 'draft-token-guard@example.invalid', 'pending', repeat('e', 64));
 
   -- Expired bearer tokens must not mutate signer or request state.
   PERFORM public.mark_signature_viewed(repeat('a', 64));
@@ -90,6 +95,20 @@ BEGIN
   SELECT status INTO v_status FROM public.signature_requests WHERE id = v_terminal_request;
   IF v_status <> 'signed' THEN
     RAISE EXCEPTION 'terminal request state changed: %', v_status;
+  END IF;
+
+  -- Draft requests are not actionable, even if a bearer token leaks.
+  v_result := public.record_signature(repeat('e', 64), 'https://example.invalid/signature.png', NULL, 'test-agent');
+  IF v_result->>'error' <> 'invalid_or_expired_request' THEN
+    RAISE EXCEPTION 'draft request unexpectedly accepted signature: %', v_result;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_signers WHERE id = v_draft_signer;
+  IF v_status <> 'pending' THEN
+    RAISE EXCEPTION 'draft token mutated signer state: %', v_status;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_requests WHERE id = v_draft_request;
+  IF v_status <> 'draft' THEN
+    RAISE EXCEPTION 'draft request state changed: %', v_status;
   END IF;
 
   DELETE FROM public.signature_signers
