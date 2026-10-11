@@ -98,7 +98,7 @@ BEGIN
         updated_at = now()
     WHERE id = v_request_id
       AND (expires_at IS NULL OR expires_at > now())
-      AND status NOT IN ('signed', 'declined', 'voided', 'expired');
+      AND status IN ('sent', 'partially_signed');
   END IF;
 END;
 $function$;
