@@ -112,9 +112,9 @@ BEGIN
   END IF;
 
   DELETE FROM public.signature_signers
-  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer);
+  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer, v_draft_signer);
   DELETE FROM public.signature_requests
-  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request);
+  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request, v_draft_request);
   DELETE FROM public.businesses WHERE id = v_biz AND name = 'Signature token guard test';
   DELETE FROM public.organizations WHERE id = v_org AND name = 'Signature token guard test';
 
