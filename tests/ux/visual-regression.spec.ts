@@ -174,4 +174,25 @@ test.describe('Marketing responsive and accessibility smoke', () => {
     })
     expect(focusVisible).toBe(true)
   })
+
+  test('perspective tabs support arrow-key navigation and roving tabindex', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const tabs = page.getByRole('tab')
+    await tabs.first().click()
+    await tabs.first().focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.nth(1)).toBeFocused()
+    await page.keyboard.press('End')
+    const count = await tabs.count()
+    await expect(tabs.nth(count - 1)).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Home')
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+    // Roving tabindex: exactly one tabbable tab (the selected one).
+    const tabbable = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[role="tab"]')).filter((el) => el.getAttribute('tabindex') === '0').length,
+    )
+    expect(tabbable).toBe(1)
+  })
 })
