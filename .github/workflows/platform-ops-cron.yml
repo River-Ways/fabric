@@ -26,70 +26,38 @@ concurrency:
 jobs:
   health-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Cloudflare is the production host. Do not retrieve production config from
+    # Vercel or install the Vercel CLI here: read the repository's own Actions
+    # secrets directly.
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      PLATFORM_HEALTH_CRON_SECRET: ${{ secrets.PLATFORM_HEALTH_CRON_SECRET }}
+      PAYSTACK_RECONCILE_CRON_SECRET: ${{ secrets.PAYSTACK_RECONCILE_CRON_SECRET }}
     steps:
-      - name: Hydrate production health-check environment from Vercel
-        shell: bash
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN secret is missing"; exit 1; }
-          test -n "$VERCEL_ORG_ID" || { echo "VERCEL_ORG_ID secret is missing"; exit 1; }
-          test -n "$VERCEL_PROJECT_ID" || { echo "VERCEL_PROJECT_ID secret is missing"; exit 1; }
-          npm i -g vercel
-          rm -rf .vercel
-          vercel link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
-          vercel env pull .env.production.local --environment=production --yes --token="$VERCEL_TOKEN"
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          path = Path('.env.production.local')
-          wanted = {'SUPABASE_URL', 'VITE_SUPABASE_URL', 'PLATFORM_HEALTH_CRON_SECRET'}
-          values = {}
-          for raw in path.read_text(encoding='utf-8').splitlines():
-              line = raw.strip()
-              if not line or line.startswith('#') or '=' not in line:
-                  continue
-              key, value = line.split('=', 1)
-              key = key.strip()
-              if key not in wanted:
-                  continue
-              value = value.strip()
-              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-                  value = value[1:-1]
-              values[key] = value
-          supabase_url = values.get('SUPABASE_URL') or values.get('VITE_SUPABASE_URL') or ''
-          cron_secret = values.get('PLATFORM_HEALTH_CRON_SECRET') or ''
-          test -n "$supabase_url" || { echo "Supabase URL is missing from Vercel production environment"; exit 1; }
-          test -n "$cron_secret" || { echo "PLATFORM_HEALTH_CRON_SECRET is missing from Vercel production environment"; exit 1; }
-          print(f'::add-mask::{cron_secret}')
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              out.write(f'SUPABASE_URL={supabase_url}\n')
-              out.write(f'CRON_SECRET={cron_secret}\n')
-          print('Production health-check environment hydrated from Vercel configuration.')
-          PY
-
-      - name: Validate health-check configuration
+      - name: Validate production health-check configuration
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_URL" || { echo "SUPABASE_URL is missing"; exit 1; }
-          test -n "$CRON_SECRET" || { echo "PLATFORM_HEALTH_CRON_SECRET is missing"; exit 1; }
+          test -n "$SUPABASE_URL" || { echo "Required GitHub Actions secret SUPABASE_URL is missing"; exit 1; }
+          test -n "$PLATFORM_HEALTH_CRON_SECRET" || { echo "Required GitHub Actions secret PLATFORM_HEALTH_CRON_SECRET is missing"; exit 1; }
+          test -n "$PAYSTACK_RECONCILE_CRON_SECRET" || { echo "Required GitHub Actions secret PAYSTACK_RECONCILE_CRON_SECRET is missing"; exit 1; }
           case "$SUPABASE_URL" in
             https://*) ;;
             *) echo "SUPABASE_URL must be an https:// URL"; exit 1 ;;
           esac
+          echo "Production health-check configuration is present."
 
       - name: Ping integration health checker
         shell: bash
         run: |
           set -euo pipefail
           response_file="$(mktemp)"
-          http_code="$(curl -sS -o "$response_file" -w '%{http_code}' \
+          trap 'rm -f "$response_file"' EXIT
+          http_code="$(curl --fail-with-body -sS -o "$response_file" -w '%{http_code}' \
+            --max-time 20 \
             -X POST \
-            -H "x-cron-secret: $CRON_SECRET" \
+            -H "x-cron-secret: $PLATFORM_HEALTH_CRON_SECRET" \
             -H "Content-Type: application/json" \
             "$SUPABASE_URL/functions/v1/platform-health-check")"
           cat "$response_file"
@@ -104,7 +72,13 @@ jobs:
         run: |
           set -euo pipefail
           response_file="$(mktemp)"
-          http_code="$(curl -sS -o "$response_file" -w '%{http_code}'             -X POST             -H "x-cron-secret: $CRON_SECRET"             -H "Content-Type: application/json"             "$SUPABASE_URL/functions/v1/paystack-reconcile-cron")"
+          trap 'rm -f "$response_file"' EXIT
+          http_code="$(curl --fail-with-body -sS -o "$response_file" -w '%{http_code}' \
+            --max-time 20 \
+            -X POST \
+            -H "x-cron-secret: $PAYSTACK_RECONCILE_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            "$SUPABASE_URL/functions/v1/paystack-reconcile-cron")"
           cat "$response_file"
           echo
           case "$http_code" in
