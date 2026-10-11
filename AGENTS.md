@@ -6049,3 +6049,61 @@ WebKit — prime focus with a body click); #443 (`e797c59`) backlink ledger;
 manifest; `19_public_legacy_rpc_lockdown.sql` asserting an RPC no migration
 creates).
 
+
+---
+
+## Session (2026-10-10/11): Pass-2 closeout — outstanding work recovered/closed, final main verified (PR #453)
+
+Second execution pass of the CI + design closeout. The zero-cost local route was
+used to **verify real code and close real work**, not to re-audit the outage.
+
+### Final main verified
+`main` @ `1a7cfb3`: full route `scripts/verify-local-ci.sh --all` -> **30 PASS /
+0 FAIL / 0 BLOCKED**; `npx vitest run` **1240/1240** (128 files);
+`avenize:governance` **100% (23/23), RELEASE APPROVED, P0-P4=0**;
+`avenize:security-audit` 0 FAIL; migrations apply PASS; UX gate (chromium +
+Mobile Safari) PASS; edge functions (deno 2) PASS.
+
+### PRs resolved
+- **MERGED:** #452 `1a7cfb3` (cleanup; independently full-route-verified on its
+  head `8310f130` **before** merge), #453 `ee6e112` (this ledger).
+- **CLOSED superseded:** #435 -> #451; #441 -> #447; #438 -> #449; #433 -> #450.
+- **CLOSED not-merge-ready, honestly:** #413 — its migration uses invalid
+  single-`$` dollar-quote delimiters (`AS $ ... $;`) so it fails to parse/apply
+  on a fresh postgres:15, **and** its own contract tests assert an RPC-shaped
+  edge write (`link_document` calls `link_entities(...)`) while the migration
+  implements a trigger-shaped one (`sync_document_entity_link`, CASE-normalized,
+  no exception guard) — 4 tests fail against its own SQL. Reconciling needs a
+  design decision, not a string edit. Forcing merge would ship an unappliable
+  migration or require weakening tests. Backlog, recorded.
+
+### Two traps worth remembering
+1. **`git apply --3way` + `git checkout --ours` leaves the merged file STAGED.**
+   `git checkout --ours AGENTS.md` keeps the conflict resolution in the index.
+   Downstream checks then ran against a dirty tree; only `git reset --hard
+   origin/main` produced a truthful "pristine main" reading. Always `git status`
+   after a conflict resolution before trusting any result.
+2. **`npx vitest run` != `npm run test:unit`.** The governance check
+   `units.pass` runs the former, which also discovers `tests/security/**` — so a
+   single failing contract test file hard-blocks the release verdict even when
+   `test:unit` is green. Read the failing filename, not the aggregate count.
+
+### Runner outage — re-confirmed from allocation evidence, not conclusions
+Fresh runs `2026-10-11T01:08Z`: every job `runner_id=0`, `runner_name=""`,
+`steps=0` -> failure **before runner allocation**, never a test result.
+`/actions/permissions` + `/users/.../billing/actions` -> **403 "Resource not
+accessible by integration"** (token valid, lacks billing scope). Account-level;
+no repo edit restores allocation.
+
+### Live Cloudflare — re-probed, still BLOCKED
+`avenize.com`, `app.avenize.com`, `www.avenize.com`, `sitemap.xml` -> **403
+`cf-mitigated: challenge`**; `robots.txt` 200 but Cloudflare's managed policy.
+DNS/TLS healthy. Zone-level WAF config, not a repo/DNS defect. Unblock: owner
+dashboard change (exclude app hosts from the managed challenge; disable managed
+robots.txt) or `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (none present in
+this environment).
+
+### Ledger
+`docs/operations/CI_VERIFICATION_CLOSEOUT_2026-10-10.md` section 9 —
+PASS/FAIL/BLOCKED/NOT-RUN per item with exact cause -> next action. No paid
+spend; no weakened gates; no fabricated green.
