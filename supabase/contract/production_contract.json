@@ -6135,7 +6135,7 @@
     {
       "kind": "function",
       "name": "decline_signature",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20261011120000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8330,7 +8330,7 @@
     {
       "kind": "function",
       "name": "mark_signature_viewed",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20261011120000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
