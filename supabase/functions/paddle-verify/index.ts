@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -24,19 +25,42 @@ serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(token)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
-  const body = await req.json().catch(() => ({}))
-  const reference = String(body.reference || '')
-  if (!reference) return json({ error: 'reference is required' }, 400)
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
+  const body = parsedBody.value
+  if (rejectUnknownFields(body, ['reference']).length) return json({ error: 'Unknown request fields' }, 400)
+  if (typeof body.reference !== 'string' || !body.reference.trim() || body.reference.length > 200) {
+    return json({ error: 'reference is required' }, 400)
+  }
+  const reference = body.reference.trim()
 
-  const { data: ledger, error: ledgerError } = await admin
+  const ledgerColumns = 'id,business_id,user_id,status,plan_code,billing_cycle,amount_cents,currency,paid_at,provider_reference,metadata'
+  const { data: providerReferenceLedger, error: providerReferenceError } = await admin
     .from('payment_transactions')
-    .select('id,business_id,user_id,status,plan_code,billing_cycle,amount_cents,currency,paid_at,provider_reference,metadata')
+    .select(ledgerColumns)
     .eq('provider', 'paddle')
-    .or(`provider_reference.eq.${reference},metadata->>internal_reference.eq.${reference}`)
+    .eq('provider_reference', reference)
     .limit(1)
     .maybeSingle()
 
-  if (ledgerError) return json({ error: 'Could not read payment ledger' }, 500)
+  if (providerReferenceError) return json({ error: 'Could not read payment ledger' }, 500)
+
+  let ledger = providerReferenceLedger
+  if (!ledger) {
+    // JSON containment safely encodes the caller-supplied value. Do not interpolate
+    // an untrusted reference into PostgREST's filter-expression grammar.
+    const { data: internalReferenceLedger, error: internalReferenceError } = await admin
+      .from('payment_transactions')
+      .select(ledgerColumns)
+      .eq('provider', 'paddle')
+      .contains('metadata', { internal_reference: reference })
+      .limit(1)
+      .maybeSingle()
+
+    if (internalReferenceError) return json({ error: 'Could not read payment ledger' }, 500)
+    ledger = internalReferenceLedger
+  }
+
   if (!ledger) return json({ error: 'Unknown payment reference' }, 404)
 
   const { data: membership } = await admin

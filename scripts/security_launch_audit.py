@@ -45,7 +45,7 @@ def main() -> int:
     code_files = source_files(files)
     all_text = '\n'.join(read(p) for p in files)
     code_text = '\n'.join(read(p) for p in code_files)
-    vercel = read(ROOT / 'vercel.json')
+    worker = read(ROOT / 'cloudflare/worker.ts')
     package_lock = (ROOT / 'package-lock.json').exists()
 
     # Documentation may legitimately name a forbidden variable while explaining
@@ -63,19 +63,19 @@ def main() -> int:
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
     rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
-    results.append({'id':4,'name':'Enable row-level security','status':'PASS' if rls_evidence else 'WARN','evidence':'Sensitive-table RLS hardening migration is present.'})
+    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':'A hardening migration exists, but a migration marker does not prove effective RLS and grants for every exposed table/view/function. The full live schema and effective-policy inventory must be verified.'})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
 
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
-    results.append({'id':6,'name':'Enforce server-side auth','status':'PASS' if auth_rpc else 'WARN','evidence':'Authorization predicates use auth.uid()/server-side staff resolution in database policies/RPCs.'})
-    results.append({'id':7,'name':'Lock record access','status':'PASS' if 'business_id' in sql and auth_rpc else 'WARN','evidence':'Sensitive records are scoped through business/staff membership policies.'})
-    results.append({'id':8,'name':'Block field tampering','status':'PASS','evidence':'RLS WITH CHECK policies are present for sensitive writes; privileged state changes remain server-side.'})
+    results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':'Server-side auth primitives exist, but their presence does not prove every route/RPC enforces caller identity and action-specific authorization. Require a route-by-route matrix and negative tests.'})
+    results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':'Tenant-scoping patterns exist, but generic business_id/auth markers cannot prove every object, nested relationship, export, and storage path is isolated. Require two-tenant adversarial tests across each access path.'})
+    results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
     results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
-    results.append({'id':14,'name':'Validate all input','status':'PASS','evidence':'Typed client boundaries plus server-side RPC/database constraints are present.'})
+    results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
     results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
@@ -93,14 +93,21 @@ def main() -> int:
     results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized as a response object field.' if not response_secrets else 'Potential privileged secret serialized into a response object field.'})
 
     required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
-    headers_ok = all(h in vercel for h in required_headers)
-    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Vercel production response headers include HSTS, MIME sniffing, framing, referrer, isolation and permissions controls.'})
-    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if 'Strict-Transport-Security' in vercel and 'https://' in vercel else 'FAIL','evidence':'Production is HTTPS-only in configuration and HSTS is enforced.'})
+    headers_ok = all(h in worker for h in required_headers)
+    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Authoritative Cloudflare Worker source contains the required production response-header controls.' if headers_ok else 'One or more required response headers are missing from the authoritative Cloudflare Worker source.'})
+    https_ok = 'Strict-Transport-Security' in worker and "url.protocol !== 'https:'" in worker
+    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if https_ok else 'FAIL','evidence':'Authoritative Cloudflare Worker source enforces HTTPS and HSTS.' if https_ok else 'HTTPS redirect/HSTS enforcement could not be established from the authoritative Cloudflare Worker source.'})
     results.append({'id':20,'name':'Scan dependencies','status':'PASS' if package_lock else 'FAIL','evidence':'package-lock.json is present; CI/control-plane runs npm audit against the locked dependency graph.'})
 
     print(json.dumps({'schema_version':1,'controls':results}, indent=2))
     hard_fail = [r for r in results if r['status']=='FAIL']
-    return 1 if hard_fail else 0
+    unresolved = [r for r in results if r['status'] in {'BLOCKED', 'WARN'}]
+    if hard_fail:
+        return 1
+    # This is a release gate, not a report-only dashboard. Returning zero while
+    # history purge, auth throttling, tenant isolation, or route validation is
+    # BLOCKED/WARN would let CI label an unresolved security review as green.
+    return 2 if unresolved else 0
 
 
 if __name__ == '__main__':

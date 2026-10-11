@@ -36,6 +36,7 @@ export function renderEmail(template: EmailTemplate, data: Record<string, unknow
 // FORWARD (a late 'sent' must not downgrade a 'delivered').
 export const EMAIL_STATUS_RANK: Record<string, number> = {
   queued: 0,
+  processing: 0,
   sent: 1,
   delivered: 2,
   opened: 3,

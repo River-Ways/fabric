@@ -54,11 +54,40 @@ serve(async (req) => {
   const body = await req.json().catch(() => ({}))
   const action = String(body.action || 'process')
 
+  const syncCampaignDelivery = async (event: any, status: 'sent' | 'failed'): Promise<void> => {
+    const campaignId = typeof event.payload?.campaign_id === 'string' ? event.payload.campaign_id : ''
+    const sendId = typeof event.payload?.email_send_id === 'string' ? event.payload.email_send_id : ''
+    if (!/^[0-9a-f-]{36}$/i.test(campaignId) || !/^[0-9a-f-]{36}$/i.test(sendId)) return
+
+    const sendUpdate = status === 'sent'
+      ? { status: 'sent', sent_at: new Date().toISOString() }
+      : { status: 'failed' }
+    await admin.from('email_sends').update(sendUpdate).eq('id', sendId).eq('campaign_id', campaignId)
+    await admin.rpc('reconcile_email_campaign', { p_campaign_id: campaignId })
+  }
+
   const sendOne = async (eventId: string): Promise<{ id: string; status: string; error?: string }> => {
     const { data: eventRows } = await admin.from('email_events').select('*').eq('id', eventId).limit(1)
     const event = eventRows?.[0]
     if (!event) return { id: eventId, status: 'missing' }
-    if (event.status !== 'queued') return { id: eventId, status: event.status }
+    if (event.status !== 'queued') {
+      if (event.status === 'sent' || event.status === 'failed') await syncCampaignDelivery(event, event.status)
+      return { id: eventId, status: event.status }
+    }
+
+    // Atomic claim: the insert trigger and campaign sender can invoke this
+    // endpoint concurrently for the same event. Only one invocation may send.
+    const { data: claimed, error: claimError } = await admin.from('email_events')
+      .update({ status: 'processing', error: null })
+      .eq('id', eventId)
+      .eq('status', 'queued')
+      .select('id')
+      .maybeSingle()
+    if (claimError) return { id: eventId, status: 'failed', error: 'Unable to claim email event' }
+    if (!claimed) {
+      const { data: currentRows } = await admin.from('email_events').select('status').eq('id', eventId).limit(1)
+      return { id: eventId, status: currentRows?.[0]?.status || 'missing' }
+    }
 
     const { data: templateRows } = await admin
       .from('transactional_email_templates')
@@ -68,7 +97,8 @@ serve(async (req) => {
       .limit(1)
     const template = templateRows?.[0]
     if (!template) {
-      await admin.from('email_events').update({ status: 'failed', error: 'unknown template' }).eq('id', eventId)
+      await admin.from('email_events').update({ status: 'failed', error: 'unknown template' }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: 'unknown template' }
     }
 
@@ -88,7 +118,8 @@ serve(async (req) => {
     }
 
     if (!resendKey) {
-      await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId)
+      await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
@@ -97,7 +128,7 @@ serve(async (req) => {
     try {
       res = await fetchWithTimeout('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': event.id },
         body: JSON.stringify({
           from,
           to: [event.recipient],
@@ -107,16 +138,24 @@ serve(async (req) => {
         }),
       })
     } catch (error) {
-      const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out' : 'Resend delivery failed'
-      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId)
-      return { id: eventId, status: 'failed', error: message }
+      const message = error instanceof DOMException && error.name === 'AbortError' ? 'Resend delivery timed out; safe retry pending' : 'Resend delivery outcome uncertain; safe retry pending'
+      // Keep the claim in processing. The scheduled recovery retries with the
+      // same provider idempotency key before its 24-hour retention window ends.
+      await admin.from('email_events').update({ error: message }).eq('id', eventId).eq('status', 'processing')
+      return { id: eventId, status: 'processing', error: message }
     }
 
     const resBody = await res.json().catch(() => null)
 
     if (!res.ok || !resBody?.id) {
       const message = resBody?.message || `HTTP ${res.status}`
-      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId)
+      const retryable = res.status === 429 || res.status >= 500 || res.ok || resBody?.name === 'concurrent_idempotent_requests'
+      if (retryable) {
+        await admin.from('email_events').update({ error: `${message}; safe retry pending` }).eq('id', eventId).eq('status', 'processing')
+        return { id: eventId, status: 'processing', error: message }
+      }
+      await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
+      await syncCampaignDelivery(event, 'failed')
       return { id: eventId, status: 'failed', error: message }
     }
 
@@ -124,6 +163,8 @@ serve(async (req) => {
       .from('email_events')
       .update({ status: 'sent', provider_message_id: resBody.id, provider: 'resend' })
       .eq('id', eventId)
+      .eq('status', 'processing')
+    await syncCampaignDelivery(event, 'sent')
     return { id: eventId, status: 'sent' }
   }
 
@@ -135,6 +176,30 @@ serve(async (req) => {
 
   if (action === 'process') {
     const limit = Math.min(Number(body.limit) || 25, 100)
+    const now = Date.now()
+    const staleBefore = new Date(now - 5 * 60 * 1000).toISOString()
+    // Resend retains idempotency keys for 24h. Stop automatic retries well
+    // before expiry so a very old ambiguous event cannot duplicate delivery.
+    const retryCutoff = new Date(now - 23 * 60 * 60 * 1000).toISOString()
+
+    const { data: expiredProcessing } = await admin.from('email_events')
+      .select('*').eq('status', 'processing').lt('updated_at', retryCutoff).limit(limit)
+    for (const event of expiredProcessing ?? []) {
+      const { data: failedRows } = await admin.from('email_events')
+        .update({ status: 'failed', error: 'Delivery outcome unknown; idempotent retry window expired' })
+        .eq('id', event.id).eq('status', 'processing').select('id')
+      if (failedRows?.length) await syncCampaignDelivery(event, 'failed')
+    }
+
+    const { data: recoverable } = await admin.from('email_events')
+      .select('id').eq('status', 'processing')
+      .lt('updated_at', staleBefore).gte('updated_at', retryCutoff)
+      .order('updated_at', { ascending: true }).limit(limit)
+    for (const row of recoverable ?? []) {
+      await admin.from('email_events').update({ status: 'queued', error: null })
+        .eq('id', row.id).eq('status', 'processing')
+    }
+
     const { data: queued } = await admin
       .from('email_events')
       .select('id')

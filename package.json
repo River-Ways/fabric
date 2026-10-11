@@ -61,7 +61,7 @@
     "security:asal5": "node scripts/security/asal5-gate.mjs",
     "security:secrets": "node scripts/security/secret-scan.mjs",
     "security:production": "node scripts/security/production-security-probe.mjs",
-    "security:all": "npm run security:secrets && npm run security:asal5",
+    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs",
     "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",

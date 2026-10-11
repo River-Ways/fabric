@@ -13,6 +13,7 @@ const corsHeaders = {
 
 const EMAIL_STATUS_RANK: Record<string, number> = {
   queued: 0,
+  processing: 0,
   sent: 1,
   delivered: 2,
   opened: 3,
@@ -125,15 +126,61 @@ serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: rows } = await admin
     .from('email_events')
-    .select('id, status')
+    .select('id, status, payload')
     .eq('provider_message_id', String(messageId))
     .limit(1)
 
   const row = rows?.[0]
   if (!row) return json({ status: 'ignored', reason: 'unknown message' })
 
-  if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[row.status] ?? 0)) {
-    await admin.from('email_events').update({ status: nextStatus }).eq('id', row.id)
+  let effectiveStatus = row.status
+  let statusUpdateSettled = false
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if ((EMAIL_STATUS_RANK[nextStatus] ?? 0) <= (EMAIL_STATUS_RANK[effectiveStatus] ?? 0)) {
+      statusUpdateSettled = true
+      break
+    }
+    const { data: updatedRows } = await admin.from('email_events')
+      .update({ status: nextStatus })
+      .eq('id', row.id)
+      .eq('status', effectiveStatus)
+      .select('status')
+    if (updatedRows?.[0]?.status) {
+      effectiveStatus = updatedRows[0].status
+      statusUpdateSettled = true
+      break
+    }
+    // Another webhook won the compare-and-set race; re-read and retry without
+    // ever overwriting a status that has already advanced.
+    const { data: currentRows } = await admin.from('email_events').select('status').eq('id', row.id).limit(1)
+    effectiveStatus = currentRows?.[0]?.status || effectiveStatus
+  }
+  if (!statusUpdateSettled && (EMAIL_STATUS_RANK[nextStatus] ?? 0) > (EMAIL_STATUS_RANK[effectiveStatus] ?? 0)) {
+    return json({ error: 'Concurrent delivery-state update; retry webhook' }, 503)
+  }
+
+  // Webhooks are also a recovery path: the sender may have committed the
+  // provider ID/status and then crashed before updating email_sends/campaigns.
+  // Reconcile from the event payload even when the webhook status was already
+  // current, so duplicate/late events can repair the derived campaign ledger.
+  const campaignId = typeof row.payload?.campaign_id === 'string' ? row.payload.campaign_id : ''
+  const sendId = typeof row.payload?.email_send_id === 'string' ? row.payload.email_send_id : ''
+  if (/^[0-9a-f-]{36}$/i.test(campaignId) && /^[0-9a-f-]{36}$/i.test(sendId)) {
+    const sendStatus = effectiveStatus === 'bounced'
+      ? 'bounced'
+      : effectiveStatus === 'complained'
+        ? 'spam'
+        : ['sent', 'delivered', 'opened'].includes(effectiveStatus)
+          ? effectiveStatus
+          : null
+    if (sendStatus) {
+      const sendUpdate = sendStatus === 'sent'
+        ? { status: sendStatus, sent_at: new Date().toISOString() }
+        : { status: sendStatus }
+      await admin.from('email_sends').update(sendUpdate)
+        .eq('id', sendId).eq('campaign_id', campaignId)
+      await admin.rpc('reconcile_email_campaign', { p_campaign_id: campaignId })
+    }
   }
 
   return json({ status: 'processed' })
