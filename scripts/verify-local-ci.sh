@@ -183,6 +183,7 @@ if [ "$WITH_DB" = "1" ]; then
         19_public_legacy_rpc_lockdown \
         20_quote_portal_contract \
         21_passkey_rate_limit_rpc \
+        23_public_schema_create_lockdown \
         06_payment_e2e_closeout \
         08_security_event_isolation \
         09_trigger_field_resolution ; do
