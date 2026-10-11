@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const migration = readFileSync('supabase/migrations/20261010100000_email_events_processing_claim.sql', 'utf8')
-const recoverySchedule = readFileSync('supabase/migrations/20261011130000_email_service_recovery_schedule.sql', 'utf8')
+const recoverySchedule = readFileSync('supabase/migrations/20261011140000_email_service_recovery_schedule.sql', 'utf8')
 const webhook = readFileSync('supabase/functions/resend-webhook/index.ts', 'utf8')
 const failures = []
 
