@@ -9248,7 +9248,7 @@
     {
       "kind": "function",
       "name": "record_signature",
-      "defined_in": "20260914172705_security_harden_signature_mutation_v1.sql",
+      "defined_in": "20261011120000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
