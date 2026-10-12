@@ -2,13 +2,15 @@
 -- The previous RPC used COALESCE(rate, 1), and the browser helper repeated that
 -- fallback. With an empty exchange_rates table this silently treated every
 -- distinct currency pair as 1:1, corrupting displayed amounts.
-ALTER TABLE public.exchange_rates
-  ALTER COLUMN rate SET NOT NULL;
+--
+-- Keep legacy NULL rates during drift repair: imposing NOT NULL here could
+-- abort the migration before the safe RPCs are installed. The conversion RPC
+-- below ignores NULL/nonpositive rates; the editor rejects new invalid values.
 ALTER TABLE public.exchange_rates
   DROP CONSTRAINT IF EXISTS exchange_rates_rate_positive_check;
 ALTER TABLE public.exchange_rates
   ADD CONSTRAINT exchange_rates_rate_positive_check
-  CHECK (rate > 0);
+  CHECK (rate IS NULL OR rate > 0);
 
 CREATE OR REPLACE FUNCTION public.get_exchange_rate(
   p_from_currency text,
