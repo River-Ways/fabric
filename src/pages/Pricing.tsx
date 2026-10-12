@@ -205,7 +205,7 @@ export default function Pricing() {
             </div>
             {loadFailed && <div role="alert" className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"><span>We couldn’t refresh current pricing. The last published prices are shown.</span><button onClick={() => window.location.reload()} className="font-semibold underline underline-offset-4">Try again</button></div>}
             {loading
-              ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading pricing plans">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-[31rem] animate-pulse rounded-3xl border border-black/5 bg-white"/></div>
+              ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading pricing plans">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-[31rem] animate-pulse rounded-3xl border border-black/5 bg-white"/> )}</div>
               : <div className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">{tiers.map(tier => <Card key={tier.plan_code} tier={tier} yearly={yearly} currency={currency}/>)}</div>}
             <div className="mt-7 flex flex-col gap-3 rounded-2xl border border-black/5 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div><p className="text-sm font-semibold text-[#17191f]">Need help choosing?</p><p className="mt-1 text-sm text-black/55">Start with the way your business works today. You can change plans as your needs evolve.</p></div>
