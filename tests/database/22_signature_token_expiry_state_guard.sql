@@ -61,6 +61,10 @@ BEGIN
   -- Expired bearer tokens must not mutate signer or request state.
   PERFORM public.mark_signature_viewed(repeat('a', 64));
   PERFORM public.decline_signature(repeat('a', 64));
+  v_result := public.record_signature(repeat('a', 64), 'https://example.invalid/expired-signature.png', NULL, 'test-agent');
+  IF v_result->>'error' <> 'invalid_or_expired_request' THEN
+    RAISE EXCEPTION 'expired request unexpectedly accepted signature: %', v_result;
+  END IF;
   SELECT status, viewed_at INTO v_status, v_viewed
   FROM public.signature_signers WHERE id = v_expired_signer;
   IF v_status <> 'pending' OR v_viewed IS NOT NULL THEN
