@@ -19,7 +19,11 @@ if (!/return null/.test(helper.slice(helper.indexOf('export async function conve
 if (/RETURN COALESCE\(v_rate,\s*1\)/i.test(migration)) failures.push('get_exchange_rate must not default a missing pair to 1')
 if (!/RETURN v_rate;/i.test(migration)) failures.push('get_exchange_rate must return NULL when no effective rate exists')
 if (!/IF v_rate IS NULL OR v_rate <= 0 THEN\s+RETURN NULL;/i.test(migration)) failures.push('convert_currency must refuse missing or nonpositive rates')
-if (!/exchange_rates_rate_positive_check/.test(migration) || !/CHECK \(rate > 0\)/.test(migration) || !/ALTER COLUMN rate SET NOT NULL/.test(migration)) failures.push('database must require non-null positive stored exchange rates')
+if (!/exchange_rates_rate_positive_check/.test(migration) ||
+    !/CHECK \(rate IS NULL OR rate > 0\)/.test(migration) ||
+    /ALTER COLUMN rate SET NOT NULL/.test(migration)) {
+  failures.push('database must reject nonpositive rates without making legacy NULL rows block migration')
+}
 if (!/newRate\.rate <= 0/.test(page) || !/newRate\.base_currency === newRate\.target_currency/.test(page)) failures.push('rate editor must reject nonpositive rates and identical currency pairs')
 if (!/min="0\.00000001"/.test(page)) failures.push('rate editor must expose a positive minimum')
 
@@ -28,4 +32,4 @@ if (failures.length) {
   failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
-console.log('SECURITY: currency conversion audit passed — missing rates fail closed and only positive distinct-currency rates can be added.')
+console.log('SECURITY: currency conversion audit passed — missing rates fail closed; legacy NULL rows do not block migration; new rates must be positive and distinct-currency.')
