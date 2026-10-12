@@ -24,6 +24,10 @@ DECLARE
   v_viewed timestamptz;
   v_result jsonb;
 BEGIN
+  IF NOT has_function_privilege('anon', 'public.record_signature(text,text,inet,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must retain the public bearer-token record_signature RPC grant';
+  END IF;
+
   DELETE FROM public.signature_signers
   WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer, v_draft_signer, v_multi_signer_one, v_multi_signer_two);
   DELETE FROM public.signature_requests
