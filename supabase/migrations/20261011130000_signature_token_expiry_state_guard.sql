@@ -208,3 +208,5 @@ REVOKE ALL ON FUNCTION public.mark_signature_viewed(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.mark_signature_viewed(text) TO anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.decline_signature(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.decline_signature(text) TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.record_signature(text, text, inet, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_signature(text, text, inet, text) TO anon, authenticated, service_role;
