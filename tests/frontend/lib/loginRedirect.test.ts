@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
+  it('guards navigation against double effect execution after consuming a one-time redirect', () => {
+    const login = readFileSync('src/pages/Login.tsx', 'utf8')
+    expect(login).toContain('postLoginNavigationStarted.current')
+    expect(login).toMatch(/postLoginNavigationStarted\.current\s*=\s*true[\s\S]*?navigate\(resolveDestination\(membership\)/)
+  })
+
   it('preserves the selected plan and billing details after checkout login', () => {
     expect(resolvePostLoginDestination(
       '/upgrade?plan=team&billing=yearly&currency=USD',
