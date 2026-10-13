@@ -164,7 +164,10 @@ export default function AuthCallback() {
 
     const user = activeSession?.user
     if (!user) {
-      navigate('/login', { replace: true })
+      const loginDestination = pendingRedirect
+        ? `/login?redirect=${encodeURIComponent(pendingRedirect)}`
+        : '/login'
+      navigate(loginDestination, { replace: true })
       return
     }
 
