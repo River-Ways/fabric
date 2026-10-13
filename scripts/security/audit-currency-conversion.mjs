@@ -29,6 +29,7 @@ if (!/exchange_rates_rate_positive_check/.test(migration) ||
 if (!/newRate\.rate <= 0/.test(page) || !/newRate\.base_currency === newRate\.target_currency/.test(page)) failures.push('rate editor must reject nonpositive rates and identical currency pairs')
 if (!/if \(error\) throw error/.test(page) || !/setRatesLoadError\(true\)/.test(page) || !/no conversion rate has been assumed/.test(page)) failures.push('rate loading errors must be visible and must not be presented as a normal empty-rate state')
 if (!/catch \(e\) \{[\s\S]*?setRates\(\[\]\)[\s\S]*?setRatesLoadError\(true\)/.test(page)) failures.push('a failed refresh must clear stale rates so old values cannot continue to drive conversions')
+if (!/if \(!staff\?\.business_id\) \{[\s\S]*?setRates\(\[\]\)[\s\S]*?setLoading\(false\)/.test(page) || !/Never show the previous business's snapshot/.test(page)) failures.push('business-context changes must clear prior rates and end the loading state')
 if (!/isEffectiveExchangeRate/.test(page) || !/effective_from <= asOf/.test(validity) || !/effective_to >= asOf/.test(validity)) failures.push('converter must ignore rates outside their effective date window')
 if (!/rejects a future-dated rate/.test(validityTest) || !/rejects an expired rate/.test(validityTest) || !/rejects zero, negative, null, and non-finite rates/.test(validityTest)) failures.push('effective-date and invalid-rate regression tests must cover future, expired, and invalid rates')
 if (!/min="0\.00000001"/.test(page)) failures.push('rate editor must expose a positive minimum')
