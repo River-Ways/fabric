@@ -52,7 +52,14 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     if (!staffId) return
     setLoading(true)
     try {
-      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', businessDateKey(new Date(), timezone)).maybeSingle()
+      const { data, error } = await supabase
+        .from('attendance_records')
+        .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
+        .eq('staff_id', staffId)
+        .eq('date', businessDateKey(new Date(), timezone))
+        .order('check_in_at', { ascending: false, nullsFirst: false })
+        .limit(1)
+        .maybeSingle()
       if (error) throw error
       setToday((data as AttendanceRecord | null) ?? null)
 
