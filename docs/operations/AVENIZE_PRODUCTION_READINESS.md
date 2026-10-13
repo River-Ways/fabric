@@ -6,7 +6,7 @@
 Authoritative host ........ Cloudflare Workers
 Current main / source PRs . Open implementation PRs; new fixes not yet merged
 Live Supabase migrations .. Latest applied version 20261009215750 (read-only inventory)
-Signature public RPC ...... BLOCKED: live anon EXECUTE grant absent; fix in draft PR #458
+Signature public RPCs ..... BLOCKED: live anon EXECUTE grants absent for lookup + record; fix in draft PR #458
 Signature expiry guards ... BLOCKED: live definitions are older; fix in draft PR #458
 Currency missing-rate ..... BLOCKED: live RPC still defaults missing rates to 1; fix in draft PR #461
 SSO provider lookup ....... BLOCKED: live valid-slug path has aggregate SELECT without RETURN; fix in draft PR #471
