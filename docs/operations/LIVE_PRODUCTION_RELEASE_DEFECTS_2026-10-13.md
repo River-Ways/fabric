@@ -1,11 +1,12 @@
 # Live Production Release Defects — 2026-10-13
 
-Status: **the currently-served Cloudflare release is defective.** The defects are
-NOT in the integrated candidate on `main`; they are in the release Cloudflare is
-serving today. Promoting the candidate (after the owner-gated steps in
-`PRODUCTION_SCHEMA_DRIFT_2026-10-13.md`) is the fix.
+Status: the currently-served Cloudflare release is defective, **and so was the
+candidate on `main` until PR #477.** The earlier draft of this document claimed
+the candidate was already correct; that was wrong. The defect was reproduced
+against the real Worker and is fixed by `wrangler.jsonc` +
+`cloudflare/worker.ts` in PR #477.
 
-This document records what was observed, how, and why promotion resolves it. It
+This document records what was observed, how it was diagnosed, and how PR #477 fixes it. It
 was produced without production credentials — every probe is an unauthenticated
 read of the public hosts.
 
@@ -37,51 +38,64 @@ Effect: **the marketing homepage is unreachable** (it 307s to a path that
 404s), and every SEO landing route is an infinite 307 loop. `app.avenize.com`
 (the product app) is healthy.
 
-## Why this is a deployed-release defect, not a candidate defect
+## Root cause — reproduced, not inferred
 
-The worker in `cloudflare/worker.ts` on `main` (verified above at the cited
-lines) has exactly five redirect paths and none of them touch `/` or append a
-trailing slash:
+Cloudflare's **default asset `html_handling`** canonicalises an explicit
+`/x/index.html` asset fetch into a `307` to `/x/`. The Worker's marketing handler
+resolves a page by requesting `${pathname}/index.html`, so:
 
-- non-HTTPS → HTTPS;
-- legacy host → canonical host;
-- `www.avenize.com` → `avenize.com`;
-- `avenize.com` + an app path → `app.avenize.com`;
-- `app.avenize.com` `/` → `/app`.
+- `/pricing` → fetch `/pricing/index.html` → `307 /pricing/` → fetch
+  `/pricing/index.html` → … (loop);
+- `/` → fetch `/marketing/index.html` → `307 /marketing/` → `/marketing/` is not
+  a page → `404`.
 
-On the marketing host the worker serves `/` through `fetchStaticMarketingPage`
-(`/` ∈ `STATIC_MARKETING_PAGES` → `/marketing/index.html`). The `307` on `/`
-and the `/pricing/` self-loop therefore cannot originate from the candidate
-worker — they are the behaviour of the release deployed before it.
+Reproduced by running the repository's Worker locally —
+`npx wrangler@4.133.0 dev --local-protocol https` against the real `dist/` — and
+probing with `Host: avenize.com`. The local server reproduced every production
+symptom exactly (307 on `/` and `/pricing/`, 404 on `/marketing/`), which is what
+proved the cause and disproved the earlier "candidate is fine" claim.
 
-The candidate build carries the assets the corrected routing needs
-(`public/marketing/index.html`, `public/pricing/index.html`,
-`public/features/crm/index.html` are all present), so a promotion of the
-candidate serves the homepage and each SEO route as a real `200` page.
+## Fix (PR #477)
 
-## Confirmation that the candidate is not already live
+- `wrangler.jsonc`: `assets.html_handling = "none"` — removes the implicit
+  `/index.html` canonicalisation.
+- `cloudflare/worker.ts`: serve the SPA shell explicitly on the app host
+  (`spaShellRequest`), because the implicit `not_found_handling` SPA fallback
+  relied on the same asset behaviour.
 
-The live SPA bundle is `assets/index-CNSjG6rw.js`. It does **not** contain any
-of the candidate's post-login destination markers
-(`avenize_post_login_redirect`, `resolvePostLoginDestination`,
-`consumePendingPostLoginDestination`), so production is running an older
-release. Cloudflare production is manual by policy
-(`cloudflare-production.yml`: `workflow_dispatch` + typed `PROMOTE`), so a merge
-to `main` does not deploy — the promotion is an explicit owner action.
+## Verification (executed against the real Worker + real dist)
+
+```
+before                      after
+/            307 /marketing/ 404   200  (marketing homepage)
+/pricing     307 loop               200
+/pricing/    307 loop               200
+/features/crm/ 307 loop             200
+/answers/... 307 loop               200
+/alternatives/zoho/ 307 loop        200
+unknown      404                    404  (unchanged)
+```
+
+App host (`Host: app.avenize.com`, `routes` stripped for local dev — the 308s
+seen with `routes` present are a wrangler-dev custom-domain artifact): `/app`,
+`/login`, `/app/crm`, unknown paths all serve the SPA shell `200`; `assets/*`
+`200`.
+
+Regression guard: `tests/frontend/lib/workerAssetRouting.test.ts` (negative-
+tested — it fails when `html_handling` is restored to the default).
 
 ## Owner action
 
-1. Complete the owner-gated production steps in
-   `PRODUCTION_SCHEMA_DRIFT_2026-10-13.md` (migration apply).
-2. Promote the verified `main` to Cloudflare production
-   (`Avenize Cloudflare Production`, type `PROMOTE`).
-3. Re-probe: `https://avenize.com/` must return `200`, and `/pricing/`,
-   `/features/crm/`, `/answers/what-is-avenize/`,
-   `/alternatives/zoho/`, `/compare/avenize-vs-hubspot/` must each return
-   `200` with the correct title and canonical URL — no redirect loop.
+Cloudflare production is manual by policy (`cloudflare-production.yml`:
+`workflow_dispatch` + typed `PROMOTE`). Merging does not deploy. After promoting
+the verified `main`, re-probe and confirm:
+
+- `https://avenize.com/` → `200` (marketing homepage);
+- `/pricing/`, `/features/crm/`, `/answers/...`, `/alternatives/...`,
+  `/compare/...` → `200`, no redirect loop.
 
 ## Scope note
 
-This is a deployment gap, not a source defect, and it is the highest-impact
-launch blocker: paid traffic landing on `avenize.com` would hit a 404 or a
-redirect loop. It must be cleared before any campaign spend.
+This was the highest-impact launch blocker on the public surface: paid traffic to
+`avenize.com` would have hit a 404 or a redirect loop. It must be cleared —
+by promoting the fixed release — before any campaign spend.

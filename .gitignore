@@ -39,3 +39,4 @@ tests/ux/screenshots/
 # These are produced/installed locally and must never be tracked: the deno
 # toolchain install and per-run logs are not source.
 .artifacts/
+.wrangler/
