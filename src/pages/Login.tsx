@@ -11,7 +11,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // GOOGLE STANDARD BRAND COLORS
 const BRAND = {
@@ -79,7 +79,10 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string =>
-    resolvePostLoginDestination(searchParams.get('redirect'), state)
+    resolvePostLoginDestination(
+      searchParams.get('redirect') ?? consumePendingPostLoginDestination(),
+      state,
+    )
 
   useEffect(() => {
     const checkSession = async () => {
