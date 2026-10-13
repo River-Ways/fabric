@@ -20,6 +20,13 @@ DECLARE
   v_draft_signer uuid := gen_random_uuid();
   v_multi_signer_one uuid := gen_random_uuid();
   v_multi_signer_two uuid := gen_random_uuid();
+  v_expired_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_view_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_decline_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_terminal_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_draft_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_multi_token_one text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_multi_token_two text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_status text;
   v_viewed timestamptz;
   v_result jsonb;
@@ -49,18 +56,18 @@ BEGIN
   INSERT INTO public.signature_signers
     (id, request_id, business_id, name, email, status, signing_token)
   VALUES
-    (v_expired_signer, v_expired_request, v_biz, 'Expired signer', 'expired-token-guard@example.invalid', 'pending', repeat('a', 64)),
-    (v_view_signer, v_view_request, v_biz, 'View signer', 'view-token-guard@example.invalid', 'pending', repeat('b', 64)),
-    (v_decline_signer, v_decline_request, v_biz, 'Decline signer', 'decline-token-guard@example.invalid', 'pending', repeat('c', 64)),
-    (v_terminal_signer, v_terminal_request, v_biz, 'Terminal signer', 'terminal-token-guard@example.invalid', 'pending', repeat('d', 64)),
-    (v_draft_signer, v_draft_request, v_biz, 'Draft signer', 'draft-token-guard@example.invalid', 'pending', repeat('e', 64)),
-    (v_multi_signer_one, v_multi_request, v_biz, 'Multi signer one', 'multi-one-token-guard@example.invalid', 'pending', repeat('f', 64)),
-    (v_multi_signer_two, v_multi_request, v_biz, 'Multi signer two', 'multi-two-token-guard@example.invalid', 'pending', repeat('g', 64));
+    (v_expired_signer, v_expired_request, v_biz, 'Expired signer', 'expired-token-guard@example.invalid', 'pending', v_expired_token),
+    (v_view_signer, v_view_request, v_biz, 'View signer', 'view-token-guard@example.invalid', 'pending', v_view_token),
+    (v_decline_signer, v_decline_request, v_biz, 'Decline signer', 'decline-token-guard@example.invalid', 'pending', v_decline_token),
+    (v_terminal_signer, v_terminal_request, v_biz, 'Terminal signer', 'terminal-token-guard@example.invalid', 'pending', v_terminal_token),
+    (v_draft_signer, v_draft_request, v_biz, 'Draft signer', 'draft-token-guard@example.invalid', 'pending', v_draft_token),
+    (v_multi_signer_one, v_multi_request, v_biz, 'Multi signer one', 'multi-one-token-guard@example.invalid', 'pending', v_multi_token_one),
+    (v_multi_signer_two, v_multi_request, v_biz, 'Multi signer two', 'multi-two-token-guard@example.invalid', 'pending', v_multi_token_two);
 
   -- Expired bearer tokens must not mutate signer or request state.
-  PERFORM public.mark_signature_viewed(repeat('a', 64));
-  PERFORM public.decline_signature(repeat('a', 64));
-  v_result := public.record_signature(repeat('a', 64), 'https://example.invalid/expired-signature.png', NULL, 'test-agent');
+  PERFORM public.mark_signature_viewed(v_expired_token);
+  PERFORM public.decline_signature(v_expired_token);
+  v_result := public.record_signature(v_expired_token, 'https://example.invalid/expired-signature.png', NULL, 'test-agent');
   IF v_result->>'error' <> 'invalid_or_expired_request' THEN
     RAISE EXCEPTION 'expired request unexpectedly accepted signature: %', v_result;
   END IF;
@@ -75,7 +82,7 @@ BEGIN
   END IF;
 
   -- Active token may mark the signer viewed, but only once.
-  PERFORM public.mark_signature_viewed(repeat('b', 64));
+  PERFORM public.mark_signature_viewed(v_view_token);
   SELECT status, viewed_at INTO v_status, v_viewed
   FROM public.signature_signers WHERE id = v_view_signer;
   IF v_status <> 'viewed' OR v_viewed IS NULL THEN
@@ -83,7 +90,7 @@ BEGIN
   END IF;
 
   -- Active token may decline; both signer and request reach terminal state.
-  PERFORM public.decline_signature(repeat('c', 64));
+  PERFORM public.decline_signature(v_decline_token);
   SELECT status INTO v_status FROM public.signature_signers WHERE id = v_decline_signer;
   IF v_status <> 'declined' THEN
     RAISE EXCEPTION 'active decline did not update signer: %', v_status;
@@ -94,8 +101,8 @@ BEGIN
   END IF;
 
   -- Terminal requests cannot be mutated through stale bearer tokens.
-  PERFORM public.mark_signature_viewed(repeat('d', 64));
-  PERFORM public.decline_signature(repeat('d', 64));
+  PERFORM public.mark_signature_viewed(v_terminal_token);
+  PERFORM public.decline_signature(v_terminal_token);
   SELECT status, viewed_at INTO v_status, v_viewed
   FROM public.signature_signers WHERE id = v_terminal_signer;
   IF v_status <> 'pending' OR v_viewed IS NOT NULL THEN
@@ -107,7 +114,7 @@ BEGIN
   END IF;
 
   -- Draft requests are not actionable, even if a bearer token leaks.
-  v_result := public.record_signature(repeat('e', 64), 'https://example.invalid/signature.png', NULL, 'test-agent');
+  v_result := public.record_signature(v_draft_token, 'https://example.invalid/signature.png', NULL, 'test-agent');
   IF v_result->>'error' <> 'invalid_or_expired_request' THEN
     RAISE EXCEPTION 'draft request unexpectedly accepted signature: %', v_result;
   END IF;
@@ -121,7 +128,7 @@ BEGIN
   END IF;
 
   -- The status constraint and function must support a real multi-signer journey.
-  v_result := public.record_signature(repeat('f', 64), 'https://example.invalid/one.png', NULL, 'test-agent');
+  v_result := public.record_signature(v_multi_token_one, 'https://example.invalid/one.png', NULL, 'test-agent');
   IF v_result->>'ok' <> 'true' THEN
     RAISE EXCEPTION 'first valid signer failed: %', v_result;
   END IF;
@@ -129,7 +136,7 @@ BEGIN
   IF v_status <> 'partially_signed' THEN
     RAISE EXCEPTION 'first signer should transition request to partially_signed, got %', v_status;
   END IF;
-  v_result := public.record_signature(repeat('g', 64), 'https://example.invalid/two.png', NULL, 'test-agent');
+  v_result := public.record_signature(v_multi_token_two, 'https://example.invalid/two.png', NULL, 'test-agent');
   IF v_result->>'ok' <> 'true' THEN
     RAISE EXCEPTION 'second valid signer failed: %', v_result;
   END IF;
