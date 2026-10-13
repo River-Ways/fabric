@@ -11,7 +11,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { resolvePostLoginDestination } from '../lib/loginRedirect'
+import { persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // GOOGLE STANDARD BRAND COLORS
 const BRAND = {
@@ -149,6 +149,9 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setOauthLoading(provider)
     setError(null)
+    // OAuth leaves this document; preserve the validated internal destination
+    // in the same-origin tab session until AuthCallback consumes it.
+    persistPendingPostLoginDestination(searchParams.get('redirect'))
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback` },
