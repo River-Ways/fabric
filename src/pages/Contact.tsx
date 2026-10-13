@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import MarketingFooter from '../components/MarketingFooter'
+import { AvenizeMark } from '../components/AvenizeMark'
 import { ArrowLeft, AlertCircle, HelpCircle } from 'lucide-react'
 
 export default function Contact() {
@@ -36,6 +38,7 @@ export default function Contact() {
           </Link>
         </section>
       </main>
+      <MarketingFooter />
     </div>
   )
 }
