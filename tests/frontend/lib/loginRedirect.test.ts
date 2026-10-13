@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
+import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
   it('preserves the selected plan and billing details after checkout login', () => {
@@ -26,6 +26,33 @@ describe('post-login destination', () => {
 
   it('does not treat nested upgrade paths as checkout returns', () => {
     expect(resolvePostLoginDestination('/upgrade/other', 'member')).toBe('/app')
+  })
+
+
+  it('persists a safe checkout return for OAuth and consumes it once', () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    }
+    persistPendingPostLoginDestination('/upgrade?plan=team&billing=yearly&currency=USD', storage, 1000)
+    expect(consumePendingPostLoginDestination(storage, 2000))
+      .toBe('/upgrade?plan=team&billing=yearly&currency=USD')
+    expect(consumePendingPostLoginDestination(storage, 2001)).toBeNull()
+  })
+
+  it('expires pending OAuth destinations and rejects unsafe stored values', () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    }
+    persistPendingPostLoginDestination('/upgrade?plan=team', storage, 1000)
+    expect(consumePendingPostLoginDestination(storage, 1000 + 10 * 60 * 1000 + 1)).toBeNull()
+    values.set('avenize_post_login_redirect', JSON.stringify({ destination: '//attacker.example', createdAt: 2000 }))
+    expect(consumePendingPostLoginDestination(storage, 2500)).toBeNull()
   })
 
   it('uses the normal member destination when no redirect is requested', () => {
