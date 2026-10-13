@@ -10,6 +10,22 @@ const APP_PATHS = new Set([
   '/onboarding', '/auth/callback',
 ])
 const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
+// Public SPA routes the application itself owns on the marketing host (booking,
+// lead capture, legal, industry landing pages, knowledge). An unknown path that
+// is neither a static marketing page nor one of these must be a real 404 rather
+// than a 200 SPA-shell soft-404 — the single-page-app asset fallback would
+// otherwise serve index.html with `index, follow` for any misspelled URL.
+const SPA_PUBLIC_PAGES = new Set([
+  '/book', '/leads', '/lead', '/growth', '/resources', '/knowledge',
+  '/contact', '/privacy', '/terms', '/cookies', '/download',
+])
+// Token-bearing links (signing, invitations, quotes, client portal) are built
+// from the caller's origin and the configured APP_URL, so they must resolve on
+// the marketing host too — a customer link can never be turned into a 404.
+const SPA_PUBLIC_PREFIXES = [
+  '/book/', '/lead/', '/industry/', '/resources/', '/knowledge/',
+  '/sign/', '/join/', '/portal/', '/quote/',
+]
 const STATIC_MARKETING_PAGES = new Set([
   '/', '/pricing', '/security',
   '/features/crm', '/features/finance', '/features/inventory',
@@ -37,6 +53,23 @@ function redirect(url: URL, destination: string, status = 308): Response {
 
 function isAppPath(pathname: string): boolean {
   return [...APP_PATHS].some((path) => pathname === path || pathname.startsWith(`${path}/`))
+}
+
+// A path the marketing host is allowed to hand to the SPA shell. Anything else
+// on the marketing host is a misspelling and must be a real 404.
+function isKnownSpaRoute(pathname: string): boolean {
+  if (SPA_PUBLIC_PAGES.has(pathname)) return true
+  return SPA_PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+// Real build artifacts (assets, fonts, icons, brand images, the vendored OCR
+// runtime) and any request for a file with an extension must always be served
+// by the asset binding, never converted into a 404 by the marketing-host guard.
+const STATIC_ASSET_PREFIXES = ['/assets/', '/fonts/', '/icons/', '/brand/', '/tesseract/']
+function isStaticAssetPath(pathname: string): boolean {
+  if (STATIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true
+  const last = pathname.slice(pathname.lastIndexOf('/') + 1)
+  return last.includes('.')
 }
 
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
@@ -114,6 +147,18 @@ export default {
     // A designated static route must never fall through to the SPA shell: a
     // missing SEO artifact should be a real 404, not an app index.html response.
     if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)
+
+    // An unknown marketing-host path must be a real 404, never a 200 SPA-shell
+    // soft-404 (the asset fallback would answer index.html with `index, follow`
+    // for any misspelled URL, which lets search engines index error pages).
+    if (MARKETING_HOSTS.has(host) && !isStaticAssetPath(url.pathname)) {
+      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+      const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
+      if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
+        const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+        return withSecurityHeaders(notFound, host, url.pathname)
+      }
+    }
 
     const response = await env.ASSETS.fetch(request)
     return withSecurityHeaders(response, host, url.pathname)
