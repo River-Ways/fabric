@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -11,6 +11,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
+import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // GOOGLE STANDARD BRAND COLORS
 const BRAND = {
@@ -35,6 +36,7 @@ const MOBILE_TAP_TARGET = '44px'
 
 export default function Login() {
   const navigate = useNavigate()
+  const postLoginNavigationStarted = useRef(false)
   const { session: ctxSession, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
@@ -78,9 +80,9 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
-    const redirect = searchParams.get('redirect')
-    if (redirect && redirect.startsWith('/app/') && !redirect.includes('//')) return redirect
-    return state === 'onboarding_required' ? '/onboarding' : '/app'
+    const explicitRedirect = searchParams.get('redirect')
+    const pendingRedirect = consumePendingPostLoginDestination()
+    return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
   useEffect(() => {
@@ -98,9 +100,10 @@ export default function Login() {
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
+    postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctxSession, membership, mfaChallenge])
@@ -151,6 +154,9 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setOauthLoading(provider)
     setError(null)
+    // OAuth leaves this document; preserve the validated internal destination
+    // in the same-origin tab session until AuthCallback consumes it.
+    persistPendingPostLoginDestination(searchParams.get('redirect'))
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback` },
