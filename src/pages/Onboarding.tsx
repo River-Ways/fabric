@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { recordDiscoveryReferral } from '../lib/businessOS'
@@ -360,7 +361,7 @@ export default function Onboarding() {
       // the brand-new owner straight back here.
       await refreshStaff()
       localStorage.removeItem('avenize_oauth_pending')
-      navigate('/app', { replace: true })
+      navigate(consumePostAuthRedirect('/app'), { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
       setError(err.message || 'Setup failed. Please try again.')
