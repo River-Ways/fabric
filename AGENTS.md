@@ -6316,3 +6316,55 @@ the repo token. The local route above is the available evidence.
 - The dark operator surfaces' slate palette (intentional theme).
 - `Shell.tsx` - already role-aware (`FUNCTION_GROUP_PRIORITY`) and token-based.
 - Native iOS/Android (deferred per mandate).
+
+## Session (2026-10-13): PR #478 closeout — one real drift the design work itself missed
+
+T7 verification of PR #478. The CI runner-allocation outage persists
+(confirmed on the new head: every job `runner_id=0 steps=0`, failure BEFORE
+runner allocation — account-level, not a code signal), so verification is the
+zero-cost local route plus faithful Worker/browser execution.
+
+### A real defect found by rendering, not by any gate
+`BrandingContext.DEFAULT_BRANDING` is written onto `:root` by
+`setThemeVariables` for any business with no custom branding. It carried an
+ORPHAN palette (`primary rgb(6,74,143)`, `accent rgb(22,138,85)`,
+`text rgb(17,24,39)`) that overrides the canonical tokens on the
+public-facing auth funnel. MEASURED through the built bundle: `/login`,
+`/signup`, `/forgot-password` rendered primary `#064A8F` while the marketing
+site the visitor arrives from renders `#0B1F44`. That is exactly the app/site
+split this work exists to remove, on the highest-value funnel (visitor ->
+signup).
+
+Both halves were individually valid, so `check_design_constitution.py`,
+`check_design_token_parity.mjs`, tsc, lint and 1294 unit tests all passed with
+the defect present. The earlier parity guard only compared the STATIC
+stylesheets; the runtime-applied defaults were invisible to it.
+
+### Fix + guards (commit 8a273a8d)
+- `src/lib/BrandingContext.tsx`: defaults now the canonical `#0B1F44` /
+  `#D4AF37` / `#111111`.
+- `scripts/check_design_token_parity.mjs`: also compares
+  `DEFAULT_BRANDING.{primary,accent,text}_color` against the canonical tokens
+  (hex and `rgb()` normalised to one form).
+- `tests/frontend/lib/designTokenParity.test.ts` (+5): pins the contract in the
+  unit suite so it holds even if the gate is not executed.
+- `.github/workflows/schema-drift.yml`: the parity guard now runs in CI's
+  `design-constitution` job (it previously ran only in `verify-local-ci.sh` —
+  a gate that does not run is not a gate).
+
+Both the guard and the unit test were NEGATIVE-TESTED: restoring the old
+defaults makes them fail (guard exit 1 with both mismatches; test 3 failed);
+restoring the fix makes them pass.
+
+### Verified on the new head 8a273a8d
+`scripts/verify-local-ci.sh` -> 24 PASS / 0 FAIL / 0 BLOCKED (unit
+1294/1294 — was 1289; build 0; design + ui constitution PASS; design token
+parity PASS). Through the real `wrangler dev` Worker: `/`, `/pricing`,
+`/answers/*`, `/alternatives/*`, `/compare`, `/security` all 200 with shared
+header/footer, correct canonical + `<title>`; unknown marketing path -> 404;
+`robots.txt`/`sitemap.xml` 200. Rendered audit at 1280px and 375px: 0 unnamed
+controls, 0 horizontal overflow, brand font on every page. UX gate: chromium
+28 passed / 0 failed; Mobile Safari 21 passed / 0 failed (authenticated legs
+SKIP without a session — credential-gated, documented limitation).
+Rendered `/login` now resolves `--av-primary = #0B1F44`, matching the site.
+
