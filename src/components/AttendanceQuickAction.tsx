@@ -50,7 +50,13 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [queued, setQueued] = useState(0)
 
   const load = useCallback(async () => {
-    if (!staffId) return
+    if (!staffId) {
+      setToday(null)
+      setOpenSession(null)
+      setLoadError(true)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setLoadError(false)
     try {
