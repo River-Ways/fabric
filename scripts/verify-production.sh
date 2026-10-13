@@ -132,7 +132,7 @@ for fn in api-gateway ask-avenize parse-intent execute-automation dispatch-webho
   case "$code" in 200|204|400|401|403|405) pass "Platform functions" "$fn reachable (HTTP $code)" ;; *) fail "Platform functions" "$fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
-body=$(curl -s --max-time 20 "$APP_URL" || true)
+body=$(curl -sL --max-time 20 "$APP_URL" || true)
 if printf '%s' "$body" | grep -q '/assets/index-'; then pass "Frontend" "$APP_URL serves the SPA shell"; else fail "Frontend" "$APP_URL did not return the SPA shell"; fi
 
 line ""; line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
