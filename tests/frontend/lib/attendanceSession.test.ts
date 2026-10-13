@@ -279,3 +279,16 @@ describe('attendance dashboard quick action query contract', () => {
     expect(openLookup).not.toContain("businessDateKey(new Date(), timezone)")
   })
 })
+
+
+describe('attendance page fail-closed loading behavior', () => {
+  const attendancePage = readFileSync('src/pages/Attendance.tsx', 'utf8')
+
+  it('clears stale records and pauses check-in/out when the refresh fails', () => {
+    expect(attendancePage).toContain('setToday(null)')
+    expect(attendancePage).toContain('setRecords([])')
+    expect(attendancePage).toContain('setLoadError(true)')
+    expect(attendancePage).toContain('Session state unavailable. Clock actions are paused.')
+    expect(attendancePage).toContain('loadError?')
+  })
+})
