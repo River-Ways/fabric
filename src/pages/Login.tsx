@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
+import GoogleMark from '../components/GoogleMark'
 import {
   getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
   verifyBackupCode, consumeBackupCode, setMfaVerified,
@@ -13,7 +14,7 @@ import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 import { clearPostAuthRedirect, consumePostAuthRedirect, isSafePostAuthRedirect } from '../lib/postAuthRedirect'
 
-// GOOGLE STANDARD BRAND COLORS
+// Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
   primary: 'var(--av-primary)',
   primaryHover: 'var(--av-primary-hover)',
@@ -203,7 +204,7 @@ export default function Login() {
           <>
             <div className="space-y-3 mb-6">
               <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
-                {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <div className="w-5 h-5 rounded-full flex items-center justify-center" style={{ backgroundColor: BRAND.primary }}><span className="text-white text-xs font-bold">A</span></div>}
+                {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <GoogleMark size={20} />}
                 Continue with Google
               </button>
               <button type="button" onClick={() => handleOAuthSignIn('github')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
