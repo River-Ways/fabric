@@ -290,5 +290,7 @@ describe('attendance page fail-closed loading behavior', () => {
     expect(attendancePage).toContain('setLoadError(true)')
     expect(attendancePage).toContain('Session state unavailable. Clock actions are paused.')
     expect(attendancePage).toContain('loadError?')
+    expect(attendancePage).toContain('setLoading(true); setLoadError(false); setToday(null); setRecords([])')
+    expect(attendancePage).toContain('Checking current session…')
   })
 })
