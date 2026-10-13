@@ -14,6 +14,7 @@ Pricing → login return .... SOURCE FIX PROPOSED in draft PR #469; test executi
 Attendance clock-out ...... SOURCE FIX PROPOSED in draft PR #470; test execution not run
 Unknown pricing plan ...... SOURCE FIX PROPOSED in draft PR #472; test execution not run
 GitHub Actions ............ BLOCKED_EXTERNAL (sampled jobs had no executed steps/logs)
+Discovery CI gate ......... SOURCE FIX PROPOSED in draft PR #474; old gate incorrectly required Vercel rewrites
 Local gates ............... NOT RUN (checkout unavailable in this execution environment)
 Cloudflare promotion ...... BLOCKED / owner-authorized manual workflow required
 Authenticated browser E2E . NOT RUN
