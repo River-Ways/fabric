@@ -28,13 +28,15 @@ BEGIN
     (v_azure, v_business, 'azure', 'Microsoft Entra', false, 'disabled-client-id', 'https://disabled.example.invalid', null, null);
 
   v_result := public.get_enabled_sso_providers(v_slug);
-  IF jsonb_array_length(v_result) <> 1
-     OR v_result -> 0 <> jsonb_build_object('provider', 'google', 'label', 'Google Workspace') THEN
+  IF v_result IS NULL
+     OR jsonb_typeof(v_result) <> 'array'
+     OR jsonb_array_length(v_result) <> 1
+     OR v_result -> 0 IS DISTINCT FROM jsonb_build_object('provider', 'google', 'label', 'Google Workspace') THEN
     RAISE EXCEPTION 'lookup must return exactly the enabled public provider label: %', v_result;
   END IF;
 
   v_result := public.get_enabled_sso_providers('missing-' || v_slug);
-  IF v_result <> '[]'::jsonb THEN
+  IF v_result IS DISTINCT FROM '[]'::jsonb THEN
     RAISE EXCEPTION 'unknown business slug must return an empty array, got %', v_result;
   END IF;
 
