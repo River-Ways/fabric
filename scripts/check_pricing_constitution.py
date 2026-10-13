@@ -136,9 +136,9 @@ def main():
 
     # A malformed plan URL must never silently display Starter and submit the
     # unknown code to checkout; the checkout surface must fail closed.
-    if not re.search(r"const invalidPlan\\s*=\\s*params\\.has\\('plan'\\)\\s*&&\\s*!FALLBACK\\.some", premium_text):
+    if not re.search(r"const invalidPlan\s*=\s*params\.has\('plan'\)\s*&&\s*!FALLBACK\.some", premium_text):
         violations.append("Premium must validate a supplied plan code against the canonical fallback vocabulary")
-    if not re.search(r"if \\(invalidPlan\\) return[\\s\\S]*?That plan isn’t available[\\s\\S]*?View available plans", premium_text):
+    if not re.search(r"if \(invalidPlan\) return[\s\S]*?That plan isn’t available[\s\S]*?View available plans", premium_text):
         violations.append("Premium must stop checkout for an unknown plan and route customers back to available plans")
 
     print("Avenize One Pricing Constitution")
