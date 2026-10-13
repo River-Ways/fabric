@@ -24,6 +24,8 @@ def main():
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
+    if "STATIC_MARKETING_PREFIXES" not in worker or "STATIC_MARKETING_PREFIXES.some" not in worker: fail('Cloudflare Worker must map nested SEO routes to their static HTML artifacts')
+    if "if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)" not in worker: fail('missing static SEO artifacts must not fall through to the SPA shell')
     for token in ("'/pricing'", "'/signup'", "meta[property=\"og:title\"]", "meta[property=\"og:description\"]"):
         if token not in route_meta: fail(f'RouteMeta missing route-aware SEO contract: {token}')
     if "'/login'" in route_meta.split('const PUBLIC_ROUTES',1)[1].split('])',1)[0]: fail('login must not be in the indexable public route set')
