@@ -24,6 +24,10 @@ describe('deployment contract', () => {
       const worker = read('cloudflare/worker.ts')
       expect(worker).toContain("const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']")
       expect(worker).toContain('STATIC_MARKETING_PREFIXES.some')
+      expect(worker).toContain("if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })")
+      expect(worker).toContain("'/alternatives/salesforce'")
+      expect(worker).toContain("'/answers/replace-multiple-business-apps'")
+      expect(worker).toContain("'/compare/avenize-vs-salesforce'")
       expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
       expect(worker).not.toContain('if (staticPage?.ok)')
       for (const path of [
