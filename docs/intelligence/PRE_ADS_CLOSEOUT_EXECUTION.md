@@ -22,7 +22,7 @@
 | #470 | Duplicate daily attendance rows could make `.maybeSingle()` throw before open-session lookup; failed refreshes could leave stale clock actions enabled | Bound daily summary query; keep open-session query date-independent; pause actions and offer retry on unknown state | Draft / NOT RUN |
 | #471 | Public SSO lookup returned JSONB but had no `INTO`/RETURN for the valid-slug aggregate | Forward migration, enabled-only public fields, explicit grants/search path, DB regression, local-gate integration and source audit | Draft / NOT RUN |
 | #472 | Unsupported plan URL displayed Starter fallback but submitted the unsupported plan code | Reject unknown explicit plan codes and return users to the canonical plan list; pricing constitution gate added | Draft / NOT RUN |
-| #474 | Discovery-contract CI gate still required disabled Vercel rewrites even though Cloudflare Worker/Wrangler are authoritative | Validate canonical sitemap/robots plus Cloudflare host, static route and SPA fallback contracts | Draft / NOT RUN |
+| #474 | Discovery and infrastructure CI gates still required disabled Vercel rewrites/security headers even though Cloudflare Worker/Wrangler are authoritative | Validate canonical sitemap/robots, Cloudflare host/static routes/SPA fallback, Worker headers/HTTPS/cache and Wrangler domains | Draft / NOT RUN |
 | #461 | Currency conversion could use expired rates and continue showing stale rates after load/tenant-context failures | Effective-window predicate, null-safe RPC callers, explicit retry/error state and regression tests | Draft / NOT RUN |
 
 ### Required execution order
