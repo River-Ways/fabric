@@ -34,3 +34,8 @@ __pycache__/
 governance/reports/
 supabase/.temp/
 tests/ux/screenshots/
+
+# Local verification tooling + evidence (zero-cost CI route).
+# These are produced/installed locally and must never be tracked: the deno
+# toolchain install and per-run logs are not source.
+.artifacts/
