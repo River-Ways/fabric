@@ -14,6 +14,10 @@ describe('post-login destination', () => {
       .toBe('/app/finance?tab=reports')
   })
 
+  it('does not return to checkout when membership resolution failed', () => {
+    expect(resolvePostLoginDestination('/upgrade?plan=team', 'error')).toBe('/app')
+  })
+
   it('does not send deactivated memberships to checkout', () => {
     expect(resolvePostLoginDestination('/upgrade?plan=team', 'deactivated')).toBe('/app')
   })
