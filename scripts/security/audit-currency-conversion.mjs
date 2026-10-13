@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 
 const helper = readFileSync('src/lib/auditLogger.ts', 'utf8')
 const page = readFileSync('src/pages/CurrencyExchange.tsx', 'utf8')
+const validity = readFileSync('src/lib/exchangeRateValidity.ts', 'utf8')
+const validityTest = readFileSync('tests/frontend/lib/exchangeRateValidity.test.ts', 'utf8')
 const migration = readFileSync('supabase/migrations/20261011160000_currency_conversion_fail_closed.sql', 'utf8')
 const failures = []
 
@@ -26,7 +28,8 @@ if (!/exchange_rates_rate_positive_check/.test(migration) ||
 }
 if (!/newRate\.rate <= 0/.test(page) || !/newRate\.base_currency === newRate\.target_currency/.test(page)) failures.push('rate editor must reject nonpositive rates and identical currency pairs')
 if (!/if \(error\) throw error/.test(page) || !/setRatesLoadError\(true\)/.test(page) || !/no conversion rate has been assumed/.test(page)) failures.push('rate loading errors must be visible and must not be presented as a normal empty-rate state')
-if (!/const isEffectiveRate = \(rate: ExchangeRate/.test(page) || !/effective_from <= asOf/.test(page) || !/effective_to >= asOf/.test(page)) failures.push('converter must ignore rates outside their effective date window')
+if (!/isEffectiveExchangeRate/.test(page) || !/effective_from <= asOf/.test(validity) || !/effective_to >= asOf/.test(validity)) failures.push('converter must ignore rates outside their effective date window')
+if (!/rejects a future-dated rate/.test(validityTest) || !/rejects an expired rate/.test(validityTest) || !/rejects zero, negative, null, and non-finite rates/.test(validityTest)) failures.push('effective-date and invalid-rate regression tests must cover future, expired, and invalid rates')
 if (!/min="0\.00000001"/.test(page)) failures.push('rate editor must expose a positive minimum')
 
 if (failures.length) {
