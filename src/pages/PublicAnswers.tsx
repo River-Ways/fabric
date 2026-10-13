@@ -96,6 +96,7 @@ export default function PublicAnswers() {
 
   if (!answer) {
     return (
+      <div>
       <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
         <PublicHeader />
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
@@ -113,12 +114,15 @@ export default function PublicAnswers() {
             ))}
           </div>
         </section>
-      <MarketingFooter /></main>
+      </main>
+      <MarketingFooter />
+      </div>
     )
   }
 
   return (
-    <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
+    <div>
+      <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
       <PublicHeader />
       <article className="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">{answer.eyebrow}</div>
@@ -146,7 +150,9 @@ export default function PublicAnswers() {
           <Link to="/answers" className="inline-flex items-center gap-2 text-sm font-medium text-[var(--av-primary)]"><BookOpen size={16} /> Browse all answers</Link>
         </div>
       </article>
-    <MarketingFooter /></main>
+    </main>
+      <MarketingFooter />
+      </div>
   )
 }
 
