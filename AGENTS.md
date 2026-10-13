@@ -6256,3 +6256,63 @@ llms 200; app host `no-store` + `noindex` + real CSP. Deployed SPA bundle
 Public surface: GO (fixed and verified live). Full ads clearance: **NO-GO**
 until the production migration apply (blocker 1) and the controlled payment
 proof (blocker 2) are executed — both owner-credential-gated.
+
+## Session (2026-10-13): Cohesive Business OS UI/UX upgrade (PR #478)
+
+Mandate: make the authenticated app AND the public marketing site render as one
+premium, calm Business Operating System. Branch
+`ui/cohesive-business-os-upgrade` off `main` @ `59305f8e`.
+
+### The three real causes of the split (not one)
+1. **The public site WAS a second design system.** `public/discovery.css` used
+   Inter (never loaded), `#172033`, arbitrary hexes - and 33 of 36 pages had NO
+   navigation, so a visitor from `/answers/*` or `/features/*` could not reach
+   pricing. Fixed: the CSS consumes the app's `--av-*` contract and self-hosts
+   the brand font; `scripts/apply-public-shell.py` injects one canonical
+   header/footer into all 37 pages; `public/avenize-bootstrap.css` paints the
+   first frame in the brand font (was Geist, never loaded -> flash).
+2. **110 icon-only buttons had no accessible name** across 49 files (WCAG 2.2 AA
+   4.1.2). Deterministic icon->label map applied 97; ambiguous controls
+   (star rating, view toggles, reactions) labelled explicitly. The unused,
+   duplicate `Switch` primitive was removed (no name, no caller).
+3. **Legacy literals + dead surfaces.** 45 files painted with `#4285F4`/
+   `#F8F9FA`/`#111111`/slate-500. `SignDocument.tsx` (81 literals, public page)
+   fully tokenized - the signature canvas now reads `--av-text`/`--av-surface`
+   at paint time instead of hardcoding ink/paper. A prefix-aware sweep
+   tokenized 140 more refs across 37 files; the last three light pages on the
+   legacy slate/gray palette tokenized (115 refs). The dark operator console
+   (riverways, meeting room, webhook/code blocks) keeps its intentional dark
+   theme. Eight dead files removed (TrialBanner + PersonalWorkspaceStrip +
+   SmartLeadImport + InvoicePreview + 4 libs only they imported).
+
+### Guards so it cannot silently regress (the point of the change)
+- `check_public_shell.mjs` - shared header/footer/brand tokens/`/signup` CTA.
+- `check_icon_button_a11y.mjs` - every icon-only button has a name.
+- `check_design_token_parity.mjs` (NEW) - resolves `--av-primary/--av-text/
+  --av-surface/--av-border` across BOTH app stylesheets (one level of `var()`
+  indirection: `--av-primary` -> `--av-brand-navy`, defined in
+  `avenize-design-constitution.css`) and fails if the public site disagrees or
+  reintroduces a foreign typeface. This is the structural fix for the root
+  cause - a hand-mirrored token file needs a gate, not a comment.
+- All three wired into `scripts/verify-local-ci.sh`.
+
+### Verified (commit a7ee12de) - 23 PASS / 0 FAIL / 0 BLOCKED
+`scripts/verify-local-ci.sh`: typecheck 0; lint; security:all; infrastructure
+security; discovery contract (49 URLs); public shell; design token parity;
+schema drift; session lifecycle; icon button a11y; design constitution (files
+with violations 63->45, hex 590->370, slop 0); ui constitution; anti-slop; design
+skill stack; agent harness; ci burn budget; ui contract; localization
+catalog/format; governance contracts; edge functions; **unit 1294/1294**;
+production build 0; security:sso-provider-lookup. Each new guard
+negative-tested (strip footer / drop aria-label / change token -> fails).
+
+### CI: account-level runner outage, re-confirmed (NOT a code signal)
+All workflows on the PR head fail with `runner_id=0`, `runner_name=""`,
+`steps=0`, ~6s - failure BEFORE runner allocation. Same documented condition as
+Sessions 61-64; `/actions/permissions` and the billing endpoint return 403 to
+the repo token. The local route above is the available evidence.
+
+### Left alone deliberately
+- The dark operator surfaces' slate palette (intentional theme).
+- `Shell.tsx` - already role-aware (`FUNCTION_GROUP_PRIORITY`) and token-based.
+- Native iOS/Android (deferred per mandate).
