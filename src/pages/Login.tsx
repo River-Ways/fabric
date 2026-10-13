@@ -11,6 +11,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
+import { resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // GOOGLE STANDARD BRAND COLORS
 const BRAND = {
@@ -77,11 +78,8 @@ export default function Login() {
     }
   }
 
-  const resolveDestination = (state: MembershipState): string => {
-    const redirect = searchParams.get('redirect')
-    if (redirect && redirect.startsWith('/app/') && !redirect.includes('//')) return redirect
-    return state === 'onboarding_required' ? '/onboarding' : '/app'
-  }
+  const resolveDestination = (state: MembershipState): string =>
+    resolvePostLoginDestination(searchParams.get('redirect'), state)
 
   useEffect(() => {
     const checkSession = async () => {
