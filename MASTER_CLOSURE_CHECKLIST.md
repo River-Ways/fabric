@@ -2,12 +2,12 @@
 
 ## Current closure state — 2026-10-13 (supersedes the historical 2026-10-03 snapshot)
 
-- Repository PR queue: **12 open PRs** (#458, #459, #460, #461, #466, #467, #468, #469, #470, #471, #472, #473). These are not merged verification; new implementation PRs remain unverified pending execution evidence (#468 is open but not marked draft).
+- Repository PR queue: **13 open PRs** (#458, #459, #460, #461, #466, #467, #468, #469, #470, #471, #472, #473, #474). These are not merged verification; new implementation PRs remain unverified pending execution evidence (#468 is open but not marked draft).
 - Production web release path: **Cloudflare Workers**; Vercel is not authoritative.
 - Live Supabase migration inventory: latest applied version `20261009215750`. The newer October 11–13 security/finance migrations proposed by open PRs are not yet applied in production.
 - Current CI evidence: **BLOCKED_EXTERNAL**. Sampled GitHub Actions jobs failed before any steps ran (`steps=[]`, `logs_url=null`); do not interpret those as source-test results.
 - Local verification: **NOT RUN** for the new PRs. This environment could not clone the repository because DNS resolution for `github.com` failed, so typecheck/unit/build/database/browser execution is not claimed.
-- Newly confirmed source defects are isolated in PRs #469 (checkout return across login/OAuth/MFA/onboarding), #470 (attendance query/error-state behavior), #471 (SSO provider lookup's missing aggregate return), and #472 (unknown plan URL reaching checkout).
+- Newly confirmed source defects are isolated in PRs #469 (checkout return across login/OAuth/MFA/onboarding), #470 (attendance query/error-state behavior), #471 (SSO provider lookup's missing aggregate return), #472 (unknown plan URL/invalid price reaching checkout), and #474 (stale Vercel assumption in discovery CI).
 - Live production functions still need the pending migration fixes: anonymous `get_signature_request_by_token` and `record_signature` execute grants, signature expiry/state guards, currency no-rate fail-closed behavior, and SSO provider lookup return.
 - No production migrations, secrets, or customer data were written in this closeout pass. Payment testing remains deliberately last; iOS/Android remain deferred.
 - **Ads readiness: NO-GO** until current main is verified, required migrations are applied through the authorized release path, Cloudflare deployment and authenticated browser journeys pass, and controlled payment/attribution proof is completed.
