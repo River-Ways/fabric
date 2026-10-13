@@ -11,12 +11,14 @@ DECLARE
   v_view_request uuid := gen_random_uuid();
   v_decline_request uuid := gen_random_uuid();
   v_terminal_request uuid := gen_random_uuid();
+  v_voided_request uuid := gen_random_uuid();
   v_draft_request uuid := gen_random_uuid();
   v_multi_request uuid := gen_random_uuid();
   v_expired_signer uuid := gen_random_uuid();
   v_view_signer uuid := gen_random_uuid();
   v_decline_signer uuid := gen_random_uuid();
   v_terminal_signer uuid := gen_random_uuid();
+  v_voided_signer uuid := gen_random_uuid();
   v_draft_signer uuid := gen_random_uuid();
   v_multi_signer_one uuid := gen_random_uuid();
   v_multi_signer_two uuid := gen_random_uuid();
@@ -24,6 +26,7 @@ DECLARE
   v_view_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_decline_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_terminal_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_voided_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_draft_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_multi_token_one text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_multi_token_two text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
@@ -53,6 +56,7 @@ BEGIN
     (v_view_request, v_biz, 'Active view request', 'view.pdf', 'https://example.invalid/view.pdf', 'pending', now() + interval '1 day'),
     (v_decline_request, v_biz, 'Active decline request', 'decline.pdf', 'https://example.invalid/decline.pdf', 'pending', now() + interval '1 day'),
     (v_terminal_request, v_biz, 'Terminal request', 'terminal.pdf', 'https://example.invalid/terminal.pdf', 'signed', now() + interval '1 day'),
+    (v_voided_request, v_biz, 'Voided request', 'voided.pdf', 'https://example.invalid/voided.pdf', 'voided', now() + interval '1 day'),
     (v_draft_request, v_biz, 'Draft request', 'draft.pdf', 'https://example.invalid/draft.pdf', 'draft', now() + interval '1 day'),
     (v_multi_request, v_biz, 'Multi-signer request', 'multi.pdf', 'https://example.invalid/multi.pdf', 'pending', now() + interval '1 day');
 
@@ -63,6 +67,7 @@ BEGIN
     (v_view_signer, v_view_request, v_biz, 'View signer', 'view-token-guard@example.invalid', 'pending', v_view_token),
     (v_decline_signer, v_decline_request, v_biz, 'Decline signer', 'decline-token-guard@example.invalid', 'pending', v_decline_token),
     (v_terminal_signer, v_terminal_request, v_biz, 'Terminal signer', 'terminal-token-guard@example.invalid', 'pending', v_terminal_token),
+    (v_voided_signer, v_voided_request, v_biz, 'Voided signer', 'voided-token-guard@example.invalid', 'pending', v_voided_token),
     (v_draft_signer, v_draft_request, v_biz, 'Draft signer', 'draft-token-guard@example.invalid', 'pending', v_draft_token),
     (v_multi_signer_one, v_multi_request, v_biz, 'Multi signer one', 'multi-one-token-guard@example.invalid', 'pending', v_multi_token_one),
     (v_multi_signer_two, v_multi_request, v_biz, 'Multi signer two', 'multi-two-token-guard@example.invalid', 'pending', v_multi_token_two);
@@ -75,6 +80,10 @@ BEGIN
   v_result := public.get_signature_request_by_token(v_draft_token);
   IF v_result->>'error' IS DISTINCT FROM 'not_found' THEN
     RAISE EXCEPTION 'draft signature lookup must return not_found: %', v_result;
+  END IF;
+  v_result := public.get_signature_request_by_token(v_voided_token);
+  IF v_result->>'error' IS DISTINCT FROM 'not_found' THEN
+    RAISE EXCEPTION 'voided signature lookup must return not_found: %', v_result;
   END IF;
   v_result := public.get_signature_request_by_token(v_view_token);
   IF v_result->'request'->>'status' IS DISTINCT FROM 'pending'
@@ -135,6 +144,22 @@ BEGIN
     RAISE EXCEPTION 'terminal request state changed: %', v_status;
   END IF;
 
+  -- Voided requests are also terminal and must not be mutated by a bearer token.
+  PERFORM public.mark_signature_viewed(v_voided_token);
+  PERFORM public.decline_signature(v_voided_token);
+  v_result := public.record_signature(v_voided_token, 'https://example.invalid/voided-signature.png', NULL, 'test-agent');
+  IF v_result->>'error' IS DISTINCT FROM 'invalid_or_expired_request' THEN
+    RAISE EXCEPTION 'voided request unexpectedly accepted signature: %', v_result;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_signers WHERE id = v_voided_signer;
+  IF v_status <> 'pending' THEN
+    RAISE EXCEPTION 'voided token mutated signer state: %', v_status;
+  END IF;
+  SELECT status INTO v_status FROM public.signature_requests WHERE id = v_voided_request;
+  IF v_status <> 'voided' THEN
+    RAISE EXCEPTION 'voided request state changed: %', v_status;
+  END IF;
+
   -- Draft requests are not actionable, even if a bearer token leaks.
   v_result := public.record_signature(v_draft_token, 'https://example.invalid/signature.png', NULL, 'test-agent');
   IF v_result->>'error' <> 'invalid_or_expired_request' THEN
@@ -168,9 +193,9 @@ BEGIN
   END IF;
 
   DELETE FROM public.signature_signers
-  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer, v_draft_signer, v_multi_signer_one, v_multi_signer_two);
+  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer, v_voided_signer, v_draft_signer, v_multi_signer_one, v_multi_signer_two);
   DELETE FROM public.signature_requests
-  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request, v_draft_request, v_multi_request);
+  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request, v_voided_request, v_draft_request, v_multi_request);
   DELETE FROM public.businesses WHERE id = v_biz AND name = 'Signature token guard test';
   DELETE FROM public.organizations WHERE id = v_org AND name = 'Signature token guard test';
 
