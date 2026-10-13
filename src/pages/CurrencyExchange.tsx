@@ -165,7 +165,7 @@ export default function CurrencyExchangePage() {
   const toCurrencyData = CURRENCIES.find(c => c.code === toCurrency)
 
   // Group rates by base currency
-  const groupedRates = rates.reduce((acc, rate) => {
+  const groupedRates = rates.filter(rate => isEffectiveRate(rate)).reduce((acc, rate) => {
     if (!acc[rate.base_currency]) {
       acc[rate.base_currency] = []
     }
