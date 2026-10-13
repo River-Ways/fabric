@@ -262,6 +262,14 @@ describe('attendance dashboard quick action query contract', () => {
     expect(todayLookup).toContain('.maybeSingle()')
   })
 
+  it('pauses clock actions and clears stale state when a load fails', () => {
+    expect(quickAction).toContain('setToday(null)')
+    expect(quickAction).toContain('setOpenSession(null)')
+    expect(quickAction).toContain('setLoadError(true)')
+    expect(quickAction).toContain('if (loadError) return')
+    expect(quickAction).toContain('clock actions are paused')
+  })
+
   it('loads the open session independently of the current date', () => {
     const openLookupStart = quickAction.indexOf('// Also fetch the OPEN session')
     const openLookupEnd = quickAction.indexOf('setOpenSession', openLookupStart)
