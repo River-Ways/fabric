@@ -60,6 +60,16 @@ describe('post-login destination', () => {
     expect(consumePendingPostLoginDestination(storage, 2500)).toBeNull()
   })
 
+  it('does not break sign-in when browser storage is unavailable', () => {
+    const blockedStorage = {
+      getItem: () => { throw new Error('storage blocked') },
+      setItem: () => { throw new Error('storage blocked') },
+      removeItem: () => { throw new Error('storage blocked') },
+    }
+    expect(() => persistPendingPostLoginDestination('/upgrade?plan=team', blockedStorage, 1000)).not.toThrow()
+    expect(consumePendingPostLoginDestination(blockedStorage, 1000)).toBeNull()
+  })
+
   it('uses the normal member destination when no redirect is requested', () => {
     expect(resolvePostLoginDestination(null, 'member')).toBe('/app')
   })
