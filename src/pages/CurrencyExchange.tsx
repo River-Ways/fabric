@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { isEffectiveExchangeRate } from '../lib/exchangeRateValidity'
 
 interface ExchangeRate {
   id: string
@@ -17,10 +18,6 @@ interface ExchangeRate {
   effective_to?: string
   created_at: string
 }
-
-const isEffectiveRate = (rate: ExchangeRate, asOf = new Date().toISOString().slice(0, 10)) =>
-  rate.effective_from <= asOf && (!rate.effective_to || rate.effective_to >= asOf) &&
-  Number.isFinite(Number(rate.rate)) && Number(rate.rate) > 0
 
 const CURRENCIES = [
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', flag: '🇳🇬' },
@@ -97,7 +94,7 @@ export default function CurrencyExchangePage() {
 
     const asOf = new Date().toISOString().slice(0, 10)
     const rate = rates.find(r =>
-      r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveRate(r, asOf)
+      r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r, asOf)
     )
 
     if (rate) {
@@ -105,7 +102,7 @@ export default function CurrencyExchangePage() {
     } else {
       // Try inverse
       const inverseRate = rates.find(r =>
-        r.base_currency === toCurrency && r.target_currency === fromCurrency && isEffectiveRate(r, asOf)
+        r.base_currency === toCurrency && r.target_currency === fromCurrency && isEffectiveExchangeRate(r, asOf)
       )
       if (inverseRate) {
         setConvertedAmount(amount / Number(inverseRate.rate))
@@ -169,7 +166,7 @@ export default function CurrencyExchangePage() {
   const toCurrencyData = CURRENCIES.find(c => c.code === toCurrency)
 
   // Group rates by base currency
-  const groupedRates = rates.filter(rate => isEffectiveRate(rate)).reduce((acc, rate) => {
+  const groupedRates = rates.filter(rate => isEffectiveExchangeRate(rate)).reduce((acc, rate) => {
     if (!acc[rate.base_currency]) {
       acc[rate.base_currency] = []
     }
@@ -271,9 +268,9 @@ export default function CurrencyExchangePage() {
         </div>
 
         {/* Current Rate */}
-        {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveRate(r)) && (
+        {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r)) && (
           <div className="mt-4 p-3 bg-black/[0.02] rounded-lg text-sm text-black">
-            1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveRate(r))?.rate} {toCurrency}
+            1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r))?.rate} {toCurrency}
           </div>
         )}
       </div>
