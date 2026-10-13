@@ -20,12 +20,14 @@ def verify_page(url):
     for token in ('application/ld+json','og:title','og:description','og:url'):
         if token not in c: fail(f'{path} missing {token}')
 def main():
-    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); vercel=read(ROOT/'vercel.json'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
-    if ORIGIN not in vercel: fail('canonical origin mismatch')
+    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
+    if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
+    if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
+    if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
     for token in ("'/pricing'", "'/signup'", "meta[property=\"og:title\"]", "meta[property=\"og:description\"]"):
         if token not in route_meta: fail(f'RouteMeta missing route-aware SEO contract: {token}')
     if "'/login'" in route_meta.split('const PUBLIC_ROUTES',1)[1].split('])',1)[0]: fail('login must not be in the indexable public route set')
-    if '"rewrites"' not in vercel or '"destination":"/index.html"' not in vercel: fail('SPA fallback missing')
+    if '"not_found_handling": "single-page-application"' not in wrangler or '"run_worker_first"' not in wrangler: fail('Cloudflare SPA fallback / Worker routing configuration missing')
     locs=re.findall(r'<loc>([^<]+)</loc>',sitemap)
     if not locs: fail('sitemap empty')
     if len(locs)!=len(set(locs)): fail('sitemap duplicate URLs')
