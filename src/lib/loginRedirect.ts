@@ -20,8 +20,14 @@ export function resolvePostLoginDestination(
   redirect: string | null | undefined,
   state: MembershipState,
 ): string {
+  if (state === 'onboarding_required') {
+    if (redirect && /^\/upgrade(?:\?.*)?$/.test(redirect) && !redirect.includes('\\')) {
+      return `/onboarding?returnTo=${encodeURIComponent(redirect)}`
+    }
+    return '/onboarding'
+  }
   if (isSafePostLoginDestination(redirect)) return redirect
-  return state === 'onboarding_required' ? '/onboarding' : '/app'
+  return '/app'
 }
 
 export function persistPendingPostLoginDestination(
