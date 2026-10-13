@@ -74,6 +74,8 @@ export default function CurrencyExchangePage() {
       setRates(data || [])
       setRatesLoadError(false)
     } catch (e) {
+      // Do not keep displaying or applying a stale snapshot after a failed refresh.
+      setRates([])
       setRatesLoadError(true)
       console.error('Failed to load rates:', e)
     } finally {
