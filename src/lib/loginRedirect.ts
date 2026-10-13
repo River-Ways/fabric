@@ -27,7 +27,7 @@ export function resolvePostLoginDestination(
     }
     return '/onboarding'
   }
-  if (isSafePostLoginDestination(redirect)) return redirect
+  if (state === 'member' && isSafePostLoginDestination(redirect)) return redirect
   return '/app'
 }
 
