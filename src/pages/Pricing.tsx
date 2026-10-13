@@ -1,4 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import MarketingFooter from '../components/MarketingFooter'
 import { formatCurrency } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -223,6 +224,7 @@ export default function Pricing() {
           </div>
         </section>
       </main>
+      <MarketingFooter />
     </div>
   )
 
