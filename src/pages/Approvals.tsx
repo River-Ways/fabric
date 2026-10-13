@@ -411,8 +411,8 @@ export default function Approvals() {
 
               {selectedRequest.amount && (
                 <div className="bg-[#111111]/5 rounded-xl p-4">
-                  <p className="text-xs text-[#111111] mb-1">Amount</p>
-                  <p className="text-2xl font-bold text-[#111111]">{formatCurrency(selectedRequest.amount)}</p>
+                  <p className="text-xs text-[var(--av-text)] mb-1">Amount</p>
+                  <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(selectedRequest.amount)}</p>
                 </div>
               )}
 

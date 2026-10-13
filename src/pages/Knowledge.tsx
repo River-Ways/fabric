@@ -395,7 +395,7 @@ export default function Knowledge() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[var(--av-surface-2)]">
         {searchQuery ? (
           /* Search Results */
           <div className="flex-1 overflow-y-auto p-6">

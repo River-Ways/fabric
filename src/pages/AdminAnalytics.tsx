@@ -153,7 +153,7 @@ export default function AdminAnalytics() {
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
     payment: 'bg-emerald-100 text-emerald-600',
-    notification: 'bg-[#111111]/10 text-[#111111]',
+    notification: 'bg-[#111111]/10 text-[var(--av-text)]',
     auth: 'bg-white text-black',
     performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     engagement: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',

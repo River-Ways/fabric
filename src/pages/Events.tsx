@@ -264,7 +264,7 @@ export default function Events() {
                         setSelectedEvent(event)
                         setShowEventModal(true)
                       }}
-                      className="text-xs px-2 py-1 rounded bg-[#111111]/10 text-[#111111] mb-1 truncate"
+                      className="text-xs px-2 py-1 rounded bg-[#111111]/10 text-[var(--av-text)] mb-1 truncate"
                     >
                       {event.title}
                     </div>
@@ -287,7 +287,7 @@ export default function Events() {
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[#111111]/10 flex items-center justify-center">
-                    <Calendar size={24} className="text-[#111111]" />
+                    <Calendar size={24} className="text-[var(--av-text)]" />
                   </div>
                   <div>
                     <h3 className="font-medium">{event.title}</h3>

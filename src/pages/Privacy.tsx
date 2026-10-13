@@ -3,7 +3,7 @@ import { ArrowLeft, Shield, Lock, Eye, FileText } from 'lucide-react'
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">

@@ -299,7 +299,7 @@ export default function Tickets() {
 
       {/* Ticket Detail */}
       {selectedTicket ? (
-        <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[var(--av-surface-2)]">
           {/* Header */}
           <div className="px-4 py-3 bg-[var(--av-surface)] border-b border-[var(--av-border-strong)]/[0.06] flex items-center gap-3">
             <button
@@ -419,7 +419,7 @@ export default function Tickets() {
         </div>
       ) : (
         /* Empty State */
-        <div className="hidden md:flex flex-1 items-center justify-center bg-[#F8F9FA]">
+        <div className="hidden md:flex flex-1 items-center justify-center bg-[var(--av-surface-2)]">
           <div className="text-center">
             <Ticket size={64} className="mx-auto mb-4 text-[var(--av-text)]/40" />
             <h2 className="text-lg font-medium text-[var(--av-text)]">Select a ticket</h2>

@@ -173,7 +173,7 @@ export default function NotificationSettings() {
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-[#111111]/10 flex items-center justify-center">
-            <Bell size={20} className="text-[#111111]" />
+            <Bell size={20} className="text-[var(--av-text)]" />
           </div>
           <div>
             <h2 className="font-semibold">In-App Notifications</h2>

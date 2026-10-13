@@ -324,7 +324,7 @@ export default function RoleSettings() {
       {/* §7.3: Approval threshold configuration — per-business, never global. */}
       <div className="mt-6 p-5 bg-white rounded-2xl">
         <div className="flex items-center gap-2 mb-1">
-          <ShieldCheck size={18} className="text-[#155BB4]" />
+          <ShieldCheck size={18} className="text-[var(--av-primary)]" />
           <h3 className="text-base font-semibold text-[var(--av-text)]">Approval thresholds</h3>
         </div>
         <p className="text-sm text-[var(--av-text-secondary)] mb-4">
@@ -336,7 +336,7 @@ export default function RoleSettings() {
               type="checkbox"
               checked={approvalCfg.bypass_all_approvals}
               onChange={e => setApprovalCfg(c => ({ ...c, bypass_all_approvals: e.target.checked }))}
-              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[#155BB4] focus:ring-[#155BB4]"
+              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[var(--av-primary)] focus:ring-[var(--av-primary)]"
             />
             <div>
               <span className="text-sm font-medium text-[var(--av-text)]">Bypass all approvals</span>
@@ -368,7 +368,7 @@ export default function RoleSettings() {
               }
             }}
             disabled={savingApproval}
-            className="rounded-lg bg-[#155BB4] px-4 py-2 text-sm font-medium text-white hover:bg-[#1247A0] disabled:opacity-50"
+            className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--av-primary-hover)] disabled:opacity-50"
           >
             {savingApproval ? 'Saving…' : 'Save approval settings'}
           </button>
