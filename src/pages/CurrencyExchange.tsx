@@ -40,6 +40,7 @@ export default function CurrencyExchangePage() {
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [rates, setRates] = useState<ExchangeRate[]>([])
   const [loading, setLoading] = useState(true)
+  const [ratesLoadError, setRatesLoadError] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
   const [selectedBase, setSelectedBase] = useState('USD')
   
@@ -66,14 +67,17 @@ export default function CurrencyExchangePage() {
     setLoading(true)
 
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('exchange_rates')
         .select('*')
         .order('base_currency')
         .order('target_currency')
 
+      if (error) throw error
       setRates(data || [])
+      setRatesLoadError(false)
     } catch (e) {
+      setRatesLoadError(true)
       console.error('Failed to load rates:', e)
     } finally {
       setLoading(false)
@@ -275,6 +279,12 @@ export default function CurrencyExchangePage() {
       </div>
 
       {/* Exchange Rates Table */}
+      {ratesLoadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          Exchange rates could not be loaded. Check your connection and try again; no conversion rate has been assumed.
+          <button type="button" onClick={() => void loadRates()} className="ml-2 underline font-medium">Retry</button>
+        </div>
+      )}
       <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
         <div className="p-4 border-b border-black/[0.06]">
           <h2 className="font-semibold">Current Exchange Rates</h2>
