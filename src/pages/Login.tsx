@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -36,6 +36,7 @@ const MOBILE_TAP_TARGET = '44px'
 
 export default function Login() {
   const navigate = useNavigate()
+  const postLoginNavigationStarted = useRef(false)
   const { session: ctxSession, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
@@ -99,9 +100,10 @@ export default function Login() {
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
+    postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctxSession, membership, mfaChallenge])
