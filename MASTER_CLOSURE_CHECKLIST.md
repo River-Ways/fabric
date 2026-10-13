@@ -8,7 +8,7 @@
 - Current CI evidence: **BLOCKED_EXTERNAL**. Sampled GitHub Actions jobs failed before any steps ran (`steps=[]`, `logs_url=null`); do not interpret those as source-test results.
 - Local verification: **NOT RUN** for the new PRs. This environment could not clone the repository because DNS resolution for `github.com` failed, so typecheck/unit/build/database/browser execution is not claimed.
 - Newly confirmed source defects are isolated in PRs #469 (checkout return across login/OAuth/MFA/onboarding), #470 (attendance query/error-state behavior), #471 (SSO provider lookup's missing aggregate return), and #472 (unknown plan URL reaching checkout).
-- Live production functions still need the pending migration fixes: anonymous `record_signature` execute grant, signature expiry/state guards, currency no-rate fail-closed behavior, and SSO provider lookup return.
+- Live production functions still need the pending migration fixes: anonymous `get_signature_request_by_token` and `record_signature` execute grants, signature expiry/state guards, currency no-rate fail-closed behavior, and SSO provider lookup return.
 - No production migrations, secrets, or customer data were written in this closeout pass. Payment testing remains deliberately last; iOS/Android remain deferred.
 - **Ads readiness: NO-GO** until current main is verified, required migrations are applied through the authorized release path, Cloudflare deployment and authenticated browser journeys pass, and controlled payment/attribution proof is completed.
 
