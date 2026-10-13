@@ -13,6 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
+import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -145,12 +146,19 @@ export default function AuthCallback() {
       }
     }
 
+    // Consume only after the MFA gate so the selected destination survives a
+    // required second factor and is then removed from tab storage exactly once.
+    const pendingRedirect = consumePendingPostLoginDestination()
+    const onboardingDestination = pendingRedirect
+      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
+      : '/onboarding'
+
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {
         const provider = exchangedSession.user.user_metadata?.provider
         if (provider === 'google' || provider === 'github') trackLogin(provider)
       }
-      navigate('/app', { replace: true })
+      navigate(resolvePostLoginDestination(pendingRedirect, membership), { replace: true })
       return
     }
 
@@ -168,7 +176,7 @@ export default function AuthCallback() {
         trackSignUp(metadata.provider)
         trackLogin(metadata.provider)
       }
-      navigate('/onboarding', { replace: true })
+      navigate(onboardingDestination, { replace: true })
       return
     }
 
@@ -182,22 +190,22 @@ export default function AuthCallback() {
       if (!result.ok) {
         if (result.reason === 'already_member') {
           await refreshStaff()
-          navigate('/app', { replace: true })
+          navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
           return
         }
         if (result.reason === 'unavailable') {
-          navigate('/onboarding', { replace: true })
+          navigate(onboardingDestination, { replace: true })
           return
         }
         setError(result.message || 'Your email was confirmed, but we could not finish setting up your business. Please try again.')
         return
       }
       await refreshStaff()
-      navigate('/app', { replace: true })
+      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
       return
     }
 
-    navigate('/onboarding', { replace: true })
+    navigate(onboardingDestination, { replace: true })
   }
 
   if (error) {
