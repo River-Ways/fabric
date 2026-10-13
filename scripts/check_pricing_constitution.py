@@ -140,6 +140,8 @@ def main():
         violations.append("Premium must validate a supplied plan code against the canonical fallback vocabulary")
     if not re.search(r"if \(invalidPlan\) return[\s\S]*?That plan isn’t available[\s\S]*?View available plans", premium_text):
         violations.append("Premium must stop checkout for an unknown plan and route customers back to available plans")
+    if not re.search(r"if \(amount == null \|\| !Number\.isFinite\(amount\) \|\| amount <= 0\) return[\s\S]*?Pricing is temporarily unavailable[\s\S]*?Checkout is paused; no amount has been assumed", premium_text):
+        violations.append("Premium must fail closed rather than render or submit an invalid/missing price")
 
     print("Avenize One Pricing Constitution")
     print("─" * 34)
