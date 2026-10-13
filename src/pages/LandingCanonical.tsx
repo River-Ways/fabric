@@ -80,7 +80,8 @@ export default function LandingCanonical() {
   }
 
   return (
-    <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
+    <div>
+      <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
@@ -272,7 +273,8 @@ export default function LandingCanonical() {
           </div>
         </div>
       </section>
+      </main>
       <MarketingFooter />
-    </main>
+    </div>
   )
 }
