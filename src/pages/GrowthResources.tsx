@@ -109,6 +109,8 @@ export default function GrowthResources() {
       </div>
     </section>
   </main>
+  <MarketingFooter />
+  </div>
 }
 
 function setMeta(name: string, content: string) {
