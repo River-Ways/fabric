@@ -2,7 +2,7 @@
 
 ## Current closure state — 2026-10-13 (supersedes the historical 2026-10-03 snapshot)
 
-- Repository PR queue: **12 open PRs** (#458, #459, #460, #461, #466, #467, #468, #469, #470, #471, #472, #473). These are not merged verification; new implementation PRs remain draft pending execution evidence.
+- Repository PR queue: **12 open PRs** (#458, #459, #460, #461, #466, #467, #468, #469, #470, #471, #472, #473). These are not merged verification; new implementation PRs remain unverified pending execution evidence (#468 is open but not marked draft).
 - Production web release path: **Cloudflare Workers**; Vercel is not authoritative.
 - Live Supabase migration inventory: latest applied version `20261009215750`. The newer October 11–13 security/finance migrations proposed by open PRs are not yet applied in production.
 - Current CI evidence: **BLOCKED_EXTERNAL**. Sampled GitHub Actions jobs failed before any steps ran (`steps=[]`, `logs_url=null`); do not interpret those as source-test results.
