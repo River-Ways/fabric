@@ -90,17 +90,25 @@ export default function SignDocument() {
       const r = data.request as RequestInfo
       if (r.status === 'expired' || (r.expires_at && new Date(r.expires_at) < new Date())) {
         setError('This document has expired and can no longer be signed.')
-      } else if (s.status === 'signed') {
+      } else if (r.status === 'voided') {
+        setError('This signing request was cancelled and can no longer be signed.')
+      } else if (r.status === 'declined' || s.status === 'declined') {
+        setError('This signing request is no longer accepting signatures.')
+      } else if (r.status === 'signed' || s.status === 'signed') {
         setRequestCompleted(r.status === 'signed')
         setDone(true)
-      } else if (s.status === 'declined') {
-        setError('You have declined to sign this document.')
-      } else if (s.status === 'pending' || s.status === 'viewed') {
-        if (s.status === 'pending') {
-          supabase.rpc('mark_signature_viewed', { p_token: token }).then(() => {
-            setSigner(prev => prev ? { ...prev, status: 'viewed', viewed_at: new Date().toISOString() } : prev)
-          })
+      } else if (r.status === 'pending' || r.status === 'viewed' || r.status === 'partially_signed') {
+        if (s.status === 'pending' || s.status === 'viewed') {
+          if (s.status === 'pending') {
+            supabase.rpc('mark_signature_viewed', { p_token: token }).then(() => {
+              setSigner(prev => prev ? { ...prev, status: 'viewed', viewed_at: new Date().toISOString() } : prev)
+            })
+          }
+        } else {
+          setError('This signing link is no longer available.')
         }
+      } else {
+        setError('This signing link is no longer available.')
       }
     } catch (err) {
       console.error('Failed to load signing request:', err)
