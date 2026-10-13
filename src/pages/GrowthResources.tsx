@@ -1,4 +1,6 @@
 import { ArrowRight, BookOpen, Calculator, CheckCircle2, FileText, Lightbulb, Map, Search, Target, TrendingUp, Users, Wallet } from 'lucide-react'
+import MarketingFooter from '../components/MarketingFooter'
+import { AvenizeMark } from '../components/AvenizeMark'
 import { Link } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { captureAttribution } from '../lib/attribution'
@@ -40,10 +42,11 @@ export default function GrowthResources() {
     setMeta('description', 'Practical business resources, guides, worksheets and tools for owners and teams: diagnose, discover, plan, measure and grow.')
     setCanonical(window.location.origin + window.location.pathname)
   }, [])
-  return <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
+  return <div>
+    <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
     <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
-        <Link to="/" className="font-semibold text-lg">Avenize</Link>
+        <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
         <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">Get started <ArrowRight size={15}/></Link>
       </div>
     </header>
