@@ -68,7 +68,8 @@ function routeSeo(pathname: string): RouteSeo {
         return { title: `Avenize Answers: ${label}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with Avenize.` }
       }
       if (section === 'compare' && label) {
-        return { title: `Avenize vs ${label} — Business Software Comparison`, description: `Compare Avenize with ${label} using practical criteria for connected business operations.` }
+        const comparisonLabel = label.replace(/^Avenize Vs /, '')
+        return { title: `Avenize vs ${comparisonLabel} — Business Software Comparison`, description: `Compare Avenize with ${comparisonLabel} using practical criteria for connected business operations.` }
       }
       return {
         title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Operating System`,
