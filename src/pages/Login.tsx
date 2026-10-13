@@ -78,9 +78,15 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    // A new account must finish workspace setup before entering the checkout.
+    if (state === 'onboarding_required') return '/onboarding'
     const redirect = searchParams.get('redirect')
-    if (redirect && redirect.startsWith('/app/') && !redirect.includes('//')) return redirect
-    return state === 'onboarding_required' ? '/onboarding' : '/app'
+    // Keep redirects same-origin and limited to known internal journeys. In
+    // particular, /upgrade must survive sign-in or customers lose their plan.
+    const safeAppPath = !!redirect && redirect.startsWith('/app/') && !redirect.includes('//') && !redirect.includes('\\\\')
+    const safeCheckoutPath = !!redirect && (redirect === '/upgrade' || redirect.startsWith('/upgrade?')) && !redirect.includes('//') && !redirect.includes('\\\\')
+    if (safeAppPath || safeCheckoutPath) return redirect!
+    return '/app'
   }
 
   useEffect(() => {
