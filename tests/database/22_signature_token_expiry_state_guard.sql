@@ -34,6 +34,9 @@ BEGIN
   IF NOT has_function_privilege('anon', 'public.record_signature(text,text,inet,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must retain the public bearer-token record_signature RPC grant';
   END IF;
+  IF NOT has_function_privilege('anon', 'public.get_signature_request_by_token(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must retain the public bearer-token signature lookup RPC grant';
+  END IF;
 
   INSERT INTO public.organizations (id, name)
   VALUES (v_org, 'Signature token guard test')
@@ -63,6 +66,25 @@ BEGIN
     (v_draft_signer, v_draft_request, v_biz, 'Draft signer', 'draft-token-guard@example.invalid', 'pending', v_draft_token),
     (v_multi_signer_one, v_multi_request, v_biz, 'Multi signer one', 'multi-one-token-guard@example.invalid', 'pending', v_multi_token_one),
     (v_multi_signer_two, v_multi_request, v_biz, 'Multi signer two', 'multi-two-token-guard@example.invalid', 'pending', v_multi_token_two);
+
+  -- The public lookup must be callable for real signers but hide expired/draft requests.
+  v_result := public.get_signature_request_by_token(v_expired_token);
+  IF v_result->>'error' IS DISTINCT FROM 'not_found' THEN
+    RAISE EXCEPTION 'expired signature lookup must return not_found: %', v_result;
+  END IF;
+  v_result := public.get_signature_request_by_token(v_draft_token);
+  IF v_result->>'error' IS DISTINCT FROM 'not_found' THEN
+    RAISE EXCEPTION 'draft signature lookup must return not_found: %', v_result;
+  END IF;
+  v_result := public.get_signature_request_by_token(v_view_token);
+  IF v_result->'request'->>'status' IS DISTINCT FROM 'pending'
+     OR v_result->'request'->>'document_url' IS DISTINCT FROM 'https://example.invalid/view.pdf' THEN
+    RAISE EXCEPTION 'active public signature lookup did not return the request: %', v_result;
+  END IF;
+  v_result := public.get_signature_request_by_token(v_terminal_token);
+  IF v_result->'request'->>'status' IS DISTINCT FROM 'signed' THEN
+    RAISE EXCEPTION 'signed request lookup must preserve terminal status: %', v_result;
+  END IF;
 
   -- Expired bearer tokens must not mutate signer or request state.
   PERFORM public.mark_signature_viewed(v_expired_token);
