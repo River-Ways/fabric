@@ -58,9 +58,56 @@ for (const font of ['Geist', 'Inter']) {
   }
 }
 
+// The runtime app also writes brand tokens onto :root from BrandingContext's
+// DEFAULT_BRANDING (a business with no custom branding). Unlike the static CSS,
+// that path is invisible to the token scan above — which is how the public
+// auth pages rendered a different primary (#064A8F) than the marketing site
+// (#0B1F44) all along. Compare the runtime defaults to the same contract.
+const branding = readFileSync('src/lib/BrandingContext.tsx', 'utf8')
+const defaultBlock = branding.match(/const DEFAULT_BRANDING[\s\S]*?\n\}/)?.[0] ?? ''
+
+function hexToRgb(hex) {
+  const m = hex.replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i)
+  if (!m) return null
+  return `rgb(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)})`
+}
+
+// normalise both hex and rgb() forms to rgb(r, g, b) for comparison
+function normaliseColor(v) {
+  if (!v) return null
+  const t = v.trim().toLowerCase()
+  if (t.startsWith('#')) return hexToRgb(t)
+  const m = t.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  return m ? `rgb(${+m[1]}, ${+m[2]}, ${+m[3]})` : t
+}
+
+const runtimeTokens = [
+  ['primary_color', '--av-primary'],
+  ['accent_color', '--av-accent'],
+  ['text_color', '--av-text'],
+]
+for (const [prop, token] of runtimeTokens) {
+  const runtime = defaultBlock.match(new RegExp(`${prop}\\s*:\\s*'([^']+)'`))?.[1]
+  // --av-accent lives in the app stylesheet chain; the others in --av-* above.
+  const canonical = resolve(app, token)
+  if (!runtime) {
+    failures.push(`BrandingContext DEFAULT_BRANDING.${prop}: missing`)
+    continue
+  }
+  if (!canonical) {
+    failures.push(`${token}: missing in app stylesheet (runtime default is ${runtime})`)
+    continue
+  }
+  const a = normaliseColor(runtime)
+  const b = normaliseColor(canonical)
+  if (a !== b) {
+    failures.push(`BrandingContext DEFAULT_BRANDING.${prop} ${runtime} != app ${token} ${canonical}`)
+  }
+}
+
 if (failures.length) {
   console.error('DESIGN TOKEN PARITY FAIL:')
   for (const f of failures) console.error(`  - ${f}`)
   process.exit(1)
 }
-console.log(`DESIGN TOKEN PARITY PASS: app and public site share ${mustMatch.length} core brand tokens`)
+console.log(`DESIGN TOKEN PARITY PASS: app and public site share ${mustMatch.length} core brand tokens (+${runtimeTokens.length} runtime branding defaults)`)

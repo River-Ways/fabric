@@ -35,8 +35,16 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
+  // These defaults are the canonical Avenize brand tokens (same values as
+  // --av-brand-navy / --av-brand-gold / --av-text in the design constitution).
+  // BrandingProvider writes them onto :root, so a business with no custom
+  // branding must resolve to the ONE brand palette — never a parallel one.
+  // Previously they were orphan values (#064A8F / #168A55 / #111827), which
+  // made the public-facing auth pages render a different primary than the
+  // marketing site the visitor arrived from. scripts/check_design_token_parity.mjs
+  // now enforces this.
+  primary_color: '#0B1F44', accent_color: '#D4AF37',
+  background_color: '#F7F9FC', surface_color: '#FFFFFF', text_color: '#111111',
   dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
