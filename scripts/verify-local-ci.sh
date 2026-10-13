@@ -115,7 +115,6 @@ export VITE_SUPABASE_ANON_KEY="${VITE_SUPABASE_ANON_KEY:-ci-test-key}"
 run_gate "typecheck"            "typecheck"            npm run typecheck
 run_gate "lint"                 "lint"                 npm run lint
 run_gate "security:all"         "security"             npm run security:all
-run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
@@ -217,6 +216,9 @@ if [ "$WITH_UX" = "1" ]; then
     tests/ux/module-gate.spec.ts \
     tests/ux/auth-matrix.spec.ts
 fi
+
+# SSO provider lookup source contract is independent of database availability.
+run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
 
 # ---- summary ----------------------------------------------------------------
 echo
