@@ -36,6 +36,7 @@ MANUAL_PAY = ROOT / "supabase" / "migrations" / "20260822125000_manual_payment_f
 PRICING_TSX = ROOT / "src" / "pages" / "Pricing.tsx"
 EDGE_INDEX = ROOT / "supabase" / "functions" / "subscription-management" / "index.ts"
 PAYMENTS_CORE = ROOT / "supabase" / "functions" / "_shared" / "paymentsCore.ts"
+PREMIUM_TSX = ROOT / "src" / "pages" / "Premium.tsx"
 
 # plan_code -> (monthly_cents, yearly_cents) from the pricing_tiers seed.
 def parse_migration_prices(text):
@@ -82,7 +83,8 @@ def main():
     core_text = PAYMENTS_CORE.read_text(encoding="utf-8", errors="replace") if PAYMENTS_CORE.exists() else ""
     mig_text = MIGRATION_PRICE.read_text(encoding="utf-8", errors="replace") if MIGRATION_PRICE.exists() else ""
     front_text = PRICING_TSX.read_text(encoding="utf-8", errors="replace") if PRICING_TSX.exists() else ""
-    manual_text = MANUAL_PAY.read_text(encoding="utf-8", errors="replace") if MANUAL_PAY.exists() else ""
+    manual_text = MANUAL_PAY.read_text(encoding="utf-8", errors="replace")
+    premium_text = PREMIUM_TSX.read_text(encoding="utf-8", errors="replace") if PREMIUM_TSX.exists() else "" if MANUAL_PAY.exists() else ""
 
     mig_prices = parse_migration_prices(mig_text)
     front_prices = parse_frontend_prices(front_text)
@@ -131,6 +133,15 @@ def main():
     # --- 4. Server must price via plan_price_cents (browser never prices) ---
     if "plan_price_cents" not in rpc_uses:
         violations.append("no plan_price_cents reference found anywhere (server-side price lookup)")
+
+    # A malformed plan URL must never silently display Starter and submit the
+    # unknown code to checkout; the checkout surface must fail closed.
+    if not re.search(r"const invalidPlan\s*=\s*params\.has\('plan'\)\s*&&\s*!FALLBACK\.some", premium_text):
+        violations.append("Premium must validate a supplied plan code against the canonical fallback vocabulary")
+    if not re.search(r"if \(invalidPlan\) return[\s\S]*?That plan isn’t available[\s\S]*?View available plans", premium_text):
+        violations.append("Premium must stop checkout for an unknown plan and route customers back to available plans")
+    if not re.search(r"if \(amount == null \|\| !Number\.isFinite\(amount\) \|\| amount <= 0\) return[\s\S]*?Pricing is temporarily unavailable[\s\S]*?Checkout is paused; no amount has been assumed", premium_text):
+        violations.append("Premium must fail closed rather than render or submit an invalid/missing price")
 
     print("Avenize One Pricing Constitution")
     print("─" * 34)
