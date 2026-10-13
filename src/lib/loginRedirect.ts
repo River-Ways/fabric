@@ -35,11 +35,15 @@ export function persistPendingPostLoginDestination(
   storage: RedirectStorage = window.sessionStorage,
   now = Date.now(),
 ): void {
-  if (!isSafePostLoginDestination(redirect)) {
-    storage.removeItem(PENDING_REDIRECT_KEY)
-    return
+  try {
+    if (!isSafePostLoginDestination(redirect)) {
+      storage.removeItem(PENDING_REDIRECT_KEY)
+      return
+    }
+    storage.setItem(PENDING_REDIRECT_KEY, JSON.stringify({ destination: redirect, createdAt: now }))
+  } catch {
+    // Storage can be disabled by browser privacy settings; auth must still work.
   }
-  storage.setItem(PENDING_REDIRECT_KEY, JSON.stringify({ destination: redirect, createdAt: now }))
 }
 
 export function consumePendingPostLoginDestination(
@@ -53,7 +57,7 @@ export function consumePendingPostLoginDestination(
     if (!raw) return null
     pending = JSON.parse(raw)
   } catch {
-    storage.removeItem(PENDING_REDIRECT_KEY)
+    try { storage.removeItem(PENDING_REDIRECT_KEY) } catch { /* storage unavailable */ }
     return null
   }
 
