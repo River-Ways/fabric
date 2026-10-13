@@ -5,21 +5,21 @@
 -- rolls the DO block back, so a failing run cannot leave green-looking residue.
 DO $test$
 DECLARE
-  v_org uuid := 'ab000000-0000-4000-8000-000000000001';
-  v_biz uuid := 'ab000000-0000-4000-8000-000000000002';
-  v_expired_request uuid := 'ab000000-0000-4000-8000-000000000011';
-  v_view_request uuid := 'ab000000-0000-4000-8000-000000000012';
-  v_decline_request uuid := 'ab000000-0000-4000-8000-000000000013';
-  v_terminal_request uuid := 'ab000000-0000-4000-8000-000000000014';
-  v_draft_request uuid := 'ab000000-0000-4000-8000-000000000015';
-  v_multi_request uuid := 'ab000000-0000-4000-8000-000000000016';
-  v_expired_signer uuid := 'ab000000-0000-4000-8000-000000000021';
-  v_view_signer uuid := 'ab000000-0000-4000-8000-000000000022';
-  v_decline_signer uuid := 'ab000000-0000-4000-8000-000000000023';
-  v_terminal_signer uuid := 'ab000000-0000-4000-8000-000000000024';
-  v_draft_signer uuid := 'ab000000-0000-4000-8000-000000000025';
-  v_multi_signer_one uuid := 'ab000000-0000-4000-8000-000000000026';
-  v_multi_signer_two uuid := 'ab000000-0000-4000-8000-000000000027';
+  v_org uuid := gen_random_uuid();
+  v_biz uuid := gen_random_uuid();
+  v_expired_request uuid := gen_random_uuid();
+  v_view_request uuid := gen_random_uuid();
+  v_decline_request uuid := gen_random_uuid();
+  v_terminal_request uuid := gen_random_uuid();
+  v_draft_request uuid := gen_random_uuid();
+  v_multi_request uuid := gen_random_uuid();
+  v_expired_signer uuid := gen_random_uuid();
+  v_view_signer uuid := gen_random_uuid();
+  v_decline_signer uuid := gen_random_uuid();
+  v_terminal_signer uuid := gen_random_uuid();
+  v_draft_signer uuid := gen_random_uuid();
+  v_multi_signer_one uuid := gen_random_uuid();
+  v_multi_signer_two uuid := gen_random_uuid();
   v_status text;
   v_viewed timestamptz;
   v_result jsonb;
@@ -27,11 +27,6 @@ BEGIN
   IF NOT has_function_privilege('anon', 'public.record_signature(text,text,inet,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must retain the public bearer-token record_signature RPC grant';
   END IF;
-
-  DELETE FROM public.signature_signers
-  WHERE id IN (v_expired_signer, v_view_signer, v_decline_signer, v_terminal_signer, v_draft_signer, v_multi_signer_one, v_multi_signer_two);
-  DELETE FROM public.signature_requests
-  WHERE id IN (v_expired_request, v_view_request, v_decline_request, v_terminal_request, v_draft_request, v_multi_request);
 
   INSERT INTO public.organizations (id, name)
   VALUES (v_org, 'Signature token guard test')
