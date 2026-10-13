@@ -189,7 +189,7 @@ export default function Subsidiaries() {
 
       {showCreate && <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}>
         <div className="w-full max-w-lg bg-white rounded-2xl p-6 shadow-2xl">
-          <div className="flex justify-between items-start mb-6"><div><h2 className="text-xl font-bold">Create subsidiary</h2><p className="text-sm text-black/50 mt-1">A new business workspace and CRM will be provisioned automatically.</p></div><button onClick={() => setShowCreate(false)}><X size={20} /></button></div>
+          <div className="flex justify-between items-start mb-6"><div><h2 className="text-xl font-bold">Create subsidiary</h2><p className="text-sm text-black/50 mt-1">A new business workspace and CRM will be provisioned automatically.</p></div><button onClick={() => setShowCreate(false)} aria-label="Close"><X size={20} /></button></div>
           <div className="space-y-4">
             <Field label="Business name" value={createName} onChange={setCreateName} placeholder="e.g. Plusworld Roofing & Restoration" />
             <Field label="Industry" value={createIndustry} onChange={setCreateIndustry} placeholder="e.g. Construction" />

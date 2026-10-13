@@ -202,7 +202,7 @@ export default function InventoryNigeria() {
       {showItem && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-2xl bg-[var(--av-surface-elevated)] border p-6">
-            <div className="flex justify-between mb-4"><h2 className="font-semibold">New product</h2><button onClick={() => setShowItem(false)}><X size={18} /></button></div>
+            <div className="flex justify-between mb-4"><h2 className="font-semibold">New product</h2><button onClick={() => setShowItem(false)} aria-label="Close"><X size={18} /></button></div>
             <div className="grid grid-cols-2 gap-3">
               <input className="border rounded-lg p-2 col-span-2" placeholder="Name" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} />
               <input className="border rounded-lg p-2" placeholder="SKU" value={form.sku} onChange={(event) => setForm((state) => ({ ...state, sku: event.target.value }))} />
@@ -219,7 +219,7 @@ export default function InventoryNigeria() {
       {showAdjust && selected && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl bg-[var(--av-surface-elevated)] border p-6">
-            <div className="flex justify-between mb-4"><h2 className="font-semibold">Adjust {selected.name}</h2><button onClick={() => setShowAdjust(false)}><X size={18} /></button></div>
+            <div className="flex justify-between mb-4"><h2 className="font-semibold">Adjust {selected.name}</h2><button onClick={() => setShowAdjust(false)} aria-label="Close"><X size={18} /></button></div>
             <p className="text-sm opacity-60 mb-3">Current stock: {selected.stock ?? 0}. The adjustment and movement ledger are committed atomically.</p>
             <input className="w-full border rounded-lg p-2 mb-3" type="number" step="1" placeholder="Change (+/- units)" value={adjust.change} onChange={(event) => setAdjust((state) => ({ ...state, change: event.target.value }))} />
             <input className="w-full border rounded-lg p-2" placeholder="Reason" value={adjust.reason} onChange={(event) => setAdjust((state) => ({ ...state, reason: event.target.value }))} />

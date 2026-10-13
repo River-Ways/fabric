@@ -1013,7 +1013,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
             <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
               <h3 className="font-semibold">Payslip - {formatDate(selectedPayslip.pay_period, { month: 'long', year: 'numeric' })}</h3>
-              <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-[var(--av-surface-2)] rounded">
+              <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-[var(--av-surface-2)] rounded" aria-label="Close">
                 <X size={20} />
               </button>
             </div>

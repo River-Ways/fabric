@@ -216,7 +216,7 @@ export default function Tickets() {
             <button
               onClick={() => setShowNewTicket(true)}
               className="p-2 rounded-lg avenize-gradient text-white"
-            >
+             aria-label="Add">
               <Plus size={16} />
             </button>
           </div>
@@ -305,7 +305,7 @@ export default function Tickets() {
             <button
               onClick={() => setSelectedTicket(null)}
               className="md:hidden p-2 hover:bg-black/[0.05] rounded-lg"
-            >
+             aria-label="Back">
               <ArrowLeft size={20} />
             </button>
             <div className="flex-1 min-w-0">
@@ -434,7 +434,7 @@ export default function Tickets() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
             <div className="px-6 py-4 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="text-lg font-semibold">New Ticket</h2>
-              <button onClick={() => setShowNewTicket(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={() => setShowNewTicket(false)} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Close">
                 <X size={20} />
               </button>
             </div>

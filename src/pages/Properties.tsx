@@ -395,13 +395,13 @@ export default function PropertiesPage() {
               <button
                 onClick={() => setViewMode('grid')}
                 className={`px-3 py-2 ${viewMode === 'grid' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
-              >
+               aria-label="Grid view">
                 <Grid className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-2 ${viewMode === 'list' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
-              >
+               aria-label="List view">
                 <List className="w-4 h-4" />
               </button>
             </div>
@@ -514,13 +514,13 @@ export default function PropertiesPage() {
                         <button
                           onClick={() => openModal(property)}
                           className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded-lg"
-                        >
+                         aria-label="Edit">
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => deleteProperty(property.id)}
                           className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded-lg"
-                        >
+                         aria-label="Delete">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </>
@@ -583,7 +583,7 @@ export default function PropertiesPage() {
                         <button
                           onClick={() => setSelectedProperty(property)}
                           className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
-                        >
+                         aria-label="View">
                           <Eye className="w-4 h-4" />
                         </button>
                         {canManage && (
@@ -591,13 +591,13 @@ export default function PropertiesPage() {
                             <button
                               onClick={() => openModal(property)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
-                            >
+                             aria-label="Edit">
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => deleteProperty(property.id)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded"
-                            >
+                             aria-label="Delete">
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </>
@@ -621,7 +621,7 @@ export default function PropertiesPage() {
               <button
                 onClick={() => setSelectedProperty(null)}
                 className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
-              >
+               aria-label="Close">
                 <X className="w-5 h-5" />
               </button>
             </div>

@@ -131,7 +131,7 @@ export default function QCDashboard() {
             <button
               onClick={() => setIsOpen(false)}
               className="p-2 rounded-lg hover:bg-black/10"
-            >
+             aria-label="Close">
               <X size={18} />
             </button>
           </div>

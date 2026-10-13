@@ -255,7 +255,7 @@ export default function Calendar() {
           <button
             onClick={prevMonth}
             className="p-2 rounded-xl hover:bg-black/[0.05]"
-          >
+           aria-label="Previous month">
             <ChevronLeft size={20} />
           </button>
           <button
@@ -267,7 +267,7 @@ export default function Calendar() {
           <button
             onClick={nextMonth}
             className="p-2 rounded-xl hover:bg-black/[0.05]"
-          >
+           aria-label="Next month">
             <ChevronRight size={20} />
           </button>
           <button
@@ -326,7 +326,7 @@ export default function Calendar() {
                       openNewEvent(date)
                     }}
                     className="p-1 rounded hover:bg-black/[0.05] opacity-0 group-hover:opacity-100"
-                  >
+                   aria-label="Add">
                     <Plus size={12} />
                   </button>
                 </div>
@@ -430,7 +430,7 @@ export default function Calendar() {
               <button
                 onClick={() => setShowEventModal(false)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
-              >
+               aria-label="Close">
                 <X size={20} />
               </button>
             </div>

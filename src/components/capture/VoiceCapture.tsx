@@ -331,7 +331,7 @@ export default function VoiceCapture({ onComplete, onClose }: Props) {
           <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2">
             <Mic size={18} className="text-[var(--av-primary)]" /> Voice capture
           </h2>
-          <button onClick={handleCancel} className="p-1.5 rounded-lg text-[var(--av-text-tertiary)] hover:bg-[var(--av-surface-2)]">
+          <button onClick={handleCancel} className="p-1.5 rounded-lg text-[var(--av-text-tertiary)] hover:bg-[var(--av-surface-2)]" aria-label="Close">
             <X size={16} />
           </button>
         </div>

@@ -225,7 +225,7 @@ function NewRequestModal({ onClose, onSaved, bid, staffId, showToast }: any) {
       <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-[var(--av-text)]">New purchase request</h2>
-          <button onClick={onClose}><X size={18} className="text-[var(--av-text-muted)]" /></button>
+          <button onClick={onClose} aria-label="Close"><X size={18} className="text-[var(--av-text-muted)]" /></button>
         </div>
         <div className="space-y-3">
           <Field label="Title"><input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]" /></Field>

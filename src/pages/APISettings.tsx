@@ -316,7 +316,7 @@ export default function APISettings() {
                     <button
                       onClick={() => deleteApiKey(key)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
-                    >
+                     aria-label="Delete">
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -430,7 +430,7 @@ export default function APISettings() {
                         <button
                           onClick={() => deleteWebhook(webhook)}
                           className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
-                        >
+                         aria-label="Delete">
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -511,7 +511,7 @@ export default function APISettings() {
                       <button
                         onClick={() => copyToClipboard(newKey)}
                         className="px-3 py-2 rounded-xl border border-black/10 hover:bg-black/10"
-                      >
+                       aria-label="Copy">
                         <Copy size={16} />
                       </button>
                     </div>
@@ -561,7 +561,7 @@ export default function APISettings() {
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-black/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">Create Webhook</h2>
-              <button onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Close">
                 <X size={20} />
               </button>
             </div>

@@ -531,7 +531,7 @@ export default function PayrollPage() {
               <button
                 onClick={() => setShowDetailModal(false)}
                 className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
-              >
+               aria-label="Close">
                 <X className="w-5 h-5" />
               </button>
             </div>

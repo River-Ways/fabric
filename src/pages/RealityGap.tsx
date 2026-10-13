@@ -210,7 +210,7 @@ function NewGapModal({ onClose, onSaved, bid, staffId, showToast }: any) {
       <div className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-[var(--av-text)]">Record a reality gap</h2>
-          <button onClick={onClose}><X size={18} className="text-[var(--av-text-muted)]" /></button>
+          <button onClick={onClose} aria-label="Close"><X size={18} className="text-[var(--av-text-muted)]" /></button>
         </div>
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-3">

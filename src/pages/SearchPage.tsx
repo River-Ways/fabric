@@ -207,7 +207,7 @@ export default function SearchPage() {
             <button
               onClick={() => setQuery('')}
               className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-black/10"
-            >
+             aria-label="Close">
               <X size={20} className="text-black" />
             </button>
           )}

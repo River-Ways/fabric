@@ -400,10 +400,10 @@ function DepartmentRow({
         {/* Actions */}
         {isAdmin && (
           <div className="flex items-center gap-1">
-            <button onClick={onEdit} className="p-2 hover:bg-black/10 rounded-lg">
+            <button onClick={onEdit} className="p-2 hover:bg-black/10 rounded-lg" aria-label="Edit department">
               <Edit2 size={16} className="text-black" />
             </button>
-            <button onClick={onDelete} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg">
+            <button onClick={onDelete} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg" aria-label="Delete department">
               <Trash2 size={16} className="text-[var(--av-danger)]" />
             </button>
           </div>
@@ -439,10 +439,10 @@ function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () =
       {team.code && <span className="text-xs text-black">{team.code}</span>}
       {isAdmin && (
         <div className="flex items-center gap-1">
-          <button onClick={onEdit} className="p-1 hover:bg-black/10 rounded">
+          <button onClick={onEdit} className="p-1 hover:bg-black/10 rounded" aria-label="Edit team">
             <Edit2 size={14} className="text-black" />
           </button>
-          <button onClick={onDelete} className="p-1 hover:bg-[var(--av-danger-soft)] rounded">
+          <button onClick={onDelete} className="p-1 hover:bg-[var(--av-danger-soft)] rounded" aria-label="Delete team">
             <Trash2 size={14} className="text-red-400" />
           </button>
         </div>

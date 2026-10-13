@@ -382,7 +382,7 @@ export default function TimeTracking() {
         <button
           onClick={() => setWeekStart(new Date(weekStart.getTime() - 7 * 24 * 60 * 60 * 1000))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
-        >
+         aria-label="Previous">
           <ChevronLeft size={20} />
         </button>
         <div className="flex items-center gap-3">
@@ -404,7 +404,7 @@ export default function TimeTracking() {
         <button
           onClick={() => setWeekStart(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
-        >
+         aria-label="Next">
           <ChevronRight size={20} />
         </button>
       </div>

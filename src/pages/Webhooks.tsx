@@ -321,7 +321,7 @@ export default function WebhooksPage() {
                 <button
                   onClick={() => copyWebhookUrl(getWebhookUrl())}
                   className="ml-2 text-[var(--av-primary)] hover:text-[var(--av-primary-hover)]"
-                >
+                 aria-label="Copy">
                   <Copy className="w-3 h-3 inline" />
                 </button>
               </p>

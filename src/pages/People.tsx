@@ -606,7 +606,7 @@ export default function People() {
                   Their access will be removed, but their organization’s history stays intact.
                 </p>
               </div>
-              <button onClick={closeOffboarding} disabled={offboarding} className="p-1 hover:bg-black/[0.05] rounded">
+              <button onClick={closeOffboarding} disabled={offboarding} className="p-1 hover:bg-black/[0.05] rounded" aria-label="Close">
                 <X size={20} />
               </button>
             </div>
@@ -682,7 +682,7 @@ export default function People() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold">Edit Functional Roles</h2>
-              <button onClick={cancelEditRoles} className="p-1 hover:bg-black/[0.05] rounded">
+              <button onClick={cancelEditRoles} className="p-1 hover:bg-black/[0.05] rounded" aria-label="Close">
                 <X size={20} />
               </button>
             </div>
@@ -774,7 +774,7 @@ export default function People() {
                 </p>
                 <div className="flex items-center gap-2">
                   <code className="text-xs flex-1 truncate">{lastInviteUrl}</code>
-                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary)]">
+                  <button onClick={() => navigator.clipboard?.writeText(lastInviteUrl).catch(() => {})} className="text-[var(--av-primary)]" aria-label="Copy">
                     <Copy size={14} />
                   </button>
                 </div>
@@ -831,7 +831,7 @@ export default function People() {
                     {r.ok ? <Check size={12} style={{ color: 'var(--av-success, #34A853)' }} /> : <X size={12} style={{ color: 'var(--av-danger, #EA4335)' }} />}
                     <span className="flex-1 truncate">{r.email}</span>
                     {r.ok && r.url && (
-                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary)]">
+                      <button onClick={() => navigator.clipboard?.writeText(r.url!).catch(() => {})} className="text-[var(--av-primary)]" aria-label="Copy">
                         <Copy size={12} />
                       </button>
                     )}

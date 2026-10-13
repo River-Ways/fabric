@@ -466,13 +466,13 @@ export default function Budgets() {
                                   <button
                                     onClick={() => openEditModal(budget)}
                                     className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded-lg"
-                                  >
+                                   aria-label="Edit">
                                     <Edit2 size={18} />
                                   </button>
                                   <button
                                     onClick={() => deleteBudget(budget)}
                                     className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded-lg"
-                                  >
+                                   aria-label="Delete">
                                     <Trash2 size={18} />
                                   </button>
                                 </div>

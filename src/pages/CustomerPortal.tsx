@@ -291,7 +291,7 @@ export default function CustomerPortal() {
                     <button
                       onClick={() => deleteInvitation(invitation)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
-                    >
+                     aria-label="Delete">
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -316,7 +316,7 @@ export default function CustomerPortal() {
                   resetForm()
                 }}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
-              >
+               aria-label="Close">
                 <X size={20} />
               </button>
             </div>
@@ -343,7 +343,7 @@ export default function CustomerPortal() {
                       <button
                         onClick={() => copyLink(newInvitation.token)}
                         className="px-3 py-2 rounded-xl border border-black/10 hover:bg-black/10"
-                      >
+                       aria-label="Copy">
                         <Copy size={16} />
                       </button>
                     </div>

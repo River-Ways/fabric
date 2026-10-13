@@ -497,7 +497,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
           <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl my-8">
             <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
               <h2 className="text-lg font-semibold">New Automation</h2>
-              <button onClick={resetBuilder} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={resetBuilder} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Close">
                 <X size={20} />
               </button>
             </div>
@@ -746,7 +746,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 <h2 className="font-semibold">Automation Runs</h2>
                 <p className="text-sm text-black">{selectedAutomation.name}</p>
               </div>
-              <button onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Close">
                 <X size={20} />
               </button>
             </div>

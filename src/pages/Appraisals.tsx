@@ -301,7 +301,7 @@ export default function AppraisalsPage() {
                 type="button"
                 onClick={() => onChange(star)}
                 className="focus:outline-none"
-              >
+               aria-label="Set rating">
                 <Star className={`w-5 h-5 ${star <= value ? 'text-amber-400 fill-amber-400' : 'text-[var(--av-text-disabled)]'}`} />
               </button>
             ))}

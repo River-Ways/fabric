@@ -529,13 +529,13 @@ export default function DocumentsHub() {
             <button
               onClick={() => setViewMode('grid')}
               className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-white shadow-sm' : ''}`}
-            >
+             aria-label="Grid view">
               <Grid size={18} className={viewMode === 'grid' ? 'text-[var(--av-primary)]' : 'text-black/40'} />
             </button>
             <button
               onClick={() => setViewMode('list')}
               className={`p-2 rounded-lg transition ${viewMode === 'list' ? 'bg-white shadow-sm' : ''}`}
-            >
+             aria-label="List view">
               <List size={18} className={viewMode === 'list' ? 'text-[var(--av-primary)]' : 'text-black/40'} />
             </button>
           </div>

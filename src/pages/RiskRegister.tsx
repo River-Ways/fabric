@@ -201,8 +201,8 @@ function RiskRow({ risk, onEdit, onDelete, onStatusChange }: {
             className="text-[10px] px-1.5 py-1 rounded-lg border border-[var(--av-border)] bg-white capitalize outline-none">
             {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-          <button onClick={onEdit} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-primary)]"><Edit2 size={14} /></button>
-          <button onClick={onDelete} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-danger)]"><Trash2 size={14} /></button>
+          <button onClick={onEdit} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-primary)]" aria-label="Edit risk"><Edit2 size={14} /></button>
+          <button onClick={onDelete} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-danger)]" aria-label="Delete risk"><Trash2 size={14} /></button>
         </div>
       </div>
     </div>
@@ -255,7 +255,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
       <div className="bg-white rounded-2xl shadow-[var(--av-shadow-lg)] w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
           <h3 className="text-sm font-semibold text-[var(--av-text)]">{risk ? 'Edit Risk' : 'New Risk'}</h3>
-          <button onClick={onClose} className="p-1 rounded-lg text-[var(--av-text-muted)]"><X size={16} /></button>
+          <button onClick={onClose} className="p-1 rounded-lg text-[var(--av-text-muted)]" aria-label="Close"><X size={16} /></button>
         </div>
         <div className="p-4">
           <div className="mb-3">

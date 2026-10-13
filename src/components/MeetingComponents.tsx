@@ -96,7 +96,7 @@ export function AttendeeSelector({ allStaff, selectedAttendees, onAttendeesChang
               <button 
                 onClick={() => removeAttendee(attendee.id)}
                 className="p-0.5 rounded-full hover:bg-black/10"
-              >
+               aria-label="Close">
                 <X size={14} style={{ color: BRAND.textMuted }} />
               </button>
             </div>
@@ -220,7 +220,7 @@ export function AgendaBuilder({ items, onChange }: AgendaBuilderProps) {
               min={1}
             />
             <span className="text-xs" style={{ color: BRAND.textMuted }}>min</span>
-            <button onClick={() => removeItem(item.id)} className="p-1">
+            <button onClick={() => removeItem(item.id)} className="p-1" aria-label="Close">
               <X size={16} style={{ color: BRAND.textMuted }} />
             </button>
           </div>
@@ -242,7 +242,7 @@ export function AgendaBuilder({ items, onChange }: AgendaBuilderProps) {
           onClick={addItem}
           className="px-4 py-2.5 rounded-xl text-white text-sm font-medium"
           style={{ backgroundColor: BRAND.primary }}
-        >
+         aria-label="Add agenda item">
           <Plus size={18} />
         </button>
       </div>
@@ -533,14 +533,14 @@ export function MeetingDetailHeader({
             onClick={onEdit}
             className="p-2.5 rounded-xl"
             style={{ backgroundColor: BRAND.surface }}
-          >
+           aria-label="Edit">
             <Edit3 size={18} style={{ color: BRAND.textMuted }} />
           </button>
           <button
             onClick={onDelete}
             className="p-2.5 rounded-xl"
             style={{ backgroundColor: 'rgba(234, 67, 53, 0.1)' }}
-          >
+           aria-label="Delete">
             <Trash2 size={18} style={{ color: BRAND.danger }} />
           </button>
         </div>

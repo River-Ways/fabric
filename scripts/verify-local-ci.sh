@@ -121,6 +121,7 @@ run_gate "lint"                 "lint"                 npm run lint
 run_gate "security:all"         "security"             npm run security:all
 run_gate "infrastructure security" "infrastructure-security" node scripts/security/audit-infrastructure.mjs
 run_gate "discovery contract" "discovery-contract" python3 scripts/verify_discovery_contract.py
+run_gate "public shell"         "public-shell"         node scripts/check_public_shell.mjs
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py

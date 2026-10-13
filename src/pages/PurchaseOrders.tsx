@@ -528,7 +528,7 @@ export default function PurchaseOrders() {
                     {fmtMoney(Number(line.quantity) * Number(line.unit_price))}
                   </span>
                   {form.lines.length > 1 && (
-                    <button type="button" onClick={() => removeLine(idx)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition">
+                    <button type="button" onClick={() => removeLine(idx)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" aria-label="Close">
                       <X size={16} className="text-[var(--av-danger)]" />
                     </button>
                   )}

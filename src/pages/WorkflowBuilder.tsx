@@ -409,13 +409,13 @@ export default function WorkflowBuilderPage() {
                   <button
                     onClick={() => editWorkflow(workflow)}
                     className="p-2 rounded-lg hover:bg-black/10"
-                  >
+                   aria-label="Edit">
                     <Edit2 size={18} />
                   </button>
                   <button
                     onClick={() => handleDeleteWorkflow(workflow.id)}
                     className="p-2 rounded-lg hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]"
-                  >
+                   aria-label="Delete">
                     <Trash2 size={18} />
                   </button>
                 </div>
@@ -540,7 +540,7 @@ export default function WorkflowBuilderPage() {
                         <button
                           onClick={() => removeStep(step.id)}
                           className="p-1.5 rounded hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]"
-                        >
+                         aria-label="Delete">
                           <Trash2 size={16} />
                         </button>
                       </div>

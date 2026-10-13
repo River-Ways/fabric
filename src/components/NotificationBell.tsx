@@ -245,7 +245,7 @@ export default function NotificationBell() {
               {unreadCount > 0 && (
                 <button onClick={markAllAsRead} className="text-xs text-[var(--av-primary)] hover:text-[var(--av-primary)] font-medium">Mark all read</button>
               )}
-              <button onClick={() => setIsOpen(false)} className="p-1 rounded-lg hover:bg-black/5"><X size={16} className="text-black/40" /></button>
+              <button onClick={() => setIsOpen(false)} className="p-1 rounded-lg hover:bg-black/5" aria-label="Close"><X size={16} className="text-black/40" /></button>
             </div>
           </div>
 
@@ -275,7 +275,7 @@ export default function NotificationBell() {
                       {notification.message && <p className="text-xs text-black/50 line-clamp-2 mt-0.5">{notification.message}</p>}
                       <p className="text-xs text-black/30 mt-1">{formatTime(notification.created_at)}</p>
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); dismissNotification(notification.id) }} className="p-1 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"><X size={14} className="text-black/30" /></button>
+                    <button onClick={(e) => { e.stopPropagation(); dismissNotification(notification.id) }} className="p-1 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity" aria-label="Close"><X size={14} className="text-black/30" /></button>
                   </>
                 )
                 return notification.link ? (

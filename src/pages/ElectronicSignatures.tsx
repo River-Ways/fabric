@@ -680,7 +680,7 @@ export default function ElectronicSignatures() {
                       type="button"
                       onClick={() => removeSigner(index)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-xl transition"
-                    >
+                     aria-label="Delete">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
                   )}

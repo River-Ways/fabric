@@ -381,7 +381,7 @@ export default function Chat() {
             <button
               onClick={() => setSelectedChannel(null)}
               className="md:hidden p-1 hover:bg-black/[0.05] rounded"
-            >
+             aria-label="Back">
               <ArrowLeft size={20} />
             </button>
             <div className="flex items-center gap-2">
@@ -437,7 +437,7 @@ export default function Chat() {
                                 <button
                                   onClick={() => deleteMessage(msg.id)}
                                   className="opacity-0 group-hover:opacity-100 text-xs text-[var(--av-danger)] hover:text-[var(--av-danger)] transition"
-                                >
+                                 aria-label="Delete">
                                   <Trash2 size={12} />
                                 </button>
                               )}
@@ -453,7 +453,7 @@ export default function Chat() {
                               <button
                                 onClick={() => setShowEmojiPicker(showEmojiPicker === msg.id ? null : msg.id)}
                                 className="text-xs text-[var(--av-text)] hover:text-[var(--av-text)] transition"
-                              >
+                               aria-label="Add reaction">
                                 <Smile size={14} />
                               </button>
                               {showEmojiPicker === msg.id && (
@@ -508,7 +508,7 @@ export default function Chat() {
                 onClick={sendMessage}
                 disabled={!newMessage.trim()}
                 className="p-3 rounded-xl avenize-gradient text-white disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition"
-              >
+               aria-label="Send message">
                 <Send size={18} />
               </button>
             </div>
@@ -534,11 +534,11 @@ export default function Chat() {
       )}
 
       {showDirectPicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)} aria-label="Close"><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
       )}
 
       {showDocumentPicker && selectedChannel && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">Share a document</h3><p className="text-xs text-[var(--av-text-secondary)]">The document will appear inside this conversation.</p></div><button onClick={() => setShowDocumentPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{documents.length === 0 ? <div className="py-8 text-center text-sm text-[var(--av-text-secondary)]">No active company documents yet.</div> : documents.map(d => <button key={d.id} onClick={() => void shareDocument(d)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><FileText size={18} className="text-[var(--av-primary)]"/><div><div className="text-sm font-medium">{d.title}</div><div className="text-xs text-[var(--av-text-secondary)]">{d.document_type || 'Document'} · View</div></div></button>)}</div></div></div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">Share a document</h3><p className="text-xs text-[var(--av-text-secondary)]">The document will appear inside this conversation.</p></div><button onClick={() => setShowDocumentPicker(false)} aria-label="Close"><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{documents.length === 0 ? <div className="py-8 text-center text-sm text-[var(--av-text-secondary)]">No active company documents yet.</div> : documents.map(d => <button key={d.id} onClick={() => void shareDocument(d)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><FileText size={18} className="text-[var(--av-primary)]"/><div><div className="text-sm font-medium">{d.title}</div><div className="text-xs text-[var(--av-text-secondary)]">{d.document_type || 'Document'} · View</div></div></button>)}</div></div></div>
       )}
 
       {/* Contextual Feature Suggestions */}

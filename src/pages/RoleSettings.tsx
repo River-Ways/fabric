@@ -210,13 +210,13 @@ export default function RoleSettings() {
               onClick={createRole}
               disabled={saving || !newRoleName.trim()}
               className="p-2 bg-[var(--av-success-soft)]0 text-white rounded-lg disabled:opacity-50"
-            >
+             aria-label="Create role">
               <Check size={18} />
             </button>
             <button
               onClick={() => { setShowNewForm(false); setNewRoleName(''); }}
               className="p-2 hover:bg-black/[0.05] rounded-lg"
-            >
+             aria-label="Close">
               <X size={18} />
             </button>
           </div>

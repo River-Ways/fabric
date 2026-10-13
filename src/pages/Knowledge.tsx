@@ -353,7 +353,7 @@ export default function Knowledge() {
                 }
               }}
               className="p-1 hover:bg-black/[0.05] rounded text-black hover:text-black"
-            >
+             aria-label="Add">
               <Plus size={14} />
             </button>
           </div>
@@ -380,7 +380,7 @@ export default function Knowledge() {
             <button
               onClick={() => setShowNewPage(true)}
               className="p-1 hover:bg-black/[0.05] rounded text-black hover:text-black"
-            >
+             aria-label="Add">
               <Plus size={14} />
             </button>
           </div>
@@ -433,13 +433,13 @@ export default function Knowledge() {
               <button
                 onClick={() => { setSelectedPage(null); setEditingPage(null) }}
                 className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60 md:hidden"
-              >
+               aria-label="Back">
                 <ArrowLeft size={18} />
               </button>
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60 hidden md:block"
-              >
+               aria-label="Read">
                 <Book size={18} />
               </button>
               <div className="flex-1" />

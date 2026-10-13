@@ -114,7 +114,7 @@ export default function MeetingReportView() {
             onClick={() => navigate(`/app/meetings/${meetingId}/intelligence`)}
             className="p-2 rounded-lg"
             style={{ color: BRAND.textSecondary }}
-          >
+           aria-label="Back">
             <ArrowLeft size={20} />
           </button>
           <div className="flex-1">

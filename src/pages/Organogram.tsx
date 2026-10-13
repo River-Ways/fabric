@@ -626,10 +626,10 @@ export default function Organogram() {
                 <button onClick={() => navigate(`/app/staff/${selectedNode.staff_id}`)} className="flex-1 py-2 rounded-lg avenize-gradient text-white text-sm font-medium">
                   View Full Profile
                 </button>
-                <button onClick={() => navigate('/app/chat')} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
+                <button onClick={() => navigate('/app/chat')} className="px-4 py-2 rounded-lg border border-[var(--av-border)]" aria-label="Message">
                   <MessageSquare size={16} />
                 </button>
-                <button onClick={() => window.location.href = `mailto:${selectedNode.email}`} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
+                <button onClick={() => window.location.href = `mailto:${selectedNode.email}`} className="px-4 py-2 rounded-lg border border-[var(--av-border)]" aria-label="Send email">
                   <Mail size={16} />
                 </button>
               </div>
