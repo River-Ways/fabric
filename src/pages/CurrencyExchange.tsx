@@ -18,6 +18,10 @@ interface ExchangeRate {
   created_at: string
 }
 
+const isEffectiveRate = (rate: ExchangeRate, asOf = new Date().toISOString().slice(0, 10)) =>
+  rate.effective_from <= asOf && (!rate.effective_to || rate.effective_to >= asOf) &&
+  Number.isFinite(Number(rate.rate)) && Number(rate.rate) > 0
+
 const CURRENCIES = [
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', flag: '🇳🇬' },
   { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
@@ -87,16 +91,17 @@ export default function CurrencyExchangePage() {
       return
     }
 
-    const rate = rates.find(r => 
-      r.base_currency === fromCurrency && r.target_currency === toCurrency
+    const asOf = new Date().toISOString().slice(0, 10)
+    const rate = rates.find(r =>
+      r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveRate(r, asOf)
     )
 
     if (rate) {
       setConvertedAmount(amount * Number(rate.rate))
     } else {
       // Try inverse
-      const inverseRate = rates.find(r => 
-        r.base_currency === toCurrency && r.target_currency === fromCurrency
+      const inverseRate = rates.find(r =>
+        r.base_currency === toCurrency && r.target_currency === fromCurrency && isEffectiveRate(r, asOf)
       )
       if (inverseRate) {
         setConvertedAmount(amount / Number(inverseRate.rate))
@@ -262,9 +267,9 @@ export default function CurrencyExchangePage() {
         </div>
 
         {/* Current Rate */}
-        {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency) && (
+        {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveRate(r)) && (
           <div className="mt-4 p-3 bg-black/[0.02] rounded-lg text-sm text-black">
-            1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency)?.rate} {toCurrency}
+            1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveRate(r))?.rate} {toCurrency}
           </div>
         )}
       </div>
