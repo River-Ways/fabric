@@ -54,7 +54,7 @@ export default function BuilderDashboardPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--av-text-muted)]" />
       </div>
     )
   }
@@ -62,9 +62,9 @@ export default function BuilderDashboardPage() {
   if (error || !data) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <h1 className="text-xl font-semibold text-gray-900 mb-4">Builder Dashboard</h1>
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-6">
-          <p className="text-sm text-gray-600">{error || 'No platform analytics available yet.'}</p>
+        <h1 className="text-xl font-semibold text-[var(--av-text)] mb-4">Builder Dashboard</h1>
+        <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-6">
+          <p className="text-sm text-[var(--av-text-secondary)]">{error || 'No platform analytics available yet.'}</p>
         </div>
       </div>
     )
@@ -76,7 +76,7 @@ export default function BuilderDashboardPage() {
       <div className="max-w-3xl mx-auto px-4 py-12">
         <div className="flex items-center gap-3 mb-4">
           <Lock className="w-6 h-6 text-[var(--av-warning)]" />
-          <h1 className="text-xl font-semibold text-gray-900">Builder Dashboard</h1>
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">Builder Dashboard</h1>
         </div>
         <div className="rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-6">
           <ShieldCheck className="w-8 h-8 text-[var(--av-warning)] mb-3" />
@@ -102,11 +102,11 @@ export default function BuilderDashboardPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900 flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-[var(--av-text)] flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-[var(--av-primary)]" />
             Builder Dashboard
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
             Platform-wide patterns across all businesses — aggregate only, for product decisions.
           </p>
         </div>
@@ -125,8 +125,8 @@ export default function BuilderDashboardPage() {
 
       {/* Onboarding conversion */}
       {oc && (
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+        <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-[var(--av-success)]" />
             Onboarding Conversion (All Businesses)
           </h2>
@@ -151,12 +151,12 @@ export default function BuilderDashboardPage() {
       )}
 
       {/* Cross-business module adoption */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
           <Activity className="w-4 h-4 text-[var(--av-primary)]" />
           Module Adoption (Platform-Wide)
         </h2>
-        <p className="text-xs text-gray-500 mb-3">
+        <p className="text-xs text-[var(--av-text-secondary)] mb-3">
           How many businesses actually touch each module — the empirical "which of the 61 modules get used" data, independent of entitlements.
         </p>
         {cba.length === 0 ? (
@@ -168,12 +168,12 @@ export default function BuilderDashboardPage() {
               return (
                 <div key={m.module_key} className="space-y-1">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-gray-900 capitalize">{m.module_key.replace(/_/g, ' ')}</span>
-                    <span className="text-gray-500">
+                    <span className="font-medium text-[var(--av-text)] capitalize">{m.module_key.replace(/_/g, ' ')}</span>
+                    <span className="text-[var(--av-text-secondary)]">
                       {m.businesses_touching} business{m.businesses_touching === 1 ? '' : 'es'} · {m.total_events} events
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-[var(--av-surface-3)] rounded-full overflow-hidden">
                     <div className="h-full bg-[var(--av-primary-soft)] rounded-full" style={{ width: `${(m.businesses_touching / max) * 100}%` }} />
                   </div>
                 </div>
@@ -184,12 +184,12 @@ export default function BuilderDashboardPage() {
       </section>
 
       {/* Sector × module adoption */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
           <Globe className="w-4 h-4 text-[var(--av-primary)]600" />
           Sector × Module Adoption
         </h2>
-        <p className="text-xs text-gray-500 mb-3">
+        <p className="text-xs text-[var(--av-text-secondary)] mb-3">
           Which sectors adopt which modules — product-market signal. "Selecting" = chosen at setup; "using" = touched in 30 days. Adoption rate = using / selecting.
         </p>
         {smu.length === 0 ? (
@@ -198,7 +198,7 @@ export default function BuilderDashboardPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-xs text-gray-500">
+                <tr className="border-b border-[var(--av-border)] text-xs text-[var(--av-text-secondary)]">
                   <th className="text-left py-2 pr-4 font-medium">Sector</th>
                   <th className="text-left py-2 pr-4 font-medium">Module</th>
                   <th className="text-right py-2 pr-4 font-medium">Selecting</th>
@@ -208,18 +208,18 @@ export default function BuilderDashboardPage() {
               </thead>
               <tbody>
                 {smu.slice(0, 20).map((s, i) => (
-                  <tr key={i} className="border-b border-gray-100 last:border-0">
-                    <td className="py-2 pr-4 text-gray-900">{s.industry}</td>
-                    <td className="py-2 pr-4 text-gray-700 capitalize">{s.module_key.replace(/_/g, ' ')}</td>
-                    <td className="py-2 pr-4 text-right text-gray-600">{s.businesses_selecting}</td>
-                    <td className="py-2 pr-4 text-right text-gray-600">{s.businesses_using}</td>
+                  <tr key={i} className="border-b border-[var(--av-border)] last:border-0">
+                    <td className="py-2 pr-4 text-[var(--av-text)]">{s.industry}</td>
+                    <td className="py-2 pr-4 text-[var(--av-text)] capitalize">{s.module_key.replace(/_/g, ' ')}</td>
+                    <td className="py-2 pr-4 text-right text-[var(--av-text-secondary)]">{s.businesses_selecting}</td>
+                    <td className="py-2 pr-4 text-right text-[var(--av-text-secondary)]">{s.businesses_using}</td>
                     <td className="py-2 text-right">
                       {s.adoption_rate != null ? (
                         <span className={s.adoption_rate < 30 ? 'text-[var(--av-warning)] font-medium' : 'text-[var(--av-success)] font-medium'}>
                           {s.adoption_rate}%
                         </span>
                       ) : (
-                        <span className="text-gray-400">—</span>
+                        <span className="text-[var(--av-text-muted)]">—</span>
                       )}
                     </td>
                   </tr>
@@ -234,8 +234,8 @@ export default function BuilderDashboardPage() {
       </section>
 
       {/* Honest product-gap note (#16 items 4-7, blocked) */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
+      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-semibold text-[var(--av-text)] mb-2 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-[var(--av-warning)]" />
           What this dashboard cannot tell you yet
         </h2>
@@ -247,7 +247,7 @@ export default function BuilderDashboardPage() {
         </ClaimNote>
       </section>
 
-      <div className="flex items-center gap-2 text-xs text-gray-400 pt-2">
+      <div className="flex items-center gap-2 text-xs text-[var(--av-text-muted)] pt-2">
         <Users className="w-3 h-3" />
         <span>Builder dashboard — platform-operator surface. Aggregate only, no business PII.</span>
       </div>
@@ -256,10 +256,10 @@ export default function BuilderDashboardPage() {
 }
 
 function Stat({ label, value, tone }: { label: string; value: number | string; tone?: 'green' | 'amber' }) {
-  const color = tone === 'green' ? 'text-[var(--av-success)]' : tone === 'amber' ? 'text-[var(--av-warning)]' : 'text-gray-900'
+  const color = tone === 'green' ? 'text-[var(--av-success)]' : tone === 'amber' ? 'text-[var(--av-warning)]' : 'text-[var(--av-text)]'
   return (
     <div>
-      <div className="text-xs text-gray-500">{label}</div>
+      <div className="text-xs text-[var(--av-text-secondary)]">{label}</div>
       <div className={`text-lg font-semibold ${color}`}>{value}</div>
     </div>
   )
