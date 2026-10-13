@@ -77,21 +77,25 @@ public SSO provider lookup returns `[]` for every tenant with a real slug. Live
 `probe` of `sso_providers` confirms the legacy 014 catalog shape
 (`provider_type`/`name`/`is_enabled`), not the canonical per-business shape.
 
-### Schema defects (5 — separate, more serious class)
+### Schema defects (6 — FIXED in this branch)
 
-These are frontend references to columns **no migration ever creates**. They are
-NOT fixed by applying migrations and are tracked here rather than silently
-"repaired" (some are deliberate: migration comments state `invoices has no
-contact_id` and the intelligence code uses `client_name` instead).
+These were frontend references to columns **no migration ever creates** — real
+broken code paths, not drift, so applying migrations could not fix them. Each was
+corrected against the canonical column and re-verified (the SCHEMA_DEFECT class
+is now 0):
 
-| table.column | note |
-| --- | --- |
-| approvals.data | no migration defines it |
-| crm_pipeline_stages.is_closed | no migration defines it |
-| crm_pipeline_stages.is_won | no migration defines it |
-| crm_pipeline_stages.stage_key | no migration defines it |
-| invoices.contact_id | deliberately absent; 085/086/087 comments confirm |
-| market_intelligence_signals.subsidiary_id | no migration defines it |
+| table.column (was) | real column | fixed in |
+| --- | --- | --- |
+| approvals.data | approvals.amount | src/pages/CompanyHome.tsx |
+| crm_pipeline_stages.stage_key / is_closed / is_won | key / stage_type | src/lib/subsidiaryCRM.ts |
+| invoices.contact_id | invoices.client_name | src/pages/SelfAudit.tsx |
+| market_intelligence_signals.subsidiary_id | business_id | src/lib/marketIntelligenceQuery.ts |
+
+`CompanyHome.tsx` and `SelfAudit.tsx` are live pages: the broken select failed the
+whole query, so pending approvals never reached the home page and the self-audit
+silently reported no invoice findings. Both now return data. `subsidiaryCRM.ts`
+and `marketIntelligenceQuery.ts` are currently unimported, so they were latent
+defects rather than live breakage — fixed because a future import would break.
 
 ## Repair plan (owner action)
 
@@ -103,13 +107,13 @@ contact_id` and the intelligence code uses `client_name` instead).
    `20260903150000_production_contract_reconciliation.sql`, …) are idempotent.
 2. Re-run `APP_URL=https://avenize.com bash scripts/verify-production.sh` and
    confirm both failing checks clear.
-3. Decide the 5 `SCHEMA_DEFECT` references: either add the columns in a
-   migration or remove the frontend reference. `invoices.contact_id` should be
-   resolved by removing the reference (the canonical attribution is
-   `client_name`).
+3. `comment_attachments` and the 16 remaining columns are all
+   `DEPLOYMENT_DRIFT` — applying the chain clears them. The `SCHEMA_DEFECT`
+   class is already 0 (fixed in this branch).
 
 ## What this does not change
 
 The `SCHEMA_DEFECT` and `DEPLOYMENT_DRIFT` split is what makes the production
-gate actionable: applying migrations clears the drift, and the remaining five
-are a small, named code decision — not an unknown.
+gate actionable: applying migrations clears the drift, and the schema-defect
+class (real broken code) is fixed and re-verified. After the apply, the
+production gate should report **0 failing checks**.

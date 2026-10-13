@@ -31,14 +31,29 @@ export async function getSubsidiaryCRMConfiguration(businessId: string) {
       .eq('business_id', businessId)
       .maybeSingle(),
     supabase
+      // The table stores `key` and `stage_type`; there is no stage_key/is_closed/
+      // is_won column. Selecting them failed the whole query, so the subsidiary
+      // pipeline never loaded. Map the real columns to the CRMStage shape here.
       .from('crm_pipeline_stages')
-      .select('id, business_id, name, stage_key, position, probability, color, is_closed, is_won')
+      .select('id, business_id, name, key, position, probability, color, stage_type')
       .eq('business_id', businessId)
       .order('position', { ascending: true }),
   ])
 
   if (configResult.error) throw configResult.error
   if (stagesResult.error) throw stagesResult.error
+
+  const stages: CRMStage[] = ((stagesResult.data ?? []) as any[]).map((s) => ({
+    id: s.id,
+    business_id: s.business_id,
+    name: s.name,
+    stage_key: s.key,
+    position: s.position,
+    probability: s.probability,
+    color: s.color,
+    is_closed: s.stage_type === 'won' || s.stage_type === 'lost',
+    is_won: s.stage_type === 'won',
+  }))
 
   return {
     config: (configResult.data ?? {
@@ -48,7 +63,7 @@ export async function getSubsidiaryCRMConfiguration(businessId: string) {
       custom_fields: {},
       automation_rules: [],
     }) as CRMConfiguration,
-    stages: (stagesResult.data ?? []) as CRMStage[],
+    stages,
   }
 }
 
@@ -68,13 +83,12 @@ export async function ensureSubsidiaryPipeline(businessId: string) {
   const { error } = await supabase.from('crm_pipeline_stages').insert(
     DEFAULT_CRM_STAGES.map((stage) => ({
       business_id: businessId,
-      stage_key: stage.key,
+      key: stage.key,
       name: stage.name,
       position: stage.sort_order,
       probability: stage.probability,
       color: stage.color,
-      is_closed: stage.key === 'won' || stage.key === 'lost',
-      is_won: stage.key === 'won',
+      stage_type: stage.key === 'won' ? 'won' : stage.key === 'lost' ? 'lost' : 'open',
     })),
   )
 

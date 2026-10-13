@@ -3,8 +3,8 @@
   "summary": {
     "probed": 600,
     "ok": 0,
-    "drift": 22,
-    "unknown": 578
+    "drift": 16,
+    "unknown": 584
   },
   "column_drift": [
     {
@@ -12,12 +12,6 @@
       "column": "entity_type",
       "defined_in": "038_critical_infrastructure.sql",
       "kind": "DEPLOYMENT_DRIFT"
-    },
-    {
-      "table": "approvals",
-      "column": "data",
-      "defined_in": null,
-      "kind": "SCHEMA_DEFECT"
     },
     {
       "table": "business_branding",
@@ -74,24 +68,6 @@
       "kind": "DEPLOYMENT_DRIFT"
     },
     {
-      "table": "crm_pipeline_stages",
-      "column": "is_closed",
-      "defined_in": null,
-      "kind": "SCHEMA_DEFECT"
-    },
-    {
-      "table": "crm_pipeline_stages",
-      "column": "is_won",
-      "defined_in": null,
-      "kind": "SCHEMA_DEFECT"
-    },
-    {
-      "table": "crm_pipeline_stages",
-      "column": "stage_key",
-      "defined_in": null,
-      "kind": "SCHEMA_DEFECT"
-    },
-    {
       "table": "demand_activity",
       "column": "action",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
@@ -120,18 +96,6 @@
       "column": "lead_id",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
       "kind": "DEPLOYMENT_DRIFT"
-    },
-    {
-      "table": "invoices",
-      "column": "contact_id",
-      "defined_in": null,
-      "kind": "SCHEMA_DEFECT"
-    },
-    {
-      "table": "market_intelligence_signals",
-      "column": "subsidiary_id",
-      "defined_in": null,
-      "kind": "SCHEMA_DEFECT"
     },
     {
       "table": "meeting_captures",
