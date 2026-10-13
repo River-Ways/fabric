@@ -79,11 +79,11 @@ export default function Login() {
     }
   }
 
-  const resolveDestination = (state: MembershipState): string =>
-    resolvePostLoginDestination(
-      searchParams.get('redirect') ?? consumePendingPostLoginDestination(),
-      state,
-    )
+  const resolveDestination = (state: MembershipState): string => {
+    const explicitRedirect = searchParams.get('redirect')
+    const pendingRedirect = consumePendingPostLoginDestination()
+    return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
+  }
 
   useEffect(() => {
     const checkSession = async () => {
