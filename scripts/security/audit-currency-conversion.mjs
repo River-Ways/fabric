@@ -25,6 +25,7 @@ if (!/exchange_rates_rate_positive_check/.test(migration) ||
   failures.push('database must reject nonpositive rates without making legacy NULL rows block migration')
 }
 if (!/newRate\.rate <= 0/.test(page) || !/newRate\.base_currency === newRate\.target_currency/.test(page)) failures.push('rate editor must reject nonpositive rates and identical currency pairs')
+if (!/const isEffectiveRate = \(rate: ExchangeRate/.test(page) || !/effective_from <= asOf/.test(page) || !/effective_to >= asOf/.test(page)) failures.push('converter must ignore rates outside their effective date window')
 if (!/min="0\.00000001"/.test(page)) failures.push('rate editor must expose a positive minimum')
 
 if (failures.length) {
