@@ -13,6 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
+import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -150,7 +151,7 @@ export default function AuthCallback() {
         const provider = exchangedSession.user.user_metadata?.provider
         if (provider === 'google' || provider === 'github') trackLogin(provider)
       }
-      navigate('/app', { replace: true })
+      navigate(membership === 'member' ? consumePostAuthRedirect('/app') : '/app', { replace: true })
       return
     }
 
@@ -182,7 +183,7 @@ export default function AuthCallback() {
       if (!result.ok) {
         if (result.reason === 'already_member') {
           await refreshStaff()
-          navigate('/app', { replace: true })
+          navigate(consumePostAuthRedirect('/app'), { replace: true })
           return
         }
         if (result.reason === 'unavailable') {
@@ -193,7 +194,7 @@ export default function AuthCallback() {
         return
       }
       await refreshStaff()
-      navigate('/app', { replace: true })
+      navigate(consumePostAuthRedirect('/app'), { replace: true })
       return
     }
 
