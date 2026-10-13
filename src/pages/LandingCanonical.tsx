@@ -129,7 +129,7 @@ export default function LandingCanonical() {
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
-              <span><ShieldCheck size={14} />Business data isolation</span>
+              <span><ShieldCheck size={14} />Workspace data stays separate</span>
             </div>
           </div>
 
