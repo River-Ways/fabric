@@ -1,4 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import MarketingFooter from '../components/MarketingFooter'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -128,7 +129,7 @@ export default function LandingCanonical() {
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
-              <span><ShieldCheck size={14} />Business data isolation</span>
+              <span><ShieldCheck size={14} />Workspace data stays separate</span>
             </div>
           </div>
 
@@ -227,6 +228,21 @@ export default function LandingCanonical() {
         </div>
       </section>
 
+
+      <section className="av-home-section av-home-section--soft" aria-labelledby="real-businesses-title">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid gap-4 lg:grid-cols-[.8fr_1.2fr] lg:items-end" data-home-reveal>
+            <div><p className="av-home-eyebrow">Built around real work</p><h2 id="real-businesses-title" className="av-home-section-title">For the people moving business forward.</h2></div>
+            <p className="av-home-section-copy">Behind every customer, project and financial decision are people doing the work. Avenize gives them a clearer way to work together.</p>
+          </div>
+          <div className="mt-8 grid gap-5 md:grid-cols-3" data-home-reveal>
+            <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/30688591/pexels-photo-30688591.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two professionals discussing work in a modern Lagos office" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[#111318]">See the whole business</p><p className="mt-1 text-sm leading-6 text-black/60">Bring people, customers, work and money into one operating picture.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/professional-interview-in-modern-lagos-office-30688591/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
+            <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/30677714/pexels-photo-30677714.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="A diverse business team collaborating in an office in Lagos" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[#111318]">Work as one team</p><p className="mt-1 text-sm leading-6 text-black/60">Keep ownership, decisions and next steps visible across teams.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/diverse-team-in-business-meeting-at-lagos-office-30677714/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
+            <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/3869649/pexels-photo-3869649.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="African women working together in an office meeting" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[#111318]">Make better decisions</p><p className="mt-1 text-sm leading-6 text-black/60">Give people the context they need to move with confidence.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/office-team-having-a-meeting-3869649/" target="_blank" rel="noreferrer">Photo by PICHA Stock on Pexels</a></figcaption></figure>
+          </div>
+        </div>
+      </section>
+
       <section className="av-home-section">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-end" data-home-reveal>
@@ -256,6 +272,7 @@ export default function LandingCanonical() {
           </div>
         </div>
       </section>
+      <MarketingFooter />
     </main>
   )
 }

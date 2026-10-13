@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import MarketingFooter from '../components/MarketingFooter'
+import { AvenizeMark } from '../components/AvenizeMark'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Calculator, CheckCircle2, Gauge, LineChart, LockKeyhole, Sparkles } from 'lucide-react'
 import { captureAttribution } from '../lib/attribution'
@@ -33,10 +35,11 @@ export default function GrowthTools() {
   const selected = tools.find((tool) => tool.id === active) ?? tools[0]
 
   return (
-    <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
+    <div>
+      <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
       <header className="border-b border-[var(--av-border)] bg-white/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
-          <Link to="/" className="font-semibold tracking-tight text-lg">Avenize</Link>
+          <Link to="/" className="inline-flex items-center gap-2 font-semibold tracking-tight text-lg"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
           <div className="flex items-center gap-2">
             <Link to="/pricing" className="hidden sm:inline-flex min-h-10 items-center px-3 text-sm text-[var(--av-text-secondary)]">Pricing</Link>
             <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">
@@ -112,7 +115,9 @@ export default function GrowthTools() {
           </Link>
         </div>
       </section>
-    </main>
+      </main>
+      <MarketingFooter />
+    </div>
   )
 }
 
