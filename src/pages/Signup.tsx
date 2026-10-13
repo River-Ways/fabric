@@ -62,7 +62,8 @@ export default function Signup() {
 
   useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
-  useEffect(() => { rememberPostAuthRedirect(searchParams.get('redirect')) }, [searchParams])
+  const postAuthRedirect = searchParams.get('redirect')
+  useEffect(() => { rememberPostAuthRedirect(postAuthRedirect) }, [postAuthRedirect])
 
   useEffect(() => {
     if (loading || step !== 'form' || error || !session) return
