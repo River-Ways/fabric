@@ -267,7 +267,7 @@ export default function Onboarding() {
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
           await refreshStaff()
-          navigate('/app', { replace: true })
+          navigate(consumePostAuthRedirect('/app'), { replace: true })
           return
         }
         if (result.reason === 'unavailable') {
