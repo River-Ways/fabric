@@ -767,7 +767,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
       "frontend_referenced": true,
       "name": "convert_currency",
       "security_sensitive": true,
@@ -1768,7 +1768,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
       "frontend_referenced": true,
       "name": "get_exchange_rate",
       "security_sensitive": true,

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { isEffectiveExchangeRate } from '../lib/exchangeRateValidity'
 
 interface ExchangeRate {
   id: string
@@ -36,6 +37,7 @@ export default function CurrencyExchangePage() {
   const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
   const [rates, setRates] = useState<ExchangeRate[]>([])
   const [loading, setLoading] = useState(true)
+  const [ratesLoadError, setRatesLoadError] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
   const [selectedBase, setSelectedBase] = useState('USD')
   
@@ -58,18 +60,35 @@ export default function CurrencyExchangePage() {
   }, [staff?.business_id])
 
   async function loadRates() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      // A missing business context must not leave a spinner running or retain
+      // another business's rates after a workspace switch.
+      setRates([])
+      setConvertedAmount(null)
+      setRatesLoadError(false)
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    // Never show the previous business's snapshot or converted value while the next one loads.
+    setRates([])
+    setConvertedAmount(null)
 
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('exchange_rates')
         .select('*')
         .order('base_currency')
         .order('target_currency')
 
+      if (error) throw error
       setRates(data || [])
+      setRatesLoadError(false)
     } catch (e) {
+      // Do not keep displaying or applying a stale snapshot after a failed refresh.
+      setRates([])
+      setConvertedAmount(null)
+      setRatesLoadError(true)
       console.error('Failed to load rates:', e)
     } finally {
       setLoading(false)
@@ -87,16 +106,17 @@ export default function CurrencyExchangePage() {
       return
     }
 
-    const rate = rates.find(r => 
-      r.base_currency === fromCurrency && r.target_currency === toCurrency
+    const asOf = new Date().toISOString().slice(0, 10)
+    const rate = rates.find(r =>
+      r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r, asOf)
     )
 
     if (rate) {
       setConvertedAmount(amount * Number(rate.rate))
     } else {
       // Try inverse
-      const inverseRate = rates.find(r => 
-        r.base_currency === toCurrency && r.target_currency === fromCurrency
+      const inverseRate = rates.find(r =>
+        r.base_currency === toCurrency && r.target_currency === fromCurrency && isEffectiveExchangeRate(r, asOf)
       )
       if (inverseRate) {
         setConvertedAmount(amount / Number(inverseRate.rate))
@@ -108,6 +128,14 @@ export default function CurrencyExchangePage() {
 
   async function handleAddRate() {
     if (!staff?.business_id) return
+    if (!Number.isFinite(newRate.rate) || newRate.rate <= 0) {
+      alert('Enter an exchange rate greater than zero.')
+      return
+    }
+    if (newRate.base_currency === newRate.target_currency) {
+      alert('Choose two different currencies for an exchange rate.')
+      return
+    }
 
     try {
       const { error } = await supabase
@@ -152,7 +180,7 @@ export default function CurrencyExchangePage() {
   const toCurrencyData = CURRENCIES.find(c => c.code === toCurrency)
 
   // Group rates by base currency
-  const groupedRates = rates.reduce((acc, rate) => {
+  const groupedRates = rates.filter(rate => isEffectiveExchangeRate(rate)).reduce((acc, rate) => {
     if (!acc[rate.base_currency]) {
       acc[rate.base_currency] = []
     }
@@ -254,14 +282,20 @@ export default function CurrencyExchangePage() {
         </div>
 
         {/* Current Rate */}
-        {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency) && (
+        {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r)) && (
           <div className="mt-4 p-3 bg-black/[0.02] rounded-lg text-sm text-black">
-            1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency)?.rate} {toCurrency}
+            1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r))?.rate} {toCurrency}
           </div>
         )}
       </div>
 
       {/* Exchange Rates Table */}
+      {ratesLoadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          Exchange rates could not be loaded. Check your connection and try again; no conversion rate has been assumed.
+          <button type="button" onClick={() => void loadRates()} className="ml-2 underline font-medium">Retry</button>
+        </div>
+      )}
       <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
         <div className="p-4 border-b border-black/[0.06]">
           <h2 className="font-semibold">Current Exchange Rates</h2>
@@ -373,6 +407,7 @@ export default function CurrencyExchangePage() {
                 <label className="block text-sm font-medium mb-2">Exchange Rate</label>
                 <input
                   type="number"
+                  min="0.00000001"
                   step="0.0001"
                   value={newRate.rate || ''}
                   onChange={(e) => setNewRate({ ...newRate, rate: Number(e.target.value) })}
