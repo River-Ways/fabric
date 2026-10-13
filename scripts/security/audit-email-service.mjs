@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const migration = readFileSync('supabase/migrations/20261010100000_email_events_processing_claim.sql', 'utf8')
+const recoverySchedule = readFileSync('supabase/migrations/20261011140000_email_service_recovery_schedule.sql', 'utf8')
 const webhook = readFileSync('supabase/functions/resend-webhook/index.ts', 'utf8')
 const failures = []
 
@@ -18,6 +19,11 @@ if (!/ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now\(\)/.
 if (!/CREATE TRIGGER trg_email_events_touch_updated_at/.test(migration)) failures.push('email_events.updated_at must advance on state changes so stale claims can be recovered')
 if (!/syncCampaignDelivery\(event, 'sent'\)/.test(source) || !/syncCampaignDelivery\(event, 'failed'\)/.test(source)) failures.push('provider outcomes must reconcile recipient rows and campaign totals')
 if (!/safe retry pending/.test(source)) failures.push('ambiguous network outcomes must remain recoverable instead of being falsely finalized')
+if (!/cron\.schedule\(\s*'avenize-email-service-recovery'/.test(recoverySchedule)) failures.push('email recovery must have an idempotently installed pg_cron schedule')
+if (!/'\*\/5 \* \* \* \*'/.test(recoverySchedule)) failures.push('email recovery schedule must run every five minutes')
+if (!/name = 'email_service_cron_secret'/.test(recoverySchedule) || !/'x-cron-secret'/.test(recoverySchedule)) failures.push('email recovery must authenticate through the dedicated Vault cron secret')
+if (!/jsonb_build_object\([\s\S]*?'action', 'process'[\s\S]*?'limit', 25/.test(recoverySchedule)) failures.push('email recovery schedule must invoke the bounded process action')
+if (!/NULLIF\(decrypted_secret, ''\) IS NOT NULL/.test(recoverySchedule)) failures.push('email recovery must remain inert until its Vault secret exists')
 
 if (!/\.select\('id, status, payload'\)/.test(webhook)) failures.push('Resend webhook must load campaign correlation metadata')
 if (!/for \(let attempt = 0; attempt < 3; attempt\+\+\)/.test(webhook) || !/\.eq\('status', effectiveStatus\)/.test(webhook)) failures.push('concurrent Resend webhooks must compare-and-set and retry without overwriting a newer delivery status')
