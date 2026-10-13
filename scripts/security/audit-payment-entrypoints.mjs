@@ -14,6 +14,7 @@ const subscriptionPage = readFileSync('src/pages/Subscription.tsx', 'utf8')
 const cloudflareWorker = readFileSync('cloudflare/worker.ts', 'utf8')
 const nativeReturn = readFileSync('src/lib/nativeCheckoutReturn.ts', 'utf8')
 const paddleClient = readFileSync('src/lib/paddle.ts', 'utf8')
+const paymentProof = readFileSync('scripts/payment-production-proof.mjs', 'utf8')
 const failures = []
 // RETIRED is asserted as a marker anywhere in the file, and the retirement is
 // confirmed by the 410 status plus the successor named in the response. This
@@ -53,6 +54,7 @@ if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(c
 if (!/callback_url:\s*`\$\{appUrl\}\/app\/subscription\?reference=\$\{reference\}/.test(canonical)) failures.push('Paystack checkout must use the canonical /app/subscription?reference= return destination')
 if (!/checkout:\s*\{\s*url:\s*`\$\{appUrl\}\/app\/subscription\?provider=paddle&reference=/.test(paddleCheckout)) failures.push('Paddle server checkout must use the canonical /app/subscription?provider=paddle&reference= return destination')
 if (!/successUrl:\s*`\$\{window\.location\.origin\}\/app\/subscription\?provider=paddle&reference=\$\{encodeURIComponent\(transactionId\)\}/.test(paddleClient)) failures.push('Paddle.js checkout must preserve the Paddle transaction reference on return')
+if (!/tx\.metadata\?\.attribution/.test(paymentProof) || !/attribution\.source !== 'production-proof'/.test(paymentProof) || !/attribution\.medium !== 'e2e'/.test(paymentProof)) failures.push('production payment proof must fail unless E2E attribution is persisted in the settled ledger row')
 if (!/PaymentReturnLanding/.test(appRoot) || !/params\.get\('reference'\) \|\| params\.get\('trxref'\)/.test(appRoot)) failures.push('App root must deterministically forward provider references to Subscription & Billing')
 if (!/verifyPaymentReturn\(reference, provider\)/.test(subscriptionPage)) failures.push('Subscription & Billing must verify returned payment references server-side')
 if (!/url\.pathname === '\/'/.test(cloudflareWorker) || !/url\.searchParams\.get\('reference'\) \|\| url\.searchParams\.get\('trxref'\)/.test(cloudflareWorker)) failures.push('Cloudflare marketing root must bridge provider returns instead of stranding customers on homepage')
