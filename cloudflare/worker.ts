@@ -16,6 +16,16 @@ const STATIC_MARKETING_PAGES = new Set([
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
   '/answers', '/alternatives', '/compare',
+  '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
+  '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',
+  '/alternatives/salesforce',
+  '/answers/what-is-avenize', '/answers/business-operating-system',
+  '/answers/avenize-security', '/answers/avenize-vs-crm',
+  '/answers/multi-subsidiary', '/answers/replace-multiple-business-apps',
+  '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',
+  '/compare/avenize-vs-odoo', '/compare/avenize-vs-monday',
+  '/compare/avenize-vs-clickup', '/compare/avenize-vs-asana',
+  '/compare/avenize-vs-salesforce',
   '/resources/business-operating-system', '/resources/odoo-alternative-african-smes',
 ])
 
@@ -30,10 +40,15 @@ function isAppPath(pathname: string): boolean {
 }
 
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
-  const isStaticPage = STATIC_MARKETING_PAGES.has(url.pathname) ||
-    STATIC_MARKETING_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))
-  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase()) || !isStaticPage) return null
-  const assetPath = url.pathname === '/' ? '/marketing/index.html' : `${url.pathname.replace(/\/$/, '')}/index.html`
+  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase())) return null
+  const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+  const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
+  // A missing nested SEO route must not be rewritten to the SPA shell by the
+  // single-page-app asset fallback.
+  if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })
+  if (!isKnownStaticPage) return null
+  const assetPath = pathname === '/' ? '/marketing/index.html' : `${pathname}/index.html`
   const assetUrl = new URL(request.url)
   assetUrl.pathname = assetPath
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
