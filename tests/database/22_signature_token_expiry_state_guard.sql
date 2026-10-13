@@ -1,8 +1,8 @@
 \set ON_ERROR_STOP on
 
 -- Self-isolating regression test for public signing-token expiry/state guards.
--- Uses deterministic fixtures and removes them on success. A raised exception
--- rolls the DO block back, so a failing run cannot leave green-looking residue.
+-- Uses fresh random fixture IDs and bearer tokens, and removes them on success.
+-- A raised exception rolls the DO block back, so a failing run cannot leave residue.
 DO $test$
 DECLARE
   v_org uuid := gen_random_uuid();
