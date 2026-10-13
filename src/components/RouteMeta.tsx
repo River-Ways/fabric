@@ -7,16 +7,16 @@ type RouteSeo = {
 }
 
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/book', '/leads', '/lead',
+  '/', '/pricing', '/signup', '/book', '/leads', '/lead', '/resources', '/growth',
   '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
   '/alternatives', '/answers', '/compare',
 ])
-const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/']
+const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/compare/', '/industry/']
 
 const SEO: Record<string, RouteSeo> = {
   '/': {
-    title: 'Avenize — The Avenue for Business',
-    description: 'Avenize is the Business Operating System for bringing people, customers, money and work together and moving the business forward.',
+    title: 'Avenize — The Business Operating System',
+    description: 'Avenize is the Business Operating System. See what matters, understand what is connected, and move the business forward.',
   },
   '/pricing': {
     title: 'Avenize Pricing — Business Operating System Plans',
@@ -59,8 +59,20 @@ function routeSeo(pathname: string): RouteSeo {
   for (const prefix of PUBLIC_PREFIXES) {
     if (pathname.startsWith(prefix)) {
       const section = prefix.slice(1, -1)
+      const slug = pathname.slice(prefix.length).split('/')[0]
+      const label = slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+      if (section === 'industry' && label) {
+        return { title: `Avenize for ${label} Businesses — Business Operating System`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with Avenize.` }
+      }
+      if (section === 'answers' && label) {
+        return { title: `Avenize Answers: ${label}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with Avenize.` }
+      }
+      if (section === 'compare' && label) {
+        const comparisonLabel = label.replace(/^Avenize Vs /, '')
+        return { title: `Avenize vs ${comparisonLabel} — Business Software Comparison`, description: `Compare Avenize with ${comparisonLabel} using practical criteria for connected business operations.` }
+      }
       return {
-        title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Software`,
+        title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Operating System`,
         description: `Explore Avenize ${section} information for connected business operations.`,
       }
     }

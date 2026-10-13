@@ -1,8 +1,9 @@
-import { useState, useEffect, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
+import GoogleMark from '../components/GoogleMark'
 import {
   getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
   verifyBackupCode, consumeBackupCode, setMfaVerified,
@@ -11,8 +12,9 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
+import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
-// GOOGLE STANDARD BRAND COLORS
+// Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
   primary: 'var(--av-primary)',
   primaryHover: 'var(--av-primary-hover)',
@@ -35,6 +37,7 @@ const MOBILE_TAP_TARGET = '44px'
 
 export default function Login() {
   const navigate = useNavigate()
+  const postLoginNavigationStarted = useRef(false)
   const { session: ctxSession, membership } = useAuth()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
@@ -78,9 +81,9 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
-    const redirect = searchParams.get('redirect')
-    if (redirect && redirect.startsWith('/app/') && !redirect.includes('//')) return redirect
-    return state === 'onboarding_required' ? '/onboarding' : '/app'
+    const explicitRedirect = searchParams.get('redirect')
+    const pendingRedirect = consumePendingPostLoginDestination()
+    return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
   useEffect(() => {
@@ -98,9 +101,10 @@ export default function Login() {
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
+    postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctxSession, membership, mfaChallenge])
@@ -151,6 +155,9 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setOauthLoading(provider)
     setError(null)
+    // OAuth leaves this document; preserve the validated internal destination
+    // in the same-origin tab session until AuthCallback consumes it.
+    persistPendingPostLoginDestination(searchParams.get('redirect'))
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -195,7 +202,7 @@ export default function Login() {
           <>
             <div className="space-y-3 mb-6">
               <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
-                {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <div className="w-5 h-5 rounded-full flex items-center justify-center" style={{ backgroundColor: BRAND.primary }}><span className="text-white text-xs font-bold">A</span></div>}
+                {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <GoogleMark size={20} />}
                 Continue with Google
               </button>
               <button type="button" onClick={() => handleOAuthSignIn('github')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
@@ -211,7 +218,7 @@ export default function Login() {
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
             {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
-            <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New here?{' '}<Link to="/signup" className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Set up your business</Link></p>
+            <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New here?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Set up your business</Link></p>
           </>
         )}
       </div>

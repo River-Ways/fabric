@@ -6107,3 +6107,77 @@ this environment).
 `docs/operations/CI_VERIFICATION_CLOSEOUT_2026-10-10.md` section 9 —
 PASS/FAIL/BLOCKED/NOT-RUN per item with exact cause -> next action. No paid
 spend; no weakened gates; no fabricated green.
+
+---
+
+## Session (2026-10-13): Column-level production drift — the check that proved the SSO defect
+
+Continuing pre-ads clearance on `integrate/pre-ads-clearance` (PR #475). HEAD
+`00a81765`. Local gate: **all PASS, unit 1289/1289 (135 files)**.
+
+### The blind spot
+`verify_production_contract.py` proves a table EXISTS. It cannot see that a
+column the frontend reads does not. `CREATE TABLE IF NOT EXISTS` is a silent
+no-op when an earlier migration already created the table with a different
+shape, so canonical columns never land; PostgREST then answers `42703` and the
+page breaks while the contract check reports the table healthy.
+
+`scripts/verify_production_columns.py` (new) extracts the columns the frontend
+actually selects and filters on, probes each against live PostgREST, and
+classifies a confirmed absence as **DEPLOYMENT_DRIFT** (a migration defines it —
+apply the chain) or **SCHEMA_DEFECT** (no migration ever does — real broken
+code). Wired into `scripts/verify-production.sh` as the `Database columns` check.
+
+Two regex traps that produced false positives and are now handled: the search
+window must not cross another `.from(` (or `staff.email` becomes a phantom
+`payroll_runs.email`), and embedded selects must be stripped whole —
+`staff:staff_id(name,full_name,email)` otherwise misattributes `full_name` to
+`meeting_participants`, and `job_postings(id,title)` reads as a column. Match
+`[A-Za-z0-9_!:]*\([^()]*\)`, not `\([^()]*\)`.
+
+### Production result: 43 pass / 2 fail
+`APP_URL=https://avenize.com bash scripts/verify-production.sh`
+- `comment_attachments` missing (`PGRST205`); deps present.
+- 22 columns drifted: 16 deployment drift + 6 schema defects.
+
+### The 6 schema defects were real broken code — fixed, re-verified to 0
+- `CompanyHome` `approvals.data` → `approvals.amount` — the select failed, so
+  pending approvals never reached the home page.
+- `SelfAudit` `invoices.contact_id` → `invoices.client_name` — the audit
+  silently reported no invoice findings (085/086/087 already document that
+  invoices has no contact_id).
+- `subsidiaryCRM` `crm_pipeline_stages.stage_key/is_closed/is_won` →
+  `key`/`stage_type` (map on read, write back on insert).
+- `marketIntelligenceQuery` `market_intelligence_signals.subsidiary_id` →
+  `business_id`.
+
+Locked by `tests/frontend/lib/schemaDefectColumns.test.ts`. LESSON: a select
+naming a non-existent column fails the WHOLE query — the page shows empty state,
+not an error, so the defect is invisible without a column-level probe.
+
+### SSO defect confirmed at column level
+Live `sso_providers.provider/label/enabled` → `42703`; `provider_type/name/
+is_enabled` → `42501` (present). The deployed `get_enabled_sso_providers` reads
+the canonical columns, so it returns `[]` for every tenant with a real slug. The
+branch's `20261013110000_reconcile_sso_providers_shadowed_shape.sql` fixes it;
+it needs the production apply.
+
+### Live P0 verification (no owner credentials)
+Auth GoTrue v2.197.0 keyed health PASS; Google OAuth authorize → 302 with PKCE
+`state`; `/login` `/upgrade` `/auth/callback` `/signup` → 200;
+`get_enabled_sso_providers('unknown-slug')` → `[]`; real nested SEO routes
+(pricing/features/alternatives/answers/compare) → 200 with intended titles;
+Cloudflare authoritative (real CSP + HSTS, `server: cloudflare`).
+
+### Payment hardening
+`createCheckout` already rejected unknown plans and derived the amount
+server-side; it now also rejects a non-finite or non-positive derived price
+(`Number.isFinite` + `<= 0`) before any ledger write or Paystack call. Locked by
+`tests/frontend/checkoutPriceValidation.test.ts`; deno check passes.
+
+### Still undeployed (owner-gated)
+The Cloudflare soft-404 fix (unknown marketing-host paths → real 404) is
+code-complete and unit-tested but NOT deployed — PR #475 unmerged, Cloudflare
+promotion is owner-authorised. Live `/totally-unknown-xyz` still returns 200.
+The remaining 16 columns + 1 table are all deployment drift, cleared by applying
+the chain. Then the controlled real-payment proof (final phase).

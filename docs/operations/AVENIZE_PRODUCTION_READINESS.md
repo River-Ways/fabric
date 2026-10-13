@@ -1,6 +1,32 @@
 # AVENIZE PRODUCTION READINESS
 
-**Version:** 1.6 (2026-09-28). This document records current evidence, not aspirational readiness.
+**Current status — 2026-10-13 (supersedes the historical 2026-09-28 evidence snapshot below).**
+
+```text
+Authoritative host ........ Cloudflare Workers
+Current main / source PRs . Open implementation PRs; new fixes not yet merged
+Live Supabase migrations .. Latest applied version 20261009215750 (read-only inventory)
+Signature public RPCs ..... BLOCKED: live anon EXECUTE grants absent for lookup + record; fix in draft PR #458
+Signature expiry guards ... BLOCKED: live definitions are older; fix in draft PR #458
+Currency missing-rate ..... BLOCKED: live RPC still defaults missing rates to 1; fix in draft PR #461
+SSO provider lookup ....... BLOCKED: live valid-slug path has aggregate SELECT without RETURN; fix in draft PR #471
+Pricing → login return .... SOURCE FIX PROPOSED in draft PR #469; test execution not run
+Attendance clock-out ...... SOURCE FIX PROPOSED in draft PR #470; test execution not run
+Unknown pricing plan ...... SOURCE FIX PROPOSED in draft PR #472; test execution not run
+GitHub Actions ............ BLOCKED_EXTERNAL (sampled jobs had no executed steps/logs)
+Discovery/infra CI gates ... SOURCE FIX PROPOSED in draft PR #474; old gates required Vercel rewrites/headers
+Local gates ............... NOT RUN (checkout unavailable in this execution environment)
+Cloudflare promotion ...... BLOCKED / owner-authorized manual workflow required
+Authenticated browser E2E . NOT RUN
+Payment lifecycle proof ... BLOCKED; deliberately last
+Ads readiness ............. NO-GO
+```
+
+Read-only production inspection was performed; no production migrations, secrets, or customer data were changed. The detailed closeout ledger is [here](../intelligence/PRE_ADS_CLOSEOUT_EXECUTION.md), and the live issue is [#462](https://github.com/akinsify00511-cpu/fabric/issues/462).
+
+## Historical snapshot — 2026-09-28
+
+**Version:** 1.7 (2026-10-13). This document records current evidence, not aspirational readiness.
 
 ## Current verified state
 

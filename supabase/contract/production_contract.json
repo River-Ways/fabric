@@ -5605,7 +5605,7 @@
     {
       "kind": "function",
       "name": "convert_currency",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6135,7 +6135,7 @@
     {
       "kind": "function",
       "name": "decline_signature",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7160,7 +7160,7 @@
     {
       "kind": "function",
       "name": "get_enabled_sso_providers",
-      "defined_in": "053_sso_providers.sql",
+      "defined_in": "20261013100000_fix_sso_provider_lookup_return.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7182,7 +7182,7 @@
     {
       "kind": "function",
       "name": "get_exchange_rate",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7404,7 +7404,7 @@
     {
       "kind": "function",
       "name": "get_signature_request_by_token",
-      "defined_in": "20260914172634_security_harden_signature_token_entrypoint_v1.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8330,7 +8330,7 @@
     {
       "kind": "function",
       "name": "mark_signature_viewed",
-      "defined_in": "050_public_signing_flow.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9248,7 +9248,7 @@
     {
       "kind": "function",
       "name": "record_signature",
-      "defined_in": "20260914172705_security_harden_signature_mutation_v1.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,

@@ -5,7 +5,7 @@ import { supabase } from './supabase'
 type MarketSignalRow = {
   id: string
   organization_id: string
-  subsidiary_id: string
+  business_id: string
   location: string
   granularity: MarketSignal['granularity']
   leads: number
@@ -22,7 +22,7 @@ function toMarketSignal(row: MarketSignalRow): MarketSignal {
   return {
     id: row.id,
     organizationId: row.organization_id,
-    subsidiaryId: row.subsidiary_id,
+    subsidiaryId: row.business_id,
     location: row.location,
     granularity: row.granularity,
     leads: row.leads,
@@ -39,8 +39,8 @@ function toMarketSignal(row: MarketSignalRow): MarketSignal {
 export async function getMarketSignals(subsidiaryId: string, options?: { start?: string; end?: string; location?: string }) {
   let query = supabase
     .from('market_intelligence_signals')
-    .select('id, organization_id, subsidiary_id, location, granularity, leads, opportunities, won_deals, revenue, average_deal_value, conversion_rate, period_start, period_end')
-    .eq('subsidiary_id', subsidiaryId)
+    .select('id, organization_id, business_id, location, granularity, leads, opportunities, won_deals, revenue, average_deal_value, conversion_rate, period_start, period_end')
+    .eq('business_id', subsidiaryId)
     .order('revenue', { ascending: false })
 
   if (options?.start) query = query.gte('period_end', options.start)
@@ -63,8 +63,8 @@ export async function getGroupMarketIntelligence(subsidiaryIds: string[]) {
 
   const { data, error } = await supabase
     .from('market_intelligence_signals')
-    .select('id, organization_id, subsidiary_id, location, granularity, leads, opportunities, won_deals, revenue, average_deal_value, conversion_rate, period_start, period_end')
-    .in('subsidiary_id', subsidiaryIds)
+    .select('id, organization_id, business_id, location, granularity, leads, opportunities, won_deals, revenue, average_deal_value, conversion_rate, period_start, period_end')
+    .in('business_id', subsidiaryIds)
     .order('revenue', { ascending: false })
 
   if (error) throw error

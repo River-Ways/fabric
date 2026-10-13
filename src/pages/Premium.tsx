@@ -1,4 +1,5 @@
 import { formatCurrency } from '../lib/format'
+import MarketingFooter from '../components/MarketingFooter'
 import { getActiveLocale } from '../lib/localizationRuntime'
 
 import { useEffect, useState } from 'react'
@@ -28,6 +29,7 @@ export default function Premium() {
   const [params] = useSearchParams()
   const { session } = useAuth()
   const planCode = params.get('plan') || 'starter'
+  const invalidPlan = params.has('plan') && !FALLBACK.some(item => item.plan_code === planCode)
   const billing = params.get('billing') === 'yearly' ? 'yearly' : 'monthly'
   const currency: CheckoutCurrency = params.get('currency') === 'USD' ? 'USD' : 'NGN'
   // Seed from the canonical fallback so the checkout never hangs on a slow or
@@ -78,13 +80,31 @@ export default function Premium() {
     }
   }
 
-  const provider = 'Paystack'
+  const provider = currency === 'USD' ? 'Paddle' : 'Paystack'
 
   if (!tier) return <div className="min-h-screen bg-[var(--av-surface-2)] p-6 flex items-center justify-center"><Loader2 className="animate-spin" size={22}/><span className="ml-2 text-sm text-black/60">Loading current plan pricing…</span></div>
+  if (invalidPlan) return (
+    <div className="min-h-screen bg-[var(--av-surface-2)] p-6 flex items-center justify-center">
+      <div role="alert" className="w-full max-w-md rounded-2xl border border-[var(--av-design-line)] bg-[var(--av-design-surface)] p-6 text-center">
+        <h1 className="text-xl font-bold text-[var(--av-design-text)]">That plan isn’t available</h1>
+        <p className="mt-2 text-sm text-[var(--av-design-text-muted)]">Choose from the current Avenize plans to continue to secure checkout.</p>
+        <Link to={`/pricing?currency=${currency}`} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white">View available plans</Link>
+      </div>
+    </div>
+  )
+  if (amount == null || !Number.isFinite(amount) || amount <= 0) return (
+    <div className="min-h-screen bg-[var(--av-surface-2)] p-6 flex items-center justify-center">
+      <div role="alert" className="w-full max-w-md rounded-2xl border border-[var(--av-design-line)] bg-[var(--av-design-surface)] p-6 text-center">
+        <h1 className="text-xl font-bold text-[var(--av-design-text)]">Pricing is temporarily unavailable</h1>
+        <p className="mt-2 text-sm text-[var(--av-design-text-muted)]">We couldn’t confirm a valid price for this plan and currency. Checkout is paused; no amount has been assumed.</p>
+        <Link to={`/pricing?currency=${currency}`} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white">Return to pricing</Link>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="av-redesign-payment min-h-screen bg-[var(--av-design-bg)] p-4 sm:p-6">
-      <div className="max-w-5xl mx-auto py-4 sm:py-8">
+    <div className="av-redesign-payment min-h-screen bg-[var(--av-design-bg)]">
+      <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6"><Link to={`/pricing?currency=${currency}`} className="inline-flex items-center gap-2 text-sm text-[var(--av-design-text-muted)] hover:text-[var(--av-design-text)] min-h-10"><ArrowLeft size={16} /> Back to plans</Link><Link to={session ? "/app" : "/"} className="inline-flex items-center justify-center min-h-10 rounded-xl border border-[var(--av-design-line)] bg-[var(--av-design-surface)] px-4 text-sm font-semibold text-[var(--av-design-text)] hover:bg-[var(--av-design-surface-muted)]">Exit</Link></div>
         <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:items-start">
           <section className="av-redesign-payment__surface p-5 sm:p-7 lg:p-8">
@@ -93,7 +113,7 @@ export default function Premium() {
             <div className="space-y-3 text-sm text-black/65 mb-8">
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Server-controlled {provider} checkout with the plan price resolved from Avenize's commercial catalog.</p>
               <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> Your plan activates only after Avenize verifies the successful transaction server-side.</p>
-              {currency === 'NGN' ? <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p> : <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> International payments are processed in USD through Paystack when USD international payments are enabled for the Avenize merchant account.</p>}
+              {currency === 'NGN' ? <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> VAT is calculated at 7.5% and shown before you leave Avenize for payment.</p> : <p className="flex gap-2"><ShieldCheck size={18} className="text-[var(--av-success)] shrink-0" /> International USD checkout is handled by Paddle. Your subscription activates only after Avenize verifies the payment with the provider.</p>}
             </div>
             {error && <div className="rounded-xl bg-red-50 text-red-700 p-4 text-sm mb-5">{error}</div>}
             <button onClick={startCheckout} disabled={busy} className="av-redesign-payment__primary w-full bg-[var(--av-primary)] text-white disabled:opacity-60">{busy ? <><Loader2 size={19} className="animate-spin" /> Starting secure checkout…</> : <>Pay now <Zap size={18} /></>}</button>
@@ -102,6 +122,7 @@ export default function Premium() {
           <aside className="av-redesign-payment__surface p-5 sm:p-7 h-fit lg:sticky lg:top-6"><h2 className="font-bold text-lg text-black mb-5">Order summary</h2><div className="flex justify-between text-sm mb-3"><span className="text-black/60">{tier.display_name}</span><span className="text-black">{money(amount!)}</span></div>{currency === 'NGN' && <div className="flex justify-between text-sm mb-3"><span className="text-black/60">VAT (7.5%)</span><span className="text-black">{money(vat)}</span></div>}<div className="border-t border-black/5 pt-4 mt-4 flex justify-between"><strong className="text-black">Total due now</strong><strong className="text-xl text-black">{money(total!)}</strong></div><p className="text-xs text-black/45 mt-5">The checkout server remains the source of truth for the payable amount. Avenize records the transaction and activates the subscription only after successful provider verification.</p></aside>
         </div>
       </div>
+      <MarketingFooter />
     </div>
   )
 }

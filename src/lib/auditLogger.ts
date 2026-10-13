@@ -525,32 +525,36 @@ export async function convertCurrency(
   amount: number,
   fromCurrency: string,
   toCurrency: string
-): Promise<number> {
-  if (fromCurrency === toCurrency) return amount
+): Promise<number | null> {
+  if (fromCurrency.trim().toUpperCase() === toCurrency.trim().toUpperCase()) return amount
 
   try {
-    const { data } = await supabase.rpc('convert_currency', {
+    const { data, error } = await supabase.rpc('convert_currency', {
       p_amount: amount,
       p_from_currency: fromCurrency,
       p_to_currency: toCurrency,
     })
-    return data || amount
+    if (error || data === null || data === undefined) return null
+    const converted = Number(data)
+    return Number.isFinite(converted) ? converted : null
   } catch {
-    return amount
+    return null
   }
 }
 
-export async function getExchangeRate(fromCurrency: string, toCurrency: string): Promise<number> {
-  if (fromCurrency === toCurrency) return 1
+export async function getExchangeRate(fromCurrency: string, toCurrency: string): Promise<number | null> {
+  if (fromCurrency.trim().toUpperCase() === toCurrency.trim().toUpperCase()) return 1
 
   try {
-    const { data } = await supabase.rpc('get_exchange_rate', {
+    const { data, error } = await supabase.rpc('get_exchange_rate', {
       p_from_currency: fromCurrency,
       p_to_currency: toCurrency,
     })
-    return data || 1
+    if (error || data === null || data === undefined) return null
+    const rate = Number(data)
+    return Number.isFinite(rate) && rate > 0 ? rate : null
   } catch {
-    return 1
+    return null
   }
 }
 

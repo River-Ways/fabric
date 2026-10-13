@@ -88,11 +88,14 @@ export default function SelfAudit() {
     const safe = async (fn: () => Promise<void>) => { try { await fn() } catch { /* optional table */ } }
 
     await safe(async () => {
-      const { data } = await supabase.from('invoices').select('id,total,contact_id,status')
+      // invoices has no contact_id column — the canonical customer attribution
+      // is client_name. Selecting a non-existent column failed the whole query,
+      // so the audit silently reported no invoice findings at all.
+      const { data } = await supabase.from('invoices').select('id,total,status,client_name')
         .eq('business_id', bid).in('status', ['overdue', 'unpaid'])
       ;(data || []).forEach((i: any) => {
         if (i.status === 'overdue') out.push({ category: 'financial_anomaly', severity: 'critical', title: 'Overdue invoice', detail: `Invoice overdue${i.total != null ? ', total ' + i.total : ''}`, entity_type: 'invoice', entity_id: i.id })
-        if (i.contact_id == null) out.push({ category: 'incomplete_record', severity: 'warning', title: 'Invoice without a contact', detail: 'Invoice has no contact linked', entity_type: 'invoice', entity_id: i.id })
+        if (!i.client_name) out.push({ category: 'incomplete_record', severity: 'warning', title: 'Invoice without a customer', detail: 'Invoice has no customer name recorded', entity_type: 'invoice', entity_id: i.id })
       })
     })
     await safe(async () => {

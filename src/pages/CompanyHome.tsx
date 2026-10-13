@@ -95,7 +95,10 @@ export default function CompanyHome() {
         // Pending approvals (assigned to this user)
         const { data: approvals } = await supabase
           .from('approvals')
-          .select('id, entity_type, description, status, created_at, data')
+          // approvals has an `amount` column, not `data`. Selecting a non-existent
+          // column failed the whole query, so pending approvals never reached the
+          // home page.
+          .select('id, entity_type, description, status, created_at, amount')
           .eq('business_id', bid)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
@@ -103,7 +106,7 @@ export default function CompanyHome() {
 
         if (approvals) {
           approvals.forEach((a: any) => {
-            const amount = a.data?.amount ? formatCurrency(Number(a.data.amount)) : undefined
+            const amount = a.amount != null ? formatCurrency(Number(a.amount)) : undefined
             items.push({
               id: a.id,
               type: 'approval',

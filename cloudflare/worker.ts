@@ -9,12 +9,39 @@ const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
 ])
+const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
+// Public SPA routes the application itself owns on the marketing host (booking,
+// lead capture, legal, industry landing pages, knowledge). An unknown path that
+// is neither a static marketing page nor one of these must be a real 404 rather
+// than a 200 SPA-shell soft-404 — the single-page-app asset fallback would
+// otherwise serve index.html with `index, follow` for any misspelled URL.
+const SPA_PUBLIC_PAGES = new Set([
+  '/book', '/leads', '/lead', '/growth', '/resources', '/knowledge',
+  '/contact', '/privacy', '/terms', '/cookies', '/download',
+])
+// Token-bearing links (signing, invitations, quotes, client portal) are built
+// from the caller's origin and the configured APP_URL, so they must resolve on
+// the marketing host too — a customer link can never be turned into a 404.
+const SPA_PUBLIC_PREFIXES = [
+  '/book/', '/lead/', '/industry/', '/resources/', '/knowledge/',
+  '/sign/', '/join/', '/portal/', '/quote/',
+]
 const STATIC_MARKETING_PAGES = new Set([
   '/', '/pricing', '/security',
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
   '/answers', '/alternatives', '/compare',
+  '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
+  '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',
+  '/alternatives/salesforce',
+  '/answers/what-is-avenize', '/answers/business-operating-system',
+  '/answers/avenize-security', '/answers/avenize-vs-crm',
+  '/answers/multi-subsidiary', '/answers/replace-multiple-business-apps',
+  '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',
+  '/compare/avenize-vs-odoo', '/compare/avenize-vs-monday',
+  '/compare/avenize-vs-clickup', '/compare/avenize-vs-asana',
+  '/compare/avenize-vs-salesforce',
   '/resources/business-operating-system', '/resources/odoo-alternative-african-smes',
 ])
 
@@ -28,9 +55,33 @@ function isAppPath(pathname: string): boolean {
   return [...APP_PATHS].some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
 
+// A path the marketing host is allowed to hand to the SPA shell. Anything else
+// on the marketing host is a misspelling and must be a real 404.
+function isKnownSpaRoute(pathname: string): boolean {
+  if (SPA_PUBLIC_PAGES.has(pathname)) return true
+  return SPA_PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+// Real build artifacts (assets, fonts, icons, brand images, the vendored OCR
+// runtime) and any request for a file with an extension must always be served
+// by the asset binding, never converted into a 404 by the marketing-host guard.
+const STATIC_ASSET_PREFIXES = ['/assets/', '/fonts/', '/icons/', '/brand/', '/tesseract/']
+function isStaticAssetPath(pathname: string): boolean {
+  if (STATIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true
+  const last = pathname.slice(pathname.lastIndexOf('/') + 1)
+  return last.includes('.')
+}
+
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
-  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase()) || !STATIC_MARKETING_PAGES.has(url.pathname)) return null
-  const assetPath = url.pathname === '/' ? '/marketing/index.html' : `${url.pathname.replace(/\/$/, '')}/index.html`
+  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase())) return null
+  const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+  const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
+  // A missing nested SEO route must not be rewritten to the SPA shell by the
+  // single-page-app asset fallback.
+  if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })
+  if (!isKnownStaticPage) return null
+  const assetPath = pathname === '/' ? '/marketing/index.html' : `${pathname}/index.html`
   const assetUrl = new URL(request.url)
   assetUrl.pathname = assetPath
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
@@ -93,7 +144,21 @@ export default {
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
 
     const staticPage = await fetchStaticMarketingPage(request, url, env)
-    if (staticPage?.ok) return withSecurityHeaders(staticPage, host, url.pathname)
+    // A designated static route must never fall through to the SPA shell: a
+    // missing SEO artifact should be a real 404, not an app index.html response.
+    if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)
+
+    // An unknown marketing-host path must be a real 404, never a 200 SPA-shell
+    // soft-404 (the asset fallback would answer index.html with `index, follow`
+    // for any misspelled URL, which lets search engines index error pages).
+    if (MARKETING_HOSTS.has(host) && !isStaticAssetPath(url.pathname)) {
+      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+      const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
+      if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
+        const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+        return withSecurityHeaders(notFound, host, url.pathname)
+      }
+    }
 
     const response = await env.ASSETS.fetch(request)
     return withSecurityHeaders(response, host, url.pathname)
