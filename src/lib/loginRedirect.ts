@@ -1,5 +1,16 @@
 import type { MembershipState } from './AuthContext'
 
+const PENDING_REDIRECT_KEY = 'avenize_post_login_redirect'
+const PENDING_REDIRECT_TTL_MS = 10 * 60 * 1000
+
+type RedirectStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+export function isSafePostLoginDestination(redirect: string | null | undefined): redirect is string {
+  if (!redirect || redirect.includes('\\')) return false
+  if (redirect.startsWith('/app/')) return !redirect.includes('//')
+  return /^\/upgrade(?:\?.*)?$/.test(redirect)
+}
+
 /**
  * Resolve a post-login destination without permitting external redirects.
  * The upgrade route is public and intentionally outside /app, but its query
@@ -9,13 +20,41 @@ export function resolvePostLoginDestination(
   redirect: string | null | undefined,
   state: MembershipState,
 ): string {
-  if (redirect && redirect.startsWith('/app/') && !redirect.includes('//') && !redirect.includes('\\')) {
-    return redirect
-  }
-
-  if (redirect && /^\/upgrade(?:\?.*)?$/.test(redirect) && !redirect.includes('\\')) {
-    return redirect
-  }
-
+  if (isSafePostLoginDestination(redirect)) return redirect
   return state === 'onboarding_required' ? '/onboarding' : '/app'
+}
+
+export function persistPendingPostLoginDestination(
+  redirect: string | null | undefined,
+  storage: RedirectStorage = window.sessionStorage,
+  now = Date.now(),
+): void {
+  if (!isSafePostLoginDestination(redirect)) {
+    storage.removeItem(PENDING_REDIRECT_KEY)
+    return
+  }
+  storage.setItem(PENDING_REDIRECT_KEY, JSON.stringify({ destination: redirect, createdAt: now }))
+}
+
+export function consumePendingPostLoginDestination(
+  storage: RedirectStorage = window.sessionStorage,
+  now = Date.now(),
+): string | null {
+  let pending: unknown
+  try {
+    const raw = storage.getItem(PENDING_REDIRECT_KEY)
+    storage.removeItem(PENDING_REDIRECT_KEY)
+    if (!raw) return null
+    pending = JSON.parse(raw)
+  } catch {
+    storage.removeItem(PENDING_REDIRECT_KEY)
+    return null
+  }
+
+  if (!pending || typeof pending !== 'object') return null
+  const value = pending as { destination?: unknown; createdAt?: unknown }
+  if (typeof value.createdAt !== 'number' || now - value.createdAt < 0 || now - value.createdAt > PENDING_REDIRECT_TTL_MS) return null
+  return isSafePostLoginDestination(typeof value.destination === 'string' ? value.destination : null)
+    ? value.destination as string
+    : null
 }
