@@ -11,6 +11,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
+import { clearPostAuthRedirect, consumePostAuthRedirect, isSafePostAuthRedirect } from '../lib/postAuthRedirect'
 
 // GOOGLE STANDARD BRAND COLORS
 const BRAND = {
@@ -78,15 +79,14 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
-    // A new account must finish workspace setup before entering the checkout.
+    // New owners must finish workspace setup before entering a checkout.
     if (state === 'onboarding_required') return '/onboarding'
     const redirect = searchParams.get('redirect')
-    // Keep redirects same-origin and limited to known internal journeys. In
-    // particular, /upgrade must survive sign-in or customers lose their plan.
-    const safeAppPath = !!redirect && redirect.startsWith('/app/') && !redirect.includes('//') && !redirect.includes('\\\\')
-    const safeCheckoutPath = !!redirect && (redirect === '/upgrade' || redirect.startsWith('/upgrade?')) && !redirect.includes('//') && !redirect.includes('\\\\')
-    if (safeAppPath || safeCheckoutPath) return redirect!
-    return '/app'
+    if (isSafePostAuthRedirect(redirect)) {
+      clearPostAuthRedirect()
+      return redirect
+    }
+    return consumePostAuthRedirect('/app')
   }
 
   useEffect(() => {
@@ -217,7 +217,7 @@ export default function Login() {
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
             {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
-            <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New here?{' '}<Link to="/signup" className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Set up your business</Link></p>
+            <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New here?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Set up your business</Link></p>
           </>
         )}
       </div>
