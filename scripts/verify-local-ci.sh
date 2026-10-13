@@ -23,6 +23,7 @@
 #   scripts/verify-local-ci.sh --with-db       # also run migrations + DB suites
 #   scripts/verify-local-ci.sh --with-ux       # also run the Playwright UX gate
 #   scripts/verify-local-ci.sh --all           # --with-db --with-ux
+#   scripts/verify-local-ci.sh --pre-payment # all gates except payment-specific DB test
 #   scripts/verify-local-ci.sh --quick         # source gates only, no build/unit
 #
 # Environment
@@ -47,11 +48,14 @@ SUMMARY="$EVIDENCE_DIR/summary.tsv"
 WITH_DB=0
 WITH_UX=0
 QUICK=0
+EXCLUDE_PAYMENT=0
 for arg in "$@"; do
   case "$arg" in
     --with-db) WITH_DB=1 ;;
     --with-ux) WITH_UX=1 ;;
     --all) WITH_DB=1; WITH_UX=1 ;;
+    --pre-payment) WITH_DB=1; WITH_UX=1; EXCLUDE_PAYMENT=1 ;;
+    --exclude-payment) EXCLUDE_PAYMENT=1 ;;
     --quick) QUICK=1 ;;
     -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
     *) echo "unknown flag: $arg" >&2; exit 2 ;;
@@ -176,18 +180,24 @@ if [ "$WITH_DB" = "1" ]; then
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
-      for spec in \
-        04_rls_attack_suite \
-        17_money_table_write_lockdown \
-        18_auth_rate_limit_rpc_lockdown \
-        19_public_legacy_rpc_lockdown \
-        20_quote_portal_contract \
-        21_passkey_rate_limit_rpc \
-        22_signature_token_expiry_state_guard \
-        06_payment_e2e_closeout \
-        08_security_event_isolation \
-        09_trigger_field_resolution \
-        23_public_schema_create_lockdown ; do
+      db_specs=(
+        04_rls_attack_suite
+        17_money_table_write_lockdown
+        18_auth_rate_limit_rpc_lockdown
+        19_public_legacy_rpc_lockdown
+        20_quote_portal_contract
+        21_passkey_rate_limit_rpc
+        22_signature_token_expiry_state_guard
+        23_public_schema_create_lockdown
+        08_security_event_isolation
+        09_trigger_field_resolution
+      )
+      if [ "$EXCLUDE_PAYMENT" != "1" ]; then
+        db_specs+=(06_payment_e2e_closeout)
+      else
+        skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
+      fi
+      for spec in "${db_specs[@]}"; do
         run_gate "db:$spec" "db-$spec" \
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
