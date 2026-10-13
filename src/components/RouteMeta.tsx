@@ -60,7 +60,7 @@ function routeSeo(pathname: string): RouteSeo {
     if (pathname.startsWith(prefix)) {
       const section = prefix.slice(1, -1)
       const slug = pathname.slice(prefix.length).split('/')[0]
-      const label = slug.replace(/-/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase())
+      const label = slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
       if (section === 'industry' && label) {
         return { title: `Avenize for ${label} Businesses — Business Operating System`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with Avenize.` }
       }
