@@ -7160,7 +7160,7 @@
     {
       "kind": "function",
       "name": "get_enabled_sso_providers",
-      "defined_in": "053_sso_providers.sql",
+      "defined_in": "20261013100000_fix_sso_provider_lookup_return.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7404,7 +7404,7 @@
     {
       "kind": "function",
       "name": "get_signature_request_by_token",
-      "defined_in": "20260914172634_security_harden_signature_token_entrypoint_v1.sql",
+      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
