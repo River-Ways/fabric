@@ -6175,9 +6175,84 @@ server-side; it now also rejects a non-finite or non-positive derived price
 (`Number.isFinite` + `<= 0`) before any ledger write or Paystack call. Locked by
 `tests/frontend/checkoutPriceValidation.test.ts`; deno check passes.
 
-### Still undeployed (owner-gated)
-The Cloudflare soft-404 fix (unknown marketing-host paths → real 404) is
-code-complete and unit-tested but NOT deployed — PR #475 unmerged, Cloudflare
-promotion is owner-authorised. Live `/totally-unknown-xyz` still returns 200.
-The remaining 16 columns + 1 table are all deployment drift, cleared by applying
-the chain. Then the controlled real-payment proof (final phase).
+### Deployed and verified (2026-10-13)
+PR #475 is merged and the release is promoted. Verified live: `/` → 200,
+`/pricing/` → 200, `/marketing/` → 404, unknown marketing paths → 404, and
+49/49 sitemap routes → 200 with no Cloudflare challenge. The deployed SPA
+bundle `assets/index-CNSjG6rw.js` matches a local build of `main` exactly.
+
+A NEW live defect was then found and fixed by PR #477 (`html_handling`
+canonicalisation 307'd every public page): see
+`docs/operations/LIVE_PRODUCTION_RELEASE_DEFECTS_2026-10-13.md`.
+
+### Remaining (owner-gated)
+The 16 columns + 1 table (`comment_attachments`) are all DEPLOYMENT_DRIFT,
+cleared by applying the chain with `SUPABASE_DB_URL`. Object contract probe:
+43 passed / 2 failed / 0 not-confirmable. Then the controlled real-payment
+proof (final phase).
+
+---
+
+## Session (2026-10-13): Pre-ads clearance — live public-surface fix + full gate PASS
+
+Directive: take Avenize to an evidence-backed GO for paid ads. No report-only
+work; fix blockers. The headline finding: the deployed release was 307-ing
+every public page, so paid traffic would have hit a 404 or a redirect loop.
+
+### The defect (found by probing live, not by reading code)
+Live: `/` → `307 /marketing/` → **404**; `/pricing/`, `/features/crm/`, and
+every SEO route → **infinite 307 self-loop**. `app.avenize.com` healthy.
+
+Root cause (reproduced locally with `wrangler dev` against the real `dist`):
+Cloudflare's DEFAULT asset `html_handling` canonicalises an explicit
+`/x/index.html` fetch into a `307 /x/`. The Worker resolves marketing pages by
+fetching `${pathname}/index.html`, so each route redirected to itself and `/`
+(served from `/marketing/index.html`) redirected to a path that 404s.
+
+The earlier session note claiming "the candidate on main is fine" was WRONG —
+the candidate carried the same defect. Confirmed by running it, not by
+inference. Corrected the record in the defects doc.
+
+### Fix — PR #477 (merged `32370524`)
+- `wrangler.jsonc`: `assets.html_handling = "none"`.
+- `cloudflare/worker.ts`: serve the SPA shell explicitly on the app host
+  (`spaShellRequest`), since the implicit `not_found_handling` SPA fallback
+  depended on the removed asset behaviour.
+- New negative-tested guard `tests/frontend/lib/workerAssetRouting.test.ts`.
+
+### Verified (executed)
+- Full pre-payment gate PASS on merged `main`: typecheck, lint, security,
+  schema drift, design/UI constitutions, edge functions (deno), **1294/1294
+  unit tests**, production build, **UX 74/74 in chromium AND Mobile Safari**,
+  and the DB chain on a fresh `postgres:15` — migrations apply + 11
+  DB/RLS/security suites (04, 07, 08, 09, 17–24).
+- `verify:cloudflare-config` 30/30; `verify:cloudflare-build` 25/25.
+- Local routing matrix: `/` 200, `/pricing` & `/pricing/` 200, `/features/crm/`
+  200, unknown 404.
+
+### Live, after promotion
+`/` → 200, `/pricing/` → 200, `/marketing/` → 404, `/signup` → 308 to the app
+host; **49/49 sitemap routes → 200, zero Cloudflare challenges**; robots/sitemap/
+llms 200; app host `no-store` + `noindex` + real CSP. Deployed SPA bundle
+`assets/index-CNSjG6rw.js` matches a local `main` build byte-for-byte.
+
+### Environment gotchas
+- Webkit UX failures were a missing system-library prerequisite, not a code
+  defect: `sudo npx playwright install-deps webkit && npx playwright install
+  chromium webkit`. Once installed, all 74 UX tests pass in both browsers.
+- `psql` was absent after an environment reset; `apt-get install
+  postgresql-client` restores the DB gates.
+- `scripts/verify-production.sh` uses `APP_URL` for the SPA-shell check — point
+  it at `https://app.avenize.com`, not the marketing host.
+
+### Remaining blockers (owner-gated, no credentials in this environment)
+1. Production migration drift: 1 missing table (`comment_attachments`) + 16
+   columns, all `DEPLOYMENT_DRIFT` (object probe 43 passed / 2 failed). Needs
+   `SUPABASE_DB_URL` to apply the committed chain.
+2. Controlled real-payment proof: needs an E2E test account or
+   `SUPABASE_SERVICE_ROLE_KEY`. Deliberately last.
+
+### Verdict
+Public surface: GO (fixed and verified live). Full ads clearance: **NO-GO**
+until the production migration apply (blocker 1) and the controlled payment
+proof (blocker 2) are executed — both owner-credential-gated.
