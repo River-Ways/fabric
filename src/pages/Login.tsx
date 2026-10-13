@@ -79,6 +79,8 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    // Keep deactivated accounts on the existing access-recovery path.
+    if (state === 'deactivated') return '/app'
     // New owners must finish workspace setup before entering a checkout.
     if (state === 'onboarding_required') return '/onboarding'
     const redirect = searchParams.get('redirect')
