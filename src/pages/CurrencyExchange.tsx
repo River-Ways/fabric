@@ -64,13 +64,15 @@ export default function CurrencyExchangePage() {
       // A missing business context must not leave a spinner running or retain
       // another business's rates after a workspace switch.
       setRates([])
+      setConvertedAmount(null)
       setRatesLoadError(false)
       setLoading(false)
       return
     }
     setLoading(true)
-    // Never show the previous business's snapshot while the next one loads.
+    // Never show the previous business's snapshot or converted value while the next one loads.
     setRates([])
+    setConvertedAmount(null)
 
     try {
       const { data, error } = await supabase
@@ -85,6 +87,7 @@ export default function CurrencyExchangePage() {
     } catch (e) {
       // Do not keep displaying or applying a stale snapshot after a failed refresh.
       setRates([])
+      setConvertedAmount(null)
       setRatesLoadError(true)
       console.error('Failed to load rates:', e)
     } finally {
