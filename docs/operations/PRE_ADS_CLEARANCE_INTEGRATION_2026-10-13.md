@@ -1,8 +1,24 @@
 # Pre-Ads Clearance — Integration Evidence (2026-10-13)
 
-Branch: `integrate/pre-ads-clearance`
-Integrated commit: `00c68936`
-PR: #475
+Branch: `integrate/pre-ads-clearance` (merged) — final verified state on
+`main`: **`32370524`**.
+Integrated commit: `00c68936` (PR #475 merged as `0a5297d2`).
+PR: #475 · follow-up fix PR #477 (merged as `32370524`).
+
+### Commit reconciliation (mandate Phase 1.2)
+
+Three SHAs appear across the prior records; all are ancestors of `main`, so no
+work is missing and nothing was fabricated:
+
+| SHA | what it is | on `main` |
+| --- | --- | --- |
+| `933185a6` | the commit the PR-description test log was recorded on | yes |
+| `00c68936` | "integrated commit" recorded in this doc | yes |
+| `c96079bf` | head of `integrate/pre-ads-clearance` (PR #475) | yes (parent of merge `0a5297d2`) |
+
+The passing log belongs to `933185a6`, an ancestor of the merged candidate. The
+merged tree is byte-identical to the verified candidate (`885bb8c8`), and the
+gate was re-run on the merged state — see "Final verification" below.
 
 This records the executed evidence for the 16-PR pre-ads integration. It
 distinguishes executed results from deferred, owner-gated work. Nothing below is
@@ -42,6 +58,55 @@ RESULT: PASS — every executed gate passed.
 | db:04, 08, 09, 17, 18, 19, 20, 21, 22, 23, 24 | PASS |
 | ux gate (chromium + Mobile Safari) | PASS |
 | db:06_payment_e2e_closeout | SKIP — deferred per mandate |
+
+## Final verification (merged `main` @ `32370524`)
+
+Command: `bash scripts/verify-local-ci.sh --pre-payment --with-db`
+
+```
+RESULT: PASS — every executed gate passed.
+```
+
+Typecheck, lint, security:all, infrastructure security, discovery contract,
+schema drift, session lifecycle, design constitution, ui constitution,
+anti-slop, design skill stack, agent harness, ci burn budget, ui contract,
+localization catalog, localization format, governance contracts, edge functions,
+**unit tests 1294/1294 (136 files)**, production build, **UX gate 74/74
+(chromium + Mobile Safari)**, `security:sso-provider-lookup`, plus the DB chain
+on a fresh `postgres:15`: `ci_shim`, **migrations apply**, and suites
+`04_rls_attack_suite`, `07_money_table_write_lockdown`,
+`18_auth_rate_limit_rpc_lockdown`, `19_public_legacy_rpc_lockdown`,
+`20_quote_portal_contract`, `21_passkey_rate_limit_rpc`,
+`22_signature_token_expiry_state_guard`, `23_public_schema_create_lockdown`,
+`08_security_event_isolation`, `09_trigger_field_resolution`,
+`24_sso_provider_lookup_return`. `06_payment_e2e_closeout` SKIP (deferred to the
+final payment phase by design).
+
+### PR #477 — live public-surface defect (fixed, merged)
+
+The deployed release — and the integrated candidate — 307'd every public page
+(`/` → `/marketing/` → 404; `/pricing/`, `/features/crm/`, … → infinite 307
+loops). Root cause: Cloudflare's default asset `html_handling` canonicalises an
+explicit `/x/index.html` fetch into a `307 /x/`, and the Worker resolves pages by
+fetching `${pathname}/index.html`. Fixed by `assets.html_handling = "none"` +
+serving the SPA shell explicitly on the app host. Reproduced and verified by
+executing the real Worker locally. Full detail:
+`docs/operations/LIVE_PRODUCTION_RELEASE_DEFECTS_2026-10-13.md`.
+
+Verified after the fix, against the real Worker + real `dist`:
+
+- 49/49 sitemap routes resolve — 48 return `200`; `/signup` returns `308` to
+  `app.avenize.com` (the intended app-path routing).
+- Unknown marketing paths `404`; token-bearing public routes (`/sign`, `/quote`,
+  `/join`, `/portal`, `/book`, `/industry`) `200`.
+
+### Still owner-gated (no production credentials in this environment)
+
+- Production migration apply needs `SUPABASE_DB_URL` (unset). Production
+  inventory: 514 ok / 1 missing (`comment_attachments`) / 0 drift; 16 column
+  drift — all `DEPLOYMENT_DRIFT`, none a source defect.
+- Cloudflare promotion is manual (`workflow_dispatch` + typed `PROMOTE`).
+- Real payment proof needs an E2E test account or `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Defects fixed (surfaced only by the combined tree)
 
