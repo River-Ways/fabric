@@ -17,6 +17,7 @@
 
 | PR | Confirmed issue | Source change | Evidence state |
 |---|---|---|---|
+| #458 | Public signer cannot load/sign anonymously because lookup and record RPC grants are revoked; expiry/state guards are incomplete | Restore intended bearer-token lookup + record grants; hide draft/expired/voided documents; guard terminal UI states; randomized DB fixtures | Draft / NOT RUN |
 | #469 | Login accepted only `/app/*`, discarding selected `/upgrade?plan=…`; OAuth/MFA and first-time onboarding could lose the choice too | Safe allowlist, expiring one-time same-tab return, MFA-aware callback, onboarding return, idempotent navigation | Draft / NOT RUN |
 | #470 | Duplicate daily attendance rows could make `.maybeSingle()` throw before open-session lookup; failed refreshes could leave stale clock actions enabled | Bound daily summary query; keep open-session query date-independent; pause actions and offer retry on unknown state | Draft / NOT RUN |
 | #471 | Public SSO lookup returned JSONB but had no `INTO`/RETURN for the valid-slug aggregate | Forward migration, enabled-only public fields, explicit grants/search path, DB regression, local-gate integration and source audit | Draft / NOT RUN |
