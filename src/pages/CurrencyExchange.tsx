@@ -60,8 +60,17 @@ export default function CurrencyExchangePage() {
   }, [staff?.business_id])
 
   async function loadRates() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      // A missing business context must not leave a spinner running or retain
+      // another business's rates after a workspace switch.
+      setRates([])
+      setRatesLoadError(false)
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    // Never show the previous business's snapshot while the next one loads.
+    setRates([])
 
     try {
       const { data, error } = await supabase
