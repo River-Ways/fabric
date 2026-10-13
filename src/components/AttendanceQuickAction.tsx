@@ -43,16 +43,31 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [openSession, setOpenSession] = useState<AttendanceRecord | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now())
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [queued, setQueued] = useState(0)
 
   const load = useCallback(async () => {
-    if (!staffId) return
+    if (!staffId) {
+      setToday(null)
+      setOpenSession(null)
+      setLoadError(true)
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(false)
     try {
-      const { data, error } = await supabase.from('attendance_records').select('id,date,check_in_at,check_out_at,work_hours,verification_status').eq('staff_id', staffId).eq('date', businessDateKey(new Date(), timezone)).maybeSingle()
+      const { data, error } = await supabase
+        .from('attendance_records')
+        .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
+        .eq('staff_id', staffId)
+        .eq('date', businessDateKey(new Date(), timezone))
+        .order('check_in_at', { ascending: false, nullsFirst: false })
+        .limit(1)
+        .maybeSingle()
       if (error) throw error
       setToday((data as AttendanceRecord | null) ?? null)
 
@@ -71,6 +86,10 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
       if (openError) throw openError
       setOpenSession((open as AttendanceRecord | null) ?? null)
     } catch (error) {
+      // If the session state is unknown, never leave stale actions enabled.
+      setToday(null)
+      setOpenSession(null)
+      setLoadError(true)
       console.error('attendance.quick.load', error)
     } finally {
       setLoading(false)
@@ -173,6 +192,12 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }
 
   if (loading) return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4"><div className="flex items-center gap-3 text-sm text-[var(--av-text-muted)]"><RefreshCw size={16} className="animate-spin" /> Checking today’s work session…</div></div>
+  if (loadError) return (
+    <div role="alert" className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4">
+      <p className="text-sm text-[var(--av-text)]">We couldn’t confirm your current work session, so clock actions are paused.</p>
+      <button type="button" onClick={() => void load()} className="mt-3 min-h-11 rounded-xl border border-[var(--av-border)] px-4 text-sm font-semibold text-[var(--av-text)]">Retry</button>
+    </div>
+  )
 
   return (
     <section className={`attendance-quick-action rounded-2xl border p-4 sm:p-5 ${checkedIn ? 'border-[var(--av-success)]/30 bg-[var(--av-success-soft)]' : completed ? 'border-[var(--av-border)] bg-[var(--av-surface)]' : 'border-[var(--av-border)] bg-[var(--av-surface)]'}`} aria-label="Work session">

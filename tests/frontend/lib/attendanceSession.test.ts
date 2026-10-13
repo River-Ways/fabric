@@ -247,3 +247,50 @@ describe('stale session is self-serviceable', () => {
     expect(quickAction).toMatch(/records no more than 24 hours/)
   })
 })
+
+
+describe('attendance dashboard quick action query contract', () => {
+  const quickAction = readFileSync('src/components/AttendanceQuickAction.tsx', 'utf8')
+
+  it('bounds the today-row lookup so legacy duplicate daily records cannot block the open-session query', () => {
+    const todayLookupStart = quickAction.indexOf("businessDateKey(new Date(), timezone)")
+    const todayLookupEnd = quickAction.indexOf('if (error) throw error', todayLookupStart)
+    expect(todayLookupStart).toBeGreaterThan(-1)
+    const todayLookup = quickAction.slice(quickAction.lastIndexOf("from('attendance_records')", todayLookupStart), todayLookupEnd)
+    expect(todayLookup).toContain(".order('check_in_at', { ascending: false, nullsFirst: false })")
+    expect(todayLookup).toContain('.limit(1)')
+    expect(todayLookup).toContain('.maybeSingle()')
+  })
+
+  it('pauses clock actions and clears stale state when a load fails', () => {
+    expect(quickAction).toContain('setToday(null)')
+    expect(quickAction).toContain('setOpenSession(null)')
+    expect(quickAction).toContain('setLoadError(true)')
+    expect(quickAction).toContain('if (loadError) return')
+    expect(quickAction).toContain('clock actions are paused')
+  })
+
+  it('loads the open session independently of the current date', () => {
+    const openLookupStart = quickAction.indexOf('// Also fetch the OPEN session')
+    const openLookupEnd = quickAction.indexOf('setOpenSession', openLookupStart)
+    const openLookup = quickAction.slice(openLookupStart, openLookupEnd)
+    expect(openLookup).toContain(".is('check_out_at', null)")
+    expect(openLookup).toContain('.limit(1)')
+    expect(openLookup).not.toContain("businessDateKey(new Date(), timezone)")
+  })
+})
+
+
+describe('attendance page fail-closed loading behavior', () => {
+  const attendancePage = readFileSync('src/pages/Attendance.tsx', 'utf8')
+
+  it('clears stale records and pauses check-in/out when the refresh fails', () => {
+    expect(attendancePage).toContain('setToday(null)')
+    expect(attendancePage).toContain('setRecords([])')
+    expect(attendancePage).toContain('setLoadError(true)')
+    expect(attendancePage).toContain('Session state unavailable. Clock actions are paused.')
+    expect(attendancePage).toContain('loadError?')
+    expect(attendancePage).toContain('setLoading(true); setLoadError(false); setToday(null); setRecords([])')
+    expect(attendancePage).toContain('Checking current session…')
+  })
+})
