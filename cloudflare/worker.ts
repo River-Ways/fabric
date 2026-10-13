@@ -72,6 +72,16 @@ function isStaticAssetPath(pathname: string): boolean {
   return last.includes('.')
 }
 
+// Request the SPA shell explicitly. Cloudflare's implicit asset fallback is
+// disabled (html_handling: "none" in wrangler.jsonc) because it canonicalised
+// the explicit /index.html marketing fetches into 307 redirects — which looped
+// on /pricing/ and 404ed the homepage. The Worker now serves the shell itself.
+function spaShellRequest(request: Request): Request {
+  const shellUrl = new URL(request.url)
+  shellUrl.pathname = '/index.html'
+  return new Request(shellUrl.toString(), request)
+}
+
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
   if (!MARKETING_HOSTS.has(url.hostname.toLowerCase())) return null
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
@@ -158,6 +168,12 @@ export default {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
         return withSecurityHeaders(notFound, host, url.pathname)
       }
+    }
+
+    // App host: this is a SPA. Every non-asset path serves the shell so
+    // client-side routes resolve; unknown paths are handled by the app router.
+    if (host === APP_HOST && !isStaticAssetPath(url.pathname)) {
+      return withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname)
     }
 
     const response = await env.ASSETS.fetch(request)
