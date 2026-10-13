@@ -115,7 +115,9 @@ export default function GrowthTools() {
           </Link>
         </div>
       </section>
-    </main>
+      </main>
+      <MarketingFooter />
+    </div>
   )
 }
 
