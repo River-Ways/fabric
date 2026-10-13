@@ -14,6 +14,11 @@ describe('post-login destination', () => {
       .toBe('/app/finance?tab=reports')
   })
 
+  it('sends new members through onboarding and preserves checkout as a return target', () => {
+    expect(resolvePostLoginDestination('/upgrade?plan=team&billing=monthly', 'onboarding_required'))
+      .toBe('/onboarding?returnTo=%2Fupgrade%3Fplan%3Dteam%26billing%3Dmonthly')
+  })
+
   it('routes new members to onboarding when the redirect is not allowed', () => {
     expect(resolvePostLoginDestination('https://attacker.example', 'onboarding_required'))
       .toBe('/onboarding')
