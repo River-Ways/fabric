@@ -20,6 +20,7 @@ export function resolvePostLoginDestination(
   redirect: string | null | undefined,
   state: MembershipState,
 ): string {
+  if (state === 'deactivated') return '/app'
   if (state === 'onboarding_required') {
     if (redirect && /^\/upgrade(?:\?.*)?$/.test(redirect) && !redirect.includes('\\')) {
       return `/onboarding?returnTo=${encodeURIComponent(redirect)}`
