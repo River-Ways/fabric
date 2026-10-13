@@ -20,12 +20,18 @@ def verify_page(url):
     for token in ('application/ld+json','og:title','og:description','og:url'):
         if token not in c: fail(f'{path} missing {token}')
 def main():
-    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); vercel=read(ROOT/'vercel.json'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
-    if ORIGIN not in vercel: fail('canonical origin mismatch')
+    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
+    if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
+    if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
+    if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
+    static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
+    if "STATIC_MARKETING_PREFIXES" not in worker or "STATIC_MARKETING_PREFIXES.some" not in worker: fail('Cloudflare Worker must map nested SEO routes to their static HTML artifacts')
+    if "if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })" not in worker: fail('unknown nested SEO routes must return 404 rather than the SPA shell')
+    if "if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)" not in worker: fail('missing static SEO artifacts must not fall through to the SPA shell')
     for token in ("'/pricing'", "'/signup'", "meta[property=\"og:title\"]", "meta[property=\"og:description\"]"):
         if token not in route_meta: fail(f'RouteMeta missing route-aware SEO contract: {token}')
     if "'/login'" in route_meta.split('const PUBLIC_ROUTES',1)[1].split('])',1)[0]: fail('login must not be in the indexable public route set')
-    if '"rewrites"' not in vercel or '"destination":"/index.html"' not in vercel: fail('SPA fallback missing')
+    if '"not_found_handling": "single-page-application"' not in wrangler or '"run_worker_first"' not in wrangler: fail('Cloudflare SPA fallback / Worker routing configuration missing')
     locs=re.findall(r'<loc>([^<]+)</loc>',sitemap)
     if not locs: fail('sitemap empty')
     if len(locs)!=len(set(locs)): fail('sitemap duplicate URLs')
@@ -33,6 +39,9 @@ def main():
         p=urlparse(u)
         if f'{p.scheme}://{p.netloc}'!=ORIGIN: fail(f'non-canonical sitemap origin: {u}')
         if p.query or p.fragment: fail(f'sitemap query/fragment: {u}')
+        normalized_path = p.path.rstrip('/') or '/'
+        if normalized_path.startswith(PREFIXES) and f"'{normalized_path}'" not in static_manifest:
+            fail(f'Cloudflare Worker static route missing from explicit manifest: {normalized_path}')
         verify_page(u)
     for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
     for rule in ('Allow: /alternatives','Allow: /answers','Allow: /compare','Disallow: /app','Disallow: /riverways-admin','Disallow: /platform-ops','Disallow: /onboarding','Sitemap: https://avenize.com/sitemap.xml'):

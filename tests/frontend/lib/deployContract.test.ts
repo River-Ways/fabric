@@ -20,6 +20,23 @@ describe('deployment contract', () => {
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
     })
 
+    it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
+      const worker = read('cloudflare/worker.ts')
+      expect(worker).toContain("const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']")
+      expect(worker).toContain('STATIC_MARKETING_PREFIXES.some')
+      expect(worker).toContain("if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })")
+      expect(worker).toContain("'/alternatives/salesforce'")
+      expect(worker).toContain("'/answers/replace-multiple-business-apps'")
+      expect(worker).toContain("'/compare/avenize-vs-salesforce'")
+      expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
+      expect(worker).not.toContain('if (staticPage?.ok)')
+      for (const path of [
+        'public/alternatives/zoho/index.html',
+        'public/answers/what-is-avenize/index.html',
+        'public/compare/avenize-vs-zoho/index.html',
+      ]) expect(existsSync(resolve(path)), path).toBe(true)
+    })
+
     it('the deploy script targets Cloudflare, not Vercel', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')

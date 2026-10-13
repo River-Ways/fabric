@@ -9,12 +9,23 @@ const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
 ])
+const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
 const STATIC_MARKETING_PAGES = new Set([
   '/', '/pricing', '/security',
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
   '/answers', '/alternatives', '/compare',
+  '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
+  '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',
+  '/alternatives/salesforce',
+  '/answers/what-is-avenize', '/answers/business-operating-system',
+  '/answers/avenize-security', '/answers/avenize-vs-crm',
+  '/answers/multi-subsidiary', '/answers/replace-multiple-business-apps',
+  '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',
+  '/compare/avenize-vs-odoo', '/compare/avenize-vs-monday',
+  '/compare/avenize-vs-clickup', '/compare/avenize-vs-asana',
+  '/compare/avenize-vs-salesforce',
   '/resources/business-operating-system', '/resources/odoo-alternative-african-smes',
 ])
 
@@ -29,8 +40,15 @@ function isAppPath(pathname: string): boolean {
 }
 
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
-  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase()) || !STATIC_MARKETING_PAGES.has(url.pathname)) return null
-  const assetPath = url.pathname === '/' ? '/marketing/index.html' : `${url.pathname.replace(/\/$/, '')}/index.html`
+  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase())) return null
+  const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+  const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
+  // A missing nested SEO route must not be rewritten to the SPA shell by the
+  // single-page-app asset fallback.
+  if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })
+  if (!isKnownStaticPage) return null
+  const assetPath = pathname === '/' ? '/marketing/index.html' : `${pathname}/index.html`
   const assetUrl = new URL(request.url)
   assetUrl.pathname = assetPath
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
@@ -93,7 +111,9 @@ export default {
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
 
     const staticPage = await fetchStaticMarketingPage(request, url, env)
-    if (staticPage?.ok) return withSecurityHeaders(staticPage, host, url.pathname)
+    // A designated static route must never fall through to the SPA shell: a
+    // missing SEO artifact should be a real 404, not an app index.html response.
+    if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)
 
     const response = await env.ASSETS.fetch(request)
     return withSecurityHeaders(response, host, url.pathname)
