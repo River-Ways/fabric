@@ -1,6 +1,6 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import PasswordStrength from '../components/PasswordStrength'
 import { Check, Brain, MessageSquare, Shield, Network } from 'lucide-react'
@@ -10,6 +10,7 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -40,6 +41,7 @@ function readPreSignupContext(): PreSignupContext | null {
 
 export default function Signup() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { session, membership, refreshStaff } = useAuth()
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
@@ -60,9 +62,11 @@ export default function Signup() {
 
   useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
+  useEffect(() => { rememberPostAuthRedirect(searchParams.get('redirect')) }, [searchParams])
+
   useEffect(() => {
     if (loading || step !== 'form' || error || !session) return
-    if (membership === 'member' || membership === 'deactivated') navigate('/app', { replace: true })
+    if (membership === 'member' || membership === 'deactivated') navigate(membership === 'member' ? consumePostAuthRedirect('/app') : '/app', { replace: true })
     else if (membership === 'onboarding_required') navigate('/onboarding', { replace: true })
   }, [membership, session, loading, step, error, navigate])
 
@@ -110,7 +114,7 @@ export default function Signup() {
   const createBusiness = async () => {
     const result = await createBusinessAndOwner({ businessName, industry: industry || null, staffName: fullName })
     if (!result.ok) {
-      if (result.reason === 'already_member') { await refreshStaff(); navigate('/app', { replace: true }); return }
+      if (result.reason === 'already_member') { await refreshStaff(); navigate(consumePostAuthRedirect('/app'), { replace: true }); return }
       setError(result.reason === 'unavailable' ? 'The business creation service is not yet configured on this deployment. Please contact support.' : result.message || 'Failed to create business. Please contact support.'); setLoading(false); return
     }
     const resolved = await refreshStaff()
@@ -132,9 +136,9 @@ export default function Signup() {
         })
         if (!attributionError) clearStoredAttribution()
       }
-      navigate('/app', { replace: true }); return
+      navigate(consumePostAuthRedirect('/app'), { replace: true }); return
     }
-    navigate('/app', { replace: true })
+    navigate(consumePostAuthRedirect('/app'), { replace: true })
   }
 
   const handleResendEmail = async () => {
@@ -148,7 +152,7 @@ export default function Signup() {
 
   return (
     <div data-avenize-surface="auth-signup" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex">
-      <div className="hidden lg:flex lg:w-1/2 bg-[var(--av-primary)] p-12 flex-col justify-between relative overflow-hidden"><div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full -translate-y-1/2 translate-x-1/2" /><div className="absolute bottom-0 left-0 w-64 h-64 bg-white rounded-full translate-y-1/2 -translate-x-1/2" /><div className="relative z-10 flex items-center gap-3"><AvenizeMark size={48} aria-label="Avenize" className="text-white" /><span className="text-2xl font-bold text-white">Avenize</span></div><div className="relative z-10 space-y-8"><div className="space-y-4"><h1 className="text-4xl font-bold text-white leading-tight">{tr('signupHeadline', 'More capable than an ERP. Capture, convert and fulfil demand in one system.')}</h1><p className="text-xl text-white/80">{tr('signupSubheadline', 'Your business runs as one connected system. Your people see only what they need to act on.')}</p></div><div className="space-y-4">{FEATURES.map((feature, i) => <div key={i} className="flex items-center gap-4 text-white/90"><div className="w-10 h-10 rounded-lg bg-white backdrop-blur flex items-center justify-center flex-shrink-0"><feature.icon size={20} /></div><span className="text-lg">{tr(feature.textKey, feature.text)}</span></div>)}</div><div className="pt-8 border-t border-white/10"><p className="text-white/80 text-sm">{tr('signupTrustLine', 'Set up your business, invite your team, and run your first workflow — all in one place.')}</p></div></div><div className="relative z-10 text-white/80 text-sm">© 2026 Avenize. {tr('builtForNigeria', 'Built for Nigerian businesses.')}</div></div>
+      <div className="hidden lg:flex lg:w-1/2 bg-[var(--av-primary)] p-12 flex-col justify-between relative overflow-hidden"><img src="https://images.pexels.com/photos/30677714/pexels-photo-30677714.jpeg?auto=compress&cs=tinysrgb&w=1400" alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-25" /><div className="absolute inset-0 bg-black/65" aria-hidden="true" /><div className="relative z-10 flex items-center gap-3"><AvenizeMark size={48} aria-label="Avenize" className="text-white" /><span className="text-2xl font-bold text-white">Avenize</span></div><div className="relative z-10 space-y-8"><div className="space-y-4"><h1 className="text-4xl font-bold text-white leading-tight">{tr('signupHeadline', 'More capable than an ERP. Capture, convert and fulfil demand in one system.')}</h1><p className="text-xl text-white/80">{tr('signupSubheadline', 'Your business runs as one connected system. Your people see only what they need to act on.')}</p></div><div className="space-y-4">{FEATURES.map((feature, i) => <div key={i} className="flex items-center gap-4 text-white/90"><div className="w-10 h-10 rounded-lg bg-white backdrop-blur flex items-center justify-center flex-shrink-0"><feature.icon size={20} /></div><span className="text-lg">{tr(feature.textKey, feature.text)}</span></div>)}</div><div className="pt-8 border-t border-white/10"><p className="text-white/80 text-sm">{tr('signupTrustLine', 'Set up your business, invite your team, and run your first workflow — all in one place.')}</p></div></div><div className="relative z-10 text-white/80 text-sm">© 2026 Avenize. {tr('signupBrandLine', 'Built for doers who want better results.')}</div></div>
       <div className="flex-1 flex items-center justify-center p-8 bg-white/50"><div className="w-full max-w-md space-y-8"><div className="lg:hidden text-center"><div className="inline-flex items-center gap-2 mb-4"><AvenizeMark size={40} aria-label="Avenize" className="text-[var(--av-primary)]" /><span className="text-xl font-bold text-black">Avenize</span></div></div><div className="text-center lg:text-left"><h2 className="text-2xl font-bold text-black">{tr('signupFormTitle', 'Set up your business')}</h2><p className="text-black mt-1">{tr('signupFormSubtitle', 'Create your workspace and invite your team')}</p>{preSignupContext && <p className="mt-2 text-xs font-medium text-[var(--av-primary)]">Your starting point is saved — we’ll use it to shape your setup.</p>}</div><div className="space-y-3"><button onClick={() => handleOAuthSignIn('google')} className="w-full flex items-center justify-center gap-3 rounded-xl bg-white py-3 px-4 text-sm font-medium text-black hover:bg-black/5 transition shadow-sm">Continue with Google</button><button onClick={() => handleOAuthSignIn('github')} className="w-full flex items-center justify-center gap-3 rounded-xl bg-white py-3 px-4 text-sm font-medium text-black hover:bg-black/5 transition shadow-sm">Continue with GitHub</button></div><div className="relative"><div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--av-border)]" /></div><div className="relative flex justify-center"><span className="bg-white px-4 text-sm text-black">{tr('or', 'or')}</span></div></div>
         <form onSubmit={handleSubmit} className="space-y-5">{error && <div role="alert" className="av-state-error bg-[var(--av-danger-soft)] border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-xl px-4 py-3 text-sm">{error}{/already registered|already exists|user already|email.*registered/i.test(error) && <> <Link to="/login" className="font-semibold underline">Sign in</Link></>}</div>}<div className="space-y-4">
           <div><label className="block text-sm font-medium text-black mb-1.5">{tr('businessName', 'Business Name')} <span className="text-[var(--av-danger)]">*</span></label><input required placeholder={tr('businessNamePlaceholder', 'Acme Nigeria Ltd')} value={businessName} onChange={e => setBusinessName(e.target.value)} className="w-full rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 focus:border-[var(--av-primary)] transition" /></div>
