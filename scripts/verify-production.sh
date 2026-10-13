@@ -74,6 +74,15 @@ else
   cat /tmp/avenize-contract-check.txt | head -60; fail "Database/RPC" "contract broken — see supabase/contract/verification_report.json"
 fi
 
+# A table can exist while a column the frontend reads does not (the "shadowed
+# shape" class). Object-level checks report such a table healthy, so probe the
+# columns the frontend actually selects/filters on as well.
+if python3 scripts/verify_production_columns.py > /tmp/avenize-column-check.txt 2>&1; then
+  pass "Database columns" "no frontend-referenced column drift in production"
+else
+  cat /tmp/avenize-column-check.txt | tail -40; fail "Database columns" "column drift — see supabase/contract/column_drift_report.json"
+fi
+
 # --- Client-critical workflow chain ---
 for table in businesses staff contacts deals tasks projects meetings meeting_captures lead_requests quotes sales_orders events invoices payments; do
   probe_table "Client workflow" "$table"
