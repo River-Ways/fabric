@@ -99,3 +99,31 @@ the verified `main`, re-probe and confirm:
 This was the highest-impact launch blocker on the public surface: paid traffic to
 `avenize.com` would have hit a 404 or a redirect loop. It must be cleared —
 by promoting the fixed release — before any campaign spend.
+
+## Live resolution (verified after promotion)
+
+The fixed release is now serving. Re-probed 2026-10-13:
+
+```
+$ curl -s -o /dev/null -w "%{http_code}\n" https://avenize.com/           -> 200
+$ curl -s -o /dev/null -w "%{http_code}\n" https://avenize.com/pricing/   -> 200
+$ curl -s -o /dev/null -w "%{http_code}\n" https://avenize.com/marketing/ -> 404
+$ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://avenize.com/signup
+308 https://app.avenize.com/signup
+```
+
+- **49/49 sitemap routes return 200** (live), and **none** is served behind a
+  Cloudflare challenge. Titles and canonicals are correct, e.g.
+  `/` -> "Avenize - The Business Operating System", `/pricing/` ->
+  "Avenize Pricing ...", `/answers/what-is-avenize/` -> "What Is Avenize?".
+- `/robots.txt`, `/sitemap.xml`, `/llms.txt` -> `200`; unknown marketing paths ->
+  `404` (no misleading SPA shell).
+- `app.avenize.com/app` -> `200` with `cache-control: private, no-store` and
+  `x-robots-tag: noindex, nofollow`.
+
+The earlier Cloudflare managed-challenge condition (403 `cf-mitigated: challenge`)
+is **no longer present** on the public surface.
+
+Object-level contract probe: **43 passed / 2 failed / 0 not-confirmable**. The two
+remaining failures are production **migration drift**, not release defects - see
+`PRODUCTION_SCHEMA_DRIFT_2026-10-13.md`.
