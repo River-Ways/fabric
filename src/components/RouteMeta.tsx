@@ -11,7 +11,7 @@ const PUBLIC_ROUTES = new Set([
   '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
   '/alternatives', '/answers', '/compare',
 ])
-const PUBLIC_PREFIXES = ['/book/', '/alternatives/', '/answers/', '/compare/', '/industry/']
+const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/compare/', '/industry/']
 
 const SEO: Record<string, RouteSeo> = {
   '/': {
@@ -59,8 +59,19 @@ function routeSeo(pathname: string): RouteSeo {
   for (const prefix of PUBLIC_PREFIXES) {
     if (pathname.startsWith(prefix)) {
       const section = prefix.slice(1, -1)
+      const slug = pathname.slice(prefix.length).split('/')[0]
+      const label = slug.replace(/-/g, ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase())
+      if (section === 'industry' && label) {
+        return { title: `Avenize for ${label} Businesses — Business Operating System`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with Avenize.` }
+      }
+      if (section === 'answers' && label) {
+        return { title: `Avenize Answers: ${label}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with Avenize.` }
+      }
+      if (section === 'compare' && label) {
+        return { title: `Avenize vs ${label} — Business Software Comparison`, description: `Compare Avenize with ${label} using practical criteria for connected business operations.` }
+      }
       return {
-        title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Software`,
+        title: `Avenize ${section.charAt(0).toUpperCase() + section.slice(1)} — Business Operating System`,
         description: `Explore Avenize ${section} information for connected business operations.`,
       }
     }
