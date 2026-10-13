@@ -24,6 +24,7 @@ def main():
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
+    static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
     if "STATIC_MARKETING_PREFIXES" not in worker or "STATIC_MARKETING_PREFIXES.some" not in worker: fail('Cloudflare Worker must map nested SEO routes to their static HTML artifacts')
     if "if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })" not in worker: fail('unknown nested SEO routes must return 404 rather than the SPA shell')
     if "if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)" not in worker: fail('missing static SEO artifacts must not fall through to the SPA shell')
@@ -39,7 +40,7 @@ def main():
         if f'{p.scheme}://{p.netloc}'!=ORIGIN: fail(f'non-canonical sitemap origin: {u}')
         if p.query or p.fragment: fail(f'sitemap query/fragment: {u}')
         normalized_path = p.path.rstrip('/') or '/'
-        if normalized_path.startswith(PREFIXES) and f"'{normalized_path}'" not in worker:
+        if normalized_path.startswith(PREFIXES) and f"'{normalized_path}'" not in static_manifest:
             fail(f'Cloudflare Worker static route missing from explicit manifest: {normalized_path}')
         verify_page(u)
     for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
