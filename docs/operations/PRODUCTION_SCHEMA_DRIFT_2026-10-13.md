@@ -20,13 +20,18 @@ the `Database columns` check.
 ## Executed evidence
 
 Command (self-calibrates the live Supabase URL + publishable key from the
-deployed bundle; no owner credentials required):
+deployed bundle; no owner credentials required). The app host now answers `/`
+with a 307 to `/app`, so the check follows the redirect:
 
 ```
-APP_URL=https://avenize.com bash scripts/verify-production.sh
+SUPABASE_URL=... SUPABASE_KEY=... APP_URL=https://app.avenize.com bash scripts/verify-production.sh
 ```
 
 Result: **43 passed, 2 failed, 0 not-confirmable** — `RESULT: NOT READY`.
+
+Read-only live inventory from the same run (`verification_report.json`):
+**514 ok / 1 missing / 0 drift / 0 schema-defect**; `column_drift_report.json`:
+**16 column drift / 16 probed-absent** — every one `DEPLOYMENT_DRIFT`.
 
 Full reports:
 - `supabase/contract/verification_report.json` (object-level)
@@ -96,6 +101,19 @@ whole query, so pending approvals never reached the home page and the self-audit
 silently reported no invoice findings. Both now return data. `subsidiaryCRM.ts`
 and `marketIntelligenceQuery.ts` are currently unimported, so they were latent
 defects rather than live breakage — fixed because a future import would break.
+
+## Merge + candidate state (2026-10-13)
+
+PR #475 (`integrate/pre-ads-clearance`) was merged to `main` as
+**`0a5297d2`**; the merged tree is byte-identical to the locally verified
+candidate tree (`885bb8c8`). A follow-up gate fix (PR #476, `1fdbe018`) makes
+the production Frontend check follow the app-host redirect. All pre-ads PRs
+(458, 459, 460, 461, 466, 467, 469, 470, 471, 472, 473, 474) are integrated;
+PR #468's functional change (checkout preserved through onboarding recovery) is
+present via reconciliation — only its cosmetic stock-photo swaps are not.
+
+Post-merge, `bash scripts/verify-local-ci.sh --pre-payment` on `main` =
+**PASS**, unit **1289/1289 (135 files)**.
 
 ## Repair plan (owner action)
 
