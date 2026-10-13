@@ -1,8 +1,9 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { resolvePostLoginDestination } from '../lib/loginRedirect'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -138,7 +139,9 @@ function firstWinLabel(value?: string | null): string | null {
 
 export default function Onboarding() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { session, refreshStaff, signOut } = useAuth()
+  const postSetupDestination = resolvePostLoginDestination(searchParams.get('returnTo'), 'member')
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -266,7 +269,7 @@ export default function Onboarding() {
         // those by design post-074) and show a misleading error.
         if (result.reason === 'already_member') {
           await refreshStaff()
-          navigate('/app', { replace: true })
+          navigate(postSetupDestination, { replace: true })
           return
         }
         if (result.reason === 'unavailable') {
@@ -360,7 +363,7 @@ export default function Onboarding() {
       // the brand-new owner straight back here.
       await refreshStaff()
       localStorage.removeItem('avenize_oauth_pending')
-      navigate('/app', { replace: true })
+      navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
       setError(err.message || 'Setup failed. Please try again.')
