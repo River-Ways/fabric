@@ -1,5 +1,19 @@
 # Avenize Master Build / Closure Checklist
 
+## Current closure state — 2026-10-13 (supersedes the historical 2026-10-03 snapshot)
+
+- Repository PR queue: **12 open PRs** (#458, #459, #460, #461, #466, #467, #468, #469, #470, #471, #472, #473). These are not merged verification; new implementation PRs remain draft pending execution evidence.
+- Production web release path: **Cloudflare Workers**; Vercel is not authoritative.
+- Live Supabase migration inventory: latest applied version `20261009215750`. The newer October 11–13 security/finance migrations proposed by open PRs are not yet applied in production.
+- Current CI evidence: **BLOCKED_EXTERNAL**. Sampled GitHub Actions jobs failed before any steps ran (`steps=[]`, `logs_url=null`); do not interpret those as source-test results.
+- Local verification: **NOT RUN** for the new PRs. This environment could not clone the repository because DNS resolution for `github.com` failed, so typecheck/unit/build/database/browser execution is not claimed.
+- Newly confirmed source defects are isolated in PRs #469 (checkout return across login/OAuth/MFA/onboarding), #470 (attendance query/error-state behavior), #471 (SSO provider lookup's missing aggregate return), and #472 (unknown plan URL reaching checkout).
+- Live production functions still need the pending migration fixes: anonymous `record_signature` execute grant, signature expiry/state guards, currency no-rate fail-closed behavior, and SSO provider lookup return.
+- No production migrations, secrets, or customer data were written in this closeout pass. Payment testing remains deliberately last; iOS/Android remain deferred.
+- **Ads readiness: NO-GO** until current main is verified, required migrations are applied through the authorized release path, Cloudflare deployment and authenticated browser journeys pass, and controlled payment/attribution proof is completed.
+
+**Evidence detail:** see [Pre-Ads Closeout Execution Board](docs/intelligence/PRE_ADS_CLOSEOUT_EXECUTION.md) and [closeout issue #462](https://github.com/akinsify00511-cpu/fabric/issues/462).
+
 The single source of truth for what is actually done, partial, or blocked — for every major capability, across three outcome levels.
 
 **Outcome levels:**
@@ -7,7 +21,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 - **Business-owner** — what the business owner/admin controls + sees (gating, analytics, configuration, permissions)
 - **Builder** — what the platform operator needs (deployment, cross-business intelligence, infra, the production bar)
 
-**Current closure state — 2026-10-03 (verified against repository + live Supabase where connector evidence is available)**
+**Historical closure state — 2026-10-03 (superseded by the current 2026-10-13 snapshot above; retained as history)**
 
 - Repository PR queue: **0 open**; obsolete localization closeout branches/PRs have been closed rather than left in the queue.
 - Repository issue queue: **0 open**.
