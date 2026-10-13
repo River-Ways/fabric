@@ -91,6 +91,15 @@ export default function Premium() {
       </div>
     </div>
   )
+  if (amount == null || !Number.isFinite(amount) || amount <= 0) return (
+    <div className="min-h-screen bg-[var(--av-surface-2)] p-6 flex items-center justify-center">
+      <div role="alert" className="w-full max-w-md rounded-2xl border border-[var(--av-design-line)] bg-[var(--av-design-surface)] p-6 text-center">
+        <h1 className="text-xl font-bold text-[var(--av-design-text)]">Pricing is temporarily unavailable</h1>
+        <p className="mt-2 text-sm text-[var(--av-design-text-muted)]">We couldn’t confirm a valid price for this plan and currency. Checkout is paused; no amount has been assumed.</p>
+        <Link to={`/pricing?currency=${currency}`} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white">Return to pricing</Link>
+      </div>
+    </div>
+  )
 
   return (
     <div className="av-redesign-payment min-h-screen bg-[var(--av-design-bg)] p-4 sm:p-6">
