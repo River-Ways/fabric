@@ -189,6 +189,10 @@ if [ "$WITH_DB" = "1" ]; then
         run_gate "db:$spec" "db-$spec" \
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
+
+      # Keep focused regressions in the same zero-cost local database gate.
+      run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
+        psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi
