@@ -9,6 +9,7 @@ const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
 ])
+const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
 const STATIC_MARKETING_PAGES = new Set([
   '/', '/pricing', '/security',
   '/features/crm', '/features/finance', '/features/inventory',
@@ -29,7 +30,9 @@ function isAppPath(pathname: string): boolean {
 }
 
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
-  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase()) || !STATIC_MARKETING_PAGES.has(url.pathname)) return null
+  const isStaticPage = STATIC_MARKETING_PAGES.has(url.pathname) ||
+    STATIC_MARKETING_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))
+  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase()) || !isStaticPage) return null
   const assetPath = url.pathname === '/' ? '/marketing/index.html' : `${url.pathname.replace(/\/$/, '')}/index.html`
   const assetUrl = new URL(request.url)
   assetUrl.pathname = assetPath
@@ -93,7 +96,9 @@ export default {
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
 
     const staticPage = await fetchStaticMarketingPage(request, url, env)
-    if (staticPage?.ok) return withSecurityHeaders(staticPage, host, url.pathname)
+    // A designated static route must never fall through to the SPA shell: a
+    // missing SEO artifact should be a real 404, not an app index.html response.
+    if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)
 
     const response = await env.ASSETS.fetch(request)
     return withSecurityHeaders(response, host, url.pathname)
