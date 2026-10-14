@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 639,
+    "functions": 641,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -5087,6 +5087,17 @@
     },
     {
       "kind": "function",
+      "name": "can_act_on_approval",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_approval_id uuid, p_as_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "can_add_team_member",
       "defined_in": "20260818330000_board_members_seats_invites.sql",
       "repairable": false,
@@ -6096,6 +6107,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "current_visible_approval_ids",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -11708,6 +11730,9 @@
     "can_access_module": [
       "p_business_id uuid, p_module_key text"
     ],
+    "can_act_on_approval": [
+      "p_approval_id uuid, p_as_staff_id uuid"
+    ],
     "can_add_team_member": [
       "p_business_id uuid"
     ],
@@ -11984,6 +12009,9 @@
     ],
     "current_metrics": [
       "p_business_id uuid"
+    ],
+    "current_visible_approval_ids": [
+      ""
     ],
     "data_exports_default_owner": [
       ""
