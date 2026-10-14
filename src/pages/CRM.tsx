@@ -95,8 +95,12 @@ export default function CRM() {
         supabase.from('deals').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
         supabase.from('contacts').select('*').eq('business_id', bid).order('created_at', { ascending: false })
       ])
-      if (dealsResult.data) setDeals(dealsResult.data)
-      if (contactsResult.data) setContacts(contactsResult.data)
+      // Supabase resolves query failures as { error } instead of throwing.
+      // Treat either failed query as a failed load rather than showing an empty CRM.
+      if (dealsResult.error) throw new Error(`Could not load deals: ${dealsResult.error.message}`)
+      if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
+      setDeals(dealsResult.data ?? [])
+      setContacts(contactsResult.data ?? [])
     } catch (error) {
       console.error('Error loading CRM data:', error)
       setLoadError(error instanceof Error ? error.message : 'We could not load your CRM data.')
