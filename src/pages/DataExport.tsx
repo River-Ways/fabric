@@ -189,7 +189,9 @@ export default function DataExportPage() {
     try {
       if (exportForm.entityType === 'all') {
         const { data, error } = await supabase.functions.invoke('export-business-data', {
-          body: { entityType: 'all', format: 'jsonl.gz' },
+          // Name the business explicitly: the caller may belong to several, and
+          // the function must not infer one from an arbitrary membership row.
+          body: { entityType: 'all', format: 'jsonl.gz', businessId: staff.business_id },
         })
 
         if (error) throw error
