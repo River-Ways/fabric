@@ -750,7 +750,27 @@ export async function getRecentEvents(businessId: string, limit: number = 50) {
       .limit(limit)
 
     if (error) throw error
-    return ((data || []) as unknown as StoredAnalyticsEvent[]).map(normalizeStoredAnalyticsEvent)
+    const events = ((data || []) as unknown as StoredAnalyticsEvent[]).map(normalizeStoredAnalyticsEvent)
+    const userIds = Array.from(new Set(events.map((event) => event.user_id).filter((id): id is string => Boolean(id))))
+    if (userIds.length === 0) return events
+
+    // Resolve display names in a separate, explicitly tenant-scoped query;
+    // analytics_events intentionally has no foreign key to staff.
+    const { data: staffRows, error: staffError } = await supabase
+      .from('staff')
+      .select('user_id, full_name, email')
+      .eq('business_id', businessId)
+      .in('user_id', userIds)
+
+    if (staffError) {
+      console.warn('Recent event names unavailable:', staffError.message)
+      return events
+    }
+    const staffByUser = new Map((staffRows || []).map((staff) => [staff.user_id, staff]))
+    return events.map((event) => ({
+      ...event,
+      user: event.user_id ? staffByUser.get(event.user_id) ?? null : null,
+    }))
   } catch (e) {
     console.warn('Recent events not available:', e instanceof Error ? e.message : String(e))
     return []
