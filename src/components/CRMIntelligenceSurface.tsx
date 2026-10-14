@@ -1,5 +1,5 @@
 import { formatDate, formatCompactCurrency } from '../lib/format'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Brain, CalendarClock, CheckCircle2, ChevronRight, Clock3, Flame, Phone, ShieldAlert, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
@@ -50,15 +50,23 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [open, setOpen] = useState(true)
+  const requestId = useRef(0)
 
   const load = useCallback(async () => {
+    const currentRequest = ++requestId.current
     if (!activeBusinessId) {
       setCalls([])
       setBriefings([])
       setForecastIssues([])
+      setLoadError(false)
       setLoading(false)
       return
     }
+    // Clear the prior tenant's data immediately; never display it while the
+    // next workspace's intelligence is loading.
+    setCalls([])
+    setBriefings([])
+    setForecastIssues([])
     setLoading(true)
     setLoadError(false)
     try {
@@ -69,17 +77,19 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
       ])
       const failed = [callResult.error, briefingResult.error, forecastResult.error].filter(Boolean)
       if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
+      if (currentRequest !== requestId.current) return
       setCalls((callResult.data ?? []) as CallItem[])
       setBriefings((briefingResult.data ?? []) as Briefing[])
       setForecastIssues(forecastResult.data ?? [])
     } catch (error) {
+      if (currentRequest !== requestId.current) return
       console.error('[CRMIntelligenceSurface] Failed to load CRM intelligence', error)
       setLoadError(true)
       setCalls([])
       setBriefings([])
       setForecastIssues([])
     } finally {
-      setLoading(false)
+      if (currentRequest === requestId.current) setLoading(false)
     }
   }, [activeBusinessId, compact])
 
