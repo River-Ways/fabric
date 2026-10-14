@@ -188,6 +188,7 @@ if [ "$WITH_DB" = "1" ]; then
         18_auth_rate_limit_rpc_lockdown
         19_public_legacy_rpc_lockdown
         20_quote_portal_contract
+        20_platform_error_ingest_scope
         21_passkey_rate_limit_rpc
         22_signature_token_expiry_state_guard
         23_public_schema_create_lockdown
