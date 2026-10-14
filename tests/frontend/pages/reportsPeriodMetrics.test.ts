@@ -38,6 +38,7 @@ describe('Reports period metrics are labelled honestly', () => {
     expect(src).toContain("supabase.from('payments').select('amount')")
     expect(src).toMatch(/from\('payments'\)[\s\S]*?\.gte\('date',from\)\.lte\('date',to\)/)
     expect(src).toContain("label:'Payments received in period (from payment records)'")
-    expect(src).toContain('Payments received uses the canonical payments ledger')
+    expect(src).toContain('Payments received sums invoice-linked payment records')
+    expect(src).toContain('refunds are not netted out')
   })
 })

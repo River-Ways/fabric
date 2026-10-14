@@ -7,9 +7,29 @@ certification. Verified against the local migrated database
 
 - Repository: `akinsify00511-cpu/fabric`
 - Branch: `openhands/reports-scope-verify` (base `origin/feat/all-user-experience-coverage` @ `eb7f60ae`)
-- Local CI: `scripts/verify-local-ci.sh --with-db` → PASS with BLOCKED entries
-  (only `edge functions`, blocked because `deno` is not installed locally).
-- Evidence directory: `.artifacts/local-ci-final`
+- Local CI: `scripts/verify-local-ci.sh --with-db` → PASS, every executed gate
+  passed (`.artifacts/local-ci-final2`). An earlier run without `deno` on PATH
+  reported the `edge functions` gate as BLOCKED; installing `deno` locally
+  (`npm i deno`, then `PATH=node_modules/.bin:$PATH`) cleared it and the gate
+  passed.
+- Evidence directory: `.artifacts/local-ci-final2`
+
+## Payment total integrity (no double-count)
+
+The new "Payments received in period" figure is a plain `SELECT amount FROM
+payments WHERE business_id = <active> AND invoice_id IS NOT NULL AND date BETWEEN
+<from> AND <to>` with no join and no aggregation across tables. Reviewed against
+the three failure modes named in the closeout instructions:
+
+- Cannot double-count: one row per payment; no join, so no fan-out.
+- Cannot include another business: filtered by the server-derived
+  `staff.business_id`.
+- Cannot misrepresent unrelated payments as invoice payments: `invoice_id IS NOT
+  NULL` excludes non-invoice ledger entries.
+
+Refunds are not netted out; the on-screen caption states this explicitly. Netting
+refunds belongs with the `paid_at` lifecycle work below so it lands once, with its
+own tests.
 
 ## P0-1 — Reports access control
 
