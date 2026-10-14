@@ -34,6 +34,12 @@ DECLARE
 BEGIN
   -- Error reporting is best-effort and must never break the app.
   BEGIN
+    -- Match the live table's check constraints before attempting the insert.
+    IF COALESCE(p_source, '') NOT IN ('frontend', 'edge-function', 'rpc', 'auth', 'automation', 'webhook', 'integration')
+       OR COALESCE(p_severity, 'error') NOT IN ('info', 'warning', 'error', 'critical') THEN
+      RETURN;
+    END IF;
+
     IF v_user_id IS NULL THEN
       -- Trusted server-side callers may use the service-role JWT. Anonymous
       -- browser calls must not be able to write to the platform incident feed.
@@ -41,6 +47,12 @@ BEGIN
         RETURN;
       END IF;
     ELSE
+      -- Browser clients may report frontend failures, but cannot manufacture
+      -- server-side incidents or elevate a report to "critical".
+      IF p_source <> 'frontend' OR COALESCE(p_severity, 'error') = 'critical' THEN
+        RETURN;
+      END IF;
+
       -- Never allow a tenant member to attribute an error to another tenant.
       IF p_business_id IS NOT NULL AND NOT EXISTS (
         SELECT 1
