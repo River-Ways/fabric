@@ -31,6 +31,39 @@ Refunds are not netted out; the on-screen caption states this explicitly. Nettin
 refunds belongs with the `paid_at` lifecycle work below so it lands once, with its
 own tests.
 
+## P0-3 — Tenant isolation and sensitive records
+
+Systematic check: enumerate every `public` table with a `business_id` column and
+assert RLS is enabled. Result on the migrated schema: 383 of 385 business-scoped
+tables had RLS; **2 did not** — `recognition` and `business_health_scores`, both
+granting SELECT/INSERT/UPDATE/DELETE to `authenticated` with no policy, so any
+authenticated user could read and write every business's rows.
+
+Root cause: `072_rls_backfill_cross_tenant_tables.sql` guards each block with
+`EXCEPTION WHEN undefined_table` and carries a `0`-prefixed numeric name, so it
+sorts **before** the timestamp-named migrations that create its targets.
+`recognition` is created by `20240101000001_automation_webhook_tables.sql`, so the
+guarded block silently skipped and the table was later created with no RLS.
+`business_health_scores` (created by `093_business_health_engine.sql`) was never
+covered at all.
+
+| Item | Evidence | Status |
+| --- | --- | --- |
+| `recognition` (read by `CompanyWall.tsx`) | RLS enabled + business read/write policies, business-scoped via `get_current_staff()`. | fixed and tested |
+| `business_health_scores` | RLS enabled + business-scoped SELECT policy. Written only by SECURITY DEFINER engine functions, so no client write policy (least privilege). | fixed and tested |
+| Invariant guard | New migration fails loudly (`RAISE EXCEPTION`) if any business-scoped table lacks RLS; duplicate check added as TEST GROUP 0 in `04_rls_attack_suite.sql`. | fixed and tested |
+
+Negative control: on the pre-fix schema the suite exits 3 with
+`TEST FAIL: business-scoped tables without RLS: business_health_scores,
+recognition`; after the migration it prints `TEST GROUP 0 PASS` and exits 0. The
+full chain applies cleanly (444/444) with the invariant satisfied on a fresh
+database.
+
+Not yet verified: tables whose tenancy is expressed only through a parent FK (no
+`business_id` column) are outside this check — e.g. `payroll_items` is covered by
+`072`, but the invariant cannot see such tables. Live cross-tenant probes through
+RPCs, edge functions, exports and background jobs are still unverified.
+
 ## P0-1 — Reports access control
 
 | Layer | Evidence | Status |

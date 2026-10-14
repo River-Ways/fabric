@@ -200,6 +200,36 @@ BEGIN
 END $fixture$;
 
 -- ------------------------------------------------------------------
+-- TEST GROUP 0: invariant — every business-scoped table must have RLS
+-- enabled. Without RLS, any authenticated user can read and write every
+-- business's rows. Runs as the connection owner (before switching roles) so
+-- it can inspect pg_class. This caught `recognition` (created after the 072
+-- backfill's guarded block had already run) and `business_health_scores`.
+-- ------------------------------------------------------------------
+DO $rls_invariant$
+DECLARE
+  v_offenders text;
+BEGIN
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+    INTO v_offenders
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND c.relrowsecurity = false
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns col
+      WHERE col.table_schema = 'public'
+        AND col.table_name = c.relname
+        AND col.column_name = 'business_id'
+    );
+  IF v_offenders IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: business-scoped tables without RLS: %', v_offenders;
+  END IF;
+  RAISE NOTICE 'TEST GROUP 0 PASS: every business-scoped table has RLS enabled';
+END $rls_invariant$;
+
+-- ------------------------------------------------------------------
 -- From here on, act as the `authenticated` role (RLS enforced).
 -- ------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
