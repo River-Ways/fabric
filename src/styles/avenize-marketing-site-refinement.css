@@ -81,7 +81,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 [data-avenize-surface="public"] :is(a,button,[role="button"]):active {
-  transform: scale(.99);
+  filter: brightness(.98);
 }
 [data-avenize-surface="public"] :is(input,select,textarea) {
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
