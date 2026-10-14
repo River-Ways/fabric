@@ -44,7 +44,7 @@ describe('production crash and tenant-switch regressions', () => {
 
   it('page errors are isolated and error reporting is best-effort', () => {
     const app = read('src/App.tsx')
-    expect(app).toMatch(/function RouteErrorBoundary\([\s\S]{0,240}<ErrorBoundary businessId=\{activeBusinessId/)
+    expect(app).toMatch(/function RouteErrorBoundary\([\s\S]{0,240}<ErrorBoundary key=\{businessId \?\? 'no-business'\} businessId=\{businessId\}/)
     expect(app).toMatch(/function guarded\(el: React\.ReactElement\)[\s\S]{0,120}return <RouteErrorBoundary>\{el\}<\/RouteErrorBoundary>/)
     expect(app).toMatch(/function mg\(module: ModuleKey, el: React\.ReactElement\)[\s\S]{0,120}return guarded\(<RequireModule/)
     expect(app).toMatch(/path="crm" element=\{mg\('crm', <CRM \/>\)\}/)
