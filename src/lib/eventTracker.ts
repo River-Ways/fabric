@@ -4,6 +4,7 @@
  */
 
 import { supabase } from './supabase'
+import { aggregateUserActivity, normalizeStoredAnalyticsEvent } from './analytics-normalize'
 
 // ============================================
 // Types
@@ -700,9 +701,8 @@ export async function getAdminAnalytics(businessId: string, days: number = 30) {
     const allEvents = (rows || []).map(normalizeStoredAnalyticsEvent)
     const categoryCounts: Record<string, number> = {}
     const actionCounts: Record<string, number> = {}
-    const activityByUser = new Map<string, { user_id: string; event_count: number; last_activity_at: string | null }>()
-
     let errorCount = 0
+
     for (const event of allEvents) {
       const category = event.category || 'other'
       categoryCounts[category] = (categoryCounts[category] || 0) + 1
@@ -711,22 +711,11 @@ export async function getAdminAnalytics(businessId: string, days: number = 30) {
         actionCounts[event.action] = (actionCounts[event.action] || 0) + 1
       }
       if (category === 'error') errorCount++
-
-      if (event.user_id) {
-        const existing = activityByUser.get(event.user_id)
-        activityByUser.set(event.user_id, {
-          user_id: event.user_id,
-          event_count: (existing?.event_count || 0) + 1,
-          last_activity_at: event.created_at || existing?.last_activity_at || null,
-        })
-      }
     }
 
     return {
       eventsByCategory: Object.entries(categoryCounts).map(([category, count]) => ({ category, count })),
-      userActivity: Array.from(activityByUser.values()).sort((a, b) =>
-        (b.last_activity_at || '').localeCompare(a.last_activity_at || '')
-      ),
+      userActivity: aggregateUserActivity(allEvents),
       topFeatures: Object.entries(actionCounts)
         .map(([action, count]) => ({ action, count }))
         .sort((a, b) => b.count - a.count)
@@ -765,23 +754,6 @@ export async function getRecentEvents(businessId: string, limit: number = 50) {
   } catch (e) {
     console.warn('Recent events not available:', e instanceof Error ? e.message : String(e))
     return []
-  }
-}
-
-function normalizeStoredAnalyticsEvent(row: Record<string, any>) {
-  const payload = row.event_data && typeof row.event_data === 'object' && !Array.isArray(row.event_data)
-    ? row.event_data
-    : {}
-  return {
-    ...row,
-    event_name: row.event_name || row.event_type || 'event',
-    category: row.category || payload.category || 'other',
-    action: row.action ?? payload.action ?? null,
-    component: row.component ?? payload.component ?? null,
-    page: row.page ?? payload.page ?? null,
-    metadata: row.metadata ?? payload.metadata ?? {},
-    duration_ms: payload.duration_ms ?? null,
-    session_id: row.session_id ?? payload.session_id ?? null,
   }
 }
 
