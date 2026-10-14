@@ -103,4 +103,6 @@ $$;
 REVOKE ALL ON FUNCTION public.log_platform_error(text, text, text, text, uuid, text, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.log_platform_error(text, text, text, text, uuid, text, uuid) TO authenticated, service_role;
 
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
