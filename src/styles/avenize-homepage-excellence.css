@@ -401,3 +401,94 @@
   .av-home-excellence *, .av-home-excellence *::before, .av-home-excellence *::after { scroll-behavior: auto !important; }
   .av-business-stage__halo, .av-business-stage__ring, .av-business-core, .av-flow-node, .av-map-path { animation: none !important; }
 }
+
+
+/* Social-native interaction layer: responsive motion, direct manipulation,
+   and a business map people can actually explore. */
+.av-home-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 72% 34%, rgba(167,190,174,.20), transparent 36%),
+    radial-gradient(ellipse at 8% 90%, rgba(193,205,218,.18), transparent 38%),
+    linear-gradient(180deg,#fbfbfa 0%,#f5f6f3 100%);
+  background-size: 120% 120%, 120% 120%, auto;
+  animation: av-home-atmosphere 18s ease-in-out infinite alternate;
+}
+@keyframes av-home-atmosphere {
+  from { background-position: 0% 0%, 100% 100%, 0 0; }
+  to { background-position: 100% 30%, 0% 70%, 0 0; }
+}
+.av-business-stage__halo { animation: av-halo-breathe 8s ease-in-out infinite alternate !important; }
+.av-business-stage__ring { animation: av-ring-drift 32s linear infinite !important; }
+.av-business-core { transition: transform .35s cubic-bezier(.2,.75,.25,1), box-shadow .35s ease; }
+.av-business-stage:hover .av-business-core { transform: translateY(-5px) scale(1.015); box-shadow: 0 30px 65px rgba(17,24,39,.2); }
+.av-flow-node { transition: transform .24s ease, box-shadow .24s ease; }
+.av-business-stage:hover .av-flow-node { box-shadow: 0 12px 30px rgba(17,24,39,.1); }
+.av-flow-node:hover { transform: translateY(-4px) scale(1.035); }
+@keyframes av-halo-breathe { from { transform: scale(.94); opacity: .55; } to { transform: scale(1.06); opacity: 1; } }
+@keyframes av-ring-drift { to { transform: rotate(360deg); } }
+.av-home-excellence .av-home-primary,
+.av-home-excellence .av-home-secondary { position: relative; overflow: hidden; transition: transform .22s ease, box-shadow .22s ease, background .22s ease; }
+.av-home-excellence .av-home-primary:after,
+.av-home-excellence .av-home-secondary:after {
+  content: ""; position: absolute; inset: 0 auto 0 -130%; width: 65%;
+  background: linear-gradient(105deg,transparent,rgba(255,255,255,.23),transparent);
+  transform: skewX(-18deg); transition: left .6s ease; pointer-events: none;
+}
+.av-home-excellence .av-home-primary:hover:after,
+.av-home-excellence .av-home-secondary:hover:after { left: 150%; }
+.av-perspective-tab { transition: transform .2s ease, background .2s ease, box-shadow .2s ease !important; }
+.av-perspective-tab:hover { transform: translateY(-2px); }
+.av-perspective-display { transition: box-shadow .25s ease, transform .25s ease; }
+.av-perspective-display:focus-within { box-shadow: 0 18px 44px rgba(17,24,39,.07); }
+.av-perspective-mini { transition: transform .22s ease, background .22s ease, box-shadow .22s ease; }
+.av-perspective-mini:hover { transform: translateY(-4px); background: #fff; box-shadow: 0 10px 26px rgba(17,24,39,.07); }
+.av-business-map { overflow: hidden; }
+.av-map-path { animation: av-path-flow 16s linear infinite !important; }
+.av-map-path--gold { animation-duration: 23s !important; }
+@keyframes av-path-flow { to { stroke-dashoffset: -120; } }
+.av-map-node {
+  cursor: pointer; text-align: left; color: inherit; font: inherit;
+  border: 1px solid rgba(255,255,255,.14);
+  transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease !important;
+}
+.av-map-node:hover { border-color: rgba(255,255,255,.45); box-shadow: 0 12px 28px rgba(0,0,0,.2); }
+.av-map-node[data-selected=true] { border-color: rgba(220,235,220,.8); background: rgba(255,255,255,.14); box-shadow: 0 0 0 3px rgba(218,235,220,.08), 0 12px 30px rgba(0,0,0,.16); }
+.av-map-node__hint { float: right; margin-left: 8px; color: rgba(255,255,255,.56); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+.av-map-insight {
+  position: absolute; left: 50%; bottom: 22px; z-index: 4;
+  width: min(440px, calc(100% - 32px)); padding: 16px 18px;
+  transform: translateX(-50%); border: 1px solid rgba(255,255,255,.13);
+  border-radius: 14px; background: rgba(255,255,255,.09); color: #f7f8f6;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 30px rgba(0,0,0,.12);
+  animation: av-insight-arrive .35s ease both;
+}
+.av-map-insight__label { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; color: #c7d7cb; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+.av-map-insight > strong { display: block; font-size: 16px; line-height: 1.35; letter-spacing: -.025em; }
+.av-map-insight > p { margin-top: 6px; color: rgba(255,255,255,.68); font-size: 11px; line-height: 1.6; }
+@keyframes av-insight-arrive { from { opacity: .35; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+.av-module-tile, .av-role-card { position: relative; overflow: hidden; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background .25s ease !important; }
+.av-module-tile:before, .av-role-card:before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 10% 0%,rgba(172,190,177,.16),transparent 55%);
+  transition: opacity .25s ease;
+}
+.av-module-tile:hover, .av-role-card:hover { transform: translateY(-5px) !important; border-color: rgba(17,24,39,.2); box-shadow: 0 14px 34px rgba(17,24,39,.07) !important; }
+.av-module-tile:hover:before, .av-role-card:hover:before { opacity: 1; }
+.av-home-nav__cta { transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
+.av-home-nav__cta:hover { transform: translateY(-2px); }
+@media (max-width: 767px) {
+  .av-home-hero { animation-duration: 26s; }
+  .av-business-stage__ring { animation-duration: 44s !important; }
+  .av-map-insight { bottom: 14px; padding: 13px 14px; }
+  .av-map-insight > strong { font-size: 14px; }
+  .av-map-node__hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-home-hero, .av-business-stage__halo, .av-business-stage__ring, .av-map-path,
+  .av-map-path--gold { animation: none !important; }
+  .av-home-excellence *, .av-home-excellence *:before, .av-home-excellence *:after {
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
