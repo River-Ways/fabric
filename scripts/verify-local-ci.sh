@@ -201,6 +201,7 @@ if [ "$WITH_DB" = "1" ]; then
         30_export_authorization
         31_staff_directory_privacy
         32_tenant_rpc_authorization
+        33_unprotected_table_rls
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
