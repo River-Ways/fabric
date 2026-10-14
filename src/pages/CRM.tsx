@@ -53,7 +53,7 @@ const STAGES = [
 
 export default function CRM() {
   const { staff } = useAuth()
-  const { activeBusinessId } = useBusiness()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
   const { showToast } = useToast()
 
   // Role-aware permissions (UX only — RLS is the authority). A staff member
@@ -83,11 +83,20 @@ export default function CRM() {
   const bid = activeBusinessId ?? staff?.business_id ?? null
 
   useEffect(() => {
-    if (bid) loadData()
-  }, [bid])
+    if (bid) {
+      void loadData()
+    } else if (!businessLoading) {
+      setLoading(false)
+      setLoadError('Choose a business workspace to use CRM.')
+    }
+  }, [bid, businessLoading])
 
   const loadData = async () => {
-    if (!bid) return
+    if (!bid) {
+      setLoading(false)
+      setLoadError('Choose a business workspace to use CRM.')
+      return
+    }
     setLoading(true)
     setLoadError(null)
     try {
