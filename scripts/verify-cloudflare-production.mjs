@@ -38,7 +38,13 @@ requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
 requireText('Cloudflare static assets directory', wrangler, /"directory":\s*"\.\/dist"/)
 requireText('Cloudflare SPA fallback', wrangler, /"not_found_handling":\s*"single-page-application"/)
-requireText('Cloudflare worker-first SPA routing', wrangler, /"run_worker_first":\s*\[\s*"\/\*",\s*"!\/assets\/\*"\s*\]/)
+// The Worker must see every request, including content-hashed /assets/*: the
+// Worker is what sets `Cache-Control: public, max-age=31536000, immutable` for
+// them. An `!/assets/*` exclusion hands those requests to the asset server,
+// which serves `max-age=0, must-revalidate` -- so a repeat visitor re-downloads
+// the whole JS/CSS bundle on every page load. Assert the exclusion cannot return.
+requireText('Cloudflare worker-first routing covers static assets', wrangler, /"run_worker_first":\s*\[\s*"\/\*"\s*\]/)
+requireAbsent('Cloudflare worker-first routing does not bypass /assets/*', wrangler, /"run_worker_first":\s*\[[^\]]*"!\/assets\/\*"/)
 requireText('Apex custom domain', wrangler, /"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
 requireText('App custom domain', wrangler, /"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
 requireText('Cloudflare asset binding', wrangler, /"binding":\s*"ASSETS"/)
@@ -139,10 +145,15 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       headers: { location: /^https:\/\/app\.avenize\.com\/signup(?:\?|$)/i },
     },
     {
-      label: 'R2 Tesseract worker is reachable',
-      url: 'https://assets.avenize.com/tesseract/worker.min.js',
+      // The OCR runtime is served from the application's own origin, not a
+      // separate asset host: Receipts.tsx loads `/tesseract/worker.min.js` and
+      // the Worker lists `/tesseract/` in STATIC_ASSET_PREFIXES. `assets.`
+      // is not a configured route in wrangler.jsonc, so asserting it would
+      // fail on a correct deployment. Assert the path the app actually uses.
+      label: 'Vendored Tesseract OCR worker is served same-origin',
+      url: 'https://app.avenize.com/tesseract/worker.min.js',
       status: 200,
-      headers: { 'access-control-allow-origin': /.+/ },
+      headers: { 'content-type': /javascript/ },
     },
     {
       label: 'Public sitemap is reachable',

@@ -111,11 +111,19 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
-  if (host === APP_HOST) {
-    headers.set('X-Robots-Tag', 'noindex, nofollow')
-    headers.set('Cache-Control', 'private, no-cache, no-store, must-revalidate')
-  } else if (pathname.startsWith('/assets/')) {
+  // X-Robots-Tag is a host-level policy and is independent of caching.
+  if (host === APP_HOST) headers.set('X-Robots-Tag', 'noindex, nofollow')
+
+  // Content-hashed assets are immutable regardless of host: Vite emits a new
+  // filename whenever the contents change, so a cached copy can never be stale.
+  // This must be decided BEFORE the app-host branch below, which otherwise
+  // stamped `no-store` on every /assets/* request and forced the browser to
+  // revalidate the whole JS/CSS bundle on each page load. The SPA shell itself
+  // stays `no-store` so a new deployment is picked up immediately.
+  if (pathname.startsWith('/assets/')) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+  } else if (host === APP_HOST) {
+    headers.set('Cache-Control', 'private, no-cache, no-store, must-revalidate')
   } else if (pathname === '/sw.js') {
     headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
     headers.set('Service-Worker-Allowed', '/')

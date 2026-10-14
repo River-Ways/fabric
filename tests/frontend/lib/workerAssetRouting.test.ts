@@ -47,9 +47,35 @@ describe('cloudflare asset handling (regression guard)', () => {
     expect(wrangler.assets.html_handling).toBe('none')
   })
 
-  it('keeps the Worker first in the request path for non-asset routes', () => {
+  it('keeps the Worker first in the request path for every route, including /assets/*', () => {
+    // The Worker is what assigns `Cache-Control: public, max-age=31536000,
+    // immutable` to content-hashed assets. Excluding `/assets/*` from
+    // run_worker_first hands those requests straight to the asset server, which
+    // serves `max-age=0, must-revalidate` -- a repeat visitor then re-downloads
+    // the entire JS/CSS bundle on every page load. The Worker must see them.
     expect(wrangler.assets.run_worker_first).toContain('/*')
-    expect(wrangler.assets.run_worker_first).toContain('!/assets/*')
+    expect(wrangler.assets.run_worker_first).not.toContain('!/assets/*')
+  })
+
+  it('applies the immutable cache policy to content-hashed assets', async () => {
+    const { res } = await run('/assets/index-abc123.js', 'avenize.com')
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+  })
+
+  it('keeps hashed assets cacheable on the app host while the shell stays fresh', async () => {
+    const asset = await run('/assets/index-abc123.js', 'app.avenize.com')
+    expect(asset.res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    // The shell must not be cached, or a new deployment would not be picked up.
+    const shell = await run('/app/crm', 'app.avenize.com')
+    expect(shell.res.headers.get('cache-control')).toBe('private, no-cache, no-store, must-revalidate')
+  })
+
+  it('keeps the app host noindex and its security headers on asset responses', async () => {
+    const { res } = await run('/assets/index-abc123.js', 'app.avenize.com')
+    // Caching an asset must never relax the host-level indexing or security policy.
+    expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    expect(res.headers.get('x-frame-options')).toBe('DENY')
+    expect(res.headers.get('strict-transport-security')).toContain('max-age=')
   })
 
   it('resolves a marketing SEO page by fetching its own /index.html asset', async () => {
