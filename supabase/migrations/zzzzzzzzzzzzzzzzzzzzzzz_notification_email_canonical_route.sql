@@ -61,9 +61,19 @@ AS $fn$
 DECLARE
   v_recipient TEXT;
   v_action    TEXT;
+  v_pref_ok   BOOLEAN := TRUE;
 BEGIN
-  -- Only notifications routed to email, and not already delivered.
+  -- Only notifications routed to email, and not already handled.
   IF NEW.channel NOT IN ('email', 'both') OR NEW.email_sent IS TRUE THEN
+    RETURN NEW;
+  END IF;
+
+  -- Idempotency: if this notification is already in the email ledger, do not
+  -- queue a second message. Guards a re-fire from any future insert path.
+  IF EXISTS (
+    SELECT 1 FROM public.email_events e
+     WHERE e.payload->>'notification_id' = NEW.id::text
+  ) THEN
     RETURN NEW;
   END IF;
 
@@ -87,13 +97,29 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- Respect an explicit opt-out. A missing preferences row means "default on"
-  -- (email_enabled defaults to TRUE in 036), so absence is not an opt-out.
-  IF NEW.user_id IS NOT NULL AND EXISTS (
-    SELECT 1 FROM public.notification_preferences p
-     WHERE p.user_id = NEW.user_id
-       AND p.email_enabled IS FALSE
-  ) THEN
+  -- Respect the recipient's preferences. The master switch wins; otherwise the
+  -- per-category switch for the notification's category applies. Categories the
+  -- preference UI does not model (or a NULL category, which product code often
+  -- leaves unset) default to send — absence of a preference is not an opt-out.
+  -- A missing preferences row is likewise default-on, matching the 036 defaults.
+  IF NEW.user_id IS NOT NULL THEN
+    SELECT CASE
+             WHEN p.email_enabled IS FALSE THEN FALSE
+             WHEN NEW.category = 'onboarding' THEN COALESCE(p.email_onboarding, TRUE)
+             WHEN NEW.category = 'task'       THEN COALESCE(p.email_tasks, TRUE)
+             WHEN NEW.category = 'payment'    THEN COALESCE(p.email_payments, TRUE)
+             WHEN NEW.category = 'reminder'   THEN COALESCE(p.email_reminders, TRUE)
+             WHEN NEW.category = 'marketing'  THEN COALESCE(p.email_marketing, TRUE)
+             ELSE TRUE
+           END
+      INTO v_pref_ok
+      FROM public.notification_preferences p
+     WHERE p.user_id = NEW.user_id;
+    IF NOT FOUND THEN
+      v_pref_ok := TRUE;
+    END IF;
+  END IF;
+  IF v_pref_ok IS NOT TRUE THEN
     RETURN NEW;
   END IF;
 
@@ -108,6 +134,7 @@ BEGIN
     'notification_alert',
     v_recipient,
     jsonb_build_object(
+      'notification_id', NEW.id,
       'title', NEW.title,
       'message', COALESCE(NEW.body, NEW.message, ''),
       'category', NEW.category,
@@ -116,6 +143,13 @@ BEGIN
     ),
     NEW.user_id
   );
+
+  -- Record the hand-off so the guard at the top is meaningful and the row is
+  -- not re-queued. Delivery status itself lives in the email_events ledger.
+  UPDATE public.notifications
+     SET email_sent = TRUE,
+         email_sent_at = now()
+   WHERE id = NEW.id;
 
   RETURN NEW;
 EXCEPTION WHEN OTHERS THEN

@@ -127,7 +127,90 @@ BEGIN
   IF v_queued <> 0 THEN
     RAISE EXCEPTION 'FAIL: emailed a user who opted out';
   END IF;
-  RAISE NOTICE 'PASS: email opt-out is respected';
+  RAISE NOTICE 'PASS: master email opt-out is respected';
+
+  -- ---------- 4b. a PER-CATEGORY opt-out is respected ----------
+  -- The preference UI toggles email_tasks/email_payments/... per category, not
+  -- only the master switch. A payment notification must still send while the
+  -- task category is switched off.
+  UPDATE public.notification_preferences
+     SET email_enabled = true, email_tasks = false
+   WHERE user_id = v_user;
+
+  INSERT INTO public.notifications (business_id, staff_id, user_id, type, title, message, category, channel)
+  VALUES (v_biz, v_staff, v_user, 'test', 'Task assigned', 'must not email', 'task', 'both');
+
+  SELECT count(*) INTO v_queued
+    FROM public.email_events
+   WHERE business_id = v_biz AND payload->>'title' = 'Task assigned';
+  IF v_queued <> 0 THEN
+    RAISE EXCEPTION 'FAIL: emailed a category the user switched off';
+  END IF;
+
+  INSERT INTO public.notifications (business_id, staff_id, user_id, type, title, message, category, channel)
+  VALUES (v_biz, v_staff, v_user, 'test', 'Payment received', 'must email', 'payment', 'both');
+
+  SELECT count(*) INTO v_queued
+    FROM public.email_events
+   WHERE business_id = v_biz AND payload->>'title' = 'Payment received';
+  IF v_queued <> 1 THEN
+    RAISE EXCEPTION 'FAIL: suppressed an enabled category (% queued)', v_queued;
+  END IF;
+  RAISE NOTICE 'PASS: per-category email preference is respected';
+
+  -- ---------- 4c. an unmodelled category defaults to send, not suppress ----------
+  -- Product code often leaves category NULL (it writes a free-text `type`).
+  -- Absence of a preference is not an opt-out.
+  INSERT INTO public.notifications (business_id, staff_id, user_id, type, title, message, channel)
+  VALUES (v_biz, v_staff, v_user, 'meeting', 'Meeting invite', 'must email', 'both');
+
+  SELECT count(*) INTO v_queued
+    FROM public.email_events
+   WHERE business_id = v_biz AND payload->>'title' = 'Meeting invite';
+  IF v_queued <> 1 THEN
+    RAISE EXCEPTION 'FAIL: suppressed a NULL-category notification (% queued)', v_queued;
+  END IF;
+  RAISE NOTICE 'PASS: NULL/unmodelled category defaults to send';
+
+  -- ---------- 4d. the hand-off is recorded, and the guard prevents a duplicate ----------
+  -- email_sent must be set so the trigger's own guard is meaningful, and the
+  -- ledger must carry the notification id so a re-fire cannot queue a second
+  -- message.
+  SELECT count(*) INTO v_queued
+    FROM public.notifications n
+   WHERE n.id = v_notif
+     AND n.email_sent IS TRUE
+     AND n.email_sent_at IS NOT NULL;
+  IF v_queued <> 1 THEN
+    RAISE EXCEPTION 'FAIL: email_sent / email_sent_at not recorded after the hand-off';
+  END IF;
+
+  SELECT count(*) INTO v_queued
+    FROM public.email_events
+   WHERE business_id = v_biz AND payload->>'notification_id' = v_notif::text;
+  IF v_queued <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ledger row does not carry the notification id (guard key)';
+  END IF;
+
+  -- Real re-fire test: pre-seed the ledger for a notification id, then insert a
+  -- notification with that id. The fan-out must detect the existing ledger row
+  -- and NOT queue a second message. This exercises the idempotency guard
+  -- directly rather than relying on email_sent alone.
+  v_notif := gen_random_uuid();
+  INSERT INTO public.email_events (business_id, user_id, template, recipient, subject, payload, status)
+  VALUES (v_biz, v_user, 'notification_alert', 'notif-email-test@example.com',
+          'pre-seeded', jsonb_build_object('notification_id', v_notif::text), 'queued');
+
+  INSERT INTO public.notifications (id, business_id, staff_id, user_id, type, title, message, category, channel)
+  VALUES (v_notif, v_biz, v_staff, v_user, 'test', 'Re-fire guard', 'must not duplicate', 'system', 'both');
+
+  SELECT count(*) INTO v_queued
+    FROM public.email_events
+   WHERE business_id = v_biz AND payload->>'notification_id' = v_notif::text;
+  IF v_queued <> 1 THEN
+    RAISE EXCEPTION 'FAIL: idempotency guard let a duplicate through (% rows)', v_queued;
+  END IF;
+  RAISE NOTICE 'PASS: hand-off recorded; a re-fire does not duplicate';
 
   -- ---------- 5. a notification failure must never break the insert ----------
   -- No recipient (no staff row, no auth identity) must not raise.
