@@ -1,11 +1,12 @@
 import { formatTime, formatDate, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { 
   BarChart3, Users, Activity, TrendingUp, Clock, 
   AlertTriangle, Eye, MousePointer, Search, Zap,
   Download, RefreshCw, MessageSquare, CreditCard, PieChart as PieChartIcon
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { getAdminAnalytics, getRecentEvents } from '../lib/eventTracker'
 import { BarChart, LineChart, PieChart } from '../lib/charts'
 
@@ -22,10 +23,14 @@ interface AnalyticsData {
   errorCount: number
   totalEvents: number
   eventsOverTime: { label: string; value: number }[]
+  queryError?: string | null
 }
 
 export default function AdminAnalytics() {
   const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const requestId = useRef(0)
   const isAdmin = useIsAdmin()
   const [loading, setLoading] = useState(true)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
@@ -33,35 +38,59 @@ export default function AdminAnalytics() {
   const [timeRange, setTimeRange] = useState(7)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (staff?.business_id) {
-      loadAnalytics()
+    if (businessId) {
+      void loadAnalytics()
+    } else if (!businessLoading) {
+      requestId.current += 1
+      setAnalytics(null)
+      setRecentEvents([])
+      setLoading(false)
+      setLoadError('Choose a business workspace to view analytics.')
     }
-  }, [staff?.business_id, timeRange])
+  }, [businessId, businessLoading, timeRange])
 
   async function loadAnalytics() {
-    if (!staff?.business_id) return
+    const currentRequest = ++requestId.current
+    if (!businessId) {
+      setLoading(false)
+      setLoadError('Choose a business workspace to view analytics.')
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
-    const [analyticsData, eventsData] = await Promise.all([
-      getAdminAnalytics(staff.business_id, timeRange),
-      getRecentEvents(staff.business_id, 100),
-    ])
+    try {
+      const [analyticsData, eventsData] = await Promise.all([
+        getAdminAnalytics(businessId, timeRange),
+        getRecentEvents(businessId, 100),
+      ])
+      // Discard a previous workspace/range response if the user changed context.
+      if (currentRequest !== requestId.current) return
 
-    // Calculate events over time for the line chart
-    const eventsOverTime = calculateEventsOverTime(eventsData, timeRange)
-
-    setAnalytics({ 
-      eventsByCategory: analyticsData?.eventsByCategory || [],
-      userActivity: analyticsData?.userActivity || [],
-      topFeatures: analyticsData?.topFeatures || [],
-      errorCount: analyticsData?.errorCount || 0,
-      totalEvents: analyticsData?.totalEvents || 0,
-      eventsOverTime 
-    })
-    setRecentEvents(eventsData)
-    setLoading(false)
+      const eventsOverTime = calculateEventsOverTime(eventsData, timeRange)
+      setAnalytics({
+        eventsByCategory: analyticsData?.eventsByCategory || [],
+        userActivity: analyticsData?.userActivity || [],
+        topFeatures: analyticsData?.topFeatures || [],
+        errorCount: analyticsData?.errorCount || 0,
+        totalEvents: analyticsData?.totalEvents || 0,
+        eventsOverTime,
+        queryError: analyticsData?.queryError ?? null,
+      })
+      if (analyticsData?.queryError) {
+        setLoadError('Some analytics data could not be loaded. Please retry. The rest of the workspace remains available.')
+      }
+      setRecentEvents(eventsData)
+    } catch (error) {
+      if (currentRequest !== requestId.current) return
+      console.error('[AdminAnalytics] Failed to load analytics', error)
+      setLoadError('Analytics could not be loaded right now. Please retry.')
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false)
+    }
   }
 
   /**
@@ -190,6 +219,11 @@ export default function AdminAnalytics() {
         <div>
           <h1 className="text-2xl font-bold text-black">Admin Analytics</h1>
           <p className="text-sm text-black">Monitor all app activity and user engagement</p>
+          {loadError && (
+            <p role="status" className="mt-2 text-sm text-[var(--av-warning)]">
+              {loadError}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <select

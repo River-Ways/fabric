@@ -6,6 +6,7 @@ import { captureException } from '../lib/sentry'
 interface Props {
   children: ReactNode
   fallback?: ReactNode
+  businessId?: string
   onError?: (error: Error, errorInfo: any) => void
 }
 
@@ -25,40 +26,81 @@ export default class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error }
   }
 
-  async componentDidCatch(error: Error, errorInfo: any) {
-    // Generate error ID for tracking
-    const errorId = crypto.randomUUID()
-    
-    // Log to QC system
-    qcLogger.error('React Error Boundary caught an error', {
+  componentDidCatch(error: Error, errorInfo: any) {
+    // Set the reference ID immediately. Telemetry must never prevent the
+    // boundary from rendering its recovery UI.
+    const errorId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `err_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+    this.setState({ errorId })
+
+    const page = typeof window !== 'undefined' ? window.location.pathname : 'unknown'
+    const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown'
+    const context = {
       errorId,
       name: error.name,
       message: error.message,
       stack: error.stack,
       componentStack: errorInfo?.componentStack,
-    })
+      page,
+      userAgent,
+    }
 
-    // Report to issue tracker
-    await issueReporter.reportBug(
-      `UI Error: ${error.message.slice(0, 100)}`,
-      `${error.name}: ${error.message}\n\nStack:\n${error.stack || 'No stack trace'}`,
-      {
-        errorId,
-        componentStack: errorInfo?.componentStack,
-        page: window.location.pathname,
-        userAgent: navigator.userAgent,
-      }
-    )
+    // Each reporter is best-effort and isolated: a telemetry outage must not
+    // create a second unhandled error while handling the original exception.
+    try {
+      qcLogger.error('React Error Boundary caught an error', context)
+    } catch (reportingError) {
+      console.error('[ErrorBoundary] QC logging failed', reportingError)
+    }
 
-    // Sentry (no-op unless VITE_SENTRY_DSN is configured).
-    captureException(error, {
-      errorId,
-      componentStack: errorInfo?.componentStack,
-      page: window.location.pathname,
-    })
+    try {
+      void issueReporter.reportBug(
+        `UI Error: ${error.message.slice(0, 100)}`,
+        `${error.name}: ${error.message}\n\nStack:\n${error.stack || 'No stack trace'}`,
+        context
+      ).catch((reportingError) => {
+        console.error('[ErrorBoundary] Issue reporting failed', reportingError)
+      })
+    } catch (reportingError) {
+      console.error('[ErrorBoundary] Issue reporting failed', reportingError)
+    }
 
-    this.setState({ errorId })
-    this.props.onError?.(error, errorInfo)
+    try {
+      captureException(error, { errorId, componentStack: errorInfo?.componentStack, page })
+    } catch (reportingError) {
+      console.error('[ErrorBoundary] Sentry capture failed', reportingError)
+    }
+
+    // React-boundary errors do not reach window.onerror, so explicitly send
+    // them to the platform error feed. The active business comes from the route
+    // boundary; the server validates membership, limits ingest, and swallows failures.
+    try {
+      const clientEventId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(errorId)
+        ? errorId
+        : undefined
+      void import('../lib/businessOS').then(({ logPlatformError }) => {
+        logPlatformError({
+          source: 'frontend',
+          severity: 'error',
+          message: `React render error: ${error.name}: ${error.message}`.slice(0, 1000),
+          sourceDetail: `react_error_boundary route=${page}; error_id=${errorId}`.slice(0, 500),
+          businessId: this.props.businessId,
+          stack: `${error.stack || ''}\n${String(errorInfo?.componentStack || '')}`.slice(0, 4000),
+          clientEventId,
+        })
+      }).catch((reportingError) => {
+        console.warn('[ErrorBoundary] Platform error ingest unavailable', reportingError)
+      })
+    } catch (reportingError) {
+      console.warn('[ErrorBoundary] Platform error ingest unavailable', reportingError)
+    }
+
+    try {
+      this.props.onError?.(error, errorInfo)
+    } catch (callbackError) {
+      console.error('[ErrorBoundary] onError callback failed', callbackError)
+    }
   }
 
   handleRetry = () => {
@@ -79,7 +121,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             </div>
             <h2 className="text-xl font-bold text-black mb-2">Something went wrong</h2>
             <p className="text-black mb-6">
-              We encountered an unexpected error. This has been logged automatically.
+              Please try again. If this keeps happening, share the reference ID with support.
             </p>
 
             {this.state.errorId && (

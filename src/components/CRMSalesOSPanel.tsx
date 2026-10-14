@@ -1,8 +1,9 @@
 import { ArrowRight, Brain, CheckCircle2, Clock3, MessageCircle, Radar, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { formatCurrency } from '../lib/format'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
+import { useAuth } from '../lib/AuthContext'
 
 type Signal = {
   deal_id: string
@@ -29,30 +30,57 @@ const askSarah = (question: string) => {
 
 export default function CRMSalesOSPanel() {
   const { activeBusinessId } = useBusiness()
+  const { staff } = useAuth()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
   const [signals, setSignals] = useState<Signal[]>([])
   const [issues, setIssues] = useState<ForecastIssue[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const requestId = useRef(0)
 
   const load = useCallback(async () => {
-    if (!activeBusinessId) return
+    const currentRequest = ++requestId.current
+    if (!businessId) {
+      setSignals([])
+      setIssues([])
+      setLoadError(false)
+      setLoading(false)
+      return
+    }
+    // Do not leave the previous tenant's sales context visible during a switch.
+    setSignals([])
+    setIssues([])
     setLoading(true)
-    const [signalsResult, issuesResult] = await Promise.all([
-      supabase
-        .from('smart_call_list')
-        .select('deal_id,deal_title,contact_name,stage,value,days_since_activity,cold_flag,cold_reason,call_score')
-        .eq('business_id', activeBusinessId)
-        .order('call_score', { ascending: false })
-        .limit(5),
-      supabase
-        .from('forecast_integrity')
-        .select('deal_id,deal_title,discrepancy_type,discrepancy_reason')
-        .eq('business_id', activeBusinessId)
-        .limit(5),
-    ])
-    setSignals((signalsResult.data ?? []) as Signal[])
-    setIssues((issuesResult.data ?? []) as ForecastIssue[])
-    setLoading(false)
-  }, [activeBusinessId])
+    setLoadError(false)
+    try {
+      const [signalsResult, issuesResult] = await Promise.all([
+        supabase
+          .from('smart_call_list')
+          .select('deal_id,deal_title,contact_name,stage,value,days_since_activity,cold_flag,cold_reason,call_score')
+          .eq('business_id', businessId)
+          .order('call_score', { ascending: false })
+          .limit(5),
+        supabase
+          .from('forecast_integrity')
+          .select('deal_id,deal_title,discrepancy_type,discrepancy_reason')
+          .eq('business_id', activeBusinessId)
+          .limit(5),
+      ])
+      const failed = [signalsResult.error, issuesResult.error].filter(Boolean)
+      if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
+      if (currentRequest !== requestId.current) return
+      setSignals((signalsResult.data ?? []) as Signal[])
+      setIssues((issuesResult.data ?? []) as ForecastIssue[])
+    } catch (error) {
+      if (currentRequest !== requestId.current) return
+      console.error('[CRMSalesOSPanel] Failed to load CRM sales signals', error)
+      setLoadError(true)
+      setSignals([])
+      setIssues([])
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false)
+    }
+  }, [businessId])
 
   useEffect(() => { void load() }, [load])
 
@@ -79,6 +107,7 @@ export default function CRMSalesOSPanel() {
         </div>
       </div>
 
+      {loadError && <div role="status" className="border-b border-[var(--av-border)] bg-[var(--av-warning-soft)]/30 px-5 py-3 text-sm text-[var(--av-text)]">Sales signals are temporarily unavailable. You can continue using your CRM.</div>}
       <div className="grid gap-3 border-b border-[var(--av-border)] p-5 sm:grid-cols-2 lg:grid-cols-4">
         <Metric icon={<Radar size={16} />} label="Deals needing attention" value={loading ? '—' : signals.length} detail={coldCount ? `${coldCount} currently cold` : 'No cold deals in the current signal set'} />
         <Metric icon={<Clock3 size={16} />} label="Stalled revenue" value={loading ? '—' : coldCount} detail="Open deals with extended inactivity" />

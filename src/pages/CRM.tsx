@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
@@ -53,7 +53,7 @@ const STAGES = [
 
 export default function CRM() {
   const { staff } = useAuth()
-  const { activeBusinessId } = useBusiness()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
   const { showToast } = useToast()
 
   // Role-aware permissions (UX only — RLS is the authority). A staff member
@@ -74,6 +74,7 @@ export default function CRM() {
   const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const loadRequestId = useRef(0)
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null)
   const [showAddDeal, setShowAddDeal] = useState(false)
   const [showAddContact, setShowAddContact] = useState(false)
@@ -83,11 +84,25 @@ export default function CRM() {
   const bid = activeBusinessId ?? staff?.business_id ?? null
 
   useEffect(() => {
-    if (bid) loadData()
-  }, [bid])
+    if (bid) {
+      void loadData()
+    } else if (!businessLoading) {
+      // Invalidate in-flight reads when the active workspace is cleared.
+      loadRequestId.current += 1
+      setDeals([])
+      setContacts([])
+      setLoading(false)
+      setLoadError('Choose a business workspace to use CRM.')
+    }
+  }, [bid, businessLoading])
 
   const loadData = async () => {
-    if (!bid) return
+    const requestId = ++loadRequestId.current
+    if (!bid) {
+      setLoading(false)
+      setLoadError('Choose a business workspace to use CRM.')
+      return
+    }
     setLoading(true)
     setLoadError(null)
     try {
@@ -95,14 +110,22 @@ export default function CRM() {
         supabase.from('deals').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
         supabase.from('contacts').select('*').eq('business_id', bid).order('created_at', { ascending: false })
       ])
-      if (dealsResult.data) setDeals(dealsResult.data)
-      if (contactsResult.data) setContacts(contactsResult.data)
+      // Supabase resolves query failures as { error } instead of throwing.
+      // Treat either failed query as a failed load rather than showing an empty CRM.
+      if (dealsResult.error) throw new Error(`Could not load deals: ${dealsResult.error.message}`)
+      if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
+      // Ignore results from an earlier workspace if the user switched while the
+      // request was in flight; never let old-tenant data replace the active view.
+      if (requestId !== loadRequestId.current) return
+      setDeals(dealsResult.data ?? [])
+      setContacts(contactsResult.data ?? [])
     } catch (error) {
+      if (requestId !== loadRequestId.current) return
       console.error('Error loading CRM data:', error)
-      setLoadError(error instanceof Error ? error.message : 'We could not load your CRM data.')
+      setLoadError('We could not load your CRM data. Please try again.')
       showToast('Failed to load data', 'error')
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestId.current) setLoading(false)
     }
   }
 

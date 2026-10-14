@@ -896,7 +896,10 @@ export function logPlatformError(params: {
       p_business_id: params.businessId ?? null,
       p_stack: params.stack ?? null,
       p_client_event_id: params.clientEventId ?? null,
-    })
+    }).then(
+      () => undefined,
+      () => undefined,
+    )
   } catch {
     // Swallowed: logging is best-effort.
   }

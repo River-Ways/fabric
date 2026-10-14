@@ -4,6 +4,7 @@
  */
 
 import { supabase } from './supabase'
+import { aggregateUserActivity, normalizeStoredAnalyticsEvent, type StoredAnalyticsEvent } from './analytics-normalize'
 
 // ============================================
 // Types
@@ -685,84 +686,93 @@ export async function getAdminAnalytics(businessId: string, days: number = 30) {
   startDate.setDate(startDate.getDate() - days)
 
   try {
-    // Get all events for the period (we'll group in JS)
-    const { data: allEvents } = await supabase
+    // The canonical writer stores event attributes in event_type/event_data.
+    // Do not query user_activity_daily: the live table only has id/user_id/created_at
+    // and has no tenant key, so querying it would both fail and risk cross-tenant data.
+    const { data: rows, error } = await supabase
       .from('analytics_events')
-      .select('category, action, created_at')
+      .select('id, user_id, business_id, event_type, event_data, created_at, category, event_name, component, action, metadata, page, session_id')
       .eq('business_id', businessId)
       .gte('created_at', startDate.toISOString())
+      .order('created_at', { ascending: false })
 
-    // Group by category
+    if (error) throw error
+
+    const allEvents = ((rows || []) as unknown as StoredAnalyticsEvent[]).map(normalizeStoredAnalyticsEvent)
     const categoryCounts: Record<string, number> = {}
     const actionCounts: Record<string, number> = {}
     let errorCount = 0
-    
 
-    allEvents?.forEach(event => {
-      // Count categories
-      categoryCounts[event.category] = (categoryCounts[event.category] || 0) + 1
-      
-      // Count actions for feature usage
-      if (event.category === 'feature_usage' && event.action) {
+    for (const event of allEvents) {
+      const category = event.category || 'other'
+      categoryCounts[category] = (categoryCounts[category] || 0) + 1
+
+      if (category === 'feature_usage' && event.action) {
         actionCounts[event.action] = (actionCounts[event.action] || 0) + 1
       }
-      
-      // Count errors
-      if (event.category === 'error') {
-        errorCount++
-      }
-    })
-
-    // Convert to array format
-    const eventsByCategory = Object.entries(categoryCounts).map(([category, count]) => ({
-      category,
-      count,
-    }))
-
-    const topFeatures = Object.entries(actionCounts)
-      .map(([action, count]) => ({ action, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10)
-
-    const totalEvents = allEvents?.length || 0
-    
-
-    // Get user activity
-    const { data: userActivity } = await supabase
-      .from('user_activity_daily')
-      .select('*')
-      .eq('business_id', businessId)
-      .gte('activity_date', startDate.toISOString().split('T')[0])
-      .order('activity_date', { ascending: false })
+      if (category === 'error') errorCount++
+    }
 
     return {
-      eventsByCategory,
-      userActivity: userActivity || [],
-      topFeatures,
+      eventsByCategory: Object.entries(categoryCounts).map(([category, count]) => ({ category, count })),
+      userActivity: aggregateUserActivity(allEvents),
+      topFeatures: Object.entries(actionCounts)
+        .map(([action, count]) => ({ action, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10),
       errorCount,
-      totalEvents,
+      totalEvents: allEvents.length,
+      queryError: null as string | null,
     }
   } catch (e) {
-    console.warn('Admin analytics not available:', (e as any)?.message)
-    return null
+    const message = e instanceof Error ? e.message : String(e)
+    console.warn('Admin analytics not available:', message)
+    return {
+      eventsByCategory: [],
+      userActivity: [],
+      topFeatures: [],
+      errorCount: 0,
+      totalEvents: 0,
+      queryError: message,
+    }
   }
 }
 
 export async function getRecentEvents(businessId: string, limit: number = 50) {
   try {
-    const { data } = await supabase
+    // Avoid the invalid user:staff(...) PostgREST relationship. The events table
+    // has no declared FK to staff; tenant scoping is done on analytics_events.
+    const { data, error } = await supabase
       .from('analytics_events')
-      .select(`
-        *,
-        user:staff(full_name, email)
-      `)
+      .select('id, user_id, business_id, event_type, event_data, created_at, category, event_name, component, action, metadata, page, session_id')
       .eq('business_id', businessId)
       .order('created_at', { ascending: false })
       .limit(limit)
 
-    return data || []
+    if (error) throw error
+    const events = ((data || []) as unknown as StoredAnalyticsEvent[]).map(normalizeStoredAnalyticsEvent)
+    const userIds = Array.from(new Set(events.map((event) => event.user_id).filter((id): id is string => Boolean(id))))
+    if (userIds.length === 0) return events
+
+    // Resolve display names in a separate, explicitly tenant-scoped query;
+    // analytics_events intentionally has no foreign key to staff.
+    const { data: staffRows, error: staffError } = await supabase
+      .from('staff')
+      .select('user_id, full_name, email')
+      .eq('business_id', businessId)
+      .in('user_id', userIds)
+
+    if (staffError) {
+      console.warn('Recent event names unavailable:', staffError.message)
+      return events
+    }
+    const staffByUser = new Map((staffRows || []).map((staff) => [staff.user_id, staff]))
+    return events.map((event) => ({
+      ...event,
+      user: event.user_id ? staffByUser.get(event.user_id) ?? null : null,
+    }))
   } catch (e) {
-    console.warn('Recent events not available:', (e as any)?.message)
+    console.warn('Recent events not available:', e instanceof Error ? e.message : String(e))
     return []
   }
 }
