@@ -39,8 +39,9 @@
 -- that helper makes -- it only makes the two stored columns agree with it.
 --
 -- Deactivation is authoritative: a row with either flag explicitly false lands
--- on false. A row with both NULL (legacy unset) lands on true, matching the
--- COALESCE default. No NULLs remain afterwards.
+-- on false. A row with both NULL is already non-divergent, so the WHERE leaves it
+-- untouched; it keeps reading as active under the same COALESCE default. New rows
+-- cannot introduce NULLs because the INSERT trigger normalises them.
 --
 -- Drop the old trigger first so the reconciliation is not subject to the
 -- UPDATE-only trigger's per-flag rewrite while it runs.

@@ -83,10 +83,11 @@ Documented rule: both flags take `COALESCE(active,true) AND COALESCE(is_active,t
 — the **exact predicate `get_current_staff()` already uses** to decide access. Using
 that predicate means reconciliation never changes an authorization decision the
 helper makes; it only makes the two stored columns agree with it. Deactivation is
-authoritative (either flag explicitly false → both false); a legacy all-NULL pair
-normalises to true, matching the COALESCE default; no NULLs remain. The migration
-asserts no divergent pair remains and raises otherwise, so a silent regression fails
-the migration rather than the next request.
+authoritative (either flag explicitly false → both false); a legacy all-NULL pair is
+already non-divergent and is left untouched, still reading as active under the same
+COALESCE default; new rows cannot introduce NULLs because the INSERT trigger
+normalises them. The migration asserts no divergent pair remains and raises
+otherwise, so a silent regression fails the migration rather than the next request.
 
 ### Lifecycle matrix (source review; live checks blocked)
 
