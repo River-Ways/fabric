@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 638,
+    "functions": 639,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -4620,6 +4620,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_request_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "assert_business_access",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
       ]
     },
     {
@@ -11569,6 +11580,9 @@
     ],
     "approve_time_off": [
       "p_request_id uuid"
+    ],
+    "assert_business_access": [
+      "p_business_id uuid"
     ],
     "assert_posted_journal_entry_balanced": [
       ""

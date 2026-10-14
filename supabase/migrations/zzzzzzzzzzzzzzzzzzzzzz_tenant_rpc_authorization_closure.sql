@@ -1,0 +1,260 @@
+-- Tenant RPC authorization closure: restore the missing guard and close the
+-- cross-tenant RPC leaks it left behind.
+--
+-- ============================ ROOT CAUSE ============================
+-- `20260916193000_security_business_rpc_authorization_hardening.sql` is the
+-- migration that was supposed to bind every SECURITY DEFINER RPC accepting
+-- `p_business_id` to tenant membership. It does so by *injecting* a call to
+-- `public.assert_business_access(p_business_id)` into each function body.
+--
+-- That helper was never created. Nothing in the repository defines it:
+--
+--     grep -rniE "create (or replace )?function[^;]*assert_business_access" .
+--     --> (no matches)
+--
+-- Consequences, all reproduced on a fresh postgres:15 replay of the migration
+-- chain before this file:
+--
+--   1. The hardening migration's `EXECUTE d` for every targeted function
+--      aborts with `function public.assert_business_access(uuid) does not
+--      exist`, so the whole `DO` block errors out and the functions keep their
+--      unguarded bodies. The pass is a silent no-op.
+--
+--   2. 34 live functions call the same missing helper. Every one of them is
+--      broken at runtime, and several are reached from the client. Measured as
+--      an authenticated member of the owning business:
+--
+--        owner_intelligence(uuid) -> ERROR: function ... does not exist
+--        automation_health(uuid)  -> ERROR: function ... does not exist
+--        discovery_overview(uuid) -> ERROR: function ... does not exist
+--        compute_ebitda(uuid)     -> returns {"error":"EBITDA_COMPUTE_FAILED",
+--                                            "authorized": false}
+--
+--      So this is both a broken-feature defect and the reason the authorization
+--      layer is absent.
+--
+-- ======================= CROSS-TENANT LEAKS =======================
+-- Because the injection pass no-opped, SECURITY DEFINER RPCs that read or write
+-- tenant tables from a caller-supplied id were left reachable by any
+-- `authenticated` user with no membership check at all. Confirmed against a
+-- business the caller does not belong to:
+--
+--   cost_governor_compute_ledger(uuid, date)
+--     Writes `customer_cost_ledger` for ANY business id (upsert on
+--     business_id+month). A staff member of business A can overwrite business
+--     B's revenue, cost and gross-margin rows, which feed the owner dashboard.
+--
+--   cost_governor_rollup(uuid)
+--     With p_business_id NULL it loops over EVERY row of `businesses` and
+--     recomputes `usage_meter_monthly` platform-wide. A single call from one
+--     tenant rewrites all tenants' usage meters.
+--
+--   assess_four_reality_discrepancy(uuid)
+--     Reads and UPDATEs `four_reality_assessments` by assessment id with no
+--     tenant or ownership check.
+--
+--   run_report(uuid) / get_alert_actions(uuid)
+--     Read `report_definitions` / `alert_action_map` by id for any business.
+--
+--   reconcile_email_campaign(uuid)
+--     Writes `email_campaigns` status/counters by campaign id. Granted to
+--     `authenticated`, though only the email Edge Functions (service role) use it.
+--
+--   verify_full_app_readiness()
+--     Platform-wide readiness probe reachable by any authenticated user.
+--
+-- =========================== THE FIX ===========================
+--   A. Define `assert_business_access(uuid)` so the existing guard calls work.
+--      This alone restores authorization for `cost_governor`,
+--      `cost_governor_limit_for` and the 34 functions that already call it, and
+--      repairs their runtime failure.
+--   B. Re-run the injection pass for the RPCs that still lack a guard
+--      (`cost_governor_rollup`, `cost_governor_compute_ledger`,
+--      `get_alert_actions`) now that the helper exists.
+--   C. REVOKE EXECUTE from `authenticated` for functions that are internal-only
+--      or take an entity id with no membership derivation and have no client
+--      caller. `service_role` and `postgres` retain access for cron and Edge
+--      Functions.
+--   D. Assert every fix, so a future re-order or re-grant fails loudly here.
+--
+-- Ordering note: this file's prefix is one character longer than every other
+-- `zz...` migration, including `zzzzzzzzzz_reconcile_998_blanket_function_grant`
+-- and `20260822160000_contract_integrity_seed`. It therefore sorts last and its
+-- REVOKEs cannot be undone by the `GRANT EXECUTE ON ALL FUNCTIONS` in
+-- 998_create_all_missing_tables.sql.
+
+-- ===========================================================================
+-- A. The missing membership guard.
+-- ===========================================================================
+-- Behaviour mirrors `is_business_member(uuid)` exactly, which is the established
+-- predicate in this codebase:
+--   * Server-side sessions (no JWT `sub`: triggers, cron, migrations, service
+--     role, pg_cron) are authorized by design — otherwise the scheduled callers
+--     of these functions would break.
+--   * A JWT caller must be an active direct member of the business, or hold an
+--     active `group_owner`/`group_admin` organization membership that covers it
+--     (both branches come from `get_current_accessible_businesses()`).
+-- The error code is 42501 so the hardening pass's
+-- `EXCEPTION WHEN SQLSTATE '42501' THEN RAISE;` re-raises instead of swallowing
+-- the denial into an `{"authorized": false}` payload.
+CREATE OR REPLACE FUNCTION public.assert_business_access(p_business_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = public, extensions, auth, storage, pg_temp
+AS $$
+BEGIN
+  IF p_business_id IS NULL THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.is_business_member(p_business_id) THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+END $$;
+
+REVOKE EXECUTE ON FUNCTION public.assert_business_access(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO authenticated, service_role;
+
+-- ===========================================================================
+-- B. Re-run the guard injection for RPCs that still lack one.
+-- ===========================================================================
+-- Same shape as 20260916193000, now that the helper resolves. Idempotent: the
+-- `prosrc NOT ILIKE '%assert_business_access%'` filter skips anything already
+-- guarded, so re-applying this migration is a no-op.
+DO $$
+DECLARE
+  r record;
+  d text;
+  pos integer;
+BEGIN
+  FOR r IN
+    SELECT p.oid
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      AND p.proargnames @> ARRAY['p_business_id']::text[]
+      AND p.prosrc NOT ILIKE '%assert_business_access%'
+      AND p.prosrc NOT ILIKE '%is_business_member%'
+      AND p.prosrc NOT ILIKE '%auth.uid()%'
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
+  LOOP
+    SELECT pg_get_functiondef(r.oid) INTO d;
+    pos := strpos(lower(d), 'begin');
+    IF pos > 0 THEN
+      d := overlay(d placing
+        'BEGIN' || E'\n  PERFORM public.assert_business_access(p_business_id);'
+        from pos for 5);
+      EXECUTE d;
+    END IF;
+  END LOOP;
+END $$;
+
+-- `get_alert_actions(uuid)` is a SQL-language SECURITY DEFINER function, so the
+-- body-injection pass above cannot reach it (there is no `BEGIN` to anchor on,
+-- and rewriting a SQL body would change its shape). It reads `alert_action_map`
+-- by caller-supplied business id with no membership check, so any authenticated
+-- user could read another business's alert routing. The table already carries
+-- `alert_action_map_business_all`, which scopes rows to the caller's business,
+-- so dropping the definer rights is the correct and complete fix — the caller's
+-- own membership drives the policy. Same approach 20260916193000 applies to its
+-- list of SQL-language functions.
+DO $$
+BEGIN
+  IF to_regprocedure('public.get_alert_actions(uuid)') IS NOT NULL THEN
+    ALTER FUNCTION public.get_alert_actions(uuid) SECURITY INVOKER;
+  END IF;
+END $$;
+
+-- ===========================================================================
+-- C. Revoke EXECUTE from `authenticated` for internal-only / entity-id RPCs.
+-- ===========================================================================
+-- Each of these is either called only by cron or an Edge Function (service role),
+-- or has no caller anywhere in the repository, or takes an entity id for which no
+-- membership can be derived inside the function. None is called by the client, so
+-- revoking cannot turn a working feature into a 404.
+DO $$
+DECLARE
+  sig text;
+BEGIN
+  FOREACH sig IN ARRAY ARRAY[
+    'public.cost_governor_rollup(uuid)',
+    'public.cost_governor_compute_ledger(uuid, date)',
+    'public.reconcile_email_campaign(uuid)',
+    'public.verify_full_app_readiness()',
+    'public.run_report(uuid)',
+    'public.assess_four_reality_discrepancy(uuid)'
+  ] LOOP
+    BEGIN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', sig);
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', sig);
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', sig);
+    EXCEPTION
+      WHEN undefined_function THEN
+        RAISE NOTICE 'skipped % (not present on this database)', sig;
+    END;
+  END LOOP;
+END $$;
+
+-- ===========================================================================
+-- D. Assert the repair held.
+-- ===========================================================================
+DO $$
+BEGIN
+  -- A. The guard exists and resolves.
+  IF to_regprocedure('public.assert_business_access(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'tenant rpc closure failed: assert_business_access(uuid) is missing';
+  END IF;
+
+  -- B. Nothing SECURITY DEFINER and authenticated-callable still accepts
+  --    p_business_id without a membership predicate in its body. Language
+  --    agnostic: the SQL-language `get_alert_actions` was the case the
+  --    plpgsql-only filter in 20260916193000 missed.
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      AND p.proargnames @> ARRAY['p_business_id']::text[]
+      AND p.prosrc !~* 'assert_business_access|is_business_member|auth\.uid\(\)|get_current_staff|has_business_role|export_authority_for_user'
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+  ) THEN
+    RAISE EXCEPTION
+      'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard';
+  END IF;
+
+  -- B2. `get_alert_actions` must no longer run with definer rights, or the
+  --     revocation above would be defeated on a database where it survived.
+  IF to_regprocedure('public.get_alert_actions(uuid)') IS NOT NULL
+     AND (SELECT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.get_alert_actions(uuid)')) THEN
+    RAISE EXCEPTION
+      'tenant rpc closure failed: get_alert_actions(uuid) is still SECURITY DEFINER';
+  END IF;
+
+  -- C. The internal-only functions are no longer authenticated-callable.
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(ARRAY[
+      'public.cost_governor_rollup(uuid)',
+      'public.cost_governor_compute_ledger(uuid, date)',
+      'public.reconcile_email_campaign(uuid)',
+      'public.verify_full_app_readiness()',
+      'public.run_report(uuid)',
+      'public.assess_four_reality_discrepancy(uuid)'
+    ]) AS s(sig)
+    WHERE to_regprocedure(s.sig) IS NOT NULL
+      AND has_function_privilege('authenticated', to_regprocedure(s.sig), 'EXECUTE')
+  ) THEN
+    RAISE EXCEPTION
+      'tenant rpc closure failed: an internal-only RPC is still authenticated-callable';
+  END IF;
+
+  RAISE NOTICE 'tenant rpc authorization closure: all assertions passed';
+END $$;
