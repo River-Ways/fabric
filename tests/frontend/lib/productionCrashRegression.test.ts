@@ -44,12 +44,13 @@ describe('production crash and tenant-switch regressions', () => {
 
   it('page errors are isolated and error reporting is best-effort', () => {
     const app = read('src/App.tsx')
-    expect(app).toMatch(/function guarded\(el: React\.ReactElement\)[\s\S]{0,100}return <ErrorBoundary>\{el\}<\/ErrorBoundary>/)
+    expect(app).toMatch(/function RouteErrorBoundary\([\s\S]{0,240}<ErrorBoundary businessId=\{activeBusinessId/)
+    expect(app).toMatch(/function guarded\(el: React\.ReactElement\)[\s\S]{0,120}return <RouteErrorBoundary>\{el\}<\/RouteErrorBoundary>/)
     expect(app).toMatch(/function mg\(module: ModuleKey, el: React\.ReactElement\)[\s\S]{0,120}return guarded\(<RequireModule/)
     expect(app).toMatch(/path="crm" element=\{mg\('crm', <CRM \/>\)\}/)
 
     const boundary = read('src/components/ErrorBoundary.tsx')
-    expect(boundary).toMatch(/logPlatformError\(/)
+    expect(boundary).toMatch(/logPlatformError\([\s\S]{0,400}businessId: this\.props\.businessId/)
     expect(boundary).toMatch(/\.catch\(\(reportingError\) =>/)
     expect(boundary).toMatch(/Please try again\. If this keeps happening, share the reference ID/)
   })
