@@ -355,7 +355,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
   const { activeBusinessId } = useBusiness()
   const { staff } = useAuth()
-  return <ErrorBoundary businessId={activeBusinessId ?? staff?.business_id ?? undefined}>{children}</ErrorBoundary>
+  const businessId = activeBusinessId ?? staff?.business_id ?? undefined
+  return <ErrorBoundary key={businessId ?? 'no-business'} businessId={businessId}>{children}</ErrorBoundary>
 }
 
 function guarded(el: React.ReactElement) {
