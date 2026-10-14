@@ -647,7 +647,7 @@ export default function FinanceNigeria() {
                         type="button"
                         onClick={() => removeInvoiceItem(index)}
                         className="p-2 text-[var(--av-danger)]"
-                      >
+                       aria-label="Close">
                         <X size={14} />
                       </button>
                     )}

@@ -650,7 +650,7 @@ export default function ProjectsNigeria() {
                 <button
                   onClick={() => deleteJob(selectedJob.id)}
                   className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
-                >
+                 aria-label="Delete">
                   <Trash2 size={18} />
                 </button>
                 <button

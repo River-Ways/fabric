@@ -39,7 +39,7 @@ const notificationColors: Record<string, string> = {
   payment: 'bg-[var(--av-success-soft)]',
   leave: 'bg-[var(--av-primary)]',
   task: 'bg-[var(--av-warning-soft)]',
-  mention: 'bg-[#4285F4]',
+  mention: 'bg-[var(--av-primary)]',
   reminder: 'bg-cyan-500',
   alert: 'bg-[var(--av-danger-soft)]',
   staff: 'bg-[var(--av-danger-soft)]500',

@@ -6256,3 +6256,115 @@ llms 200; app host `no-store` + `noindex` + real CSP. Deployed SPA bundle
 Public surface: GO (fixed and verified live). Full ads clearance: **NO-GO**
 until the production migration apply (blocker 1) and the controlled payment
 proof (blocker 2) are executed — both owner-credential-gated.
+
+## Session (2026-10-13): Cohesive Business OS UI/UX upgrade (PR #478)
+
+Mandate: make the authenticated app AND the public marketing site render as one
+premium, calm Business Operating System. Branch
+`ui/cohesive-business-os-upgrade` off `main` @ `59305f8e`.
+
+### The three real causes of the split (not one)
+1. **The public site WAS a second design system.** `public/discovery.css` used
+   Inter (never loaded), `#172033`, arbitrary hexes - and 33 of 36 pages had NO
+   navigation, so a visitor from `/answers/*` or `/features/*` could not reach
+   pricing. Fixed: the CSS consumes the app's `--av-*` contract and self-hosts
+   the brand font; `scripts/apply-public-shell.py` injects one canonical
+   header/footer into all 37 pages; `public/avenize-bootstrap.css` paints the
+   first frame in the brand font (was Geist, never loaded -> flash).
+2. **110 icon-only buttons had no accessible name** across 49 files (WCAG 2.2 AA
+   4.1.2). Deterministic icon->label map applied 97; ambiguous controls
+   (star rating, view toggles, reactions) labelled explicitly. The unused,
+   duplicate `Switch` primitive was removed (no name, no caller).
+3. **Legacy literals + dead surfaces.** 45 files painted with `#4285F4`/
+   `#F8F9FA`/`#111111`/slate-500. `SignDocument.tsx` (81 literals, public page)
+   fully tokenized - the signature canvas now reads `--av-text`/`--av-surface`
+   at paint time instead of hardcoding ink/paper. A prefix-aware sweep
+   tokenized 140 more refs across 37 files; the last three light pages on the
+   legacy slate/gray palette tokenized (115 refs). The dark operator console
+   (riverways, meeting room, webhook/code blocks) keeps its intentional dark
+   theme. Eight dead files removed (TrialBanner + PersonalWorkspaceStrip +
+   SmartLeadImport + InvoicePreview + 4 libs only they imported).
+
+### Guards so it cannot silently regress (the point of the change)
+- `check_public_shell.mjs` - shared header/footer/brand tokens/`/signup` CTA.
+- `check_icon_button_a11y.mjs` - every icon-only button has a name.
+- `check_design_token_parity.mjs` (NEW) - resolves `--av-primary/--av-text/
+  --av-surface/--av-border` across BOTH app stylesheets (one level of `var()`
+  indirection: `--av-primary` -> `--av-brand-navy`, defined in
+  `avenize-design-constitution.css`) and fails if the public site disagrees or
+  reintroduces a foreign typeface. This is the structural fix for the root
+  cause - a hand-mirrored token file needs a gate, not a comment.
+- All three wired into `scripts/verify-local-ci.sh`.
+
+### Verified (commit a7ee12de) - 23 PASS / 0 FAIL / 0 BLOCKED
+`scripts/verify-local-ci.sh`: typecheck 0; lint; security:all; infrastructure
+security; discovery contract (49 URLs); public shell; design token parity;
+schema drift; session lifecycle; icon button a11y; design constitution (files
+with violations 63->45, hex 590->370, slop 0); ui constitution; anti-slop; design
+skill stack; agent harness; ci burn budget; ui contract; localization
+catalog/format; governance contracts; edge functions; **unit 1294/1294**;
+production build 0; security:sso-provider-lookup. Each new guard
+negative-tested (strip footer / drop aria-label / change token -> fails).
+
+### CI: account-level runner outage, re-confirmed (NOT a code signal)
+All workflows on the PR head fail with `runner_id=0`, `runner_name=""`,
+`steps=0`, ~6s - failure BEFORE runner allocation. Same documented condition as
+Sessions 61-64; `/actions/permissions` and the billing endpoint return 403 to
+the repo token. The local route above is the available evidence.
+
+### Left alone deliberately
+- The dark operator surfaces' slate palette (intentional theme).
+- `Shell.tsx` - already role-aware (`FUNCTION_GROUP_PRIORITY`) and token-based.
+- Native iOS/Android (deferred per mandate).
+
+## Session (2026-10-13): PR #478 closeout — one real drift the design work itself missed
+
+T7 verification of PR #478. The CI runner-allocation outage persists
+(confirmed on the new head: every job `runner_id=0 steps=0`, failure BEFORE
+runner allocation — account-level, not a code signal), so verification is the
+zero-cost local route plus faithful Worker/browser execution.
+
+### A real defect found by rendering, not by any gate
+`BrandingContext.DEFAULT_BRANDING` is written onto `:root` by
+`setThemeVariables` for any business with no custom branding. It carried an
+ORPHAN palette (`primary rgb(6,74,143)`, `accent rgb(22,138,85)`,
+`text rgb(17,24,39)`) that overrides the canonical tokens on the
+public-facing auth funnel. MEASURED through the built bundle: `/login`,
+`/signup`, `/forgot-password` rendered primary `#064A8F` while the marketing
+site the visitor arrives from renders `#0B1F44`. That is exactly the app/site
+split this work exists to remove, on the highest-value funnel (visitor ->
+signup).
+
+Both halves were individually valid, so `check_design_constitution.py`,
+`check_design_token_parity.mjs`, tsc, lint and 1294 unit tests all passed with
+the defect present. The earlier parity guard only compared the STATIC
+stylesheets; the runtime-applied defaults were invisible to it.
+
+### Fix + guards (commit 8a273a8d)
+- `src/lib/BrandingContext.tsx`: defaults now the canonical `#0B1F44` /
+  `#D4AF37` / `#111111`.
+- `scripts/check_design_token_parity.mjs`: also compares
+  `DEFAULT_BRANDING.{primary,accent,text}_color` against the canonical tokens
+  (hex and `rgb()` normalised to one form).
+- `tests/frontend/lib/designTokenParity.test.ts` (+5): pins the contract in the
+  unit suite so it holds even if the gate is not executed.
+- `.github/workflows/schema-drift.yml`: the parity guard now runs in CI's
+  `design-constitution` job (it previously ran only in `verify-local-ci.sh` —
+  a gate that does not run is not a gate).
+
+Both the guard and the unit test were NEGATIVE-TESTED: restoring the old
+defaults makes them fail (guard exit 1 with both mismatches; test 3 failed);
+restoring the fix makes them pass.
+
+### Verified on the new head 8a273a8d
+`scripts/verify-local-ci.sh` -> 24 PASS / 0 FAIL / 0 BLOCKED (unit
+1294/1294 — was 1289; build 0; design + ui constitution PASS; design token
+parity PASS). Through the real `wrangler dev` Worker: `/`, `/pricing`,
+`/answers/*`, `/alternatives/*`, `/compare`, `/security` all 200 with shared
+header/footer, correct canonical + `<title>`; unknown marketing path -> 404;
+`robots.txt`/`sitemap.xml` 200. Rendered audit at 1280px and 375px: 0 unnamed
+controls, 0 horizontal overflow, brand font on every page. UX gate: chromium
+28 passed / 0 failed; Mobile Safari 21 passed / 0 failed (authenticated legs
+SKIP without a session — credential-gated, documented limitation).
+Rendered `/login` now resolves `--av-primary = #0B1F44`, matching the site.
+

@@ -249,7 +249,7 @@ export default function CurrencyExchangePage() {
             <button
               onClick={swapCurrencies}
               className="w-12 h-12 rounded-full bg-[var(--av-primary, #4285F4)] text-white flex items-center justify-center hover:scale-110 transition"
-            >
+             aria-label="Swap currencies">
               <ArrowRightLeft size={20} />
             </button>
           </div>
@@ -359,7 +359,7 @@ export default function CurrencyExchangePage() {
                       <button
                         onClick={() => handleDeleteRate(rate.id)}
                         className="p-2 rounded-lg hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]"
-                      >
+                       aria-label="Delete">
                         <Trash2 size={16} />
                       </button>
                     )}

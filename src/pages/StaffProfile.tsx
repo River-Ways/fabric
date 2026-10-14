@@ -167,7 +167,7 @@ export default function StaffProfile() {
           <path d="M339.9 647.2c-1.2 2.4-16.1 29.3-33.2 59.8-39.8 71.2-44.2 80.6-49.2 104.5-13.2 63.8 27.5 122.9 93.4 135.5 10.5 2 13.4 2.1 61.8 1.7 77.6-.6 69.4 2.1 184.8-61.4 33-18.1 90.2-49.3 127-69.3 36.9-20 67.4-36.6 67.8-37 1.1-.9-35.1-62.9-40.2-69-19.7-23.4-62.3-28.2-102.6-11.5-9.8 4-12.4 5.3-55 28.8-91.9 50.6-90 49.7-110.4 53.1-74.3 12.5-141.2-46.1-141.5-124.1-.1-8.4-.2-15.3-.3-15.3-.2 0-1.2 1.9-2.4 4.2"/>
         </svg>
         <span className="text-sm font-semibold">Avenize</span>
-        <span className="text-[13px] text-[#888780]">/ People / {profile.full_name}</span>
+        <span className="text-[13px] text-[var(--av-text-secondary)]">/ People / {profile.full_name}</span>
       </div>
 
       <div className="max-w-[900px] mx-auto px-6 py-8">
@@ -186,7 +186,7 @@ export default function StaffProfile() {
 
           {/* Bio Card */}
           <div className="bg-[#111111] rounded-2xl p-4 flex flex-col justify-center">
-            <div className="text-[12px] text-[#A8A8A8] mb-1.5">
+            <div className="text-[12px] text-[var(--av-text-muted)] mb-1.5">
               {profile.full_name} · {profile.job_title || profile.role}
             </div>
             <p className="text-[15px] leading-relaxed text-white/80">
@@ -201,7 +201,7 @@ export default function StaffProfile() {
             <span className="text-[14px] font-medium">Focus areas</span>
             <div className="w-px h-5 bg-[#E8E8E8]"></div>
             {focusAreas.map((area, i) => (
-              <span key={i} className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px]">
+              <span key={i} className="inline-flex items-center gap-1.5 bg-[var(--av-surface-2)] rounded-lg px-3 py-1.5 text-[13px]">
                 <area.icon size={14} className="text-[var(--av-text)]" />
                 {area.label}
               </span>
@@ -215,7 +215,7 @@ export default function StaffProfile() {
             <div key={i} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[16px] font-medium">{role.title}</span>
-                <span className="text-[11px] bg-[#F7F7F5] rounded-lg px-2.5 py-1 text-[var(--av-text)]">
+                <span className="text-[11px] bg-[var(--av-surface-2)] rounded-lg px-2.5 py-1 text-[var(--av-text)]">
                   {role.period}
                 </span>
               </div>
@@ -263,7 +263,7 @@ export default function StaffProfile() {
               </div>
               <div>
                 <div className="text-[20px] font-medium">112%</div>
-                <div className="text-[11px] text-[#639922]">Of quota</div>
+                <div className="text-[11px] text-[var(--av-success)]">Of quota</div>
               </div>
             </div>
           </div>
@@ -278,7 +278,7 @@ export default function StaffProfile() {
               <Link 
                 key={i}
                 to={link.href}
-                className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[var(--av-surface-2)] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
               >
                 <link.icon size={14} className="text-[var(--av-text)]" />
                 {link.label}
@@ -295,7 +295,7 @@ export default function StaffProfile() {
             {profile.email && (
               <a 
                 href={`mailto:${profile.email}`}
-                className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[var(--av-surface-2)] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
               >
                 <Mail size={14} className="text-[var(--av-text)]" />
                 {profile.email}
@@ -304,7 +304,7 @@ export default function StaffProfile() {
             {profile.phone && (
               <a 
                 href={`tel:${profile.phone}`}
-                className="inline-flex items-center gap-1.5 bg-[#F7F7F5] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[var(--av-surface-2)] rounded-lg px-3 py-1.5 text-[13px] hover:bg-[#E8E8E8] transition-colors"
               >
                 <Phone size={14} className="text-[var(--av-text)]" />
                 {profile.phone}

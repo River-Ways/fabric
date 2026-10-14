@@ -221,11 +221,11 @@ export default function Events() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] overflow-hidden">
           {/* Calendar Header */}
           <div className="flex items-center justify-between p-4 border-b border-[var(--av-border-strong)]/[0.06]">
-            <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() - 1)))} className="p-2 hover:bg-black/[0.05] rounded-lg">
+            <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() - 1)))} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Previous">
               <ChevronLeft size={20} />
             </button>
             <h2 className="font-semibold">{MONTHS[currentMonth.getMonth()]} {currentMonth.getFullYear()}</h2>
-            <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() + 1)))} className="p-2 hover:bg-black/[0.05] rounded-lg">
+            <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() + 1)))} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Next">
               <ChevronRight size={20} />
             </button>
           </div>
@@ -264,7 +264,7 @@ export default function Events() {
                         setSelectedEvent(event)
                         setShowEventModal(true)
                       }}
-                      className="text-xs px-2 py-1 rounded bg-[#111111]/10 text-[#111111] mb-1 truncate"
+                      className="text-xs px-2 py-1 rounded bg-[#111111]/10 text-[var(--av-text)] mb-1 truncate"
                     >
                       {event.title}
                     </div>
@@ -287,7 +287,7 @@ export default function Events() {
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[#111111]/10 flex items-center justify-center">
-                    <Calendar size={24} className="text-[#111111]" />
+                    <Calendar size={24} className="text-[var(--av-text)]" />
                   </div>
                   <div>
                     <h3 className="font-medium">{event.title}</h3>

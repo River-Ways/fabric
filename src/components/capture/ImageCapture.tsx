@@ -66,7 +66,7 @@ export default function ImageCapture({ file, onComplete, onClose }: Props) {
           <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2">
             <ImageIcon size={18} className="text-[var(--av-primary)]" /> Image capture
           </h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-[var(--av-text-tertiary)] hover:bg-[var(--av-surface-2)]">
+          <button onClick={onClose} className="p-1.5 rounded-lg text-[var(--av-text-tertiary)] hover:bg-[var(--av-surface-2)]" aria-label="Close">
             <X size={16} />
           </button>
         </div>

@@ -216,7 +216,7 @@ export default function Tickets() {
             <button
               onClick={() => setShowNewTicket(true)}
               className="p-2 rounded-lg avenize-gradient text-white"
-            >
+             aria-label="Add">
               <Plus size={16} />
             </button>
           </div>
@@ -299,13 +299,13 @@ export default function Tickets() {
 
       {/* Ticket Detail */}
       {selectedTicket ? (
-        <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[var(--av-surface-2)]">
           {/* Header */}
           <div className="px-4 py-3 bg-[var(--av-surface)] border-b border-[var(--av-border-strong)]/[0.06] flex items-center gap-3">
             <button
               onClick={() => setSelectedTicket(null)}
               className="md:hidden p-2 hover:bg-black/[0.05] rounded-lg"
-            >
+             aria-label="Back">
               <ArrowLeft size={20} />
             </button>
             <div className="flex-1 min-w-0">
@@ -419,7 +419,7 @@ export default function Tickets() {
         </div>
       ) : (
         /* Empty State */
-        <div className="hidden md:flex flex-1 items-center justify-center bg-[#F8F9FA]">
+        <div className="hidden md:flex flex-1 items-center justify-center bg-[var(--av-surface-2)]">
           <div className="text-center">
             <Ticket size={64} className="mx-auto mb-4 text-[var(--av-text)]/40" />
             <h2 className="text-lg font-medium text-[var(--av-text)]">Select a ticket</h2>
@@ -434,7 +434,7 @@ export default function Tickets() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
             <div className="px-6 py-4 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="text-lg font-semibold">New Ticket</h2>
-              <button onClick={() => setShowNewTicket(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={() => setShowNewTicket(false)} className="p-2 hover:bg-black/[0.05] rounded-lg" aria-label="Close">
                 <X size={20} />
               </button>
             </div>

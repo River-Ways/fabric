@@ -311,7 +311,7 @@ export default function Social() {
                       {post.status === 'draft' && (
                         <button
                           onClick={() => publishPost(post.id)}
-                          className="text-xs text-[#111111] hover:underline"
+                          className="text-xs text-[var(--av-text)] hover:underline"
                         >
                           Publish
                         </button>
@@ -521,7 +521,7 @@ export default function Social() {
                 <button
                   key={type}
                   onClick={() => addBrandAsset(type as BrandAsset['asset_type'])}
-                  className="aspect-square rounded-xl border-2 border-dashed border-black/10 flex flex-col items-center justify-center gap-2 text-black hover:border-[#111111] hover:text-[#111111] transition"
+                  className="aspect-square rounded-xl border-2 border-dashed border-black/10 flex flex-col items-center justify-center gap-2 text-black hover:border-[#111111] hover:text-[var(--av-text)] transition"
                 >
                   <Image size={20} />
                   <span className="text-xs capitalize">{type}</span>

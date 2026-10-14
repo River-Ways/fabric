@@ -415,7 +415,7 @@ export default function LiveChatPage() {
               <button
                 onClick={() => setIsMinimized(!isMinimized)}
                 className="p-1 hover:bg-[var(--av-surface-2)] rounded lg:hidden"
-              >
+               aria-label="Close">
                 <X className="w-5 h-5 text-[var(--av-text-muted)]" />
               </button>
               <div className="w-10 h-10 rounded-full bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)] font-medium">
@@ -515,7 +515,7 @@ export default function LiveChatPage() {
                       onClick={sendMessage}
                       disabled={sending || !newMessage.trim()}
                       className="p-3 bg-[var(--av-primary)] text-white rounded-full hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
+                     aria-label="Send message">
                       <Send className="w-5 h-5" />
                     </button>
                   </div>

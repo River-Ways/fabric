@@ -264,7 +264,7 @@ function AssetCard({
               <button 
                 onClick={() => setShowMenu(!showMenu)}
                 className="p-1.5 rounded hover:bg-black/10"
-              >
+               aria-label="Expand">
                 <ChevronDown size={16} />
               </button>
               {showMenu && (

@@ -459,7 +459,7 @@ export default function PublicAppointmentsPage() {
                       setCurrentMonth(d)
                     }}
                     className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
-                  >
+                   aria-label="Previous">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                   <button
@@ -469,7 +469,7 @@ export default function PublicAppointmentsPage() {
                       setCurrentMonth(d)
                     }}
                     className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
-                  >
+                   aria-label="Next">
                     <ChevronRight className="w-5 h-5" />
                   </button>
                 </div>

@@ -36,12 +36,12 @@ interface Signer {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  draft: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  draft: 'bg-[#9AA0A6]/10 text-[var(--av-text-muted)]',
   pending: 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]',
   viewed: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
   signed: 'bg-[var(--av-success)]/10 text-[var(--av-success)]',
   declined: 'bg-[var(--av-danger)]/10 text-[var(--av-danger)]',
-  expired: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  expired: 'bg-[#9AA0A6]/10 text-[var(--av-text-muted)]',
 }
 
 export default function ElectronicSignatures() {
@@ -413,7 +413,7 @@ export default function ElectronicSignatures() {
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[#9AA0A6]/10 flex items-center justify-center">
-              <Edit size={20} className="text-[#9AA0A6]" />
+              <Edit size={20} className="text-[var(--av-text-muted)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.draft}</p>
@@ -433,13 +433,13 @@ export default function ElectronicSignatures() {
               placeholder="Search signature requests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+            className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Status</option>
             <option value="draft">Draft</option>
@@ -472,7 +472,7 @@ export default function ElectronicSignatures() {
       ) : (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Document</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Signers</th>
@@ -483,7 +483,7 @@ export default function ElectronicSignatures() {
             </thead>
             <tbody className="divide-y divide-black/5">
               {filteredRequests.map(request => (
-                <tr key={request.id} className="hover:bg-[#F8F9FA]/50 transition">
+                <tr key={request.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                   <td className="px-4 py-3">
                     <p className="font-medium text-black">{request.title}</p>
                     <p className="text-sm text-black/60">{request.document_name}</p>
@@ -501,7 +501,7 @@ export default function ElectronicSignatures() {
                           </div>
                         ))}
                         {request.signers.length > 3 && (
-                          <div className="w-8 h-8 rounded-full bg-[#F8F9FA] flex items-center justify-center text-xs font-medium text-black/60 border-2 border-white">
+                          <div className="w-8 h-8 rounded-full bg-[var(--av-surface-2)] flex items-center justify-center text-xs font-medium text-black/60 border-2 border-white">
                             +{request.signers.length - 3}
                           </div>
                         )}
@@ -680,7 +680,7 @@ export default function ElectronicSignatures() {
                       type="button"
                       onClick={() => removeSigner(index)}
                       className="p-2 hover:bg-[var(--av-danger-soft)] rounded-xl transition"
-                    >
+                     aria-label="Delete">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
                   )}

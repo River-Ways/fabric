@@ -152,7 +152,7 @@ export default function MPRPage() {
         </div>
       </div>
 
-      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-gray-500">Generated {formatDateTime(new Date(review.generated_at))}</p></div>
+      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-[var(--av-text-secondary)]">Generated {formatDateTime(new Date(review.generated_at))}</p></div>
 
       {narrative && narrative.authorized && (
         <Section title="Business Review — the story" icon={BookOpen} collapsible>
@@ -204,7 +204,7 @@ export default function MPRPage() {
 
 function Section({ title, icon: Icon, collapsible, children }: { title: string; icon: any; collapsible?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(true)
-  return <div className="av-card-base av-visual-card av-visual-card--signal p-5 mb-4 print:shadow-none print:border print:border-gray-200"><button onClick={() => collapsible && setOpen(!open)} className="w-full flex items-center gap-1.5 mb-3 print:pointer-events-none"><Icon size={16} className="text-[var(--av-primary)]" /><h3 className="text-sm font-semibold text-[var(--av-text)] flex-1 text-left">{title}</h3></button>{open && children}</div>
+  return <div className="av-card-base av-visual-card av-visual-card--signal p-5 mb-4 print:shadow-none print:border print:border-[var(--av-border)]"><button onClick={() => collapsible && setOpen(!open)} className="w-full flex items-center gap-1.5 mb-3 print:pointer-events-none"><Icon size={16} className="text-[var(--av-primary)]" /><h3 className="text-sm font-semibold text-[var(--av-text)] flex-1 text-left">{title}</h3></button>{open && children}</div>
 }
 
 function SummaryStat({ label, value, sub, tone, icon: Icon }: { label: string; value: any; sub?: string; tone: string; icon: any }) {

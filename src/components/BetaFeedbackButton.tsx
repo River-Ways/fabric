@@ -133,7 +133,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
               <button
                 onClick={() => setIsOpen(false)}
                 className="p-2 hover:bg-black/10 rounded-lg transition"
-              >
+               aria-label="Close">
                 <X size={20} className="text-black" />
               </button>
             </div>

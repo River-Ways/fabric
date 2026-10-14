@@ -478,7 +478,7 @@ export default function Tasks() {
                         deleteTask(task.id)
                       }}
                       className="opacity-0 group-hover:opacity-100 p-1 hover:bg-[var(--av-danger-soft)] rounded text-[var(--av-danger)] transition shrink-0"
-                    >
+                     aria-label="Delete">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -692,7 +692,7 @@ function TaskDetail({
               {STATUS_LABELS[task.status]} · {task.priority}
             </p>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-black/5 rounded text-black/50">
+          <button onClick={onClose} className="p-1 hover:bg-black/5 rounded text-black/50" aria-label="Close">
             <X size={18} />
           </button>
         </div>

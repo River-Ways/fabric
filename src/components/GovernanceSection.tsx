@@ -1018,7 +1018,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
       <div className="rounded-2xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto" style={{ background: T.surface }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold" style={{ color: T.text }}>{title}</h2>
-          <button onClick={onClose}><X size={20} style={{ color: T.muted }} /></button>
+          <button onClick={onClose} aria-label="Close"><X size={20} style={{ color: T.muted }} /></button>
         </div>
         {children}
       </div>

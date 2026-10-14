@@ -224,13 +224,13 @@ export default function Departments() {
                   <button
                     onClick={() => openEditModal(team)}
                     className="p-2 hover:bg-black/5 rounded-lg"
-                  >
+                   aria-label="Edit">
                     <Edit3 size={18} className="text-black" />
                   </button>
                   <button
                     onClick={() => handleDelete(team.id)}
                     className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg"
-                  >
+                   aria-label="Delete">
                     <Trash2 size={18} className="text-red-400" />
                   </button>
                 </div>

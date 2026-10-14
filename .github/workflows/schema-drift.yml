@@ -89,8 +89,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
       - name: Run design constitution gate
         run: python3 scripts/check_design_constitution.py
+      - name: Verify app and public site share one design language
+        run: node scripts/check_design_token_parity.mjs
 
   dead-ui:
     runs-on: ubuntu-latest

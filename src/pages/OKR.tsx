@@ -222,7 +222,7 @@ function ObjectiveRow({ obj, expanded, onToggle, onAddKr, onUpdateKr, onDeleteOb
           </div>
           <div className="text-[9px] text-[var(--av-text-muted)]">progress</div>
         </div>
-        <button onClick={onDeleteObj} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-danger)]">
+        <button onClick={onDeleteObj} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-danger)]" aria-label="Delete objective">
           <Trash2 size={15} />
         </button>
       </div>
@@ -276,9 +276,9 @@ function KeyResultRow({ kr, onUpdate }: { kr: KeyResult; onUpdate: (patch: Parti
             className="flex-1 px-2 py-1 text-xs rounded-lg border border-[var(--av-border)] focus:border-[var(--av-primary)] outline-none"
             placeholder="Current value" />
           <button onClick={() => { onUpdate({ current_value: parseFloat(val) || 0 }); setEditing(false) }}
-            className="p-1.5 rounded-lg bg-[var(--av-primary)] text-white"><Check size={13} /></button>
+            className="p-1.5 rounded-lg bg-[var(--av-primary)] text-white" aria-label="Confirm"><Check size={13} /></button>
           <button onClick={() => setEditing(false)}
-            className="p-1.5 rounded-lg bg-[var(--av-surface-3)]"><X size={13} /></button>
+            className="p-1.5 rounded-lg bg-[var(--av-surface-3)]" aria-label="Close"><X size={13} /></button>
         </div>
       ) : (
         <div className="flex items-center gap-2 mt-2">
@@ -437,7 +437,7 @@ function Modal({ title, onClose, onSave, saving, children }: {
       <div className="bg-white rounded-2xl shadow-[var(--av-shadow-lg)] w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
           <h3 className="text-sm font-semibold text-[var(--av-text)]">{title}</h3>
-          <button onClick={onClose} className="p-1 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-text)]"><X size={16} /></button>
+          <button onClick={onClose} className="p-1 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-text)]" aria-label="Close"><X size={16} /></button>
         </div>
         <div className="p-4">{children}</div>
         <div className="flex justify-end gap-2 p-4 border-t border-[var(--av-border)]">

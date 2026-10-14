@@ -371,13 +371,13 @@ function AnnouncementCard({
             )}
             {isAdmin && (
               <>
-                <button onClick={onTogglePin} className="p-1.5 rounded hover:bg-black/10">
+                <button onClick={onTogglePin} className="p-1.5 rounded hover:bg-black/10" aria-label="Pin or unpin announcement">
                   <Pin size={16} className={announcement.is_pinned ? 'text-[var(--av-warning)]' : 'text-black'} />
                 </button>
-                <button onClick={onEdit} className="p-1.5 rounded hover:bg-black/10">
+                <button onClick={onEdit} className="p-1.5 rounded hover:bg-black/10" aria-label="Edit announcement">
                   <Edit2 size={16} className="text-black" />
                 </button>
-                <button onClick={onDelete} className="p-1.5 rounded hover:bg-[var(--av-danger-soft)]">
+                <button onClick={onDelete} className="p-1.5 rounded hover:bg-[var(--av-danger-soft)]" aria-label="Delete announcement">
                   <Trash2 size={16} className="text-[var(--av-danger)]" />
                 </button>
               </>

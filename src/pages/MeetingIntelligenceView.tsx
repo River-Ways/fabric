@@ -156,7 +156,7 @@ export default function MeetingIntelligenceView() {
             onClick={() => navigate('/app/meetings')}
             className="p-2 rounded-lg"
             style={{ color: BRAND.textSecondary }}
-          >
+           aria-label="Back">
             <ArrowLeft size={20} />
           </button>
           <div className="flex-1">
@@ -297,7 +297,7 @@ export default function MeetingIntelligenceView() {
                       action.status === 'completed' ? 'open' : 'completed'
                     )}
                     className="mt-0.5 flex-shrink-0"
-                  >
+                   aria-label="Mark complete">
                     <CheckCircle2
                       size={18}
                       style={{ color: action.status === 'completed' ? BRAND.success : BRAND.textMuted }}

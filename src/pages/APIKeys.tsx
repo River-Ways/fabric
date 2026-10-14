@@ -422,7 +422,7 @@ export default function APIKeysPage() {
                     <button
                       onClick={() => copyToClipboard(newlyCreatedKey)}
                       className="p-2 bg-[var(--av-success)] text-white rounded hover:bg-[var(--av-success)]"
-                    >
+                     aria-label="Copy">
                       <Copy className="w-4 h-4" />
                     </button>
                   </div>

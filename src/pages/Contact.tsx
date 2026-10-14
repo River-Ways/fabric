@@ -5,7 +5,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 
 export default function Contact() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
