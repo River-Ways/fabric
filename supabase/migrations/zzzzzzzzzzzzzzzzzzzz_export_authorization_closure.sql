@@ -1,0 +1,201 @@
+-- Enforce export authority at the server boundary (P0-3).
+--
+-- Defect: `export-business-data` verified business *membership* but never the
+-- caller's *role*. It runs with SUPABASE_SERVICE_ROLE_KEY, which bypasses RLS
+-- entirely, so any `staff` member who could invoke the function received a full
+-- dump of every exportable business table — including `staff`, `payroll_records`,
+-- `staff_contracts` and every financial table. The role rules existed only in
+-- `src/lib/permissions.ts`, i.e. client-side and trivially bypassed.
+--
+-- Two further server-side consequences are closed here, and the Edge Function is
+-- corrected in the same change:
+--
+--   1. `list_exportable_business_tables()` was granted to `authenticated` and
+--      returned the full table inventory to anyone — a disclosure bypass of the
+--      export authorization. It now returns rows only to an export-authorized
+--      caller.
+--   2. `data_exports` had INSERT `WITH CHECK (user_id = auth.uid())` with no
+--      business/role check, so a member could create export records for any
+--      business and drive the client-side scoped-export path.
+--
+-- Authority model (derived from the existing client matrix in
+-- src/lib/permissions.ts, not invented):
+--   * Full business-wide backup  -> owner, admin.
+--   * Entity-scoped export       -> owner, admin, manager.
+--   `team_lead` and `staff` hold no `export` permission on any module.
+
+-- ---------- one authoritative authority resolver ----------
+-- Takes an explicit user id because the Edge Function runs with the service-role
+-- key, where `auth.uid()` is NULL. Active-flag gated, so an inactive or
+-- offboarded member resolves to no row and therefore no authority.
+CREATE OR REPLACE FUNCTION public.export_authority_for_user(p_user_id uuid)
+RETURNS TABLE(
+  business_id uuid,
+  role text,
+  can_export_business boolean,
+  can_export_scoped boolean
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT s.business_id,
+         s.role,
+         s.role = ANY (ARRAY['owner', 'admin']),
+         s.role = ANY (ARRAY['owner', 'admin', 'manager'])
+  FROM public.staff s
+  WHERE s.user_id = p_user_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  LIMIT 1;
+$function$;
+
+-- RLS-facing wrappers. SECURITY DEFINER so they can read the resolver regardless
+-- of grants; the resolver reads `staff`, whose RLS is row-level only.
+CREATE OR REPLACE FUNCTION public.can_export_business_data(p_business_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT COALESCE(
+    (SELECT a.can_export_business
+       FROM public.export_authority_for_user(auth.uid()) a
+      WHERE a.business_id = p_business_id),
+    false);
+$function$;
+
+CREATE OR REPLACE FUNCTION public.can_export_scoped_data(p_business_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT COALESCE(
+    (SELECT a.can_export_scoped
+       FROM public.export_authority_for_user(auth.uid()) a
+      WHERE a.business_id = p_business_id),
+    false);
+$function$;
+
+-- The resolver takes an arbitrary user id, so it must not be callable by
+-- `authenticated` (that would disclose another user's business and role).
+REVOKE ALL ON FUNCTION public.export_authority_for_user(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.can_export_business_data(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.can_export_business_data(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid) TO authenticated;
+
+-- ---------- data_exports: bind to the caller and require export authority ----------
+-- business_id/user_id are nullable and the client omits them on some paths; fill
+-- them from the caller so the policy can always be evaluated, then fail closed.
+CREATE OR REPLACE FUNCTION public.data_exports_default_owner()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE v_business_id uuid;
+BEGIN
+  SELECT cs.business_id INTO v_business_id
+  FROM public.get_current_staff() cs
+  LIMIT 1;
+
+  IF NEW.user_id IS NULL THEN
+    NEW.user_id := auth.uid();
+  END IF;
+  IF NEW.business_id IS NULL THEN
+    NEW.business_id := v_business_id;
+  END IF;
+  RETURN NEW;
+END
+$function$;
+
+DROP TRIGGER IF EXISTS data_exports_default_owner ON public.data_exports;
+CREATE TRIGGER data_exports_default_owner
+  BEFORE INSERT ON public.data_exports
+  FOR EACH ROW EXECUTE FUNCTION public.data_exports_default_owner();
+
+DROP POLICY IF EXISTS "Users can create exports" ON public.data_exports;
+DROP POLICY IF EXISTS data_exports_insert ON public.data_exports;
+CREATE POLICY data_exports_insert ON public.data_exports
+  FOR INSERT
+  WITH CHECK (
+    user_id = auth.uid()
+    AND business_id IS NOT NULL
+    AND public.can_export_scoped_data(business_id)
+  );
+
+-- Updates must not be usable to re-point an export at another business.
+DROP POLICY IF EXISTS "Users can update own exports" ON public.data_exports;
+DROP POLICY IF EXISTS data_exports_update ON public.data_exports;
+CREATE POLICY data_exports_update ON public.data_exports
+  FOR UPDATE
+  USING (user_id = auth.uid() AND public.can_export_scoped_data(business_id))
+  WITH CHECK (user_id = auth.uid() AND public.can_export_scoped_data(business_id));
+
+-- ---------- table discovery must not be a disclosure bypass ----------
+CREATE OR REPLACE FUNCTION public.list_exportable_business_tables()
+RETURNS TABLE(table_name text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT c.table_name
+  FROM information_schema.columns c
+  JOIN information_schema.tables t
+    ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+  WHERE c.table_schema = 'public'
+    AND t.table_type = 'BASE TABLE'
+    AND c.column_name = 'business_id'
+    AND c.table_name NOT IN (
+      'audit_logs','data_exports','api_keys','payment_gateways','payment_providers',
+      'sso_connections','sso_providers','social_integrations','sms_integrations',
+      'integrations','webhooks','business_entitlements','business_subscriptions'
+    )
+    -- Only a caller authorized to export may enumerate the exportable surface.
+    AND EXISTS (
+      SELECT 1 FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner', 'admin'])
+    )
+  ORDER BY c.table_name;
+$function$;
+
+-- ---------- verify ----------
+DO $verify$
+DECLARE v_n integer;
+BEGIN
+  SELECT count(*) INTO v_n FROM pg_proc
+   WHERE proname IN ('export_authority_for_user','can_export_business_data',
+                     'can_export_scoped_data','data_exports_default_owner')
+     AND prosecdef;
+  IF v_n <> 4 THEN
+    RAISE EXCEPTION 'export authority helpers missing or not SECURITY DEFINER (% found)', v_n;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+     WHERE schemaname='public' AND tablename='data_exports' AND cmd='INSERT'
+       AND COALESCE(with_check,'') NOT LIKE '%can_export_scoped_data%'
+  ) THEN
+    RAISE EXCEPTION 'a data_exports INSERT policy does not enforce export authority';
+  END IF;
+
+  SELECT count(*) INTO v_n FROM pg_policies
+   WHERE schemaname='public' AND tablename='data_exports' AND cmd='INSERT';
+  IF v_n <> 1 THEN
+    RAISE EXCEPTION 'expected 1 data_exports INSERT policy, found %', v_n;
+  END IF;
+
+  SELECT count(*) INTO v_n FROM pg_trigger
+   WHERE tgrelid='public.data_exports'::regclass
+     AND tgname='data_exports_default_owner' AND NOT tgisinternal;
+  IF v_n <> 1 THEN
+    RAISE EXCEPTION 'data_exports_default_owner trigger missing';
+  END IF;
+END
+$verify$;

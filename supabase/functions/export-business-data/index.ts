@@ -32,15 +32,32 @@ Deno.serve(async (req) => {
   if (userError || !userData.user) return new Response("Unauthorized", { status: 401 });
 
   const userId = userData.user.id;
-  const { data: staff, error: staffError } = await admin
-    .from("staff")
-    .select("business_id,role")
-    .eq("user_id", userId)
-    .maybeSingle();
+  // Resolve the caller's active membership. `get_current_staff()` is fail-closed
+  // on the staff active flags, so an inactive or offboarded member cannot export.
+  const { data: staffRows, error: staffError } = await admin
+    .rpc("get_current_staff");
 
+  const staff = Array.isArray(staffRows) ? staffRows[0] : staffRows;
   if (staffError || !staff?.business_id) return new Response("Business membership required", { status: 403 });
 
   const businessId = staff.business_id;
+
+  // P0-3: membership alone is not export authority. This function runs with the
+  // service-role key and therefore bypasses RLS, so the role check must happen
+  // here or a plain `staff` member can dump every business table. The roles match
+  // the existing client matrix in src/lib/permissions.ts (only owner/admin hold a
+  // business-wide backup; owner/admin/manager hold entity-scoped export).
+  const { data: mayExport, error: authzError } = await admin
+    .rpc("can_export_business_data", { p_business_id: businessId });
+
+  if (authzError) {
+    console.error("export authorization check failed", authzError);
+    return Response.json({ ok: false, error: "authorization_check_failed" }, { status: 500 });
+  }
+  if (mayExport !== true) {
+    return Response.json({ ok: false, error: "export_not_permitted" }, { status: 403 });
+  }
+
   const { data: tables, error: tableError } = await admin.rpc("list_exportable_business_tables");
   if (tableError) {
     console.error("table discovery failed", tableError);

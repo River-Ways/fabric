@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 628,
+    "functions": 641,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -4624,6 +4624,17 @@
     },
     {
       "kind": "function",
+      "name": "assert_business_access",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "assert_posted_journal_entry_balanced",
       "defined_in": "20260909115925_operational_hardening_20260909120000.sql",
       "repairable": false,
@@ -5043,6 +5054,17 @@
     },
     {
       "kind": "function",
+      "name": "can_access_channel",
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_channel_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "can_access_marketplace",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "repairable": false,
@@ -5065,6 +5087,17 @@
     },
     {
       "kind": "function",
+      "name": "can_act_on_approval",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_approval_id uuid, p_as_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "can_add_team_member",
       "defined_in": "20260818330000_board_members_seats_invites.sql",
       "repairable": false,
@@ -5083,6 +5116,50 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_export_business_data",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_export_scoped_data",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_manage_handoff",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_from_staff_id uuid, p_to_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_react_to_message",
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_message_id uuid"
       ]
     },
     {
@@ -6034,6 +6111,28 @@
     },
     {
       "kind": "function",
+      "name": "current_visible_approval_ids",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "data_exports_default_owner",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "data_integrity_scores",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -6773,6 +6872,17 @@
     },
     {
       "kind": "function",
+      "name": "export_authority_for_user",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_user_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "fanout_email_event",
       "defined_in": "20261008201000_notification_fanout_type_repair.sql",
       "repairable": false,
@@ -7094,7 +7204,7 @@
     {
       "kind": "function",
       "name": "get_current_membership",
-      "defined_in": "20260924230500_staff_membership_state_resolver.sql",
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7625,6 +7735,17 @@
     },
     {
       "kind": "function",
+      "name": "guard_handoff_status_transition",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "handle_new_business_defaults",
       "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
       "repairable": false,
@@ -8132,7 +8253,7 @@
     {
       "kind": "function",
       "name": "list_exportable_business_tables",
-      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10480,6 +10601,28 @@
     },
     {
       "kind": "function",
+      "name": "staff_hr_sensitive",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "staff_visible_birthdays",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "start_approval_protocol",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -10701,7 +10844,7 @@
     {
       "kind": "function",
       "name": "sync_staff_active_flag",
-      "defined_in": "20261008202000_staff_active_identity_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11460,6 +11603,9 @@
     "approve_time_off": [
       "p_request_id uuid"
     ],
+    "assert_business_access": [
+      "p_business_id uuid"
+    ],
     "assert_posted_journal_entry_balanced": [
       ""
     ],
@@ -11575,17 +11721,35 @@
     "calculate_level": [
       "p_xp int4"
     ],
+    "can_access_channel": [
+      "p_channel_id uuid"
+    ],
     "can_access_marketplace": [
       "p_business_id uuid, p_product_code text"
     ],
     "can_access_module": [
       "p_business_id uuid, p_module_key text"
     ],
+    "can_act_on_approval": [
+      "p_approval_id uuid, p_as_staff_id uuid"
+    ],
     "can_add_team_member": [
       "p_business_id uuid"
     ],
     "can_approve": [
       "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
+    ],
+    "can_export_business_data": [
+      "p_business_id uuid"
+    ],
+    "can_export_scoped_data": [
+      "p_business_id uuid"
+    ],
+    "can_manage_handoff": [
+      "p_business_id uuid, p_from_staff_id uuid, p_to_staff_id uuid"
+    ],
+    "can_react_to_message": [
+      "p_message_id uuid"
     ],
     "cancel_account_deletion": [
       ""
@@ -11846,6 +12010,12 @@
     "current_metrics": [
       "p_business_id uuid"
     ],
+    "current_visible_approval_ids": [
+      ""
+    ],
+    "data_exports_default_owner": [
+      ""
+    ],
     "data_integrity_scores": [
       "p_business_id uuid"
     ],
@@ -12048,6 +12218,9 @@
     ],
     "expire_recordings": [
       ""
+    ],
+    "export_authority_for_user": [
+      "p_user_id uuid"
     ],
     "fanout_email_event": [
       ""
@@ -12284,6 +12457,9 @@
     ],
     "growth_unit_economics": [
       "p_business_id uuid, p_days int4"
+    ],
+    "guard_handoff_status_transition": [
+      ""
     ],
     "handle_new_business_defaults": [
       ""
@@ -13068,6 +13244,12 @@
     "snapshot_config": [
       "p_business_id uuid, p_object_type text, p_object_id uuid, p_snapshot jsonb"
     ],
+    "staff_hr_sensitive": [
+      "p_staff_id uuid"
+    ],
+    "staff_visible_birthdays": [
+      ""
+    ],
     "start_approval_protocol": [
       "p_business_id uuid, p_approval_id uuid, p_initiator_id uuid"
     ],
@@ -13843,6 +14025,8 @@
       "set_member_kind",
       "set_metric_target",
       "set_recommendation_decision",
+      "staff_hr_sensitive",
+      "staff_visible_birthdays",
       "start_approval_protocol",
       "start_meeting",
       "start_privacy_processing_run",

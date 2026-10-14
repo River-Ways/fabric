@@ -6242,6 +6242,12 @@ llms 200; app host `no-store` + `noindex` + real CSP. Deployed SPA bundle
   chromium webkit`. Once installed, all 74 UX tests pass in both browsers.
 - `psql` was absent after an environment reset; `apt-get install
   postgresql-client` restores the DB gates.
+- The Docker daemon is not running after an environment reset, so
+  `verify-local-ci.sh --with-db` silently skips every `db:*` gate. Start it with
+  `sudo -n dockerd > /tmp/dockerd.log 2>&1 &` and reach it via `sudo -n docker`
+  (the socket is root:docker; the workspace user is not in that group). The DB
+  gates then run against the `avenize-local-ci-pg` container on port 55432,
+  database `test_avenize`.
 - `scripts/verify-production.sh` uses `APP_URL` for the SPA-shell check — point
   it at `https://app.avenize.com`, not the marketing host.
 
@@ -6256,3 +6262,61 @@ llms 200; app host `no-store` + `noindex` + real CSP. Deployed SPA bundle
 Public surface: GO (fixed and verified live). Full ads clearance: **NO-GO**
 until the production migration apply (blocker 1) and the controlled payment
 proof (blocker 2) are executed — both owner-credential-gated.
+
+## Session (2026-10-14): Collaboration authorization — three closures found by probing RLS
+
+Continued the all-user coverage workstream (PR #479 / Issue #480) into the
+communication and cross-team collaboration mandate. Branch
+`openhands/reports-scope-verify` (PR #481, draft).
+
+### What the probe found (each reproduced against the test DB before fixing)
+
+- `handoffs` policies were membership-only (one was `FOR ALL`). A plain `staff`
+  member could SELECT / UPDATE status / INSERT / DELETE any handoff in their
+  business — measured 1/1/1/1.
+- `channels` and `channel_members` SELECT policies read **each other**, so every
+  authenticated read raised `infinite recursion detected in policy for relation
+  "channels"`. `messages` SELECT recursed through the same cycle. The channel
+  feature was unusable, not merely insecure.
+- Three membership-only `channels` SELECT policies were OR'd with the public
+  rule, exposing private/direct channels, their membership rows and their
+  messages to any business member.
+- `messages` INSERT had no channel check; `messages` had **no DELETE policy**, so
+  `Chat.tsx`'s `delete()` silently affected 0 rows.
+- `chat_conversations` (customer PII) had RLS enabled with a single UPDATE-only
+  policy and **no SELECT**, so the live-chat agent view was deny-by-default.
+
+### Fix pattern
+
+One `SECURITY DEFINER` rule (`can_access_channel(uuid)`) replaces every policy
+that read another RLS-protected table. That is what breaks a policy cycle: a
+SECURITY DEFINER function bypasses RLS on the tables it reads, so the policy on
+`channels` no longer triggers the policy on `channel_members`. Reuse this shape
+for any future cross-table policy rather than reading the other table directly.
+
+### Verified (executed)
+
+- `db:27_handoff_authorization` (9 assertions), `db:28_channel_messaging_authorization`
+  (16), `db:29_live_chat_read` (6) — all PASS, each with a negative control that
+  fails when the fix is reverted (exit 3).
+- `bash scripts/verify-local-ci.sh --with-db` → **PASS**, 41 gates, no blocked
+  entries; migrations **448/448**. Evidence: `.artifacts/local-ci-collab3`.
+
+### Gotchas
+
+- A business gets a default public `general` channel from a business-created
+  trigger, so channel tests must assert on specific channel ids, not counts.
+- The `supabase.contract.deterministic` governance gate compares the generated
+  manifest to **git HEAD**; regenerating without committing always shows
+  `RELEASE BLOCKED`. Commit the regenerated
+  `production_contract.json` + the `*_contract_integrity_seed.sql` before
+  re-running.
+
+### Still open (documented in `docs/COMMUNICATION_COLLABORATION_GAP_LEDGER.md`)
+
+MSG-02 retention/offboarding, NTF-01 notification payload confidentiality,
+COL-03 staff-directory column exposure (`staff_member_read` is row-level only),
+COL-02 `reporting_structure` orphaned / no `staff.manager_id`, COL-04 no
+`team_members`, COL-05 duplicate `departments` columns, MSG-01 three parallel
+conversation stacks, HD-03 handoff table has no UI.
+

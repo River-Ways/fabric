@@ -4,6 +4,7 @@
 // person actually opens to feel the company.
 
 import { formatDate } from '../lib/format'
+import type { StaffVisibleBirthday } from '../lib/staffColumns'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -15,22 +16,19 @@ import {
   Loader2, Sparkles, MessageSquare,
 } from 'lucide-react'
 
-function monthDay(d: string) {
-  const dt = new Date(d)
-  return `${formatDate(dt, { month: 'short', year: undefined, day: undefined })} ${dt.getDate()}`
+function birthdayMonthDay(row: StaffVisibleBirthday) {
+  const dt = new Date(2000, row.birth_month - 1, row.birth_day)
+  return `${formatDate(dt, { month: 'short', year: undefined, day: undefined })} ${row.birth_day}`
 }
-function isBirthdayToday(dob: string) {
-  if (!dob) return false
-  const dt = new Date(dob); const today = new Date()
-  return dt.getMonth() === today.getMonth() && dt.getDate() === today.getDate()
+function isBirthdayToday(row: StaffVisibleBirthday) {
+  const today = new Date()
+  return row.birth_month === today.getMonth() + 1 && row.birth_day === today.getDate()
 }
-function isUpcoming(dob: string, days = 14) {
-  if (!dob) return false
-  const dt = new Date(dob); const today = new Date()
-  dt.setFullYear(today.getFullYear())
-  if (dt < today) dt.setFullYear(today.getFullYear() + 1)
-  const diff = (dt.getTime() - today.getTime()) / 86400000
-  return diff >= 0 && diff <= days
+function daysUntilBirthday(row: StaffVisibleBirthday) {
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const next = new Date(today.getFullYear(), row.birth_month - 1, row.birth_day)
+  if (next < today) next.setFullYear(today.getFullYear() + 1)
+  return Math.round((next.getTime() - today.getTime()) / 86400000)
 }
 
 export default function CompanyWall() {
@@ -56,20 +54,21 @@ export default function CompanyWall() {
       supabase.from('recognition').select('*').order('created_at', { ascending: false }).limit(20),
       supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
       supabase.from('events').select('*').order('start_date', { ascending: true }).limit(20),
-      supabase.from('staff').select('id, full_name, date_of_birth, avatar_url, department'),
+      // Birthdays come from a projection that returns month/day only; the raw
+      // date_of_birth column is not readable by ordinary members.
+      supabase.rpc('staff_visible_birthdays'),
     ])
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
     const items: any[] = []
     pick(rec).forEach((r: any) => items.push({ kind: 'recognition', date: r.created_at, data: r }))
     pick(ann).forEach((a: any) => items.push({ kind: 'announcement', date: a.created_at, data: a }))
     pick(ev).forEach((e: any) => items.push({ kind: 'event', date: e.start_date || e.created_at, data: e }))
-    // Birthdays derived from staff (not a separate table)
-    const staffList = pick(people)
-    const todayBdays = staffList.filter((s: any) => isBirthdayToday(s.date_of_birth))
-    const upcoming = staffList.filter((s: any) => !isBirthdayToday(s.date_of_birth) && isUpcoming(s.date_of_birth))
-      .sort((a: any, b: any) => +new Date(a.date_of_birth) - +new Date(b.date_of_birth))
-    todayBdays.forEach((s: any) => items.push({ kind: 'birthday', date: new Date().toISOString(), data: s, today: true }))
-    upcoming.slice(0, 6).forEach((s: any) => items.push({ kind: 'birthday', date: s.date_of_birth, data: s, today: false }))
+    const staffList: StaffVisibleBirthday[] = pick(people)
+    const todayBdays = staffList.filter(isBirthdayToday)
+    const upcoming = staffList.filter(s => !isBirthdayToday(s) && daysUntilBirthday(s) <= 14)
+      .sort((a, b) => daysUntilBirthday(a) - daysUntilBirthday(b))
+    todayBdays.forEach((s) => items.push({ kind: 'birthday', date: new Date().toISOString(), data: s, today: true }))
+    upcoming.slice(0, 6).forEach((s) => items.push({ kind: 'birthday', date: new Date().toISOString(), data: s, today: false }))
     items.sort((a, b) => +new Date(b.date) - +new Date(a.date))
     setFeed(items); setLoading(false)
   }
@@ -224,8 +223,8 @@ function WallItem({ item }: { item: any }) {
           <div className="flex-1">
             <div className="text-sm">
               {item.today
-                ? <>🎉 <b className="text-[var(--av-text)]">{item.data.full_name}</b> has a birthday today!</>
-                : <><b className="text-[var(--av-text)]">{item.data.full_name}</b> · birthday {monthDay(item.data.date_of_birth)}</>}
+                ? <>🎉 <b className="text-[var(--av-text)]">{item.data.display_name}</b> has a birthday today!</>
+                : <><b className="text-[var(--av-text)]">{item.data.display_name}</b> · birthday {birthdayMonthDay(item.data)}</>}
             </div>
             {item.data.department && <div className="text-[11px] text-[var(--av-text-muted)]">{item.data.department}</div>}
           </div>

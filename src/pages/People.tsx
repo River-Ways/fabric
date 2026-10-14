@@ -2,6 +2,7 @@ import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { STAFF_DIRECTORY_COLUMNS } from '../lib/staffColumns'
 import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
@@ -27,7 +28,7 @@ type TeamMember = {
   member_kind?: string
   department?: string
   avatar_url?: string
-  joined_at: string
+  joined_at?: string
   created_at?: string
   functional_roles?: string[] // Array of role IDs
   is_active?: boolean
@@ -84,7 +85,7 @@ export default function People() {
       // Load staff members
       const { data: staffData } = await supabase
         .from('staff')
-        .select('*')
+        .select(STAFF_DIRECTORY_COLUMNS)
         .eq('business_id', currentStaff?.business_id || '')
         .order('created_at', { ascending: false })
         .limit(50)

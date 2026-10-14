@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { STAFF_DIRECTORY_COLUMNS } from '../lib/staffColumns'
 import { 
   Mail, Phone, Building2, User, 
   Target, CheckCircle, MessageCircle
@@ -59,7 +60,7 @@ export default function StaffProfile() {
     try {
       const { data, error } = await supabase
         .from('staff')
-        .select('*')
+        .select(STAFF_DIRECTORY_COLUMNS)
         .eq('id', staffId)
         .eq('business_id', currentStaff.business_id)
         .maybeSingle()
