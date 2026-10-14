@@ -115,9 +115,12 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 | PR #479 | open, head `feat/all-user-experience-coverage`, base `main` | verified (read-only) |
 | PR #481 | open draft, head `openhands/reports-scope-verify` → `ded137b1`, base `feat/all-user-experience-coverage` | verified (read-only) |
 | Repo migration chain | applies 444/444 cleanly locally | verified (local) |
-| Cloudflare Worker name/route, active deployment version, commit identity | not queryable without account access | blocked |
-| Served production asset identity; `avenize.com` / `app.avenize.com` behaviour | not probeable without a reachable host | blocked |
-| Supabase project/environment identity and applied migration head | needs project access | blocked |
+| Cloudflare Worker name/route (from `wrangler.json`): `avenize`, routes `avenize.com` + `app.avenize.com`, assets `./dist`, `compatibility_date 2026-09-17` | repo config only | partial |
+| `avenize.com` reachable | HTTP/2 200, Cloudflare, `cf-cache-status: HIT`, HSTS + CSP + COOP/CORP present | verified (read-only, 2026-10-14) |
+| `app.avenize.com` reachable | HTTP/2 307 → `/app`, `server: cloudflare` | verified (read-only, 2026-10-14) |
+| Served production asset identity | live `/app` HTML references `assets/index-CNSjG6rw.js`; a local build of the review branch produces `assets/index-Bl0Xc-Ge.js` — **different bundle**, so production is not serving the review branch | verified (read-only) |
+| Active Worker deployment version and the commit/build it was produced from | `CLOUDFLARE_API_TOKEN` absent; `wrangler versions list` needs auth | blocked |
+| Supabase project/environment identity and applied migration head | `SUPABASE_ACCESS_TOKEN` / service key absent | blocked |
 | Deployed Edge Function versions; scheduled/background jobs | needs project access | blocked |
 | Authenticated production smoke (sign-in, business switch, reports scope, permitted/denied) | needs credentials + a non-destructive lane | blocked |
 
@@ -125,7 +128,25 @@ Per the instructions the production lane is GitHub → Cloudflare Worker serving
 `dist/` → Supabase; Vercel is not treated as the production path. No destructive
 RLS suites were run against any live target.
 
-### Owner actions to unblock P0-5
+## Verification commands run (local)
+
+`bash scripts/verify-local-ci.sh --with-db` — full gate suite, evidence at
+`.artifacts/local-ci-p04-final3`: **PASS — every executed gate passed, no blocked
+entries.** This includes the edge-function gate (21/21 deno tests), governance
+contracts, migrations apply, and every database suite including the new
+`db:25_staff_active_flag_consistency`.
+
+Negative control for the P0-4 fix, run against the pre-fix schema:
+
+```
+psql -v ON_ERROR_STOP=1 -f tests/database/25_staff_active_flag_consistency.sql
+ERROR:  TEST FAIL: INSERT left active=f is_active=t (must both be false)   (exit 3)
+```
+
+After applying `zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql`, all
+five groups pass.
+
+## Owner actions to unblock P0-5
 
 1. Cloudflare: provide read access (or the dashboard export) for the Worker name,
    active deployment ID/version, and the commit/build it was produced from.
