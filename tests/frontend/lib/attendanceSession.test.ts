@@ -270,6 +270,21 @@ describe('attendance dashboard quick action query contract', () => {
     expect(quickAction).toContain('clock actions are paused')
   })
 
+
+  it('renders a live HH:MM:SS timer by default and supports saved timer settings', () => {
+    expect(quickAction).toContain("return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(secs).padStart(2, '0')")
+    expect(quickAction).toContain("const TIMER_SETTINGS_KEY = 'avenize.workTimerSettings.v1'")
+    expect(quickAction).toContain('Timer settings')
+    expect(quickAction).toContain('Long-session reminder')
+    expect(quickAction).toContain('Enable browser timer reminders')
+  })
+
+  it('automatically invokes the bounded stale-session recovery once per session', () => {
+    expect(quickAction).toContain('recoveredSessionRef.current === active.id')
+    expect(quickAction).toContain('void recoverStale()')
+    expect(quickAction).toContain("supabase.rpc('resolve_stale_attendance_session'")
+  })
+
   it('loads the open session independently of the current date', () => {
     const openLookupStart = quickAction.indexOf('// Also fetch the OPEN session')
     const openLookupEnd = quickAction.indexOf('setOpenSession', openLookupStart)

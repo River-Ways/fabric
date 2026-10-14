@@ -86,7 +86,16 @@ export default function AuthCallback() {
           flowId ? { flowId } : undefined,
         )
         if (exchangeError) {
-          setError(exchangeError.message || 'We could not complete sign in. Please return to Avenize and try again.')
+          const detail = String(exchangeError.message || '')
+          // PKCE verifiers are origin-scoped. Do not leave a one-time OAuth code
+          // in the address bar after an exchange failure; a refresh cannot fix
+          // a missing verifier and would only repeat the same failed exchange.
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`)
+          if (/code verifier|verifier.*storage|code challenge/i.test(detail)) {
+            setError('This sign-in attempt expired or was interrupted before it could be verified. Start a fresh sign-in from this page. Your account has not been changed.')
+          } else {
+            setError(detail || 'We could not complete sign in. Please return to Avenize and try again.')
+          }
           return
         }
         if (data.session) setExchangedSession(data.session)
