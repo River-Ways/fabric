@@ -87,6 +87,10 @@ export default function CRM() {
     if (bid) {
       void loadData()
     } else if (!businessLoading) {
+      // Invalidate in-flight reads when the active workspace is cleared.
+      loadRequestId.current += 1
+      setDeals([])
+      setContacts([])
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
     }
