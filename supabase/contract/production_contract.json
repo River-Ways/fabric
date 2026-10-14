@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 632,
+    "functions": 638,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -5098,6 +5098,28 @@
     },
     {
       "kind": "function",
+      "name": "can_export_business_data",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_export_scoped_data",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "can_manage_handoff",
       "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
       "repairable": false,
@@ -6067,6 +6089,17 @@
     },
     {
       "kind": "function",
+      "name": "data_exports_default_owner",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "data_integrity_scores",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -6802,6 +6835,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "export_authority_for_user",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_user_id uuid"
       ]
     },
     {
@@ -8176,7 +8220,7 @@
     {
       "kind": "function",
       "name": "list_exportable_business_tables",
-      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10524,6 +10568,28 @@
     },
     {
       "kind": "function",
+      "name": "staff_hr_sensitive",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "staff_visible_birthdays",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "start_approval_protocol",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -11634,6 +11700,12 @@
     "can_approve": [
       "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
     ],
+    "can_export_business_data": [
+      "p_business_id uuid"
+    ],
+    "can_export_scoped_data": [
+      "p_business_id uuid"
+    ],
     "can_manage_handoff": [
       "p_business_id uuid, p_from_staff_id uuid, p_to_staff_id uuid"
     ],
@@ -11899,6 +11971,9 @@
     "current_metrics": [
       "p_business_id uuid"
     ],
+    "data_exports_default_owner": [
+      ""
+    ],
     "data_integrity_scores": [
       "p_business_id uuid"
     ],
@@ -12101,6 +12176,9 @@
     ],
     "expire_recordings": [
       ""
+    ],
+    "export_authority_for_user": [
+      "p_user_id uuid"
     ],
     "fanout_email_event": [
       ""
@@ -13124,6 +13202,12 @@
     "snapshot_config": [
       "p_business_id uuid, p_object_type text, p_object_id uuid, p_snapshot jsonb"
     ],
+    "staff_hr_sensitive": [
+      "p_staff_id uuid"
+    ],
+    "staff_visible_birthdays": [
+      ""
+    ],
     "start_approval_protocol": [
       "p_business_id uuid, p_approval_id uuid, p_initiator_id uuid"
     ],
@@ -13899,6 +13983,8 @@
       "set_member_kind",
       "set_metric_target",
       "set_recommendation_decision",
+      "staff_hr_sensitive",
+      "staff_visible_birthdays",
       "start_approval_protocol",
       "start_meeting",
       "start_privacy_processing_run",

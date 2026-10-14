@@ -14,6 +14,7 @@ import { formatMonth, formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import type { StaffVisibleBirthday } from '../lib/staffColumns'
 import { useAuth } from '../lib/AuthContext'
 import { fetchBusinessBrain, type BusinessBrain } from '../lib/businessOS'
 import {
@@ -171,29 +172,27 @@ export default function CompanyHome() {
 
     const loadCulture = async () => {
       try {
-        const bid = staff.business_id
         const monthNum = new Date().getMonth() + 1
 
-        const { data: staffData } = await supabase
-          .from('staff')
-          .select('id, name, full_name, department, date_of_birth')
-          .eq('business_id', bid)
+        // Month/day projection only; the raw date_of_birth column is not readable
+        // by ordinary members.
+        const { data: staffData } = await supabase.rpc('staff_visible_birthdays')
 
         if (staffData) {
-          setBirthdays(staffData
-            .filter(s => s.date_of_birth && new Date(s.date_of_birth).getMonth() + 1 === monthNum)
+          setBirthdays((staffData as StaffVisibleBirthday[])
+            .filter(s => s.birth_month === monthNum)
             .map(s => ({
-              name: s.full_name || s.name,
-              date: s.date_of_birth,
+              name: s.display_name || '—',
+              date: new Date(2000, s.birth_month - 1, s.birth_day).toISOString(),
               department: s.department || '—',
-              avatar: (s.full_name || s.name || '?').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
+              avatar: (s.display_name || '?').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
             })))
         }
 
         const { data: awardsData } = await supabase
           .from('merit_entries')
           .select('id, reason, created_at, staff:staff_id(name, full_name)')
-          .eq('business_id', bid)
+          .eq('business_id', staff.business_id)
           .order('created_at', { ascending: false })
           .limit(5)
 

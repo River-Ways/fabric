@@ -72,13 +72,25 @@ export default function Profile() {
     setJobTitle(staff.job_title || '')
     setDepartment(staff.department || '')
     setAvatarUrl(staff.avatar_url || null)
-    setDateOfBirth(staff.date_of_birth || '')
     setPronouns(staff.pronouns || '')
     setBio(staff.bio || '')
     setHobbies(staff.hobbies || '')
     setLocation(staff.location || '')
-    setEmergencyContact(staff.emergency_contact || '')
   }, [staff])
+
+  // Personal HR fields are not part of the readable staff row; they come from a
+  // self-scoped RPC so the form can round-trip them without wiping stored values.
+  useEffect(() => {
+    if (!staff?.id) return
+    let active = true
+    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data }) => {
+      if (!active) return
+      const row = Array.isArray(data) ? data[0] : data
+      setDateOfBirth(row?.date_of_birth || '')
+      setEmergencyContact(row?.emergency_contact || '')
+    })
+    return () => { active = false }
+  }, [staff?.id])
 
   useEffect(() => {
     let active = true

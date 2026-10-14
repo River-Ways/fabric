@@ -1,6 +1,7 @@
 import { useContext, createContext, useEffect, useState, useCallback, useRef, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { STAFF_DIRECTORY_COLUMNS } from './staffColumns'
 import { clearMfaVerified } from './mfa'
 import { clearModuleAccessCache } from './useModuleAccess'
 import { clearExperienceContextCache } from './useExperienceContext'
@@ -31,12 +32,10 @@ export type Staff = {
   job_title: string | null
   department?: string
   avatar_url?: string
-  date_of_birth?: string
   pronouns?: string
   bio?: string
   hobbies?: string
   location?: string
-  emergency_contact?: string
   plan?: 'free' | 'starter' | 'pro' | 'enterprise'
   is_admin?: boolean
   active?: boolean
@@ -251,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // and construct a safe minimal staff object from session identity.
             const { data, error } = await supabase
               .from('staff')
-              .select('*')
+              .select(STAFF_DIRECTORY_COLUMNS)
               .eq('id', identity.id)
               .maybeSingle()
 

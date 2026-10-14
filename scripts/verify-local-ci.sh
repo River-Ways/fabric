@@ -198,6 +198,8 @@ if [ "$WITH_DB" = "1" ]; then
         27_handoff_authorization
         28_channel_messaging_authorization
         29_live_chat_read
+        30_export_authorization
+        31_staff_directory_privacy
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

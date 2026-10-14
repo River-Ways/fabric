@@ -46,26 +46,37 @@ relationship; manager authority must be modelled explicitly, not inferred.
 ## Permissions and the sensitive-field exposure
 
 `staff_member_read` (SELECT) allows any member of the business to read **every
-column** of every colleague row in that business:
+row** of every colleague in that business:
 
 ```
 business_id IN (SELECT business_id FROM get_current_staff()) OR user_id = auth.uid()
 ```
 
-`authenticated` holds column-level SELECT on all staff columns, including
-`date_of_birth`, `emergency_contact`, `phone`, and `email`. RLS is
-row-level only, so the directory is **column-exposed**: `People.tsx` selects `*`,
-and `CompanyWall.tsx` reads `date_of_birth` for every colleague to build a
-birthday wall. This is a real confidentiality question for a staff-facing
-directory and is tracked as COL-03 in the ledger.
+That row policy is intentional for a directory. The defect was that `authenticated`
+also held **column-level SELECT on every staff column**, so `date_of_birth` and
+`emergency_contact` were readable by any colleague — personal data the profile UI
+itself labels "Visible to authorized HR/admin users". RLS is row-level only, so
+the fix is column-level (COL-03, now closed).
 
-Compensation is **not** on `staff`; it lives in `payroll_*`, `staff_contracts`,
-`positions`, `performance_reviews` and `resources`, each with its own RLS. That
-separation is correct and should be preserved.
+Closed in `zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql`: the
+table-wide SELECT is replaced with a per-column grant covering every column
+except `date_of_birth` and `emergency_contact`. Two SECURITY DEFINER RPCs carry
+the legitimate use cases:
+
+* `staff_visible_birthdays()` — month/day only, tenant-scoped, for the Company Wall.
+  It never returns a year, so it cannot leak an age or a full date of birth.
+* `staff_hr_sensitive(staff_id)` — full values for the member themselves and for
+  owner/admin, matching the profile UI's promise.
+
+`phone` and `email` deliberately remain readable: they are approved professional
+directory information ("find and contact colleagues"). Compensation is **not** on
+`staff`; it lives in `payroll_*`, `staff_contracts`, `positions`,
+`performance_reviews` and `resources`, each with its own RLS. That separation is
+correct and should be preserved.
 
 ## Known gaps
 
 See the ledger. Highest-priority open items: colleague discovery has no
-server-side projection separating directory fields from private fields; no
-team-membership model; `reporting_structure` is orphaned so reporting lines
-cannot be surfaced; duplicate department columns.
+server-side searchable projection (COL-01); no team-membership model (COL-04);
+`reporting_structure` is orphaned so reporting lines cannot be surfaced (COL-02);
+duplicate department columns (COL-05).
