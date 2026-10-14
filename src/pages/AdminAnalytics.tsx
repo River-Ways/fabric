@@ -22,6 +22,7 @@ interface AnalyticsData {
   errorCount: number
   totalEvents: number
   eventsOverTime: { label: string; value: number }[]
+  queryError?: string | null
 }
 
 export default function AdminAnalytics() {
@@ -33,6 +34,7 @@ export default function AdminAnalytics() {
   const [timeRange, setTimeRange] = useState(7)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (staff?.business_id) {
@@ -41,27 +43,39 @@ export default function AdminAnalytics() {
   }, [staff?.business_id, timeRange])
 
   async function loadAnalytics() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
-    const [analyticsData, eventsData] = await Promise.all([
-      getAdminAnalytics(staff.business_id, timeRange),
-      getRecentEvents(staff.business_id, 100),
-    ])
+    try {
+      const [analyticsData, eventsData] = await Promise.all([
+        getAdminAnalytics(staff.business_id, timeRange),
+        getRecentEvents(staff.business_id, 100),
+      ])
 
-    // Calculate events over time for the line chart
-    const eventsOverTime = calculateEventsOverTime(eventsData, timeRange)
-
-    setAnalytics({ 
-      eventsByCategory: analyticsData?.eventsByCategory || [],
-      userActivity: analyticsData?.userActivity || [],
-      topFeatures: analyticsData?.topFeatures || [],
-      errorCount: analyticsData?.errorCount || 0,
-      totalEvents: analyticsData?.totalEvents || 0,
-      eventsOverTime 
-    })
-    setRecentEvents(eventsData)
-    setLoading(false)
+      const eventsOverTime = calculateEventsOverTime(eventsData, timeRange)
+      setAnalytics({
+        eventsByCategory: analyticsData?.eventsByCategory || [],
+        userActivity: analyticsData?.userActivity || [],
+        topFeatures: analyticsData?.topFeatures || [],
+        errorCount: analyticsData?.errorCount || 0,
+        totalEvents: analyticsData?.totalEvents || 0,
+        eventsOverTime,
+        queryError: analyticsData?.queryError ?? null,
+      })
+      if (analyticsData?.queryError) {
+        setLoadError('Some analytics data could not be loaded. Please retry. The rest of the workspace remains available.')
+      }
+      setRecentEvents(eventsData)
+    } catch (error) {
+      console.error('[AdminAnalytics] Failed to load analytics', error)
+      setLoadError('Analytics could not be loaded right now. Please retry.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   /**
@@ -190,6 +204,11 @@ export default function AdminAnalytics() {
         <div>
           <h1 className="text-2xl font-bold text-black">Admin Analytics</h1>
           <p className="text-sm text-black">Monitor all app activity and user engagement</p>
+          {loadError && (
+            <p role="status" className="mt-2 text-sm text-[var(--av-warning)]">
+              {loadError}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <select
