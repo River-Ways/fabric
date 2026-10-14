@@ -274,6 +274,14 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
 
+      # Platform error ingest is browser-callable, so it must stay scoped to the
+      # caller, rate-limited, and unable to write rows directly. The table keeps
+      # its documented deny-all contract; only the SECURITY DEFINER RPC writes.
+      - name: Platform error ingest scope + rate limit
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
+
       - name: Payment E2E closeout contract
         env:
           PGPASSWORD: postgres
