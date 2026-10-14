@@ -203,6 +203,7 @@ if [ "$WITH_DB" = "1" ]; then
         32_tenant_rpc_authorization
         33_unprotected_table_rls
         34_rls_policy_closure
+        35_reports_scope_boundary
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

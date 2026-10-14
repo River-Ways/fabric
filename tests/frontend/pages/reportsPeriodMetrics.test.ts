@@ -19,7 +19,7 @@ describe('Reports period metrics are labelled honestly', () => {
 
   it('rejects a reversed date range before issuing report queries', () => {
     const guard = src.indexOf('if(from>to)')
-    const queries = src.indexOf("supabase.from('deals')")
+    const queries = src.indexOf("supabase.from('business_events')")
     expect(guard).toBeGreaterThan(-1)
     expect(queries).toBeGreaterThan(guard)
     expect(src.slice(guard, queries)).toContain('start date must be on or before the end date')
@@ -40,5 +40,20 @@ describe('Reports period metrics are labelled honestly', () => {
     expect(src).toContain("label:'Payments received in period (from payment records)'")
     expect(src).toContain('Payments received sums invoice-linked payment records')
     expect(src).toContain('refunds are not netted out')
+  })
+
+  it('does not filter deals on a column that does not exist', () => {
+    // `deals` has no stage_entered_at column anywhere in the schema, so the old
+    // query errored and the whole page fell to "Metrics are unavailable".
+    expect(src).not.toContain('stage_entered_at')
+  })
+
+  it('dates deals won from the business event ledger', () => {
+    // The canonical Won timestamp is the DealWon event's occurred_at, emitted
+    // by emit_deal_won() on the stage transition. Reading it keeps the metric
+    // correct for a deal edited long after it was won.
+    expect(src).toContain("supabase.from('business_events').select('entity_id,payload')")
+    expect(src).toMatch(/from\('business_events'\)[\s\S]*?\.eq\('event_type','DealWon'\)[\s\S]*?\.gte\('occurred_at',start\)\.lte\('occurred_at',end\)/)
+    expect(src).toContain("Deals won counts DealWon events from the business event ledger")
   })
 })
