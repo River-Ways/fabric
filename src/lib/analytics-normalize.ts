@@ -52,10 +52,10 @@ export function aggregateUserActivity(events: NormalizedAnalyticsEvent[]) {
   for (const event of events) {
     if (!event.user_id) continue
     const existing = activityByUser.get(event.user_id)
-    const lastActivity = [existing?.last_activity_at, event.created_at || null]
+    const timestamps = [existing?.last_activity_at, event.created_at || null]
       .filter((value): value is string => Boolean(value))
       .sort()
-      .at(-1) ?? null
+    const lastActivity = timestamps[timestamps.length - 1] ?? null
     activityByUser.set(event.user_id, {
       user_id: event.user_id,
       event_count: (existing?.event_count || 0) + 1,
