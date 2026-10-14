@@ -48,20 +48,39 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
   const [briefings, setBriefings] = useState<Briefing[]>([])
   const [forecastIssues, setForecastIssues] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [open, setOpen] = useState(true)
 
   const load = useCallback(async () => {
-    if (!activeBusinessId) return
+    if (!activeBusinessId) {
+      setCalls([])
+      setBriefings([])
+      setForecastIssues([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const [callResult, briefingResult, forecastResult] = await Promise.all([
-      supabase.from('smart_call_list').select('*').eq('business_id', activeBusinessId).order('call_score', { ascending: false }).limit(compact ? 3 : 6),
-      supabase.from('pre_call_briefing').select('*').eq('business_id', activeBusinessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
-      supabase.from('forecast_integrity').select('*').eq('business_id', activeBusinessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
-    ])
-    setCalls((callResult.data ?? []) as CallItem[])
-    setBriefings((briefingResult.data ?? []) as Briefing[])
-    setForecastIssues(forecastResult.data ?? [])
-    setLoading(false)
+    setLoadError(false)
+    try {
+      const [callResult, briefingResult, forecastResult] = await Promise.all([
+        supabase.from('smart_call_list').select('*').eq('business_id', activeBusinessId).order('call_score', { ascending: false }).limit(compact ? 3 : 6),
+        supabase.from('pre_call_briefing').select('*').eq('business_id', activeBusinessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
+        supabase.from('forecast_integrity').select('*').eq('business_id', activeBusinessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
+      ])
+      const failed = [callResult.error, briefingResult.error, forecastResult.error].filter(Boolean)
+      if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
+      setCalls((callResult.data ?? []) as CallItem[])
+      setBriefings((briefingResult.data ?? []) as Briefing[])
+      setForecastIssues(forecastResult.data ?? [])
+    } catch (error) {
+      console.error('[CRMIntelligenceSurface] Failed to load CRM intelligence', error)
+      setLoadError(true)
+      setCalls([])
+      setBriefings([])
+      setForecastIssues([])
+    } finally {
+      setLoading(false)
+    }
   }, [activeBusinessId, compact])
 
   useEffect(() => { void load() }, [load])
@@ -78,6 +97,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
         <button onClick={() => setOpen(false)} className="text-xs text-[var(--av-text-secondary)] hover:text-[var(--av-text)]">Collapse</button>
       </div>
 
+      {loadError && <div role="status" className="border-b border-[var(--av-border)] bg-[var(--av-warning-soft)]/30 px-5 py-3 text-sm text-[var(--av-text)]">CRM intelligence is temporarily unavailable. Your deals and contacts are separate and remain available.</div>}
       {loading ? <div className="grid gap-3 p-5 md:grid-cols-3"><div className="h-28 animate-pulse rounded-2xl bg-[var(--av-surface-2)]" /><div className="h-28 animate-pulse rounded-2xl bg-[var(--av-surface-2)]" /><div className="h-28 animate-pulse rounded-2xl bg-[var(--av-surface-2)]" /></div> : (
         <>
           <div className="grid gap-3 p-5 md:grid-cols-3">
