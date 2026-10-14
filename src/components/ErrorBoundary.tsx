@@ -25,40 +25,57 @@ export default class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error }
   }
 
-  async componentDidCatch(error: Error, errorInfo: any) {
-    // Generate error ID for tracking
-    const errorId = crypto.randomUUID()
-    
-    // Log to QC system
-    qcLogger.error('React Error Boundary caught an error', {
+  componentDidCatch(error: Error, errorInfo: any) {
+    // Set the reference ID immediately. Telemetry must never prevent the
+    // boundary from rendering its recovery UI.
+    const errorId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `err_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+    this.setState({ errorId })
+
+    const page = typeof window !== 'undefined' ? window.location.pathname : 'unknown'
+    const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown'
+    const context = {
       errorId,
       name: error.name,
       message: error.message,
       stack: error.stack,
       componentStack: errorInfo?.componentStack,
-    })
+      page,
+      userAgent,
+    }
 
-    // Report to issue tracker
-    await issueReporter.reportBug(
-      `UI Error: ${error.message.slice(0, 100)}`,
-      `${error.name}: ${error.message}\n\nStack:\n${error.stack || 'No stack trace'}`,
-      {
-        errorId,
-        componentStack: errorInfo?.componentStack,
-        page: window.location.pathname,
-        userAgent: navigator.userAgent,
-      }
-    )
+    // Each reporter is best-effort and isolated: a telemetry outage must not
+    // create a second unhandled error while handling the original exception.
+    try {
+      qcLogger.error('React Error Boundary caught an error', context)
+    } catch (reportingError) {
+      console.error('[ErrorBoundary] QC logging failed', reportingError)
+    }
 
-    // Sentry (no-op unless VITE_SENTRY_DSN is configured).
-    captureException(error, {
-      errorId,
-      componentStack: errorInfo?.componentStack,
-      page: window.location.pathname,
-    })
+    try {
+      void issueReporter.reportBug(
+        `UI Error: ${error.message.slice(0, 100)}`,
+        `${error.name}: ${error.message}\\n\\nStack:\\n${error.stack || 'No stack trace'}`,
+        context
+      ).catch((reportingError) => {
+        console.error('[ErrorBoundary] Issue reporting failed', reportingError)
+      })
+    } catch (reportingError) {
+      console.error('[ErrorBoundary] Issue reporting failed', reportingError)
+    }
 
-    this.setState({ errorId })
-    this.props.onError?.(error, errorInfo)
+    try {
+      captureException(error, { errorId, componentStack: errorInfo?.componentStack, page })
+    } catch (reportingError) {
+      console.error('[ErrorBoundary] Sentry capture failed', reportingError)
+    }
+
+    try {
+      this.props.onError?.(error, errorInfo)
+    } catch (callbackError) {
+      console.error('[ErrorBoundary] onError callback failed', callbackError)
+    }
   }
 
   handleRetry = () => {
