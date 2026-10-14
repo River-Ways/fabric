@@ -2,11 +2,11 @@ import { Component, ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import { qcLogger, issueReporter } from '../lib/quality-control'
 import { captureException } from '../lib/sentry'
-import { supabase } from '../lib/supabase'
 
 interface Props {
   children: ReactNode
   fallback?: ReactNode
+  businessId?: string
   onError?: (error: Error, errorInfo: any) => void
 }
 
@@ -85,6 +85,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           severity: 'error',
           message: `React render error: ${error.name}: ${error.message}`.slice(0, 1000),
           sourceDetail: `react_error_boundary route=${page}; error_id=${errorId}`.slice(0, 500),
+          businessId: this.props.businessId,
           stack: `${error.stack || ''}\n${String(errorInfo?.componentStack || '')}`.slice(0, 4000),
           clientEventId,
         })
@@ -93,36 +94,6 @@ export default class ErrorBoundary extends Component<Props, State> {
       })
     } catch (reportingError) {
       console.warn('[ErrorBoundary] Platform error ingest unavailable', reportingError)
-    }
-
-    // Persist a compact, tenant-scoped diagnostic event for analytics.
-    // The database RPC derives the authenticated user's business and rejects
-    // cross-tenant attribution; reporting remains best-effort for signed-out pages.
-    try {
-      void supabase.rpc('record_analytics_event', {
-        p_business_id: null,
-        p_user_id: null,
-        p_event_name: 'react_error_boundary',
-        p_category: 'error',
-        p_page: page,
-        p_component: null,
-        p_action: 'render_error',
-        p_metadata: {
-          error_id: errorId,
-          error_name: error.name.slice(0, 120),
-          message: error.message.slice(0, 1000),
-          stack: (error.stack || '').slice(0, 12000),
-          component_stack: String(errorInfo?.componentStack || '').slice(0, 12000),
-        },
-        p_duration_ms: null,
-        p_session_id: null,
-      } as any).then(({ error: telemetryError }) => {
-        if (telemetryError) console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError.message)
-      }).catch((telemetryError) => {
-        console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError)
-      })
-    } catch (telemetryError) {
-      console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError)
     }
 
     try {
