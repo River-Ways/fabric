@@ -2,7 +2,7 @@ import { AvenizeMark } from './components/AvenizeMark'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
-import { BusinessProvider } from './lib/BusinessContext'
+import { BusinessProvider, useBusiness } from './lib/BusinessContext'
 import { ToastProvider } from './components/Toast'
 import { AvenizeDialogProvider } from './components/AvenizeDialog'
 import { GamificationProvider } from './lib/GamificationContext'
@@ -350,9 +350,16 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 // server-side can_access_module check is enforced at the route layer, not
 // just in the sidebar. A user can't reach a gated module by typing the URL.
 // Every page gets its own boundary so one rendering failure does not replace
-// the entire routed application. The outer boundary remains a final safety net.
+// the entire routed application. Supply the active tenant to crash reporting,
+// but keep the boundary itself outside the business page's render tree.
+function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
+  const { activeBusinessId } = useBusiness()
+  const { staff } = useAuth()
+  return <ErrorBoundary businessId={activeBusinessId ?? staff?.business_id ?? undefined}>{children}</ErrorBoundary>
+}
+
 function guarded(el: React.ReactElement) {
-  return <ErrorBoundary>{el}</ErrorBoundary>
+  return <RouteErrorBoundary>{el}</RouteErrorBoundary>
 }
 
 function mg(module: ModuleKey, el: React.ReactElement) {
