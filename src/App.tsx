@@ -349,8 +349,14 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 // Module gate helper: wraps a route element in <RequireModule> so the
 // server-side can_access_module check is enforced at the route layer, not
 // just in the sidebar. A user can't reach a gated module by typing the URL.
+// Every page gets its own boundary so one rendering failure does not replace
+// the entire routed application. The outer boundary remains a final safety net.
+function guarded(el: React.ReactElement) {
+  return <ErrorBoundary>{el}</ErrorBoundary>
+}
+
 function mg(module: ModuleKey, el: React.ReactElement) {
-  return <RequireModule module={module}>{el}</RequireModule>
+  return guarded(<RequireModule module={module}>{el}</RequireModule>)
 }
 
 function PaymentReturnLanding() {
@@ -378,14 +384,14 @@ function AppRoutes() {
       <RouteMeta />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-        <Route path="/" element={<PaymentReturnLanding />} />
-        <Route path="/growth" element={<GrowthTools />} />
-        <Route path="/answers" element={<PublicAnswers />} />
-        <Route path="/answers/:slug" element={<PublicAnswers />} />
-        <Route path="/compare" element={<PublicCompare />} />
-        <Route path="/compare/:slug" element={<PublicCompare />} />
-        <Route path="/resources" element={<GrowthResources />} />
-        <Route path="/industry/:slug" element={<IndustryPage />} />
+        <Route path="/" element={guarded(<PaymentReturnLanding />)} />
+        <Route path="/growth" element={guarded(<GrowthTools />)} />
+        <Route path="/answers" element={guarded(<PublicAnswers />)} />
+        <Route path="/answers/:slug" element={guarded(<PublicAnswers />)} />
+        <Route path="/compare" element={guarded(<PublicCompare />)} />
+        <Route path="/compare/:slug" element={guarded(<PublicCompare />)} />
+        <Route path="/resources" element={guarded(<GrowthResources />)} />
+        <Route path="/industry/:slug" element={guarded(<IndustryPage />)} />
         {/* /v1 was a second marketing homepage with its own dark navbar
             (bg-[#111111]/90, 43 untokenized white/black classes) served from a
             separate 1214-line module. Nothing links to it and it is absent from
@@ -400,36 +406,36 @@ function AppRoutes() {
         <Route path="/tasks" element={<Navigate to="/app/tasks" replace />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/settings/*" element={<Navigate to="/app/settings" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/update-password" element={<UpdatePassword />} />
-        <Route path="/onboarding" element={<OnboardingGate><Onboarding /></OnboardingGate>} />
-        <Route path="/join/:inviteId" element={<Join />} />
-        <Route path="/pricing" element={<Pricing />} />
-        <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/upgrade" element={<Premium />} />
-        <Route path="/owner-insights" element={<OwnerInsights />} />
-        <Route path="/field-location" element={<FieldLocation />} />
-        <Route path="/lead/:source?" element={<LeadCapture />} />
-        <Route path="/leads" element={<LeadCapture />} />
-        <Route path="/book" element={<PublicAppointments />} />
-        <Route path="/book/:slug" element={<PublicAppointments />} />
-        <Route path="/sign/:token" element={<SignDocument />} />
+        <Route path="/login" element={guarded(<Login />)} />
+        <Route path="/signup" element={guarded(<Signup />)} />
+        <Route path="/forgot-password" element={guarded(<ForgotPassword />)} />
+        <Route path="/update-password" element={guarded(<UpdatePassword />)} />
+        <Route path="/onboarding" element={guarded(<OnboardingGate><Onboarding /></OnboardingGate>)} />
+        <Route path="/join/:inviteId" element={guarded(<Join />)} />
+        <Route path="/pricing" element={guarded(<Pricing />)} />
+        <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
+        <Route path="/upgrade" element={guarded(<Premium />)} />
+        <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
+        <Route path="/field-location" element={guarded(<FieldLocation />)} />
+        <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
+        <Route path="/leads" element={guarded(<LeadCapture />)} />
+        <Route path="/book" element={guarded(<PublicAppointments />)} />
+        <Route path="/book/:slug" element={guarded(<PublicAppointments />)} />
+        <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
-        <Route path="/quote/:token" element={<QuotePortal />} />
+        <Route path="/quote/:token" element={guarded(<QuotePortal />)} />
         {/* Builder/board dashboard — platform-operator surface (#19/#34).
             Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
             a business role. Requires a session to call the RPC. */}
-        <Route path="/builder" element={<RequireAuth><BuilderDashboard /></RequireAuth>} />
+        <Route path="/builder" element={guarded(<RequireAuth><BuilderDashboard /></RequireAuth>)} />
         {/* Riverwayse platform operations dashboard — separate system from
             Owner Intelligence. "Is the platform working, right now, for
             everyone." Gated by is_platform_admin() (same allowlist as
             /builder). Not a business-owner surface. */}
-        <Route path="/platform-ops" element={<RequireAuth><PlatformOpsDashboard /></RequireAuth>} />
+        <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
-        <Route path="/riverways-admin" element={<RequireAuth><RiverwaysAdmin /></RequireAuth>} />
+        <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />
         {/* System Governance is reachable ONLY through the Riverways Admin
             Control Plane (section=governance). The old standalone path is a
             nested redirect so any bookmarked link lands inside the admin
@@ -440,28 +446,28 @@ function AppRoutes() {
             <Navigate to="/riverways-admin?section=governance" replace />
           }
         />
-        <Route path="/knowledge" element={<HelpCenter />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/cookies" element={<CookiePolicy />} />
+        <Route path="/knowledge" element={guarded(<HelpCenter />)} />
+        <Route path="/privacy" element={guarded(<Privacy />)} />
+        <Route path="/terms" element={guarded(<Terms />)} />
+        <Route path="/contact" element={guarded(<Contact />)} />
+        <Route path="/cookies" element={guarded(<CookiePolicy />)} />
         {/* Backward-compatible redirects for old flat paths → /app/... */}
         {appRoutes.map(route => (
           <Route key={route} path={route} element={<Navigate to={`/app/${route}`} replace />} />
         ))}
         <Route path="settings/profile" element={<Navigate to="/app/settings/profile" replace />} />
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={guarded(<NotFound />)} />
         <Route
           path="/app"
-          element={
+          element={guarded(
             <RequireAuth>
               <Shell />
             </RequireAuth>
-          }
+          )}
         >
-        <Route index element={<BusinessHome />} />
+        <Route index element={guarded(<BusinessHome />)} />
         {/* Culture hub preserved — no longer the primary home, but reachable */}
-        <Route path="community" element={<CompanyHome />} />
+        <Route path="community" element={guarded(<CompanyHome />)} />
         <Route path="crm" element={mg('crm', <CRM />)} />
         <Route path="leads" element={mg('crm', <Leads />)} />
         <Route path="requests" element={mg('crm', <Requests />)} />
@@ -494,13 +500,13 @@ function AppRoutes() {
         <Route path="lab" element={mg('inventory', <LabQC />)} />
         <Route path="inventory" element={mg('inventory', <InventoryNigeria />)} />
         <Route path="reports" element={mg('reports', <Reports />)} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="settings/projects" element={<ProjectSettings />} />
-        <Route path="settings/roles" element={<RoleSettings />} />
-        <Route path="settings/profile" element={<Profile />} />
-        <Route path="settings/workspace" element={<WorkspaceSettings />} />
-        <Route path="settings/payments" element={<PaymentSettings />} />
-        <Route path="settings/webhooks" element={<Webhooks />} />
+        <Route path="settings" element={guarded(<Settings />)} />
+        <Route path="settings/projects" element={guarded(<ProjectSettings />)} />
+        <Route path="settings/roles" element={guarded(<RoleSettings />)} />
+        <Route path="settings/profile" element={guarded(<Profile />)} />
+        <Route path="settings/workspace" element={guarded(<WorkspaceSettings />)} />
+        <Route path="settings/payments" element={guarded(<PaymentSettings />)} />
+        <Route path="settings/webhooks" element={guarded(<Webhooks />)} />
         <Route path="settings/api-keys" element={mg('api', <APIKeys />)} />
         <Route path="properties" element={mg('crm', <Properties />)} />
         <Route path="property-owners" element={mg('crm', <PropertyOwners />)} />
@@ -510,15 +516,15 @@ function AppRoutes() {
         <Route path="signatures" element={mg('legal', <ElectronicSignatures />)} />
         <Route path="documents" element={mg('knowledge', <DocumentsHub />)} />
         <Route path="budgets" element={mg('finance', <Budgets />)} />
-        <Route path="subscription" element={<Subscription />} />
-        <Route path="premium" element={<Premium />} />
+        <Route path="subscription" element={guarded(<Subscription />)} />
+        <Route path="premium" element={guarded(<Premium />)} />
         <Route path="staff/:staffId" element={mg('hr', <StaffProfile />)} />
         <Route path="infrastructure" element={mg('inventory', <BusinessInfrastructure />)} />
-        <Route path="home" element={<Dashboard />} />
+        <Route path="home" element={guarded(<Dashboard />)} />
         <Route path="capture" element={<Navigate to="/app/meetings" replace />} />
-        <Route path="ask" element={<AskAvenize />} />
-        <Route path="observer" element={<ObserverView />} />
-        <Route path="activity" element={<ObserverView />} />
+        <Route path="ask" element={guarded(<AskAvenize />)} />
+        <Route path="observer" element={guarded(<ObserverView />)} />
+        <Route path="activity" element={guarded(<ObserverView />)} />
         <Route path="simulation" element={mg('intelligence', <Simulation />)} />
         <Route path="scenarios" element={mg('intelligence', <Simulation />)} />
         <Route path="intelligence" element={mg('intelligence', <IntelligenceHub />)} />
@@ -544,10 +550,10 @@ function AppRoutes() {
         <Route path="trust" element={mg('self_audit', <TrustRecovery />)} />
         <Route path="owner-intelligence" element={mg('self_audit', <OwnerIntelligence />)} />
         <Route path="discovery" element={mg('discovery', <DiscoveryIntelligence />)} />
-        <Route path="growth-center" element={<GrowthCommandCenter />} />
-        <Route path="growth-engine" element={<OrganicGrowthEngine />} />
+        <Route path="growth-center" element={guarded(<GrowthCommandCenter />)} />
+        <Route path="growth-engine" element={guarded(<OrganicGrowthEngine />)} />
         <Route path="review" element={mg('self_audit', <MonthlyReview />)} />
-        <Route path="more" element={<More />} />
+        <Route path="more" element={guarded(<More />)} />
         <Route path="social" element={mg('crm', <Social />)} />
         <Route path="approvals" element={mg('approvals', <Approvals />)} />
         <Route path="tasks" element={mg('tasks', <Tasks />)} />
@@ -559,51 +565,51 @@ function AppRoutes() {
         <Route path="tickets" element={mg('tasks', <Tickets />)} />
         <Route path="campaigns" element={mg('crm', <Campaigns />)} />
         <Route path="accounting" element={mg('finance', <Accounting />)} />
-        <Route path="branding" element={<BrandingSettings />} />
+        <Route path="branding" element={guarded(<BrandingSettings />)} />
         <Route path="security" element={mg('security', <SecuritySettings />)} />
         <Route path="sso" element={mg('sso', <SSOSettings />)} />
         <Route path="live-chat" element={mg('chat', <LiveChat />)} />
         <Route path="invoices" element={mg('finance', <FinanceNigeria />)} />
         <Route path="e-invoicing" element={<Navigate to="/app/finance" replace />} />
         <Route path="api" element={mg('api', <APISettings />)} />
-        <Route path="portal" element={<CustomerPortal />} />
-        <Route path="calendar" element={<Calendar />} />
-        <Route path="requisitions" element={<Requisitions />} />
-        <Route path="time" element={<TimeTracking />} />
-        <Route path="events" element={<Events />} />
-        <Route path="monitoring" element={<Monitoring />} />
-        <Route path="organogram" element={<Organogram />} />
-          <Route path="departments" element={<Departments />} />
-        <Route path="meetings" element={<Meetings />} />
-        <Route path="meeting-capture" element={<MeetingCapture />} />
-        <Route path="meetings/:meetingId/intelligence" element={<MeetingIntelligenceView />} />
-        <Route path="meetings/:meetingId/report" element={<MeetingReportView />} />
-        <Route path="meeting-analytics" element={<MeetingAnalyticsView />} />
+        <Route path="portal" element={guarded(<CustomerPortal />)} />
+        <Route path="calendar" element={guarded(<Calendar />)} />
+        <Route path="requisitions" element={guarded(<Requisitions />)} />
+        <Route path="time" element={guarded(<TimeTracking />)} />
+        <Route path="events" element={guarded(<Events />)} />
+        <Route path="monitoring" element={guarded(<Monitoring />)} />
+        <Route path="organogram" element={guarded(<Organogram />)} />
+          <Route path="departments" element={guarded(<Departments />)} />
+        <Route path="meetings" element={guarded(<Meetings />)} />
+        <Route path="meeting-capture" element={guarded(<MeetingCapture />)} />
+        <Route path="meetings/:meetingId/intelligence" element={guarded(<MeetingIntelligenceView />)} />
+        <Route path="meetings/:meetingId/report" element={guarded(<MeetingReportView />)} />
+        <Route path="meeting-analytics" element={guarded(<MeetingAnalyticsView />)} />
         <Route path="meetings-new" element={<Navigate to="/app/meetings" replace />} />
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="admin-analytics" element={<AdminAnalytics />} />
-        <Route path="audit-log" element={<AuditLog />} />
-        <Route path="export" element={<DataExport />} />
-        <Route path="search" element={<SearchPage />} />
-        <Route path="comments" element={<CommentsPage />} />
-        <Route path="currency" element={<CurrencyExchange />} />
-        <Route path="workflows" element={<WorkflowBuilder />} />
-        <Route path="organization" element={<Organization />} />
-        <Route path="subsidiaries" element={<Subsidiaries />} />
+        <Route path="notifications" element={guarded(<Notifications />)} />
+        <Route path="admin-analytics" element={guarded(<AdminAnalytics />)} />
+        <Route path="audit-log" element={guarded(<AuditLog />)} />
+        <Route path="export" element={guarded(<DataExport />)} />
+        <Route path="search" element={guarded(<SearchPage />)} />
+        <Route path="comments" element={guarded(<CommentsPage />)} />
+        <Route path="currency" element={guarded(<CurrencyExchange />)} />
+        <Route path="workflows" element={guarded(<WorkflowBuilder />)} />
+        <Route path="organization" element={guarded(<Organization />)} />
+        <Route path="subsidiaries" element={guarded(<Subsidiaries />)} />
         {/* The Board is organization structure, not a module — the old
             standalone page now lives in Organization → Governance. */}
         <Route path="board" element={<Navigate to="/app/organization?tab=governance" replace />} />
-        <Route path="leave" element={<LeaveManagement />} />
-        <Route path="announcements" element={<Announcements />} />
-        <Route path="expenses" element={<ExpenseClaims />} />
-        <Route path="receipts" element={<Receipts />} />
-        <Route path="assets" element={<AssetManagement />} />
-        <Route path="booking" element={<ResourceBooking />} />
-        <Route path="services" element={<Services />} />
-        <Route path="purchase-orders" element={<PurchaseOrders />} />
-        <Route path="vendors" element={<Vendors />} />
-        <Route path="attendance" element={<Attendance />} />
-        <Route path="notifications-center" element={<NotificationsCenter />} />
+        <Route path="leave" element={guarded(<LeaveManagement />)} />
+        <Route path="announcements" element={guarded(<Announcements />)} />
+        <Route path="expenses" element={guarded(<ExpenseClaims />)} />
+        <Route path="receipts" element={guarded(<Receipts />)} />
+        <Route path="assets" element={guarded(<AssetManagement />)} />
+        <Route path="booking" element={guarded(<ResourceBooking />)} />
+        <Route path="services" element={guarded(<Services />)} />
+        <Route path="purchase-orders" element={guarded(<PurchaseOrders />)} />
+        <Route path="vendors" element={guarded(<Vendors />)} />
+        <Route path="attendance" element={guarded(<Attendance />)} />
+        <Route path="notifications-center" element={guarded(<NotificationsCenter />)} />
         </Route>
         </Routes>
       </Suspense>
