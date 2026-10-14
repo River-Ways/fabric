@@ -32,26 +32,43 @@ export default function CRMSalesOSPanel() {
   const [signals, setSignals] = useState<Signal[]>([])
   const [issues, setIssues] = useState<ForecastIssue[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
 
   const load = useCallback(async () => {
-    if (!activeBusinessId) return
+    if (!activeBusinessId) {
+      setSignals([])
+      setIssues([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const [signalsResult, issuesResult] = await Promise.all([
-      supabase
-        .from('smart_call_list')
-        .select('deal_id,deal_title,contact_name,stage,value,days_since_activity,cold_flag,cold_reason,call_score')
-        .eq('business_id', activeBusinessId)
-        .order('call_score', { ascending: false })
-        .limit(5),
-      supabase
-        .from('forecast_integrity')
-        .select('deal_id,deal_title,discrepancy_type,discrepancy_reason')
-        .eq('business_id', activeBusinessId)
-        .limit(5),
-    ])
-    setSignals((signalsResult.data ?? []) as Signal[])
-    setIssues((issuesResult.data ?? []) as ForecastIssue[])
-    setLoading(false)
+    setLoadError(false)
+    try {
+      const [signalsResult, issuesResult] = await Promise.all([
+        supabase
+          .from('smart_call_list')
+          .select('deal_id,deal_title,contact_name,stage,value,days_since_activity,cold_flag,cold_reason,call_score')
+          .eq('business_id', activeBusinessId)
+          .order('call_score', { ascending: false })
+          .limit(5),
+        supabase
+          .from('forecast_integrity')
+          .select('deal_id,deal_title,discrepancy_type,discrepancy_reason')
+          .eq('business_id', activeBusinessId)
+          .limit(5),
+      ])
+      const failed = [signalsResult.error, issuesResult.error].filter(Boolean)
+      if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
+      setSignals((signalsResult.data ?? []) as Signal[])
+      setIssues((issuesResult.data ?? []) as ForecastIssue[])
+    } catch (error) {
+      console.error('[CRMSalesOSPanel] Failed to load CRM sales signals', error)
+      setLoadError(true)
+      setSignals([])
+      setIssues([])
+    } finally {
+      setLoading(false)
+    }
   }, [activeBusinessId])
 
   useEffect(() => { void load() }, [load])
@@ -79,6 +96,7 @@ export default function CRMSalesOSPanel() {
         </div>
       </div>
 
+      {loadError && <div role="status" className="border-b border-[var(--av-border)] bg-[var(--av-warning-soft)]/30 px-5 py-3 text-sm text-[var(--av-text)]">Sales signals are temporarily unavailable. You can continue using your CRM.</div>}
       <div className="grid gap-3 border-b border-[var(--av-border)] p-5 sm:grid-cols-2 lg:grid-cols-4">
         <Metric icon={<Radar size={16} />} label="Deals needing attention" value={loading ? '—' : signals.length} detail={coldCount ? `${coldCount} currently cold` : 'No cold deals in the current signal set'} />
         <Metric icon={<Clock3 size={16} />} label="Stalled revenue" value={loading ? '—' : coldCount} detail="Open deals with extended inactivity" />
