@@ -15,6 +15,17 @@ CREATE TABLE IF NOT EXISTS public.platform_error_ingest_limits (
 ALTER TABLE public.platform_error_ingest_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.platform_error_ingest_limits FROM PUBLIC, anon, authenticated;
 
+-- platform_error_events is created with "RLS denies all direct client access"
+-- as its documented contract (20260818120000_platform_ops_dashboard.sql), but
+-- 998_create_all_missing_tables.sql then blanket-grants SELECT/INSERT/UPDATE/
+-- DELETE to authenticated. The deny-all policy is still the effective control
+-- (verified: an authenticated caller sees zero rows), so this is defence in
+-- depth -- but the grant contradicts the contract and is one policy edit away
+-- from becoming a real leak. All legitimate writes go through the SECURITY
+-- DEFINER log_platform_error above, and reads go through the platform-admin
+-- gated platform_ops() RPC, so no browser role needs a table privilege.
+REVOKE ALL ON TABLE public.platform_error_events FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.log_platform_error(
   p_source text,
   p_severity text DEFAULT 'error',
