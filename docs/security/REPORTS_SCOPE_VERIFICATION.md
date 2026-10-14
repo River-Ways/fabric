@@ -64,6 +64,34 @@ Not yet verified: tables whose tenancy is expressed only through a parent FK (no
 `072`, but the invariant cannot see such tables. Live cross-tenant probes through
 RPCs, edge functions, exports and background jobs are still unverified.
 
+## P0-6 — Payment and subscription lifecycle (source review)
+
+Read `supabase/functions/paystack-webhook/index.ts` end to end. Verified by
+inspection:
+
+| Control | Evidence | Status |
+| --- | --- | --- |
+| Signature verification | HMAC check on the raw body before any parse; rejects with 401. | verified working |
+| Event idempotency | `payment_webhook_events` insert keyed on `provider:event_id`, unique-constrained; duplicate insert short-circuits. | verified working |
+| Replay safety | Ledger claim is a compare-and-swap (`.eq('status','pending')`), so a second delivery cannot double-credit. | verified working |
+| Amount/currency match | Compares provider `requested_amount`/`amount`/`currency` against the stored ledger row; mismatch → failed, no credit. | verified working |
+| Invoice settlement | Recomputes `amount_paid` + `balance` from stored total; sets `paid`/`partially_paid`. | verified working |
+| Canonical ledger | Inserts into `payments` with `idempotency_key = paystack:<reference>` and tolerates unique-violation (23505). | verified working |
+| Subscription entitlement | Upserts `business_subscriptions` on `business_id`; records `subscription_payments` guarded on `provider_payment_id`. | verified working |
+
+Not verified: a controlled real-payment end-to-end proof. It needs an E2E test
+account or `SUPABASE_SERVICE_ROLE_KEY` and is deliberately last.
+
+## P0-4 / P0-5 — Not yet verified in this pass
+
+- **P0-4 Authentication and membership lifecycle** — not investigated beyond the
+  existing `session lifecycle` and `session-lifecycle` gates, which pass. Sign-in,
+  invitation acceptance, company switching, role change, session revocation and
+  offboarding still need an authenticated journey walk.
+- **P0-5 Production and migration truth** — the deployed commit, applied
+  migrations, deployed Worker build and scheduled jobs were not confirmed from
+  this workspace. Local chain applies 444/444 cleanly; production is separate.
+
 ## P0-1 — Reports access control
 
 | Layer | Evidence | Status |
