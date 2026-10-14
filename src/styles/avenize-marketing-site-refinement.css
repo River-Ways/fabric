@@ -1,0 +1,71 @@
+/* Avenize public marketing surfaces — shared polish, no runtime dependencies. */
+.av-marketing-nav {
+  padding: 10px 0 !important;
+  background: rgba(251,251,250,.88) !important;
+  border-bottom: 1px solid rgba(17,24,39,.08);
+  box-shadow: 0 4px 20px rgba(17,24,39,.035);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+}
+.av-marketing-nav__inner { min-height: 58px; }
+.av-marketing-nav__link {
+  min-height: 40px; display: inline-flex; align-items: center;
+  padding: 0 12px; border-radius: 9px; font-size: 13px;
+}
+.av-marketing-nav__link:hover { background: #f0f2ef; }
+.av-marketing-nav__cta {
+  min-height: 42px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 16px; border-radius: 10px; font-size: 12px; font-weight: 700;
+  box-shadow: none !important;
+}
+.av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid rgba(17,24,39,.09); border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(17,24,39,.08); }
+.av-marketing-mobile-menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; }
+.av-marketing-mobile-menu > *:hover { background: #f4f5f3; }
+.av-pricing-page { background: #fbfbfa !important; }
+.av-pricing-page main > section:first-child {
+  border-bottom-color: rgba(17,24,39,.09) !important;
+  background: linear-gradient(180deg,#fbfbfa 0%,#f4f5f3 100%) !important;
+}
+.av-pricing-page main > section:first-child > div[aria-hidden="true"] { display: none; }
+.av-pricing-page main > section:first-child h1 {
+  max-width: 820px; font-size: clamp(2.65rem,5.4vw,4.65rem);
+  line-height: 1.02; letter-spacing: -.06em; font-weight: 680;
+}
+.av-pricing-page main > section:first-child p {
+  line-height: 1.75;
+}
+.av-pricing-page main > section:nth-child(2) { background: #fbfbfa; }
+.av-pricing-page main > section:nth-child(2) article {
+  border-radius: 18px !important; box-shadow: 0 4px 18px rgba(17,24,39,.035) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease !important;
+}
+.av-pricing-page main > section:nth-child(2) article:hover {
+  transform: none !important; box-shadow: 0 10px 28px rgba(17,24,39,.065) !important;
+}
+.av-pricing-page main > section:nth-child(2) article h3 { font-size: 20px; letter-spacing: -.035em; }
+.av-pricing-page main > section:nth-child(2) article .text-3xl { letter-spacing: -.055em; }
+.av-pricing-page main > section:nth-child(2) article a,
+.av-pricing-page main > section:nth-child(2) article button { border-radius: 10px; }
+.av-pricing-page main > section:nth-child(2) > div > div:last-child {
+  border-radius: 14px; border-color: rgba(17,24,39,.09);
+}
+.av-pricing-page main > section:nth-child(3) { background: #fff; border-color: rgba(17,24,39,.08); }
+.av-pricing-page main > section:nth-child(3) h2 { letter-spacing: -.045em; font-weight: 670; }
+.av-pricing-page main > section:nth-child(3) .divide-y { border-color: rgba(17,24,39,.09); }
+.av-pricing-page main > section:nth-child(3) .divide-y > div { padding-block: 5px; }
+.av-pricing-page main > section:nth-child(3) .divide-y button { min-height: 56px; }
+.av-pricing-page footer { background: #fbfbfa !important; border-color: rgba(17,24,39,.09) !important; }
+.av-pricing-page footer > div { border-color: rgba(17,24,39,.07) !important; }
+[data-avenize-surface="public"] :is(a,button):focus-visible {
+  outline: 2px solid var(--av-primary, #111214); outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .av-marketing-nav { padding-block: 6px !important; }
+  .av-marketing-nav__inner { min-height: 52px; }
+  .av-pricing-page main > section:first-child { padding-top: 104px !important; }
+  .av-pricing-page main > section:first-child h1 { font-size: clamp(2.35rem,10vw,3.5rem); }
+  .av-pricing-page main > section:nth-child(2) article { padding: 22px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-marketing-nav, .av-marketing-nav *, .av-pricing-page * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
