@@ -2,7 +2,7 @@
   "counts": {
     "tables": 542,
     "views": 6,
-    "functions": 628,
+    "functions": 632,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -5043,6 +5043,17 @@
     },
     {
       "kind": "function",
+      "name": "can_access_channel",
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_channel_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "can_access_marketplace",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "repairable": false,
@@ -5083,6 +5094,28 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_manage_handoff",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_from_staff_id uuid, p_to_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "can_react_to_message",
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_message_id uuid"
       ]
     },
     {
@@ -7621,6 +7654,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_days int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "guard_handoff_status_transition",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -11575,6 +11619,9 @@
     "calculate_level": [
       "p_xp int4"
     ],
+    "can_access_channel": [
+      "p_channel_id uuid"
+    ],
     "can_access_marketplace": [
       "p_business_id uuid, p_product_code text"
     ],
@@ -11586,6 +11633,12 @@
     ],
     "can_approve": [
       "p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric"
+    ],
+    "can_manage_handoff": [
+      "p_business_id uuid, p_from_staff_id uuid, p_to_staff_id uuid"
+    ],
+    "can_react_to_message": [
+      "p_message_id uuid"
     ],
     "cancel_account_deletion": [
       ""
@@ -12284,6 +12337,9 @@
     ],
     "growth_unit_economics": [
       "p_business_id uuid, p_days int4"
+    ],
+    "guard_handoff_status_transition": [
+      ""
     ],
     "handle_new_business_defaults": [
       ""
