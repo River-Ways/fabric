@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 542,
+    "tables": 543,
     "views": 6,
     "functions": 641,
     "buckets": 10,
@@ -2873,6 +2873,14 @@
     },
     {
       "kind": "table",
+      "name": "platform_error_ingest_limits",
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "platform_feature_catalog",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "repairable": true,
@@ -4101,7 +4109,7 @@
       "defined_in": "037_analytics_events_system.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -8330,7 +8338,7 @@
     {
       "kind": "function",
       "name": "log_platform_error",
-      "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8585,7 +8593,7 @@
     {
       "kind": "function",
       "name": "notify_email_channel",
-      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_notification_email_canonical_route.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -13764,7 +13772,6 @@
       "transactions",
       "usage_events",
       "user_achievements",
-      "user_activity_daily",
       "user_ai_memory",
       "user_goals",
       "user_learning",
