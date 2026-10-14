@@ -685,85 +685,103 @@ export async function getAdminAnalytics(businessId: string, days: number = 30) {
   startDate.setDate(startDate.getDate() - days)
 
   try {
-    // Get all events for the period (we'll group in JS)
-    const { data: allEvents } = await supabase
+    // The canonical writer stores event attributes in event_type/event_data.
+    // Do not query user_activity_daily: the live table only has id/user_id/created_at
+    // and has no tenant key, so querying it would both fail and risk cross-tenant data.
+    const { data: rows, error } = await supabase
       .from('analytics_events')
-      .select('category, action, created_at')
+      .select('id, user_id, business_id, event_type, event_data, created_at, category, event_name, component, action, metadata, page, session_id')
       .eq('business_id', businessId)
       .gte('created_at', startDate.toISOString())
+      .order('created_at', { ascending: false })
 
-    // Group by category
+    if (error) throw error
+
+    const allEvents = (rows || []).map(normalizeStoredAnalyticsEvent)
     const categoryCounts: Record<string, number> = {}
     const actionCounts: Record<string, number> = {}
-    let errorCount = 0
-    
+    const activityByUser = new Map<string, { user_id: string; event_count: number; last_activity_at: string | null }>()
 
-    allEvents?.forEach(event => {
-      // Count categories
-      categoryCounts[event.category] = (categoryCounts[event.category] || 0) + 1
-      
-      // Count actions for feature usage
-      if (event.category === 'feature_usage' && event.action) {
+    let errorCount = 0
+    for (const event of allEvents) {
+      const category = event.category || 'other'
+      categoryCounts[category] = (categoryCounts[category] || 0) + 1
+
+      if (category === 'feature_usage' && event.action) {
         actionCounts[event.action] = (actionCounts[event.action] || 0) + 1
       }
-      
-      // Count errors
-      if (event.category === 'error') {
-        errorCount++
+      if (category === 'error') errorCount++
+
+      if (event.user_id) {
+        const existing = activityByUser.get(event.user_id)
+        activityByUser.set(event.user_id, {
+          user_id: event.user_id,
+          event_count: (existing?.event_count || 0) + 1,
+          last_activity_at: event.created_at || existing?.last_activity_at || null,
+        })
       }
-    })
-
-    // Convert to array format
-    const eventsByCategory = Object.entries(categoryCounts).map(([category, count]) => ({
-      category,
-      count,
-    }))
-
-    const topFeatures = Object.entries(actionCounts)
-      .map(([action, count]) => ({ action, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10)
-
-    const totalEvents = allEvents?.length || 0
-    
-
-    // Get user activity
-    const { data: userActivity } = await supabase
-      .from('user_activity_daily')
-      .select('*')
-      .eq('business_id', businessId)
-      .gte('activity_date', startDate.toISOString().split('T')[0])
-      .order('activity_date', { ascending: false })
+    }
 
     return {
-      eventsByCategory,
-      userActivity: userActivity || [],
-      topFeatures,
+      eventsByCategory: Object.entries(categoryCounts).map(([category, count]) => ({ category, count })),
+      userActivity: Array.from(activityByUser.values()).sort((a, b) =>
+        (b.last_activity_at || '').localeCompare(a.last_activity_at || '')
+      ),
+      topFeatures: Object.entries(actionCounts)
+        .map(([action, count]) => ({ action, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10),
       errorCount,
-      totalEvents,
+      totalEvents: allEvents.length,
+      queryError: null as string | null,
     }
   } catch (e) {
-    console.warn('Admin analytics not available:', (e as any)?.message)
-    return null
+    const message = e instanceof Error ? e.message : String(e)
+    console.warn('Admin analytics not available:', message)
+    return {
+      eventsByCategory: [],
+      userActivity: [],
+      topFeatures: [],
+      errorCount: 0,
+      totalEvents: 0,
+      queryError: message,
+    }
   }
 }
 
 export async function getRecentEvents(businessId: string, limit: number = 50) {
   try {
-    const { data } = await supabase
+    // Avoid the invalid user:staff(...) PostgREST relationship. The events table
+    // has no declared FK to staff; tenant scoping is done on analytics_events.
+    const { data, error } = await supabase
       .from('analytics_events')
-      .select(`
-        *,
-        user:staff(full_name, email)
-      `)
+      .select('id, user_id, business_id, event_type, event_data, created_at, category, event_name, component, action, metadata, page, session_id')
       .eq('business_id', businessId)
       .order('created_at', { ascending: false })
       .limit(limit)
 
-    return data || []
+    if (error) throw error
+    return (data || []).map(normalizeStoredAnalyticsEvent)
   } catch (e) {
-    console.warn('Recent events not available:', (e as any)?.message)
+    console.warn('Recent events not available:', e instanceof Error ? e.message : String(e))
     return []
+  }
+}
+
+function normalizeStoredAnalyticsEvent(row: Record<string, any>) {
+  const payload = row.event_data && typeof row.event_data === 'object' && !Array.isArray(row.event_data)
+    ? row.event_data
+    : {}
+  return {
+    ...row,
+    event_name: row.event_name || row.event_type || 'event',
+    category: row.category || payload.category || 'other',
+    action: row.action ?? payload.action ?? null,
+    component: row.component ?? payload.component ?? null,
+    page: row.page ?? payload.page ?? null,
+    metadata: row.metadata ?? payload.metadata ?? {},
+    duration_ms: payload.duration_ms ?? null,
+    session_id: row.session_id ?? payload.session_id ?? null,
   }
 }
 
