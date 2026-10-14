@@ -24,10 +24,16 @@ BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.platform_error_ingest_limits'::regclass) THEN
     RAISE EXCEPTION 'FAIL: platform_error_ingest_limits RLS is disabled';
   END IF;
-  IF has_table_privilege('authenticated', 'public.platform_error_events', 'SELECT,INSERT,UPDATE,DELETE') THEN
+  IF has_table_privilege('authenticated', 'public.platform_error_events', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.platform_error_events', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.platform_error_events', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.platform_error_events', 'DELETE') THEN
     RAISE EXCEPTION 'FAIL: authenticated has direct platform_error_events table access';
   END IF;
-  IF has_table_privilege('authenticated', 'public.platform_error_ingest_limits', 'SELECT,INSERT,UPDATE,DELETE') THEN
+  IF has_table_privilege('authenticated', 'public.platform_error_ingest_limits', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.platform_error_ingest_limits', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.platform_error_ingest_limits', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.platform_error_ingest_limits', 'DELETE') THEN
     RAISE EXCEPTION 'FAIL: authenticated has direct ingest-limit table access';
   END IF;
 
