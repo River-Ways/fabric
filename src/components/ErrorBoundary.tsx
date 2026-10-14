@@ -73,8 +73,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     }
 
     // React-boundary errors do not reach window.onerror, so explicitly send
-    // them to the platform error feed as well as tenant analytics. The server
-    // validates tenant attribution, limits ingest volume, and swallows failures.
+    // them to the platform error feed. The active business comes from the route
+    // boundary; the server validates membership, limits ingest, and swallows failures.
     try {
       const clientEventId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(errorId)
         ? errorId
