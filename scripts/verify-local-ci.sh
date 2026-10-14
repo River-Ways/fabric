@@ -193,6 +193,7 @@ if [ "$WITH_DB" = "1" ]; then
         23_public_schema_create_lockdown
         08_security_event_isolation
         09_trigger_field_resolution
+        25_staff_active_flag_consistency
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

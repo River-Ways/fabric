@@ -7094,7 +7094,7 @@
     {
       "kind": "function",
       "name": "get_current_membership",
-      "defined_in": "20260924230500_staff_membership_state_resolver.sql",
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10701,7 +10701,7 @@
     {
       "kind": "function",
       "name": "sync_staff_active_flag",
-      "defined_in": "20261008202000_staff_active_identity_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
