@@ -8585,7 +8585,7 @@
     {
       "kind": "function",
       "name": "notify_email_channel",
-      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_notification_email_canonical_route.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
