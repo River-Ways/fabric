@@ -3,6 +3,7 @@ import { formatCurrency } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
+import { useAuth } from '../lib/AuthContext'
 
 type Signal = {
   deal_id: string
@@ -29,6 +30,8 @@ const askSarah = (question: string) => {
 
 export default function CRMSalesOSPanel() {
   const { activeBusinessId } = useBusiness()
+  const { staff } = useAuth()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
   const [signals, setSignals] = useState<Signal[]>([])
   const [issues, setIssues] = useState<ForecastIssue[]>([])
   const [loading, setLoading] = useState(true)
@@ -37,7 +40,7 @@ export default function CRMSalesOSPanel() {
 
   const load = useCallback(async () => {
     const currentRequest = ++requestId.current
-    if (!activeBusinessId) {
+    if (!businessId) {
       setSignals([])
       setIssues([])
       setLoadError(false)
@@ -54,7 +57,7 @@ export default function CRMSalesOSPanel() {
         supabase
           .from('smart_call_list')
           .select('deal_id,deal_title,contact_name,stage,value,days_since_activity,cold_flag,cold_reason,call_score')
-          .eq('business_id', activeBusinessId)
+          .eq('business_id', businessId)
           .order('call_score', { ascending: false })
           .limit(5),
         supabase
@@ -77,7 +80,7 @@ export default function CRMSalesOSPanel() {
     } finally {
       if (currentRequest === requestId.current) setLoading(false)
     }
-  }, [activeBusinessId])
+  }, [businessId])
 
   useEffect(() => { void load() }, [load])
 
