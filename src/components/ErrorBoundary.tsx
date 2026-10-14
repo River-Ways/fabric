@@ -57,7 +57,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     try {
       void issueReporter.reportBug(
         `UI Error: ${error.message.slice(0, 100)}`,
-        `${error.name}: ${error.message}\\n\\nStack:\\n${error.stack || 'No stack trace'}`,
+        `${error.name}: ${error.message}\n\nStack:\n${error.stack || 'No stack trace'}`,
         context
       ).catch((reportingError) => {
         console.error('[ErrorBoundary] Issue reporting failed', reportingError)
