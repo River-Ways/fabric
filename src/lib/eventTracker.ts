@@ -4,7 +4,7 @@
  */
 
 import { supabase } from './supabase'
-import { aggregateUserActivity, normalizeStoredAnalyticsEvent } from './analytics-normalize'
+import { aggregateUserActivity, normalizeStoredAnalyticsEvent, type StoredAnalyticsEvent } from './analytics-normalize'
 
 // ============================================
 // Types
@@ -698,7 +698,7 @@ export async function getAdminAnalytics(businessId: string, days: number = 30) {
 
     if (error) throw error
 
-    const allEvents = (rows || []).map(normalizeStoredAnalyticsEvent)
+    const allEvents = ((rows || []) as unknown as StoredAnalyticsEvent[]).map(normalizeStoredAnalyticsEvent)
     const categoryCounts: Record<string, number> = {}
     const actionCounts: Record<string, number> = {}
     let errorCount = 0
@@ -750,7 +750,7 @@ export async function getRecentEvents(businessId: string, limit: number = 50) {
       .limit(limit)
 
     if (error) throw error
-    return (data || []).map(normalizeStoredAnalyticsEvent)
+    return ((data || []) as unknown as StoredAnalyticsEvent[]).map(normalizeStoredAnalyticsEvent)
   } catch (e) {
     console.warn('Recent events not available:', e instanceof Error ? e.message : String(e))
     return []
