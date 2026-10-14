@@ -1,6 +1,6 @@
 import { formatTime as formatTimeLib } from '../lib/format'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff, Settings2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from './Toast'
@@ -23,12 +23,26 @@ function formatTime(value: string | null) {
   return value ? formatTimeLib(value) : '—'
 }
 
-function elapsedLabel(start: string, now: number) {
+type WorkTimerSettings = { format: 'clock' | 'words'; reminderAfterHours: number; browserReminders: boolean }
+const TIMER_SETTINGS_KEY = 'avenize.workTimerSettings.v1'
+const DEFAULT_TIMER_SETTINGS: WorkTimerSettings = { format: 'clock', reminderAfterHours: 8, browserReminders: false }
+
+function readTimerSettings(): WorkTimerSettings {
+  try {
+    const raw = window.localStorage.getItem(TIMER_SETTINGS_KEY)
+    if (!raw) return DEFAULT_TIMER_SETTINGS
+    const parsed = JSON.parse(raw) as Partial<WorkTimerSettings>
+    return { format: parsed.format === 'words' ? 'words' : 'clock', reminderAfterHours: [4, 6, 8, 10, 12].includes(Number(parsed.reminderAfterHours)) ? Number(parsed.reminderAfterHours) : 8, browserReminders: parsed.browserReminders === true }
+  } catch { return DEFAULT_TIMER_SETTINGS }
+}
+
+function elapsedLabel(start: string, now: number, format: WorkTimerSettings['format'] = 'clock') {
   const seconds = Math.max(0, Math.floor((now - new Date(start).getTime()) / 1000))
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
   const secs = seconds % 60
-  return `${hours}h ${String(minutes).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
+  if (format === 'words') return hours + 'h ' + String(minutes).padStart(2, '0') + 'm ' + String(secs).padStart(2, '0') + 's'
+  return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(secs).padStart(2, '0')
 }
 
 async function getPosition() {
@@ -48,6 +62,15 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const [now, setNow] = useState(Date.now())
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
   const [queued, setQueued] = useState(0)
+  const [timerSettings, setTimerSettings] = useState<WorkTimerSettings>(() => readTimerSettings())
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const recoveredSessionRef = useRef<string | null>(null)
+  const reminderSentRef = useRef<string | null>(null)
+
+  const saveTimerSettings = (next: WorkTimerSettings) => {
+    setTimerSettings(next)
+    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+  }
 
   const load = useCallback(async () => {
     if (!staffId) {
@@ -141,9 +164,27 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
     }
   }
   const elapsed = useMemo(
-    () => (active?.check_in_at && checkedIn ? elapsedLabel(active.check_in_at, now) : null),
-    [active?.check_in_at, checkedIn, now],
+    () => (active?.check_in_at && checkedIn ? elapsedLabel(active.check_in_at, now, timerSettings.format) : null),
+    [active?.check_in_at, checkedIn, now, timerSettings.format],
   )
+
+  // Automatically repair stale sessions once identified; the server caps time at the maximum.
+  useEffect(() => {
+    if (!stale || !active?.id || loading || loadError || busy || recoveredSessionRef.current === active.id) return
+    recoveredSessionRef.current = active.id
+    void recoverStale()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stale, active?.id, loading, loadError, busy])
+
+  useEffect(() => {
+    if (!checkedIn || !active?.id || !active.check_in_at || !timerSettings.browserReminders) return
+    const elapsedHours = (now - new Date(active.check_in_at).getTime()) / 3600000
+    if (elapsedHours < timerSettings.reminderAfterHours || reminderSentRef.current === active.id) return
+    reminderSentRef.current = active.id
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('Avenize work timer reminder', { body: 'Your work session has been running for ' + timerSettings.reminderAfterHours + ' hours. Check your attendance when convenient.' })
+    }
+  }, [active?.id, active?.check_in_at, checkedIn, now, timerSettings.browserReminders, timerSettings.reminderAfterHours])
 
   const perform = async (kind: 'clock_in' | 'clock_out') => {
     setBusy(true)
@@ -205,7 +246,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--av-text-muted)]"><Clock3 size={14} aria-hidden="true" /> Work session {checkedIn ? '· Active' : completed ? '· Completed' : ''}</div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {checkedIn ? <><span className="text-2xl font-bold tabular-nums text-[var(--av-text)]">{elapsed}</span><span className="text-xs text-[var(--av-text-muted)]">elapsed</span></> : completed ? <><span className="text-xl font-bold text-[var(--av-text)]">{Number(today?.work_hours || 0).toFixed(2)}h</span><span className="text-xs text-[var(--av-text-muted)]">worked today</span></> : <span className="text-base font-semibold text-[var(--av-text)]">Your workday has not started</span>}
+            {checkedIn ? <><span className="text-2xl font-bold tabular-nums tracking-tight text-[var(--av-text)]" aria-label={"Elapsed work time " + elapsed}>{elapsed}</span><span className="text-xs text-[var(--av-text-muted)]">elapsed</span></> : completed ? <><span className="text-xl font-bold text-[var(--av-text)]">{Number(today?.work_hours || 0).toFixed(2)}h</span><span className="text-xs text-[var(--av-text-muted)]">worked today</span></> : <span className="text-base font-semibold text-[var(--av-text)]">Your workday has not started</span>}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--av-text-muted)]">
             {active?.check_in_at && <span>In {formatTime(active.check_in_at)}</span>}
@@ -223,7 +264,33 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
           {completed && <div className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 text-sm font-semibold text-[var(--av-text)]"><CheckCircle2 size={17} className="text-[var(--av-success)]" /> Workday complete</div>}
         </div>
       </div>
-      {display.canCheckIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. Avenize records the session against today’s attendance record.</p>}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        {display.canCheckIn && <p className="flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><LocateFixed size={13} /> Check in here before you start. Avenize records the session against today’s attendance record.</p>}
+        <button type="button" onClick={() => setSettingsOpen(value => !value)} aria-expanded={settingsOpen} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-semibold text-[var(--av-text)] hover:bg-[var(--av-surface-elevated)]"><Settings2 size={14} /> Timer settings</button>
+      </div>
+      {settingsOpen && <div className="mt-3 grid gap-4 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-sm font-medium text-[var(--av-text)]">Timer display
+          <select value={timerSettings.format} onChange={event => saveTimerSettings({ ...timerSettings, format: event.target.value === 'words' ? 'words' : 'clock' })} className="min-h-10 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 text-sm">
+            <option value="clock">HH:MM:SS (elapsed time)</option><option value="words">Hours, minutes and seconds</option>
+          </select>
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium text-[var(--av-text)]">Long-session reminder
+          <select value={timerSettings.reminderAfterHours} onChange={event => saveTimerSettings({ ...timerSettings, reminderAfterHours: Number(event.target.value) })} className="min-h-10 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 text-sm">
+            <option value={4}>After 4 hours</option><option value={6}>After 6 hours</option><option value={8}>After 8 hours</option><option value={10}>After 10 hours</option><option value={12}>After 12 hours</option>
+          </select>
+        </label>
+        <div className="sm:col-span-2 flex items-start justify-between gap-4">
+          <div><p className="text-sm font-medium text-[var(--av-text)]">Browser notification</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">Remind once per work session when the selected duration is reached. Requires browser notification permission.</p></div>
+          <input aria-label="Enable browser timer reminders" type="checkbox" checked={timerSettings.browserReminders} onChange={async event => {
+            const enabled = event.target.checked
+            if (enabled && 'Notification' in window && Notification.permission === 'default') {
+              const permission = await Notification.requestPermission()
+              saveTimerSettings({ ...timerSettings, browserReminders: permission === 'granted' })
+            } else saveTimerSettings({ ...timerSettings, browserReminders: enabled && 'Notification' in window && Notification.permission === 'granted' })
+          }} className="mt-1 h-4 w-4 accent-[var(--av-primary)]" />
+        </div>
+        <p className="sm:col-span-2 text-xs text-[var(--av-text-muted)]">These display preferences are saved in this browser. Attendance times and the 24-hour maximum remain controlled by Avenize’s server.</p>
+      </div>}
       {stale && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-warning)]"><ShieldCheck size={13} /> This session exceeded the 24-hour maximum. Resolve it to stop the timer; Avenize records no more than 24 hours.</p>}
       {!stale && checkedIn && <p className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-muted)]"><ShieldCheck size={13} /> Session is open{display.overnight ? ' from the previous day — it will close against the correct shift' : ''}. The timer updates continuously until you check out.</p>}
     </section>
