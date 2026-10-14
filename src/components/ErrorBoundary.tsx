@@ -2,6 +2,7 @@ import { Component, ReactNode } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import { qcLogger, issueReporter } from '../lib/quality-control'
 import { captureException } from '../lib/sentry'
+import { supabase } from '../lib/supabase'
 
 interface Props {
   children: ReactNode
@@ -71,6 +72,36 @@ export default class ErrorBoundary extends Component<Props, State> {
       console.error('[ErrorBoundary] Sentry capture failed', reportingError)
     }
 
+    // Persist a compact, tenant-scoped diagnostic event for later investigation.
+    // The database RPC derives the authenticated user's business and rejects
+    // cross-tenant attribution; reporting remains best-effort for signed-out pages.
+    try {
+      void supabase.rpc('record_analytics_event', {
+        p_business_id: null,
+        p_user_id: null,
+        p_event_name: 'react_error_boundary',
+        p_category: 'error',
+        p_page: page,
+        p_component: null,
+        p_action: 'render_error',
+        p_metadata: {
+          error_id: errorId,
+          error_name: error.name.slice(0, 120),
+          message: error.message.slice(0, 1000),
+          stack: (error.stack || '').slice(0, 12000),
+          component_stack: String(errorInfo?.componentStack || '').slice(0, 12000),
+        },
+        p_duration_ms: null,
+        p_session_id: null,
+      }).then(({ error: telemetryError }) => {
+        if (telemetryError) console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError.message)
+      }).catch((telemetryError) => {
+        console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError)
+      })
+    } catch (telemetryError) {
+      console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError)
+    }
+
     try {
       this.props.onError?.(error, errorInfo)
     } catch (callbackError) {
@@ -96,7 +127,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             </div>
             <h2 className="text-xl font-bold text-black mb-2">Something went wrong</h2>
             <p className="text-black mb-6">
-              We encountered an unexpected error. This has been logged automatically.
+              Please try again. If this keeps happening, share the reference ID with support.
             </p>
 
             {this.state.errorId && (
