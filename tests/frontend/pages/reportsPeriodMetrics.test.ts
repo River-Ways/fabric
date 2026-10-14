@@ -30,4 +30,14 @@ describe('Reports period metrics are labelled honestly', () => {
     expect(src).toContain('not a historical status snapshot')
     expect(src).not.toContain("label:'Outstanding invoices at period end'")
   })
+
+  it('reports payments received from the canonical payments ledger, not invoice updated_at', () => {
+    // RPT-03: a real payment-date source exists (payments.date). The period
+    // figure must come from invoice-linked payment records, not from the
+    // invoice's last-update timestamp (which unrelated edits can move).
+    expect(src).toContain("supabase.from('payments').select('amount')")
+    expect(src).toMatch(/from\('payments'\)[\s\S]*?\.gte\('date',from\)\.lte\('date',to\)/)
+    expect(src).toContain("label:'Payments received in period (from payment records)'")
+    expect(src).toContain('Payments received uses the canonical payments ledger')
+  })
 })

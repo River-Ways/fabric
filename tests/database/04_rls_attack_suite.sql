@@ -169,6 +169,22 @@ BEGIN
           'INV-B-001', 'Business B Client', 'b@biz-b.test', 1000, 'draft', CURRENT_DATE)
   ON CONFLICT (id) DO NOTHING;
 
+  -- Reports queries tasks and invoice-linked payments too, so both must be
+  -- under the same tenant boundary as deals/contacts/invoices.
+  INSERT INTO public.tasks (id, business_id, title, status, created_by)
+  VALUES ('7a5c0001-0000-0000-0000-000000000001',
+          'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+          'Business B secret task', 'todo',
+          'bb000000-0000-0000-0000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.payments (id, business_id, amount, payment_type, reference, invoice_id, date)
+  VALUES ('7a5c0002-0000-0000-0000-000000000001',
+          'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+          1000, 'receive', 'PAY-B-001',
+          '11110001-0000-0000-0000-0000000000ff', CURRENT_DATE)
+  ON CONFLICT (id) DO NOTHING;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -208,6 +224,20 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.invoices WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
   ARRAY['0'],
   'Owner A cannot read Business B invoices'
+);
+
+-- tasks and payments are the other tables the Reports page aggregates by
+-- business_id; both must hide the other tenant just as deals/invoices do.
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.tasks WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'Owner A cannot read Business B tasks'
+);
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.payments WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'Owner A cannot read Business B payments'
 );
 
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
@@ -393,6 +423,8 @@ DELETE FROM public.deals WHERE id IN (
   'dddd000c-0000-0000-0000-000000000001'
 );
 DELETE FROM public.contacts WHERE id = 'cccc0001-0000-0000-0000-000000000001';
+DELETE FROM public.payments WHERE id = '7a5c0002-0000-0000-0000-000000000001';
+DELETE FROM public.tasks WHERE id = '7a5c0001-0000-0000-0000-000000000001';
 DELETE FROM public.invoices WHERE id = '11110001-0000-0000-0000-0000000000ff';
 
 ROLLBACK;

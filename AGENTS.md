@@ -6242,6 +6242,12 @@ llms 200; app host `no-store` + `noindex` + real CSP. Deployed SPA bundle
   chromium webkit`. Once installed, all 74 UX tests pass in both browsers.
 - `psql` was absent after an environment reset; `apt-get install
   postgresql-client` restores the DB gates.
+- The Docker daemon is not running after an environment reset, so
+  `verify-local-ci.sh --with-db` silently skips every `db:*` gate. Start it with
+  `sudo -n dockerd > /tmp/dockerd.log 2>&1 &` and reach it via `sudo -n docker`
+  (the socket is root:docker; the workspace user is not in that group). The DB
+  gates then run against the `avenize-local-ci-pg` container on port 55432,
+  database `test_avenize`.
 - `scripts/verify-production.sh` uses `APP_URL` for the SPA-shell check — point
   it at `https://app.avenize.com`, not the marketing host.
 

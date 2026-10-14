@@ -1,0 +1,63 @@
+# Reports Scope Verification — Issue #480 (P0-1, P0-2)
+
+Evidence-backed status for the Reports access-control and financial-correctness
+gaps. Each row states what was actually inspected or executed, not a
+certification. Verified against the local migrated database
+(`supabase/migrations` applied to PostgreSQL 17) and the frontend test suite.
+
+- Repository: `akinsify00511-cpu/fabric`
+- Branch: `openhands/reports-scope-verify` (base `origin/feat/all-user-experience-coverage` @ `eb7f60ae`)
+- Local CI: `scripts/verify-local-ci.sh --with-db` → PASS with BLOCKED entries
+  (only `edge functions`, blocked because `deno` is not installed locally).
+- Evidence directory: `.artifacts/local-ci-final`
+
+## P0-1 — Reports access control
+
+| Layer | Evidence | Status |
+| --- | --- | --- |
+| Route gate | `src/App.tsx` renders `mg('reports', <Reports/>)`; `RequireModule` gates on the server RPC `can_access_module(business_id, 'reports')`. | verified working |
+| Nav gate | `src/components/Shell.tsx` filters nav via `useAccessibleModules()` (same server RPC); `/app/reports` maps to tool key `reports`. | verified working |
+| Business scope | `src/pages/Reports.tsx` scopes every query by `staff.business_id` (the active membership from `get_current_membership()`), not by a client-supplied id. | verified working |
+| Database RLS | `tests/database/04_rls_attack_suite.sql` proves cross-tenant read/write denial for `deals`, `contacts`, `invoices` — extended in this change to also cover `tasks` and `payments`, the two other tables the Reports page aggregates by `business_id`. | fixed and tested |
+| Metric governance | `metric_definitions` + `calculate_business_metrics` (migration `086_metric_registry_and_engine.sql`) is the canonical governed engine; Reports uses plain business-scoped aggregates. | partial (see P1-19) |
+
+Negative control: with `ALTER TABLE public.tasks DISABLE ROW LEVEL SECURITY`
+applied, the new assertion fails —
+`FAIL - Owner A cannot read Business B tasks (expected {0}, got {1})` — then
+passes again once RLS is re-enabled. The test is not vacuous.
+
+Not yet verified (needs a live/staging Supabase): authenticated live journey
+per role (employee / team_lead) confirming the RPC grants/denies as the matrix
+intends, and export/drill-down paths that bypass `Reports.tsx`.
+
+## P0-2 — Invoice and payment timing
+
+| Item | Evidence | Status |
+| --- | --- | --- |
+| Canonical ledger | `payments` table carries the business-scoped payment ledger with an authoritative `date` column (verified via `\d public.payments` on the migrated database). | verified working |
+| Server-derived invoice totals | `create_invoice` / `record_invoice_payment` (migration `20260818140000`, hardened by `20260914172208`, `20261003000003`) recompute `amount_paid` + `balance` server-side from the stored total; the client never supplies `balance`. | verified working |
+| Payment idempotency | `record_invoice_payment` dedupes on `(business_id, invoice_id, reference)` and rejects `PAYMENT_REFERENCE_CONFLICT`. | verified working |
+| Period payment metric | `Reports.tsx` previously had no payment-date figure. Added "Payments received in period" sourced from invoice-linked `payments` records filtered by `payments.date` — the canonical payment date — instead of relying on invoice `updated_at`. | fixed and tested |
+| Invoice "paid in period" | Still uses invoice `updated_at` as a proxy; the `invoices` table has no dedicated `paid_at`. The UI now states this explicitly rather than implying a true payment date. | partial (blocked on schema) |
+
+Remaining dependency for the partial row: a server-maintained `invoices.paid_at`
+(or deriving the figure from the `payments` ledger) so "invoices marked paid in
+period" matches the canonical payment date. That is a schema change and should
+land with its own migration and regression test.
+
+## Tests executed
+
+- `tests/frontend/pages/reportsPeriodMetrics.test.ts` — 5 passed (4 pre-existing
+  + 1 new canonical-payment-metric assertion). Negative control against the
+  pre-fix source: the new assertion fails.
+- `tests/database/04_rls_attack_suite.sql` — passes with the two new cross-tenant
+  assertions; negative control fails as shown above.
+- Full gate suite: `typecheck` exit 0, `lint` exit 0, unit tests 1299 passed,
+  production build PASS, all database suites PASS.
+
+## Production verification (not yet performed)
+
+The exact deployed commit, applied migrations, and deployed Worker build were not
+confirmed against the live environment from this workspace. Production sign-off
+requires re-running the RLS attack suite against the live database and walking an
+authenticated per-role journey. Until then the rows above are local-verified only.
