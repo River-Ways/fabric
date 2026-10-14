@@ -40,8 +40,10 @@ BEGIN
   body := pg_get_functiondef(fn);
   IF position('auth.uid()' IN body) = 0
      OR position('platform_error_ingest_limits' IN body) = 0
-     OR position('v_count > 30' IN body) = 0 THEN
-    RAISE EXCEPTION 'FAIL: log_platform_error is missing caller identity or rate-limit enforcement';
+     OR position('v_count > 30' IN body) = 0
+     OR position('p_source <> ''frontend''' IN body) = 0
+     OR position('= ''critical''' IN body) = 0 THEN
+    RAISE EXCEPTION 'FAIL: log_platform_error is missing caller identity, source/severity restrictions, or rate-limit enforcement';
   END IF;
   RAISE NOTICE 'PASS: platform error ingest is scoped, rate-limited, and table access remains denied';
 END;
