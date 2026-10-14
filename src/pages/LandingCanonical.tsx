@@ -60,6 +60,7 @@ function useReveal() {
 export default function LandingCanonical() {
   const [open, setOpen] = useState(false)
   const [perspective, setPerspective] = useState(0)
+  const [selectedMapNode, setSelectedMapNode] = useState('customer')
   const perspectiveTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   useReveal()
 
@@ -205,8 +206,15 @@ export default function LandingCanonical() {
               <path className="av-map-path av-map-path--gold" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path av-map-path--gold" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
             </svg>
-            {mapNodes.map((node) => <article key={node.key} className={`av-map-node av-map-node--${node.key}`}><small>{node.label}</small><strong>{node.title}</strong><span>{node.detail}</span></article>)}
-            <article className="av-map-node av-map-node--decision"><small>Decision</small><strong>Approve the next move</strong><span>Avenize connects the customer, owner, work and money before the decision.</span></article>
+            {mapNodes.map((node) => <button key={node.key} type="button" aria-pressed={selectedMapNode === node.key} onClick={() => setSelectedMapNode(node.key)} className={`av-map-node av-map-node--${node.key}`} data-selected={selectedMapNode === node.key}>
+              <small>{node.label}<span className="av-map-node__hint">{selectedMapNode === node.key ? 'Selected' : 'Explore'}</span></small><strong>{node.title}</strong><span>{node.detail}</span>
+            </button>)}
+            <button type="button" aria-pressed={selectedMapNode === 'decision'} onClick={() => setSelectedMapNode('decision')} className="av-map-node av-map-node--decision" data-selected={selectedMapNode === 'decision'}><small>Decision<span className="av-map-node__hint">{selectedMapNode === 'decision' ? 'Selected' : 'Explore'}</span></small><strong>Approve the next move</strong><span>Avenize connects the customer, owner, work and money before the decision.</span></button>
+            <div className="av-map-insight" aria-live="polite">
+              <span className="av-map-insight__label"><Sparkles size={13} /> CONNECTION INSIGHT</span>
+              <strong>{selectedMapNode === 'customer' ? 'Every relationship has a next move.' : selectedMapNode === 'work' ? 'Projects reveal their dependencies.' : selectedMapNode === 'people' ? 'Accountability travels with the work.' : selectedMapNode === 'money' ? 'Financial impact stays connected.' : 'Decisions use the whole picture.'}</strong>
+              <p>{selectedMapNode === 'customer' ? 'Explore how a customer request connects to delivery, ownership and revenue.' : selectedMapNode === 'work' ? 'Follow milestones, blockers and owners without losing the customer context.' : selectedMapNode === 'people' ? 'See who owns the action, who approves it and what happens next.' : selectedMapNode === 'money' ? 'Connect invoices, commitments and costs to the work that created them.' : 'Bring customer, delivery, people and financial context into one decision.'}</p>
+            </div>
           </div>
 
           <div className="av-module-grid" data-home-reveal>
