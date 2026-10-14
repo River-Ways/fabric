@@ -1,11 +1,12 @@
 import { formatTime, formatDate, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { 
   BarChart3, Users, Activity, TrendingUp, Clock, 
   AlertTriangle, Eye, MousePointer, Search, Zap,
   Download, RefreshCw, MessageSquare, CreditCard, PieChart as PieChartIcon
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { getAdminAnalytics, getRecentEvents } from '../lib/eventTracker'
 import { BarChart, LineChart, PieChart } from '../lib/charts'
 
@@ -27,6 +28,9 @@ interface AnalyticsData {
 
 export default function AdminAnalytics() {
   const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const requestId = useRef(0)
   const isAdmin = useIsAdmin()
   const [loading, setLoading] = useState(true)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
@@ -37,14 +41,22 @@ export default function AdminAnalytics() {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (staff?.business_id) {
-      loadAnalytics()
+    if (businessId) {
+      void loadAnalytics()
+    } else if (!businessLoading) {
+      requestId.current += 1
+      setAnalytics(null)
+      setRecentEvents([])
+      setLoading(false)
+      setLoadError('Choose a business workspace to view analytics.')
     }
-  }, [staff?.business_id, timeRange])
+  }, [businessId, businessLoading, timeRange])
 
   async function loadAnalytics() {
-    if (!staff?.business_id) {
+    const currentRequest = ++requestId.current
+    if (!businessId) {
       setLoading(false)
+      setLoadError('Choose a business workspace to view analytics.')
       return
     }
     setLoading(true)
@@ -52,9 +64,11 @@ export default function AdminAnalytics() {
 
     try {
       const [analyticsData, eventsData] = await Promise.all([
-        getAdminAnalytics(staff.business_id, timeRange),
-        getRecentEvents(staff.business_id, 100),
+        getAdminAnalytics(businessId, timeRange),
+        getRecentEvents(businessId, 100),
       ])
+      // Discard a previous workspace/range response if the user changed context.
+      if (currentRequest !== requestId.current) return
 
       const eventsOverTime = calculateEventsOverTime(eventsData, timeRange)
       setAnalytics({
@@ -71,10 +85,11 @@ export default function AdminAnalytics() {
       }
       setRecentEvents(eventsData)
     } catch (error) {
+      if (currentRequest !== requestId.current) return
       console.error('[AdminAnalytics] Failed to load analytics', error)
       setLoadError('Analytics could not be loaded right now. Please retry.')
     } finally {
-      setLoading(false)
+      if (currentRequest === requestId.current) setLoading(false)
     }
   }
 
