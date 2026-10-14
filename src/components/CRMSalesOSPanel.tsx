@@ -1,6 +1,6 @@
 import { ArrowRight, Brain, CheckCircle2, Clock3, MessageCircle, Radar, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { formatCurrency } from '../lib/format'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
 
@@ -33,14 +33,20 @@ export default function CRMSalesOSPanel() {
   const [issues, setIssues] = useState<ForecastIssue[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const requestId = useRef(0)
 
   const load = useCallback(async () => {
+    const currentRequest = ++requestId.current
     if (!activeBusinessId) {
       setSignals([])
       setIssues([])
+      setLoadError(false)
       setLoading(false)
       return
     }
+    // Do not leave the previous tenant's sales context visible during a switch.
+    setSignals([])
+    setIssues([])
     setLoading(true)
     setLoadError(false)
     try {
@@ -59,15 +65,17 @@ export default function CRMSalesOSPanel() {
       ])
       const failed = [signalsResult.error, issuesResult.error].filter(Boolean)
       if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
+      if (currentRequest !== requestId.current) return
       setSignals((signalsResult.data ?? []) as Signal[])
       setIssues((issuesResult.data ?? []) as ForecastIssue[])
     } catch (error) {
+      if (currentRequest !== requestId.current) return
       console.error('[CRMSalesOSPanel] Failed to load CRM sales signals', error)
       setLoadError(true)
       setSignals([])
       setIssues([])
     } finally {
-      setLoading(false)
+      if (currentRequest === requestId.current) setLoading(false)
     }
   }, [activeBusinessId])
 
