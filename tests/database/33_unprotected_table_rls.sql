@@ -59,6 +59,47 @@ BEGIN
   RAISE EXCEPTION 'TEST FAIL: % -- call was NOT denied', p_description;
 END $$;
 
+-- A client role must not be able to read a deny-all table. Either shape is
+-- correct: the role lacks the table privilege outright (a hard
+-- `insufficient_privilege`), or RLS filters every row (an empty result). What
+-- must never happen is a row coming back.
+CREATE OR REPLACE FUNCTION tests.assert_no_client_read(p_table text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_n int;
+BEGIN
+  BEGIN
+    EXECUTE format('SELECT count(*) FROM public.%I', p_table) INTO v_n;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'ok (denied): %', p_description;
+      RETURN;
+  END;
+  IF v_n <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: % -- read returned % row(s)', p_description, v_n;
+  END IF;
+  RAISE NOTICE 'ok (empty): %', p_description;
+END $$;
+
+-- A client role must not be able to mutate a deny-all table. As above, either a
+-- hard permission error or zero affected rows is acceptable; a changed row is not.
+CREATE OR REPLACE FUNCTION tests.assert_no_client_write(p_stmt text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_n int;
+BEGIN
+  BEGIN
+    EXECUTE p_stmt;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'ok (denied): %', p_description;
+      RETURN;
+  END;
+  IF v_n <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: % -- write touched % row(s)', p_description, v_n;
+  END IF;
+  RAISE NOTICE 'ok (empty): %', p_description;
+END $$;
+
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
@@ -170,35 +211,25 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- GROUP 3: platform-global config tables deny `authenticated`. RLS enabled with
--- no policy yields an empty result set (and zero-row writes), not an error.
+-- GROUP 3: platform-global config tables deny `authenticated`. Either the role
+-- lacks the privilege outright, or RLS yields an empty result set; a returned
+-- row is the failure in both shapes.
 -- ---------------------------------------------------------------------------
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.health_metric_map) = 0,
+SELECT tests.assert_no_client_read('health_metric_map',
   'authenticated reads no rows from health_metric_map');
 
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.intelligence_notification_log) = 0,
+SELECT tests.assert_no_client_read('intelligence_notification_log',
   'authenticated reads no rows from intelligence_notification_log');
 
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.avenize_country_rules) = 0,
+SELECT tests.assert_no_client_read('avenize_country_rules',
   'authenticated reads no rows from avenize_country_rules');
 
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.avenize_country_localizations) = 0,
+SELECT tests.assert_no_client_read('avenize_country_localizations',
   'authenticated reads no rows from avenize_country_localizations');
 
-DO $$
-DECLARE v_n int;
-BEGIN
-  UPDATE public.avenize_country_rules SET rule_value = '{"tampered": true}'::jsonb WHERE is_active;
-  GET DIAGNOSTICS v_n = ROW_COUNT;
-  IF v_n <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: authenticated rewrote % avenize_country_rules rows', v_n;
-  END IF;
-  RAISE NOTICE 'ok: authenticated cannot rewrite avenize_country_rules for every tenant';
-END $$;
+SELECT tests.assert_no_client_write(
+  $stmt$ UPDATE public.avenize_country_rules SET rule_value = '{"tampered": true}'::jsonb WHERE is_active $stmt$,
+  'authenticated cannot rewrite avenize_country_rules for every tenant');
 
 -- ---------------------------------------------------------------------------
 -- GROUP 4: positive control. Business A's owner still sees business A's rows,
