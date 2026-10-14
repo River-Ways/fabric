@@ -194,6 +194,7 @@ if [ "$WITH_DB" = "1" ]; then
         08_security_event_isolation
         09_trigger_field_resolution
         25_staff_active_flag_consistency
+        26_staff_active_flag_migration_reconcile
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

@@ -51,9 +51,42 @@ Because the trigger keeps the flags equal, the fail-open `COALESCE` in the other
 fifteen functions can no longer observe a divergent pair; `get_current_membership()`
 is additionally hardened in its own right.
 
-Regression test: `tests/database/25_staff_active_flag_consistency.sql`, five
-groups, wired into `scripts/verify-local-ci.sh`. Negative control fails pre-fix
-with `TEST FAIL: INSERT left active=f is_active=t` (exit 3) and passes post-fix.
+Regression tests:
+- `tests/database/25_staff_active_flag_consistency.sql` — five groups, wired into
+  `scripts/verify-local-ci.sh`. Negative control fails pre-fix with
+  `TEST FAIL: INSERT left active=f is_active=t` (exit 3) and passes post-fix.
+- `tests/database/26_staff_active_flag_migration_reconcile.sql` — four groups,
+  wired into `scripts/verify-local-ci.sh`. Seeds the pre-migration state (divergent
+  rows written with the trigger disabled), proves the drift is real and that the
+  vulnerable fail-open read reports a deactivated row as active, then re-executes
+  the **actual migration file** via `\ir` and proves it reconciles every pattern.
+  Negative control (reconciliation block removed from the migration) fails with
+  `TEST FAIL: row df000000-…-0001 not reconciled (active=f, is_active=t, expected f)`
+  (exit 3); restored, all four groups pass.
+
+### Migration-time reconciliation (added after review)
+
+The earlier `20261008202000` backfilled `is_active = active` **once**, and its sync
+trigger fired `BEFORE UPDATE` only. Between that migration and this closure, an
+INSERT could still leave the flags divergent, and the new trigger cannot repair a
+row that is already bad. The closure migration therefore now runs a set-based
+reconciliation **before** the trigger is (re)created:
+
+```
+UPDATE public.staff
+   SET active    = COALESCE(active, true) AND COALESCE(is_active, true),
+       is_active = COALESCE(active, true) AND COALESCE(is_active, true)
+ WHERE active IS DISTINCT FROM is_active;
+```
+
+Documented rule: both flags take `COALESCE(active,true) AND COALESCE(is_active,true)`
+— the **exact predicate `get_current_staff()` already uses** to decide access. Using
+that predicate means reconciliation never changes an authorization decision the
+helper makes; it only makes the two stored columns agree with it. Deactivation is
+authoritative (either flag explicitly false → both false); a legacy all-NULL pair
+normalises to true, matching the COALESCE default; no NULLs remain. The migration
+asserts no divergent pair remains and raises otherwise, so a silent regression fails
+the migration rather than the next request.
 
 ### Lifecycle matrix (source review; live checks blocked)
 
@@ -114,12 +147,13 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 | Default branch | `main` @ `59305f8e` | verified (read-only) |
 | PR #479 | open, head `feat/all-user-experience-coverage`, base `main` | verified (read-only) |
 | PR #481 | open draft, head `openhands/reports-scope-verify` → `ded137b1`, base `feat/all-user-experience-coverage` | verified (read-only) |
-| Repo migration chain | applies 444/444 cleanly locally | verified (local) |
+| Repo migration chain | applies 445/445 cleanly locally | verified (local) |
 | Cloudflare Worker name/route (from `wrangler.json`): `avenize`, routes `avenize.com` + `app.avenize.com`, assets `./dist`, `compatibility_date 2026-09-17` | repo config only | partial |
 | `avenize.com` reachable | HTTP/2 200, Cloudflare, `cf-cache-status: HIT`, HSTS + CSP + COOP/CORP present | verified (read-only, 2026-10-14) |
 | `app.avenize.com` reachable | HTTP/2 307 → `/app`, `server: cloudflare` | verified (read-only, 2026-10-14) |
 | Served production asset identity | live `/app` HTML references `assets/index-CNSjG6rw.js`; a local build of the review branch produces `assets/index-Bl0Xc-Ge.js` — **different bundle**, so production is not serving the review branch | verified (read-only) |
 | Active Worker deployment version and the commit/build it was produced from | `CLOUDFLARE_API_TOKEN` absent; `wrangler versions list` needs auth | blocked |
+| Cloudflare Git-integration build for Worker `fabric`, commit `2b3d1d0b` | ❌ **Deployment failed** (PR #481 bot comment, 2026-10-14 12:25 UTC) | verified (read-only) |
 | Supabase project/environment identity and applied migration head | `SUPABASE_ACCESS_TOKEN` / service key absent | blocked |
 | Deployed Edge Function versions; scheduled/background jobs | needs project access | blocked |
 | Authenticated production smoke (sign-in, business switch, reports scope, permitted/denied) | needs credentials + a non-destructive lane | blocked |

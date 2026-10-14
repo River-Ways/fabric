@@ -25,9 +25,33 @@
 -- own right so a drifted row cannot resurrect access even if one is introduced
 -- by a future path that bypasses the trigger.
 --
--- Idempotent: CREATE OR REPLACE / DROP TRIGGER IF EXISTS.
+-- This migration also reconciles rows that drifted in the interval between
+-- 20261008202000 (which backfilled the columns once and only guarded UPDATE)
+-- and this file. The trigger alone cannot repair a row that is already bad.
+--
+-- Idempotent: the reconciliation is a set-based UPDATE that is a no-op once the
+-- flags agree, and the rest is CREATE OR REPLACE / DROP TRIGGER IF EXISTS.
 
--- ---------- 1. keep the flags equal on INSERT as well as UPDATE ----------
+-- ---------- 1. reconcile rows that drifted before this migration ----------
+-- Canonical rule: both flags take the value get_current_staff() already uses to
+-- decide access, COALESCE(active,true) AND COALESCE(is_active,true). Using that
+-- exact predicate means reconciliation never changes an authorization decision
+-- that helper makes -- it only makes the two stored columns agree with it.
+--
+-- Deactivation is authoritative: a row with either flag explicitly false lands
+-- on false. A row with both NULL (legacy unset) lands on true, matching the
+-- COALESCE default. No NULLs remain afterwards.
+--
+-- Drop the old trigger first so the reconciliation is not subject to the
+-- UPDATE-only trigger's per-flag rewrite while it runs.
+DROP TRIGGER IF EXISTS trg_staff_active_flag_sync ON public.staff;
+
+UPDATE public.staff
+   SET active    = COALESCE(active, true) AND COALESCE(is_active, true),
+       is_active = COALESCE(active, true) AND COALESCE(is_active, true)
+ WHERE active IS DISTINCT FROM is_active;
+
+-- ---------- 2. keep the flags equal on INSERT as well as UPDATE ----------
 CREATE OR REPLACE FUNCTION public.sync_staff_active_flag()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -44,17 +68,11 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- INSERT has no OLD. Never create a row whose two flags disagree, and never
-  -- let a supplied deactivation be overridden by the other column's default.
-  IF NEW.active IS DISTINCT FROM NEW.is_active THEN
-    IF NEW.active = false OR NEW.is_active = false THEN
-      NEW.active := false;
-      NEW.is_active := false;
-    ELSE
-      NEW.active := COALESCE(NEW.active, NEW.is_active);
-      NEW.is_active := NEW.active;
-    END IF;
-  END IF;
+  -- INSERT has no OLD. Always land on an explicit, equal pair using the same
+  -- canonical rule as the reconciliation above, so a supplied deactivation is
+  -- honoured and a missing flag is normalised rather than left NULL.
+  NEW.active    := COALESCE(NEW.active, true) AND COALESCE(NEW.is_active, true);
+  NEW.is_active := NEW.active;
   RETURN NEW;
 END;
 $fn$;
@@ -64,7 +82,7 @@ CREATE TRIGGER trg_staff_active_flag_sync
   BEFORE INSERT OR UPDATE ON public.staff
   FOR EACH ROW EXECUTE FUNCTION public.sync_staff_active_flag();
 
--- ---------- 2. fail-closed membership resolver ----------
+-- ---------- 3. fail-closed membership resolver ----------
 -- Signature unchanged: the client still receives a row so it can tell a
 -- deactivated member apart from a non-member, but is_active now reflects the
 -- fail-closed rule instead of returning TRUE for a half-deactivated row.
@@ -84,12 +102,21 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_current_membership() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_current_membership() TO authenticated;
 
--- ---------- 3. verify ----------
+-- ---------- 4. verify ----------
 DO $verify$
 DECLARE
   v_def TEXT;
   v_tg  INTEGER;
+  v_drift BIGINT;
 BEGIN
+  -- The reconciliation must leave no divergent pair behind.
+  SELECT count(*) INTO v_drift
+  FROM public.staff
+  WHERE active IS DISTINCT FROM is_active;
+  IF v_drift <> 0 THEN
+    RAISE EXCEPTION 'reconciliation left % staff row(s) with divergent active flags', v_drift;
+  END IF;
+
   SELECT count(*) INTO v_tg
   FROM pg_trigger
   WHERE tgrelid = 'public.staff'::regclass
