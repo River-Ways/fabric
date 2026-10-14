@@ -13,6 +13,10 @@ describe('Reports period metrics are labelled honestly', () => {
     expect(src).not.toContain('${stats.completedTasks}/${stats.totalTasks}')
   })
 
+  it('does not hide completions for tasks created before the selected period', () => {
+    expect(src).toMatch(/stats\.totalTasks===0&&stats\.completedTasks===0&&stats\.dealsWon===0/)
+  })
+
   it('rejects a reversed date range before issuing report queries', () => {
     const guard = src.indexOf('if(from>to)')
     const queries = src.indexOf("supabase.from('deals')")
