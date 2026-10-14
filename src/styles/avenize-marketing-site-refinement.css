@@ -11,15 +11,18 @@
 .av-marketing-nav__link {
   min-height: 40px; display: inline-flex; align-items: center;
   padding: 0 12px; border-radius: 9px; font-size: 13px;
+  transition: color .2s ease, background .2s ease, transform .2s ease;
 }
-.av-marketing-nav__link:hover { background: #f0f2ef; }
+.av-marketing-nav__link:hover { background: #f0f2ef; transform: translateY(-1px); }
 .av-marketing-nav__cta {
   min-height: 42px; display: inline-flex; align-items: center; gap: 8px;
   padding: 0 16px; border-radius: 10px; font-size: 12px; font-weight: 700;
   box-shadow: none !important;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
+.av-marketing-nav__cta:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(17,24,39,.12) !important; }
 .av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid rgba(17,24,39,.09); border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(17,24,39,.08); }
-.av-marketing-mobile-menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; }
+.av-marketing-mobile-menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; transition: background .18s ease; }
 .av-marketing-mobile-menu > *:hover { background: #f4f5f3; }
 .av-pricing-page { background: #fbfbfa !important; }
 .av-pricing-page main > section:first-child {
@@ -31,21 +34,27 @@
   max-width: 820px; font-size: clamp(2.65rem,5.4vw,4.65rem);
   line-height: 1.02; letter-spacing: -.06em; font-weight: 680;
 }
-.av-pricing-page main > section:first-child p {
-  line-height: 1.75;
-}
+.av-pricing-page main > section:first-child p { line-height: 1.75; }
 .av-pricing-page main > section:nth-child(2) { background: #fbfbfa; }
 .av-pricing-page main > section:nth-child(2) article {
+  position: relative; overflow: hidden;
   border-radius: 18px !important; box-shadow: 0 4px 18px rgba(17,24,39,.035) !important;
-  transition: border-color 160ms ease, box-shadow 160ms ease !important;
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease !important;
+  animation: av-marketing-card-arrive .55s cubic-bezier(.2,.7,.2,1) both;
 }
+.av-pricing-page main > section:nth-child(2) article:nth-child(2) { animation-delay: 70ms; }
+.av-pricing-page main > section:nth-child(2) article:nth-child(3) { animation-delay: 140ms; }
 .av-pricing-page main > section:nth-child(2) article:hover {
-  transform: none !important; box-shadow: 0 10px 28px rgba(17,24,39,.065) !important;
+  transform: translateY(-3px) !important; box-shadow: 0 12px 30px rgba(17,24,39,.075) !important;
 }
 .av-pricing-page main > section:nth-child(2) article h3 { font-size: 20px; letter-spacing: -.035em; }
 .av-pricing-page main > section:nth-child(2) article .text-3xl { letter-spacing: -.055em; }
 .av-pricing-page main > section:nth-child(2) article a,
-.av-pricing-page main > section:nth-child(2) article button { border-radius: 10px; }
+.av-pricing-page main > section:nth-child(2) article button {
+  border-radius: 10px; transition: transform .18s ease, box-shadow .18s ease;
+}
+.av-pricing-page main > section:nth-child(2) article a:hover,
+.av-pricing-page main > section:nth-child(2) article button:hover { transform: translateY(-1px); }
 .av-pricing-page main > section:nth-child(2) > div > div:last-child {
   border-radius: 14px; border-color: rgba(17,24,39,.09);
 }
@@ -53,11 +62,34 @@
 .av-pricing-page main > section:nth-child(3) h2 { letter-spacing: -.045em; font-weight: 670; }
 .av-pricing-page main > section:nth-child(3) .divide-y { border-color: rgba(17,24,39,.09); }
 .av-pricing-page main > section:nth-child(3) .divide-y > div { padding-block: 5px; }
-.av-pricing-page main > section:nth-child(3) .divide-y button { min-height: 56px; }
+.av-pricing-page main > section:nth-child(3) .divide-y button {
+  min-height: 56px; transition: color .18s ease, background .18s ease;
+}
+.av-pricing-page main > section:nth-child(3) .divide-y button:hover { color: #171a19; background: rgba(17,24,39,.018); }
 .av-pricing-page footer { background: #fbfbfa !important; border-color: rgba(17,24,39,.09) !important; }
 .av-pricing-page footer > div { border-color: rgba(17,24,39,.07) !important; }
 [data-avenize-surface="public"] :is(a,button):focus-visible {
   outline: 2px solid var(--av-primary, #111214); outline-offset: 3px;
+}
+@keyframes av-marketing-card-arrive {
+  from { opacity: .65; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Interaction is an Avenize standard: tactile feedback, restrained motion,
+   visible keyboard focus, and no motion dependency for comprehension. */
+[data-avenize-surface="public"] :is(a,button,[role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-avenize-surface="public"] :is(a,button,[role="button"]):active {
+  transform: scale(.99);
+}
+[data-avenize-surface="public"] :is(input,select,textarea) {
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+[data-avenize-surface="public"] :is(input,select,textarea):focus-visible {
+  outline: none;
+  border-color: rgba(36,55,43,.58);
+  box-shadow: 0 0 0 3px rgba(115,145,121,.15);
 }
 @media (max-width: 767px) {
   .av-marketing-nav { padding-block: 6px !important; }
@@ -67,5 +99,12 @@
   .av-pricing-page main > section:nth-child(2) article { padding: 22px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .av-marketing-nav, .av-marketing-nav *, .av-pricing-page * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .av-marketing-nav, .av-marketing-nav *, .av-pricing-page *,
+  [data-avenize-surface="public"] * {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .av-pricing-page main > section:nth-child(2) article { animation: none !important; }
 }
