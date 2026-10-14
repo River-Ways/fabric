@@ -72,7 +72,30 @@ export default class ErrorBoundary extends Component<Props, State> {
       console.error('[ErrorBoundary] Sentry capture failed', reportingError)
     }
 
-    // Persist a compact, tenant-scoped diagnostic event for later investigation.
+    // React-boundary errors do not reach window.onerror, so explicitly send
+    // them to the platform error feed as well as tenant analytics. The server
+    // validates tenant attribution, limits ingest volume, and swallows failures.
+    try {
+      const clientEventId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(errorId)
+        ? errorId
+        : undefined
+      void import('../lib/businessOS').then(({ logPlatformError }) => {
+        logPlatformError({
+          source: 'frontend',
+          severity: 'error',
+          message: `React render error: ${error.name}: ${error.message}`.slice(0, 1000),
+          sourceDetail: `react_error_boundary route=${page}; error_id=${errorId}`.slice(0, 500),
+          stack: `${error.stack || ''}\n${String(errorInfo?.componentStack || '')}`.slice(0, 4000),
+          clientEventId,
+        })
+      }).catch((reportingError) => {
+        console.warn('[ErrorBoundary] Platform error ingest unavailable', reportingError)
+      })
+    } catch (reportingError) {
+      console.warn('[ErrorBoundary] Platform error ingest unavailable', reportingError)
+    }
+
+    // Persist a compact, tenant-scoped diagnostic event for analytics.
     // The database RPC derives the authenticated user's business and rejects
     // cross-tenant attribution; reporting remains best-effort for signed-out pages.
     try {
