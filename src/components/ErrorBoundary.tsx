@@ -93,7 +93,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         },
         p_duration_ms: null,
         p_session_id: null,
-      }).then(({ error: telemetryError }) => {
+      } as any).then(({ error: telemetryError }) => {
         if (telemetryError) console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError.message)
       }).catch((telemetryError) => {
         console.warn('[ErrorBoundary] Server-side diagnostic capture unavailable', telemetryError)
