@@ -47,6 +47,32 @@ Security advisory index: https://github.com/1Panel-dev/MaxKB/security/advisories
 
 Use synthetic, non-sensitive documents for the first proof of concept. Do not upload real customer, financial, payroll, HR, or cross-tenant records during initial evaluation.
 
+## No-new-spend hosting assessment (October 2026)
+
+Do not assume a free app-hosting tier is suitable for a persistent MaxKB service.
+
+### Candidate A — Oracle Cloud Infrastructure Always Free (best hosted POC candidate, subject to availability)
+
+- Official Always Free compute currently documents up to 2 OCPUs and 12 GB RAM for the Ampere A1 allowance, plus up to 200 GB block-volume storage across the tenancy. This is below MaxKB's published 4-core recommendation, although RAM and storage may be sufficient for a small synthetic-data experiment.
+- A1 host capacity is not guaranteed in every region. Provision only resources explicitly marked **Always Free eligible**; do not rely on the temporary trial credit. Apply account budget/usage controls and verify the estimated cost is zero before creating resources.
+- This is a candidate for a low-volume, synthetic-data proof of concept only—not a production SLA or customer-data host. Confirm that the selected MaxKB release and all container images support ARM64 before attempting installation.
+- Official limits: https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
+
+### Candidate B — Hugging Face Spaces
+
+Not a reliable free MaxKB host. Current documentation says Docker/Gradio compute Spaces on CPU Basic require a paid plan, and default disk is not persistent. Do not use it for a stateful MaxKB database.
+- References: https://huggingface.co/docs/hub/spaces-overview and https://huggingface.co/docs/hub/main/en/spaces-config-reference
+
+### Candidate C — existing machine
+
+If the team already controls an always-on Linux machine with Docker and enough disk/RAM, a private lab install can avoid a new hosting bill. Keep it private, use synthetic data, and do not expose the admin interface directly to the internet. This is not an option until an existing machine is confirmed.
+
+### Candidate D — no MaxKB host at all
+
+If no eligible server already exists and Oracle Free is unavailable or unsuitable, defer hosting MaxKB. Implement the first document-Q&A experience with Avenize's existing Supabase/Ask Avenize infrastructure and a minimal document retrieval layer, or keep this adapter disabled until a genuinely zero-cost host is available. This avoids introducing an unverified free-tier dependency into the production path.
+
+No provider account has been created, no resources have been provisioned, and no costs have been incurred by this repository change.
+
 ## Rollout plan
 
 1. Deploy a reviewed MaxKB release in an isolated environment with private networking, TLS, strong non-default secrets, restricted admin access, and backups.
