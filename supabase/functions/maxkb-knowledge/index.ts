@@ -168,13 +168,18 @@ Deno.serve(async (req: Request) => {
           content: typeof item?.content === 'string' ? item.content.slice(0, 500) : undefined,
         }))
       : []
+    // copilot_messages.sources is TEXT[], not JSONB. Store labels only there;
+    // richer source metadata is returned to the caller when MaxKB provides it.
+    const sourceLabels = sources
+      .map((item: { title?: string }) => item.title ? `MaxKB document: ${item.title}` : '')
+      .filter((label: string) => Boolean(label)) as string[]
 
     // This endpoint is explicitly document Q&A. It never runs tools or writes
     // to CRM/finance/HR/project records. Answers must still be treated as
     // untrusted text by clients; document text can contain prompt injection.
     const { error: logError } = await service.from('copilot_messages').insert([
       { business_id: staff.business_id, user_id: user.id, role: 'user', content: question, provider: 'maxkb', context_snapshot: { feature: 'maxkb-knowledge' } },
-      { business_id: staff.business_id, user_id: user.id, role: 'assistant', content: safeAnswer, provider: 'maxkb', sources, intent: 'document_knowledge', context_snapshot: { feature: 'maxkb-knowledge', duration_ms: Date.now() - started } },
+      { business_id: staff.business_id, user_id: user.id, role: 'assistant', content: safeAnswer, provider: 'maxkb', sources: sourceLabels, intent: 'document_knowledge', context_snapshot: { feature: 'maxkb-knowledge', duration_ms: Date.now() - started } },
     ])
     if (logError) {
       console.error('[maxkb-knowledge] Conversation log failed')
