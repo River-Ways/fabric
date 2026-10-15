@@ -68,6 +68,7 @@ describe('marketing landing excellence contract', () => {
 
 
 describe('calm homepage design refinement', () => {
+  const landing = readFileSync(landingPath, 'utf8')
   const motion = readFileSync(motionPath, 'utf8')
 
   it('keeps the homepage hero restrained and responsive', () => {
