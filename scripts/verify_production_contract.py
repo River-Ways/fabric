@@ -60,10 +60,26 @@ def signature_body(signature):
     return body
 
 
-def rpc_exists(base, name, key, signatures):
+def rpc_status(base, name, key, signatures):
+    """Return (exists, drift) for an RPC.
+
+    exists: True | False | None (None = not confirmable without a service key).
+    drift:  None, or a dict naming the manifest signature(s) and the live
+            parameter list when the function exists under a DIFFERENT signature.
+
+    A function that resolves under one of its recorded signatures is present and
+    correct. A function that resolves under NO recorded signature but whose
+    PGRST202 hint names itself exists with a different arity — that is
+    signature drift, and it is reported rather than silently accepted. This
+    matters because PostgREST resolves named arguments by name: a live overload
+    whose parameter names are a subset of the canonical signature makes the
+    frontend call fail with "not unique / could not choose a best candidate",
+    which a presence-only check cannot see.
+    """
     candidates = signatures or [""]
     saw_schema_miss = False
     saw_known_signature = False
+    live_params = None
     for signature in candidates:
         if (signature or "").strip():
             saw_known_signature = True
@@ -73,37 +89,47 @@ def rpc_exists(base, name, key, signatures):
             continue
         lower = body.lower()
         if code == 404 and "not found" in lower:
-            return False
+            return False, None
         # A non-schema error (400/401/403/409/500) means PostgREST resolved the
         # function and began processing it. Business/RLS validation is not a
         # schema-missing condition and must not be reported as missing.
         if '"pgrst202"' not in lower and not ("no matches" in lower and "schema cache" in lower):
-            return True
+            return True, None
         saw_schema_miss = True
         # PGRST202 carries a `hint` naming a near-match. When it names THIS
         # function, the function exists but under a different signature than the
-        # manifest recorded — present, not missing. A hint naming a different
-        # function, or no hint at all, means no overload of this name resolved.
-        # Only the `hint` field is consulted: the `message` field always contains
-        # the requested name, so matching it would report every miss as present.
-        hint = re.search(r'"hint"\s*:\s*"[^"]*?public\.([a-zA-Z0-9_]+)', body)
+        # manifest recorded. Only the `hint` field is consulted: the `message`
+        # field always contains the requested name, so matching it would report
+        # every miss as present.
+        hint = re.search(r'"hint"\s*:\s*"[^"]*?public\.([a-zA-Z0-9_]+)\(([^)]*)\)', body)
         if hint and hint.group(1) == name:
-            return True
+            live_params = hint.group(2).strip()
+
+    if live_params is not None:
+        # Exists, but under no recorded signature.
+        return True, {"manifest": [s for s in candidates if (s or "").strip()],
+                      "live_params": live_params}
 
     # The OpenAPI surface can confirm the RPC when a service-role key is present.
     confirmed = openapi_has_rpc(base, name, key)
     if confirmed is True:
-        return True
+        return True, None
     if confirmed is False:
-        return False
+        return False, None
     # Every candidate resolved to "no matches in the schema cache" with no hint
     # naming this function — the authoritative absent-function signal. When the
     # probe body came from a canonical (non-empty) manifest signature, the
     # absence is confirmed: the parameter names PostgREST searched for are the
     # real ones. An unknown signature, or an unreachable endpoint, stays UNKNOWN.
     if saw_schema_miss and saw_known_signature:
-        return False
-    return None
+        return False, None
+    return None, None
+
+
+def rpc_exists(base, name, key, signatures):
+    """Back-compat wrapper: presence only, drift folded into the boolean."""
+    exists, _drift = rpc_status(base, name, key, signatures)
+    return exists
 
 
 def table_exists(base, name, key):
@@ -176,10 +202,11 @@ def main():
     for obj in objects:
         kind, name = obj["kind"], obj["name"]
         entry = {"kind": kind, "name": name, "defined_in": obj["defined_in"], "security_sensitive": obj["security_sensitive"], "classification": None}
+        drift = None
         if kind in ("table", "view"):
             exists = table_exists(base, name, key)
         elif kind == "function":
-            exists = rpc_exists(base, name, key, obj.get("signatures"))
+            exists, drift = rpc_status(base, name, key, obj.get("signatures"))
         elif kind == "bucket":
             if not service_key:
                 exists = None
@@ -199,7 +226,12 @@ def main():
             exists = None
 
         if exists is True:
-            results["ok"].append(entry)
+            if drift:
+                entry["classification"] = "SIGNATURE_DRIFT"
+                entry["drift"] = drift
+                results["drift"].append(entry)
+            else:
+                results["ok"].append(entry)
         elif exists is None:
             entry["classification"] = "UNREACHABLE"
             results["unknown"].append(entry)
@@ -230,6 +262,12 @@ def main():
         print("\nMissing objects:")
         for m in results["missing"][:40]:
             print(f"  [{m['classification']}] {m['kind']} {m['name']} <- {m['defined_in']}")
+    if results["drift"]:
+        print("\nSignature drift (function exists under a different signature):")
+        for d in results["drift"][:40]:
+            print(f"  function {d['name']}")
+            print(f"    manifest: {', '.join(d['drift']['manifest']) or '(none recorded)'}")
+            print(f"    live    : {d['drift']['live_params'] or '(no parameters)'}")
     print(f"\nRESULT: {'CONTRACT HOLDS' if failed == 0 and all(e['deployed'] for e in edge_results) else 'CONTRACT BROKEN'}")
     return 0 if failed == 0 else 1
 

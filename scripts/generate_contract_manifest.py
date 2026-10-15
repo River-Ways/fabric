@@ -79,13 +79,38 @@ def extract_balanced_args(text: str, start: int) -> str:
 def iter_function_defs(text: str):
     for m in RE_FUNCTION_HEAD.finditer(text):
         yield m.group(1), extract_balanced_args(text, m.end())
+
+
+RE_DROP_HEAD = re.compile(
+    r"drop\s+(table|view|function)\s+(?:if\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    re.IGNORECASE,
+)
+
+
+def iter_drop_defs(text: str):
+    """Yield (kind, name, signature) for each DROP statement.
+
+    `signature` is the parenthesised argument list when the DROP names one, and
+    None when it does not. A DROP FUNCTION with a signature removes exactly that
+    overload; a bare DROP FUNCTION removes every overload. The two must not be
+    conflated: several functions in this chain legitimately have more than one
+    overload (e.g. transition_demand), so popping the whole name on a
+    single-overload drop erased a definition that is still present.
+    """
+    for m in RE_DROP_HEAD.finditer(text):
+        kind, name = m.group(1).lower(), m.group(2)
+        signature = None
+        if kind == "function":
+            rest = text[m.end():]
+            probe = re.match(r"\s*\(", rest)
+            if probe:
+                signature = extract_balanced_args(text, m.end() + probe.end())
+        yield kind, name, signature
+
+
 RE_BUCKET = re.compile(
     r"insert\s+into\s+storage\.buckets[^;]*?values\s*\(\s*'([a-zA-Z0-9_-]+)'",
     re.IGNORECASE | re.DOTALL,
-)
-RE_DROP = re.compile(
-    r"drop\s+(table|view|function)\s+(?:if\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
-    re.IGNORECASE,
 )
 RE_LINE_COMMENT = re.compile(r"--[^\n]*")
 RE_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
@@ -176,14 +201,27 @@ def parse_migrations():
         except OSError:
             continue
         text = strip_sql_comments(text)
-        for m in RE_DROP.finditer(text):
-            kind, name = m.group(1).lower(), m.group(2)
+        for kind, name, signature in iter_drop_defs(text):
             if kind == "table":
                 tables.pop(name, None)
             elif kind == "view":
                 views.pop(name, None)
             elif kind == "function":
-                functions.pop(name, None)
+                entry = functions.get(name)
+                if entry is None:
+                    continue
+                if signature is None:
+                    # A bare DROP FUNCTION removes every overload of the name.
+                    functions.pop(name, None)
+                else:
+                    # A DROP FUNCTION with a signature removes exactly that
+                    # overload. Dropping the whole name instead would erase
+                    # overloads that are still defined (the transition_demand
+                    # case), making the manifest disagree with the database.
+                    sig = normalize_signature(signature)
+                    entry["signatures"] = [s for s in entry["signatures"] if s != sig]
+                    if not entry["signatures"]:
+                        functions.pop(name, None)
         for m in RE_TABLE.finditer(text):
             name = m.group(1)
             if name.startswith(SKIP_TABLE_PREFIXES):
