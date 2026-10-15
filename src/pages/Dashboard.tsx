@@ -116,7 +116,7 @@ export default function Dashboard() {
             : /project|delivery/.test(jobTitle) && isToolActive('projects')
               ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
               : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
-  const [mode, setMode] = useState<Mode>('overview')
+  const [mode, setMode] = useState<Mode>(isPrivileged ? 'overview' : 'focus')
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
@@ -318,13 +318,43 @@ export default function Dashboard() {
         hint: 'Your team\'s deliverables and blockers surface first.',
       }
     }
-    // staff / default — focus on their own work.
+    // Functional job cues shape the starting focus only when the matching
+    // tool is already authorized and active. Job title never grants access.
+    if (/finance|accounting|bookkeep|payroll/.test(jobTitle) && hasFinance) {
+      return {
+        label: 'Finance focus',
+        metric: { label: 'Overdue invoices', value: stats.overdueInvoices, change: 0 },
+        hint: 'Keep invoice follow-up and money-related work moving.',
+      }
+    }
+    if (/sales|account executive|business development/.test(jobTitle) && hasCRM) {
+      return {
+        label: 'Sales focus',
+        metric: { label: 'Open pipeline', value: stats.pipeline, change: 0 },
+        hint: 'Keep customer follow-ups and deals from going quiet.',
+      }
+    }
+    if (/project|delivery/.test(jobTitle) && hasProjects) {
+      return {
+        label: 'Project focus',
+        metric: { label: 'Active projects', value: stats.activeProjects, change: 0 },
+        hint: 'Keep deliverables, deadlines and blockers visible.',
+      }
+    }
+    if (/human resources|\\bhr\\b|people|recruit/.test(jobTitle) && hasPeople) {
+      return {
+        label: 'People focus',
+        metric: { label: 'People in workspace', value: stats.people, change: 0 },
+        hint: 'Keep people-related follow-ups and team requests in view.',
+      }
+    }
+    // Staff / default — focus on their own work.
     return {
       label: 'My work',
       metric: { label: 'Tasks due', value: stats.pendingTasks, change: 0 },
       hint: 'Your assigned tasks and deadlines.',
     }
-  }, [isPrivileged, role, hasFinance, hasProjects, stats])
+  }, [isPrivileged, role, jobTitle, hasFinance, hasCRM, hasProjects, hasPeople, stats])
 
   // ── Adaptive KPI cards ──────────────────────────────────────────────
   // Build the card set from the user's active tools. Always includes
