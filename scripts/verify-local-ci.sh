@@ -206,6 +206,8 @@ if [ "$WITH_DB" = "1" ]; then
         34_rls_policy_closure
         35_reports_scope_boundary
         36_notification_email_canonical_route
+        37_departments_duplicate_column_guard
+        38_notification_recipient_tenant
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

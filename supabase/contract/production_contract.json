@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 641,
+    "functions": 643,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -6681,6 +6681,17 @@
     },
     {
       "kind": "function",
+      "name": "enforce_notification_recipient_tenant",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enforce_operational_insert_boundary",
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
       "repairable": false,
@@ -8593,7 +8604,7 @@
     {
       "kind": "function",
       "name": "notify_email_channel",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_notification_email_canonical_route.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10774,6 +10785,17 @@
     },
     {
       "kind": "function",
+      "name": "sync_department_duplicate_columns",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_departments_duplicate_column_guard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "sync_entitlement_from_subscription",
       "defined_in": "20260821170000_payment_entitlement_sync.sql",
       "repairable": false,
@@ -12172,6 +12194,9 @@
     "enforce_content_quality_gate": [
       ""
     ],
+    "enforce_notification_recipient_tenant": [
+      ""
+    ],
     "enforce_operational_insert_boundary": [
       ""
     ],
@@ -13295,6 +13320,9 @@
       ""
     ],
     "sync_contact_name": [
+      ""
+    ],
+    "sync_department_duplicate_columns": [
       ""
     ],
     "sync_entitlement_from_subscription": [
