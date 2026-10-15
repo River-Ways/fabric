@@ -11,6 +11,35 @@ const ALLOWED_ORIGINS = new Set([
 const MAX_QUESTION_LENGTH = 2000
 const MAX_ANSWER_LENGTH = 12000
 const DAILY_CAP = 100
+const MAX_REQUEST_BYTES = 16_000
+const MAX_UPSTREAM_BYTES = 1_000_000
+
+async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
+  const declaredLength = Number(response.headers.get('Content-Length') || 0)
+  if (declaredLength > maxBytes) throw new Error('Response exceeds size limit')
+  if (!response.body) return ''
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        throw new Error('Response exceeds size limit')
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const merged = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength }
+  return new TextDecoder().decode(merged)
+}
 
 function corsHeaders(origin: string | null): Record<string, string> {
   const allowed = origin && ALLOWED_ORIGINS.has(origin) ? origin : 'https://app.avenize.com'
@@ -64,12 +93,16 @@ Deno.serve(async (req: Request) => {
   if (!jwt) return reply({ error: 'Unauthorized' }, 401, origin)
 
   const contentLength = Number(req.headers.get('Content-Length') || 0)
-  if (contentLength > 16000) return reply({ error: 'Request body is too large.' }, 413, origin)
+  if (contentLength > MAX_REQUEST_BYTES) return reply({ error: 'Request body is too large.' }, 413, origin)
 
   let body: unknown
   try {
-    body = await req.json()
-  } catch {
+    const rawBody = await readLimitedText(req, MAX_REQUEST_BYTES)
+    body = JSON.parse(rawBody)
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Response exceeds size limit') {
+      return reply({ error: 'Request body is too large.' }, 413, origin)
+    }
     return reply({ error: 'Invalid JSON' }, 400, origin)
   }
   const rawQuestion = body && typeof body === 'object' && 'question' in body
@@ -135,6 +168,7 @@ Deno.serve(async (req: Request) => {
     try {
       upstream = await fetch(endpoint, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${maxkbApiKey}`,
@@ -160,9 +194,10 @@ Deno.serve(async (req: Request) => {
 
     let payload: any
     try {
-      payload = await upstream.json()
+      const rawPayload = await readLimitedText(upstream, MAX_UPSTREAM_BYTES)
+      payload = JSON.parse(rawPayload)
     } catch {
-      return reply({ error: 'The knowledge service returned an unreadable response.' }, 502, origin)
+      return reply({ error: 'The knowledge service returned an unreadable or oversized response.' }, 502, origin)
     }
     const answer = payload?.choices?.[0]?.message?.content
     if (typeof answer !== 'string' || !answer.trim()) {
