@@ -102,6 +102,20 @@ export default function Dashboard() {
   // §K: the active persona (if the user switched roles) drives the context-aware
   // dashboard; falls back to the primary role. Security stays staff.role + RLS.
   const role = (staff?.active_role ?? staff?.role) || 'staff'
+  const jobTitle = (staff?.job_title ?? '').toLowerCase()
+  const homePersona = role === 'owner' || role === 'admin'
+    ? { label: 'Business overview', summary: 'See what needs a decision across your business.' }
+    : role === 'manager' || role === 'team_lead'
+      ? { label: 'Team workspace', summary: 'See your team’s priorities, progress and blockers.' }
+      : /finance|accounting|bookkeep|payroll/.test(jobTitle) && isToolActive('finance')
+        ? { label: 'Finance workspace', summary: 'Keep money-related tasks, approvals and next steps in view.' }
+        : /human resources|\\bhr\\b|people|recruit/.test(jobTitle) && isToolActive('people')
+          ? { label: 'People workspace', summary: 'Keep team requests, people tasks and follow-ups in view.' }
+          : /sales|account executive|business development/.test(jobTitle) && isToolActive('crm')
+            ? { label: 'Sales workspace', summary: 'Keep customer follow-ups and pipeline work moving.' }
+            : /project|delivery/.test(jobTitle) && isToolActive('projects')
+              ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
+              : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
   const [mode, setMode] = useState<Mode>('overview')
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
@@ -408,9 +422,9 @@ export default function Dashboard() {
     <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20" data-avenize-surface="dashboard" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-sm text-[var(--av-text-secondary)]">{isPrivileged ? 'Your business' : role === 'manager' || role === 'team_lead' ? 'Your team' : 'Your workspace'}</p>
+          <p className="text-sm text-[var(--av-text-secondary)]">{homePersona.label}</p>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
-          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{isPrivileged ? 'See what needs a decision across your business.' : role === 'manager' || role === 'team_lead' ? 'See your team’s priorities, progress and blockers.' : 'Your priorities, assigned work and next steps—together in one place.'}</p>
+          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{homePersona.summary}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
