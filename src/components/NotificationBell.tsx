@@ -104,10 +104,18 @@ export default function NotificationBell() {
     if (!staff?.id) return
     setLoading(true)
     try {
+      // Recipient-scoped, not business-wide. RLS (notifications_recipient_read)
+      // only exposes rows addressed to this caller, and the two disjuncts below
+      // are the two addressing styles in use: staff_id for colleagues, user_id
+      // for self / auth-identity rows. A business-wide filter would both widen
+      // the request beyond what RLS returns and invite the leak this closed.
+      const recipient = staff.user_id
+        ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+        : `staff_id.eq.${staff.id}`
       const { data, error } = await supabase
         .from('notifications')
         .select('id, type, title, message, link, is_read, created_at')
-        .or(`staff_id.eq.${staff.id},business_id.eq.${staff.business_id}`)
+        .or(recipient)
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -122,7 +130,7 @@ export default function NotificationBell() {
       setNotifications([])
     }
     setLoading(false)
-  }, [staff?.id, staff?.business_id])
+  }, [staff?.id, staff?.user_id])
 
   loadNotificationsRef.current = loadNotifications
 
@@ -146,7 +154,7 @@ export default function NotificationBell() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [staff?.id, staff?.business_id])
+  }, [staff?.id, staff?.user_id])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
