@@ -172,7 +172,7 @@ export default function Pricing() {
     ['Is there a free trial?', 'No. Avenize is paid from the first subscription payment.'],
   ]
   return (
-    <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen bg-[var(--av-surface-muted)] text-[var(--av-text)]">
+    <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-pricing-page min-h-screen bg-[var(--av-surface-muted)] text-[var(--av-text)]">
       <PricingNavbar />
       <main>
         <section className="relative overflow-hidden border-b border-black/5 bg-white px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
