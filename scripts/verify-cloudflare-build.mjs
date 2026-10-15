@@ -47,6 +47,26 @@ const STATIC_MARKETING_PAGES = [
   'dist/security/index.html',
   'dist/answers/index.html',
   'dist/alternatives/index.html',
+  'dist/alternatives/asana/index.html',
+  'dist/alternatives/clickup/index.html',
+  'dist/alternatives/hubspot/index.html',
+  'dist/alternatives/monday/index.html',
+  'dist/alternatives/odoo/index.html',
+  'dist/alternatives/salesforce/index.html',
+  'dist/alternatives/zoho/index.html',
+  'dist/compare/avenize-vs-asana/index.html',
+  'dist/compare/avenize-vs-clickup/index.html',
+  'dist/compare/avenize-vs-hubspot/index.html',
+  'dist/compare/avenize-vs-monday/index.html',
+  'dist/compare/avenize-vs-odoo/index.html',
+  'dist/compare/avenize-vs-salesforce/index.html',
+  'dist/compare/avenize-vs-zoho/index.html',
+  'dist/answers/avenize-security/index.html',
+  'dist/answers/avenize-vs-crm/index.html',
+  'dist/answers/business-operating-system/index.html',
+  'dist/answers/multi-subsidiary/index.html',
+  'dist/answers/replace-multiple-business-apps/index.html',
+  'dist/answers/what-is-avenize/index.html',
   'dist/compare/index.html',
   'dist/features/crm/index.html',
   'dist/features/finance/index.html',
@@ -93,6 +113,20 @@ for (const page of STATIC_MARKETING_PAGES) {
     fail(`${page} og:url (${ogUrl}) does not match its canonical (${canonical})`)
   }
 }
+
+// Every static public route must ship with the same navigable shell. The main
+// marketing homepage has its own separately maintained contract.
+for (const page of STATIC_MARKETING_PAGES) {
+  if (page === 'dist/marketing/index.html') continue
+  const html = await readFile(page, 'utf8')
+  if (!/<html[^>]*\blang=/i.test(html)) fail(`${page} has no explicit document language`)
+  if (!/<meta[^>]+name=["']viewport["']/i.test(html)) fail(`${page} has no responsive viewport`)
+  if (!/<link[^>]+href=["']\/discovery\.css["']/i.test(html)) fail(`${page} does not load the shared design stylesheet`)
+  if (!/<header class="nav site-header">/.test(html)) fail(`${page} has no canonical site navigation`)
+  if (!/<footer class="site-footer">/.test(html)) fail(`${page} has no canonical site footer`)
+}
+passes.push('all static marketing routes use canonical navigation/footer, responsive viewport, document language and shared stylesheet')
+
 passes.push('every marketing page carries a social preview')
 
 // --- 5. The crawl surface -------------------------------------------------
