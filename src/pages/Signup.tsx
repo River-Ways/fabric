@@ -13,6 +13,7 @@ import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
+import SignupEntryChoice from '../components/SignupEntryChoice'
 
 const FEATURES = [
   { icon: Brain, textKey: 'signupFeatureBrain', text: 'One system — CRM, finance, HR, projects, all connected' },
@@ -48,6 +49,7 @@ export default function Signup() {
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   const [step, setStep] = useState<'form' | 'success'>('form')
+  const [entryChoiceDone, setEntryChoiceDone] = useState(false)
   const [businessName, setBusinessName] = useState('')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -147,6 +149,10 @@ export default function Signup() {
   const handleResendEmail = async () => {
     try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
+  }
+
+  if (step !== 'success' && !entryChoiceDone) {
+    return <SignupEntryChoice onCreateWorkspace={() => setEntryChoiceDone(true)} />
   }
 
   if (step === 'success') return (
