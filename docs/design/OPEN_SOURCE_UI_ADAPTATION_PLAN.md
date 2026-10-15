@@ -94,5 +94,8 @@ Every role must land on a relevant workspace/home surface, with visibility and a
 - Repository access confirmed; default branch is `main`.
 - Existing stack confirmed from `package.json`: React 19, Vite, Tailwind CSS Vite plugin, Supabase JS, GSAP, and Lenis are already present.
 - Existing governing design constitution and specification found.
+- Styling audit found `src/index.css`, `src/styles/avenize-brand.css`, `src/styles/avenize-design-constitution.css`, and multiple later-loaded override/refinement stylesheets (`app-brand-overrides.css`, `avenize-brand-final.css`, `avenize-visual-system.css`, `accessibility-overrides.css`, `avenize-final-experience.css`, `avenize-homepage-excellence.css`, `avenize-design-refinement.css`). This indicates a multi-layer cascade that must be mapped before adding more global CSS.
+- `src/index.css` imports Tailwind CSS v4 and the brand tokens; `src/main.tsx` imports several additional style layers afterward. The brand stylesheet says it owns global token contract and delegates runtime rules to the constitution stylesheet.
+- Initial recommendation: do not add another global stylesheet or introduce a parallel token system. First map the import/cascade ownership and select a single existing shared component for the first code pilot.
 - Working branch created.
 - No production code, dependency manifest, or deployment configuration changed in this intake step.
