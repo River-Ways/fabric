@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AvenizeMark } from './AvenizeMark'
-import { ArrowLeft, ArrowRight, Building2, Compass, KeyRound, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Compass, KeyRound, UsersRound, type LucideIcon } from 'lucide-react'
 
 type EntryPath = 'create' | 'join' | 'return' | 'explore'
 
@@ -19,7 +19,7 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
 
   const choices: Array<{
     id: EntryPath
-    icon: typeof Building2
+    icon: LucideIcon
     title: string
     description: string
   }> = [
