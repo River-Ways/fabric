@@ -14,7 +14,7 @@ const DAILY_CAP = 100
 const MAX_REQUEST_BYTES = 16_000
 const MAX_UPSTREAM_BYTES = 1_000_000
 
-async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
+async function readLimitedText(response: { headers: Headers; body: ReadableStream<Uint8Array> | null }, maxBytes: number): Promise<string> {
   const declaredLength = Number(response.headers.get('Content-Length') || 0)
   if (declaredLength > maxBytes) throw new Error('Response exceeds size limit')
   if (!response.body) return ''
