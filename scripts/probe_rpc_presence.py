@@ -12,7 +12,8 @@ function and answer with a permission/validation status instead of PGRST202.
 
 Usage: probe_rpc_presence.py <rpc-name>
 Exit:  0 present | 1 missing | 2 unknown (no contract entry / no response)
-Prints a single word: PRESENT | MISSING | UNKNOWN
+       3 drift (exists under a different signature than the manifest records)
+Prints a single word: PRESENT | MISSING | UNKNOWN | DRIFT
 """
 import json
 import pathlib
@@ -84,6 +85,7 @@ def main() -> int:
         return 2
 
     saw_response = False
+    live_params = None
     for signature in signatures:
         code, body = probe(base, key, name, signature_body(signature))
         if code == 0:
@@ -91,12 +93,24 @@ def main() -> int:
         saw_response = True
         lower = body.lower()
         if any(marker in lower for marker in MISSING_MARKERS):
+            # PGRST202 carries a `hint` naming a near-match. When it names THIS
+            # function, the function exists under a DIFFERENT signature than the
+            # manifest recorded. That is drift, not absence — reporting MISSING
+            # here would contradict verify_production_contract.py, which treats
+            # the same hint as PRESENT.
+            hint = re.search(r'"hint"\s*:\s*"[^"]*?public\.' + re.escape(name) + r'\s*\(([^)]*)\)', body)
+            if hint:
+                live_params = hint.group(1).strip()
             continue
         # PostgREST resolved the function and began processing it. RLS denial,
         # argument validation and business-rule errors all prove it exists.
         print("PRESENT")
         return 0
 
+    if live_params is not None:
+        # Exists, but under no recorded signature.
+        print("DRIFT")
+        return 3
     if not saw_response:
         print("UNKNOWN")
         return 2

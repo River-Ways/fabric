@@ -13,7 +13,7 @@ repository is holding the release.
 
 | Check | Result | Cause |
 |---|---|---|
-| Database/RPC | FAIL | 8 objects absent or signature-drifted live |
+| Database/RPC | FAIL | 8 objects absent + 2 signature-drifted live |
 | Database columns | FAIL | 16 columns absent live |
 
 Both are **DEPLOYMENT_DRIFT**: every object is defined by a committed migration
@@ -38,6 +38,28 @@ Three of these are **authorization closures** (`can_export_business_data`,
 the functions they guard are themselves absent, so the guarded capability is
 unreachable rather than unguarded. Applying the chain adds the closure *with*
 the capability, in the same transaction.
+
+### Signature drift (2 objects)
+
+These exist live under a **different signature** than the contract records.
+That is worse than absent: `CREATE OR REPLACE FUNCTION` cannot replace across
+identity arguments, so replaying the chain ADDS an overload, and when the stale
+overload's parameter names are a subset of the canonical signature a
+named-argument call matches both and PostgreSQL refuses it — *"Could not choose
+a best candidate function."*
+
+| Function | Live signature | Canonical signature |
+|---|---|---|
+| `save_meeting_decision` | `(p_meeting_id, p_decision_text, p_rationale)` | `(p_meeting_id, p_decision_text, p_rationale, p_status)` |
+| `transition_demand` | `(p_entity_id, p_entity_type, p_new_status)` | `(p_entity, p_entity_id, p_to_status, p_lost_reason)` |
+
+`src/lib/businessOS.ts` calls `save_meeting_decision` with exactly the three
+names the stale overload accepts, so the call is ambiguous on the live
+database. `zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql` drops
+the stale overload after the canonical definition lands, making the canonical
+signature the only candidate. `transition_demand`'s overloads are both
+intentional and are already disambiguated by parameter name at every call site,
+so they are preserved.
 
 ## The 16 missing columns
 

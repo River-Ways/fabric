@@ -6320,3 +6320,78 @@ COL-02 `reporting_structure` orphaned / no `staff.manager_id`, COL-04 no
 `team_members`, COL-05 duplicate `departments` columns, MSG-01 three parallel
 conversation stacks, HD-03 handoff table has no UI.
 
+
+## Session (2026-10-14): Contract gate blind spots — signature drift and erased overloads
+
+Phase 2 of the register closeout: verify production end-to-end and close real
+defects. The public surface and provenance were already healthy; the contract
+verifier was not. Branch `fix/contract-signature-and-probe-closure`, PR #496.
+
+### Provenance / public surface (verified, no defect)
+Live bundle hash matches a local build of `main` exactly
+(`/assets/index-BCz9LoXf.js`) → Cloudflare serves current `main`. All 49 sitemap
+routes healthy (48×200; `/signup` 308 → `app.avenize.com/signup`). An initial
+"`/legal/privacy` 404" was MY wrong path — the real routes are `/privacy` and
+`/terms` (200), referenced as `href="https://avenize.com/privacy"`. Probe the
+linked href, not a guessed canonical.
+
+### The class: a function present under the WRONG signature
+`verify-production.sh` claimed "signatures match" while live
+`save_meeting_decision` was **3-arg** and the contract recorded **4-arg**.
+`src/lib/businessOS.ts` calls it with exactly the three names the live overload
+accepts. This is *worse than missing*: `CREATE OR REPLACE FUNCTION` cannot
+replace across identity arguments, so replaying the chain ADDS an overload, and
+when the stale overload's parameter names are a subset of the canonical
+signature a named-argument call matches BOTH candidates → PostgreSQL refuses:
+`Could not choose a best candidate function`. Reproduced on postgres:15.
+**Applying the migration chain alone does not fix it** — the closure migration
+does.
+
+### Three defects, each hiding the next
+1. **`verify_production_contract.py` had a DEAD `drift` bucket.** `rpc_exists()`
+   returned a bare boolean, so a function resolving under no recorded signature
+   counted as OK. Split into `rpc_status() -> (exists, drift)`; the bucket
+   already counted as a failing condition, it just was never fed. Live now
+   reports `save_meeting_decision` + `transition_demand` as SIGNATURE_DRIFT.
+2. **`probe_rpc_presence.py` contradicted the verifier on the SAME object**
+   (MISSING vs PRESENT) because it discarded the PGRST202 hint. Now returns a
+   distinct DRIFT verdict (exit 3); `verify-production.sh` FAILS on it.
+3. **`generate_contract_manifest.py` erased overloads.** Any
+   `DROP FUNCTION name(...)` popped EVERY overload of that name even when the
+   drop named one signature — silently deleting `track_event`, whose definition
+   is still in the chain. DROP is now parsed WITH its signature: bare drop =
+   all overloads, signature-scoped = one. Manifest 1201 → 1203 objects;
+   `transition_demand` keeps both intentional overloads.
+
+### Closure
+`zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql`: guarded drop of
+the stale 3-arg `save_meeting_decision` after the canonical definition lands,
+so the canonical signature is the only candidate. Cannot leave the DB with no
+function at all if applied out of order. `transition_demand`'s overloads are
+preserved (both intentional, already name-disambiguated at every call site).
+
+### Verified
+tsc 0; vitest **1331/1331** (142 files, +6 `contractSignatureDrift`); migrations
+**464/464** on fresh postgres:15; manifest regeneration **byte-identical**;
+`verify-local-ci.sh --all` → **56 PASS / 0 FAIL / 0 BLOCKED**; governance
+**100% (9/9) RELEASE APPROVED** (was 88.9% BLOCKED on
+`supabase.contract.deterministic`).
+
+### Lessons
+- **A dead accumulator is a silent gate failure.** The `drift` bucket existed,
+  was counted in `failed`, and was never written. Grep for a bucket that is read
+  but never assigned.
+- **Two probes that disagree about the same object mean one is wrong; find out
+  which before trusting either.** Here the verifier was wrong (too permissive)
+  and the probe was wrong (too strict) simultaneously.
+- **Parse DROP with its argument list.** Name-only matching erases overloads
+  that are still defined, and the error surfaces far away as "no canonical
+  definition".
+- **`CREATE OR REPLACE FUNCTION` is not a rename.** A signature change ADDS an
+  overload. Every intended signature change needs an explicit
+  `DROP FUNCTION old_signature`.
+- The live-DB apply remains the single external blocker (needs
+  `SUPABASE_DB_URL`) — documented in `docs/operations/LIVE_PRODUCTION_CONVERGENCE.md`,
+  now naming the 2 drifted signatures in addition to the 8 absent objects and
+  16 absent columns. Applying the chain resolves all three groups.
+

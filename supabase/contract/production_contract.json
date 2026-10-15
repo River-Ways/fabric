@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 643,
+    "functions": 644,
     "buckets": 10,
     "edge_functions": 35
   },
@@ -4429,6 +4429,8 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_token text, p_user_id uuid, p_name text, p_email text, p_password_hash text",
+        "p_invite_id text, p_staff_full_name text, p_user_id uuid",
         "p_token text, p_staff_name text"
       ]
     },
@@ -5916,6 +5918,8 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_email text, p_role text",
+        "p_email text, p_role text, p_business_id uuid, p_expires_days int4",
         "p_email text, p_role text, p_member_kind text, p_business_id uuid, p_expires_days int4"
       ]
     },
@@ -5971,7 +5975,8 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid"
+        "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid",
+        "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid, p_board_committee_id uuid"
       ]
     },
     {
@@ -6092,6 +6097,7 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text",
         "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text, p_business_model text, p_description text"
       ]
     },
@@ -7305,6 +7311,7 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_start timestamptz, p_end timestamptz",
         "p_business_id uuid, p_start_date timestamptz, p_end_date timestamptz"
       ]
     },
@@ -7349,6 +7356,7 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_token text",
         "invite_id text"
       ]
     },
@@ -9148,9 +9156,9 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
         "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
-        "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text",
-        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
+        "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text"
       ]
     },
     {
@@ -9636,6 +9644,7 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_token text, p_action text",
         "p_token text, p_accept boolean"
       ]
     },
@@ -10961,12 +10970,24 @@
     },
     {
       "kind": "function",
+      "name": "track_event",
+      "defined_in": "019_reports_analytics.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_event_name text, p_event_category text, p_properties jsonb, p_page_url text, p_page_name text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "transition_demand",
       "defined_in": "zzzaaa_demand_capture.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
+        "p_entity_id uuid, p_entity_type text, p_new_status text",
         "p_entity text, p_entity_id uuid, p_to_status text, p_lost_reason text"
       ]
     },
@@ -11430,6 +11451,7 @@
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
+        "p_key text",
         "p_raw_key text, p_ip inet"
       ]
     },
@@ -11577,6 +11599,8 @@
       ""
     ],
     "accept_invite": [
+      "p_token text, p_user_id uuid, p_name text, p_email text, p_password_hash text",
+      "p_invite_id text, p_staff_full_name text, p_user_id uuid",
       "p_token text, p_staff_name text"
     ],
     "accept_portal_invitation": [
@@ -11984,6 +12008,8 @@
       "p_component text, p_severity text, p_description text, p_impact text, p_root_cause text, p_correlation_id uuid"
     ],
     "create_invite": [
+      "p_email text, p_role text",
+      "p_email text, p_role text, p_business_id uuid, p_expires_days int4",
       "p_email text, p_role text, p_member_kind text, p_business_id uuid, p_expires_days int4"
     ],
     "create_invoice": [
@@ -11999,7 +12025,8 @@
       "p_lead_id uuid, p_request_type text, p_title text, p_description text, p_product_id uuid, p_quantity numeric, p_location text, p_budget numeric, p_urgency text, p_attachments jsonb"
     ],
     "create_meeting": [
-      "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid"
+      "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid",
+      "p_business_id uuid, p_title text, p_scheduled_start timestamptz, p_scheduled_end timestamptz, p_meeting_type text, p_visibility text, p_description text, p_created_by uuid, p_board_committee_id uuid"
     ],
     "create_notification": [
       "p_user_id uuid, p_business_id uuid, p_title text, p_message text, p_category notification_category, p_channel notification_channel, p_entity_type text, p_entity_id uuid, p_data jsonb, p_action_url text, p_action_text text, p_scheduled_for timestamptz"
@@ -12032,6 +12059,7 @@
       "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
     ],
     "create_subsidiary": [
+      "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text",
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text, p_business_model text, p_description text"
     ],
     "current_business_health": [
@@ -12365,6 +12393,7 @@
       "p_business_slug text"
     ],
     "get_events_in_range": [
+      "p_start timestamptz, p_end timestamptz",
       "p_business_id uuid, p_start_date timestamptz, p_end_date timestamptz"
     ],
     "get_exchange_rate": [
@@ -12377,6 +12406,7 @@
       "p_staff_id uuid"
     ],
     "get_invite_info": [
+      "p_token text",
       "invite_id text"
     ],
     "get_meeting_intelligence": [
@@ -12872,9 +12902,9 @@
       "p_business_id uuid, p_subject_type text, p_subject_id uuid, p_predicate text, p_object_text text, p_object_id uuid, p_source_type text, p_source_id uuid, p_confidence numeric, p_valid_from timestamptz, p_valid_to timestamptz, p_metadata jsonb"
     ],
     "record_analytics_event": [
+      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
       "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
-      "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text",
-      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
+      "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text"
     ],
     "record_announcement_view": [
       "p_announcement_id uuid"
@@ -13008,6 +13038,7 @@
       "p_legal_entity_id uuid, p_tax_type text, p_as_of date"
     ],
     "respond_to_quote": [
+      "p_token text, p_action text",
       "p_token text, p_accept boolean"
     ],
     "resubmit_requisition": [
@@ -13370,7 +13401,11 @@
     "track_analytics_event": [
       "p_event_name text, p_meta jsonb, p_business_id uuid, p_staff_id uuid"
     ],
+    "track_event": [
+      "p_event_name text, p_event_category text, p_properties jsonb, p_page_url text, p_page_name text"
+    ],
     "transition_demand": [
+      "p_entity_id uuid, p_entity_type text, p_new_status text",
       "p_entity text, p_entity_id uuid, p_to_status text, p_lost_reason text"
     ],
     "transition_incident": [
@@ -13498,6 +13533,7 @@
       ""
     ],
     "verify_api_key": [
+      "p_key text",
       "p_raw_key text, p_ip inet"
     ],
     "verify_custom_domain": [

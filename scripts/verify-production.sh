@@ -61,6 +61,7 @@ probe_rpc() {
   case "$verdict" in
     PRESENT) pass "$label" "rpc $rpc present in the live schema" ;;
     MISSING) fail "$label" "rpc $rpc missing from the live schema" ;;
+    DRIFT)   fail "$label" "rpc $rpc exists under a DIFFERENT signature than the manifest records" ;;
     *)       warn "$label" "rpc $rpc not confirmable without a service-role key" ;;
   esac
 }
