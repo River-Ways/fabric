@@ -109,7 +109,7 @@ export default function Dashboard() {
       ? { label: 'Team workspace', summary: 'See your team’s priorities, progress and blockers.' }
       : /finance|accounting|bookkeep|payroll/.test(jobTitle) && isToolActive('finance')
         ? { label: 'Finance workspace', summary: 'Keep money-related tasks, approvals and next steps in view.' }
-        : /human resources|\\bhr\\b|people|recruit/.test(jobTitle) && isToolActive('people')
+        : /human resources|\bhr\b|people|recruit/.test(jobTitle) && isToolActive('people')
           ? { label: 'People workspace', summary: 'Keep team requests, people tasks and follow-ups in view.' }
           : /sales|account executive|business development/.test(jobTitle) && isToolActive('crm')
             ? { label: 'Sales workspace', summary: 'Keep customer follow-ups and pipeline work moving.' }
