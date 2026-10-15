@@ -32,8 +32,8 @@ Official reference: https://docs.maxkb.pro/dev_manual/APIKey_chat/
 - Platform JWT verification is enabled in `scripts/deploy_edge_functions.sh`.
 - The function independently verifies the Supabase caller JWT and checks for a `staff` row with a business ID using the caller's JWT.
 - Only production Avenize origins are accepted when an Origin header is supplied.
-- Question length is capped at 2,000 characters; answer length is capped at 12,000 characters.
-- Upstream calls have a 25-second timeout; upstream error bodies are never returned to callers.
+- Request bodies are streamed with a 16 KB hard cap; question length is capped at 2,000 characters; answer text is capped at 12,000 characters.
+- Upstream response bodies are streamed with a 1 MB hard cap; calls have a 25-second timeout; redirects are rejected so the MaxKB API key is not forwarded to a redirect destination; upstream error bodies are never returned to callers.
 - A per-user daily usage cap is checked against the existing `copilot_messages` log.
 - The user's question and answer are written to the existing recipient-scoped copilot history. A logging failure fails closed rather than returning an unrecorded answer.
 - The adapter never performs business mutations and sends no tenant identifier or live business data to MaxKB.
