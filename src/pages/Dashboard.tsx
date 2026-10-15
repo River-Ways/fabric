@@ -116,7 +116,7 @@ export default function Dashboard() {
             : /project|delivery/.test(jobTitle) && isToolActive('projects')
               ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
               : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
-  const [mode, setMode] = useState<Mode>(isPrivileged ? 'overview' : 'focus')
+  const [mode, setMode] = useState<Mode>(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
@@ -304,7 +304,7 @@ export default function Dashboard() {
   // (approvals + overdue everywhere); a finance-focused role sees invoices;
   // a sales role sees pipeline/stale deals.
   const roleFocus: { label: string; metric: { label: string; value: number; change: number }; hint: string } = useMemo(() => {
-    if (isPrivileged) {
+    if (role === 'owner' || role === 'admin') {
       return {
         label: "Owner's view",
         metric: hasFinance && stats.revenue > 0 ? { label: 'Revenue', value: stats.revenue, change: stats.revenueChange } : { label: 'Pending tasks', value: stats.pendingTasks, change: 0 },
@@ -354,7 +354,7 @@ export default function Dashboard() {
       metric: { label: 'Tasks due', value: stats.pendingTasks, change: 0 },
       hint: 'Your assigned tasks and deadlines.',
     }
-  }, [isPrivileged, role, jobTitle, hasFinance, hasCRM, hasProjects, hasPeople, stats])
+  }, [role, jobTitle, hasFinance, hasCRM, hasProjects, hasPeople, stats])
 
   // ── Adaptive KPI cards ──────────────────────────────────────────────
   // Build the card set from the user's active tools. Always includes
