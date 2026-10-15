@@ -37,6 +37,17 @@ async function run(command, args, label) {
   })
 }
 
+// Returns the exit code WITHOUT recording a check. Used where the caller needs
+// to interpret the code itself (e.g. the live verifier's exit 2 = external
+// Cloudflare blocker, distinct from a repository defect).
+async function runCode(command, args, env) {
+  return await new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
+    child.on('close', (code) => resolve(code ?? 1))
+    child.on('error', () => resolve(127))
+  })
+}
+
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
@@ -70,7 +81,24 @@ if (process.env.CI) {
   note('CI runner evidence is external; this gate does not substitute for CI')
 }
 
-block('Live Cloudflare HTTP/authentication must be verified outside a challenge-shielded request path')
+// Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
+// be an unconditional block from when a Managed Challenge shielded every probe.
+// Running the real verifier gives an honest three-way result: exit 0 = live and
+// correct (PASS), exit 2 = an external Cloudflare account blocker (BLOCKED), any
+// other failure = a repository/configuration defect (FAIL). Skip the live probe
+// only when the network is unavailable, and say so rather than guessing.
+if (process.env.ADS_SKIP_LIVE === '1') {
+  block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
+} else {
+  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
+  if (liveCode === 0) {
+    pass('Live Cloudflare HTTP verification passes against production')
+  } else if (liveCode === 2) {
+    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
+  } else {
+    fail('Live Cloudflare HTTP verification failed against production')
+  }
+}
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
