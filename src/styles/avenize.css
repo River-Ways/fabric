@@ -1,0 +1,17 @@
+/* Avenize — single canonical global stylesheet entrypoint.
+ *
+ * Keep the existing cascade order explicit here. Individual stylesheets remain
+ * modular for ownership and maintainability, but application code imports only
+ * this file. Do not add global CSS imports to main.tsx.
+ *
+ * Order matters: index.css owns Tailwind + foundational styles; the following
+ * layers refine the same tokens and surfaces in the historical runtime order.
+ */
+@import "../index.css";
+@import "./app-brand-overrides.css";
+@import "./avenize-brand-final.css";
+@import "./avenize-visual-system.css";
+@import "./accessibility-overrides.css";
+@import "./avenize-final-experience.css";
+@import "./avenize-homepage-excellence.css";
+@import "./avenize-design-refinement.css";
