@@ -34,8 +34,17 @@ BEGIN
   -- multiple staff rows across subsidiaries with different roles; an
   -- unscoped LIMIT 1 can select the wrong role/business and deny or mis-scope
   -- a legitimate offboarding action.
-  SELECT * INTO v_target FROM public.staff WHERE id=p_staff_id;
+  SELECT * INTO v_target
+  FROM public.staff t
+  WHERE t.id=p_staff_id
+    AND EXISTS (
+      SELECT 1 FROM public.staff membership
+      WHERE membership.user_id=auth.uid()
+        AND membership.business_id=t.business_id
+        AND COALESCE(membership.is_active,membership.active,true)=true
+    );
   IF v_target.id IS NULL THEN
+    -- Keep the existence of another tenant's staff IDs private.
     RAISE EXCEPTION 'Staff member not found' USING errcode='P0002';
   END IF;
 
