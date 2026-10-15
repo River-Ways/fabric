@@ -709,3 +709,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media (min-width: 1024px) and (max-width: 1100px) {
+  .av-home-nav__menu { display: grid; place-items: center; width: 48px; min-height: 48px; border: 0; border-left: 1px solid rgba(32,39,33,.08); background: transparent; color: var(--av-home-ink); }
+  .av-home-nav__mobile { display: block; margin-top: 8px; border: 1px solid rgba(32,39,33,.08); background: rgba(251,252,249,.97); box-shadow: 0 12px 28px rgba(32,39,33,.08); }
+}
