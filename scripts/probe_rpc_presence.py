@@ -86,6 +86,8 @@ def main() -> int:
 
     saw_response = False
     live_params = None
+    resolved = 0
+    missed = 0
     for signature in signatures:
         code, body = probe(base, key, name, signature_body(signature))
         if code == 0:
@@ -93,6 +95,7 @@ def main() -> int:
         saw_response = True
         lower = body.lower()
         if any(marker in lower for marker in MISSING_MARKERS):
+            missed += 1
             # PGRST202 carries a `hint` naming a near-match. When it names THIS
             # function, the function exists under a DIFFERENT signature than the
             # manifest recorded. That is drift, not absence — reporting MISSING
@@ -104,9 +107,18 @@ def main() -> int:
             continue
         # PostgREST resolved the function and began processing it. RLS denial,
         # argument validation and business-rule errors all prove it exists.
+        resolved += 1
+
+    # A function with several recorded overloads can resolve under SOME and miss
+    # on others. Returning PRESENT on the first hit hid that: the frontend calls
+    # one specific overload, so a partial deployment breaks the call while a
+    # presence check passes. Report it as DRIFT so both probes agree.
+    if resolved and missed:
+        print("DRIFT")
+        return 3
+    if resolved:
         print("PRESENT")
         return 0
-
     if live_params is not None:
         # Exists, but under no recorded signature.
         print("DRIFT")
