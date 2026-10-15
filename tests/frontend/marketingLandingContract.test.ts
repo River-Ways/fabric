@@ -65,3 +65,27 @@ describe('marketing landing excellence contract', () => {
     expect(landing).toContain('aria-expanded={open}')
   })
 })
+
+
+describe('calm homepage design refinement', () => {
+  const motion = readFileSync(motionPath, 'utf8')
+
+  it('keeps the homepage hero restrained and responsive', () => {
+    expect(motion).toContain('Godly-inspired refinement: quieter hierarchy')
+    expect(motion).toContain('min-height: min(820px, 92svh)')
+    expect(motion).toContain('font-size: clamp(3.1rem, 6.2vw, 6.25rem)')
+    expect(motion).toContain('@media (max-width: 767px)')
+  })
+
+  it('preserves reduced-motion support for the refined hero', () => {
+    expect(motion).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(motion).toContain('.av-home-excellence .av-business-core')
+    expect(motion).toContain('animation: none !important')
+  })
+
+  it('preserves signup and pricing paths while refining visuals', () => {
+    expect(landing).toContain('to="/signup"')
+    expect(landing).toContain('to="/pricing"')
+    expect(landing).toContain('to="/login"')
+  })
+})

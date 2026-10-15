@@ -163,3 +163,121 @@
  .av-home-reveal{opacity:1;transform:none;transition:none}
  .av-home-primary,.av-home-secondary,.av-module-tile,.av-map-node{transition:none}
 }
+
+
+/* Godly-inspired refinement: quieter hierarchy, fewer competing effects.
+   Keep the existing page structure and acquisition paths; refine its visual
+   rhythm rather than introducing a new, risky homepage implementation. */
+.av-home-excellence {
+  --av-home-paper: #fafaf7;
+  --av-home-soft: #f1f1ec;
+  --av-home-line: rgba(16, 17, 20, .10);
+  background: var(--av-home-paper);
+}
+.av-home-excellence .av-home-nav { padding: 14px 20px 0; }
+.av-home-excellence .av-home-nav__inner {
+  min-height: 64px;
+  border-color: rgba(16,17,20,.08);
+  background: rgba(250,250,247,.88);
+  box-shadow: 0 8px 28px rgba(16,17,20,.045);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.av-home-excellence .av-home-nav__primary a { padding-inline: 14px; }
+.av-home-excellence .av-home-nav__status { letter-spacing: .06em; }
+.av-home-excellence .av-home-hero {
+  min-height: min(820px, 92svh);
+  padding-top: 126px;
+  padding-bottom: 58px;
+  background:
+    radial-gradient(ellipse at 82% 34%, rgba(212,175,55,.09), transparent 28%),
+    linear-gradient(180deg, #fafaf7 0%, #f3f3ef 100%);
+}
+.av-home-excellence .av-home-title {
+  max-width: 700px;
+  font-size: clamp(3.1rem, 6.2vw, 6.25rem);
+  line-height: .98;
+  letter-spacing: -.058em;
+  font-weight: 690;
+}
+.av-home-excellence .av-home-copy {
+  max-width: 570px;
+  margin-top: 22px;
+  font-size: clamp(1rem, 1.25vw, 1.16rem);
+  line-height: 1.65;
+}
+.av-home-excellence .av-home-actions { margin-top: 27px; gap: 10px; }
+.av-home-excellence .av-home-primary,
+.av-home-excellence .av-home-secondary {
+  min-height: 48px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.av-home-excellence .av-home-primary:hover,
+.av-home-excellence .av-home-secondary:hover { box-shadow: 0 8px 20px rgba(16,17,20,.09); }
+.av-home-excellence .av-home-proof { margin-top: 17px; font-size: 12px; gap: 14px; }
+.av-home-excellence .av-business-stage { min-height: 470px; }
+.av-home-excellence .av-business-stage__halo { opacity: .55; animation-duration: 10s; }
+.av-home-excellence .av-business-stage__ring { width: min(420px, 74vw); animation-duration: 36s; }
+.av-home-excellence .av-business-core {
+  width: min(250px, 52vw);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 22px 52px rgba(16,17,20,.16);
+  animation-duration: 8s;
+}
+.av-home-excellence .av-flow-node {
+  border-radius: 11px;
+  box-shadow: 0 8px 22px rgba(16,17,20,.065);
+  animation-duration: 9s;
+}
+.av-home-excellence .av-home-section { padding: clamp(72px, 8vw, 112px) 0; }
+.av-home-excellence .av-home-section-title {
+  max-width: 820px;
+  font-size: clamp(2.45rem, 4.8vw, 4.8rem);
+  line-height: 1.02;
+  letter-spacing: -.052em;
+}
+.av-home-excellence .av-home-section-copy {
+  max-width: 650px;
+  margin-top: 19px;
+  font-size: clamp(1rem, 1.35vw, 1.16rem);
+  line-height: 1.7;
+}
+.av-home-excellence .av-home-eyebrow { letter-spacing: .12em; }
+.av-home-excellence .av-perspective-display {
+  border-radius: 18px;
+  box-shadow: 0 16px 42px rgba(16,17,20,.055);
+}
+.av-home-excellence .av-module-tile,
+.av-home-excellence .av-role-card {
+  box-shadow: none;
+  border-radius: 14px;
+}
+.av-home-excellence .av-business-map { border-radius: 20px; }
+.av-home-excellence .av-home-final__panel {
+  border-radius: 22px;
+  box-shadow: 0 18px 48px rgba(16,17,20,.08);
+}
+.av-home-excellence [data-home-reveal] { transition-duration: .45s; }
+@media (max-width: 1023px) {
+  .av-home-excellence .av-home-hero { min-height: auto; padding-top: 112px; }
+  .av-home-excellence .av-business-stage { min-height: 430px; }
+}
+@media (max-width: 767px) {
+  .av-home-excellence .av-home-nav { padding: 8px 10px 0; }
+  .av-home-excellence .av-home-nav__inner { min-height: 58px; }
+  .av-home-excellence .av-home-hero { padding-top: 98px; padding-bottom: 48px; }
+  .av-home-excellence .av-home-title { font-size: clamp(2.8rem, 13.5vw, 4.15rem); line-height: 1; }
+  .av-home-excellence .av-home-section { padding: 68px 0; }
+  .av-home-excellence .av-business-stage { min-height: 390px; }
+  .av-home-excellence .av-business-stage__ring { width: 300px; }
+  .av-home-excellence .av-business-core { width: 196px; padding: 17px; }
+  .av-home-excellence .av-home-section-title { font-size: clamp(2.25rem, 10vw, 3.35rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-home-excellence .av-business-stage__halo,
+  .av-home-excellence .av-business-stage__ring,
+  .av-home-excellence .av-business-core,
+  .av-home-excellence .av-flow-node { animation: none !important; }
+}
