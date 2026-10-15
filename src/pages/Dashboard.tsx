@@ -408,9 +408,9 @@ export default function Dashboard() {
     <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20" data-avenize-surface="dashboard" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-sm text-[var(--av-text-secondary)]">Your workspace</p>
+          <p className="text-sm text-[var(--av-text-secondary)]">{isPrivileged ? 'Your business' : role === 'manager' || role === 'team_lead' ? 'Your team' : 'Your workspace'}</p>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
-          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Here's what matters right now.</p>
+          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{isPrivileged ? 'See what needs a decision across your business.' : role === 'manager' || role === 'team_lead' ? 'See your team’s priorities, progress and blockers.' : 'Your priorities, assigned work and next steps—together in one place.'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
