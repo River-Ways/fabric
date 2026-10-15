@@ -1,0 +1,83 @@
+# Live production convergence — exact remaining work
+
+**Status: EXTERNAL — one command, needs `SUPABASE_DB_URL`.**
+
+Everything the ads gate is still waiting on reduces to this: the live Supabase
+database has not received the committed migration chain. Nothing else in the
+repository is holding the release.
+
+## The two failing live checks
+
+`APP_URL=https://app.avenize.com bash scripts/verify-production.sh` →
+**43 passed / 2 failed / 0 not confirmable.**
+
+| Check | Result | Cause |
+|---|---|---|
+| Database/RPC | FAIL | 8 objects absent or signature-drifted live |
+| Database columns | FAIL | 16 columns absent live |
+
+Both are **DEPLOYMENT_DRIFT**: every object is defined by a committed migration
+and every one is present on a fresh `postgres:15` after the full chain applies
+(verified 463/463). The chain is correct; production simply has not run it.
+
+## The 8 missing objects
+
+| Object | Defined in |
+|---|---|
+| `comment_attachments` (table) | `20261008200000_shadowed_schema_column_repair.sql` |
+| `can_export_business_data` | `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` |
+| `demand_funnel` | `zzzaaa_demand_capture.sql` |
+| `my_security_events` | `zzzc_my_security_events.sql` |
+| `reconcile_email_campaign` | `20261010100000_email_events_processing_claim.sql` |
+| `record_announcement_view` | `20260914190000_harden_mass_assignment_column_privileges.sql` |
+| `record_business_capture` | `zzzzzz_capture_emitter.sql` |
+| `staff_hr_sensitive` | `zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql` |
+
+Three of these are **authorization closures** (`can_export_business_data`,
+`staff_hr_sensitive`, `my_security_events`). Their absence is not an open hole:
+the functions they guard are themselves absent, so the guarded capability is
+unreachable rather than unguarded. Applying the chain adds the closure *with*
+the capability, in the same transaction.
+
+## The 16 missing columns
+
+`activity_timeline.entity_type`; `business_branding.{address,custom_name,custom_tagline,email,phone,website}`;
+`comments.entity_type`; `cost_centers.{code,name}`;
+`demand_activity.{action,details,entity_id,entity_type,lead_id}`;
+`meeting_captures.deleted_at`.
+
+Root cause is the documented `CREATE TABLE IF NOT EXISTS` shadowing class: an
+earlier migration created each table first, so the later file that declares the
+canonical columns was a silent no-op. `20261008200000_shadowed_schema_column_repair.sql`
+repairs `comments`/`activity_timeline`; the remaining tables need the chain.
+
+**Client impact today.** Every consumer fails closed — no crash, no fabricated
+value:
+
+| Column(s) | Consumer | Current behaviour |
+|---|---|---|
+| `demand_activity.*` | `src/lib/demand.ts` | activity list returns `[]` |
+| `comments.entity_type` | `CommentsAndTimeline.tsx` | comments empty / insert rejected |
+| `business_branding.*` | branding read | branding falls back to defaults |
+| `cost_centers.*` | cost centre read | empty list |
+| `meeting_captures.deleted_at` | capture list | soft-delete filter inert |
+| `activity_timeline.entity_type` | activity feed | empty |
+
+## Convergence
+
+```bash
+export SUPABASE_DB_URL='postgresql://postgres:<password>@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres'
+bash scripts/apply_migrations_live.sh          # idempotent, two-pass
+bash scripts/verify_live_db.sh                 # per-object re-probe
+APP_URL=https://app.avenize.com bash scripts/verify-production.sh
+```
+
+Expected after apply: **45 passed / 0 failed**, `RESULT: PRODUCTION READY`.
+
+## Why this cannot be done from the repository
+
+No database credential exists in the build environment. Checked and empty:
+`SUPABASE_DB_URL`, `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`. The publishable key that the
+verification scripts self-calibrate can only read, and RLS correctly refuses
+anonymous writes — which is the same control that makes the app safe.
