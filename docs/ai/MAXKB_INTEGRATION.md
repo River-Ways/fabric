@@ -1,0 +1,78 @@
+# MaxKB Knowledge Adapter — Avenize
+
+**Status:** adapter implemented on an isolated feature branch; not deployed and not wired into the user interface.
+
+## Intent
+
+MaxKB is an optional document-knowledge service, not a replacement for Avenize's Business Brain or Ask Avenize.
+
+- Avenize remains the system of record for CRM, finance, HR, projects, identity, permissions, and business actions.
+- `maxkb-knowledge` accepts an authenticated user's question and calls one configured, published MaxKB application using MaxKB's OpenAI-compatible chat endpoint.
+- The function sends only the question to MaxKB. It does not forward a business ID, CRM record, financial snapshot, employee record, Supabase JWT, or service-role key.
+- It cannot invoke Avenize mutations. Any answer must be treated as untrusted document text, not an authorization decision or a source of financial truth.
+
+## Runtime configuration
+
+Set these Supabase Edge Function secrets only after a MaxKB instance and published knowledge application have been security-reviewed:
+
+- `MAXKB_BASE_URL`: HTTPS origin/base path of the chosen MaxKB instance, e.g. `https://knowledge.example.com`.
+- `MAXKB_APPLICATION_ID`: ID of the published MaxKB application.
+- `MAXKB_API_KEY`: that application's API key. Never expose this value to the browser, source code, logs, or client-side environment variables.
+
+The function also uses the standard Supabase Edge Function environment variables. Missing MaxKB configuration returns HTTP 503 without making an upstream request.
+
+MaxKB endpoint contract (Community API, OpenAI-compatible format):
+`POST {MAXKB_BASE_URL}/api/application/{MAXKB_APPLICATION_ID}/chat/completions`
+with `Authorization: Bearer {MAXKB_API_KEY}`, JSON body, and `stream: false`. The adapter reads `choices[0].message.content`.
+
+Official reference: https://docs.maxkb.pro/dev_manual/APIKey_chat/
+
+## Authentication and controls implemented
+
+- Platform JWT verification is enabled in `scripts/deploy_edge_functions.sh`.
+- The function independently verifies the Supabase caller JWT and checks for a `staff` row with a business ID using the caller's JWT.
+- Only production Avenize origins are accepted when an Origin header is supplied.
+- Question length is capped at 2,000 characters; answer length is capped at 12,000 characters.
+- Upstream calls have a 25-second timeout; upstream error bodies are never returned to callers.
+- A per-user daily usage cap is checked against the existing `copilot_messages` log.
+- The user's question and answer are written to the existing recipient-scoped copilot history. A logging failure fails closed rather than returning an unrecorded answer.
+- The adapter never performs business mutations and sends no tenant identifier or live business data to MaxKB.
+- Responses include a notice to verify important policy/compliance decisions against the source document.
+
+## Important deployment gate: MaxKB security
+
+Do not connect production data or deploy this adapter until the selected MaxKB version has been pinned and reviewed against the current official security advisories. Public advisories have reported issues across MaxKB releases, including API-key expiration inconsistencies and tenant/authorization boundaries. Confirm the exact release, patch status, container provenance, default secrets, network exposure, backup/restore, and access controls before use.
+
+Security advisory index: https://github.com/1Panel-dev/MaxKB/security/advisories
+
+Use synthetic, non-sensitive documents for the first proof of concept. Do not upload real customer, financial, payroll, HR, or cross-tenant records during initial evaluation.
+
+## Rollout plan
+
+1. Deploy a reviewed MaxKB release in an isolated environment with private networking, TLS, strong non-default secrets, restricted admin access, and backups.
+2. Create a test knowledge base with synthetic policy, onboarding, and project-handover documents.
+3. Set the three `MAXKB_*` secrets in a non-production Supabase environment.
+4. Deploy only `maxkb-knowledge` with platform JWT verification enabled.
+5. Verify authentication, membership denial, CORS, usage cap, timeout/error handling, retrieval quality, source attribution, and prompt-injection resistance.
+6. Add a dedicated UI entry only after the adapter is proven. Keep Ask Avenize as the native live-business assistant; label the new experience as document knowledge.
+7. Before production, review retention/consent for copilot history, the MaxKB API-key lifecycle, tenant isolation, and GPL-3.0 licensing implications.
+
+## Acceptance checklist
+
+- [ ] Unauthenticated call returns 401.
+- [ ] Authenticated user without a business membership returns 403.
+- [ ] Disallowed browser Origin is rejected.
+- [ ] Missing configuration returns 503 and sends no outbound request.
+- [ ] A valid question reaches only the configured MaxKB application.
+- [ ] Upstream failure/timeout returns a generic error without leaking upstream details.
+- [ ] Usage cap is enforced.
+- [ ] Conversation history remains recipient-scoped under existing RLS policies.
+- [ ] Prompt-injection content in a document cannot trigger Avenize actions or override Avenize authorization.
+- [ ] No real business data is sent to MaxKB as part of this document-Q&A request.
+- [ ] MaxKB release and licensing are approved before production rollout.
+
+## Known limitations
+
+- This is an isolated server-side adapter, not yet integrated into the Avenize UI.
+- Source passages are returned only if the selected MaxKB application exposes them in the OpenAI-compatible response; otherwise the `sources` list is empty. Do not represent a generated answer as source-cited unless source metadata is verified.
+- MaxKB deployment, secrets provisioning, runtime tests, security review, and production verification have not been performed by this change.
