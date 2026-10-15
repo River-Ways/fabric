@@ -119,9 +119,9 @@ for (const page of STATIC_MARKETING_PAGES) {
 for (const page of STATIC_MARKETING_PAGES) {
   if (page === 'dist/marketing/index.html') continue
   const html = await readFile(page, 'utf8')
-  if (!/<html[^>]*\\blang=/i.test(html)) fail(`${page} has no explicit document language`)
+  if (!/<html[^>]*\blang=/i.test(html)) fail(`${page} has no explicit document language`)
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) fail(`${page} has no responsive viewport`)
-  if (!/<link[^>]+href=["']\\/discovery\\.css["']/i.test(html)) fail(`${page} does not load the shared design stylesheet`)
+  if (!/<link[^>]+href=["']\/discovery\.css["']/i.test(html)) fail(`${page} does not load the shared design stylesheet`)
   if (!/<header class="nav site-header">/.test(html)) fail(`${page} has no canonical site navigation`)
   if (!/<footer class="site-footer">/.test(html)) fail(`${page} has no canonical site footer`)
 }
