@@ -341,7 +341,7 @@ export default function Dashboard() {
         hint: 'Keep deliverables, deadlines and blockers visible.',
       }
     }
-    if (/human resources|\\bhr\\b|people|recruit/.test(jobTitle) && hasPeople) {
+    if (/human resources|\bhr\b|people|recruit/.test(jobTitle) && hasPeople) {
       return {
         label: 'People focus',
         metric: { label: 'People in workspace', value: stats.people, change: 0 },
