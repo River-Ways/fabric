@@ -96,6 +96,7 @@ Every role must land on a relevant workspace/home surface, with visibility and a
 - Existing governing design constitution and specification found.
 - Styling audit found `src/index.css`, `src/styles/avenize-brand.css`, `src/styles/avenize-design-constitution.css`, and multiple later-loaded override/refinement stylesheets (`app-brand-overrides.css`, `avenize-brand-final.css`, `avenize-visual-system.css`, `accessibility-overrides.css`, `avenize-final-experience.css`, `avenize-homepage-excellence.css`, `avenize-design-refinement.css`). This indicates a multi-layer cascade that must be mapped before adding more global CSS.
 - `src/index.css` imports Tailwind CSS v4 and the brand tokens; `src/main.tsx` imports several additional style layers afterward. The brand stylesheet says it owns global token contract and delegates runtime rules to the constitution stylesheet.
-- Initial recommendation: do not add another global stylesheet or introduce a parallel token system. First map the import/cascade ownership and select a single existing shared component for the first code pilot.
-- Working branch created.
-- No production code, dependency manifest, or deployment configuration changed in this intake step.
+- Implementation: `src/styles/avenize.css` is now the single global stylesheet entrypoint. It imports `src/index.css` first, then the seven existing runtime refinement sheets in their original order, preserving the cascade intent. `src/main.tsx` imports only `./styles/avenize.css` for global CSS; the self-hosted font import remains separate.
+- Updated `scripts/check_brand_constitution.py` to enforce the single entrypoint and the base-before-override import order.
+- The source files remain modular intentionally; physically concatenating them would make ownership and future maintenance harder. The goal is one entrypoint and one token authority, not one unreadable monolithic file.
+- This is a code change on the PR branch, not a production deployment. Typecheck/build/design gates still need to run before merge.
