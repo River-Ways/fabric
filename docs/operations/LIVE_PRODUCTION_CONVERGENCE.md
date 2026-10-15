@@ -13,12 +13,42 @@ repository is holding the release.
 
 | Check | Result | Cause |
 |---|---|---|
-| Database/RPC | FAIL | 8 objects absent + 2 signature-drifted live |
+| Database/RPC | FAIL | 8 objects absent + 8 signature/overload-drifted live |
 | Database columns | FAIL | 16 columns absent live |
 
 Both are **DEPLOYMENT_DRIFT**: every object is defined by a committed migration
 and every one is present on a fresh `postgres:15` after the full chain applies
-(verified 463/463). The chain is correct; production simply has not run it.
+(verified 464/464). The chain is correct; production simply has not run it.
+
+### Correction: the drift count was under-reported (2026-10-14)
+
+The earlier "2 signature-drifted" figure came from a generator defect, not from
+a cleaner production state. The generator compared a `DROP FUNCTION`'s argument
+list — types only, e.g. `get_invite_info(TEXT)` — against a recorded CREATE
+signature (`name type`). The comparison never matched, so every overload a DROP
+retired stayed in the manifest, and the verifier then reported a function as
+present on the first stale overload that resolved. Fixing both (type-only
+matching, document-order DDL, and a partial-overload verdict in both probes)
+raises the honest count to **8 drifted**:
+
+| Function | Live state | Canonical |
+|---|---|---|
+| `save_meeting_decision` | only 3-arg | 4-arg (`+ p_status`) |
+| `accept_invite` | only `(p_token, p_staff_name)` | also 5-arg |
+| `bootstrap_business` | only 3-arg | also 4-arg |
+| `create_human_decision` | only 6-arg | also 7-arg (`+ p_step_up`) |
+| `decide_human_decision` | only 3-arg | also 4-arg (`+ p_step_up`) |
+| `get_org_chart` | only 1-arg | also no-arg |
+| `meeting_analytics` | only 1-arg | also no-arg + `p_business_id` |
+| `record_analytics_event` | 2 of 3 | `event_type` variant absent |
+| `transition_demand` | only 3-arg | also 4-arg (the one the frontend calls) |
+| `update_user_engagement` | only 4-arg | also 5-arg (`+ p_feature_name`) |
+
+`transition_demand` is a **live user-facing break**, not a cosmetic one:
+`src/lib/demand.ts` calls the 4-arg form and the live database answers
+`PGRST202 Could not find the function public.transition_demand(p_entity,
+p_entity_id, p_to_status, p_lost_reason)`. The old gate could not see this
+because it returned "present" as soon as the 3-arg overload resolved.
 
 ## The 8 missing objects
 
