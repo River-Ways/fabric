@@ -15,7 +15,7 @@
 -- Negative control: running the same probe with no jwt claim reinstates the
 -- defect and makes GROUP 2 fail.
 --
---   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/37_export_runtime_context.sql
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
 -- ============================================
 
 BEGIN;

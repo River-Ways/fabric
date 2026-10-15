@@ -12,7 +12,7 @@
 --   * offboard_staff         -> 42703 (staff_assignments.business_id)
 --
 -- Each group asserts the user-visible outcome, not the absence of an error.
---   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/39_written_column_runtime.sql
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 -- ============================================
 
 BEGIN;

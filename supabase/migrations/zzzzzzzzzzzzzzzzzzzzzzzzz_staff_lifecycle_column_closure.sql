@@ -15,7 +15,7 @@
 -- Effect: offboarding a member fails with `42703 column "deactivated_at" of
 -- relation "staff" does not exist`, so a business cannot remove a member, and
 -- the reverse path (reactivate) fails the same way. Caught by
--- tests/database/38_multi_user_journeys.sql, which drives the real journey
+-- tests/database/41_multi_user_journeys.sql, which drives the real journey
 -- rather than reading the source.
 --
 -- Additive and idempotent. `deactivated_at`/`deactivated_by` are the audit trail

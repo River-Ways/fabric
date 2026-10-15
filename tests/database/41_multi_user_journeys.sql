@@ -12,7 +12,7 @@
 --   * authority - export, approvals, role changes - is decided server-side;
 --   * deactivation takes effect for the member and leaves other tenants alone.
 --
---   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/38_multi_user_journeys.sql
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
 -- ============================================
 
 BEGIN;

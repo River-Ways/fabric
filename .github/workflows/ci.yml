@@ -314,11 +314,17 @@ jobs:
       # the field at execution time), then aborts for every caller. Reading the
       # source cannot detect it; only driving the real journey can. This suite
       # found invites.used_at and staff.deactivated_at missing on the full chain.
+      - name: Export runtime context (edge path)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
+
       - name: Multi-user organisation journeys
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/38_multi_user_journeys.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/41_multi_user_journeys.sql
 
       # Same class again, one level deeper: the function must actually RUN, not
       # merely apply. Calls record_manual_payment, approve_expense_claim and
@@ -327,7 +333,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_written_column_runtime.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
   edge-functions:
     name: Edge Functions Type Check
