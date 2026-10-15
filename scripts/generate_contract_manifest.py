@@ -91,21 +91,45 @@ def iter_drop_defs(text: str):
     """Yield (kind, name, signature) for each DROP statement.
 
     `signature` is the parenthesised argument list when the DROP names one, and
-    None when it does not. A DROP FUNCTION with a signature removes exactly that
-    overload; a bare DROP FUNCTION removes every overload. The two must not be
-    conflated: several functions in this chain legitimately have more than one
-    overload (e.g. transition_demand), so popping the whole name on a
-    single-overload drop erased a definition that is still present.
+    None when it does not. A DROP FUNCTION with a signature retires exactly that
+    overload; a bare DROP FUNCTION retires every overload. Retiring the whole
+    name on a single-overload drop erased overloads that are still defined.
     """
     for m in RE_DROP_HEAD.finditer(text):
         kind, name = m.group(1).lower(), m.group(2)
         signature = None
         if kind == "function":
-            rest = text[m.end():]
-            probe = re.match(r"\s*\(", rest)
+            probe = re.match(r"\s*\(", text[m.end():])
             if probe:
                 signature = extract_balanced_args(text, m.end() + probe.end())
         yield kind, name, signature
+
+
+def iter_ddl_events(text: str):
+    """Yield (kind, name, signature) for CREATE/DROP FUNCTION in DOCUMENT ORDER.
+
+    Order matters. A migration commonly drops an overload and then creates its
+    replacement in the same file. Applying every DROP before every CREATE would
+    let the later CREATE re-add an overload the file had retired — which is how
+    a retired overload stays in the manifest and then masks live signature drift
+    by matching it. Tables and views are handled separately because a drop and
+    re-create of a table nets out to "exists" either way.
+    """
+    events = []
+    for m in RE_FUNCTION_HEAD.finditer(text):
+        events.append((m.start(), "create_function", m.group(1),
+                       extract_balanced_args(text, m.end())))
+    for m in RE_DROP_HEAD.finditer(text):
+        kind, name = m.group(1).lower(), m.group(2)
+        if kind != "function":
+            continue
+        sig = None
+        probe = re.match(r"\s*\(", text[m.end():])
+        if probe:
+            sig = extract_balanced_args(text, m.end() + probe.end())
+        events.append((m.start(), "drop_function", name, sig))
+    for _offset, kind, name, sig in sorted(events, key=lambda e: e[0]):
+        yield kind, name, sig
 
 
 RE_BUCKET = re.compile(
@@ -165,6 +189,31 @@ def normalize_args_text(args: str) -> str:
     return s
 
 
+def signature_type_only(args: str) -> str:
+    """Return the comma-joined TYPE list of an arg list ('uuid, text, text').
+
+    A `DROP FUNCTION name(args)` names argument TYPES only, while a CREATE
+    signature is recorded as 'name type'. Comparing the two literally never
+    matches, so a DROP looked like it removed nothing and every overload the
+    DROP retired stayed in the manifest. Matching on types alone is what makes
+    a signature-scoped DROP actually retire its overload. An argument with no
+    name ('TEXT') is its own type; 'name type' takes the trailing token.
+    """
+    norm = normalize_signature(args)
+    if not norm:
+        return ""
+    types = []
+    for part in norm.split(", "):
+        tokens = part.split()
+        if len(tokens) >= 2:
+            types.append(tokens[-1])
+        elif tokens:
+            types.append(tokens[0])
+        else:
+            types.append("")
+    return ", ".join(types)
+
+
 def normalize_signature(args: str) -> str:
     """Normalize a function arg list to 'name type, name type' form."""
     args = args.strip()
@@ -201,27 +250,13 @@ def parse_migrations():
         except OSError:
             continue
         text = strip_sql_comments(text)
+        # Tables and views: a drop followed by a create nets out to "exists",
+        # so ordering within a file does not matter for them.
         for kind, name, signature in iter_drop_defs(text):
             if kind == "table":
                 tables.pop(name, None)
             elif kind == "view":
                 views.pop(name, None)
-            elif kind == "function":
-                entry = functions.get(name)
-                if entry is None:
-                    continue
-                if signature is None:
-                    # A bare DROP FUNCTION removes every overload of the name.
-                    functions.pop(name, None)
-                else:
-                    # A DROP FUNCTION with a signature removes exactly that
-                    # overload. Dropping the whole name instead would erase
-                    # overloads that are still defined (the transition_demand
-                    # case), making the manifest disagree with the database.
-                    sig = normalize_signature(signature)
-                    entry["signatures"] = [s for s in entry["signatures"] if s != sig]
-                    if not entry["signatures"]:
-                        functions.pop(name, None)
         for m in RE_TABLE.finditer(text):
             name = m.group(1)
             if name.startswith(SKIP_TABLE_PREFIXES):
@@ -229,9 +264,34 @@ def parse_migrations():
             tables[name] = path.name
         for m in RE_VIEW.finditer(text):
             views[m.group(1)] = path.name
-        for name, raw_args in iter_function_defs(text):
+        # Functions: DROP and CREATE must be applied in DOCUMENT ORDER. A file
+        # that retires an overload and then creates its replacement must not end
+        # up with the retired overload re-added by the later CREATE — that is
+        # exactly how a stale overload survives in the manifest and then masks
+        # live signature drift by matching it.
+        for kind, name, raw_args in iter_ddl_events(text):
+            entry = functions.setdefault(
+                name, {"defined_in": path.name, "signatures": []}
+            )
+            if kind == "drop_function":
+                if raw_args is None:
+                    # A bare DROP FUNCTION retires every overload.
+                    functions.pop(name, None)
+                    continue
+                # A DROP names argument TYPES only, so it must be matched against
+                # the recorded signature's types. A literal 'name type'
+                # comparison never matched, leaving retired overloads behind.
+                wanted = signature_type_only(raw_args)
+                kept = [
+                    s for s in entry["signatures"]
+                    if signature_type_only(s) != wanted
+                ]
+                if kept:
+                    entry["signatures"] = kept
+                else:
+                    functions.pop(name, None)
+                continue
             sig = normalize_signature(raw_args)
-            entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
             entry["defined_in"] = path.name  # later file wins
             if sig not in entry["signatures"]:
                 entry["signatures"].append(sig)

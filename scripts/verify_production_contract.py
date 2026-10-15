@@ -80,6 +80,8 @@ def rpc_status(base, name, key, signatures):
     saw_schema_miss = False
     saw_known_signature = False
     live_params = None
+    resolved = []
+    missing = []
     for signature in candidates:
         if (signature or "").strip():
             saw_known_signature = True
@@ -94,8 +96,10 @@ def rpc_status(base, name, key, signatures):
         # function and began processing it. Business/RLS validation is not a
         # schema-missing condition and must not be reported as missing.
         if '"pgrst202"' not in lower and not ("no matches" in lower and "schema cache" in lower):
-            return True, None
+            resolved.append(signature)
+            continue
         saw_schema_miss = True
+        missing.append(signature)
         # PGRST202 carries a `hint` naming a near-match. When it names THIS
         # function, the function exists but under a different signature than the
         # manifest recorded. Only the `hint` field is consulted: the `message`
@@ -105,8 +109,23 @@ def rpc_status(base, name, key, signatures):
         if hint and hint.group(1) == name:
             live_params = hint.group(2).strip()
 
-    if live_params is not None:
-        # Exists, but under no recorded signature.
+    # A function with several recorded overloads can resolve under SOME of them
+    # and miss on others. Returning "present" on the first hit hid that: the
+    # frontend calls one specific overload, and if the canonical one is absent
+    # the call fails while the presence check still passes. Surface the split so
+    # a partially-deployed overload set is visible rather than silently accepted.
+    # This is checked BEFORE the hint path: a PGRST202 hint raised by one missing
+    # candidate names the function, but when another candidate already resolved
+    # the hint is describing that same live overload — not drift.
+    if resolved and missing:
+        return True, {
+            "partial": True,
+            "present_signatures": list(resolved),
+            "missing_signatures": list(missing),
+        }
+
+    if live_params is not None and not resolved:
+        # Exists under NO recorded signature — genuine arity drift.
         return True, {"manifest": [s for s in candidates if (s or "").strip()],
                       "live_params": live_params}
 
@@ -227,7 +246,9 @@ def main():
 
         if exists is True:
             if drift:
-                entry["classification"] = "SIGNATURE_DRIFT"
+                entry["classification"] = (
+                    "OVERLOAD_PARTIAL" if drift.get("partial") else "SIGNATURE_DRIFT"
+                )
                 entry["drift"] = drift
                 results["drift"].append(entry)
             else:
@@ -265,9 +286,16 @@ def main():
     if results["drift"]:
         print("\nSignature drift (function exists under a different signature):")
         for d in results["drift"][:40]:
-            print(f"  function {d['name']}")
-            print(f"    manifest: {', '.join(d['drift']['manifest']) or '(none recorded)'}")
-            print(f"    live    : {d['drift']['live_params'] or '(no parameters)'}")
+            print(f"  function {d['name']} [{d.get('classification', 'DRIFT')}]")
+            detail = d["drift"]
+            if detail.get("partial"):
+                present = ", ".join(s or "(no parameters)" for s in detail["present_signatures"])
+                missing = ", ".join(s or "(no parameters)" for s in detail["missing_signatures"])
+                print(f"    present : {present or '(none)'}")
+                print(f"    missing : {missing or '(none)'}")
+            else:
+                print(f"    manifest: {', '.join(detail.get('manifest') or []) or '(none recorded)'}")
+                print(f"    live    : {detail.get('live_params') or '(no parameters)'}")
     print(f"\nRESULT: {'CONTRACT HOLDS' if failed == 0 and all(e['deployed'] for e in edge_results) else 'CONTRACT BROKEN'}")
     return 0 if failed == 0 else 1
 

@@ -105,10 +105,61 @@ describe('contract signature drift detection', () => {
       resolve(root, 'scripts/generate_contract_manifest.py'),
       'utf8',
     )
-    // The generator must distinguish a bare DROP (all overloads) from a
-    // signature-scoped DROP (one overload).
+    // The generator must distinguish a bare DROP (retires every overload) from
+    // a signature-scoped DROP (retires one overload), and must apply function
+    // DDL in document order so a DROP-then-CREATE file does not re-add the
+    // retired overload.
+    expect(gen).toContain('iter_ddl_events')
     expect(gen).toContain('iter_drop_defs')
-    expect(gen).toMatch(/if signature is None:[\s\S]{0,160}functions\.pop\(name, None\)/)
-    expect(gen).toMatch(/signature is not None|else:/)
+    expect(gen).toMatch(/if raw_args is None:[\s\S]{0,120}functions\.pop\(name, None\)/)
+    expect(gen).toContain('signature_type_only')
+  })
+
+  it('a DROP naming argument TYPES retires the matching named signature', () => {
+    // `DROP FUNCTION get_invite_info(TEXT)` names types only, while a CREATE is
+    // recorded as 'name type'. Comparing the two literally never matched, so
+    // every retired overload stayed in the manifest — and a live match against
+    // a stale overload is what masked real signature drift. The helper must map
+    // an unnamed arg to its own type.
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("g", ${JSON.stringify(resolve(root, 'scripts/generate_contract_manifest.py'))})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'print(json.dumps({',
+      '  "unnamed": m.signature_type_only("TEXT"),',
+      '  "named": m.signature_type_only("p_token text"),',
+      '  "mixed": m.signature_type_only("p_raw_key TEXT, INET"),',
+      '  "empty": m.signature_type_only(""),',
+      '}))',
+    ].join('\n')
+    const out = execFileSync('python3', ['-c', script], { encoding: 'utf8' })
+    const got = JSON.parse(out) as Record<string, string>
+    expect(got.unnamed).toBe('text')
+    expect(got.named).toBe('text')
+    expect(got.mixed).toBe('text, inet')
+    expect(got.empty).toBe('')
+  })
+
+  it('a function absent from the chain is not recorded in the manifest', () => {
+    // track_event is dropped by 111_analytics_events_reconciliation and never
+    // re-created; a bare DROP FUNCTION must retire every overload of the name.
+    expect(CONTRACT.functions['track_event']).toBeUndefined()
+    // get_my_channels(uuid) is dropped by the onboarding chain repair; only the
+    // no-arg definition remains.
+    expect(CONTRACT.functions['get_my_channels']).toEqual([''])
+  })
+
+  it('the verifier surfaces a partially-deployed overload set', () => {
+    // A function that resolves under SOME recorded overloads but misses on
+    // others must not be reported as fully healthy: the frontend calls one
+    // specific overload, so a partial deployment breaks it while a
+    // presence-on-first-hit check still passes.
+    const src = readFileSync(VERIFIER, 'utf8')
+    expect(src).toContain('OVERLOAD_PARTIAL')
+    expect(src).toMatch(/if resolved and missing:/)
+    // A hint raised by one missing candidate must not override a candidate that
+    // already resolved — that produced false drift on the no-arg overload.
+    expect(src).toMatch(/if live_params is not None and not resolved:/)
   })
 })
