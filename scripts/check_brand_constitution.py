@@ -77,6 +77,7 @@ def main() -> int:
         return 1
 
     main_ts = read("src/main.tsx")
+    css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
@@ -120,8 +121,10 @@ def main() -> int:
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
 
-    if main_ts.find("./styles/avenize-brand-final.css") < main_ts.find("./index.css"):
-        fail("avenize-brand-final.css must load after index.css", failures)
+    if "import './styles/avenize.css'" not in main_ts:
+        fail("src/main.tsx must use the single canonical stylesheet entrypoint", failures)
+    if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
+        fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
         fail("vercel.json must set git.deploymentEnabled=false", failures)
