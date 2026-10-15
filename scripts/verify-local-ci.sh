@@ -209,6 +209,9 @@ if [ "$WITH_DB" = "1" ]; then
         37_departments_duplicate_column_guard
         38_notification_recipient_tenant
         39_notification_read_confidentiality
+        40_export_runtime_context
+        41_multi_user_journeys
+        42_written_column_runtime
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

@@ -1,0 +1,135 @@
+-- ============================================
+-- Export authorization — runtime context (P0-3 follow-up)
+-- ============================================
+-- Proves the export authorization helpers resolve the CALLER'S identity, and
+-- that resolving them through a client without the caller's jwt denies
+-- everyone — the defect that made every export fail, including an owner's.
+--
+-- Defect under test (merged P0-3 work):
+--   `export-business-data` built ONE client with SUPABASE_SERVICE_ROLE_KEY and
+--   called `get_current_staff()` / `can_export_business_data()` on it. Both
+--   resolve through `auth.uid()`, which is NULL without a jwt, so
+--   `get_current_staff()` returned zero rows and the function answered
+--   "Business membership required" (403) for every caller.
+--
+-- Negative control: running the same probe with no jwt claim reinstates the
+-- defect and makes GROUP 2 fail.
+--
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
+-- ============================================
+
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS tests;
+
+CREATE OR REPLACE FUNCTION tests.set_claims(p_user_uuid uuid)
+RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    CASE WHEN p_user_uuid IS NULL THEN NULL
+         ELSE json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text
+    END, false);
+$$;
+
+-- ---------- fixture: one business, one owner, one plain staff ----------
+DO $fixture$
+DECLARE
+  v_org uuid := 'a0000000-0000-4000-8000-000000000001';
+  v_biz uuid := 'a0000000-0000-4000-8000-000000000002';
+  v_biz2 uuid := 'a0000000-0000-4000-8000-000000000003';
+  v_owner uuid := 'a0000000-0000-4000-8000-000000000004';
+  v_staff uuid := 'a0000000-0000-4000-8000-000000000005';
+  v_multi uuid := 'a0000000-0000-4000-8000-000000000006';
+BEGIN
+  INSERT INTO public.organizations (id, name) VALUES (v_org, 'ExportRuntimeOrg')
+    ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.businesses (id, name, organization_id) VALUES
+    (v_biz, 'ExportRuntimeBiz', v_org),
+    (v_biz2, 'ExportRuntimeBiz2', v_org)
+    ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, active, is_active) VALUES
+    ('a0000000-0000-4000-8000-00000000000a', v_biz,  v_owner, 'Runtime Owner', 'runtime.owner@probe.test', 'owner', true, true),
+    ('a0000000-0000-4000-8000-00000000000b', v_biz,  v_staff, 'Runtime Staff', 'runtime.staff@probe.test', 'staff', true, true),
+    -- one identity, two memberships: owner of biz, plain staff of biz2
+    ('a0000000-0000-4000-8000-00000000000c', v_biz,  v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'owner', true, true),
+    ('a0000000-0000-4000-8000-00000000000d', v_biz2, v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'staff', true, true)
+    ON CONFLICT (id) DO NOTHING;
+END
+$fixture$;
+
+-- ---------- GROUP 1: the helpers resolve the caller when a jwt IS present ----
+DO $g1$
+DECLARE v_n int; v_ok boolean;
+BEGIN
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000004'); -- owner
+
+  SELECT count(*) INTO v_n FROM public.get_current_staff();
+  IF v_n <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: an authenticated owner resolved % staff rows, expected 1', v_n;
+  END IF;
+  RAISE NOTICE 'ok: an authenticated owner resolves exactly one membership';
+
+  SELECT public.can_export_business_data('a0000000-0000-4000-8000-000000000002') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: an authenticated owner was denied business export authority';
+  END IF;
+  RAISE NOTICE 'ok: an authenticated owner holds business export authority';
+
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000005'); -- staff
+  SELECT public.can_export_business_data('a0000000-0000-4000-8000-000000000002') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: plain staff was granted business export authority';
+  END IF;
+  RAISE NOTICE 'ok: plain staff is denied business export authority';
+END
+$g1$;
+
+-- ---------- GROUP 2: NEGATIVE CONTROL — without a jwt nobody resolves -------
+-- This is the exact context the old edge function ran in: a service-role
+-- client carries no jwt, so `auth.uid()` is NULL. If this group ever stops
+-- failing, the defect has been reintroduced (or the helper stopped using
+-- auth.uid()) and the probe no longer protects anything.
+DO $g2$
+DECLARE v_n int; v_ok boolean;
+BEGIN
+  PERFORM tests.set_claims(NULL); -- service-role style: no jwt
+
+  SELECT count(*) INTO v_n FROM public.get_current_staff();
+  IF v_n <> 0 THEN
+    RAISE EXCEPTION 'NEGATIVE CONTROL FAIL: a caller without a jwt resolved % staff rows; the helpers no longer depend on auth.uid()', v_n;
+  END IF;
+  RAISE NOTICE 'ok (negative control): without a jwt get_current_staff resolves nothing';
+
+  SELECT public.can_export_business_data('a0000000-0000-4000-8000-000000000002') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'NEGATIVE CONTROL FAIL: a caller without a jwt obtained export authority';
+  END IF;
+  RAISE NOTICE 'ok (negative control): without a jwt export authority is denied';
+END
+$g2$;
+
+-- ---------- GROUP 3: multi-business callers must be scoped explicitly -------
+DO $g3$
+DECLARE v_n int; v_ok boolean;
+BEGIN
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000006'); -- owner of A, staff of B
+
+  SELECT count(*) INTO v_n FROM public.get_current_staff();
+  IF v_n <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: a two-business caller resolved % rows, expected 2', v_n;
+  END IF;
+  RAISE NOTICE 'ok: a two-business caller resolves both memberships';
+
+  SELECT public.can_export_business_data('a0000000-0000-4000-8000-000000000002') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: the caller''s own owner business was denied';
+  END IF;
+
+  SELECT public.can_export_business_data('a0000000-0000-4000-8000-000000000003') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: a staff role in the second business obtained export authority';
+  END IF;
+  RAISE NOTICE 'ok: authority is decided per business, not per identity';
+END
+$g3$;
+
+ROLLBACK;

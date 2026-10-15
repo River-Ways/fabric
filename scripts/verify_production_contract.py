@@ -62,12 +62,14 @@ def signature_body(signature):
 
 def rpc_exists(base, name, key, signatures):
     candidates = signatures or [""]
-    saw_unreachable = False
+    saw_schema_miss = False
+    saw_known_signature = False
     for signature in candidates:
+        if (signature or "").strip():
+            saw_known_signature = True
         payload = json.dumps(signature_body(signature)).encode("utf-8")
         code, body = request(f"{base}/rest/v1/rpc/{name}", key, "POST", payload)
         if code == 0:
-            saw_unreachable = True
             continue
         lower = body.lower()
         if code == 404 and "not found" in lower:
@@ -77,16 +79,31 @@ def rpc_exists(base, name, key, signatures):
         # schema-missing condition and must not be reported as missing.
         if '"pgrst202"' not in lower and not ("no matches" in lower and "schema cache" in lower):
             return True
+        saw_schema_miss = True
+        # PGRST202 carries a `hint` naming a near-match. When it names THIS
+        # function, the function exists but under a different signature than the
+        # manifest recorded — present, not missing. A hint naming a different
+        # function, or no hint at all, means no overload of this name resolved.
+        # Only the `hint` field is consulted: the `message` field always contains
+        # the requested name, so matching it would report every miss as present.
+        hint = re.search(r'"hint"\s*:\s*"[^"]*?public\.([a-zA-Z0-9_]+)', body)
+        if hint and hint.group(1) == name:
+            return True
 
-    # If argument resolution still failed, the authoritative OpenAPI surface
-    # can confirm the RPC when a service-role key is available. Otherwise the
-    # correct result is UNKNOWN, never a false MISSING.
+    # The OpenAPI surface can confirm the RPC when a service-role key is present.
     confirmed = openapi_has_rpc(base, name, key)
     if confirmed is True:
         return True
     if confirmed is False:
         return False
-    return None if saw_unreachable or True else False
+    # Every candidate resolved to "no matches in the schema cache" with no hint
+    # naming this function — the authoritative absent-function signal. When the
+    # probe body came from a canonical (non-empty) manifest signature, the
+    # absence is confirmed: the parameter names PostgREST searched for are the
+    # real ones. An unknown signature, or an unreachable endpoint, stays UNKNOWN.
+    if saw_schema_miss and saw_known_signature:
+        return False
+    return None
 
 
 def table_exists(base, name, key):
@@ -103,10 +120,38 @@ def edge_exists(base, name, key):
     return code not in (0, 404)
 
 
+# An RPC reached only from an edge function is invisible to a frontend sweep.
+# `export-business-data` calls `can_export_business_data`, which the browser
+# never touches, so the RPC could be absent from production with every gate
+# green. Collect the RPC names the edge functions actually call.
+RE_EDGE_RPC = re.compile(r"\.rpc\(\s*[\"']([a-zA-Z_][a-zA-Z0-9_]*)[\"']")
+RE_EDGE_RPC_TAGGED = re.compile(r"rpc\(\s*[\"']([a-zA-Z_][a-zA-Z0-9_]*)[\"']\s*,")
+FUNCTIONS_DIR = ROOT / "supabase" / "functions"
+
+
+def backend_referenced_rpcs():
+    names = set()
+    if not FUNCTIONS_DIR.is_dir():
+        return names
+    for path in FUNCTIONS_DIR.rglob("*.ts"):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        names.update(RE_EDGE_RPC.findall(text))
+        names.update(RE_EDGE_RPC_TAGGED.findall(text))
+    return names
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", dest="json_out", default=str(ROOT / "supabase" / "contract" / "verification_report.json"))
     parser.add_argument("--frontend-only", action="store_true")
+    # Edge functions reach RPCs the browser never calls (e.g. can_export_business_data).
+    # A frontend-only sweep cannot see those, so a backend-only RPC could be missing
+    # from production while every gate reported green.
+    parser.add_argument("--include-backend", action="store_true",
+                        help="also check RPCs referenced only by edge functions")
     args = parser.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -120,6 +165,12 @@ def main():
     objects = contract.get("objects", [])
     if args.frontend_only:
         objects = [o for o in objects if o.get("frontend_referenced")]
+    if args.include_backend:
+        backend_rpcs = backend_referenced_rpcs()
+        for obj in objects:
+            if obj.get("kind") == "function" and obj.get("name") in backend_rpcs:
+                obj["backend_referenced"] = True
+        objects = [o for o in objects if o.get("frontend_referenced") or o.get("backend_referenced")]
 
     results = {"ok": [], "missing": [], "drift": [], "unknown": []}
     for obj in objects:

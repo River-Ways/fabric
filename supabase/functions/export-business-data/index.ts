@@ -3,6 +3,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? serviceKey;
+// Service-role client: bypasses RLS, so it is used ONLY for the reads that have
+// already been authorized, never to resolve the caller. `auth.uid()` is NULL on
+// this client, so any JWT-dependent function called through it returns nothing.
 const admin = createClient(url, serviceKey);
 
 const PAGE_SIZE = 1000;
@@ -32,22 +36,57 @@ Deno.serve(async (req) => {
   if (userError || !userData.user) return new Response("Unauthorized", { status: 401 });
 
   const userId = userData.user.id;
-  // Resolve the caller's active membership. `get_current_staff()` is fail-closed
-  // on the staff active flags, so an inactive or offboarded member cannot export.
-  const { data: staffRows, error: staffError } = await admin
+
+  // The caller's identity must be resolved with a client that carries THEIR jwt.
+  // The service-role client has no jwt, so `auth.uid()` is NULL on it and every
+  // JWT-dependent helper (get_current_staff, can_export_*) returns nothing —
+  // which denied every export, including a legitimate owner's.
+  const userClient = createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: staffRows, error: staffError } = await userClient
     .rpc("get_current_staff");
 
   const staff = Array.isArray(staffRows) ? staffRows[0] : staffRows;
   if (staffError || !staff?.business_id) return new Response("Business membership required", { status: 403 });
 
-  const businessId = staff.business_id;
+  // A caller may belong to more than one business. `get_current_staff()` returns
+  // one row per membership, so the business being exported must be named
+  // explicitly and then checked against the caller's own memberships — never
+  // inferred from an arbitrary row.
+  let body: { businessId?: unknown } = {};
+  try {
+    body = await req.clone().json();
+  } catch {
+    body = {};
+  }
+  const requestedBusinessId = typeof body.businessId === "string" ? body.businessId : null;
+
+  const { data: membershipRows, error: membershipError } = await userClient
+    .from("staff")
+    .select("business_id")
+    .eq("user_id", userId);
+
+  if (membershipError) {
+    console.error("membership lookup failed", membershipError);
+    return Response.json({ ok: false, error: "membership_lookup_failed" }, { status: 500 });
+  }
+
+  const memberBusinessIds = (membershipRows ?? []).map((r: { business_id: string }) => r.business_id);
+  const businessId = requestedBusinessId ?? memberBusinessIds[0] ?? staff.business_id;
+
+  if (!memberBusinessIds.includes(businessId)) {
+    return Response.json({ ok: false, error: "not_a_member_of_business" }, { status: 403 });
+  }
 
   // P0-3: membership alone is not export authority. This function runs with the
   // service-role key and therefore bypasses RLS, so the role check must happen
   // here or a plain `staff` member can dump every business table. The roles match
   // the existing client matrix in src/lib/permissions.ts (only owner/admin hold a
   // business-wide backup; owner/admin/manager hold entity-scoped export).
-  const { data: mayExport, error: authzError } = await admin
+  const { data: mayExport, error: authzError } = await userClient
     .rpc("can_export_business_data", { p_business_id: businessId });
 
   if (authzError) {
@@ -58,7 +97,7 @@ Deno.serve(async (req) => {
     return Response.json({ ok: false, error: "export_not_permitted" }, { status: 403 });
   }
 
-  const { data: tables, error: tableError } = await admin.rpc("list_exportable_business_tables");
+  const { data: tables, error: tableError } = await userClient.rpc("list_exportable_business_tables");
   if (tableError) {
     console.error("table discovery failed", tableError);
     return Response.json({ ok: false, error: "table_discovery_failed" }, { status: 500 });
