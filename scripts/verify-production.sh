@@ -68,8 +68,8 @@ probe_rpc() {
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" "$BASE/auth/v1/health" || true)
 [ "$code" = "200" ] && pass "Auth" "health endpoint reachable" || fail "Auth" "health endpoint HTTP $code"
 
-if python3 scripts/verify_production_contract.py --frontend-only > /tmp/avenize-contract-check.txt 2>&1; then
-  pass "Database" "all frontend-referenced tables/views present"; pass "RPC contracts" "all frontend-referenced RPCs present, signatures match"
+if python3 scripts/verify_production_contract.py --include-backend > /tmp/avenize-contract-check.txt 2>&1; then
+  pass "Database" "all frontend- and edge-referenced tables/views present"; pass "RPC contracts" "all frontend- and edge-referenced RPCs present, signatures match"
 else
   cat /tmp/avenize-contract-check.txt | head -60; fail "Database/RPC" "contract broken — see supabase/contract/verification_report.json"
 fi
