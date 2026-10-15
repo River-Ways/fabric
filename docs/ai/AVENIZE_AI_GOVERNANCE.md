@@ -49,8 +49,16 @@ RPCs (with the same guards) as human actions.
 
 ## 7. AI memory & tenant isolation
 
-- `copilot_messages` are business-scoped (RLS). ai_activity logs metadata only —
-  prompt/response contents are never stored in the platform activity bus.
+- `copilot_messages` are **recipient-scoped**, not business-scoped: SELECT is
+  `user_id = auth.uid()`, so a member reads only their own conversation. The
+  original business-wide read policy let any colleague — including an owner —
+  read another member's private Ask Avenize history, whose answers quote governed
+  financial and people figures. Only the `ask-avenize` edge function writes
+  (service role), always stamped with the authenticated caller's `user_id`.
+  Closed by `zzzzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql`;
+  regression `tests/database/40_copilot_read_confidentiality.sql` with a proven
+  negative control. ai_activity logs metadata only — prompt/response contents are
+  never stored in the platform activity bus.
 - Cross-business AI aggregates are anonymized counts/rates only (sector benchmarks),
   small-sample suppressed.
 
