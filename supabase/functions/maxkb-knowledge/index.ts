@@ -63,15 +63,22 @@ Deno.serve(async (req: Request) => {
   const jwt = authorization.match(/^Bearer\s+(.+)$/i)?.[1]
   if (!jwt) return reply({ error: 'Unauthorized' }, 401, origin)
 
+  const contentLength = Number(req.headers.get('Content-Length') || 0)
+  if (contentLength > 16000) return reply({ error: 'Request body is too large.' }, 413, origin)
+
   let body: unknown
   try {
     body = await req.json()
   } catch {
     return reply({ error: 'Invalid JSON' }, 400, origin)
   }
-  const question = body && typeof body === 'object' && 'question' in body
-    ? String((body as { question: unknown }).question ?? '').trim()
-    : ''
+  const rawQuestion = body && typeof body === 'object' && 'question' in body
+    ? (body as { question: unknown }).question
+    : null
+  if (typeof rawQuestion !== 'string') {
+    return reply({ error: 'Ask a question about your company documents.' }, 400, origin)
+  }
+  const question = rawQuestion.trim()
   if (!question) return reply({ error: 'Ask a question about your company documents.' }, 400, origin)
   if (question.length > MAX_QUESTION_LENGTH) {
     return reply({ error: `Question must be ${MAX_QUESTION_LENGTH} characters or fewer.` }, 413, origin)
