@@ -86,3 +86,76 @@ describe('edge function runtime contract', () => {
     expect(src).toMatch(/businessId:\s*staff\.business_id/)
   })
 })
+
+/**
+ * Browser-reachability contract for edge functions.
+ *
+ * A function invoked from the browser (`supabase.functions.invoke`) is a
+ * cross-origin request: the browser sends an OPTIONS preflight first and blocks
+ * the call unless it answers 2xx WITH `Access-Control-Allow-Origin`. A missing
+ * OPTIONS handler answers 405, and the failure surfaces to the user as an opaque
+ * network error.
+ *
+ * `export-business-data` was called from `DataExport.tsx` but had no CORS at
+ * all — the export journey was unreachable in production even though the
+ * function was deployed (and the production verifier reported it DEPLOYED,
+ * because it only checked for a non-404). Locked here so a regression fails the
+ * unit suite rather than production.
+ */
+describe('browser-invoked edge functions handle CORS preflight', () => {
+  const FILES = (() => {
+    const out: string[] = []
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const full = `${dir}/${e.name}`
+        if (e.isDirectory()) walk(full)
+        else if (/\.tsx?$/.test(e.name)) out.push(full)
+      }
+    }
+    walk(resolve('src'))
+    return out
+  })()
+
+  // Every edge function the app invokes from the browser.
+  const invoked = new Set<string>()
+  for (const f of FILES) {
+    const src = read(f)
+    for (const m of src.matchAll(/functions\.invoke\(\s*['"]([a-z0-9-]+)['"]/g)) invoked.add(m[1])
+    for (const m of src.matchAll(/\/functions\/v1\/([a-z0-9-]+)/g)) invoked.add(m[1])
+  }
+
+  it('every browser-invoked function defines an OPTIONS handler and CORS headers', () => {
+    expect(invoked.size).toBeGreaterThan(0)
+    const offenders: string[] = []
+    for (const fn of invoked) {
+      const entry = `supabase/functions/${fn}/index.ts`
+      let src: string
+      try { src = read(entry) } catch { offenders.push(`${fn} (no definition)`); continue }
+      const hasOptions = /method\s*===?\s*['"]OPTIONS['"]/.test(src)
+
+      // CORS may come from a shared helper rather than the function file, so
+      // follow its relative imports before concluding the header is missing.
+      // Flagging correct code is the failure mode this check must avoid.
+      const sources = [src]
+      for (const m of src.matchAll(/from\s+['"](\.[^'"]+\.ts)['"]/g)) {
+        const rel = m[1].replace(/^\.\.?\//, '')
+        const prefix = m[1].startsWith('../') ? 'supabase/functions/' : `supabase/functions/${fn}/`
+        for (const cand of [`${prefix}${rel}`, `supabase/functions/${rel}`]) {
+          try { sources.push(read(cand)); break } catch { /* not this candidate */ }
+        }
+      }
+      const hasOrigin = sources.some((x) => /Access-Control-Allow-Origin/.test(x))
+      if (!hasOptions || !hasOrigin) offenders.push(`${fn} (options=${hasOptions}, cors=${hasOrigin})`)
+    }
+    expect(offenders, `browser-invoked functions missing CORS preflight: ${offenders.join(', ')}`).toEqual([])
+  })
+
+  it('the production verifier checks the CORS preflight, not just reachability', () => {
+    const src = read('scripts/verify_production_contract.py')
+    expect(src).toMatch(/def browser_preflight_ok/)
+    expect(src).toContain('Access-Control-Allow-Origin')
+    // The verdict must fail when a browser-referenced function cannot preflight.
+    expect(src).toMatch(/preflight_failed/)
+    expect(src).toMatch(/edge_functions_preflight_failed/)
+  })
+})

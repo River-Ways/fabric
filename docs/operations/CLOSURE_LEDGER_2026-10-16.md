@@ -406,6 +406,41 @@ carries the six angles:
 
 No production change. Advertising remains **NO-GO**.
 
+## CL-15 + CL-16 - export journey CORS + verifier blind spot (2026-10-16)
+
+Acting on the owner's security acceptance gate (confirm the export boundary
+against the actual production implementation, do not assume a migration closes
+it). The export *authorization* boundary was confirmed **closed** in production
+- `can_export_business_data`, `list_exportable_business_tables`,
+  `export_authority_for_user` are absent (PGRST202), so no caller has any export
+  authority. The investigation found two **other** real defects on that journey.
+
+| ID | Sev | Statement | State |
+|----|-----|-----------|-------|
+| CL-15 | P2 | `export-business-data` was unreachable from the browser: no OPTIONS handler and no CORS headers, while `DataExport.tsx` invokes it cross-origin via `supabase.functions.invoke`. Live: OPTIONS 405, no ACAO. | IMPLEMENTED, TESTS PASS, MERGED (#522) |
+| CL-16 | P1 | The production verifier reported `export-business-data` DEPLOYED while no browser could call it: `edge_exists()` accepted any non-0/404, and a 405 satisfied it. A green check that proved nothing. | IMPLEMENTED, TESTS PASS, MERGED (#522) |
+
+Evidence: OPTIONS on `export-business-data` = 405 with no
+`Access-Control-Allow-Origin`, vs `subscription-management` = 200 with the
+header; the patched verifier now prints
+`edge export-business-data BROWSER-UNREACHABLE (OPTIONS 405, no CORS preflight)`
+and returns CONTRACT BROKEN.
+
+**CL-12 independence:** both are edge-function/harness code. Applying the
+migration chain alone would not have fixed either.
+
+**Two false-positive traps avoided / recorded:**
+1. The new reachability test first flagged `campaign-send` and
+   `paystack-reconcile`. Both are correct - they get CORS from
+   `_shared/security.ts#getCorsHeaders`. The detector was corrected to follow
+   relative imports rather than the assertion being weakened.
+2. Two convergence-guard tests appeared to hang (120s/180s). The cause was this
+   session's own exported `SUPABASE_URL`/`SUPABASE_KEY` leaking into the shell,
+   making the fail-closed probe attempt a real network call. Env-cleared, the
+   guards run 21/21 in seconds. Not a code defect.
+
+No production change. Advertising remains **NO-GO**.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing

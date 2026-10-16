@@ -146,6 +146,30 @@ def edge_exists(base, name, key):
     return code not in (0, 404)
 
 
+def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
+    """A browser calls an edge function cross-origin, so it must pass a CORS
+    preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
+    and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
+    Returns (verdict, http); verdict is True/False or None when unjudgeable."""
+    url = f"{base}/functions/v1/{name}"
+    req = urllib.request.Request(url, method="OPTIONS", headers={
+        "apikey": key,
+        "Origin": origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=20) as res:
+            code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
+    except urllib.error.HTTPError as e:
+        code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
+    except OSError:
+        return None, 0
+    if code in (0, 404):
+        return None, code
+    return (code in (200, 204) and bool(acao)), code
+
+
 # An RPC reached only from an edge function is invisible to a frontend sweep.
 # `export-business-data` calls `can_export_business_data`, which the browser
 # never touches, so the RPC could be absent from production with every gate
@@ -239,13 +263,22 @@ def main():
             entry["classification"] = ("SECURITY_REPAIR_REQUIRED" if obj["security_sensitive"] else "AUTO_REPAIR_SAFE")
             results["missing"].append(entry)
 
+    browser_refs = set(contract.get("frontend", {}).get("edge_functions", []))
     edge_results = []
+    preflight_failed = []
     for fn in contract.get("edge_functions", []):
         deployed = edge_exists(base, fn, key)
-        edge_results.append({"name": fn, "deployed": deployed, "http": None})
+        entry = {"name": fn, "deployed": deployed, "http": None, "browser_preflight": None}
+        if deployed and fn in browser_refs:
+            ok, http = browser_preflight_ok(base, fn, key)
+            entry["browser_preflight"] = ok
+            entry["http"] = http
+            if ok is False:
+                preflight_failed.append(fn)
+        edge_results.append(entry)
 
     failed = len(results["missing"]) + len(results["drift"])
-    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": len(results["unknown"]), "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]]}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
+    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": len(results["unknown"]), "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]], "edge_functions_preflight_failed": preflight_failed}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
     Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.json_out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
@@ -268,8 +301,12 @@ def main():
             print(f"  function {d['name']}")
             print(f"    manifest: {', '.join(d['drift']['manifest']) or '(none recorded)'}")
             print(f"    live    : {d['drift']['live_params'] or '(no parameters)'}")
-    print(f"\nRESULT: {'CONTRACT HOLDS' if failed == 0 and all(e['deployed'] for e in edge_results) else 'CONTRACT BROKEN'}")
-    return 0 if failed == 0 else 1
+    for e in edge_results:
+        if e.get("browser_preflight") is False:
+            print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
+    verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
+    print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
+    return 0 if verdict_ok else 1
 
 
 if __name__ == "__main__":
