@@ -25,7 +25,47 @@ function safeFilename(value: string) {
   return value.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
+// CORS. This function is invoked from the browser (src/pages/DataExport.tsx via
+// supabase.functions.invoke), so it is a cross-origin request that must pass a
+// preflight. Without these headers the preflight fails and the export journey is
+// unreachable from the app regardless of whether the function is deployed.
+const ALLOWED_ORIGINS = new Set([
+  "https://avenize.com", "https://www.avenize.com", "https://app.avenize.com",
+  "https://avenize.riverwayse.com", "https://www.avenize.riverwayse.com",
+]);
+const getCorsHeaders = (origin: string | null = null): Record<string, string> => ({
+  "Access-Control-Allow-Origin":
+    origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://app.avenize.com",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+});
+
+// Every response leaves through here, so a failure can never be the one path
+// that lacks CORS (which would surface to the user as an opaque network error
+// rather than the real reason).
+function withCors(res: Response, origin: string | null): Response {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(getCorsHeaders(origin))) headers.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  try {
+    const res = await handle(req);
+    return withCors(res, origin);
+  } catch (error) {
+    console.error("export-business-data unhandled error", error);
+    return withCors(
+      Response.json({ ok: false, error: "export_failed" }, { status: 500 }),
+      origin,
+    );
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
 
   const auth = req.headers.get("authorization") ?? "";
@@ -277,4 +317,4 @@ Deno.serve(async (req) => {
       error: tooLarge ? "export_too_large" : "export_failed",
     }, { status: tooLarge ? 413 : 500 });
   }
-});
+}
