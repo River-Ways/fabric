@@ -45,11 +45,7 @@ export function AvenizeMark({
         fill={primary}
       />
       <path
-        d="M20.1 35.2h23.8l4.7 10.4H15.4l4.7-10.4Z"
-        fill={accent}
-      />
-      <path
-        d="M27.7 17.4 32 7l4.3 10.4-4.3 10.2-4.3-10.2Z"
+        d="M29 17 35 17 39 35 46 35 50 45 14 45 18 35 25 35Z"
         fill={accent}
       />
     </svg>
