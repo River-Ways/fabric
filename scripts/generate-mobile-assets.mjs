@@ -13,8 +13,8 @@ const GROUND = '#F5F5F0'
 const source = readFileSync('public/brand/avenize-mark.svg', 'utf8')
 const inner = source
   .replace(/<svg[^>]*>/, '')
-  .replace(/<title>[\\s\\S]*?<\\/title>/, '')
-  .replace(/<rect\\b[^>]*\\/>/g, '')
+  .replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/<rect\b[^>]*\/>/g, '')
   .replace(/<\\/svg>\\s*$/, '')
   .trim()
 if (!inner.includes('M8 53 25.2 12.7') || !inner.includes('M29 17 35 17')) {
