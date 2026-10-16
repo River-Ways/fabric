@@ -21,7 +21,9 @@ ALLOW_UNCONFIRMED=0
 for a in "$@"; do [ "$a" = "--allow-unconfirmed" ] && ALLOW_UNCONFIRMED=1; done
 
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
-  INDEX=$(curl -fs "$APP_URL/" 2>/dev/null || true)
+  # -L: the app host answers the bare root with a 307 to /app, so a fetch that
+  # does not follow redirects returns an empty body and calibration aborts.
+  INDEX=$(curl -fsL --max-time 20 "$APP_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
   if [ -n "$BUNDLE" ]; then
     JS=$(curl -fs "${APP_URL}${BUNDLE}" 2>/dev/null || true)
