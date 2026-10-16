@@ -6,8 +6,9 @@ TESTED → MERGED → DEPLOYED → PRODUCTION VERIFIED → CLOSED.
 
 Basis: `main` = `577049a1` (PR #513 merged). The ledger was opened against
 `1fd0818`; `577049a1` added accessible names to the 23 icon-only buttons that
-CL-15 recorded, so CL-15's accessible-name gap is now closed in the tree — but
-NOT yet deployed (see CL-11/CL-17).
+CL-15 recorded. Deployment was re-verified: a calibrated build of `577049a1`
+produces the live bundle (`index-CEYPXjZy.js` + `index-G6C2hxn7.css`) exactly,
+so #513 IS live (CL-11/CL-17).
 
 ## Legend
 
@@ -30,10 +31,10 @@ NOT yet deployed (see CL-11/CL-17).
 | CL-08 | P2 | Homepage + pricing calm-premium redesign, interactive relationship map | CLOSED | PR #501 `8c3e618`; `tests/ux/homepage-refinement.spec.ts`; axe clean |
 | CL-09 | P2 | Operational-truth/global-perspective closure plan (GP-01..GP-12) | CLOSED (docs) | PR #502 `58838f5`; queue, not proof — see notes |
 | CL-10 | P2 | Inclusive discovery: whole-business SEO/AEO, honest platform claims | CLOSED | PR #508 `1fd0818`; discovery contract PASS (50 URLs); artifact 48/48 |
-| CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Deployed `index-C6N7v6Cb.js` + `index-G6C2hxn7.css` == local build of `1fd0818` |
+| CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Re-verified 2026-10-16: live `index-CEYPXjZy.js` + `index-G6C2hxn7.css` == a calibrated build of `main` @ `577049a1` (the earlier `index-C6N7v6Cb.js` == build of `1fd0818` records the previous deploy) |
 | CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** | See CL-12 below — needs `SUPABASE_DB_URL` |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
-| CL-17 | P1 | Merge `#513` is in `main` but NOT live (deployed bundle predates it) | **OPEN** | Live `index-C6N7v6Cb.js` predates `577049a1`; deploy is `workflow_dispatch` + typed `PROMOTE`, blocked by the runner outage (CL-13) |
+| CL-17 | P1 | Is the merged `#513` actually live? | CLOSED (verified live) | A calibrated build of `main` (`577049a1`) produces the live hashes exactly (see CL-11) |
 | CL-18 | P0 | Fail-open defects in the production apply/verify path | CLOSED (guards) | Fixed + negative-tested; see Phase 1 below |
 | CL-19 | P1 | Shadowed-column generator can delete committed repair coverage | CLOSED (guard) | Generator now refuses (exit 1) without `--force-write`; ratchet guard stands |
 
@@ -132,9 +133,9 @@ single stylesheet entrypoint). One claim remains partially open and is real:
 
 Now **partially closed by a bounded follow-up, not by merging #478**: PR #513
 (`577049a1`, in `main`) added accessible names to 23 icon-only buttons and
-installed `scripts/check_accessible_button_names.mjs` as a scanner. #478 itself
-remains unmerged — a 288-file rewrite on unrelated history cannot be reconciled
-safely. Deployment of #513 is tracked as CL-17.
+installed `scripts/check_accessible_button_names.mjs` as a scanner. It is
+verified live (CL-17). #478 itself remains unmerged — a 288-file rewrite on
+unrelated history cannot be reconciled safely.
 
 ### CL-16 — Dependabot (#510, #464, #463)
 
