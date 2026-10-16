@@ -31,7 +31,7 @@ Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
 | CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Deployed `index-C6N7v6Cb.js` + `index-G6C2hxn7.css` == local build of `1fd0818` |
 | CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL` |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
-| CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED | PR #513 — 23 fixed across 13 files; gate `ux.accessible_button_names` at zero; scanner PASS; tsc 0; governance PASS; a11y suite 6/6 |
+| CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (code) / MERGED, not DEPLOYED | PR #513 squash-merged `577049a1`; verified on merged main (scanner PASS, tsc 0, tests 4/4); live still serves pre-merge `index-C6N7v6Cb.js` |
 | CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
 
 ## Still open
@@ -195,8 +195,11 @@ Dependency bumps. Not release-critical; reconcile separately.
 - **CL-12** — the unsafe full-chain replay was withdrawn. A reviewed,
   bounded, fail-closed change is prepared and rehearsed (PR #512); it remains
   **BLOCKED** on `SUPABASE_DB_URL`. Not applied; not claimed.
-- **CL-15** — closed (PR #513): 23 icon-only buttons given accessible names,
-  blocking gate added at zero, regression-tested.
+- **CL-15** — closed and MERGED (`577049a1`): 23 icon-only buttons given
+  accessible names, blocking gate added at zero, regression-tested. Verified on
+  merged main. **Not yet deployed** — production promotion is a manual
+  `workflow_dispatch` (typed `PROMOTE`) that needs Cloudflare credentials and a
+  runner, so live still serves the pre-merge bundle. Merged ≠ live.
 - No new P0. No production change made.
 
 ## Release status — GO (with 2 named external blockers)
