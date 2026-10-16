@@ -75,6 +75,13 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     }
   })
 
+  it('estimates scheduled cost per workflow job instead of per workflow run', () => {
+    const script = read('scripts/check-ci-burn-budget.mjs')
+    expect(script).toContain('function scheduledJobCount(workflowText)')
+    expect(script).toContain('MINUTES_PER_JOB = 2')
+    expect(script).toContain('estimatedMinutesPerDay += perDay * jobCount * MINUTES_PER_JOB')
+  })
+
   it('the burn-budget script exists and is wired as a gate input', () => {
     expect(existsSync(resolve('scripts/check-ci-burn-budget.mjs'))).toBe(true)
     const script = read('scripts/check-ci-burn-budget.mjs')
