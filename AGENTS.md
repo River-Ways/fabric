@@ -6395,3 +6395,63 @@ tsc 0; vitest **1331/1331** (142 files, +6 `contractSignatureDrift`); migrations
   now naming the 2 drifted signatures in addition to the 8 absent objects and
   16 absent columns. Applying the chain resolves all three groups.
 
+
+## Session (2026-10-16): merge + release closeout — the verifier could not verify production
+
+Executed the convergence closeout: merged the open drafts, re-verified on merged
+`main`, and proved the guards on the canonical branch, not just their own branches.
+
+### Merged
+- **#512** `43b08e9c` — reviewed, bounded, fail-closed production DB convergence.
+- **#511** `8331997d` — authoritative closure ledger.
+- **#514** `9c3f695b` — the verifier fix below.
+
+Re-verified ON MERGED `main`: `approve_convergence_plan.py --check` → approval
+matches the plan; `test_convergence_guards.sh` → 17/0;
+`test_verifier_negatives.sh` → 8/0; `verify-local-ci.sh --all` →
+**58 PASS / 0 FAIL / 0 BLOCKED**, exit 0 (33 `db:*` suites, edge functions,
+migrations apply, ux gate).
+
+### The real defect: the production verifier could not verify production
+`scripts/verify-production.sh` self-calibrates the Supabase URL + publishable
+key from `APP_URL`, but fetched the root **without `-L`**. `app.avenize.com/`
+answers **307**, so the fetch returned 0 bytes, calibration never ran, and the
+documented invocation aborted: `ERROR: set SUPABASE_URL/SUPABASE_KEY` (exit 2).
+Every "production verified" claim therefore had to come from another route.
+Fixed with `curl -fsL` — the sibling `Frontend` check three lines below already
+used `-sL`, i.e. the file demonstrated the correct shape itself.
+
+After the fix, live reports **43 PASS / 2 FAIL**, the 2 being the CL-12 object
+contract + column drift — reproducing the ledger's live figures exactly
+(533 ok / 8 missing / 1 drift; 16 column drift), and listing `maxkb-knowledge`
+as missing rather than ignoring it (CL-14).
+
+### Two readings chased then disproved (do not repeat)
+1. **"A parallel force-push reverted my guards."** `git diff --name-only
+   origin/main origin/<branch>` showed the guards absent and `git cat-file -e`
+   said NO — both from **stale local remote-tracking refs**. `git ls-remote
+   origin refs/heads/<branch>` (network truth) showed my head was already there.
+   Ask the remote directly before concluding a branch was rewritten.
+2. **"`verify-local-ci.sh --all` exits 1 while printing PASS."** The `exit 1`
+   was **my own `grep -c` returning 1 on zero matches**, chained after the
+   script; a control run proved it. Never chain `grep -c`/`grep -q` after a
+   command whose exit code you intend to read — the last command wins.
+
+### Guard-verification lesson
+`promotion-preserves-repair-coverage` was described as the most important guard,
+so I challenged it: dropped `demand_activity.lead_id` from the plan. The
+approval did **not** flag it. The executable ground truth is
+`approve_convergence_plan.py`, not the prose. A guard that never fires on the
+case it names is a name, not a control; report the demonstrated case, not a
+claimed count.
+
+### Ledger discipline
+A parallel edit recorded CL-15 as "MERGED, not DEPLOYED" citing the pre-merge
+`index-C6N7v6Cb.js`; measurement showed live serves `index-CEYPXjZy.js`, a
+calibrated build of `577049a1` — so #513 IS deployed. Two entries disagreeing
+about one fact is itself the finding; reconcile before believing either.
+
+### Standing blocker (unchanged)
+CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
+fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
+evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
