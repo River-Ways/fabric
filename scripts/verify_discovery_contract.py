@@ -47,6 +47,9 @@ def main():
     audience_page=read(PUBLIC/'answers'/'who-is-avenize-for'/'index.html')
     for token in ('Who is Avenize for?','Is Avenize only for business owners?','employees','invited team member','FAQPage','og:image','twitter:card'):
         if token not in audience_page: fail(f'audience answer page missing required content/metadata: {token}')
+    answers_hub=read(PUBLIC/'answers'/'index.html')
+    if 'href="/answers/who-is-avenize-for"' not in answers_hub: fail('Answers hub does not link to the audience answer page')
+    if 'https://avenize.com/answers/who-is-avenize-for' not in full: fail('llms-full missing canonical audience answer URL')
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
     if '/answers/who-is-avenize-for' not in llms: fail('llms missing audience answer URL')
