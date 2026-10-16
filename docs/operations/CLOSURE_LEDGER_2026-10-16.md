@@ -32,7 +32,7 @@ through Cloudflare.
 | CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Re-verified 2026-10-16: live `index-CEYPXjZy.js` + `index-G6C2hxn7.css` == a **calibrated** build of `main` @ `577049a1` (calibrated = `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` self-calibrated from the deployed bundle; without them the build hashes differently) |
 | CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL` |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
-| CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (code) / MERGED, not DEPLOYED | PR #513 squash-merged `577049a1`; verified on merged main (scanner PASS, tsc 0, tests 4/4); live still serves pre-merge `index-C6N7v6Cb.js` |
+| CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (verified live) | PR #513 squash-merged `577049a1`; scanner PASS, tsc 0, a11y suite 6/6; live serves `index-CEYPXjZy.js`, a calibrated build of `577049a1` (CL-11/CL-17) |
 | CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
 | CL-17 | P1 | Is the merged `#513` (a11y button names) actually live? | CLOSED (verified live) | A calibrated build of `577049a1` reproduces the live hashes exactly; a calibrated build of `1fd0818` reproduces the older `index-C6N7v6Cb.js`, so the deploy advanced past #513 |
 
