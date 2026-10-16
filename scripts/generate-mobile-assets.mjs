@@ -4,9 +4,7 @@ import { execFileSync } from 'node:child_process'
 
 // Generate native launcher/splash assets, the iOS icon, and the social preview from the canonical Avenize mark.
 const BRAND_DARK = '#111410'
-const BRAND_MAIN = '#111410'
 const BRAND_ACCENT = '#D8F45B'
-const GROUND = '#F5F5F0'
 
 // Use the canonical mark asset, excluding its background plate and title.
 // Keep its native 64×64 geometry and use matching viewBoxes in every output.
@@ -29,7 +27,7 @@ function svgPage(innerContent, size, markScale, ground, rounded) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
+      <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
     </linearGradient>
   </defs>
   ${ground ? `<rect width="64" height="64" ${rounded ? `rx="${cornerRadius}"` : ''} fill="${ground}"/>` : ''}
@@ -56,7 +54,8 @@ for (const [dpi, size] of Object.entries(SIZES)) {
   // rounded variant for ic_launcher_round
   const svgRound = svgPage(inner, size, 1.045, BRAND_DARK, true)
   await render(svg, `${dir}/ic_launcher.png`, size, size, false)
-  await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
+  // Preserve transparent corners for the legacy round icon variant.
+  await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, true)
   // adaptive foreground: transparent, mark inside the 66% safe zone
   const fg = svgPage(inner, FG_SIZES[dpi], 0.70, null, false)
   await render(fg, `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
@@ -78,7 +77,6 @@ const SPLASH = {
 }
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
   const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${BRAND_DARK};display:flex;align-items:center;justify-content:center">
     <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 64 64" aria-label="Avenize Connected-A">
       <g>${inner}</g>
@@ -86,7 +84,8 @@ for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
 }
 // iOS app icon (single universal 1024×1024 asset referenced by Contents.json).
-const iosSvg = svgPage(inner, 1024, 1.045, BRAND_DARK, true)
+// iOS applies its own icon mask; provide a full-bleed square source, not pre-rounded corners.
+const iosSvg = svgPage(inner, 1024, 1.045, BRAND_DARK, false)
 await render(iosSvg, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, false)
 
 // Social preview: simple, legible brand lockup at Open Graph's 1200×630 size.
