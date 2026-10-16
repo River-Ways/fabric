@@ -780,7 +780,7 @@ export default function FinanceNigeria() {
                 <span className="text-xs font-mono text-black">{selectedInvoice.invoice_number}</span>
                 <h2 className="font-semibold text-lg">{selectedInvoice.client_name}</h2>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setSelectedInvoice(null)}
                 className="p-2 hover:bg-black/[0.05] rounded-lg"
               >

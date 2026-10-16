@@ -221,6 +221,23 @@ def check_dead_ui() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_accessible_button_names() -> CheckResult:
+    """Every button has an accessible name (WCAG 2.2 AA 4.1.2, P1).
+
+    An icon-only <button> with no aria-label/aria-labelledby/title/text is
+    announced by a screen reader as just "button" — the control is unusable
+    non-visually. The scanner is name-aware (dynamic children, sr-only spans and
+    aria attributes all count), so it flags only genuine omissions.
+    """
+    script = ROOT / "scripts" / "check-accessible-button-names.mjs"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"missing": "check-accessible-button-names.mjs"})
+    code, out = _run(["node", str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unnamed_buttons": out[-800:]})
+    return CheckResult("PASS")
+
+
 def check_test_discovery() -> CheckResult:
     """Every explicit CI test path is discoverable by its runner (P1).
 
@@ -636,6 +653,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_dead_ui,
         "summary": "No interactive control without a consequence (reviewed exceptions documented)",
+    },
+    "ux.accessible_button_names": {
+        "layer": "design",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_accessible_button_names,
+        "summary": "Every button has an accessible name (WCAG 2.2 AA 4.1.2)",
     },
     "tests.discoverable": {
         "layer": "developer",

@@ -412,7 +412,7 @@ export default function LiveChatPage() {
           {/* Chat Header */}
           <div className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button
+              <button aria-label="Minimize chat"
                 onClick={() => setIsMinimized(!isMinimized)}
                 className="p-1 hover:bg-[var(--av-surface-2)] rounded lg:hidden"
               >
@@ -511,7 +511,7 @@ export default function LiveChatPage() {
                         className="w-full px-4 py-3 border border-[var(--av-border)] rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
-                    <button
+                    <button aria-label="Send message"
                       onClick={sendMessage}
                       disabled={sending || !newMessage.trim()}
                       className="p-3 bg-[var(--av-primary)] text-white rounded-full hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed"

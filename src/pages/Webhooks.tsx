@@ -318,7 +318,7 @@ export default function WebhooksPage() {
               <p className="text-sm font-medium text-[var(--av-primary-active)]">Webhook Endpoint</p>
               <p className="text-sm text-[var(--av-primary)] mt-1">
                 Your webhook URL: <code className="bg-[var(--av-primary-soft)] px-1 py-0.5 rounded">{getWebhookUrl()}</code>
-                <button
+                <button aria-label="Copy webhook URL"
                   onClick={() => copyWebhookUrl(getWebhookUrl())}
                   className="ml-2 text-[var(--av-primary)] hover:text-[var(--av-primary-hover)]"
                 >

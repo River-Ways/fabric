@@ -520,7 +520,7 @@ export default function Events() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
             <div className="p-6 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">{selectedEvent.title}</h2>
-              <button onClick={() => setShowEventModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">✕</button>
+              <button aria-label="Close" onClick={() => setShowEventModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">✕</button>
             </div>
             <div className="p-6 space-y-4">
               <p className="text-sm text-[var(--av-text)]/60">{selectedEvent.description}</p>

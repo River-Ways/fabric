@@ -653,7 +653,7 @@ export default function ProjectsNigeria() {
                 >
                   <Trash2 size={18} />
                 </button>
-                <button
+                <button aria-label="Close"
                   onClick={() => setSelectedJob(null)}
                   className="p-2 hover:bg-black/[0.05] rounded-lg"
                 >

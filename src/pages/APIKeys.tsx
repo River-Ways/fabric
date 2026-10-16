@@ -419,7 +419,7 @@ export default function APIKeysPage() {
                     <code className="flex-1 bg-[var(--av-surface)] border border-[var(--av-success-soft)] px-3 py-2 rounded font-mono text-sm break-all">
                       {newlyCreatedKey}
                     </code>
-                    <button
+                    <button aria-label="Copy API key"
                       onClick={() => copyToClipboard(newlyCreatedKey)}
                       className="p-2 bg-[var(--av-success)] text-white rounded hover:bg-[var(--av-success)]"
                     >
