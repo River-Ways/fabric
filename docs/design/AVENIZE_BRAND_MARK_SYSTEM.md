@@ -1,17 +1,17 @@
 # Avenize Brand Mark System
 
-**Status:** Connected-A implementation proposal  
+**Status:** Layered geometric mark refinement  
 **Palette:** Obsidian + Electric Lime  
 **Scope:** Canonical mark, favicon, and identity tokens
 
 ## Creative direction
 
-The Connected-A is a custom geometric emblem derived from the layered icon direction selected in October 2026. Its compact A-like silhouette communicates connection and forward movement without illustrating a literal road or relying on a generic icon-library glyph.
+The mark returns to the compact, stacked geometric symbol the founder selected in the colour mockup. The refinement makes the layered planes and central lime bridge more consistent, balanced, and recognisable at small sizes without forcing the silhouette into a literal letter A.
 
-- The continuous outer form represents a connected operating system.
-- The crossbar represents the point where people, work, information, and business functions meet.
-- The continuous lime bridge joins the inner stem and crossbar, adding a restrained signal of energy and progress.
-- The silhouette is designed to remain legible as a small app icon and in monochrome.
+- The stacked planes represent connected business functions working as one system.
+- The offset layers create a distinctive silhouette that remains identifiable without the wordmark.
+- The Electric Lime middle plane acts as the signature bridge between the porcelain layers.
+- The mark must stay legible at favicon scale and in monochrome; visual inspection is still required before final approval.
 
 This is an implementation of the selected creative direction, not a claim of trademark uniqueness. A formal visual review and trademark clearance are still required before treating the identity as legally cleared or permanently final.
 
