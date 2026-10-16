@@ -44,6 +44,12 @@ def main():
             fail(f'Cloudflare Worker static route missing from explicit manifest: {normalized_path}')
         verify_page(u)
     for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
+    audience_page=read(PUBLIC/'answers'/'who-is-avenize-for'/'index.html')
+    for token in ('Who is Avenize for?','Is Avenize only for business owners?','employees','invited members','FAQPage','og:image','twitter:card'):
+        if token not in audience_page: fail(f'audience answer page missing required content/metadata: {token}')
+    if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
+    if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
+    if '/answers/who-is-avenize-for' not in llms: fail('llms missing audience answer URL')
     for rule in ('Allow: /alternatives','Allow: /answers','Allow: /compare','Disallow: /app','Disallow: /riverways-admin','Disallow: /platform-ops','Disallow: /onboarding','Sitemap: https://avenize.com/sitemap.xml'):
         if rule not in robots: fail(f'robots missing: {rule}')
     for token in ('Avenize','/alternatives','/answers','/compare','ai-citation'):
