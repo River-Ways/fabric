@@ -107,7 +107,7 @@ await render(svgPage(inner, 512, 1.045, BRAND_DARK, false), 'public/icons/icon-5
 const og = `<!doctype html><html><body style="margin:0;width:1200px;height:630px;background:#111410;color:#F5F5F0;font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center">
 <div style="width:100%;height:100%;box-sizing:border-box;padding:76px 88px;display:flex;align-items:center;gap:52px">
 <div style="width:176px;height:176px;border-radius:38px;background:#F5F5F0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-<svg xmlns="http://www.w3.org/2000/svg" width="142" height="142" viewBox="0 0 64 64"><path d="M8 53 25.2 12.7a7.3 7.3 0 0 1 13.5 0L56 53H44.1L32 24.1 19.8 53H8Z" fill="#111410"/><path d="M29 17 35 17 39 35 46 35 50 45 14 45 18 35 25 35Z" fill="#D8F45B"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="142" height="142" viewBox="0 0 64 64">${inner}</svg>
 </div>
 <div><div style="font-size:26px;letter-spacing:7px;text-transform:uppercase;color:#D8F45B;font-weight:700;margin-bottom:24px">AVENIZE</div><div style="font-size:58px;line-height:1.08;font-weight:700;max-width:760px">The Business<br/>Operating System</div><div style="font-size:25px;line-height:1.4;color:#C2C8BA;margin-top:26px;max-width:760px">People, customers, money and work — connected.</div></div>
 </div></body></html>`
