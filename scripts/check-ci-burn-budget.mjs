@@ -94,9 +94,11 @@ function main() {
     const jobCount = scheduledJobCount(text)
 
     // Cheap extraction: cron lines appear as `- cron: '<expr>'`.
-    const crons = [...text.matchAll(/-\s*cron:\s*['"]([^'"]+)['"]/g)].map(
-      (m) => m[1],
-    )
+    // GitHub Actions accepts quoted and unquoted scalar cron values.
+    // Ignore comments in unquoted values and never silently skip a valid schedule.
+    const crons = [
+      ...text.matchAll(/-\\s*cron:\\s*(?:'([^']+)'|"([^"]+)"|([^\\s#]+))/g),
+    ].map((m) => m[1] ?? m[2] ?? m[3])
     if (crons.length === 0) continue
 
     // Scheduled runs only. A workflow that also has push triggers still
