@@ -1,6 +1,5 @@
 import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 // Generate native launcher/splash assets, the iOS icon, and the social preview from the canonical Avenize mark.
 const BRAND_DARK = '#111410'
@@ -25,11 +24,6 @@ const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 function svgPage(innerContent, size, markScale, ground, rounded) {
   const cornerRadius = rounded ? 11.75 : 0
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
-    </linearGradient>
-  </defs>
   ${ground ? `<rect width="64" height="64" ${rounded ? `rx="${cornerRadius}"` : ''} fill="${ground}"/>` : ''}
   <g transform="translate(32,32) scale(${markScale}) translate(-32,-32)">${innerContent}</g>
 </svg>`
