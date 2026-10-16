@@ -46,6 +46,7 @@ const STATIC_MARKETING_PAGES = [
   'dist/pricing/index.html',
   'dist/security/index.html',
   'dist/answers/index.html',
+  'dist/answers/who-is-avenize-for/index.html',
   'dist/alternatives/index.html',
   'dist/alternatives/asana/index.html',
   'dist/alternatives/clickup/index.html',
@@ -128,6 +129,20 @@ for (const page of STATIC_MARKETING_PAGES) {
 passes.push('all static marketing routes use canonical navigation/footer, responsive viewport, document language and shared stylesheet')
 
 passes.push('every marketing page carries a social preview')
+
+// --- 4b. Inclusive audience answer contract --------------------------------
+const audienceAnswer = 'dist/answers/who-is-avenize-for/index.html'
+try {
+  const html = await readFile(audienceAnswer, 'utf8')
+  for (const token of ['Who is Avenize for?', 'Is Avenize only for business owners?', 'employees', 'invited team member', 'FAQPage']) {
+    if (!html.includes(token)) fail(`${audienceAnswer} is missing required audience/AEO content: ${token}`)
+  }
+  const canonical = (html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || [])[1]
+  if (canonical !== 'https://avenize.com/answers/who-is-avenize-for') fail(`${audienceAnswer} has an incorrect canonical URL`)
+  passes.push('inclusive audience answer content and canonical are present')
+} catch (error) {
+  fail(`${audienceAnswer} could not be validated (${error instanceof Error ? error.message : 'unknown error'})`)
+}
 
 // --- 5. The crawl surface -------------------------------------------------
 // A Cloudflare-managed robots.txt can replace the served file, but the built
