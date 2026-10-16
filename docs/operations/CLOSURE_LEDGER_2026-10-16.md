@@ -4,8 +4,10 @@ Single authoritative view of what is finished, what remains, what is deployed,
 and what still gates launch. States: DISCOVERED → IN PROGRESS → IMPLEMENTED →
 TESTED → MERGED → DEPLOYED → PRODUCTION VERIFIED → CLOSED.
 
-Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
-`main` exactly (see CL-11), so the merged work is live through Cloudflare.
+Basis: `main` = `577049a1` (PR #513 merged). The ledger was opened against
+`1fd0818`; `577049a1` added accessible names to the 23 icon-only buttons that
+CL-15 recorded, so CL-15's accessible-name gap is now closed in the tree — but
+NOT yet deployed (see CL-11/CL-17).
 
 ## Legend
 
@@ -31,6 +33,38 @@ Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
 | CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Deployed `index-C6N7v6Cb.js` + `index-G6C2hxn7.css` == local build of `1fd0818` |
 | CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** | See CL-12 below — needs `SUPABASE_DB_URL` |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
+| CL-17 | P1 | Merge `#513` is in `main` but NOT live (deployed bundle predates it) | **OPEN** | Live `index-C6N7v6Cb.js` predates `577049a1`; deploy is `workflow_dispatch` + typed `PROMOTE`, blocked by the runner outage (CL-13) |
+| CL-18 | P0 | Fail-open defects in the production apply/verify path | CLOSED (guards) | Fixed + negative-tested; see Phase 1 below |
+| CL-19 | P1 | Shadowed-column generator can delete committed repair coverage | CLOSED (guard) | Generator now refuses (exit 1) without `--force-write`; ratchet guard stands |
+
+## Phase 1 — fail-closed convergence guards (2026-10-16)
+
+Three fail-open defects were root-caused and closed. Each is a case where the
+production path could report success without having verified anything:
+
+1. `apply_convergence_plan.sh` read the plan via process substitution, so a JSON
+   parse failure produced an EMPTY set and the script printed "Nothing to apply"
+   and exited 0. A crashed planner was indistinguishable from a converged
+   database.
+2. `verify_live_db.sh` had no exit code and printed `ok` for 500 responses,
+   empty bodies and network errors. It also captured the HTTP code as
+   `000000` (curl's own `000` plus an `|| echo 000` fallback), which matched no
+   case and fell through to a false `ok`.
+3. `verify-production.sh` printed `warn` for unconfirmable checks without
+   letting that affect the exit code.
+
+Now: the set comes from a strict validator with distinct nonzero exit codes for
+unparseable / missing / malformed / duplicate / unapproved / hash-changed plans;
+an empty set is accepted only when a live probe has independently proven
+convergence; an unreachable database or missing credential is INCONCLUSIVE, not
+a pass; and unconfirmable checks fail unless `--allow-unconfirmed` is explicit.
+
+**Evidence (all observed, not asserted):**
+- `scripts/test_convergence_guards.sh` → `guards passed: 17 | failed: 0`
+- `scripts/test_verifier_negatives.sh` → `negative checks passed: 8 | failed: 0`
+- `tests/frontend/lib/convergenceGuards.test.ts` → 12 passed
+- `probe_convergence_state.py --selftest` → PASS
+- `approve_convergence_plan.py --check` → `approval matches the current plan`
 
 ## Still open
 
@@ -54,13 +88,29 @@ applied:
   closure migration `zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql`
   is committed and resolves it.
 
-Readiness: the full chain applies **465/465 cleanly** on a fresh `postgres:15`
-(`.artifacts/local-ci/db-migrations.log`), and the new migrations are
-idempotent. No code change is required — this is a deployment action.
+Readiness: the reviewed, bounded set (13 migrations) applies cleanly and
+recovers the drift on a production-shaped rehearsal database. The full chain
+applies **465/465 cleanly** on a fresh `postgres:15`
+(`.artifacts/local-ci/db-migrations.log`) — but the full chain must **not** be
+replayed against production (it is hand-managed; see the runbook for the
+measured conflict in `zzzaaa_demand_capture.sql`). No code change is required —
+this is a deployment action.
 
 **Exact blocker:** no `SUPABASE_DB_URL` in this environment.
-**Smallest unblock:** `SUPABASE_DB_URL=… bash scripts/apply_migrations_live.sh`
-then `bash scripts/verify_live_db.sh` and re-run `verify-production.sh`.
+**Smallest unblock (safe path, replaces the withdrawn
+`apply_migrations_live.sh` instruction):**
+
+```
+python3 scripts/approve_convergence_plan.py --check   # confirm nothing drifted
+pg_dump "$SUPABASE_DB_URL" -Fc -f avenize-pre-convergence.dump
+SUPABASE_DB_URL=… BACKUP_CONFIRMED=yes scripts/apply_convergence_plan.sh
+bash scripts/verify_live_db.sh
+APP_URL=https://app.avenize.com bash scripts/verify-production.sh
+```
+
+The path is fail-closed: an unparseable, unapproved or hash-changed plan, a
+missing credential, or a missing backup acknowledgement all stop before anything
+is written. See `docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md`.
 
 ### CL-14 — MaxKB edge function not deployed (P2)
 
@@ -80,9 +130,11 @@ single stylesheet entrypoint). One claim remains partially open and is real:
   finds ~70 files with icon-only `<button>` elements lacking `aria-label`/
   `aria-labelledby`. This is a genuine WCAG 2.2 AA (4.1.2) gap.
 
-Because a 288-file rewrite with no merge base cannot be reconciled safely, the
-correct action is a **bounded follow-up** that adds accessible names to those
-buttons only. Recorded here; not merged wholesale.
+Now **partially closed by a bounded follow-up, not by merging #478**: PR #513
+(`577049a1`, in `main`) added accessible names to 23 icon-only buttons and
+installed `scripts/check_accessible_button_names.mjs` as a scanner. #478 itself
+remains unmerged — a 288-file rewrite on unrelated history cannot be reconciled
+safely. Deployment of #513 is tracked as CL-17.
 
 ### CL-16 — Dependabot (#510, #464, #463)
 
