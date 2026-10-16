@@ -15,8 +15,8 @@ const inner = source
   .replace(/<rect\b[^>]*\/>/g, '')
   .replace(/<\/svg>\s*$/, '')
   .trim()
-if (!inner.includes('M8 53 25.2 12.7') || !inner.includes('M29 17 35 17')) {
-  throw new Error('Canonical Avenize mark geometry was not found; refusing to generate incorrect assets.')
+if (!inner.includes('M9 20 31.8 8 55 20 32 32 9 20Z') || !inner.includes('M9 29 17 24.8 32 32.6')) {
+  throw new Error('Canonical Avenize mark geometry was not found; refusing to generate incorrect layered-mark assets.')
 }
 if (!source.includes(BRAND_ACCENT) || !source.includes('#F5F5F0')) {
   throw new Error('Canonical Avenize mark colors do not match the approved Obsidian/Lime/Porcelain palette.')
@@ -87,7 +87,7 @@ const SPLASH = {
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   const markPx = Math.round(Math.min(w, h) * 0.30)
   const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${BRAND_DARK};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 64 64" aria-label="Avenize Connected-A">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 64 64" aria-label="Avenize layered mark">
       <g>${inner}</g>
     </svg></body>`
   await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
