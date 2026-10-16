@@ -45,7 +45,7 @@ def main():
         verify_page(u)
     for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
     audience_page=read(PUBLIC/'answers'/'who-is-avenize-for'/'index.html')
-    for token in ('Who is Avenize for?','Is Avenize only for business owners?','employees','invited members','FAQPage','og:image','twitter:card'):
+    for token in ('Who is Avenize for?','Is Avenize only for business owners?','employees','invited team member','FAQPage','og:image','twitter:card'):
         if token not in audience_page: fail(f'audience answer page missing required content/metadata: {token}')
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
