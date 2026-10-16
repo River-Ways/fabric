@@ -71,6 +71,7 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     expect(ci).not.toMatch(/^\s*schedule:/m)
     expect(ci).toContain('workflow_dispatch:')
     expect(ci).toContain('pull_request:')
+    expect(ci).not.toContain('nightly-e2e:')
   })
 
   it('keeps the two former hourly backstops at a coarse cadence', () => {
