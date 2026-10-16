@@ -8,7 +8,7 @@
 - Canonical website: https://avenize.com/
 - Application: https://app.avenize.com/
 - Product category: Business Operating System / connected business software
-- Platforms: Web, Android, iOS
+- Verified platform claim: Web application
 - Core areas: CRM, Finance, Accounting, Inventory, People, Projects, Tasks, Automations, Meetings, Business Intelligence, approvals and organizational operations
 - Audience: founders and business owners; managers and team leads; employees and invited members; functional specialists; consultants and independent professionals where the available account setup fits
 - Product principle: one coherent Business Operating System with role-appropriate experiences; a selected onboarding answer never grants permissions
