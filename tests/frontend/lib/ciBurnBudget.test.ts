@@ -25,8 +25,8 @@ describe('scheduled CI burn stays inside the free allowance', () => {
   const files = readdirSync(dir).filter((f) => f.endsWith('.yml'))
 
   const cronsOf = (file: string) =>
-    [...read(join(dir, file)).matchAll(/-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^\s#]+))/g)].map(
-      (m) => m[1] ?? m[2] ?? m[3],
+    [...read(join(dir, file)).matchAll(/^\s*-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^#\r\n]+?))\s*(?:#.*)?$/gm)].map(
+      (m) => (m[1] ?? m[2] ?? m[3]).trim(),
     )
 
   it('recognizes quoted and unquoted cron scalars', () => {
