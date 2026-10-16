@@ -616,16 +616,35 @@ INDETERMINATE wording, and that the indeterminate path does not claim rollback).
 tsc 0; vitest 1371/1371; guards 21/0; convergenceGuards 14/14; local CI PASS
 0 FAIL. No production change; advertising remains **NO-GO**.
 
-## Release status — GO (with 2 named external blockers)
+## Release status — BLOCKED (advertising NO-GO)
 
-Evidence supports the public surface, authentication entry, marketing
-coherence, and the deployed frontend being correct and live.
+**Advertising gate: NO-GO.** This supersedes the earlier "GO with conditions"
+line; the owner confirmed NO-GO, and the findings since reinforce it.
 
-**Advertising gate: GO with conditions.** No unresolved P0 exists. The two
-blockers below do not affect the public marketing surface or sign-in, but the
-DB-convergence blocker does prevent certifying the full commercial lifecycle
-(journeys touching the 8 missing objects). Recommend completing CL-12 before
-paid acquisition scaling.
+What is verified and live: the public surface, authentication entry, marketing
+coherence, and the deployed frontend.
+
+What keeps the gate closed (all require live evidence, not local checks):
+
+- **CL-12** — the committed migration chain is not confirmed applied to
+  production; 8 objects + 16 columns outstanding, and the
+  `save_meeting_decision` overload can make a named-arg call ambiguous.
+- **CL-17** — the export boundary is **PARTIAL** in production, not closed. The
+  scoped-export route (any single entity in `DataExport.tsx`) consults none of the
+  `can_export_*` RPCs; its gate is the `data_exports` INSERT policy owned by the
+  closure migration, which is not applied live. P2, membership-scoped — **not** a
+  confirmed cross-tenant breach, and **not** dismissed as harmless.
+- **CL-15/16** — the export CORS fix and verifier header capture are merged but
+  not deployed; the browser export path is unreachable until they ship.
+- **CL-13** — GitHub Actions runner allocation is unconfirmed; a triggered
+  workflow is not proof a runner executed it.
+- **CL-18/CL-18a** — recovery tooling now distinguishes proved rollback from an
+  indeterminate outcome, but cannot establish *historical* production state.
+  That needs live reconciliation.
+
+Distinction to preserve: a green local check, a merged commit and a passing
+ledger are **not** production readiness. Each of the items above closes only
+against evidence from the live systems.
 
 ## External blockers
 
