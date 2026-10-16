@@ -15,7 +15,7 @@
  * permanently "Expected" and block every PR.
  *
  * Usage:
- *   node scripts/check-ci-burn-budget.mjs [--budget 120]
+ *   node scripts/check-ci-burn-budget.mjs [--budget 60]
  *
  * Exit codes:
  *   0  within budget
@@ -48,7 +48,7 @@ const budgetIdx = args.indexOf('--budget')
 const BUDGET =
   budgetIdx !== -1 && args[budgetIdx + 1]
     ? Number.parseFloat(args[budgetIdx + 1])
-    : 120
+    : 60
 
 /**
  * Runs per day for a 5-field cron expression. Only the minute and hour fields
