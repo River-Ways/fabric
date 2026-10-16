@@ -29,12 +29,14 @@ Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
 | CL-09 | P2 | Operational-truth/global-perspective closure plan (GP-01..GP-12) | CLOSED (docs) | PR #502 `58838f5`; queue, not proof — see notes |
 | CL-10 | P2 | Inclusive discovery: whole-business SEO/AEO, honest platform claims | CLOSED | PR #508 `1fd0818`; discovery contract PASS (50 URLs); artifact 48/48 |
 | CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Deployed `index-C6N7v6Cb.js` + `index-G6C2hxn7.css` == local build of `1fd0818` |
-| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** | See CL-12 below — needs `SUPABASE_DB_URL` |
+| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL` |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
+| CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED | PR #513 — 23 fixed across 13 files; gate `ux.accessible_button_names` at zero; scanner PASS; tsc 0; governance PASS; a11y suite 6/6 |
+| CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
 
 ## Still open
 
-### CL-12 — Production database convergence (P1, BLOCKED)
+### CL-12 — Production database convergence (P1, BLOCKED — safe path prepared)
 
 Live probe (`scripts/verify-production.sh`, evidence
 `supabase/contract/verification_report.json`):
@@ -42,25 +44,72 @@ Live probe (`scripts/verify-production.sh`, evidence
 - Object contract: **533 ok / 8 missing / 1 signature drift / 10 unreachable**.
 - Column contract: **16 drift, all `DEPLOYMENT_DRIFT`**, 0 schema defects.
 
-All 8 missing objects and the 1 signature drift are **defined in committed
-migrations** and are absent from production only because the chain has not been
-applied:
+#### The full-chain replay was rejected as unsafe (owner decision)
 
-- `comment_attachments` (table) — `20261008200000_shadowed_schema_column_repair.sql`
-- `can_export_business_data`, `demand_funnel`, `my_security_events`,
-  `reconcile_email_campaign`, `record_announcement_view`,
-  `record_business_capture`, `staff_hr_sensitive` (functions)
-- `save_meeting_decision` — **signature drift** (live 3-arg vs canonical 4-arg);
-  closure migration `zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql`
-  is committed and resolves it.
+`scripts/apply_migrations_live.sh` blind-replays every migration in filename
+order. That was withdrawn after rehearsal proved it fails on the drifted shape:
 
-Readiness: the full chain applies **465/465 cleanly** on a fresh `postgres:15`
-(`.artifacts/local-ci/db-migrations.log`), and the new migrations are
-idempotent. No code change is required — this is a deployment action.
+```
+psql ... -f supabase/migrations/zzzaaa_demand_capture.sql
+ERROR:  column "lead_id" does not exist
+```
+
+`demand_activity` already exists in production, so its `CREATE TABLE IF NOT
+EXISTS` is a no-op, `lead_id` was never created, and a later statement in the
+**same file** references it. Applying the chain blindly would abort mid-file.
+A migration passing on a fresh database does not prove it is safe against a
+hand-managed production schema.
+
+#### The reviewed, bounded change (PR #512)
+
+`scripts/plan_migration_convergence.py` maps each drift item to its defining
+migration and classifies replay safety, emitting
+`supabase/contract/convergence_plan.json` with a dependency-ordered
+`reviewed_apply_set` of **13 migrations** — not 466.
+
+| Class | Count | What |
+|---|---|---|
+| bounded replays | 9 | objects genuinely absent (safe/idempotent) |
+| column repairs | 4 | the defining migration *cannot* add the column (IF NOT EXISTS no-op) |
+| closures | 1 | `save_meeting_decision` overload ambiguity |
+
+New `20261016120000_convergence_residual_column_repair.sql` adds the **10
+drifted columns** no existing repair covered (`activity_timeline.entity_type`,
+`comments.entity_type`, `cost_centers.name`,
+`demand_activity.{lead_id,action,entity_type,entity_id,details}`,
+`business_branding.{custom_name,custom_tagline}`), types copied verbatim from
+the canonical declaring migrations. Additive, idempotent, guarded on
+`to_regclass`, never `NOT NULL` inline.
+
+`scripts/apply_convergence_plan.sh` is **fail-closed**: refuses without
+`BACKUP_CONFIRMED=yes` (recovery before change) and without `SUPABASE_DB_URL`;
+`ON_ERROR_STOP=1` per file; **halts on the first failure**; writes a git-HEAD
+ledger. `--dry-run` lists the set.
+
+#### Rehearsal executed (not inferred)
+
+On a fresh `postgres:15`:
+- full chain applies **466/466** with the new migration;
+- production drift simulated (dropped the drifted columns; added the stale 3-arg
+  `save_meeting_decision`);
+- applying **only the reviewed 13-migration set** recovered **exactly 1**
+  `save_meeting_decision` overload, **8/8** objects, **16/16** columns, **0
+  failures**;
+- guards verified to fail closed (exit 2 without DB URL, exit 3 without backup
+  confirmation).
+
+`docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md` records the ordered
+procedure: back up → reconcile → rehearse → apply → verify.
 
 **Exact blocker:** no `SUPABASE_DB_URL` in this environment.
-**Smallest unblock:** `SUPABASE_DB_URL=… bash scripts/apply_migrations_live.sh`
-then `bash scripts/verify_live_db.sh` and re-run `verify-production.sh`.
+**Smallest unblock:**
+```
+pg_dump "$SUPABASE_DB_URL" -Fc -f avenize-pre-convergence.dump   # 1. back up
+python3 scripts/plan_migration_convergence.py                    # 2. reconcile
+SUPABASE_DB_URL=… BACKUP_CONFIRMED=yes scripts/apply_convergence_plan.sh
+scripts/verify_live_db.sh && APP_URL=https://app.avenize.com scripts/verify-production.sh
+```
+Do **not** run `apply_migrations_live.sh` unchanged.
 
 ### CL-14 — MaxKB edge function not deployed (P2)
 
@@ -69,20 +118,27 @@ optional and returns 503 when unconfigured; there is no frontend consumer, so it
 does not gate launch. Deploy via `scripts/deploy_edge_functions.sh` with a MaxKB
 oracle configured, or leave disabled.
 
-### CL-15 — PR #478 (P2, deferred, NOT merged)
+### CL-15 — Icon-only buttons without an accessible name (P1, CLOSED)
 
-`ui/cohesive-business-os-upgrade` is a 288-file branch on **unrelated history**
-(2820 commits, no merge base with `main`). Its stated goals were largely
-delivered by #500/#501/#506/#508 (public site token unification, shared shells,
-single stylesheet entrypoint). One claim remains partially open and is real:
+Bounded follow-up to PR #478 (which stays unmerged — unrelated history, 288
+files, no merge base).
 
-- **Icon-only buttons without an accessible name** — a scan of `src/**/*.tsx`
-  finds ~70 files with icon-only `<button>` elements lacking `aria-label`/
-  `aria-labelledby`. This is a genuine WCAG 2.2 AA (4.1.2) gap.
+**Correction to the earlier estimate:** the ~70 count was a heuristic ("no
+literal `aria-label`"). A precise, **name-aware** scan finds **23** — it counts
+`aria-label`, `aria-labelledby`, `title`, literal text, dynamic children and
+`sr-only` spans as valid names, so only genuine omissions are flagged.
 
-Because a 288-file rewrite with no merge base cannot be reconciled safely, the
-correct action is a **bounded follow-up** that adds accessible names to those
-buttons only. Recorded here; not merged wholesale.
+Fixed in PR #513 — all 23 across 13 files, each label describing the actual
+action (`Close`, `Copy API key`, `Grid view`, `Edit/Delete/View property`,
+`Previous month`, `Send message`, `Book this time slot`, …).
+
+Gate: `scripts/check-accessible-button-names.mjs`, registered as blocking P1
+`ux.accessible_button_names` (governance registry + contracts subset + a
+schema-drift CI step). Now at **zero**, so regressions fail outright.
+
+Verified: scanner PASS (0); `tests/frontend/lib/accessibleButtonNames.test.ts`
+4/4 with a negative control; tsc 0; build clean; governance PASS; browser a11y
+suite 6/6 chromium.
 
 ### CL-16 — Dependabot (#510, #464, #463)
 
@@ -114,6 +170,15 @@ Dependency bumps. Not release-critical; reconcile separately.
 - Discovery contract: PASS (50 sitemap URLs).
 - RLS/authorisation DB suites db:04–db:44 all PASS.
 
+## Update 2026-10-16 (Phase 0 follow-up)
+
+- **CL-12** — the unsafe full-chain replay was withdrawn. A reviewed,
+  bounded, fail-closed change is prepared and rehearsed (PR #512); it remains
+  **BLOCKED** on `SUPABASE_DB_URL`. Not applied; not claimed.
+- **CL-15** — closed (PR #513): 23 icon-only buttons given accessible names,
+  blocking gate added at zero, regression-tested.
+- No new P0. No production change made.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
@@ -129,5 +194,5 @@ paid acquisition scaling.
 
 | Blocker | Completed despite it | Smallest action | Risk if skipped |
 |---|---|---|---|
-| `SUPABASE_DB_URL` unavailable (CL-12) | Chain proven apply-ready 465/465; drift fully characterised | Provide the connection string and run `scripts/apply_migrations_live.sh` | 8 objects + 16 columns missing in prod; meeting-decision signature drift can make a named-arg call ambiguous |
+| `SUPABASE_DB_URL` unavailable (CL-12) | Reviewed 13-migration set + fail-closed apply script; rehearsal recovers all drift from a simulated production shape; full chain 466/466 | Provide the connection string and run the runbook: back up, then `plan_migration_convergence.py`, then `apply_convergence_plan.sh` | 8 objects + 16 columns missing in prod; `save_meeting_decision` overload can make a named-arg call ambiguous. Do NOT run `apply_migrations_live.sh` unchanged (proven to abort on `zzzaaa_demand_capture.sql`) |
 | MaxKB oracle config (CL-14) | Adapter shipped, guarded, optional | Configure oracle + secrets, or leave disabled | None — optional, no consumer |
