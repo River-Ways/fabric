@@ -2,8 +2,7 @@ import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
+// Generate native launcher/splash assets, the iOS icon, and the social preview from the canonical Avenize mark.
 const BRAND_DARK = '#111410'
 const BRAND_MAIN = '#111410'
 const BRAND_ACCENT = '#D8F45B'
