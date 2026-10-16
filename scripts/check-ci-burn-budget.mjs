@@ -15,7 +15,7 @@
  * permanently "Expected" and block every PR.
  *
  * Usage:
- *   node scripts/check-ci-burn-budget.mjs [--budget 120]
+ *   node scripts/check-ci-burn-budget.mjs [--budget 60]
  *
  * Exit codes:
  *   0  within budget
@@ -27,17 +27,30 @@ import { join } from 'node:path'
 
 const WORKFLOW_DIR = '.github/workflows'
 
-// Estimated billed minutes per scheduled run. Deliberately pessimistic: GitHub
-// rounds each job up to the nearest whole minute, so a 0.1-minute job still
-// bills 1 minute. Most of these workflows run a single job.
-const MINUTES_PER_SCHEDULED_RUN = 2
+// The default budget is 60 minutes/day: 60 × 30 = 1,800 minutes/month,
+// leaving 200 minutes of headroom below the 2,000-minute private-repo allowance.
+// Estimate billed minutes per job, not per workflow. GitHub rounds each job
+// up to the nearest whole minute; multi-job workflows run jobs in parallel but
+// each job still consumes its own allowance. Two minutes/job is a deliberately
+// conservative planning estimate, not a claim about actual historical usage.
+const MINUTES_PER_JOB = 2
+
+function scheduledJobCount(workflowText) {
+  const jobsMarker = /^jobs:\s*$/m.exec(workflowText)
+  if (!jobsMarker) return 1
+  const tail = workflowText.slice(jobsMarker.index + jobsMarker[0].length)
+  const nextTopLevelKey = /^[A-Za-z][A-Za-z0-9_-]*:\s*$/m.exec(tail)
+  const jobsBlock = nextTopLevelKey ? tail.slice(0, nextTopLevelKey.index) : tail
+  const count = [...jobsBlock.matchAll(/^  [A-Za-z0-9_-]+:\s*$/gm)].length
+  return Math.max(count, 1)
+}
 
 const args = process.argv.slice(2)
 const budgetIdx = args.indexOf('--budget')
 const BUDGET =
   budgetIdx !== -1 && args[budgetIdx + 1]
     ? Number.parseFloat(args[budgetIdx + 1])
-    : 120
+    : 60
 
 /**
  * Runs per day for a 5-field cron expression. Only the minute and hour fields
@@ -76,14 +89,18 @@ function main() {
   const files = readdirSync(WORKFLOW_DIR).filter((f) => f.endsWith('.yml'))
   const offenders = []
   let totalPerDay = 0
+  let estimatedMinutesPerDay = 0
 
   for (const file of files) {
     const text = readFileSync(join(WORKFLOW_DIR, file), 'utf8')
+    const jobCount = scheduledJobCount(text)
 
     // Cheap extraction: cron lines appear as `- cron: '<expr>'`.
-    const crons = [...text.matchAll(/-\s*cron:\s*['"]([^'"]+)['"]/g)].map(
-      (m) => m[1],
-    )
+    // GitHub Actions accepts quoted and unquoted scalar cron values.
+    // Ignore comments in unquoted values and never silently skip a valid schedule.
+    const crons = [
+      ...text.matchAll(/^\s*-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^#\r\n]+?))\s*(?:#.*)?$/gm),
+    ].map((m) => (m[1] ?? m[2] ?? m[3]).trim())
     if (crons.length === 0) continue
 
     // Scheduled runs only. A workflow that also has push triggers still
@@ -92,17 +109,18 @@ function main() {
       const perDay = runsPerDay(cron)
       if (perDay === null) continue
       totalPerDay += perDay
+      estimatedMinutesPerDay += perDay * jobCount * MINUTES_PER_JOB
       // Flag any single schedule firing more than 8x/day (≈ every 3 hours).
       if (perDay > 8) offenders.push({ file, cron, perDay })
     }
   }
 
-  const estimatedMinutes = totalPerDay * MINUTES_PER_SCHEDULED_RUN
+  const estimatedMinutes = estimatedMinutesPerDay
   const monthlyEstimate = estimatedMinutes * 30
 
   console.log(
     `[ci-burn] scheduled runs/day: ${totalPerDay.toFixed(1)} ` +
-      `(~${estimatedMinutes.toFixed(0)} min/day, ~${monthlyEstimate.toFixed(0)} min/month)`,
+      `(~${estimatedMinutes.toFixed(0)} billed min/day, ~${monthlyEstimate.toFixed(0)} billed min/month)`,
   )
   console.log(`[ci-burn] budget: ${BUDGET} min/day (2000 min/month allowance)`)
 

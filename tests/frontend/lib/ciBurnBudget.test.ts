@@ -25,9 +25,20 @@ describe('scheduled CI burn stays inside the free allowance', () => {
   const files = readdirSync(dir).filter((f) => f.endsWith('.yml'))
 
   const cronsOf = (file: string) =>
-    [...read(join(dir, file)).matchAll(/-\s*cron:\s*['"]([^'"]+)['"]/g)].map(
-      (m) => m[1],
+    [...read(join(dir, file)).matchAll(/^\s*-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^#\r\n]+?))\s*(?:#.*)?$/gm)].map(
+      (m) => (m[1] ?? m[2] ?? m[3]).trim(),
     )
+
+  it('recognizes quoted and unquoted cron scalars', () => {
+    const sample = [
+      "  - cron: '0 3 * * *'",
+      '  - cron: "15 4 * * 1"',
+      '  - cron: 30 5 * * * # daily check',
+    ].join('\n')
+    const parsed = [...sample.matchAll(/^\s*-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^#\r\n]+?))\s*(?:#.*)?$/gm)]
+      .map((m) => (m[1] ?? m[2] ?? m[3]).trim())
+    expect(parsed).toEqual(['0 3 * * *', '15 4 * * 1', '30 5 * * *'])
+  })
 
   it('no schedule fires more than 8 times per day', () => {
     // ~every 3 hours is the floor. Hourly+ schedules on a private repo are what
@@ -53,6 +64,16 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     expect(offenders).toEqual([])
   })
 
+  it('does not schedule the full multi-job CI workflow', () => {
+    const ci = read(join(dir, 'ci.yml'))
+    // A scheduled run starts all CI jobs in parallel; a budget guard inside
+    // one job cannot stop the others from consuming Actions minutes.
+    expect(ci).not.toMatch(/^\s*schedule:/m)
+    expect(ci).toContain('workflow_dispatch:')
+    expect(ci).toContain('pull_request:')
+    expect(ci).not.toContain('nightly-e2e:')
+  })
+
   it('keeps the two former hourly backstops at a coarse cadence', () => {
     // These two ran hourly and each performed a full npm ci + gate. Their real
     // check now runs in-database via pg_cron at 5-minute resolution, costing no
@@ -64,6 +85,20 @@ describe('scheduled CI burn stays inside the free allowance', () => {
         expect(cron).not.toBe('17 * * * *')
       }
     }
+  })
+
+  it('keeps the default daily budget below the monthly free allowance', () => {
+    const script = read('scripts/check-ci-burn-budget.mjs')
+    expect(script).toContain('[--budget 60]')
+    expect(script).toContain(': 60')
+    expect(script).toContain('60 × 30 = 1,800 minutes')
+  })
+
+  it('estimates scheduled cost per workflow job instead of per workflow run', () => {
+    const script = read('scripts/check-ci-burn-budget.mjs')
+    expect(script).toContain('function scheduledJobCount(workflowText)')
+    expect(script).toContain('MINUTES_PER_JOB = 2')
+    expect(script).toContain('estimatedMinutesPerDay += perDay * jobCount * MINUTES_PER_JOB')
   })
 
   it('the burn-budget script exists and is wired as a gate input', () => {
