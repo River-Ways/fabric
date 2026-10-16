@@ -5,7 +5,8 @@ and what still gates launch. States: DISCOVERED → IN PROGRESS → IMPLEMENTED 
 TESTED → MERGED → DEPLOYED → PRODUCTION VERIFIED → CLOSED.
 
 Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
-`main` exactly (see CL-11), so the merged work is live through Cloudflare.
+`577049a1` (see CL-11), so the merged work — including PR #513 — is live
+through Cloudflare.
 
 ## Legend
 
@@ -28,11 +29,21 @@ Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
 | CL-08 | P2 | Homepage + pricing calm-premium redesign, interactive relationship map | CLOSED | PR #501 `8c3e618`; `tests/ux/homepage-refinement.spec.ts`; axe clean |
 | CL-09 | P2 | Operational-truth/global-perspective closure plan (GP-01..GP-12) | CLOSED (docs) | PR #502 `58838f5`; queue, not proof — see notes |
 | CL-10 | P2 | Inclusive discovery: whole-business SEO/AEO, honest platform claims | CLOSED | PR #508 `1fd0818`; discovery contract PASS (50 URLs); artifact 48/48 |
-| CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Deployed `index-C6N7v6Cb.js` + `index-G6C2hxn7.css` == local build of `1fd0818` |
+| CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Re-verified 2026-10-16: live `index-CEYPXjZy.js` + `index-G6C2hxn7.css` == a **calibrated** build of `main` @ `577049a1` (calibrated = `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` self-calibrated from the deployed bundle; without them the build hashes differently) |
 | CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL` |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
 | CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (code) / MERGED, not DEPLOYED | PR #513 squash-merged `577049a1`; verified on merged main (scanner PASS, tsc 0, tests 4/4); live still serves pre-merge `index-C6N7v6Cb.js` |
 | CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
+| CL-17 | P1 | Is the merged `#513` (a11y button names) actually live? | CLOSED (verified live) | A calibrated build of `577049a1` reproduces the live hashes exactly; a calibrated build of `1fd0818` reproduces the older `index-C6N7v6Cb.js`, so the deploy advanced past #513 |
+
+## Deployment re-verification (2026-10-16)
+
+The earlier CL-11 evidence recorded `index-C6N7v6Cb.js`, which is a calibrated
+build of `1fd0818`. Production now serves `index-CEYPXjZy.js`, which is a
+calibrated build of `577049a1` (PR #513). The deploy advanced; the public site
+is current. A bundle hash is only comparable when the build inputs match, so the
+comparison was repeated with the deployed project URL and publishable key
+extracted from the live bundle.
 
 ## Still open
 
