@@ -20,6 +20,7 @@ Avenize uses layered controls including row-level security, tenant boundaries, r
 ## Discovery surfaces
 - /alternatives/
 - /answers/
+- /answers/who-is-avenize-for — audience, role-appropriate experience and access principles
 - /compare/
 
 The discovery pages are factual evaluation surfaces. They should not fabricate pricing, feature parity, customer claims, ratings, certifications, rankings or savings.
