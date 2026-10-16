@@ -53,11 +53,16 @@ const brandMark = read('src/components/AvenizeMark.tsx')
 const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const brandRuntime = read('src/styles/avenize-brand-final.css')
+const brandingContext = read('src/lib/BrandingContext.tsx')
 const brandChecks = [
   ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #111410') && brandConstitution.includes('--av-mark-blue: #D8F45B') && brandConstitution.includes('--av-mark-cyan: #D8F45B')],
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono' | 'inverse'")],
   ['canonical SVG uses approved geometry', brandAsset.includes('M8 53 25.2 12.7') && brandAsset.includes('#111410') && brandAsset.includes('#D8F45B') && brandAsset.includes('#F5F5F0')],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['runtime surfaces consume shared brand tokens', brandRuntime.includes('--av-surface: var(--av-brand-porcelain)') && brandRuntime.includes('--av-text: var(--av-brand-text-light)') && brandRuntime.includes('--av-primary: var(--av-brand-obsidian)')],
+  ['default light/dark theme matches Avenize palette', brandingContext.includes("primary_color: 'rgb(17, 20, 16)'") && brandingContext.includes("accent_color: 'rgb(216, 244, 91)'") && brandingContext.includes("dark_background_color: 'rgb(17, 20, 16)'") && brandingContext.includes("dark_text_color: 'rgb(245, 245, 240)'")],
+  ['theme updates shared surface variables', brandingContext.includes("setProperty('--av-home-bg', bg)") && brandingContext.includes("setProperty('--av-surface-elevated', surface)")],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -106,6 +111,7 @@ const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
+  ['Organization schema matches product positioning', indexHtml.includes('"slogan":"The Business Operating System"')],
   ['PWA theme uses Avenize Obsidian', manifestJson.includes('"theme_color": "#111410"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
