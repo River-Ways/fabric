@@ -122,9 +122,17 @@ signatures (the `save_meeting_decision` overload must resolve to a single
 4. Refuses without `SUPABASE_DB_URL`; the value is never echoed, and captured
    failure output is sanitized (URL/password/host redacted) before printing.
 5. `--dry-run` validates and lists the set, touches nothing, writes no ledger.
-6. `ON_ERROR_STOP=1` per file; halts on the first failure.
+6. `ON_ERROR_STOP=1` **and `--single-transaction`** per file; halts on the first
+   failure. Each FILE is atomic: a statement failing midway rolls back the whole
+   file, so a FAILED file cannot leave earlier statements committed while the
+   ledger records it as not applied. Every reviewed migration is transaction-safe
+   (no `CONCURRENTLY` / `ALTER TYPE ... ADD VALUE` / `VACUUM` / `CREATE DATABASE`,
+   no in-file transaction control).
 7. Append-only ledger records the git HEAD, each migration's sha256, timestamp
-   and outcome.
+   and outcome. A FAILED file is recorded as **rolled back atomically** ("did NOT
+   reach the database"), so an operator cannot assume part of it landed. When
+   unblocked, re-run that file **in full** — never skip it on the assumption that
+   some statements already committed.
 
 Guards are covered by `scripts/test_convergence_guards.sh` (17 controlled
 failure modes) and `tests/frontend/lib/convergenceGuards.test.ts`.

@@ -513,6 +513,68 @@ consults none of the export-authority RPCs.
 
 No production change. Advertising remains **NO-GO**.
 
+## CL-18 - apply tooling reported a partial file as clean (item-11 precaution, closed)
+
+The owner's item-11 precaution: "a failure after that migration but before the
+final items must not be interpreted as a completed recovery; the ledger and an
+independent probe must establish exactly which changes committed."
+
+Verifying that found a real hazard in `scripts/apply_convergence_plan.sh`.
+
+### The defect
+
+Each file was applied with `psql -v ON_ERROR_STOP=1 -f <file>` and **no
+surrounding transaction**. `psql -f` runs in autocommit mode, so a statement
+failing midway leaves **earlier statements of that file committed** while the
+ledger records only `FAILED <file> (halted after N applied)`. The ledger's
+"applied N of M" therefore **understates what reached the database** - a
+partial state reported as clean, the exact error the owner warned about.
+
+### Empirically confirmed (fresh postgres:15)
+
+A file whose first statement succeeds and second fails, applied the way the
+script applied it:
+
+```
+psql exit = 3                 (nonzero -> ledger would record FAILED)
+rows committed from the FAILED file = 1   <-- partial commit went live
+```
+
+### The fix
+
+`psql ... -q --single-transaction -f <file>` makes each **file atomic**: a
+mid-file failure rolls back the whole file.
+
+```
+wrapped file: psql exit = 3, table exists after wrapped failure = false
+all-good file: psql exit = 0, rows = 1
+```
+
+Safety precondition verified: **all 13 reviewed migrations are
+transaction-safe** - no `CONCURRENTLY`, `ALTER TYPE ... ADD VALUE`, `VACUUM`,
+`CREATE DATABASE`, and no in-file `BEGIN`/`COMMIT`/`ROLLBACK` (which `-1`
+rejects).
+
+The ledger now records a failed file as **rolled back atomically** ("did NOT
+reach the database") and instructs an operator to re-run it **in full**, never
+skip it on the assumption part landed. This makes the ledger's claim mirror
+reality: a FAILED file is guaranteed absent, so "which items committed" is
+exact.
+
+### Guarded against regression
+
+`tests/frontend/lib/convergenceGuards.test.ts` asserts the `--single-transaction`
+flag and the "rolled back atomically" ledger wording. **Negative-tested**:
+removing the flag fails the guard; restoring it passes.
+
+### Verified
+
+tsc 0; vitest **1371/1371** (147 files); `test_convergence_guards.sh` 21/0;
+`convergenceGuards.test.ts` 13/13; `verify-local-ci.sh` **PASS, 0 FAIL**; the
+atomicity and all-good behaviours reproduced on postgres:15.
+
+No production change. Advertising remains **NO-GO**.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
