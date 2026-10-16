@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://avenize.com/</loc><lastmod>2026-09-29</lastmod></url>
+  <url><loc>https://avenize.com/</loc><lastmod>2026-10-16</lastmod></url>
   <url><loc>https://avenize.com/pricing</loc><lastmod>2026-09-29</lastmod></url>
   <url><loc>https://avenize.com/security</loc><lastmod>2026-09-29</lastmod></url>
   <url><loc>https://avenize.com/features/crm</loc><lastmod>2026-09-29</lastmod></url>
@@ -22,7 +22,8 @@
   <url><loc>https://avenize.com/alternatives/asana</loc></url>
   <url><loc>https://avenize.com/alternatives/salesforce</loc></url>
   <url><loc>https://avenize.com/answers</loc></url>
-  <url><loc>https://avenize.com/answers/what-is-avenize</loc></url>
+  <url><loc>https://avenize.com/answers/what-is-avenize</loc><lastmod>2026-10-16</lastmod></url>
+  <url><loc>https://avenize.com/answers/who-is-avenize-for</loc><lastmod>2026-10-16</lastmod></url>
   <url><loc>https://avenize.com/answers/business-operating-system</loc></url>
   <url><loc>https://avenize.com/answers/avenize-security</loc></url>
   <url><loc>https://avenize.com/answers/avenize-vs-crm</loc></url>

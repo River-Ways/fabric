@@ -35,7 +35,7 @@ const STATIC_MARKETING_PAGES = new Set([
   '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
   '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',
   '/alternatives/salesforce',
-  '/answers/what-is-avenize', '/answers/business-operating-system',
+  '/answers/what-is-avenize', '/answers/who-is-avenize-for', '/answers/business-operating-system',
   '/answers/avenize-security', '/answers/avenize-vs-crm',
   '/answers/multi-subsidiary', '/answers/replace-multiple-business-apps',
   '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',

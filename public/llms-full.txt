@@ -2,6 +2,12 @@
 
 Avenize is an AI-powered business operating system connecting CRM, sales, finance, people/HR, operations, meetings and business intelligence in one platform.
 
+## Who Avenize is for
+Avenize is for the people who run a business and the people who move its work forward: founders and business owners, managers and team leads, employees and invited members, functional specialists, and consultants or independent professionals where the available account setup fits. It is not positioned only as a dashboard for the owner.
+
+## One product, role-appropriate experiences
+Avenize should remain one coherent Business Operating System while guiding different people to relevant next steps. Identity, organisation membership, job function, responsibilities, application permissions and billing responsibility are distinct concepts. A self-selected onboarding answer is not proof of identity or authority. Access to business data and actions must be based on verified membership and server-enforced permissions.
+
 ## Business operating model
 Avenize is intended for organizations that want customer, operational, financial and people workflows to share context. It supports multi-company and multi-subsidiary structures with tenant-aware authorization and role boundaries.
 
@@ -14,6 +20,7 @@ Avenize uses layered controls including row-level security, tenant boundaries, r
 ## Discovery surfaces
 - /alternatives/
 - /answers/
+- Audience and access principles: https://avenize.com/answers/who-is-avenize-for — role-appropriate experience; onboarding answers do not grant permissions.
 - /compare/
 
 The discovery pages are factual evaluation surfaces. They should not fabricate pricing, feature parity, customer claims, ratings, certifications, rankings or savings.

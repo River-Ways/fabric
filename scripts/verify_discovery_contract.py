@@ -44,11 +44,42 @@ def main():
             fail(f'Cloudflare Worker static route missing from explicit manifest: {normalized_path}')
         verify_page(u)
     for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
+    audience_page=read(PUBLIC/'answers'/'who-is-avenize-for'/'index.html')
+    for token in ('Who is Avenize for?','Is Avenize only for business owners?','employees','invited team member','FAQPage','og:image','twitter:card'):
+        if token not in audience_page: fail(f'audience answer page missing required content/metadata: {token}')
+    answers_hub=read(PUBLIC/'answers'/'index.html')
+    if 'href="/answers/who-is-avenize-for"' not in answers_hub: fail('Answers hub does not link to the audience answer page')
+    if 'https://avenize.com/answers/who-is-avenize-for' not in full: fail('llms-full missing canonical audience answer URL')
+    if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
+    if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
+    if '/answers/who-is-avenize-for' not in llms: fail('llms missing audience answer URL')
+    if '- Verified platform claim: Web application' not in llms: fail('llms must state only the verified web platform')
+    build_verifier=read(ROOT/'scripts'/'verify-cloudflare-build.mjs')
+    if "'dist/answers/who-is-avenize-for/index.html'" not in build_verifier: fail('Cloudflare build verifier missing audience answer artifact')
+    if 'inclusive audience answer content and canonical are present' not in build_verifier: fail('Cloudflare build verifier missing audience/AEO content contract')
     for rule in ('Allow: /alternatives','Allow: /answers','Allow: /compare','Disallow: /app','Disallow: /riverways-admin','Disallow: /platform-ops','Disallow: /onboarding','Sitemap: https://avenize.com/sitemap.xml'):
         if rule not in robots: fail(f'robots missing: {rule}')
     for token in ('Avenize','/alternatives','/answers','/compare','ai-citation'):
         if token not in llms: fail(f'llms missing: {token}')
-    for token in ('Business Brain','multi-subsidiary','/alternatives/','/answers/','/compare/'):
+    for token in ('Business Brain','multi-subsidiary','/alternatives/','/answers/','/compare/','employees','team leads','invited members','permissions'):
         if token not in full: fail(f'llms-full missing: {token}')
-    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs')
+    for token in ('employees','team leads','invited members','consultants','permissions'):
+        if token not in llms: fail(f'llms missing inclusive audience/access truth: {token}')
+    # The Cloudflare Worker serves the dedicated static marketing HTML at /;
+    # validate that artifact directly, not only the Vite SPA index.html.
+    marketing=read(PUBLIC/'marketing'/'index.html')
+    for token in ('<link rel="canonical" href="https://avenize.com/"','og:title','og:description','application/ld+json','Is Avenize only for business owners?','employees','functional specialists'):
+        if token not in marketing: fail(f'static homepage missing audience/discovery contract: {token}')
+    if '"operatingSystem":"Web"' not in marketing: fail('SoftwareApplication schema must only claim the verified web platform')
+    if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
+    if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
+    if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
+    if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
+    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
+    for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
+        if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
+    answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
+    for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
+        if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
+    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
 if __name__=='__main__': main()
