@@ -441,6 +441,78 @@ migration chain alone would not have fixed either.
 
 No production change. Advertising remains **NO-GO**.
 
+## CL-17 - export boundary is PARTIAL in production (owner qualification confirmed)
+
+The owner's qualification was correct: `PGRST202` proves the *tested RPC* is
+absent, not that every export route is closed. A full sweep of the export
+surface found a **second, independent route** and a **partial production
+closure**.
+
+### The two routes
+
+| Route | Gate | Live state |
+|-------|------|-----------|
+| Full export `entityType='all'` | `export-business-data` edge fn -> `can_export_business_data` RPC | RPC absent (PGRST202) -> **denied** (fails closed) |
+| **Scoped export** (any single entity) | `design` in `DataExport.tsx`: inserts a `data_exports` row, then reads tables directly and builds CSV **in the browser**. Consults **none** of the `can_export_*` RPCs | INSERT gate comes from the closure migration -> **not applied live** |
+
+### Why "export is denied" was not fully established
+
+Production is a **partial** state, not a clean one:
+- `20260929080000_full_data_export_closeout.sql` **IS applied live** - it creates
+  `list_exportable_business_tables()` (live probe: HTTP **42501 permission
+  denied**, i.e. the function *exists*; this is the zero-arg case the empty-body
+  probe would have false-negatived) and the `data-exports` bucket.
+- `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` is **NOT applied** -
+  it defines `can_export_business_data` / `export_authority_for_user` (both live
+  PGRST202) **and** the `data_exports` INSERT/reload tightening.
+
+### Empirically confirmed (fresh postgres:15, two tenants, ordinary staff)
+
+Reproduced the live policy state (038 permissive `INSERT WITH CHECK (user_id =
+auth.uid())`, `can_export_scoped_data` dropped) and acted as an ordinary staff
+member:
+
+```
+LIVE-STATE scoped export INSERT   = ALLOWED for ordinary staff
+LIVE-STATE staff reads own rows   = 2 (RLS permits)
+```
+
+On the **fully migrated** DB the same path is **denied** - the `data_exports`
+INSERT policy requires `can_export_scoped_data(business_id)` and staff fails it
+(`F_staff_data_exports_insert -> row violates RLS`). `db:30_export_authorization`
+already covers this matrix (staff/team_lead denied, manager scoped-only, forged
+id denied, cross-business denied, inactive owner denied).
+
+### Severity: P2, not a cross-tenant leak
+
+No cross-tenant exposure in either state - `invoices`/`payments`/`leads` SELECT
+remain membership-scoped by RLS. The gap is that the **accepted export-authority
+policy is not effective in production**: an ordinary staff member can complete a
+scoped self-service export live, where the model intends owner/admin/manager
+only. It is a defence-in-depth / policy-expectation gap.
+
+### Consequence for CL-12
+
+`zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` **is item 11 of the 13-item
+reviewed apply set**, so applying the set closes CL-17. This raises CL-12 from a
+convergence chore to a **security-policy closure on the critical path**.
+
+### Also swept (for completeness - all RLS-bounded, no new route)
+`Leads.tsx` CSV (leads only, RLS), `DocumentsHub` signed URL (per-document RLS),
+`SecuritySettings` backup codes (own MFA). Only the scoped `DataExport` path
+consults none of the export-authority RPCs.
+
+### Four-state framing (owner's) applied to export
+
+| State | Export | Evidence |
+|-------|--------|----------|
+| Deployed | partial | `list_exportable` + bucket live; `can_export_*` absent |
+| Reachable | partial | edge fn OPTIONS 405 until #522 deploys; RPCs PGRST202 |
+| Browser-compatible | **NO** | CL-15 preflight defect (fix merged, undeployed) |
+| Functionally + securely verified | **NO** | scoped path open live; allow-path needs deploy |
+
+No production change. Advertising remains **NO-GO**.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
