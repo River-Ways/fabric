@@ -58,6 +58,7 @@ const brandingContext = read('src/lib/BrandingContext.tsx')
 const brandChecks = [
   ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #111410') && brandConstitution.includes('--av-mark-blue: #D8F45B') && brandConstitution.includes('--av-mark-cyan: #D8F45B')],
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono' | 'inverse'")],
+  ['component and SVG share the connected bridge geometry', brandMark.includes('M29 17 35 17 39 35 46 35 50 45 14 45 18 35 25 35Z') && brandAsset.includes('M29 17 35 17 39 35 46 35 50 45 14 45 18 35 25 35Z')],
   ['canonical SVG uses approved geometry', brandAsset.includes('M8 53 25.2 12.7') && brandAsset.includes('#111410') && brandAsset.includes('#D8F45B') && brandAsset.includes('#F5F5F0') && brandAsset.includes('M29 17 35 17 39 35 46 35 50 45 14 45 18 35 25 35Z')],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
   ['runtime surfaces consume shared brand tokens', brandRuntime.includes('--av-surface: var(--av-brand-porcelain)') && brandRuntime.includes('--av-text: var(--av-brand-text-light)') && brandRuntime.includes('--av-primary: var(--av-brand-obsidian)')],
