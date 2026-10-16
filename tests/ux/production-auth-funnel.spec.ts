@@ -14,6 +14,9 @@ test.describe('Production auth + funnel gate', () => {
 
   test('preserves paid-click attribution on the real signup surface', async ({ page }) => {
     await page.goto('/signup?utm_source=google&utm_medium=cpc&utm_campaign=production-auth-gate&gclid=gate-gclid&fbclid=gate-fbclid&ttclid=gate-ttclid&msclkid=gate-msclkid')
+    // Attribution is captured on signup mount; the guided entry then leads to
+    // the credential form on the workspace path.
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
     await expect(page.locator('input[type="email"]').first()).toBeVisible()
 
     const stored = await page.evaluate(() => {

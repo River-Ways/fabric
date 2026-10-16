@@ -126,15 +126,15 @@ export default function SignupEntryChoice({ onCreateWorkspace }: Props) {
           return <button key={choice.id} type="button" onClick={() => choice.id === 'create' ? onCreateWorkspace() : setPath(choice.id)} className="group relative flex min-h-40 items-start gap-4 rounded-2xl border border-[var(--av-border)] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--av-primary)]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--av-home-bg)] text-[var(--av-primary)]"><Icon size={23} strokeWidth={1.8} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-semibold tracking-[0.14em] text-[var(--av-text-muted)]">0{index + 1}</span>
+              <span className="block text-xs font-semibold tracking-[0.14em] text-[var(--av-text-secondary)]">0{index + 1}</span>
               <span className="mt-2 block text-lg font-semibold text-[var(--av-text)]">{choice.title}</span>
               <span className="mt-2 block text-sm leading-6 text-[var(--av-text-secondary)]">{choice.description}</span>
             </span>
-            <ArrowRight className="mt-1 shrink-0 text-[var(--av-text-muted)] transition group-hover:translate-x-1 group-hover:text-[var(--av-primary)]" size={18} />
+            <ArrowRight className="mt-1 shrink-0 text-[var(--av-text-secondary)] transition group-hover:translate-x-1 group-hover:text-[var(--av-primary)]" size={18} />
           </button>
         })}
       </div>
-      <p className="mt-8 text-center text-xs leading-5 text-[var(--av-text-muted)]">Your choice guides the experience. Your organization’s membership and permissions always determine what you can access.</p>
+      <p className="mt-8 text-center text-xs leading-5 text-[var(--av-text-secondary)]">Your choice guides the experience. Your organization’s membership and permissions always determine what you can access.</p>
     </div>
   </main>
 }

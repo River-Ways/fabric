@@ -23,6 +23,9 @@ test.describe('Auth launch matrix — public surface', () => {
 
   test('signup renders with email/password + OAuth', async ({ page }) => {
     await page.goto('/signup')
+    // Visitors now choose a starting point first; the workspace path leads to
+    // the credential form. Walk the guided entry, then assert the form.
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
     await expect(page.locator('input[type="email"]').first()).toBeVisible()
     await expect(page.getByText(/google/i).first()).toBeVisible()
   })

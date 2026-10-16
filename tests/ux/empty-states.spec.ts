@@ -43,10 +43,9 @@ test.describe('First Run Experience (public)', () => {
     await page.goto('/login')
     await page.waitForLoadState('networkidle')
 
-    // The canonical signup entry lives on the login surface (labelled
-    // "Set up your business").
+    // The canonical signup entry lives on the login surface.
     const hasSignupLink =
-      await page.locator('a:has-text("Sign up"), a:has-text("Register"), a:has-text("Create account"), a:has-text("Set up your business")').count() > 0 ||
+      await page.locator('a:has-text("Sign up"), a:has-text("Register"), a:has-text("Create account"), a:has-text("Choose your starting point")').count() > 0 ||
       await page.locator('text=/don.*t have.*account/i').count() > 0
 
     expect(hasSignupLink).toBe(true)
