@@ -79,7 +79,7 @@ const SPLASH = {
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   const markPx = Math.round(Math.min(w, h) * 0.30)
   const scale = (0.62 * 1254) / 744
-  const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
+  const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${BRAND_DARK};display:flex;align-items:center;justify-content:center">
     <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 64 64" aria-label="Avenize Connected-A">
       <g>${inner}</g>
     </svg></body>`
