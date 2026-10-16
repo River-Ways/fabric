@@ -56,13 +56,13 @@ jobs:
           mobsfscan --json --output security-artifacts/mobsfscan-android.json android/app/build/outputs/apk/release/app-release.apk
       - name: Upload Android security evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-android-security-${{ github.run_id }}
           path: security-artifacts/mobsfscan-android.json
           if-no-files-found: warn
           retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-android-release
           path: |
@@ -152,13 +152,13 @@ jobs:
           mobsfscan --json --output security-artifacts/mobsfscan-ios.json "$IPA"
       - name: Upload iOS security evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-ios-security-${{ github.run_id }}
           path: security-artifacts/mobsfscan-ios.json
           if-no-files-found: warn
           retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-ios-release
           path: |
