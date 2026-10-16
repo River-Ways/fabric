@@ -151,19 +151,41 @@ for m in "${SET[@]}"; do
     echo "APPLIED $m sha256:$sha" >> "$LEDGER"
     applied=$((applied+1))
   else
-    echo "FAIL $m (sha256:$sha)" >&2
+    rc=$?
+    echo "FAIL $m (sha256:$sha, psql exit $rc)" >&2
     sanitize <"$out" | tail -12 >&2
-    # The file is atomic, so a FAILED file is fully rolled back: nothing from it
-    # reached the database. A continued manual replay MUST re-run this whole file.
-    echo "FAILED  $m  sha256:$sha  (rolled back atomically; ${applied} applied before it)" >> "$LEDGER"
-    echo "STATE   $m did NOT reach the database (file-level rollback). Re-run this" >> "$LEDGER"
-    echo "STATE   file in full when unblocked; do not assume any part of it landed." >> "$LEDGER"
-    echo "" >> "$LEDGER"
+    # Distinguish the two failure classes. They are NOT equivalent, and claiming
+    # certainty about a dropped connection is the same error as claiming a
+    # partial file was clean.
+    #   psql exit 3 = SQL error under ON_ERROR_STOP -> --single-transaction
+    #                 rolled the whole file back: it definitively did not land.
+    #   psql exit 1/2 = psql fatal or CONNECTION lost. The client cannot know
+    #                 whether the COMMIT was applied server-side, so the state
+    #                 is INDETERMINATE and MUST be reconciled against live.
+    case "$rc" in
+      3)
+        echo "FAILED     $m  sha256:$sha  psql_exit=3 cause=sql_error" >> "$LEDGER"
+        echo "STATE      $m rolled back atomically - did NOT reach the database." >> "$LEDGER"
+        echo "STATE      Re-run this file IN FULL when unblocked; no part of it landed." >> "$LEDGER"
+        echo "" >> "$LEDGER"
+        echo "$m failed with a SQL error and was rolled back atomically - no part of it reached the database." >&2
+        ;;
+      *)
+        echo "FAILED     $m  sha256:$sha  psql_exit=$rc cause=indeterminate" >> "$LEDGER"
+        echo "STATE      $m UNKNOWN whether it committed (connection/psql failure). Do NOT" >> "$LEDGER"
+        echo "STATE      assume rollback. Reconcile the live schema with" >> "$LEDGER"
+        echo "STATE      scripts/probe_convergence_state.py BEFORE re-running this file." >> "$LEDGER"
+        echo "" >> "$LEDGER"
+        echo "$m failed with psql exit $rc (connection loss or fatal) - the state is" >&2
+        echo "INDETERMINATE: the client cannot know whether the commit was applied." >&2
+        echo "Do NOT assume it rolled back. Reconcile the live schema with" >&2
+        echo "scripts/probe_convergence_state.py BEFORE re-running this file." >&2
+        ;;
+    esac
     echo "HALTED on first failure after $applied/${#SET[@]} migrations." >&2
-    echo "$m was rolled back atomically - no part of it reached the database." >&2
     echo "Do NOT continue blindly. Inspect the actual database state with" >&2
     echo "scripts/probe_convergence_state.py, then either patch the migration or" >&2
-    echo "record the item as BLOCKED with cause. Re-run the failed file in FULL." >&2
+    echo "record the item as BLOCKED with cause." >&2
     rm -f "$out"
     exit 5
   fi

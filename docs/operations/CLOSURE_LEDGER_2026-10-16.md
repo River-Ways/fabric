@@ -575,6 +575,47 @@ atomicity and all-good behaviours reproduced on postgres:15.
 
 No production change. Advertising remains **NO-GO**.
 
+## CL-18a - corrected: CI atomicity is certain only for a SQL error (owner point 4)
+
+The owner qualified PR #524: "even an atomic transaction can have an ambiguous
+client outcome if the connection drops at the wrong moment." Re-reading my own
+PR #524 change against that, the ledger wording **I added** was wrong: it
+asserted, unconditionally, that a failed file "did NOT reach the database".
+That is true for a SQL error and **false for a dropped connection** - the same
+class of defect as the one the work closed (tooling asserting a state it cannot
+know).
+
+### Established empirically (fresh postgres:15)
+
+psql exit codes separate the classes:
+
+| Exit | Cause | Atomicity |
+|------|-------|-----------|
+| 3 | SQL error (`ON_ERROR_STOP=1`) | **certain** - `--single-transaction` rolled back; verified table absent |
+| 2 | connection lost / refused | **ambiguous** - client cannot know if COMMIT applied |
+| 1 | psql fatal / missing file | ambiguous |
+
+### Fix
+
+`apply_convergence_plan.sh` now captures psql's exit code and branches:
+- exit 3 -> ledger `cause=sql_error`, "rolled back atomically - did NOT reach
+  the database", re-run in full;
+- exit 1/2 -> ledger `cause=indeterminate`, "UNKNOWN whether it committed. Do
+  NOT assume rollback", reconcile with `probe_convergence_state.py` first.
+
+The runbook documents both classes and the connection-loss reconciliation path.
+`probe_convergence_state.py` already exists and is **outcome-based** (contract +
+column drift against live, fails closed), so it answers "what remains" regardless
+of which file committed - the independent evidence the owner requires.
+
+Guarded by `convergenceGuards.test.ts` (asserts the branch, both causes, the
+INDETERMINATE wording, and that the indeterminate path does not claim rollback).
+**Negative-tested**: collapsing the branch fails the guard.
+
+### Verified
+tsc 0; vitest 1371/1371; guards 21/0; convergenceGuards 14/14; local CI PASS
+0 FAIL. No production change; advertising remains **NO-GO**.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
