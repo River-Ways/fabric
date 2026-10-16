@@ -23,7 +23,10 @@ test.describe('Authentication', () => {
 
   test('signup page renders correctly', async ({ page }) => {
     await page.goto('/signup')
-    
+
+    // The guided entry precedes the credential form on the workspace path.
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
+
     await expect(page.locator('input[id="full_name"]')).toBeVisible()
     await expect(page.locator('input[type="email"]')).toBeVisible()
     // Two password fields (password + confirm) — assert on the first.

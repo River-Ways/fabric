@@ -9,6 +9,9 @@ test.describe('Production acquisition telemetry gate', () => {
     await page.addInitScript(() => localStorage.clear())
 
     await page.goto('/signup?utm_source=google&utm_medium=cpc&utm_campaign=telemetry-gate&gclid=telemetry-gclid&fbclid=telemetry-fbclid&ttclid=telemetry-ttclid&msclkid=telemetry-msclkid')
+    // Attribution is captured on signup mount; the guided entry then leads to
+    // the credential form on the workspace path.
+    await page.getByRole('button', { name: /set up a workspace/i }).first().click()
     await expect(page.locator('input[type="email"]').first()).toBeVisible()
 
     const attribution = await page.evaluate(() => {

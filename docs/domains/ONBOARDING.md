@@ -57,3 +57,49 @@ best-effort after success (never blocks the transition).
 
 **Definition of Done:** a new user reaches /app with a business, owner staff row,
 #general membership, and selected tools — verified end-to-end (e2e-production.sh).
+
+
+## Guided entry and persona-aware home (2026-10-15)
+
+The signup front door asks what brought the visitor to Avenize before showing the
+workspace-creation form:
+
+- **Set up a workspace** continues into the existing canonical account/business
+  setup flow.
+- **Join my organization** explains that the person must open an organization
+  invitation; the invitation, not a self-selected persona, determines membership.
+- **Continue to my workspace** takes a returning user to sign-in.
+- **I'm still exploring** offers a choice between workspace setup and joining.
+
+This is an interaction choice, not an authorization signal. Never accept a role,
+business ID, organization ID, functional access or entitlement from this choice
+as proof of authority. Existing invitations must continue through `/join/:inviteId`
+and the canonical `accept_invite` boundary. Existing users must continue through
+AuthContext's membership state machine and safe post-login redirect.
+
+The dashboard's introductory identity is derived from verified staff membership
+and available functional tools: owner/admin → business overview; manager/team lead
+→ team workspace; finance/HR/sales/project job-title cues → a relevant workspace
+only when its corresponding tool is active; otherwise → personal work. This is
+progressive presentation only: RLS, role checks, plan entitlements and server-side
+membership remain authoritative. Do not use job title or the selected entry path
+to grant access.
+
+### Acceptance scenarios
+
+1. A new workspace creator reaches the existing signup and canonical
+   `create_business_and_owner` path; existing redirect, attribution, email
+   verification and OAuth callback behavior remain intact.
+2. A team member is clearly directed to an invitation and is never asked to
+   create a separate business merely because they are new to Avenize.
+3. A returning member reaches sign-in and lands in the membership-resolved
+   workspace, preserving MFA, passkeys, session recovery and safe redirects.
+4. Owner, admin, manager, team lead, finance, HR, sales, project and ordinary
+   staff see relevant home framing, but cannot obtain capabilities by changing
+   their job title, local storage or entry choice.
+5. Keyboard and mobile interaction can select every path; back navigation is
+   available from sub-screens; copy is plain language and the flow has no dead
+   ends.
+6. Run `npm run typecheck`, the focused entry-choice unit test, existing auth
+   and onboarding tests, UI contract/constitution gates, then the full local
+   verification route. Verify deployed behavior separately before release.

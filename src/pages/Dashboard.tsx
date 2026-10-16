@@ -102,7 +102,21 @@ export default function Dashboard() {
   // §K: the active persona (if the user switched roles) drives the context-aware
   // dashboard; falls back to the primary role. Security stays staff.role + RLS.
   const role = (staff?.active_role ?? staff?.role) || 'staff'
-  const [mode, setMode] = useState<Mode>('overview')
+  const jobTitle = (staff?.job_title ?? '').toLowerCase()
+  const homePersona = role === 'owner' || role === 'admin'
+    ? { label: 'Business overview', summary: 'See what needs a decision across your business.' }
+    : role === 'manager' || role === 'team_lead'
+      ? { label: 'Team workspace', summary: 'See your team’s priorities, progress and blockers.' }
+      : /finance|accounting|bookkeep|payroll/.test(jobTitle) && isToolActive('finance')
+        ? { label: 'Finance workspace', summary: 'Keep money-related tasks, approvals and next steps in view.' }
+        : /human resources|\bhr\b|people|recruit/.test(jobTitle) && isToolActive('people')
+          ? { label: 'People workspace', summary: 'Keep team requests, people tasks and follow-ups in view.' }
+          : /sales|account executive|business development/.test(jobTitle) && isToolActive('crm')
+            ? { label: 'Sales workspace', summary: 'Keep customer follow-ups and pipeline work moving.' }
+            : /project|delivery/.test(jobTitle) && isToolActive('projects')
+              ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
+              : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
+  const [mode, setMode] = useState<Mode>(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
@@ -290,7 +304,7 @@ export default function Dashboard() {
   // (approvals + overdue everywhere); a finance-focused role sees invoices;
   // a sales role sees pipeline/stale deals.
   const roleFocus: { label: string; metric: { label: string; value: number; change: number }; hint: string } = useMemo(() => {
-    if (isPrivileged) {
+    if (role === 'owner' || role === 'admin') {
       return {
         label: "Owner's view",
         metric: hasFinance && stats.revenue > 0 ? { label: 'Revenue', value: stats.revenue, change: stats.revenueChange } : { label: 'Pending tasks', value: stats.pendingTasks, change: 0 },
@@ -304,13 +318,43 @@ export default function Dashboard() {
         hint: 'Your team\'s deliverables and blockers surface first.',
       }
     }
-    // staff / default — focus on their own work.
+    // Functional job cues shape the starting focus only when the matching
+    // tool is already authorized and active. Job title never grants access.
+    if (/finance|accounting|bookkeep|payroll/.test(jobTitle) && hasFinance) {
+      return {
+        label: 'Finance focus',
+        metric: { label: 'Overdue invoices', value: stats.overdueInvoices, change: 0 },
+        hint: 'Keep invoice follow-up and money-related work moving.',
+      }
+    }
+    if (/sales|account executive|business development/.test(jobTitle) && hasCRM) {
+      return {
+        label: 'Sales focus',
+        metric: { label: 'Open pipeline', value: stats.pipeline, change: 0 },
+        hint: 'Keep customer follow-ups and deals from going quiet.',
+      }
+    }
+    if (/project|delivery/.test(jobTitle) && hasProjects) {
+      return {
+        label: 'Project focus',
+        metric: { label: 'Active projects', value: stats.activeProjects, change: 0 },
+        hint: 'Keep deliverables, deadlines and blockers visible.',
+      }
+    }
+    if (/human resources|\bhr\b|people|recruit/.test(jobTitle) && hasPeople) {
+      return {
+        label: 'People focus',
+        metric: { label: 'People in workspace', value: stats.people, change: 0 },
+        hint: 'Keep people-related follow-ups and team requests in view.',
+      }
+    }
+    // Staff / default — focus on their own work.
     return {
       label: 'My work',
       metric: { label: 'Tasks due', value: stats.pendingTasks, change: 0 },
       hint: 'Your assigned tasks and deadlines.',
     }
-  }, [isPrivileged, role, hasFinance, hasProjects, stats])
+  }, [role, jobTitle, hasFinance, hasCRM, hasProjects, hasPeople, stats])
 
   // ── Adaptive KPI cards ──────────────────────────────────────────────
   // Build the card set from the user's active tools. Always includes
@@ -408,9 +452,9 @@ export default function Dashboard() {
     <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20" data-avenize-surface="dashboard" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-sm text-[var(--av-text-secondary)]">Your workspace</p>
+          <p className="text-sm text-[var(--av-text-secondary)]">{homePersona.label}</p>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
-          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Here's what matters right now.</p>
+          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{homePersona.summary}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
