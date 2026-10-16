@@ -57,7 +57,7 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     const ci = read(join(dir, 'ci.yml'))
     // A scheduled run starts all CI jobs in parallel; a budget guard inside
     // one job cannot stop the others from consuming Actions minutes.
-    expect(ci).not.toMatch(/^\\s*schedule:/m)
+    expect(ci).not.toMatch(/^\s*schedule:/m)
     expect(ci).toContain('workflow_dispatch:')
     expect(ci).toContain('pull_request:')
   })
