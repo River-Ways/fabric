@@ -94,6 +94,22 @@ describe('production convergence path fails closed', () => {
     expect(src).not.toMatch(/mapfile\s+-t\s+SET\s+<\s+<\(/)
   })
 
+  it('the apply script applies each migration atomically (no partial file commits)', () => {
+    const src = readFileSync(resolve(ROOT, 'scripts/apply_convergence_plan.sh'), 'utf8')
+
+    // Without --single-transaction, psql runs the file in autocommit mode: a
+    // statement failing midway leaves EARLIER statements committed while the
+    // ledger records the file as FAILED. The ledger's "applied N of M" count
+    // then understates what reached the database - a partial state reported as
+    // clean. The owner flagged exactly this for item 11 of the apply set.
+    expect(src).toMatch(/psql\s+"\$SUPABASE_DB_URL"[^\n]*--single-transaction/)
+
+    // A FAILED file must be recorded as rolled back, not merely "halted after N",
+    // so an operator reading the ledger cannot assume part of it landed.
+    expect(src).toMatch(/rolled back atomically/)
+    expect(src).toMatch(/did NOT reach the database/)
+  })
+
   it('the verifier negative suite passes (fail-closed on absent/lies/network)', () => {
     const out = execFileSync('bash', ['scripts/test_verifier_negatives.sh'], {
       cwd: ROOT, encoding: 'utf8', timeout: 180_000,

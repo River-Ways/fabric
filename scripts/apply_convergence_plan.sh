@@ -139,18 +139,31 @@ applied=0
 for m in "${SET[@]}"; do
   out=$(mktemp)
   sha=$(python3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()[:12])" "supabase/migrations/$m")
-  if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f "supabase/migrations/$m" >"$out" 2>&1; then
+  # --single-transaction makes each FILE atomic: a statement that fails midway
+  # rolls back the whole file, so a FAILED file cannot leave earlier statements
+  # committed while the ledger records it as not applied. Without it a partial
+  # file commits and the ledger's "applied N of M" count understates what reached
+  # the database - the partial-state gap the owner flagged for item 11.
+  # Every reviewed migration is transaction-safe (no CONCURRENTLY / ADD VALUE /
+  # VACUUM / CREATE DATABASE, no in-file transaction control).
+  if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "supabase/migrations/$m" >"$out" 2>&1; then
     echo "OK   $m"
     echo "APPLIED $m sha256:$sha" >> "$LEDGER"
     applied=$((applied+1))
   else
     echo "FAIL $m (sha256:$sha)" >&2
     sanitize <"$out" | tail -12 >&2
-    echo "FAILED  $m  sha256:$sha  (halted after $applied applied)" >> "$LEDGER"
+    # The file is atomic, so a FAILED file is fully rolled back: nothing from it
+    # reached the database. A continued manual replay MUST re-run this whole file.
+    echo "FAILED  $m  sha256:$sha  (rolled back atomically; ${applied} applied before it)" >> "$LEDGER"
+    echo "STATE   $m did NOT reach the database (file-level rollback). Re-run this" >> "$LEDGER"
+    echo "STATE   file in full when unblocked; do not assume any part of it landed." >> "$LEDGER"
     echo "" >> "$LEDGER"
     echo "HALTED on first failure after $applied/${#SET[@]} migrations." >&2
-    echo "Do NOT continue blindly. Inspect the actual database state, then either" >&2
-    echo "patch the migration or record the item as BLOCKED with cause." >&2
+    echo "$m was rolled back atomically - no part of it reached the database." >&2
+    echo "Do NOT continue blindly. Inspect the actual database state with" >&2
+    echo "scripts/probe_convergence_state.py, then either patch the migration or" >&2
+    echo "record the item as BLOCKED with cause. Re-run the failed file in FULL." >&2
     rm -f "$out"
     exit 5
   fi
