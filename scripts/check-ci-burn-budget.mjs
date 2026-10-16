@@ -27,6 +27,8 @@ import { join } from 'node:path'
 
 const WORKFLOW_DIR = '.github/workflows'
 
+// The default budget is 60 minutes/day: 60 × 30 = 1,800 minutes/month,
+// leaving 200 minutes of headroom below the 2,000-minute private-repo allowance.
 // Estimate billed minutes per job, not per workflow. GitHub rounds each job
 // up to the nearest whole minute; multi-job workflows run jobs in parallel but
 // each job still consumes its own allowance. Two minutes/job is a deliberately
