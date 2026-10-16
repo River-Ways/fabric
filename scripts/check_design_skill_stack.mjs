@@ -122,6 +122,7 @@ const metadataChecks = [
   ['launcher and splash backgrounds preserve mark contrast', read('scripts/generate-mobile-assets.mjs').includes("svgPage(inner, size, 1.045, BRAND_DARK, false)") && read('scripts/generate-mobile-assets.mjs').includes("svgPage(inner, size, 1.045, BRAND_DARK, true)") && read('scripts/generate-mobile-assets.mjs').includes('background:${BRAND_DARK}')],
   ['round launcher output preserves transparent corners', read('scripts/generate-mobile-assets.mjs').includes("ic_launcher_round.png`, size, size, true)")],
   ['iOS app icon is full-bleed and square for platform masking', read('scripts/generate-mobile-assets.mjs').includes('iOS applies its own icon mask') && read('scripts/generate-mobile-assets.mjs').includes('svgPage(inner, 1024, 1.045, BRAND_DARK, false)')],
+  ['Apple touch and PWA raster fallback targets are generated', read('scripts/generate-mobile-assets.mjs').includes("public/apple-touch-icon.png") && read('scripts/generate-mobile-assets.mjs').includes("public/icons/icon-192.png") && read('scripts/generate-mobile-assets.mjs').includes("public/icons/icon-512.png") && read('scripts/generate-mobile-assets.mjs').includes("mkdirSync(dirname(out), { recursive: true })")],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
