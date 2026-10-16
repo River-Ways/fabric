@@ -17,6 +17,9 @@ const inner = source
 if (!inner.includes('M8 53 25.2 12.7') || !inner.includes('M29 17 35 17')) {
   throw new Error('Canonical Avenize mark geometry was not found; refusing to generate incorrect assets.')
 }
+if (!source.includes(BRAND_ACCENT) || !source.includes('#F5F5F0')) {
+  throw new Error('Canonical Avenize mark colors do not match the approved Obsidian/Lime/Porcelain palette.')
+}
 
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
