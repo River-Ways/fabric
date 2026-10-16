@@ -17,7 +17,7 @@
       "purpose": "any"
     },
     {
-      "src": "/logo.svg",
+      "src": "/brand/avenize-maskable.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
