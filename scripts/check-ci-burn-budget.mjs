@@ -97,8 +97,8 @@ function main() {
     // GitHub Actions accepts quoted and unquoted scalar cron values.
     // Ignore comments in unquoted values and never silently skip a valid schedule.
     const crons = [
-      ...text.matchAll(/-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^\s#]+))/g),
-    ].map((m) => m[1] ?? m[2] ?? m[3])
+      ...text.matchAll(/^\s*-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^#\r\n]+?))\s*(?:#.*)?$/gm,
+    ].map((m) => (m[1] ?? m[2] ?? m[3]).trim())
     if (crons.length === 0) continue
 
     // Scheduled runs only. A workflow that also has push triggers still
