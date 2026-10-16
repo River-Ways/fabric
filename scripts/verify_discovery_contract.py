@@ -48,7 +48,21 @@ def main():
         if rule not in robots: fail(f'robots missing: {rule}')
     for token in ('Avenize','/alternatives','/answers','/compare','ai-citation'):
         if token not in llms: fail(f'llms missing: {token}')
-    for token in ('Business Brain','multi-subsidiary','/alternatives/','/answers/','/compare/'):
+    for token in ('Business Brain','multi-subsidiary','/alternatives/','/answers/','/compare/','employees','team leads','invited members','permissions'):
         if token not in full: fail(f'llms-full missing: {token}')
-    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs')
+    for token in ('employees','team leads','invited members','consultants','permissions'):
+        if token not in llms: fail(f'llms missing inclusive audience/access truth: {token}')
+    # The Cloudflare Worker serves the dedicated static marketing HTML at /;
+    # validate that artifact directly, not only the Vite SPA index.html.
+    marketing=read(PUBLIC/'marketing'/'index.html')
+    for token in ('<link rel="canonical" href="https://avenize.com/"','og:title','og:description','application/ld+json','Is Avenize only for business owners?','employees','functional specialists'):
+        if token not in marketing: fail(f'static homepage missing audience/discovery contract: {token}')
+    if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
+    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
+    for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
+        if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
+    answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
+    for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
+        if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
+    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
 if __name__=='__main__': main()
