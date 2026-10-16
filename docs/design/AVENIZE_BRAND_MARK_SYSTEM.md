@@ -44,8 +44,10 @@ These brand tokens do not replace semantic success, warning, danger, information
 - Large text must meet at least 3:1.
 - Meaningful UI boundaries, states, and focus indicators must meet the applicable 3:1 non-text contrast requirement.
 - Do not use Electric Lime text on Porcelain for normal copy; pair the lime accent with Obsidian text for filled controls.
-- Do not use Sage as normal-size text on Porcelain; use `#555B50` instead.
+- Do not use Sage as normal-size text on Porcelain; its contrast is approximately 4.08:1. Use `#555B50` instead (approximately 6.40:1).
 - Never communicate status by color alone. Pair status color with text, iconography, or another visible cue.
+
+Reference contrast ratios calculated from the specified sRGB values (rounded): Obsidian on Porcelain **16.97:1**; Graphite on Porcelain **13.72:1**; Electric Lime on Obsidian **15.04:1**; dark secondary text on Obsidian **10.84:1**. Electric Lime on Porcelain is only **1.13:1** and must not be used as a foreground on that background.
 - Focus indicators must be visible in both light and dark modes.
 - Respect `prefers-reduced-motion`; logo animation is optional, subtle, and never required for recognition.
 
