@@ -62,4 +62,4 @@ Reference contrast ratios calculated from the specified sRGB values (rounded): O
 
 ## Verification checklist
 
-Review the mark at 16, 24, 32, 48, 128, 180, 192, 512, and 1024 px; verify light, dark, and monochrome use; check login, navigation, favicon, social metadata, PWA/mobile assets, and marketing surfaces. Verify trademark similarity before final identity sign-off.
+Review the mark at 16, 24, 32, 48, 128, 180, 192, 512, and 1024 px; verify light, dark, and monochrome use; check login, navigation, favicon, Apple touch icon, 192/512 PWA raster fallbacks, social metadata, PWA/mobile assets, and marketing surfaces. The asset generator defines these raster outputs, but generated PNGs must be committed and visually inspected before metadata is switched to reference them. Verify trademark similarity before final identity sign-off.
