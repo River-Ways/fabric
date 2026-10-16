@@ -214,6 +214,46 @@ Dependency bumps. Not release-critical; reconcile separately.
   superseded.
 - No new P0. No production change made.
 
+## Update 2026-10-16 (merge + full-gate confirmation)
+
+PR **#512** (`43b08e9c`) and PR **#511** (`8331997d`) are merged into `main`,
+so the fail-closed convergence guards are now on the canonical branch.
+
+Re-verified ON MERGED `main` (not on the branches):
+
+- `scripts/approve_convergence_plan.py --check` → `approval matches the current plan`
+- `scripts/test_convergence_guards.sh` → `guards passed: 17 | failed: 0`
+- `scripts/test_verifier_negatives.sh` → `negative checks passed: 8 | failed: 0`
+- `scripts/verify-local-ci.sh --all` → **58 PASS / 0 FAIL / 0 BLOCKED**,
+  script exit 0. 33 `db:*` suites ran (docker + psql present in the workspace),
+  plus `edge functions`, `migrations apply`, `ux gate`.
+
+The previous run reported 1 BLOCKED (`edge functions` — deno absent). Deno was
+installed in the workspace, the gate then passed on its own terms
+(`edge function tests: PASS`, 21 passed / 0 failed), and the final run has no
+BLOCKED entries at all. That was a local tooling gap, never a code defect.
+
+## Update 2026-10-16 (merge + full-gate confirmation)
+PR **#512** (`43b08e9c`) and PR **#511** (`8331997d`) are merged into `main`,
+so the fail-closed convergence guards are now on the canonical branch.
+Re-verified ON MERGED `main` (not on the branches): `approve_convergence_plan.py
+--check` → approval matches the plan; `test_convergence_guards.sh` → 17 passed /
+0 failed; `test_verifier_negatives.sh` → 8 passed / 0 failed;
+`verify-local-ci.sh --all` → **58 PASS / 0 FAIL / 0 BLOCKED**, exit 0 (33 `db:*`
+suites, edge functions, migrations apply, ux gate all ran). The earlier run's
+single BLOCKED entry (`edge functions`) was a local deno gap: deno was installed,
+the gate then passed on its own terms (21 passed / 0 failed), and the final run
+has no BLOCKED entries. Not a code defect.
+### New defect found while re-probing production
+`scripts/verify-production.sh` self-calibrates the Supabase URL + publishable key
+from `APP_URL`. It fetched the app root WITHOUT following redirects, and
+`app.avenize.com/` answers a `307`. The fetch therefore returned 0 bytes and the
+script aborted with `ERROR: set SUPABASE_URL/SUPABASE_KEY` (exit 2) — the
+documented invocation could not verify production at all. Fixed with
+`curl -fsL`. After the fix the live re-probe runs and reports
+**43 PASS / 2 FAIL** (the 2 = CL-12 drift: object contract + column drift),
+which reproduces the ledger's live figures exactly.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
