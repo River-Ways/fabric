@@ -52,9 +52,9 @@ async function render(html, out, w, h, transparent) {
 console.log('Legacy square launcher icons')
 for (const [dpi, size] of Object.entries(SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
-  const svg = svgPage(inner, size, 1.045, GROUND, false)
+  const svg = svgPage(inner, size, 1.045, BRAND_DARK, false)
   // rounded variant for ic_launcher_round
-  const svgRound = svgPage(inner, size, 1.045, GROUND, true)
+  const svgRound = svgPage(inner, size, 1.045, BRAND_DARK, true)
   await render(svg, `${dir}/ic_launcher.png`, size, size, false)
   await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
   // adaptive foreground: transparent, mark inside the 66% safe zone
