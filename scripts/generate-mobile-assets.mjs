@@ -104,10 +104,16 @@ await render(svgPage(inner, 192, 1.045, BRAND_DARK, false), 'public/icons/icon-1
 await render(svgPage(inner, 512, 1.045, BRAND_DARK, false), 'public/icons/icon-512.png', 512, 512, false)
 
 // Social preview: simple, legible brand lockup at Open Graph's 1200×630 size.
+// The canonical mark is normally Porcelain on Obsidian; recolor only its main
+// path for the Porcelain social-preview tile so the mark retains contrast.
+const ogMark = inner.replace('fill="#F5F5F0"', 'fill="#111410"')
+if (!ogMark.includes('fill="#111410"') || !ogMark.includes('fill="#D8F45B"')) {
+  throw new Error('Open Graph mark recoloring failed; refusing to generate a low-contrast social preview.')
+}
 const og = `<!doctype html><html><body style="margin:0;width:1200px;height:630px;background:#111410;color:#F5F5F0;font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center">
 <div style="width:100%;height:100%;box-sizing:border-box;padding:76px 88px;display:flex;align-items:center;gap:52px">
 <div style="width:176px;height:176px;border-radius:38px;background:#F5F5F0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-<svg xmlns="http://www.w3.org/2000/svg" width="142" height="142" viewBox="0 0 64 64">${inner}</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="142" height="142" viewBox="0 0 64 64">${ogMark}</svg>
 </div>
 <div><div style="font-size:26px;letter-spacing:7px;text-transform:uppercase;color:#D8F45B;font-weight:700;margin-bottom:24px">AVENIZE</div><div style="font-size:58px;line-height:1.08;font-weight:700;max-width:760px">The Business<br/>Operating System</div><div style="font-size:25px;line-height:1.4;color:#C2C8BA;margin-top:26px;max-width:760px">People, customers, money and work — connected.</div></div>
 </div></body></html>`
