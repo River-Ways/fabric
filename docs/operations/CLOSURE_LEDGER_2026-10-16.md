@@ -1,0 +1,233 @@
+# Avenize Closure Ledger — 2026-10-16
+
+Single authoritative view of what is finished, what remains, what is deployed,
+and what still gates launch. States: DISCOVERED → IN PROGRESS → IMPLEMENTED →
+TESTED → MERGED → DEPLOYED → PRODUCTION VERIFIED → CLOSED.
+
+Basis: `main` = `1fd0818`. Deployed bundle/CSS hashes match a local build of
+`577049a1` (see CL-11), so the merged work — including PR #513 — is live
+through Cloudflare.
+
+## Legend
+
+- **Implemented** = present in the tree.
+- **Passed** = a named check was executed and observed green (log path given).
+- **Deployed** = observed on the live host.
+- These are never conflated below.
+
+## Closure table
+
+| ID | Severity | Item | State | Evidence |
+|----|----------|------|-------|----------|
+| CL-01 | P1 | Staff offboarding scoped to the target business | CLOSED | PR #503 `63feb48`; `db:44` PASS; governance 100% |
+| CL-02 | P1 | Guided, persona-aware signup entry (no forced owner-only flow) | CLOSED | PR #504 `31be58b`; `tests/ux/guided-signup-entry.spec.ts`; UX green both browsers |
+| CL-03 | P1 | WCAG-AA regression introduced by entry choices (muted token 3.6:1) | CLOSED | Fixed in #504; `accessibility.spec.ts` PASS |
+| CL-04 | P2 | MaxKB knowledge adapter, guarded + optional | CLOSED (code) / BLOCKED (deploy) | PR #505 `086afa6`; governance 9/9; edge fn not yet deployed |
+| CL-05 | P1 | Single canonical CSS entrypoint (duplicate global stylesheet cascade risk) | CLOSED | PR #506 `1305685`; CSS output proven semantically identical |
+| CL-06 | P2 | Global/regional finance adapter foundation, honest capability status | CLOSED | PR #507 `92af2dd`; planned-only registry; tests PASS |
+| CL-07 | P2 | Public marketing shells: 33/36 static pages had no navigation | CLOSED | PR #500 `168e7d6`; normalizer byte-idempotent; artifact check 48/48 |
+| CL-08 | P2 | Homepage + pricing calm-premium redesign, interactive relationship map | CLOSED | PR #501 `8c3e618`; `tests/ux/homepage-refinement.spec.ts`; axe clean |
+| CL-09 | P2 | Operational-truth/global-perspective closure plan (GP-01..GP-12) | CLOSED (docs) | PR #502 `58838f5`; queue, not proof — see notes |
+| CL-10 | P2 | Inclusive discovery: whole-business SEO/AEO, honest platform claims | CLOSED | PR #508 `1fd0818`; discovery contract PASS (50 URLs); artifact 48/48 |
+| CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Re-verified 2026-10-16: live `index-CEYPXjZy.js` + `index-G6C2hxn7.css` == a **calibrated** build of `main` @ `577049a1` (calibrated = `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` self-calibrated from the deployed bundle; without them the build hashes differently) |
+| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL` |
+| CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
+| CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (verified live) | PR #513 squash-merged `577049a1`; scanner PASS, tsc 0, a11y suite 6/6; live serves `index-CEYPXjZy.js`, a calibrated build of `577049a1` (CL-11/CL-17) |
+| CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
+| CL-17 | P1 | Is the merged `#513` (a11y button names) actually live? | CLOSED (verified live) | A calibrated build of `577049a1` reproduces the live hashes exactly; a calibrated build of `1fd0818` reproduces the older `index-C6N7v6Cb.js`, so the deploy advanced past #513 |
+
+## Deployment re-verification (2026-10-16)
+
+The earlier CL-11 evidence recorded `index-C6N7v6Cb.js`, which is a calibrated
+build of `1fd0818`. Production now serves `index-CEYPXjZy.js`, which is a
+calibrated build of `577049a1` (PR #513). The deploy advanced; the public site
+is current. A bundle hash is only comparable when the build inputs match, so the
+comparison was repeated with the deployed project URL and publishable key
+extracted from the live bundle.
+
+## Still open
+
+### CL-12 — Production database convergence (P1, BLOCKED — safe path prepared)
+
+Live probe (`scripts/verify-production.sh`, evidence
+`supabase/contract/verification_report.json`):
+
+- Object contract: **533 ok / 8 missing / 1 signature drift / 10 unreachable**.
+- Column contract: **16 drift, all `DEPLOYMENT_DRIFT`**, 0 schema defects.
+
+#### The full-chain replay was rejected as unsafe (owner decision)
+
+`scripts/apply_migrations_live.sh` blind-replays every migration in filename
+order. That was withdrawn after rehearsal proved it fails on the drifted shape:
+
+```
+psql ... -f supabase/migrations/zzzaaa_demand_capture.sql
+ERROR:  column "lead_id" does not exist
+```
+
+`demand_activity` already exists in production, so its `CREATE TABLE IF NOT
+EXISTS` is a no-op, `lead_id` was never created, and a later statement in the
+**same file** references it. Applying the chain blindly would abort mid-file.
+A migration passing on a fresh database does not prove it is safe against a
+hand-managed production schema.
+
+#### The reviewed, bounded change (PR #512)
+
+`scripts/plan_migration_convergence.py` maps each drift item to its defining
+migration and classifies replay safety, emitting
+`supabase/contract/convergence_plan.json` with a dependency-ordered
+`reviewed_apply_set` of **13 migrations** — not 466.
+
+| Class | Count | What |
+|---|---|---|
+| bounded replays | 9 | objects genuinely absent (safe/idempotent) |
+| column repairs | 4 | the defining migration *cannot* add the column (IF NOT EXISTS no-op) |
+| closures | 1 | `save_meeting_decision` overload ambiguity |
+
+New `20261016120000_convergence_residual_column_repair.sql` adds the **10
+drifted columns** no existing repair covered (`activity_timeline.entity_type`,
+`comments.entity_type`, `cost_centers.name`,
+`demand_activity.{lead_id,action,entity_type,entity_id,details}`,
+`business_branding.{custom_name,custom_tagline}`), types copied verbatim from
+the canonical declaring migrations. Additive, idempotent, guarded on
+`to_regclass`, never `NOT NULL` inline.
+
+`scripts/apply_convergence_plan.sh` is **fail-closed**: refuses without
+`BACKUP_CONFIRMED=yes` (recovery before change) and without `SUPABASE_DB_URL`;
+`ON_ERROR_STOP=1` per file; **halts on the first failure**; writes a git-HEAD
+ledger. `--dry-run` lists the set.
+
+#### Rehearsal executed (not inferred)
+
+On a fresh `postgres:15`:
+- full chain applies **466/466** with the new migration;
+- production drift simulated (dropped the drifted columns; added the stale 3-arg
+  `save_meeting_decision`);
+- applying **only the reviewed 13-migration set** recovered **exactly 1**
+  `save_meeting_decision` overload, **8/8** objects, **16/16** columns, **0
+  failures**;
+- guards verified to fail closed (exit 2 without DB URL, exit 3 without backup
+  confirmation).
+
+`docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md` records the ordered
+procedure: back up → reconcile → rehearse → apply → verify.
+
+**Exact blocker:** no `SUPABASE_DB_URL` in this environment.
+**Smallest unblock:**
+```
+pg_dump "$SUPABASE_DB_URL" -Fc -f avenize-pre-convergence.dump   # 1. back up
+python3 scripts/plan_migration_convergence.py                    # 2. reconcile
+SUPABASE_DB_URL=… BACKUP_CONFIRMED=yes scripts/apply_convergence_plan.sh
+scripts/verify_live_db.sh && APP_URL=https://app.avenize.com scripts/verify-production.sh
+```
+Do **not** run `apply_migrations_live.sh` unchanged.
+
+### CL-14 — MaxKB edge function not deployed (P2)
+
+`maxkb-knowledge` is the only edge function in the live-missing list. It is
+optional and returns 503 when unconfigured; there is no frontend consumer, so it
+does not gate launch. Deploy via `scripts/deploy_edge_functions.sh` with a MaxKB
+oracle configured, or leave disabled.
+
+### CL-15 — Icon-only buttons without an accessible name (P1, CLOSED)
+
+Bounded follow-up to PR #478 (which stays unmerged — unrelated history, 288
+files, no merge base).
+
+**Correction to the earlier estimate:** the ~70 count was a heuristic ("no
+literal `aria-label`"). A precise, **name-aware** scan finds **23** — it counts
+`aria-label`, `aria-labelledby`, `title`, literal text, dynamic children and
+`sr-only` spans as valid names, so only genuine omissions are flagged.
+
+Fixed in PR #513 — all 23 across 13 files, each label describing the actual
+action (`Close`, `Copy API key`, `Grid view`, `Edit/Delete/View property`,
+`Previous month`, `Send message`, `Book this time slot`, …).
+
+Gate: `scripts/check-accessible-button-names.mjs`, registered as blocking P1
+`ux.accessible_button_names` (governance registry + contracts subset + a
+schema-drift CI step). Now at **zero**, so regressions fail outright.
+
+Verified: scanner PASS (0); `tests/frontend/lib/accessibleButtonNames.test.ts`
+4/4 with a negative control; tsc 0; build clean; governance PASS; browser a11y
+suite 6/6 chromium.
+
+### CL-16 — Dependabot (#510, #464, #463)
+
+Dependency bumps. Not release-critical; reconcile separately.
+
+## Production verification performed (2026-10-16)
+
+- Live bundle/CSS hash == local build of `main` → frontend DEPLOYED.
+- Public routes live (all 200): `/`, `/pricing`, `/features/crm`,
+  `/features/finance`, `/answers/what-is-avenize`,
+  `/answers/who-is-avenize-for`, `/compare/avenize-vs-odoo`, `/security`,
+  `/resources`. `/login`, `/signup` → 308 to `app.avenize.com` (intended).
+- No Cloudflare managed challenge present (`server: cloudflare`, no
+  `cf-mitigated`); the previously reported challenge blocker is resolved.
+- `robots.txt` 200 and `sitemap.xml` 200 (49 locs). The live `robots.txt` is
+  Cloudflare's managed content-signals policy prepended to the repo rules; the
+  repo's Allow/Disallow rules and sitemap reference are present, so the crawler
+  boundary is functionally correct. Operator may still disable the managed
+  overlay if a byte-exact file is required.
+- Payments/email/platform edge functions reachable (HTTP 200/204); the retired
+  `subscription-checkout` returns an inert 410 tombstone.
+- Cloudflare configuration verifier: 31/31 checks passing.
+
+### Independently re-probed (2026-10-16, session re-check)
+
+- `verify-production.sh` against live `app.avenize.com`: **43 PASS / 2 FAIL**.
+  The 2 failures are exactly the CL-12 drift: `Database/RPC` (8 missing objects
+  + 1 signature drift) and `Database columns` (16 `DEPLOYMENT_DRIFT`). The
+  convergence plan's target set matches this live report **exactly** — not a
+  stale copy.
+- Every edge function now reachable live, including the previously-failing set:
+  `email-service`, `resend-webhook`, `send-welcome-email`, `api-gateway`,
+  `ask-avenize`, `parse-intent`, `execute-automation`, `dispatch-webhooks`,
+  `capture-process`. Only `maxkb-knowledge` remains MISSING (CL-14, optional).
+- Public routes re-confirmed 200 (`/`, `/pricing`, `/features/crm`,
+  `/answers/what-is-avenize`, `/answers/who-is-avenize-for`, `/security`,
+  `/resources`, `/sitemap.xml`, `/robots.txt`); sitemap = 50 locs.
+- Metadata live: `/pricing` carries canonical + `og:title` + `twitter:card`.
+- **`copilot_messages` confidentiality (owner-named item):** anon read is
+  DENIED live (`42501 permission denied`). Not exposed.
+- CI: every job still `runner_id=0`, `steps=0` → failure **before runner
+  allocation** (CL-13 account-level outage), not a test result.
+
+## Local verification performed
+
+- `scripts/verify-local-ci.sh --all`: **57 PASS / 0 FAIL / 0 BLOCKED**.
+- Migration chain: **465/465 applied cleanly** on fresh `postgres:15`.
+- Cloudflare artifact check: **48/48** with real build inputs.
+- Discovery contract: PASS (50 sitemap URLs).
+- RLS/authorisation DB suites db:04–db:44 all PASS.
+
+## Update 2026-10-16 (Phase 0 follow-up)
+
+- **CL-12** — the unsafe full-chain replay was withdrawn. A reviewed,
+  bounded, fail-closed change is prepared and rehearsed (PR #512); it remains
+  **BLOCKED** on `SUPABASE_DB_URL`. Not applied; not claimed.
+- **CL-15** — closed, MERGED (`577049a1`) **and DEPLOYED**. 23 icon-only
+  buttons given accessible names, blocking gate added at zero, regression-tested.
+  Deployment was then re-verified rather than assumed: live serves
+  `index-CEYPXjZy.js`, a calibrated build of `577049a1` (see CL-11/CL-17). The
+  earlier "not yet deployed" reading was taken before that check and is
+  superseded.
+- No new P0. No production change made.
+
+## Release status — GO (with 2 named external blockers)
+
+Evidence supports the public surface, authentication entry, marketing
+coherence, and the deployed frontend being correct and live.
+
+**Advertising gate: GO with conditions.** No unresolved P0 exists. The two
+blockers below do not affect the public marketing surface or sign-in, but the
+DB-convergence blocker does prevent certifying the full commercial lifecycle
+(journeys touching the 8 missing objects). Recommend completing CL-12 before
+paid acquisition scaling.
+
+## External blockers
+
+| Blocker | Completed despite it | Smallest action | Risk if skipped |
+|---|---|---|---|
+| `SUPABASE_DB_URL` unavailable (CL-12) | Reviewed 13-migration set + fail-closed apply script; rehearsal recovers all drift from a simulated production shape; full chain 466/466 | Provide the connection string and run the runbook: back up, then `plan_migration_convergence.py`, then `apply_convergence_plan.sh` | 8 objects + 16 columns missing in prod; `save_meeting_decision` overload can make a named-arg call ambiguous. Do NOT run `apply_migrations_live.sh` unchanged (proven to abort on `zzzaaa_demand_capture.sql`) |
+| MaxKB oracle config (CL-14) | Adapter shipped, guarded, optional | Configure oracle + secrets, or leave disabled | None — optional, no consumer |
