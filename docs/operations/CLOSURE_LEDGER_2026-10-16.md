@@ -206,11 +206,12 @@ Dependency bumps. Not release-critical; reconcile separately.
 - **CL-12** — the unsafe full-chain replay was withdrawn. A reviewed,
   bounded, fail-closed change is prepared and rehearsed (PR #512); it remains
   **BLOCKED** on `SUPABASE_DB_URL`. Not applied; not claimed.
-- **CL-15** — closed and MERGED (`577049a1`): 23 icon-only buttons given
-  accessible names, blocking gate added at zero, regression-tested. Verified on
-  merged main. **Not yet deployed** — production promotion is a manual
-  `workflow_dispatch` (typed `PROMOTE`) that needs Cloudflare credentials and a
-  runner, so live still serves the pre-merge bundle. Merged ≠ live.
+- **CL-15** — closed, MERGED (`577049a1`) **and DEPLOYED**. 23 icon-only
+  buttons given accessible names, blocking gate added at zero, regression-tested.
+  Deployment was then re-verified rather than assumed: live serves
+  `index-CEYPXjZy.js`, a calibrated build of `577049a1` (see CL-11/CL-17). The
+  earlier "not yet deployed" reading was taken before that check and is
+  superseded.
 - No new P0. No production change made.
 
 ## Release status — GO (with 2 named external blockers)
