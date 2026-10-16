@@ -110,6 +110,26 @@ describe('production convergence path fails closed', () => {
     expect(src).toMatch(/did NOT reach the database/)
   })
 
+  it('the apply script distinguishes certain rollback from an indeterminate outcome', () => {
+    const src = readFileSync(resolve(ROOT, 'scripts/apply_convergence_plan.sh'), 'utf8')
+
+    // Atomicity is certain ONLY for a SQL error (psql exit 3 under
+    // ON_ERROR_STOP + --single-transaction). A dropped connection (psql exit 2)
+    // or psql fatal (exit 1) leaves the client unable to know whether the COMMIT
+    // was applied. Recording that as "did NOT reach the database" would repeat
+    // the very defect this work closed: tooling asserting a state it cannot know.
+    expect(src).toMatch(/rc=\$\?/)                    // capture psql's exit code
+    expect(src).toMatch(/case "\$rc" in/)              // branch on it
+    expect(src).toMatch(/cause=sql_error/)              // exit 3 -> certain
+    expect(src).toMatch(/cause=indeterminate/)          // exit 1/2 -> unknown
+    expect(src).toMatch(/INDETERMINATE/)
+
+    // The unconditional "no part landed" claim must no longer appear on the
+    // indeterminate path.
+    const indeterminateBlock = src.split('cause=indeterminate')[1] ?? ''
+    expect(indeterminateBlock).not.toMatch(/did NOT reach the database/)
+  })
+
   it('the verifier negative suite passes (fail-closed on absent/lies/network)', () => {
     const out = execFileSync('bash', ['scripts/test_verifier_negatives.sh'], {
       cwd: ROOT, encoding: 'utf8', timeout: 180_000,

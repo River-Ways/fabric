@@ -129,10 +129,30 @@ signatures (the `save_meeting_decision` overload must resolve to a single
    (no `CONCURRENTLY` / `ALTER TYPE ... ADD VALUE` / `VACUUM` / `CREATE DATABASE`,
    no in-file transaction control).
 7. Append-only ledger records the git HEAD, each migration's sha256, timestamp
-   and outcome. A FAILED file is recorded as **rolled back atomically** ("did NOT
-   reach the database"), so an operator cannot assume part of it landed. When
-   unblocked, re-run that file **in full** — never skip it on the assumption that
-   some statements already committed.
+   and outcome. A FAILED file is classified by **psql exit code**, because the two
+   failure classes are not equivalent:
+   - **exit 3 (SQL error)** — `--single-transaction` rolled the whole file back;
+     the ledger records "did NOT reach the database". Re-run that file **in full**.
+   - **exit 1/2 (psql fatal or connection lost)** — the state is **INDETERMINATE**:
+     the client cannot know whether the COMMIT was applied server-side. The ledger
+     says so and instructs reconciliation against live **before** re-running.
+   Atomicity is certain only for the first class. Do not read "atomic file" as a
+   guarantee about a dropped connection.
+
+### Ambiguity on connection loss (must be reconciled, not assumed)
+
+Even with per-file atomicity, a connection that drops around COMMIT can leave the
+client unable to tell whether the transaction landed. Exit-code classification
+surfaces this; it does not resolve it. Before resuming, establish the true state
+from the database itself — never from the exit code or the ledger alone:
+
+1. Run `python3 scripts/probe_convergence_state.py` (outcome-based: contract +
+   column drift against live, fails closed). It reports what remains, independent
+   of which file committed.
+2. Check the specific objects the interrupted file was meant to create/alter with
+   a direct read (`to_regclass`, `\df`, `information_schema.columns`).
+3. Only then resume: re-run the file **in full** if its objects are absent, or
+   record it as already-applied if they are present and correct.
 
 Guards are covered by `scripts/test_convergence_guards.sh` (17 controlled
 failure modes) and `tests/frontend/lib/convergenceGuards.test.ts`.
