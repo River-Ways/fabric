@@ -53,6 +53,7 @@ def main():
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
     if '/answers/who-is-avenize-for' not in llms: fail('llms missing audience answer URL')
+    if '- Verified platform claim: Web application' not in llms: fail('llms must state only the verified web platform')
     build_verifier=read(ROOT/'scripts'/'verify-cloudflare-build.mjs')
     if "'dist/answers/who-is-avenize-for/index.html'" not in build_verifier: fail('Cloudflare build verifier missing audience answer artifact')
     if 'inclusive audience answer content and canonical are present' not in build_verifier: fail('Cloudflare build verifier missing audience/AEO content contract')
