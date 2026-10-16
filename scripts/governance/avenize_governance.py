@@ -33,7 +33,7 @@ MODE_SUBSETS = {
         "supabase.contract.deterministic", "supabase.contract.frontend",
         "edge.functions", "edge.source.integrity", "supabase.manifests",
         "platform.observability", "money.pricing.constitution",
-        "ux.no_dead_ui", "tests.discoverable",
+        "ux.no_dead_ui", "ux.accessible_button_names", "tests.discoverable",
     },
     "security": {
         "security.secrets", "security.dependency", "supabase.drift",

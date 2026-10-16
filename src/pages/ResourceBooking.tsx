@@ -340,7 +340,7 @@ export default function ResourceBookingPage() {
                               )}
                             </div>
                           ) : (
-                            <button
+                            <button aria-label="Book this time slot"
                               onClick={() => handleBook(resource.id, hour)}
                               className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary, #4285F4)] hover:bg-[var(--av-primary, #4285F4)]/5 text-xs text-black hover:text-[var(--av-primary, #4285F4)] transition"
                             >

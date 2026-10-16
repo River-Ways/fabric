@@ -528,7 +528,7 @@ export default function PayrollPage() {
                   {formatDateValue(selectedRun.period_start)} - {formatDateValue(selectedRun.period_end)}
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setShowDetailModal(false)}
                 className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
               >

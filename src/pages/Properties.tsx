@@ -392,13 +392,13 @@ export default function PropertiesPage() {
             </select>
 
             <div className="flex border border-[var(--av-border)] rounded-lg overflow-hidden">
-              <button
+              <button aria-label="Grid view"
                 onClick={() => setViewMode('grid')}
                 className={`px-3 py-2 ${viewMode === 'grid' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
               >
                 <Grid className="w-4 h-4" />
               </button>
-              <button
+              <button aria-label="List view"
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-2 ${viewMode === 'list' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
               >
@@ -512,12 +512,14 @@ export default function PropertiesPage() {
                     {canManage && (
                       <>
                         <button
+                          aria-label="Edit property"
                           onClick={() => openModal(property)}
                           className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded-lg"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
+                          aria-label="Delete property"
                           onClick={() => deleteProperty(property.id)}
                           className="p-2 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded-lg"
                         >
@@ -580,7 +582,7 @@ export default function PropertiesPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <button
+                        <button aria-label="View property"
                           onClick={() => setSelectedProperty(property)}
                           className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
                         >
@@ -588,13 +590,13 @@ export default function PropertiesPage() {
                         </button>
                         {canManage && (
                           <>
-                            <button
+                            <button aria-label="Edit property"
                               onClick={() => openModal(property)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
-                            <button
+                            <button aria-label="Delete property"
                               onClick={() => deleteProperty(property.id)}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)] rounded"
                             >
@@ -618,7 +620,7 @@ export default function PropertiesPage() {
           <div className="bg-[var(--av-surface-elevated)] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="text-lg font-semibold">{selectedProperty.title}</h2>
-              <button
+              <button aria-label="Close"
                 onClick={() => setSelectedProperty(null)}
                 className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
               >

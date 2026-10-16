@@ -452,7 +452,7 @@ export default function PublicAppointmentsPage() {
                   {formatDate(currentMonth, { month: 'long', year: 'numeric' })}
                 </h3>
                 <div className="flex gap-2">
-                  <button
+                  <button aria-label="Previous month"
                     onClick={() => {
                       const d = new Date(currentMonth)
                       d.setMonth(d.getMonth() - 1)
@@ -462,7 +462,7 @@ export default function PublicAppointmentsPage() {
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
-                  <button
+                  <button aria-label="Next month"
                     onClick={() => {
                       const d = new Date(currentMonth)
                       d.setMonth(d.getMonth() + 1)

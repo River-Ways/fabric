@@ -564,7 +564,7 @@ export default function Requisitions() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
             <div className="p-6 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">Requisition Details</h2>
-              <button onClick={() => setShowDetailModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button aria-label="Close" onClick={() => setShowDetailModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
                 ✕
               </button>
             </div>

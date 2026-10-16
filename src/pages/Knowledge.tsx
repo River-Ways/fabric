@@ -602,7 +602,7 @@ export default function Knowledge() {
         <div className="fixed right-0 top-0 bottom-0 w-80 bg-white  shadow-xl z-50 flex flex-col">
           <div className="px-4 py-3 border-b border-black/[0.06] flex items-center justify-between">
             <h3 className="font-medium">Page History</h3>
-            <button onClick={() => setShowHistory(false)} className="p-1 hover:bg-black/[0.05] rounded">
+            <button aria-label="Close" onClick={() => setShowHistory(false)} className="p-1 hover:bg-black/[0.05] rounded">
               ✕
             </button>
           </div>

@@ -526,7 +526,7 @@ export default function Organogram() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
             <div className="p-6 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">New Reporting Channel</h2>
-              <button onClick={() => setShowChannelForm(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">✕</button>
+              <button aria-label="Close" onClick={() => setShowChannelForm(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">✕</button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); createChannel() }} className="p-6 space-y-4">
               <div>
@@ -593,7 +593,7 @@ export default function Organogram() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
             <div className="p-6 border-b border-[var(--av-border-strong)]/[0.06] flex items-center justify-between">
               <h2 className="font-semibold">Team Member</h2>
-              <button onClick={() => setSelectedNode(null)} className="p-2 hover:bg-black/[0.05] rounded-lg">✕</button>
+              <button aria-label="Close" onClick={() => setSelectedNode(null)} className="p-2 hover:bg-black/[0.05] rounded-lg">✕</button>
             </div>
             <div className="p-6">
               <div className="flex items-center gap-4 mb-6">
