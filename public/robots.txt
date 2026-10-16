@@ -17,7 +17,7 @@ Allow: /industry/
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
-Disallow: /sign
+Disallow: /sign/
 Disallow: /upgrade
 Disallow: /owner-insights
 Disallow: /field-location
@@ -34,7 +34,7 @@ Allow: /
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
-Disallow: /sign
+Disallow: /sign/
 Disallow: /upgrade
 Disallow: /owner-insights
 Disallow: /field-location
@@ -51,7 +51,7 @@ Allow: /
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
-Disallow: /sign
+Disallow: /sign/
 Disallow: /upgrade
 Disallow: /owner-insights
 Disallow: /field-location
@@ -68,7 +68,7 @@ Allow: /
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
-Disallow: /sign
+Disallow: /sign/
 Disallow: /upgrade
 Disallow: /owner-insights
 Disallow: /field-location
@@ -85,7 +85,7 @@ Allow: /
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
-Disallow: /sign
+Disallow: /sign/
 Disallow: /upgrade
 Disallow: /owner-insights
 Disallow: /field-location
@@ -102,7 +102,7 @@ Allow: /
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
-Disallow: /sign
+Disallow: /sign/
 Disallow: /upgrade
 Disallow: /owner-insights
 Disallow: /field-location
