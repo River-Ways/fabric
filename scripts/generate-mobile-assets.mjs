@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 
 // Generate native launcher/splash assets, the iOS icon, and the social preview from the canonical Avenize mark.
 const BRAND_DARK = '#111410'
@@ -35,6 +36,7 @@ function svgPage(innerContent, size, markScale, ground, rounded) {
 const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
 
 async function render(html, out, w, h, transparent) {
+  mkdirSync(dirname(out), { recursive: true })
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
   const p = await ctx.newPage()
   await p.setContent(html)
@@ -84,6 +86,12 @@ for (const [dir, [w, h]] of Object.entries(SPLASH)) {
 // iOS applies its own icon mask; provide a full-bleed square source, not pre-rounded corners.
 const iosSvg = svgPage(inner, 1024, 1.045, BRAND_DARK, false)
 await render(iosSvg, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, false)
+
+// Cross-platform web install assets. Apple touch icons and common PWA install
+// surfaces need raster fallbacks even though the manifest also ships SVG icons.
+await render(svgPage(inner, 180, 1.045, BRAND_DARK, false), 'public/apple-touch-icon.png', 180, 180, false)
+await render(svgPage(inner, 192, 1.045, BRAND_DARK, false), 'public/icons/icon-192.png', 192, 192, false)
+await render(svgPage(inner, 512, 1.045, BRAND_DARK, false), 'public/icons/icon-512.png', 512, 512, false)
 
 // Social preview: simple, legible brand lockup at Open Graph's 1200×630 size.
 const og = `<!doctype html><html><body style="margin:0;width:1200px;height:630px;background:#111410;color:#F5F5F0;font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center">
