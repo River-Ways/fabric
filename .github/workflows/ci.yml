@@ -10,8 +10,9 @@ on:
   # (TS2613) reached main exactly this way.
   pull_request:
     branches: [main]
-  schedule:
-    - cron: '0 0 * * *'
+  # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
+  # Do not schedule this workflow: parallel jobs can consume the private-repo
+  # monthly Actions allowance before the burn-budget job has a chance to run.
   workflow_dispatch:
 
 # CI is read-only. A compromised dependency/test cannot use the workflow token
