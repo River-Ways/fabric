@@ -6,7 +6,7 @@ interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
 }
 
 /**
- * Avenize layered mark: three offset geometric planes joined by a lime bridge.
+ * Avenize layered mark: three offset geometric planes, with a lime middle plane.
  * The compact silhouette preserves the selected stacked-layers direction
  * rather than forcing the mark into a literal letterform.
  */
@@ -37,7 +37,6 @@ export function AvenizeMark({
       <path d="M9 20 31.8 8 55 20 32 32 9 20Z" fill={primary} />
       <path d="M9 29 17 24.8 32 32.6 47 24.8 55 29 32 41 9 29Z" fill={accent} />
       <path d="M9 38 17 33.8 32 41.6 47 33.8 55 38 32 50 9 38Z" fill={primary} />
-      <path d="M17 47 32 55 47 47 39 42.8 32 46.4 25 42.8 17 47Z" fill={primary} />
     </svg>
   )
 }
