@@ -8667,7 +8667,7 @@
     {
       "kind": "function",
       "name": "offboard_staff",
-      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "defined_in": "20261015230000_offboard_actor_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
