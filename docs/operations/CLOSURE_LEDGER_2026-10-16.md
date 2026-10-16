@@ -363,6 +363,49 @@ both produced a false "pass" that was not accepted:
 Neither was reported as a verified guard until the probe actually exercised the
 intended condition.
 
+## Owner action sheet + operational angles (2026-10-16)
+
+Added `docs/operations/OWNER_ACTION_SHEET_2026-10-16.md`: the remaining work is
+now framed as owned operational execution and proof, not more code. It names the
+owner, evidence, exact command, and stop conditions for both external tracks, and
+carries the six angles:
+
+- **Access as an owned task** - Track A names the Supabase project owner and the
+  approved secret-management path; credentials never enter chat or logs.
+- **One runner must not be a single point of release failure** - recorded that
+  the authorized promotion (`cloudflare-production.yml`, `runs-on: ubuntu-24.04`)
+  is blocked by the *same* exhaustion as CI, so the tracks are one dependency,
+  not two. No unapproved path is offered.
+- **Approval vs execution/recovery** - a failure playbook answers "what if #6 of
+  13 fails": the apply halts on the first failure, each migration is its own
+  transaction, so earlier successes are **not** reversed; partial application is
+  detected from `supabase/convergence_apply_ledger.txt` plus
+  `probe_convergence_state.py`, never from exit codes alone.
+- **Evidence as business impact** - a table maps every discrepancy to the
+  capability/control it protects, the failure mode, and the exact proof. Three
+  are P0/security closures (`can_export_business_data`, `my_security_events`,
+  `staff_hr_sensitive`), so "0 discrepancies" must not be read as "security
+  proven".
+- **Customer-journey protocol** - 8 journeys prepared *now* so verification
+  starts the moment CL-12 clears.
+- **Release-claim ladder** - Code merged / Local passed / Production applied /
+  Contracts verified / Journeys demonstrated / Release authorized, each with its
+  own evidence and current state.
+
+### Two ordering facts established while writing it
+
+1. All **16** drifted columns are repaired by a **single** migration in the set,
+   `20261016120000_convergence_residual_column_repair.sql` - **item #6 of 13**.
+   A failure at #1-#5 means the column repair never runs and the drift persists
+   even though some migrations applied.
+2. The three `NEEDS_REVIEW` items in the plan are flagged for a reason only -
+   their defining migration declares a table with `CREATE TABLE IF NOT EXISTS`
+   (a no-op on an existing table). That is why the targeted column-repair
+   migration exists; regenerating the defining migration could not add the
+   columns.
+
+No production change. Advertising remains **NO-GO**.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
