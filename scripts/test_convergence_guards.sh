@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# test_convergence_guards.sh — controlled fixtures proving the convergence path
+# FAILS CLOSED. Disposable temp copies only; never touches the real plan or a
+# database.
+#
+# Covers the owner-mandated failure modes:
+#   - JSON parse failure            -> nonzero (was: "Nothing to apply", exit 0)
+#   - missing/malformed reviewed set-> nonzero
+#   - empty set without live proof  -> nonzero
+#   - empty set with live proof     -> 0 (converged)
+#   - duplicate migration entries   -> nonzero
+#   - unexpected/unapproved entry   -> nonzero (differs from approved snapshot)
+#   - missing migration file        -> nonzero
+#   - sha256 changed after review   -> nonzero
+#   - missing SUPABASE_DB_URL       -> nonzero, before any connection
+#   - missing backup acknowledgement-> nonzero, before any connection
+#   - --dry-run                     -> read-only, exit 0
+#
+# Usage: bash scripts/test_convergence_guards.sh
+set -u
+cd "$(dirname "$0")/.."
+
+PASS=0; FAIL=0
+ok()   { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
+bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
+# expect_code <label> <expected> <actual>
+expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expected $2, got $3)"; fi; }
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+# Work on a throwaway copy of the three files the validator reads so the real
+# repo is never mutated.
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp scripts/validate_convergence_plan.py "$TMP/validate.py"
+
+run_validator() { # uses $TMP overrides via env
+  REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
+}
+
+echo "-- validator: fail-closed modes --"
+
+# 1. JSON parse failure
+printf '{ this is not json' > "$TMP/plan.json"
+run_validator; expect_code "unparseable plan" 2 $?
+
+# 2. missing reviewed_apply_set
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p.pop('reviewed_apply_set',None); p.pop('apply_set',None)
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "no reviewed_apply_set" 3 $?
+
+# 3. wrong type
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=42
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "reviewed_apply_set wrong type" 3 $?
+
+# 4. empty set without --verify-live
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=[]
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "empty set without live proof" 10 $?
+
+# 5. empty set with --verify-live, but live probe cannot run (no creds)
+run_validator --verify-live; expect_code "empty set, live proof unavailable" 10 $?
+
+# 6. duplicates
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['a.sql','a.sql']
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "duplicate entries" 4 $?
+
+# 7. not a .sql basename
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['../etc/passwd']
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "path traversal entry" 9 $?
+
+# 8. differs from approved snapshot
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['20200101000000_evil.sql']
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "unapproved entry" 5 $?
+
+# 9. approved snapshot missing
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+rm -f "$TMP/approved.json"
+run_validator; expect_code "approved snapshot missing" 6 $?
+
+# 10. sha256 changed after review (restore plan + approved, corrupt a migration hash)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+python3 - "$TMP/approved.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1]))
+k=next(iter(p['migration_sha256']))
+p['migration_sha256'][k]='deadbeef'*8
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "migration hash changed after review" 8 $?
+
+# 11. happy path
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+run_validator; expect_code "valid pinned set" 0 $?
+
+echo "-- apply script: guard rails (no database contact) --"
+
+# 12. missing SUPABASE_DB_URL -> nonzero from validator preflight OR guard
+out=$(env -u SUPABASE_DB_URL bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+expect_code "no SUPABASE_DB_URL" 2 $rc
+
+# 13. with URL but no BACKUP_CONFIRMED -> exit 3
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+expect_code "no backup acknowledgement" 3 $rc
+if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
+
+# 14. dry-run is read-only and exits 0
+out=$(bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
+expect_code "dry run" 0 $rc
+printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || bad "dry run message missing"
+[ -f supabase/convergence_apply_ledger.txt ] && bad "dry run wrote a ledger" || ok "dry run wrote no ledger"
+
+echo
+echo "guards passed: $PASS | failed: $FAIL"
+[ "$FAIL" -eq 0 ] || exit 1

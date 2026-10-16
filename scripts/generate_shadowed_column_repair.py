@@ -247,6 +247,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true',
                     help='verify the committed file matches the generator output')
+    ap.add_argument('--print', dest='print_only', action='store_true',
+                    help='write the generated content to stdout only (no file write)')
+    # Guard: the committed file repairs 330 columns; this generator currently
+    # reproduces only 259. Writing would silently DELETE 71 repair columns, so
+    # refuse to overwrite unless the caller explicitly acknowledges it.
+    ap.add_argument('--force-write', action='store_true',
+                    help='allow overwriting OUT even though it would remove coverage')
     args = ap.parse_args()
 
     declarations, added = scan()
@@ -477,6 +484,23 @@ def main() -> int:
         print(f'OK: {os.path.relpath(OUT, REPO)} matches the generator '
               f'({total} columns, {len(plan)} tables)')
         return 0
+
+    if args.print_only:
+        sys.stdout.write(content)
+        return 0
+
+    if os.path.exists(OUT) and not args.force_write:
+        existing = open(OUT, encoding='utf-8', errors='replace').read()
+        pat = (r'ALTER\s+TABLE\s+(?:public\.)?(\w+)\s+ADD\s+COLUMN\s+'
+               r'IF\s+NOT\s+EXISTS\s+(\w+)')
+        have = {(t.lower(), c.lower()) for t, c in re.findall(pat, existing, re.IGNORECASE)}
+        would = {(t.lower(), c.lower()) for t, c in re.findall(pat, content, re.IGNORECASE)}
+        lost = {x for x in have if x not in would}
+        if lost:
+            print(f'REFUSING to overwrite: would DELETE {len(lost)} repair columns '
+                  f'({len(have)} -> {len(would)}). Use --force-write after review.',
+                  file=sys.stderr)
+            return 1
 
     with open(OUT, 'w', encoding='utf-8') as fh:
         fh.write(content)

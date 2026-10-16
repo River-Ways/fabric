@@ -30,6 +30,14 @@ on:
       - 'scripts/check-accessible-button-names.mjs'
       - 'scripts/check_unchecked_mutations.mjs'
       - 'scripts/check_silent_catch.mjs'
+      - 'scripts/check_accessible_button_names.mjs'
+      - 'scripts/check_shadowed_repair_coverage.py'
+      - 'scripts/validate_convergence_plan.py'
+      - 'scripts/approve_convergence_plan.py'
+      - 'scripts/probe_convergence_state.py'
+      - 'scripts/apply_convergence_plan.sh'
+      - 'scripts/verify_live_db.sh'
+      - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*']
@@ -53,6 +61,14 @@ on:
       - 'scripts/check-accessible-button-names.mjs'
       - 'scripts/check_unchecked_mutations.mjs'
       - 'scripts/check_silent_catch.mjs'
+      - 'scripts/check_accessible_button_names.mjs'
+      - 'scripts/check_shadowed_repair_coverage.py'
+      - 'scripts/validate_convergence_plan.py'
+      - 'scripts/approve_convergence_plan.py'
+      - 'scripts/probe_convergence_state.py'
+      - 'scripts/apply_convergence_plan.sh'
+      - 'scripts/verify_live_db.sh'
+      - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
 
 concurrency:
@@ -124,6 +140,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Detect shadowed table definitions
         run: python3 scripts/check_shadowed_table_definitions.py
+      - name: Shadowed-column repair must not lose coverage
+        # Regenerating the repair migration must never DELETE committed repair
+        # lines (the generator currently reproduces less than the committed
+        # file). Fails loudly instead of shrinking the repair silently.
+        run: python3 scripts/check_shadowed_repair_coverage.py
 
   governance:
     runs-on: ubuntu-latest

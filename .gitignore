@@ -40,3 +40,6 @@ tests/ux/screenshots/
 # toolchain install and per-run logs are not source.
 .artifacts/
 .wrangler/
+
+# convergence apply ledger (runtime artifact, per-run)
+supabase/convergence_apply_ledger.txt
