@@ -6,8 +6,8 @@
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B1F44",
+  "background_color": "#111410",
+  "theme_color": "#111410",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -20,7 +20,7 @@
       "src": "/logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "maskable any"
+      "purpose": "maskable"
     }
   ],
   "categories": [
