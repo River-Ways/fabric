@@ -37,6 +37,7 @@ These brand tokens do not replace semantic success, warning, danger, information
 - **Inverse:** Porcelain geometry with Electric Lime detail on dark backgrounds.
 - **Mono:** `currentColor`, for constrained one-colour uses.
 - **Favicon/app icon:** Obsidian rounded square with Porcelain geometry and Electric Lime details.
+- **Open Graph preview tile:** When the canonical mark is placed on a Porcelain tile, recolor its main silhouette to Obsidian while retaining the Electric Lime bridge; do not use the Porcelain-on-Porcelain inverse variant.
 
 ## Accessibility and contrast
 
@@ -62,4 +63,4 @@ Reference contrast ratios calculated from the specified sRGB values (rounded): O
 
 ## Verification checklist
 
-Review the mark at 16, 24, 32, 48, 128, 180, 192, 512, and 1024 px; verify light, dark, and monochrome use; check login, navigation, favicon, Apple touch icon, 192/512 PWA raster fallbacks, social metadata, PWA/mobile assets, and marketing surfaces. The asset generator defines these raster outputs, but generated PNGs must be committed and visually inspected before metadata is switched to reference them. Verify trademark similarity before final identity sign-off.
+Review the mark at 16, 24, 32, 48, 128, 180, 192, 512, and 1024 px; verify light, dark, and monochrome use; check login, navigation, favicon, Apple touch icon, 192/512 PWA raster fallbacks, social metadata, PWA/mobile assets, and marketing surfaces. The asset generator defines these raster outputs and browser/PWA metadata now references the generated Apple touch and 192/512 PNG files. The design-stack gate must block approval until those PNGs are generated, committed, and visually inspected. Verify trademark similarity before final identity sign-off.
