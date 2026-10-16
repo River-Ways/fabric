@@ -117,6 +117,8 @@ const metadataChecks = [
   ['PWA theme uses Avenize Obsidian', manifestJson.includes('"theme_color": "#111410"')],
   ['PWA maskable icon uses dedicated safe-zone asset', manifestJson.includes('/brand/avenize-maskable.svg') && read('public/brand/avenize-maskable.svg').includes('fill="#111410"')],
   ['native/social asset generator uses approved palette', read('scripts/generate-mobile-assets.mjs').includes("const BRAND_DARK = '#111410'") && read('scripts/generate-mobile-assets.mjs').includes("const BRAND_ACCENT = '#D8F45B'") && read('scripts/generate-mobile-assets.mjs').includes("public/og-image.png") && read('scripts/generate-mobile-assets.mjs').includes("AppIcon-512@2x.png")],
+  ['native asset generator preserves canonical 64×64 mark geometry', read('scripts/generate-mobile-assets.mjs').includes("public/brand/avenize-mark.svg") && read('scripts/generate-mobile-assets.mjs').includes('viewBox="0 0 64 64"') && read('scripts/generate-mobile-assets.mjs').includes(".replace(/<rect\\\\b[^>]*\\\\/>/g, '')") && read('scripts/generate-mobile-assets.mjs').includes("throw new Error('Canonical Avenize mark geometry was not found")],
+  ['launcher and splash backgrounds preserve mark contrast', read('scripts/generate-mobile-assets.mjs').includes("svgPage(inner, size, 1.045, BRAND_DARK, false)") && read('scripts/generate-mobile-assets.mjs').includes("svgPage(inner, size, 1.045, BRAND_DARK, true)") && read('scripts/generate-mobile-assets.mjs').includes("background:\\${BRAND_DARK}")],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
