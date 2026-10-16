@@ -53,6 +53,15 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     expect(offenders).toEqual([])
   })
 
+  it('does not schedule the full multi-job CI workflow', () => {
+    const ci = read(join(dir, 'ci.yml'))
+    // A scheduled run starts all CI jobs in parallel; a budget guard inside
+    // one job cannot stop the others from consuming Actions minutes.
+    expect(ci).not.toMatch(/^\\s*schedule:/m)
+    expect(ci).toContain('workflow_dispatch:')
+    expect(ci).toContain('pull_request:')
+  })
+
   it('keeps the two former hourly backstops at a coarse cadence', () => {
     // These two ran hourly and each performed a full npm ci + gate. Their real
     // check now runs in-database via pg_cron at 5-minute resolution, costing no
