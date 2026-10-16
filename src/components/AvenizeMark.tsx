@@ -6,14 +6,9 @@ interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
 }
 
 /**
- * Canonical Avenize Connected-A concept.
- *
- * The connected geometric planes form a compact A-like structure: the
- * continuous silhouette expresses connection and direction; the lime bridge
- * is the point where separate parts become one working system.
- *
- * This is the first implementation of the approved creative direction.
- * Trademark clearance and final visual review remain separate approval gates.
+ * Avenize layered mark: three offset geometric planes joined by a lime bridge.
+ * The compact silhouette preserves the selected stacked-layers direction
+ * rather than forcing the mark into a literal letterform.
  */
 export function AvenizeMark({
   size = 24,
@@ -21,10 +16,9 @@ export function AvenizeMark({
   className = '',
   ...props
 }: AvenizeMarkProps) {
-  const obsidian = 'var(--av-brand-obsidian, #111410)'
   const lime = 'var(--av-brand-lime, #D8F45B)'
   const ivory = 'var(--av-brand-porcelain, #F5F5F0)'
-  const primary = variant === 'mono' ? 'currentColor' : variant === 'inverse' ? ivory : obsidian
+  const primary = variant === 'mono' ? 'currentColor' : variant === 'inverse' ? ivory : 'var(--av-brand-obsidian, #111410)'
   const accent = variant === 'mono' ? 'currentColor' : lime
 
   return (
@@ -40,14 +34,10 @@ export function AvenizeMark({
       {...props}
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
-      <path
-        d="M8 53 25.2 12.7a7.3 7.3 0 0 1 13.5 0L56 53H44.1L32 24.1 19.8 53H8Z"
-        fill={primary}
-      />
-      <path
-        d="M29 17 35 17 39 35 46 35 50 45 14 45 18 35 25 35Z"
-        fill={accent}
-      />
+      <path d="M9 20 31.8 8 55 20 32 32 9 20Z" fill={primary} />
+      <path d="M9 29 17 24.8 32 32.6 47 24.8 55 29 32 41 9 29Z" fill={accent} />
+      <path d="M9 38 17 33.8 32 41.6 47 33.8 55 38 32 50 9 38Z" fill={primary} />
+      <path d="M17 47 32 55 47 47 39 42.8 32 46.4 25 42.8 17 47Z" fill={primary} />
     </svg>
   )
 }
