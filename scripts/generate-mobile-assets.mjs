@@ -15,7 +15,7 @@ const inner = source
   .replace(/<svg[^>]*>/, '')
   .replace(/<title>[\s\S]*?<\/title>/, '')
   .replace(/<rect\b[^>]*\/>/g, '')
-  .replace(/<\\/svg>\\s*$/, '')
+  .replace(/<\/svg>\s*$/, '')
   .trim()
 if (!inner.includes('M8 53 25.2 12.7') || !inner.includes('M29 17 35 17')) {
   throw new Error('Canonical Avenize mark geometry was not found; refusing to generate incorrect assets.')
