@@ -86,6 +86,13 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     }
   })
 
+  it('keeps the default daily budget below the monthly free allowance', () => {
+    const script = read('scripts/check-ci-burn-budget.mjs')
+    expect(script).toContain('[--budget 60]')
+    expect(script).toContain(': 60')
+    expect(script).toContain('60 × 30 = 1,800 minutes')
+  })
+
   it('estimates scheduled cost per workflow job instead of per workflow run', () => {
     const script = read('scripts/check-ci-burn-budget.mjs')
     expect(script).toContain('function scheduledJobCount(workflowText)')
