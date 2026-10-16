@@ -63,6 +63,17 @@ Review `reviewed_apply_set` and the per-item `replay_safety` reasons. Every item
 is either a bounded replay, a targeted repair, or a closure. If any item is
 classified `NEEDS_REVIEW` with a destructive-DDL reason, stop and inspect it.
 
+### 2b. Approve the reviewed set (once, after review)
+
+```
+python3 scripts/approve_convergence_plan.py
+```
+
+This pins the reviewed set AND a sha256 of every named migration into
+`supabase/contract/convergence_plan.approved.json`. From then on the apply
+script refuses to run if the plan or any migration file changes, so what was
+reviewed is what is applied. Re-run approval deliberately if the set must change.
+
 ### 3. Rehearse against a production-shaped clone
 
 On a fresh `postgres:15`:
@@ -100,18 +111,41 @@ signatures (the `save_meeting_decision` overload must resolve to a single
 
 ## Safety properties of `apply_convergence_plan.sh`
 
-1. Refuses without a confirmed restorable backup (`BACKUP_CONFIRMED=yes`).
-2. Refuses without `SUPABASE_DB_URL`; the value is never echoed.
-3. `--dry-run` lists the exact set and touches nothing.
-4. `ON_ERROR_STOP=1` per file; the loop halts on the first failure.
-5. Append-only ledger records the applied set and the git HEAD.
+1. The set comes from `scripts/validate_convergence_plan.py`, which is
+   **fail-closed**: an unparseable, missing, malformed, duplicated,
+   unapproved, or hash-changed plan all exit NONZERO and nothing is applied.
+2. An **empty** set is accepted only when `--verify-live` has independently
+   proven the database is already converged (`scripts/probe_convergence_state.py`).
+   A missing prerequisite or unreachable database is NOT convergence.
+3. Refuses without a confirmed restorable backup (`BACKUP_CONFIRMED=yes`).
+   That flag is an acknowledgement, not proof — take and verify the backup.
+4. Refuses without `SUPABASE_DB_URL`; the value is never echoed, and captured
+   failure output is sanitized (URL/password/host redacted) before printing.
+5. `--dry-run` validates and lists the set, touches nothing, writes no ledger.
+6. `ON_ERROR_STOP=1` per file; halts on the first failure.
+7. Append-only ledger records the git HEAD, each migration's sha256, timestamp
+   and outcome.
+
+Guards are covered by `scripts/test_convergence_guards.sh` (17 controlled
+failure modes) and `tests/frontend/lib/convergenceGuards.test.ts`.
+
 
 ## Known residual
 
-The committed `20261008200500_shadowed_column_repair.sql` (330 columns / 51
-tables) is a superset of what
-`scripts/generate_shadowed_column_repair.py` now reproduces (264 / 41) — the
-generator has regressed and `--check` fails. The committed file was preserved
-because regenerating would DELETE 260 repair lines. Fixing the generator (or
-aligning its inputs) is a separate, non-blocking follow-up; it does not affect
-this apply.
+Measured 2026-10-16: the committed `20261008200500_shadowed_column_repair.sql`
+repairs **330** columns across 51 tables, while
+`scripts/generate_shadowed_column_repair.py --print` reproduces only **259**
+across 49. Regenerating the file would therefore **DELETE 71 repair columns** —
+and an earlier run of this session did exactly that, silently rewriting the
+committed migration (272 lines removed), which had to be restored with
+`git checkout`.
+
+`scripts/check_shadowed_repair_coverage.py` now guards this as a **ratchet**:
+`scripts/shadowed_repair_coverage_baseline.json` records the committed per-column
+set and the check fails if any baseline column disappears. It reports the
+generator gap informationally. Fixing the generator's drift is a separate,
+non-blocking follow-up; do NOT regenerate the committed file until then.
+
+This is bounded and does not affect the convergence apply.
+
+

@@ -15,6 +15,10 @@ pass()  { PASS=$((PASS+1)); line "$(printf '%-22s PASS  %s' "$1" "$2")"; }
 fail()  { FAIL=$((FAIL+1)); line "$(printf '%-22s FAIL  %s' "$1" "$2")"; }
 WARN=0
 warn()  { WARN=$((WARN+1)); line "$(printf '%-22s WARN  %s' "$1" "$2")"; }
+# A check that could not be completed is NOT a pass. `--allow-unconfirmed` lets
+# an operator run an informational pass deliberately; the default fails closed.
+ALLOW_UNCONFIRMED=0
+for a in "$@"; do [ "$a" = "--allow-unconfirmed" ] && ALLOW_UNCONFIRMED=1; done
 
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
   INDEX=$(curl -fs "$APP_URL/" 2>/dev/null || true)
@@ -137,4 +141,11 @@ body=$(curl -sL --max-time 20 "$APP_URL" || true)
 if printf '%s' "$body" | grep -q '/assets/index-'; then pass "Frontend" "$APP_URL serves the SPA shell"; else fail "Frontend" "$APP_URL did not return the SPA shell"; fi
 
 line ""; line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
-if [ "$FAIL" = "0" ]; then line "RESULT: PRODUCTION READY"; exit 0; else line "RESULT: NOT READY ($FAIL failing checks)"; exit 1; fi
+if [ "$FAIL" != "0" ]; then
+  line "RESULT: NOT READY ($FAIL failing checks)"; exit 1
+fi
+if [ "${WARN:-0}" != "0" ] && [ "$ALLOW_UNCONFIRMED" != "1" ]; then
+  line "RESULT: NOT CONFIRMED ($WARN checks could not be completed; pass --allow-unconfirmed to override)"
+  exit 1
+fi
+line "RESULT: PRODUCTION READY"; exit 0

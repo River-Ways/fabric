@@ -1,0 +1,46 @@
+{
+  "generated_from": {
+    "column_drift_report": "supabase/contract/column_drift_report.json",
+    "verification_report": "supabase/contract/verification_report.json"
+  },
+  "migration_sha256": {
+    "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
+    "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
+    "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
+    "20261008200500_shadowed_column_repair.sql": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
+    "20261010100000_email_events_processing_claim.sql": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
+    "20261016120000_convergence_residual_column_repair.sql": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",
+    "zzzaaa_demand_capture.sql": "ace18063d7076cbbd186c4adaf5300ac6987b937b40235064b800de685f532be",
+    "zzzc_my_security_events.sql": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
+    "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
+    "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "3aa6bcec4911cdf2c856b3ae45fc0d087bd611de161b8f30f7f01005bb61fb79",
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71"
+  },
+  "reviewed_apply_set": [
+    "20260824200000_meeting_lifecycle_compliance.sql",
+    "20260914190000_harden_mass_assignment_column_privileges.sql",
+    "20261008200000_shadowed_schema_column_repair.sql",
+    "20261008200500_shadowed_column_repair.sql",
+    "20261010100000_email_events_processing_claim.sql",
+    "20261016120000_convergence_residual_column_repair.sql",
+    "zzzaaa_demand_capture.sql",
+    "zzzc_my_security_events.sql",
+    "zzzzzz_capture_emitter.sql",
+    "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+  ],
+  "summary": {
+    "bounded_replay_migrations": 9,
+    "closure_migrations": 1,
+    "column_drift_tables": 6,
+    "items": 15,
+    "missing_objects": 8,
+    "repair_migrations": 4,
+    "reviewed_apply_migrations": 13,
+    "signature_drift": 1
+  }
+}
