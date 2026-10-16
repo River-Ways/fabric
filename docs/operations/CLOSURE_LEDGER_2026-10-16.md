@@ -330,6 +330,39 @@ blocker, not two**. No alternative no-cost route exists while quota is exhausted
 self-hosted is unregistered, and Cloudflare Workers Builds (automatic Git
 deploys) is disabled by release policy.
 
+## Safeguard verification - planner output is not authorization (2026-10-16)
+
+The owner's safeguard was checked in code rather than assumed, because the
+recovery must never treat a generated plan as permission to migrate.
+`apply_convergence_plan.sh` obtains its set through `validate_convergence_plan.py`,
+which reads the sha256-pinned `convergence_plan.approved.json` - never the raw
+planner output. Each guard was demonstrated firing on an isolated temp tree:
+
+| Mutation | Exit | Meaning |
+|---|---|---|
+| approved plan, untouched tree | **0** | accepted |
+| planner adds an **unapproved** migration | **5** | rejected - differs from the approved snapshot |
+| **migration file edited after review** | **8** | rejected - sha256 mismatch |
+| empty set without `--verify-live` | **10** | rejected - cannot distinguish "converged" from "plan failed" |
+
+The hash guard's strength is that it compares the **migration file in the tree**
+against the *approved* snapshot, so a file edited after review is caught **even
+if the planner regenerates its own plan and hashes**. Planner output is inert:
+it changes nothing until a separate approval pins it.
+
+Two harness errors were made while producing this table and are recorded because
+both produced a false "pass" that was not accepted:
+
+1. Mutating the plan's own `migration_sha256` tests nothing - the validator only
+   reads the approved snapshot's hashes. The correct mutation is the migration
+   **file**.
+2. A relative `PLAN_FILE` resolved against the real repo instead of the temp
+   copy, so the "unapproved entry" case returned the hash-mismatch exit (8)
+   rather than the intended difference exit (5). Absolute paths fixed it.
+
+Neither was reported as a verified guard until the probe actually exercised the
+intended condition.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
