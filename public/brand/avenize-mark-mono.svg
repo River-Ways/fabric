@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <title>Avenize</title>
-  <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill="currentColor"/>
-  <path d="M7 29 32 15l25 14v7L32 22 7 36v-7Z" fill="currentColor"/>
-  <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill="currentColor"/>
+  <title>Avenize Connected-A monochrome</title>
+  <path d="M8 53 25.2 12.7a7.3 7.3 0 0 1 13.5 0L56 53H44.1L32 24.1 19.8 53H8Z" fill="currentColor"/>
+  <path d="M20.1 35.2h23.8l4.7 10.4H15.4l4.7-10.4Z" fill="currentColor"/>
+  <path d="M27.7 17.4 32 7l4.3 10.4-4.3 10.2-4.3-10.2Z" fill="currentColor"/>
 </svg>
