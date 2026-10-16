@@ -19,6 +19,7 @@ const requiredFiles = [
   'public/logo.svg',
   'public/brand/avenize-mark.svg',
   'public/brand/avenize-mark-mono.svg',
+  'public/brand/avenize-maskable.svg',
 ]
 
 for (const file of requiredFiles) {
@@ -114,6 +115,8 @@ const metadataChecks = [
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
   ['Organization schema matches product positioning', indexHtml.includes('"slogan":"The Business Operating System"')],
   ['PWA theme uses Avenize Obsidian', manifestJson.includes('"theme_color": "#111410"')],
+  ['PWA maskable icon uses dedicated safe-zone asset', manifestJson.includes('/brand/avenize-maskable.svg') && read('public/brand/avenize-maskable.svg').includes('fill="#111410"')],
+  ['native/social asset generator uses approved palette', read('scripts/generate-mobile-assets.mjs').includes("const BRAND_DARK = '#111410'") && read('scripts/generate-mobile-assets.mjs').includes("const BRAND_ACCENT = '#D8F45B'") && read('scripts/generate-mobile-assets.mjs').includes("public/og-image.png") && read('scripts/generate-mobile-assets.mjs').includes("AppIcon-512@2x.png")],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
