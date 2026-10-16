@@ -8,21 +8,32 @@ const BRAND_MAIN = '#111410'
 const BRAND_ACCENT = '#D8F45B'
 const GROUND = '#F5F5F0'
 
-const source = readFileSync('public/logo.svg', 'utf8')
-const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
+// Use the canonical mark asset, excluding its background plate and title.
+// Keep its native 64×64 geometry and use matching viewBoxes in every output.
+const source = readFileSync('public/brand/avenize-mark.svg', 'utf8')
+const inner = source
+  .replace(/<svg[^>]*>/, '')
+  .replace(/<title>[\\s\\S]*?<\\/title>/, '')
+  .replace(/<rect\\b[^>]*\\/>/g, '')
+  .replace(/<\\/svg>\\s*$/, '')
+  .trim()
+if (!inner.includes('M8 53 25.2 12.7') || !inner.includes('M29 17 35 17')) {
+  throw new Error('Canonical Avenize mark geometry was not found; refusing to generate incorrect assets.')
+}
 
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 
 function svgPage(innerContent, size, markScale, ground, rounded) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
+  const cornerRadius = rounded ? 11.75 : 0
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
+    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
     </linearGradient>
   </defs>
-  ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
+  ${ground ? `<rect width="64" height="64" ${rounded ? `rx="${cornerRadius}"` : ''} fill="${ground}"/>` : ''}
+  <g transform="translate(32,32) scale(${markScale}) translate(-32,-32)">${innerContent}</g>
 </svg>`
 }
 
@@ -69,10 +80,8 @@ for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   const markPx = Math.round(Math.min(w, h) * 0.30)
   const scale = (0.62 * 1254) / 744
   const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
+    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 64 64" aria-label="Avenize Connected-A">
+      <g>${inner}</g>
     </svg></body>`
   await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
 }
