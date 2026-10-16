@@ -10,7 +10,7 @@ The Connected-A is a custom geometric emblem derived from the layered icon direc
 
 - The continuous outer form represents a connected operating system.
 - The crossbar represents the point where people, work, information, and business functions meet.
-- The central lime facet adds a restrained signal of energy and progress.
+- The continuous lime bridge joins the inner stem and crossbar, adding a restrained signal of energy and progress.
 - The silhouette is designed to remain legible as a small app icon and in monochrome.
 
 This is an implementation of the selected creative direction, not a claim of trademark uniqueness. A formal visual review and trademark clearance are still required before treating the identity as legally cleared or permanently final.
