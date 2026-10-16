@@ -119,6 +119,8 @@ const metadataChecks = [
   ['native/social asset generator uses approved palette', read('scripts/generate-mobile-assets.mjs').includes("const BRAND_DARK = '#111410'") && read('scripts/generate-mobile-assets.mjs').includes("const BRAND_ACCENT = '#D8F45B'") && read('scripts/generate-mobile-assets.mjs').includes("public/og-image.png") && read('scripts/generate-mobile-assets.mjs').includes("AppIcon-512@2x.png")],
   ['native asset generator preserves canonical 64×64 mark geometry', read('scripts/generate-mobile-assets.mjs').includes("public/brand/avenize-mark.svg") && read('scripts/generate-mobile-assets.mjs').includes('viewBox="0 0 64 64"') && read('scripts/generate-mobile-assets.mjs').includes(".replace(/<rect") && read('scripts/generate-mobile-assets.mjs').includes("throw new Error('Canonical Avenize mark geometry was not found")],
   ['launcher and splash backgrounds preserve mark contrast', read('scripts/generate-mobile-assets.mjs').includes("svgPage(inner, size, 1.045, BRAND_DARK, false)") && read('scripts/generate-mobile-assets.mjs').includes("svgPage(inner, size, 1.045, BRAND_DARK, true)") && read('scripts/generate-mobile-assets.mjs').includes('background:${BRAND_DARK}')],
+  ['round launcher output preserves transparent corners', read('scripts/generate-mobile-assets.mjs').includes("ic_launcher_round.png`, size, size, true)")],
+  ['iOS app icon is full-bleed and square for platform masking', read('scripts/generate-mobile-assets.mjs').includes('iOS applies its own icon mask') && read('scripts/generate-mobile-assets.mjs').includes('svgPage(inner, 1024, 1.045, BRAND_DARK, false)')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
