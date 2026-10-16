@@ -124,7 +124,7 @@ const metadataChecks = [
   ['round launcher output preserves transparent corners', read('scripts/generate-mobile-assets.mjs').includes("ic_launcher_round.png`, size, size, true)")],
   ['iOS app icon is full-bleed and square for platform masking', read('scripts/generate-mobile-assets.mjs').includes('iOS applies its own icon mask') && read('scripts/generate-mobile-assets.mjs').includes('svgPage(inner, 1024, 1.045, BRAND_DARK, false)')],
   ['Apple touch and PWA raster fallback targets are generated', read('scripts/generate-mobile-assets.mjs').includes("public/apple-touch-icon.png") && read('scripts/generate-mobile-assets.mjs').includes("public/icons/icon-192.png") && read('scripts/generate-mobile-assets.mjs').includes("public/icons/icon-512.png") && read('scripts/generate-mobile-assets.mjs').includes("mkdirSync(dirname(out), { recursive: true })")],
-  ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
+  ['PWA manifest declares generated 192/512 PNG icons and keeps dedicated maskable SVG', manifestJson.includes('"src": "/icons/icon-192.png"') && manifestJson.includes('"sizes": "192x192"') && manifestJson.includes('"src": "/icons/icon-512.png"') && manifestJson.includes('"sizes": "512x512"') && manifestJson.includes('"src": "/brand/avenize-maskable.svg"') && manifestJson.includes('"purpose": "maskable"')],
 ]
 for (const [name, ok] of metadataChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' metadata: ' + name)
