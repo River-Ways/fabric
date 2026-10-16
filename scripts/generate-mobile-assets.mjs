@@ -33,7 +33,17 @@ function svgPage(innerContent, size, markScale, ground, rounded) {
 </svg>`
 }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+// CI and developer environments may install Chromium in different locations.
+// Keep the Linux CI default, but allow an explicit executable path for local runners.
+const chromiumExecutable = process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium'
+const b = await chromium.launch({
+  executablePath: chromiumExecutable,
+  args: ['--no-sandbox'],
+}).catch((error) => {
+  throw new Error(
+    `Unable to launch Chromium at "${chromiumExecutable}". Install Chromium or set CHROMIUM_EXECUTABLE_PATH to its executable path. Original error: ${error instanceof Error ? error.message : String(error)}`,
+  )
+})
 
 async function render(html, out, w, h, transparent) {
   mkdirSync(dirname(out), { recursive: true })
