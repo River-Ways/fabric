@@ -34,8 +34,8 @@ describe('scheduled CI burn stays inside the free allowance', () => {
       "  - cron: '0 3 * * *'",
       '  - cron: "15 4 * * 1"',
       '  - cron: 30 5 * * * # daily check',
-    ].join('\\n')
-    const parsed = [...sample.matchAll(/-\\s*cron:\\s*(?:'([^']+)'|"([^"]+)"|([^\\s#]+))/g)]
+    ].join('\n')
+    const parsed = [...sample.matchAll(/-\s*cron:\s*(?:'([^']+)'|"([^"]+)"|([^\s#]+))/g)]
       .map((m) => m[1] ?? m[2] ?? m[3])
     expect(parsed).toEqual(['0 3 * * *', '15 4 * * 1', '30 5 * * *'])
   })
