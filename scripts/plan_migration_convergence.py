@@ -24,15 +24,16 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
-VERIFY = ROOT / "supabase" / "contract" / "verification_report.json"
-COLDRIFT = ROOT / "supabase" / "contract" / "column_drift_report.json"
-OUT = ROOT / "supabase" / "contract" / "convergence_plan.json"
+VERIFY = Path(os.environ.get("CONV_VERIFY", str(ROOT / "supabase" / "contract" / "verification_report.json")))
+COLDRIFT = Path(os.environ.get("CONV_COLDRIFT", str(ROOT / "supabase" / "contract" / "column_drift_report.json")))
+OUT = Path(os.environ.get("CONV_OUT", str(ROOT / "supabase" / "contract" / "convergence_plan.json")))
 
 # Destructive statements that make a blind replay unsafe on a live database.
 DESTRUCTIVE = re.compile(
@@ -230,8 +231,44 @@ def build_plan() -> dict:
     return plan
 
 
+def placeholder_reports() -> list[str]:
+    """Report files still carrying the committed placeholder target.
+
+    The verifier reports ship as placeholders (`target: https://example.supabase.co`).
+    Planning from them yields an empty set, so this is distinguished from a
+    genuinely clean database before anything is derived.
+    """
+    bad = []
+    for label, path in (("verification_report", VERIFY), ("column_drift_report", COLDRIFT)):
+        if not path.exists():
+            bad.append(f"{label} missing")
+            continue
+        target = str(load(path).get("target", ""))
+        if target in ("", "https://example.supabase.co", "example.supabase.co"):
+            bad.append(f"{label} target={target or '(empty)'}")
+    return bad
+
+
 def main() -> int:
+    bad = placeholder_reports()
+    if bad:
+        print("REFUSED: drift reports are placeholders, not a live probe:", file=sys.stderr)
+        for b in bad:
+            print(f"  - {b}", file=sys.stderr)
+        print("Run the production verifiers first; do not plan from placeholders.", file=sys.stderr)
+        return 2
+
     plan = build_plan()
+
+    # Fail closed: an empty plan means "nothing to do", which cannot be
+    # distinguished from "the reports were empty/stale". Overwriting a reviewed
+    # plan with a degenerate one would delete the approved apply set and the
+    # operator would then apply nothing while believing convergence was done.
+    if not plan.get("reviewed_apply_set"):
+        print("REFUSED: derived plan is empty — nothing to converge this run.", file=sys.stderr)
+        print(f"Refusing to overwrite {OUT.name}; inspect the reports and plan manually.", file=sys.stderr)
+        return 1
+
     OUT.write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n")
 
     if "--json" in sys.argv:

@@ -135,6 +135,29 @@ expect_code "dry run" 0 $rc
 printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || bad "dry run message missing"
 [ -f supabase/convergence_apply_ledger.txt ] && bad "dry run wrote a ledger" || ok "dry run wrote no ledger"
 
+echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
+
+# 15. placeholder reports -> exit 2, plan untouched
+mkdir -p "$TMP/placeholders"
+printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/vr.json"
+printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/cd.json"
+printf '%s' '{"reviewed_apply_set":["SENTINEL.sql"]}' > "$TMP/placeholders/out.json"
+cp "$TMP/placeholders/out.json" "$TMP/placeholders/out.before"
+CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
+expect_code "planner refuses placeholder reports" 2 $?
+diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
+  && ok "placeholder refusal left the plan untouched" || bad "placeholder refusal overwrote the plan"
+
+# 16. real target but empty drift -> exit 1, plan untouched
+printf '%s' '{"target":"https://real.supabase.co","summary":{"missing":0},"missing_objects":[]}' > "$TMP/placeholders/vr.json"
+printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":0},"column_drift":[]}' > "$TMP/placeholders/cd.json"
+CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
+expect_code "planner refuses an empty derived plan" 1 $?
+diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
+  && ok "empty-plan refusal left the plan untouched" || bad "empty-plan refusal overwrote the plan"
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
