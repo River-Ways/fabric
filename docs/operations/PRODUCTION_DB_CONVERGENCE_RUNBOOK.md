@@ -105,9 +105,24 @@ scripts/verify_live_db.sh
 APP_URL=https://app.avenize.com scripts/verify-production.sh
 ```
 
-Both must report ready. Then recheck tenant isolation and the affected RPC
-signatures (the `save_meeting_decision` overload must resolve to a single
-4-argument candidate) and the critical business journeys.
+Both must report ready. **Schema convergence alone is not "recovery complete"** —
+the acceptance checklist below reuses the existing checks; no new framework is
+introduced. Every line must pass before the release decision is revisited.
+
+| Acceptance criterion | Existing check (reuse) |
+|---|---|
+| Migration checksums match the approved set | `scripts/validate_convergence_plan.py` (sha256, fail-closed) |
+| Each file applied atomically | `apply_convergence_plan.sh --single-transaction`; ledger `cause=sql_error` vs `cause=indeterminate` |
+| Historical partial-apply reconciled | `scripts/probe_convergence_state.py` (outcome-based, fails closed) **before** resuming |
+| Final DB contract (objects + signatures) | `scripts/verify_live_db.sh`; `save_meeting_decision` resolves to a single 4-arg candidate |
+| Scoped + full export authorization | `tests/database/30_export_authorization.sql`, `40_export_runtime_context.sql` (roles, tenant isolation) |
+| Tenant isolation | cross-organisation denial cases in the above + `tests/database/32_tenant_rpc_authorization.sql` |
+| Browser CORS / preflight | `verify_production_contract.py` `browser_preflight_ok` (live OPTIONS); `edgeFunctionRuntimeContract.test.ts` |
+| Error responses | live probes in `verify-production.sh` (non-2xx paths) |
+| Deployment verified (served commit) | `scripts/verify-cloudflare-production.mjs`; `verify-production.sh` Frontend check |
+
+Then recheck the critical business journeys end to end (find → act → persist →
+retrieve after refresh → related screens reflect the change).
 
 ## Safety properties of `apply_convergence_plan.sh`
 
