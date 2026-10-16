@@ -162,6 +162,26 @@ Dependency bumps. Not release-critical; reconcile separately.
   `subscription-checkout` returns an inert 410 tombstone.
 - Cloudflare configuration verifier: 31/31 checks passing.
 
+### Independently re-probed (2026-10-16, session re-check)
+
+- `verify-production.sh` against live `app.avenize.com`: **43 PASS / 2 FAIL**.
+  The 2 failures are exactly the CL-12 drift: `Database/RPC` (8 missing objects
+  + 1 signature drift) and `Database columns` (16 `DEPLOYMENT_DRIFT`). The
+  convergence plan's target set matches this live report **exactly** — not a
+  stale copy.
+- Every edge function now reachable live, including the previously-failing set:
+  `email-service`, `resend-webhook`, `send-welcome-email`, `api-gateway`,
+  `ask-avenize`, `parse-intent`, `execute-automation`, `dispatch-webhooks`,
+  `capture-process`. Only `maxkb-knowledge` remains MISSING (CL-14, optional).
+- Public routes re-confirmed 200 (`/`, `/pricing`, `/features/crm`,
+  `/answers/what-is-avenize`, `/answers/who-is-avenize-for`, `/security`,
+  `/resources`, `/sitemap.xml`, `/robots.txt`); sitemap = 50 locs.
+- Metadata live: `/pricing` carries canonical + `og:title` + `twitter:card`.
+- **`copilot_messages` confidentiality (owner-named item):** anon read is
+  DENIED live (`42501 permission denied`). Not exposed.
+- CI: every job still `runner_id=0`, `steps=0` → failure **before runner
+  allocation** (CL-13 account-level outage), not a test result.
+
 ## Local verification performed
 
 - `scripts/verify-local-ci.sh --all`: **57 PASS / 0 FAIL / 0 BLOCKED**.
