@@ -29,6 +29,17 @@ describe('scheduled CI burn stays inside the free allowance', () => {
       (m) => m[1] ?? m[2] ?? m[3],
     )
 
+  it('recognizes quoted and unquoted cron scalars', () => {
+    const sample = [
+      "  - cron: '0 3 * * *'",
+      '  - cron: "15 4 * * 1"',
+      '  - cron: 30 5 * * * # daily check',
+    ].join('\\n')
+    const parsed = [...sample.matchAll(/-\\s*cron:\\s*(?:'([^']+)'|"([^"]+)"|([^\\s#]+))/g)]
+      .map((m) => m[1] ?? m[2] ?? m[3])
+    expect(parsed).toEqual(['0 3 * * *', '15 4 * * 1', '30 5 * * *'])
+  })
+
   it('no schedule fires more than 8 times per day', () => {
     // ~every 3 hours is the floor. Hourly+ schedules on a private repo are what
     // exhausted the allowance (platform-ops-cron alone was 288 runs/day at one
