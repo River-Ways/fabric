@@ -50,6 +50,9 @@ def main():
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
     if '/answers/who-is-avenize-for' not in llms: fail('llms missing audience answer URL')
+    build_verifier=read(ROOT/'scripts'/'verify-cloudflare-build.mjs')
+    if "'dist/answers/who-is-avenize-for/index.html'" not in build_verifier: fail('Cloudflare build verifier missing audience answer artifact')
+    if 'inclusive audience answer content and canonical are present' not in build_verifier: fail('Cloudflare build verifier missing audience/AEO content contract')
     for rule in ('Allow: /alternatives','Allow: /answers','Allow: /compare','Disallow: /app','Disallow: /riverways-admin','Disallow: /platform-ops','Disallow: /onboarding','Sitemap: https://avenize.com/sitemap.xml'):
         if rule not in robots: fail(f'robots missing: {rule}')
     for token in ('Avenize','/alternatives','/answers','/compare','ai-citation'):
