@@ -145,3 +145,12 @@ This is a repository-history review, not a claim that every local working tree o
 
 ### Status boundary
 The changes above are repository changes on a feature branch. They have not been merged or deployed by this report. Live crawler behavior, Search Console/Bing status, indexing, production visual behavior, Core Web Vitals and AI citation share remain unverified until the appropriate production and webmaster evidence is collected.
+
+
+## Follow-up — deployment artifact gate and PR coordination (2026-10-16)
+
+- Added `dist/answers/who-is-avenize-for/index.html` to `scripts/verify-cloudflare-build.mjs`. The deployment artifact gate now requires the audience answer page, validates its visible AEO/audience facts and canonical URL, and continues to enforce the existing social-preview metadata contract.
+- Extended `scripts/verify_discovery_contract.py` to assert that the Cloudflare deployment artifact verifier includes the new audience page and audience-content check.
+- To reduce accidental duplicate merges, the original homepage redesign PR #483 and original static-shell PR #494 were converted to draft and cross-linked to their current-main reconciliation candidates #501 and #500. The reconciliation candidates remain drafts. No overlapping marketing PR has been merged or closed before its replacement passes verification.
+- Reviewed the current #508 GitHub Actions state: 16 workflow runs have failure conclusions; job-step metadata is empty and the job log endpoint returned `BlobNotFound`. This does not establish whether each failure is a quota/runner problem or a real workflow defect. Hosted CI remains BLOCKED/UNVERIFIED, not PASS.
+- Local execution and production verification remain blocked in this environment: cloning the repository failed because `github.com` DNS resolution was unavailable, and the available GitHub Actions job metadata contained no runnable step evidence. Do not deploy or mark the PR ready until the approved no-cost local test path is run on the exact head SHA and the Cloudflare artifact/browser checks pass.
