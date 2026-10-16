@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
