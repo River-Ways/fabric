@@ -254,6 +254,42 @@ documented invocation could not verify production at all. Fixed with
 **43 PASS / 2 FAIL** (the 2 = CL-12 drift: object contract + column drift),
 which reproduces the ledger's live figures exactly.
 
+## CL-12 Step 1 — production target reconfirmed (2026-10-16, read-only)
+
+Executed Step 1 of the controlled recovery. No production write occurred.
+
+- `main` = **`1a22be72`** (exact), containing every approved convergence file
+  (`convergence_plan.json`, `convergence_plan.approved.json`, the residual repair
+  migration, `plan/validate/approve` + `apply_convergence_plan.sh`, runbook).
+- `approve_convergence_plan.py --check` → **"approval matches the current plan"**.
+  The approval binds a per-migration sha256 for all **13** reviewed migrations.
+- Fresh live baseline (`APP_URL=https://app.avenize.com scripts/verify-production.sh`),
+  saved output: **43 PASS / 2 FAIL / 0 not-confirmable**, `RESULT: NOT READY`.
+  - Object contract: **533 ok / 8 missing / 1 signature drift / 10 unreachable**
+  - Column contract: **16 drift, 0 schema defects**
+  These independently reproduce the prior figures — the ledger was not trusted as
+  the source.
+- **No subsequent change invalidated the review:** regenerating the plan from the
+  live reports produced a reviewed set **identical** to the approved one
+  (13/13, same order, byte-identical file). `--dry-run` validates and applies nothing.
+
+### New defect (found and fixed this step): the planner could destroy a reviewed plan
+`plan_migration_convergence.py` read the committed drift reports and wrote
+`convergence_plan.json` unconditionally. The reports ship as **placeholders**
+(`target: https://example.supabase.co`), so running the planner without a prior
+live probe derived an **empty** plan and **overwrote the approved 13-migration
+set** — the operator would then apply nothing while believing convergence was
+done. Reproduced; the plan is restored and the approval re-confirms.
+
+Two fail-closed guards added (+2 regression tests, 21/21 guards pass):
+
+1. refuse when the reports are still placeholders (exit 2);
+2. refuse to overwrite when the derived set is empty (exit 1).
+
+Both leave the existing plan untouched. Guard 1 exists even though the runbook
+regenerates the plan after a live probe, because the failure is silent: an empty
+plan is indistinguishable from "nothing to converge" without it.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
