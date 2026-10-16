@@ -10,6 +10,7 @@
     "email-service",
     "execute-automation",
     "export-business-data",
+    "maxkb-knowledge",
     "paddle-checkout",
     "paddle-verify",
     "paddle-webhook",

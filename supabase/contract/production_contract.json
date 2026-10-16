@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 644,
     "buckets": 10,
-    "edge_functions": 35
+    "edge_functions": 36
   },
   "objects": [
     {
@@ -13563,6 +13563,7 @@
     "email-service",
     "execute-automation",
     "export-business-data",
+    "maxkb-knowledge",
     "paddle-checkout",
     "paddle-verify",
     "paddle-webhook",

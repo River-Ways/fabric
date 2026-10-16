@@ -44,7 +44,7 @@ fi
 #   (paystack/resend svix), an internal shared secret (cron/automation), its
 #   own API-key verification (api-gateway), or a mixed flow (webauthn's
 #   pre-auth assertion ceremony would be rejected by platform JWT).
-VERIFY_JWT="ask-avenize parse-intent paystack-verify subscription-management"
+VERIFY_JWT="ask-avenize maxkb-knowledge parse-intent paystack-verify subscription-management"
 
 FAIL=0
 for fn in $FUNCTIONS; do
