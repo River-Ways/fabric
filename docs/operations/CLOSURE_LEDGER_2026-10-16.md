@@ -290,6 +290,46 @@ Both leave the existing plan untouched. Guard 1 exists even though the runbook
 regenerates the plan after a live probe, because the failure is silent: an empty
 plan is indistinguishable from "nothing to converge" without it.
 
+## CL-12 Steps 2-4 - recovery readiness, apply, verify (2026-10-16)
+
+**Applied migrations: 0. Production writes: 0.** No prerequisite could be
+satisfied, so the sequence stopped at its first gate, by design.
+
+| Step | Required | Observed | Outcome |
+|---|---|---|---|
+| 2 | `SUPABASE_DB_URL` via secret-management | not present in the build environment | **BLOCKED** |
+| 2 | a recoverable backup (not just `BACKUP_CONFIRMED=yes`) | cannot be confirmed without the DB | **BLOCKED** |
+| 3 | apply the reviewed 13-set | nothing applied | **NOT ATTEMPTED** |
+| 4 | independent production verification | contract still reports 8 missing / 1 drift / 16 columns | **NOT READY (unchanged)** |
+
+Preflight on the real script, executed:
+
+```
+env -u SUPABASE_DB_URL bash scripts/apply_convergence_plan.sh   -> exit 2
+  ERROR: set SUPABASE_DB_URL (never echo it into logs or chat).
+SUPABASE_DB_URL=<redacted> bash scripts/apply_convergence_plan.sh -> exit 3
+  (refuses without an explicit backup acknowledgement)
+```
+
+The connection string was never echoed. No guard was bypassed, and no manual SQL
+was improvised - the correct behaviour for an unsatisfied prerequisite.
+
+## CL-13 - deployment control (2026-10-16, re-confirmed from allocation evidence)
+
+Jobs on `e8056d38`: **runner= (empty), steps=0, conclusion=failure** - the
+failure occurs *before* runner allocation, so it is a quota/allocation condition,
+never a test signal. `/actions/permissions` and `/users/.../settings/billing/actions`
+both return **403 Resource not accessible by integration**, so the quota figure
+itself is unreadable from this environment.
+
+**Material finding:** the authorized production promotion
+(`cloudflare-production.yml`) runs on `runs-on: ubuntu-24.04` - a *standard
+hosted* runner. The same exhaustion that blocks CI therefore also blocks the
+documented promotion path. Restoring CI and restoring deployment are **one
+blocker, not two**. No alternative no-cost route exists while quota is exhausted:
+self-hosted is unregistered, and Cloudflare Workers Builds (automatic Git
+deploys) is disabled by release policy.
+
 ## Release status — GO (with 2 named external blockers)
 
 Evidence supports the public surface, authentication entry, marketing
