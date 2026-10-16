@@ -21,6 +21,7 @@
 - Terms: https://avenize.com/terms
 - Comparisons: https://avenize.com/compare
 - Answers: https://avenize.com/answers
+- Who Avenize is for: https://avenize.com/answers/who-is-avenize-for
 - Alternatives: https://avenize.com/alternatives
 
 ## Feature pages
