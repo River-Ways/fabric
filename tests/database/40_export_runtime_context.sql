@@ -238,6 +238,17 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: Storage SELECT policy does not bind artifact reads to caller, export record, and current authority: %', v_policy;
   END IF;
   RAISE NOTICE 'ok: stored export Storage reads require a matching caller-owned record and current export authority';
+
+  SELECT count(*) INTO v_n FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'data_exports'
+    AND cmd = 'INSERT'
+    AND COALESCE(with_check, '') LIKE '%can_export_business_data%'
+    AND COALESCE(with_check, '') LIKE '%can_export_scoped_data%';
+  IF v_n <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: data_exports INSERT policy must separately authorize full backups and scoped exports';
+  END IF;
+  RAISE NOTICE 'ok: data_exports INSERT policy retains owner/admin full backups and scoped entity authorization';
 END
 $g6$;
 
