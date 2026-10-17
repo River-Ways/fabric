@@ -54,7 +54,29 @@ in a command literal, terminal transcript, repository file, or chat.
 
 Use a protected environment with the database URL injected as a secret. Write
 the archive outside the repository to a restricted directory with adequate
-free space. A custom-format archive is preferred:
+free space. A custom-format archive is preferred.
+
+#### Connection failure recovery (important for shared pooler)
+
+If the direct host `db.<project-ref>.supabase.co` does not resolve from an
+IPv4-only machine, copy the **Session pooler** connection string from the
+Supabase Dashboard's **Connect** panel. Do not invent the pooler hostname.
+
+The shared Supavisor pooler uses a different username from the direct endpoint:
+`postgres.<project-ref>`, not just `postgres`. Use the exact host copied from
+the dashboard and port `5432` (session mode). A connection attempt to a shared
+pooler with username `postgres` can fail even when the database password is
+correct. See the [official connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
+and [password-authentication troubleshooting](https://supabase.com/docs/guides/troubleshooting/fatal-password-authentication-failed).
+
+For `pg_dump` and migrations, Supabase recommends a direct connection where
+reachable. The session pooler is the IPv4 fallback. If authentication still
+fails after correcting the username, copy the connection details again and
+check the current database password; percent-encode reserved characters in a
+URI password. Never paste the URL or password into logs, GitHub, or chat.
+Test connectivity with a harmless version query before starting a dump, and
+only then run the backup commands below.
+
 
 ```sh
 set -eu
