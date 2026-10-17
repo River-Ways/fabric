@@ -110,10 +110,11 @@ export default function DataExportPage() {
   // Export permission is a server-side decision. Do not fetch rows first and
   // rely on a later data_exports INSERT policy to reject the export: by then
   // unauthorized data may already have been delivered to the browser.
-  async function assertScopedExportAllowed() {
+  async function assertScopedExportAllowed(entityType: string) {
     if (!staff?.business_id) throw new Error('Business membership required.')
     const { data, error } = await supabase.rpc('can_export_scoped_data', {
       p_business_id: staff.business_id,
+      p_entity_type: entityType,
     })
     if (error) {
       console.error('Scoped export authorization check failed:', error)
@@ -185,7 +186,16 @@ export default function DataExportPage() {
 
     // Legacy exports created before the server-side export path must still
     // pass the same role gate before any rows are fetched into the browser.
-    await assertScopedExportAllowed()
+    if (exportRecord.entity_type === 'all') {
+      const { data: allowed, error } = await supabase.rpc('can_export_business_data', {
+        p_business_id: staff.business_id,
+      })
+      if (error || allowed !== true) {
+        throw new Error('Full business backup requires owner or admin authority.')
+      }
+    } else {
+      await assertScopedExportAllowed(exportRecord.entity_type)
+    }
     const data = await fetchExportData(exportRecord.entity_type)
     if (data.length === 0) {
       alert('No data to export')
@@ -229,7 +239,7 @@ export default function DataExportPage() {
 
       // Authorization must succeed before any rows are read into the browser.
       // The database INSERT policy is a second boundary, not the first check.
-      await assertScopedExportAllowed()
+      await assertScopedExportAllowed(exportForm.entityType)
       // Fetch first: if the query fails, do not create a misleading export
       // record that can remain stuck in "processing" or appear empty/completed.
       const exportData = await fetchExportData(exportForm.entityType)
