@@ -13,6 +13,7 @@ CREATE POLICY data_exports_storage_read_current_authority ON storage.objects
       FROM public.data_exports de
       WHERE de.storage_path = name
         AND de.user_id = auth.uid()
+        AND de.status = 'completed'
         AND de.business_id IS NOT NULL
         AND (
           (de.entity_type = 'all' AND public.can_export_business_data(de.business_id))
@@ -32,6 +33,7 @@ BEGIN
       AND cmd = 'SELECT'
       AND COALESCE(qual, '') LIKE '%can_export_business_data%'
       AND COALESCE(qual, '') LIKE '%can_export_scoped_data%'
+      AND COALESCE(qual, '') LIKE '%completed%'
   ) THEN
     RAISE EXCEPTION 'stored export downloads lack current-authority Storage SELECT policy';
   END IF;
