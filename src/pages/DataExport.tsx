@@ -99,7 +99,7 @@ export default function DataExportPage() {
     setLoading(true)
 
     try {
-      const data = await getUserExports(50)
+      const data = await getUserExports(50, staff.business_id)
       setExports(data as ExportRecord[])
     } catch (e) {
       console.error('Failed to load exports:', e)
