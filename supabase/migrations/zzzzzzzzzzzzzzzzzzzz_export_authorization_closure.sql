@@ -213,6 +213,29 @@ $function$;
 REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid, text) TO authenticated;
 
+-- Rebind the record policies to the entity-aware helper as defense in depth.
+-- The UI check is for a helpful error; this policy is the database boundary.
+DROP POLICY IF EXISTS data_exports_insert ON public.data_exports;
+CREATE POLICY data_exports_insert ON public.data_exports
+  FOR INSERT
+  WITH CHECK (
+    user_id = auth.uid()
+    AND business_id IS NOT NULL
+    AND public.can_export_scoped_data(business_id, entity_type)
+  );
+
+DROP POLICY IF EXISTS data_exports_update ON public.data_exports;
+CREATE POLICY data_exports_update ON public.data_exports
+  FOR UPDATE
+  USING (
+    user_id = auth.uid()
+    AND public.can_export_scoped_data(business_id, entity_type)
+  )
+  WITH CHECK (
+    user_id = auth.uid()
+    AND public.can_export_scoped_data(business_id, entity_type)
+  );
+
 -- ---------- verify ----------
 DO $verify$
 DECLARE v_n integer;
