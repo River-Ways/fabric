@@ -132,4 +132,43 @@ BEGIN
 END
 $g3$;
 
+-- ---------- GROUP 4: no arbitrary business inference for multi-business users
+-- The trigger may infer business_id only for exactly one active membership.
+-- For a multi-business identity it must reject an omitted business_id rather
+-- than silently attaching the export record to an arbitrary tenant.
+DO $g4$
+DECLARE
+  v_raised boolean := false;
+BEGIN
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000006'); -- owner of A, staff of B
+
+  BEGIN
+    INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
+    VALUES (NULL, NULL, 'json', 'all');
+  EXCEPTION
+    WHEN check_violation THEN
+      v_raised := true;
+  END;
+
+  IF NOT v_raised THEN
+    RAISE EXCEPTION 'TEST FAIL: multi-business identity was allowed to infer an arbitrary export business';
+  END IF;
+  RAISE NOTICE 'ok: multi-business identity must explicitly choose a business for export';
+END
+$g4$;
+
+-- An explicit, valid membership must remain usable; the selected business is
+-- the one requested, not whichever membership happens to sort first.
+DO $g5$
+DECLARE
+  v_biz uuid := 'a0000000-0000-4000-8000-000000000002';
+  v_multi uuid := 'a0000000-0000-4000-8000-000000000006';
+BEGIN
+  PERFORM tests.set_claims(v_multi);
+  INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
+  VALUES (v_biz, v_multi, 'json', 'all');
+  RAISE NOTICE 'ok: explicit business selection remains usable for a multi-business identity';
+END
+$g5$;
+
 ROLLBACK;
