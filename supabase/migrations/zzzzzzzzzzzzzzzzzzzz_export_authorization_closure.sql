@@ -47,8 +47,7 @@ AS $function$
   FROM public.staff s
   WHERE s.user_id = p_user_id
     AND COALESCE(s.is_active, true)
-    AND COALESCE(s.active, true)
-  LIMIT 1;
+    AND COALESCE(s.active, true);
 $function$;
 
 -- RLS-facing wrappers. SECURITY DEFINER so they can read the resolver regardless
@@ -99,15 +98,27 @@ SECURITY DEFINER
 SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 DECLARE v_business_id uuid;
+  v_business_count integer;
 BEGIN
-  SELECT cs.business_id INTO v_business_id
-  FROM public.get_current_staff() cs
-  LIMIT 1;
-
   IF NEW.user_id IS NULL THEN
     NEW.user_id := auth.uid();
   END IF;
+
+  -- Never infer a tenant from an arbitrary membership row. A user may belong
+  -- to several businesses with different roles; require the caller to name the
+  -- business, or allow inference only when exactly one active membership exists.
   IF NEW.business_id IS NULL THEN
+    SELECT min(cs.business_id::text)::uuid, count(DISTINCT cs.business_id)
+      INTO v_business_id, v_business_count
+      FROM public.get_current_staff() cs;
+    IF v_business_id IS NULL THEN
+      RAISE EXCEPTION 'business_id is required for export records'
+        USING ERRCODE = '23514';
+    END IF;
+    IF v_business_count <> 1 THEN
+      RAISE EXCEPTION 'business_id is required when a user belongs to multiple businesses'
+        USING ERRCODE = '23514';
+    END IF;
     NEW.business_id := v_business_id;
   END IF;
   RETURN NEW;
