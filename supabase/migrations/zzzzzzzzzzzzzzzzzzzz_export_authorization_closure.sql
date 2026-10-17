@@ -47,8 +47,7 @@ AS $function$
   FROM public.staff s
   WHERE s.user_id = p_user_id
     AND COALESCE(s.is_active, true)
-    AND COALESCE(s.active, true)
-  LIMIT 1;
+    AND COALESCE(s.active, true);
 $function$;
 
 -- RLS-facing wrappers. SECURITY DEFINER so they can read the resolver regardless
@@ -99,15 +98,27 @@ SECURITY DEFINER
 SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 DECLARE v_business_id uuid;
+  v_business_count integer;
 BEGIN
-  SELECT cs.business_id INTO v_business_id
-  FROM public.get_current_staff() cs
-  LIMIT 1;
-
   IF NEW.user_id IS NULL THEN
     NEW.user_id := auth.uid();
   END IF;
+
+  -- Never infer a tenant from an arbitrary membership row. A user may belong
+  -- to several businesses with different roles; require the caller to name the
+  -- business, or allow inference only when exactly one active membership exists.
   IF NEW.business_id IS NULL THEN
+    SELECT min(cs.business_id::text)::uuid, count(DISTINCT cs.business_id)
+      INTO v_business_id, v_business_count
+      FROM public.get_current_staff() cs;
+    IF v_business_id IS NULL THEN
+      RAISE EXCEPTION 'business_id is required for export records'
+        USING ERRCODE = '23514';
+    END IF;
+    IF v_business_count <> 1 THEN
+      RAISE EXCEPTION 'business_id is required when a user belongs to multiple businesses'
+        USING ERRCODE = '23514';
+    END IF;
     NEW.business_id := v_business_id;
   END IF;
   RETURN NEW;
@@ -165,6 +176,66 @@ AS $function$
   ORDER BY c.table_name;
 $function$;
 
+-- Entity-level scoped export authority. The one-argument helper above is retained
+-- for data_exports record RLS; it is NOT sufficient authorization to read rows.
+-- This function mirrors canExport(role, module) in src/lib/permissions.ts:
+-- explicit 'export' permission OR module 'manage' permission grants export.
+-- Unknown entity types deliberately return false.
+CREATE OR REPLACE FUNCTION public.can_export_scoped_data(
+  p_business_id uuid,
+  p_entity_type text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT COALESCE(bool_or(
+    CASE
+      -- Owners/admins have business-wide data authority, including all known
+      -- entity exports. Managers receive only the explicit export permissions
+      -- in the canonical matrix; "manage" on tasks/staff/projects is not an
+      -- implicit grant to export those sensitive datasets.
+      WHEN p_entity_type NOT IN (
+        'contacts','tasks','staff','invoices','quotes','projects',
+        'payments','inventory','documents'
+      ) THEN false
+      WHEN a.role IN ('owner','admin') THEN true
+      WHEN a.role = 'manager' AND p_entity_type IN ('invoices','quotes','payments') THEN true
+      ELSE false
+    END
+  ), false)
+  FROM public.export_authority_for_user(auth.uid()) a
+  WHERE a.business_id = p_business_id;
+$function$;
+
+REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid, text) TO authenticated;
+
+-- Rebind the record policies to the entity-aware helper as defense in depth.
+-- The UI check is for a helpful error; this policy is the database boundary.
+DROP POLICY IF EXISTS data_exports_insert ON public.data_exports;
+CREATE POLICY data_exports_insert ON public.data_exports
+  FOR INSERT
+  WITH CHECK (
+    user_id = auth.uid()
+    AND business_id IS NOT NULL
+    AND public.can_export_scoped_data(business_id, entity_type)
+  );
+
+DROP POLICY IF EXISTS data_exports_update ON public.data_exports;
+CREATE POLICY data_exports_update ON public.data_exports
+  FOR UPDATE
+  USING (
+    user_id = auth.uid()
+    AND public.can_export_scoped_data(business_id, entity_type)
+  )
+  WITH CHECK (
+    user_id = auth.uid()
+    AND public.can_export_scoped_data(business_id, entity_type)
+  );
+
 -- ---------- verify ----------
 DO $verify$
 DECLARE v_n integer;
@@ -173,8 +244,10 @@ BEGIN
    WHERE proname IN ('export_authority_for_user','can_export_business_data',
                      'can_export_scoped_data','data_exports_default_owner')
      AND prosecdef;
-  IF v_n <> 4 THEN
-    RAISE EXCEPTION 'export authority helpers missing or not SECURITY DEFINER (% found)', v_n;
+  -- Count both overloads of can_export_scoped_data: the legacy one-argument
+  -- record-policy wrapper and the two-argument entity-aware authorization.
+  IF v_n <> 5 THEN
+    RAISE EXCEPTION 'export authority helpers missing or not SECURITY DEFINER (% found; expected 5 including both scoped overloads)', v_n;
   END IF;
 
   IF EXISTS (
