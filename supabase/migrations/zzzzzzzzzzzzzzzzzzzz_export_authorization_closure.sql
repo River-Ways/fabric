@@ -176,6 +176,40 @@ AS $function$
   ORDER BY c.table_name;
 $function$;
 
+-- Entity-level scoped export authority. The one-argument helper above is retained
+-- for data_exports record RLS; it is NOT sufficient authorization to read rows.
+-- This function mirrors canExport(role, module) in src/lib/permissions.ts:
+-- explicit 'export' permission OR module 'manage' permission grants export.
+-- Unknown entity types deliberately return false.
+CREATE OR REPLACE FUNCTION public.can_export_scoped_data(
+  p_business_id uuid,
+  p_entity_type text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT COALESCE(bool_or(
+    CASE
+      WHEN p_entity_type = 'contacts' THEN a.role = 'owner'
+      WHEN p_entity_type = 'tasks' THEN a.role = ANY (ARRAY['owner','admin','manager','team_lead'])
+      WHEN p_entity_type = 'staff' THEN a.role = ANY (ARRAY['owner','admin','manager'])
+      WHEN p_entity_type IN ('invoices','quotes','payments') THEN a.role = ANY (ARRAY['owner','admin','manager'])
+      WHEN p_entity_type = 'projects' THEN a.role = ANY (ARRAY['owner','admin','manager'])
+      WHEN p_entity_type = 'inventory' THEN a.role = ANY (ARRAY['owner','admin'])
+      WHEN p_entity_type = 'documents' THEN a.role = ANY (ARRAY['owner','admin'])
+      ELSE false
+    END
+  ), false)
+  FROM public.export_authority_for_user(auth.uid()) a
+  WHERE a.business_id = p_business_id;
+$function$;
+
+REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid, text) TO authenticated;
+
 -- ---------- verify ----------
 DO $verify$
 DECLARE v_n integer;
