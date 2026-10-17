@@ -20,6 +20,7 @@ interface ExportRecord {
   completed_at: string
   download_count: number
   expires_at: string
+  business_id?: string | null
   storage_path?: string | null
 }
 
@@ -98,12 +99,30 @@ export default function DataExportPage() {
     setLoading(true)
 
     try {
-      const data = await getUserExports(50)
+      const data = await getUserExports(50, staff.business_id)
       setExports(data as ExportRecord[])
     } catch (e) {
       console.error('Failed to load exports:', e)
     } finally {
       setLoading(false)
+    }
+  }
+
+  // Export permission is a server-side decision. Do not fetch rows first and
+  // rely on a later data_exports INSERT policy to reject the export: by then
+  // unauthorized data may already have been delivered to the browser.
+  async function assertScopedExportAllowed(entityType: string) {
+    if (!staff?.business_id) throw new Error('Business membership required.')
+    const { data, error } = await supabase.rpc('can_export_scoped_data', {
+      p_business_id: staff.business_id,
+      p_entity_type: entityType,
+    })
+    if (error) {
+      console.error('Scoped export authorization check failed:', error)
+      throw new Error('Export authorization could not be verified. Please try again later.')
+    }
+    if (data !== true) {
+      throw new Error('Your role does not have permission to export this business data.')
     }
   }
 
@@ -119,16 +138,16 @@ export default function DataExportPage() {
       const out: Record<string, any>[] = []
       for (const opt of ENTITY_OPTIONS) {
         if (!opt.table) continue
-        try {
-          const { data } = await supabase
-            .from(opt.table)
-            .select('*')
-            .eq('business_id', staff.business_id)
-            .limit(10000)
-          for (const row of data || []) out.push({ __entity: opt.value, ...row })
-        } catch (e) {
-          console.error(`Full backup: skipped ${opt.table}`, e)
+        const { data, error } = await supabase
+          .from(opt.table)
+          .select('*')
+          .eq('business_id', staff.business_id)
+          .limit(10000)
+        if (error) {
+          console.error(`Full backup query failed for ${opt.table}`, error)
+          throw new Error(`Export query failed for ${opt.table}; no export was produced.`)
         }
+        for (const row of data || []) out.push({ __entity: opt.value, ...row })
       }
       return out
     }
@@ -146,13 +165,30 @@ export default function DataExportPage() {
       return data || []
     } catch (e) {
       console.error('Failed to fetch data:', e)
-      return []
+      throw new Error('Export query failed; no export was produced.')
     }
   }
 
   // Handle download of completed export
   async function handleDownload(exportRecord: ExportRecord) {
     if (!staff?.business_id) return
+
+    // A stored artifact must be authorized at download time too. Records may
+    // outlive a role change or business switch, so never rely on the permission
+    // check that happened when the export was created.
+    if (!exportRecord.business_id || exportRecord.business_id !== staff.business_id) {
+      throw new Error('This export does not belong to the currently selected business.')
+    }
+    if (exportRecord.entity_type === 'all') {
+      const { data: allowed, error } = await supabase.rpc('can_export_business_data', {
+        p_business_id: staff.business_id,
+      })
+      if (error || allowed !== true) {
+        throw new Error('Full business backup requires current owner or admin authority.')
+      }
+    } else {
+      await assertScopedExportAllowed(exportRecord.entity_type)
+    }
 
     if (exportRecord.storage_path) {
       const { data, error } = await supabase.storage
@@ -166,7 +202,18 @@ export default function DataExportPage() {
       return
     }
 
-    // Legacy exports created before the server-side export path.
+    // Legacy exports created before the server-side export path must still
+    // pass the same role gate before any rows are fetched into the browser.
+    if (exportRecord.entity_type === 'all') {
+      const { data: allowed, error } = await supabase.rpc('can_export_business_data', {
+        p_business_id: staff.business_id,
+      })
+      if (error || allowed !== true) {
+        throw new Error('Full business backup requires owner or admin authority.')
+      }
+    } else {
+      await assertScopedExportAllowed(exportRecord.entity_type)
+    }
     const data = await fetchExportData(exportRecord.entity_type)
     if (data.length === 0) {
       alert('No data to export')
@@ -208,7 +255,13 @@ export default function DataExportPage() {
         return
       }
 
-      // Scoped exports retain the existing entity-specific flow.
+      // Authorization must succeed before any rows are read into the browser.
+      // The database INSERT policy is a second boundary, not the first check.
+      await assertScopedExportAllowed(exportForm.entityType)
+      // Fetch first: if the query fails, do not create a misleading export
+      // record that can remain stuck in "processing" or appear empty/completed.
+      const exportData = await fetchExportData(exportForm.entityType)
+
       const { data, error } = await supabase
         .from('data_exports')
         .insert({
@@ -223,8 +276,6 @@ export default function DataExportPage() {
         .single()
 
       if (error) throw error
-
-      const exportData = await fetchExportData(exportForm.entityType)
       const timestamp = new Date().toISOString().split('T')[0]
       const filename = `${exportForm.entityType}_export_${timestamp}`
 
