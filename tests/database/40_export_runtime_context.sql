@@ -39,6 +39,7 @@ DECLARE
   v_owner uuid := 'a0000000-0000-4000-8000-000000000004';
   v_staff uuid := 'a0000000-0000-4000-8000-000000000005';
   v_multi uuid := 'a0000000-0000-4000-8000-000000000006';
+  v_manager uuid := 'a0000000-0000-4000-8000-000000000007';
 BEGIN
   INSERT INTO public.organizations (id, name) VALUES (v_org, 'ExportRuntimeOrg')
     ON CONFLICT (id) DO NOTHING;
@@ -49,6 +50,7 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, active, is_active) VALUES
     ('a0000000-0000-4000-8000-00000000000a', v_biz,  v_owner, 'Runtime Owner', 'runtime.owner@probe.test', 'owner', true, true),
     ('a0000000-0000-4000-8000-00000000000b', v_biz,  v_staff, 'Runtime Staff', 'runtime.staff@probe.test', 'staff', true, true),
+    ('a0000000-0000-4000-8000-00000000000e', v_biz, v_manager, 'Runtime Manager', 'runtime.manager@probe.test', 'manager', true, true),
     -- one identity, two memberships: owner of biz, plain staff of biz2
     ('a0000000-0000-4000-8000-00000000000c', v_biz,  v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'owner', true, true),
     ('a0000000-0000-4000-8000-00000000000d', v_biz2, v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'staff', true, true)
@@ -80,6 +82,21 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: plain staff was granted business export authority';
   END IF;
   RAISE NOTICE 'ok: plain staff is denied business export authority';
+
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000007'); -- manager
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'invoices') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was denied an explicitly exportable invoices module';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'inventory') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was granted inventory export without canonical export/manage permission';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'unknown_entity') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: unknown entity type was not denied by default';
+  END IF;
+  RAISE NOTICE 'ok: entity-level permissions allow invoices, deny inventory, and fail closed for unknown types';
 END
 $g1$;
 
