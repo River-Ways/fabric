@@ -108,6 +108,10 @@ SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SELECT tests.assert_results_eq(
   'SELECT public.can_export_business_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')::text',
   ARRAY['true'], 'owner is authorized for a business-wide export');
+SELECT tests.assert_allowed(
+  'INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''11111111-1111-1111-1111-111111111111'', ''json'', ''all'')',
+  'owner can create a full-backup export record');
 
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_results_eq(
@@ -169,6 +173,10 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   'SELECT public.can_export_business_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')::text',
   ARRAY['false'], 'manager is NOT authorized for a business-wide export');
+SELECT tests.assert_denied(
+  'INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''44444444-4444-4444-4444-444444444444'', ''json'', ''all'')',
+  'manager cannot create a full-backup export record');
 SELECT tests.assert_allowed(
   'INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
    VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''44444444-4444-4444-4444-444444444444'', ''json'', ''invoices'')',
