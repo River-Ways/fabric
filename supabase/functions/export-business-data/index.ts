@@ -103,7 +103,7 @@ async function handle(req: Request): Promise<Response> {
     body = {};
   }
   const requestedBusinessId = typeof body.businessId === "string" ? body.businessId : null;
-  if (!requestedBusinessId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
+  if (!requestedBusinessId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
     return Response.json({ ok: false, error: "business_id_required" }, { status: 400 });
   }
 
