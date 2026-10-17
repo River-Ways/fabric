@@ -76,12 +76,24 @@ BEGIN
   END IF;
   RAISE NOTICE 'ok: an authenticated owner holds business export authority';
 
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'all') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: an owner was denied the explicit full-backup record type';
+  END IF;
+  RAISE NOTICE 'ok: owner may authorize the explicit full-backup record type';
+
   PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000005'); -- staff
   SELECT public.can_export_business_data('a0000000-0000-4000-8000-000000000002') INTO v_ok;
   IF v_ok IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: plain staff was granted business export authority';
   END IF;
   RAISE NOTICE 'ok: plain staff is denied business export authority';
+
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'all') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: plain staff was granted full-backup authority';
+  END IF;
+  RAISE NOTICE 'ok: plain staff is denied the full-backup record type';
 
   PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000007'); -- manager
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'invoices') INTO v_ok;
@@ -100,6 +112,11 @@ BEGIN
   IF v_ok IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: unknown entity type was not denied by default';
   END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'all') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was granted full-backup authority';
+  END IF;
+  RAISE NOTICE 'ok: manager is denied full backup';
   RAISE NOTICE 'ok: entity-level permissions allow invoices, deny inventory, and fail closed for unknown types';
 END
 $g1$;
