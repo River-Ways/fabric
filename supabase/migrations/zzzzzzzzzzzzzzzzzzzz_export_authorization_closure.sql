@@ -193,16 +193,14 @@ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
   SELECT COALESCE(bool_or(
     CASE
-      -- Owners/admins have business-wide data authority, including all known
-      -- entity exports. Managers receive only the explicit export permissions
-      -- in the canonical matrix; "manage" on tasks/staff/projects is not an
-      -- implicit grant to export those sensitive datasets.
-      WHEN p_entity_type NOT IN (
-        'contacts','tasks','staff','invoices','quotes','projects',
-        'payments','inventory','documents'
-      ) THEN false
-      WHEN a.role IN ('owner','admin') THEN true
-      WHEN a.role = 'manager' AND p_entity_type IN ('invoices','quotes','payments') THEN true
+      -- Scoped exports follow explicit canExport(role, module) permissions,
+      -- not role rank or "manage" access. The current export UI's invoices,
+      -- quotes and payments are the invoice/finance export family. Contacts,
+      -- tasks, staff, projects, inventory and documents have no explicit
+      -- canExport permission in the canonical matrix and are denied here even
+      -- to owner/admin; those roles use the separate full-backup authority.
+      WHEN p_entity_type NOT IN ('invoices','quotes','payments') THEN false
+      WHEN a.role IN ('owner','admin','manager') THEN true
       ELSE false
     END
   ), false)
