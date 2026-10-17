@@ -21,8 +21,10 @@
 -- Authority model (derived from the existing client matrix in
 -- src/lib/permissions.ts, not invented):
 --   * Full business-wide backup  -> owner, admin.
---   * Entity-scoped export       -> owner, admin, manager.
---   `team_lead` and `staff` hold no `export` permission on any module.
+--   * Entity-scoped export       -> follows canExport(role, module) in
+--     src/lib/permissions.ts: explicit 'export' OR 'manage' grants access.
+--     Entity aliases are mapped to canonical modules in the entity-aware helper.
+--   * Full business-wide backup remains owner/admin only.
 
 -- ---------- one authoritative authority resolver ----------
 -- Takes an explicit user id because the Edge Function runs with the service-role
