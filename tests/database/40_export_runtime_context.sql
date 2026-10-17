@@ -251,7 +251,8 @@ BEGIN
   IF position('can_export_business_data' in v_policy) = 0
      OR position('can_export_scoped_data' in v_policy) = 0
      OR position('data_exports' in v_policy) = 0
-     OR position('auth.uid' in v_policy) = 0 THEN
+     OR position('auth.uid' in v_policy) = 0
+     OR position('completed' in v_policy) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: Storage SELECT policy does not bind artifact reads to caller, export record, and current authority: %', v_policy;
   END IF;
   RAISE NOTICE 'ok: stored export Storage reads require a matching caller-owned record and current export authority';
