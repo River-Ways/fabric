@@ -103,6 +103,9 @@ async function handle(req: Request): Promise<Response> {
     body = {};
   }
   const requestedBusinessId = typeof body.businessId === "string" ? body.businessId : null;
+  if (!requestedBusinessId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
+    return Response.json({ ok: false, error: "business_id_required" }, { status: 400 });
+  }
 
   const { data: membershipRows, error: membershipError } = await userClient
     .from("staff")
@@ -115,7 +118,7 @@ async function handle(req: Request): Promise<Response> {
   }
 
   const memberBusinessIds = (membershipRows ?? []).map((r: { business_id: string }) => r.business_id);
-  const businessId = requestedBusinessId ?? memberBusinessIds[0] ?? staff.business_id;
+  const businessId = requestedBusinessId;
 
   if (!memberBusinessIds.includes(businessId)) {
     return Response.json({ ok: false, error: "not_a_member_of_business" }, { status: 403 });
