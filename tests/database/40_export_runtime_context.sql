@@ -40,6 +40,7 @@ DECLARE
   v_staff uuid := 'a0000000-0000-4000-8000-000000000005';
   v_multi uuid := 'a0000000-0000-4000-8000-000000000006';
   v_manager uuid := 'a0000000-0000-4000-8000-000000000007';
+  v_team_lead uuid := 'a0000000-0000-4000-8000-000000000008';
 BEGIN
   INSERT INTO public.organizations (id, name) VALUES (v_org, 'ExportRuntimeOrg')
     ON CONFLICT (id) DO NOTHING;
@@ -51,6 +52,7 @@ BEGIN
     ('a0000000-0000-4000-8000-00000000000a', v_biz,  v_owner, 'Runtime Owner', 'runtime.owner@probe.test', 'owner', true, true),
     ('a0000000-0000-4000-8000-00000000000b', v_biz,  v_staff, 'Runtime Staff', 'runtime.staff@probe.test', 'staff', true, true),
     ('a0000000-0000-4000-8000-00000000000e', v_biz, v_manager, 'Runtime Manager', 'runtime.manager@probe.test', 'manager', true, true),
+    ('a0000000-0000-4000-8000-00000000000f', v_biz, v_team_lead, 'Runtime Team Lead', 'runtime.teamlead@probe.test', 'team_lead', true, true),
     -- one identity, two memberships: owner of biz, plain staff of biz2
     ('a0000000-0000-4000-8000-00000000000c', v_biz,  v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'owner', true, true),
     ('a0000000-0000-4000-8000-00000000000d', v_biz2, v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'staff', true, true)
@@ -127,6 +129,16 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: owner was denied explicit invoice export permission';
   END IF;
   RAISE NOTICE 'ok: owner scoped exports follow explicit module permissions';
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000008'); -- team lead
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'tasks') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: team_lead task manage permission did not grant canExport';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'projects') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: team_lead project edit permission was incorrectly treated as export permission';
+  END IF;
+  RAISE NOTICE 'ok: team_lead can export managed tasks but not projects without export/manage permission';
 END
 $g1$;
 
