@@ -1,5 +1,7 @@
 name: Avenize Free Self-Hosted Certification
 
+# Manual-only: this workflow executes trusted repository code on a machine
+# controlled by the repository owner. Never add pull_request or fork triggers.
 on:
   workflow_dispatch:
 
@@ -8,58 +10,64 @@ permissions:
 
 concurrency:
   group: avenize-free-self-hosted-certification
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  runner-smoke:
-    # This lane intentionally uses the user's own runner so it consumes
-    # no GitHub-hosted Actions minutes. Keep it manual-only and use it only
-    # for trusted repository code.
-    runs-on: [self-hosted, avenize-free]
-    timeout-minutes: 30
+  certify:
+    # Windows is intentional: the documented zero-cost runner is the owner's
+    # Windows x64 machine, and PowerShell is available without extra installs.
+    # The custom label prevents unrelated self-hosted machines from matching.
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 90
     steps:
-      - name: Checkout
+      - name: Checkout trusted repository revision
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Runtime and repository smoke
+      - name: Setup Node from repository version
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Report runner allocation
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Write-Host "Runner: $env:RUNNER_NAME"
-          Write-Host "OS: $env:RUNNER_OS"
+          Write-Host "AVENIZE_RUNNER_NAME=$env:RUNNER_NAME"
+          Write-Host "AVENIZE_RUNNER_OS=$env:RUNNER_OS"
+          Write-Host "AVENIZE_RUNNER_ARCH=$env:RUNNER_ARCH"
           node --version
           npm --version
-          npm ci --ignore-scripts --no-audit --no-fund
+          if ($env:RUNNER_OS -ne "Windows") { throw "Expected the documented Windows self-hosted runner." }
 
-          node --check scripts/ads-readiness-gate.mjs
-          node --check scripts/payment-production-proof.mjs
-          node --check scripts/run-production-auth-funnel.mjs
-          node --check scripts/verify-cloudflare-production.mjs
-          node --check scripts/store-readiness.mjs
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
 
-          $required = @(
-            "package.json",
-            "scripts/ads-readiness-gate.mjs",
-            "scripts/payment-production-proof.mjs",
-            "scripts/run-production-auth-funnel.mjs",
-            "scripts/verify-cloudflare-production.mjs",
-            "scripts/store-readiness.mjs",
-            ".github/workflows/production-evidence.yml",
-            ".github/workflows/mobile-signed-release.yml",
-            ".github/workflows/free-security-certification.yml",
-            ".github/workflows/production-browser-certification.yml",
-            ".github/workflows/mobile-maestro-certification.yml",
-            ".github/workflows/performance-certification.yml",
-            ".maestro/smoke.yaml",
-            "tests/performance/production-smoke.js"
-          )
+      - name: TypeScript typecheck
+        run: npm run typecheck
 
-          foreach ($path in $required) {
-            if (-not (Test-Path $path)) {
-              throw "Required certification file is missing: $path"
-            }
-          }
+      - name: Lint
+        run: npm run lint
 
-          Write-Host "AVENIZE FREE SELF-HOSTED RUNNER: PASS"
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Localization catalog gate
+        run: npm run avenize:localization:gate
+
+      - name: Localization formatting gate
+        run: npm run avenize:localization:format-gate
+
+      - name: Production build and build-time security gates
+        run: npm run build
+
+      - name: Certification evidence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
+          Write-Host "Commit: $env:GITHUB_SHA"
+          Write-Host "Runner: $env:RUNNER_NAME"
+          Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"
