@@ -100,7 +100,21 @@ BEGIN
   IF v_ok IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: unknown entity type was not denied by default';
   END IF;
-  RAISE NOTICE 'ok: entity-level permissions allow invoices, deny inventory, and fail closed for unknown types';
+  RAISE NOTICE 'ok: entity-level permissions allow invoice-family exports and deny ungranted modules';
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000004'); -- owner
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'tasks') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: owner was granted scoped task export without canonical export permission';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'staff') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: owner was granted scoped staff export without canonical export permission';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'invoices') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: owner was denied explicit invoice export permission';
+  END IF;
+  RAISE NOTICE 'ok: owner scoped exports follow explicit module permissions';
 END
 $g1$;
 
