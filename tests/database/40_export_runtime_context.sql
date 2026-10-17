@@ -193,3 +193,31 @@ END
 $g5$;
 
 ROLLBACK;
+
+-- ---------- GROUP 6: stored artifact reads must use current export authority
+-- Storage is a separate API boundary: checking permission only in DataExport.tsx
+-- is insufficient because authenticated clients can call Storage directly.
+DO $g6$
+DECLARE
+  v_policy text;
+BEGIN
+  SELECT qual INTO v_policy
+  FROM pg_policies
+  WHERE schemaname = 'storage'
+    AND tablename = 'objects'
+    AND policyname = 'data_exports_storage_read_current_authority'
+    AND cmd = 'SELECT';
+
+  IF v_policy IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: data-exports Storage SELECT policy is missing';
+  END IF;
+  IF position('can_export_business_data' in v_policy) = 0
+     OR position('can_export_scoped_data' in v_policy) = 0
+     OR position('data_exports' in v_policy) = 0
+     OR position('auth.uid' in v_policy) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: Storage SELECT policy does not bind artifact reads to caller, export record, and current authority: %', v_policy;
+  END IF;
+  RAISE NOTICE 'ok: stored export Storage reads require a matching caller-owned record and current export authority';
+END
+$g6$;
+
