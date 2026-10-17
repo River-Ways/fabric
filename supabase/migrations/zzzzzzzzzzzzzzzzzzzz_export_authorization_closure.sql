@@ -220,7 +220,11 @@ CREATE POLICY data_exports_insert ON public.data_exports
   WITH CHECK (
     user_id = auth.uid()
     AND business_id IS NOT NULL
-    AND public.can_export_scoped_data(business_id, entity_type)
+    AND (
+      (entity_type = 'all' AND public.can_export_business_data(business_id))
+      OR
+      (entity_type <> 'all' AND public.can_export_scoped_data(business_id, entity_type))
+    )
   );
 
 DROP POLICY IF EXISTS data_exports_update ON public.data_exports;
@@ -228,11 +232,19 @@ CREATE POLICY data_exports_update ON public.data_exports
   FOR UPDATE
   USING (
     user_id = auth.uid()
-    AND public.can_export_scoped_data(business_id, entity_type)
+    AND (
+      (entity_type = 'all' AND public.can_export_business_data(business_id))
+      OR
+      (entity_type <> 'all' AND public.can_export_scoped_data(business_id, entity_type))
+    )
   )
   WITH CHECK (
     user_id = auth.uid()
-    AND public.can_export_scoped_data(business_id, entity_type)
+    AND (
+      (entity_type = 'all' AND public.can_export_business_data(business_id))
+      OR
+      (entity_type <> 'all' AND public.can_export_scoped_data(business_id, entity_type))
+    )
   );
 
 -- ---------- verify ----------
@@ -252,9 +264,12 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
      WHERE schemaname='public' AND tablename='data_exports' AND cmd='INSERT'
-       AND COALESCE(with_check,'') NOT LIKE '%can_export_scoped_data%'
+       AND (
+         COALESCE(with_check,'') NOT LIKE '%can_export_scoped_data%'
+         OR COALESCE(with_check,'') NOT LIKE '%can_export_business_data%'
+       )
   ) THEN
-    RAISE EXCEPTION 'a data_exports INSERT policy does not enforce export authority';
+    RAISE EXCEPTION 'a data_exports INSERT policy does not enforce both full-backup and scoped export authority';
   END IF;
 
   SELECT count(*) INTO v_n FROM pg_policies
