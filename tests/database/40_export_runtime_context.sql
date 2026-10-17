@@ -220,6 +220,7 @@ $g5$;
 DO $g6$
 DECLARE
   v_policy text;
+  v_n integer;
 BEGIN
   SELECT qual INTO v_policy
   FROM pg_policies
