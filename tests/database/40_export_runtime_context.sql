@@ -89,20 +89,20 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: manager was denied an explicitly exportable invoices module';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'tasks') INTO v_ok;
-  IF v_ok IS NOT FALSE THEN
-    RAISE EXCEPTION 'TEST FAIL: manager was granted task export merely because the role can manage tasks';
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager task manage permission did not grant canExport, contrary to hasPermission()';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'inventory') INTO v_ok;
   IF v_ok IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: manager was granted inventory export without canonical export/manage permission';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'quotes') INTO v_ok;
-  IF v_ok IS NOT FALSE THEN
-    RAISE EXCEPTION 'TEST FAIL: manager was granted quote export without an explicit canonical module mapping';
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice-module export permission was not applied to quote export';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'payments') INTO v_ok;
-  IF v_ok IS NOT FALSE THEN
-    RAISE EXCEPTION 'TEST FAIL: manager was granted payment export without an explicit canonical module mapping';
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice-module export permission was not applied to payment export';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'unknown_entity') INTO v_ok;
   IF v_ok IS NOT FALSE THEN
@@ -111,12 +111,16 @@ BEGIN
   RAISE NOTICE 'ok: entity-level permissions allow invoice-family exports and deny ungranted modules';
   PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000004'); -- owner
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'tasks') INTO v_ok;
-  IF v_ok IS NOT FALSE THEN
-    RAISE EXCEPTION 'TEST FAIL: owner was granted scoped task export without canonical export permission';
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: owner task manage permission did not grant canExport';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'staff') INTO v_ok;
-  IF v_ok IS NOT FALSE THEN
-    RAISE EXCEPTION 'TEST FAIL: owner was granted scoped staff export without canonical export permission';
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: owner staff manage permission did not grant canExport';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'contacts') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: owner clients manage permission did not grant contact export';
   END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'invoices') INTO v_ok;
   IF v_ok IS NOT TRUE THEN
