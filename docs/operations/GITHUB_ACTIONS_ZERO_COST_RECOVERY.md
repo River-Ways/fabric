@@ -6,38 +6,46 @@
 
 See `CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md`. The account's included allowance reached 2,000/2,000 minutes while the spending limit was $0. Jobs then showed `runner_id=0` and zero steps. A job with zero steps never ran the repository's code, so its red conclusion is not a test result.
 
-The trigger was excessive runner demand:
-- the former five-minute platform workflow could start 288 runs/day;
-- multiple workflows independently ran dependency installation, type checking, or unit tests on the same push;
-- scheduled production gates duplicated checks already run by database/edge cron or push/PR events.
+The repository-side mitigations already landed:
+- Duplicate `free-ci-proof.yml` and `runner-smoke.yml` workflows are manual-only.
+- Scheduled production/control-plane backstops were reduced to avoid unnecessary runner burn.
+- The schedule burn-budget guard remains enabled.
+- Canonical CI, security, UX, and deployment gates have not been marked passed or weakened.
 
-## What repository changes can and cannot do
+## What repository changes cannot do
 
-Repository changes cannot restore GitHub-hosted minutes before the allowance resets, change account billing, or register a runner. Do not increase the spending limit for this recovery: the intended path is $0 spend.
+Repository changes cannot restore GitHub-hosted minutes before the allowance resets, change account billing, or register a runner. Do not increase the spending limit or purchase an upgrade for this recovery. The intended path is $0 spend.
 
-This change reduces avoidable usage:
-- `free-ci-proof.yml` and `runner-smoke.yml` are manual-only diagnostics instead of duplicating checks on every push to `main`;
-- the live control-plane sweep and platform-ops Actions backstop are daily; frequent health monitoring remains in database `pg_cron`;
-- the normal CI, UX, security, and deployment gates are not weakened or marked successful.
+## Immediate zero-cost runner setup (Windows x64)
 
-## Immediate zero-cost runner path
+The repository now contains a manual-only certification workflow that runs actual typecheck, lint, unit, localization, and production-build checks on the owner-controlled runner. The runner must be registered and online first; it cannot be registered by a repository commit.
 
-A self-hosted runner must be installed and online on a machine you control. It is not possible to register it from a repository commit: GitHub generates a short-lived registration token in the repository settings, and the runner must remain online to execute jobs.
+1. On a machine you control that can remain powered on and connected, open **Repository → Settings → Actions → Runners → New self-hosted runner**.
+2. Select **Windows x64** and follow the exact current commands GitHub shows to download and configure the runner. Registration tokens are short-lived: never paste them into ChatGPT, a ticket, source code, or logs.
+3. During runner configuration, add the custom label `avenize-free`. Keep GitHub's default `self-hosted`, `Windows`, and `X64` labels. The workflow deliberately targets all four labels.
+4. Install the Node.js version recorded in `.nvmrc` if the workflow's `actions/setup-node` step cannot obtain it. Ensure the machine has enough free disk space for npm dependencies and the build.
+5. Run the runner as a dedicated service account with minimal local privileges where practical. Keep the machine updated, do not use it for unrelated workloads, and do not allow untrusted pull-request or fork code to execute on it. The workflow is deliberately `workflow_dispatch`-only.
+6. Open **Actions → Avenize Free Self-Hosted Certification → Run workflow** on a trusted revision. The run must allocate a real runner, execute all steps, and finish successfully. A queued job or a job with `runner_id=0` is not evidence of recovery.
 
-1. Open **Repository → Settings → Actions → Runners → New self-hosted runner**.
-2. Choose Linux x64 on a dedicated Ubuntu machine (or Ubuntu under WSL2 on a machine that stays powered on). Follow the exact commands GitHub displays for the current runner release; do not reuse an old token or paste it into a commit/chat.
-3. Add the custom label `avenize-free`. Install Node.js matching `.nvmrc`, Python 3.12, Deno v2, PostgreSQL client, Docker Engine (needed by jobs using service containers), and Playwright browser dependencies as required by the workflows.
-4. Keep the runner service running and online. Do not use this machine for unrelated workloads. Do not expose the runner to untrusted fork pull requests; a self-hosted runner executes repository code with the machine's privileges.
-5. Run **Actions → Avenize Free Self-Hosted Certification → Run workflow**. It must complete with real steps and a positive runner ID. This certifies only the runner smoke lane, not the full CI or production state.
-6. Once the runner is online, migrate appropriate Linux CI jobs to an explicitly labelled self-hosted lane in a separate reviewed change. Keep live production promotion manual and do not change billing or security policy to force a green status.
+## What the certification actually proves
+
+The workflow runs:
+- locked dependency installation (`npm ci`);
+- TypeScript typecheck;
+- lint;
+- unit tests;
+- localization catalog and formatting gates;
+- production build, including the build-time security checks.
+
+This is meaningful zero-cost local CI evidence, but it does not by itself certify PostgreSQL production recovery, production RLS, live Cloudflare routing, deployment promotion, or the real payment lifecycle. Those require their own prerequisites and evidence. Do not merge or promote solely because this runner workflow passes.
 
 ## Verification and closure criteria
 
-- [ ] GitHub Actions allocates a runner (`runner_id > 0`) and logs contain executed steps.
-- [ ] Canonical CI typecheck, lint, unit, database/RLS, UI constitution, and localization gates complete.
-- [ ] UX desktop/mobile and Lighthouse workflows complete.
-- [ ] No job is considered passed solely because a workflow is skipped, queued, or has zero steps.
-- [ ] Recheck Actions usage after recovery; keep schedule budget guard enabled.
-- [ ] Verify production separately after any approved deployment.
+- [ ] The runner appears online in repository settings with the `avenize-free` label.
+- [ ] The manual certification workflow completes with a positive runner allocation and executed steps.
+- [ ] Canonical CI's remaining database/RLS, UX, security, and integration gates have separately passed or have explicit, justified blockers.
+- [ ] No gate is treated as passed because it was skipped, queued, or had zero steps.
+- [ ] Actions usage and the schedule burn-budget guard are rechecked after recovery.
+- [ ] Production is independently verified after any separately approved deployment.
 
-Until these criteria are met, the incident is root-caused and mitigated in workflow scheduling, but execution recovery and release certification remain open.
+Until the runner is registered, online, and the workflow has actually passed, the incident is root-caused and usage-mitigated, but execution recovery remains open. A workflow change alone cannot close this infrastructure blocker.
