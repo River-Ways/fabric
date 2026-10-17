@@ -39,6 +39,7 @@ DECLARE
   v_owner uuid := 'a0000000-0000-4000-8000-000000000004';
   v_staff uuid := 'a0000000-0000-4000-8000-000000000005';
   v_multi uuid := 'a0000000-0000-4000-8000-000000000006';
+  v_manager uuid := 'a0000000-0000-4000-8000-000000000007';
 BEGIN
   INSERT INTO public.organizations (id, name) VALUES (v_org, 'ExportRuntimeOrg')
     ON CONFLICT (id) DO NOTHING;
@@ -49,6 +50,7 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, active, is_active) VALUES
     ('a0000000-0000-4000-8000-00000000000a', v_biz,  v_owner, 'Runtime Owner', 'runtime.owner@probe.test', 'owner', true, true),
     ('a0000000-0000-4000-8000-00000000000b', v_biz,  v_staff, 'Runtime Staff', 'runtime.staff@probe.test', 'staff', true, true),
+    ('a0000000-0000-4000-8000-00000000000e', v_biz, v_manager, 'Runtime Manager', 'runtime.manager@probe.test', 'manager', true, true),
     -- one identity, two memberships: owner of biz, plain staff of biz2
     ('a0000000-0000-4000-8000-00000000000c', v_biz,  v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'owner', true, true),
     ('a0000000-0000-4000-8000-00000000000d', v_biz2, v_multi, 'Runtime Multi', 'runtime.multi@probe.test', 'staff', true, true)
@@ -80,6 +82,25 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: plain staff was granted business export authority';
   END IF;
   RAISE NOTICE 'ok: plain staff is denied business export authority';
+
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000007'); -- manager
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'invoices') INTO v_ok;
+  IF v_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was denied an explicitly exportable invoices module';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'tasks') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was granted task export merely because the role can manage tasks';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'inventory') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was granted inventory export without canonical export/manage permission';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'unknown_entity') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: unknown entity type was not denied by default';
+  END IF;
+  RAISE NOTICE 'ok: entity-level permissions allow invoices, deny inventory, and fail closed for unknown types';
 END
 $g1$;
 
@@ -131,5 +152,71 @@ BEGIN
   RAISE NOTICE 'ok: authority is decided per business, not per identity';
 END
 $g3$;
+
+-- ---------- GROUP 4: no arbitrary business inference for multi-business users
+-- The trigger may infer business_id only for exactly one active membership.
+-- For a multi-business identity it must reject an omitted business_id rather
+-- than silently attaching the export record to an arbitrary tenant.
+DO $g4$
+DECLARE
+  v_raised boolean := false;
+BEGIN
+  PERFORM tests.set_claims('a0000000-0000-4000-8000-000000000006'); -- owner of A, staff of B
+
+  BEGIN
+    INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
+    VALUES (NULL, NULL, 'json', 'all');
+  EXCEPTION
+    WHEN check_violation THEN
+      v_raised := true;
+  END;
+
+  IF NOT v_raised THEN
+    RAISE EXCEPTION 'TEST FAIL: multi-business identity was allowed to infer an arbitrary export business';
+  END IF;
+  RAISE NOTICE 'ok: multi-business identity must explicitly choose a business for export';
+END
+$g4$;
+
+-- An explicit, valid membership must remain usable; the selected business is
+-- the one requested, not whichever membership happens to sort first.
+DO $g5$
+DECLARE
+  v_biz uuid := 'a0000000-0000-4000-8000-000000000002';
+  v_multi uuid := 'a0000000-0000-4000-8000-000000000006';
+BEGIN
+  PERFORM tests.set_claims(v_multi);
+  INSERT INTO public.data_exports (business_id, user_id, export_type, entity_type)
+  VALUES (v_biz, v_multi, 'json', 'all');
+  RAISE NOTICE 'ok: explicit business selection remains usable for a multi-business identity';
+END
+$g5$;
+
+-- ---------- GROUP 6: stored artifact reads must use current export authority
+-- Storage is a separate API boundary: checking permission only in DataExport.tsx
+-- is insufficient because authenticated clients can call Storage directly.
+DO $g6$
+DECLARE
+  v_policy text;
+BEGIN
+  SELECT qual INTO v_policy
+  FROM pg_policies
+  WHERE schemaname = 'storage'
+    AND tablename = 'objects'
+    AND policyname = 'data_exports_storage_read_current_authority'
+    AND cmd = 'SELECT';
+
+  IF v_policy IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: data-exports Storage SELECT policy is missing';
+  END IF;
+  IF position('can_export_business_data' in v_policy) = 0
+     OR position('can_export_scoped_data' in v_policy) = 0
+     OR position('data_exports' in v_policy) = 0
+     OR position('auth.uid' in v_policy) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: Storage SELECT policy does not bind artifact reads to caller, export record, and current authority: %', v_policy;
+  END IF;
+  RAISE NOTICE 'ok: stored export Storage reads require a matching caller-owned record and current export authority';
+END
+$g6$;
 
 ROLLBACK;
