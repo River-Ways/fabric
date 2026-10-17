@@ -61,11 +61,9 @@ STABLE
 SECURITY DEFINER
 SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
-  SELECT COALESCE(
-    (SELECT a.can_export_business
-       FROM public.export_authority_for_user(auth.uid()) a
-      WHERE a.business_id = p_business_id),
-    false);
+  SELECT COALESCE(bool_or(a.can_export_business), false)
+    FROM public.export_authority_for_user(auth.uid()) a
+   WHERE a.business_id = p_business_id;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.can_export_scoped_data(p_business_id uuid)
@@ -75,11 +73,9 @@ STABLE
 SECURITY DEFINER
 SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
-  SELECT COALESCE(
-    (SELECT a.can_export_scoped
-       FROM public.export_authority_for_user(auth.uid()) a
-      WHERE a.business_id = p_business_id),
-    false);
+  SELECT COALESCE(bool_or(a.can_export_scoped), false)
+    FROM public.export_authority_for_user(auth.uid()) a
+   WHERE a.business_id = p_business_id;
 $function$;
 
 -- The resolver takes an arbitrary user id, so it must not be callable by
