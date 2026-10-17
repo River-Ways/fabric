@@ -205,7 +205,9 @@ AS $function$
         'payments','inventory','documents'
       ) THEN false
       WHEN a.role IN ('owner','admin') THEN true
-      WHEN a.role = 'manager' AND p_entity_type IN ('invoices','quotes','payments') THEN true
+      -- The canonical core-role matrix grants managers export on invoices only.
+      -- Quotes/payments have no matching manager export permission in that matrix.
+      WHEN a.role = 'manager' AND p_entity_type = 'invoices' THEN true
       ELSE false
     END
   ), false)
