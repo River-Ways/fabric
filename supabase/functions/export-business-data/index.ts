@@ -288,7 +288,9 @@ async function handle(req: Request): Promise<Response> {
 
     const { data: signed, error: signedError } = await admin.storage
       .from("data-exports")
-      .createSignedUrl(storagePath, 3600, { download: filename });
+      // Signed URLs bypass later Storage-policy checks until expiry; keep the
+      // bearer link short-lived so role revocation has a small exposure window.
+      .createSignedUrl(storagePath, 300, { download: filename });
 
     if (signedError) throw signedError;
 
