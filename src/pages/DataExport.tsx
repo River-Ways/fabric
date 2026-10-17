@@ -119,16 +119,16 @@ export default function DataExportPage() {
       const out: Record<string, any>[] = []
       for (const opt of ENTITY_OPTIONS) {
         if (!opt.table) continue
-        try {
-          const { data } = await supabase
-            .from(opt.table)
-            .select('*')
-            .eq('business_id', staff.business_id)
-            .limit(10000)
-          for (const row of data || []) out.push({ __entity: opt.value, ...row })
-        } catch (e) {
-          console.error(`Full backup: skipped ${opt.table}`, e)
+        const { data, error } = await supabase
+          .from(opt.table)
+          .select('*')
+          .eq('business_id', staff.business_id)
+          .limit(10000)
+        if (error) {
+          console.error(`Full backup query failed for ${opt.table}`, error)
+          throw new Error(`Export query failed for ${opt.table}; no export was produced.`)
         }
+        for (const row of data || []) out.push({ __entity: opt.value, ...row })
       }
       return out
     }
@@ -146,7 +146,7 @@ export default function DataExportPage() {
       return data || []
     } catch (e) {
       console.error('Failed to fetch data:', e)
-      return []
+      throw new Error('Export query failed; no export was produced.')
     }
   }
 
@@ -209,6 +209,10 @@ export default function DataExportPage() {
       }
 
       // Scoped exports retain the existing entity-specific flow.
+      // Fetch first: if the query fails, do not create a misleading export
+      // record that can remain stuck in "processing" or appear empty/completed.
+      const exportData = await fetchExportData(exportForm.entityType)
+
       const { data, error } = await supabase
         .from('data_exports')
         .insert({
@@ -223,8 +227,6 @@ export default function DataExportPage() {
         .single()
 
       if (error) throw error
-
-      const exportData = await fetchExportData(exportForm.entityType)
       const timestamp = new Date().toISOString().split('T')[0]
       const filename = `${exportForm.entityType}_export_${timestamp}`
 
