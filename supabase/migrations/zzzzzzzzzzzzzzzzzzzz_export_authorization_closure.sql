@@ -197,6 +197,9 @@ AS $function$
       -- entity exports. Managers receive only the explicit export permissions
       -- in the canonical matrix; "manage" on tasks/staff/projects is not an
       -- implicit grant to export those sensitive datasets.
+      -- `all` is the explicit full-backup record type, not an unknown entity.
+      -- Only owners/admins may create or retain authority for that artifact.
+      WHEN p_entity_type = 'all' THEN a.role IN ('owner','admin')
       WHEN p_entity_type NOT IN (
         'contacts','tasks','staff','invoices','quotes','projects',
         'payments','inventory','documents'
