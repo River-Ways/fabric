@@ -97,6 +97,8 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+      - run: python3 scripts/check_export_permission_parity.py
+        name: Enforce SQL export RBAC parity with canonical permissions
 
   session-lifecycle:
     name: Session Lifecycle Contract
