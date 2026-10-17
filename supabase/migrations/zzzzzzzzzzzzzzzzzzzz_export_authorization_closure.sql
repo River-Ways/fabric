@@ -194,12 +194,13 @@ AS $function$
   SELECT COALESCE(bool_or(
     CASE
       -- Scoped exports follow explicit canExport(role, module) permissions,
-      -- not role rank or "manage" access. The current export UI's invoices,
-      -- quotes and payments are the invoice/finance export family. Contacts,
-      -- tasks, staff, projects, inventory and documents have no explicit
-      -- canExport permission in the canonical matrix and are denied here even
+      -- not role rank or "manage" access. Only "invoices" maps directly to a
+      -- canonical module with explicit export permission for owner/admin/manager.
+      -- Quotes and payments have no distinct canonical Module mapping in
+      -- permissions.ts, so deny them until that mapping is explicitly defined.
+      -- Other entities also lack explicit export permission and are denied even
       -- to owner/admin; those roles use the separate full-backup authority.
-      WHEN p_entity_type NOT IN ('invoices','quotes','payments') THEN false
+      WHEN p_entity_type <> 'invoices' THEN false
       WHEN a.role IN ('owner','admin','manager') THEN true
       ELSE false
     END
