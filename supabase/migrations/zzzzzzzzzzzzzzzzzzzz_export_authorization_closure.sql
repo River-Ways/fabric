@@ -193,13 +193,16 @@ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
   SELECT COALESCE(bool_or(
     CASE
-      WHEN p_entity_type = 'contacts' THEN a.role = 'owner'
-      WHEN p_entity_type = 'tasks' THEN a.role = ANY (ARRAY['owner','admin','manager','team_lead'])
-      WHEN p_entity_type = 'staff' THEN a.role = ANY (ARRAY['owner','admin','manager'])
-      WHEN p_entity_type IN ('invoices','quotes','payments') THEN a.role = ANY (ARRAY['owner','admin','manager'])
-      WHEN p_entity_type = 'projects' THEN a.role = ANY (ARRAY['owner','admin','manager'])
-      WHEN p_entity_type = 'inventory' THEN a.role = ANY (ARRAY['owner','admin'])
-      WHEN p_entity_type = 'documents' THEN a.role = ANY (ARRAY['owner','admin'])
+      -- Owners/admins have business-wide data authority, including all known
+      -- entity exports. Managers receive only the explicit export permissions
+      -- in the canonical matrix; "manage" on tasks/staff/projects is not an
+      -- implicit grant to export those sensitive datasets.
+      WHEN p_entity_type NOT IN (
+        'contacts','tasks','staff','invoices','quotes','projects',
+        'payments','inventory','documents'
+      ) THEN false
+      WHEN a.role IN ('owner','admin') THEN true
+      WHEN a.role = 'manager' AND p_entity_type IN ('invoices','quotes','payments') THEN true
       ELSE false
     END
   ), false)
