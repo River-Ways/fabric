@@ -244,8 +244,10 @@ BEGIN
    WHERE proname IN ('export_authority_for_user','can_export_business_data',
                      'can_export_scoped_data','data_exports_default_owner')
      AND prosecdef;
-  IF v_n <> 4 THEN
-    RAISE EXCEPTION 'export authority helpers missing or not SECURITY DEFINER (% found)', v_n;
+  -- Count both overloads of can_export_scoped_data: the legacy one-argument
+  -- record-policy wrapper and the two-argument entity-aware authorization.
+  IF v_n <> 5 THEN
+    RAISE EXCEPTION 'export authority helpers missing or not SECURITY DEFINER (% found; expected 5 including both scoped overloads)', v_n;
   END IF;
 
   IF EXISTS (
