@@ -45,13 +45,60 @@ forward-only, and never emits `NOT NULL` inline.
 
 ### 1. Back up first (recovery before change)
 
-```
-pg_dump "$SUPABASE_DB_URL" -Fc -f avenize-pre-convergence.dump
-# or Supabase Dashboard -> Project Settings -> Database -> Backups -> Create
+**Do not run a production migration until the backup has been restored and
+validated in an isolated target.** Production is PostgreSQL 17.6; use a pinned
+PostgreSQL 17 client, and record `pg_dump --version`, `pg_restore --version`,
+the server version, timestamp (UTC), source project reference, operator, and
+archive size in the evidence ledger. Never put the connection URL or password
+in a command literal, terminal transcript, repository file, or chat.
+
+Use a protected environment with the database URL injected as a secret. Write
+the archive outside the repository to a restricted directory with adequate
+free space. A custom-format archive is preferred:
+
+```sh
+set -eu
+umask 077
+pg_dump --format=custom --no-owner --no-acl \
+  --file "$BACKUP_DIR/avenize-pre-convergence.dump" "$SUPABASE_DB_URL"
+sha256sum "$BACKUP_DIR/avenize-pre-convergence.dump" \
+  > "$BACKUP_DIR/avenize-pre-convergence.dump.sha256"
+sha256sum --check "$BACKUP_DIR/avenize-pre-convergence.dump.sha256"
+pg_restore --list "$BACKUP_DIR/avenize-pre-convergence.dump" \
+  > "$BACKUP_DIR/avenize-pre-convergence.toc"
+test -s "$BACKUP_DIR/avenize-pre-convergence.toc"
 ```
 
-Confirm the restore path before continuing. Do not proceed without it — the
-apply script refuses unless `BACKUP_CONFIRMED=yes`.
+Capture standard error separately and inspect every warning. A successful exit
+code, checksum, and table-of-contents listing prove archive integrity checks
+passed; **they do not prove the archive can be restored**.
+
+Restore into a newly created, isolated disposable PostgreSQL 17 database that
+cannot point at production. Use a dedicated restore role and an empty target
+based on `template0`. Restore with `pg_restore --exit-on-error`; record the
+command's exit status and sanitized logs. Never use `--clean` against production.
+After restore, validate at minimum: expected schemas/tables; row counts for
+representative critical tables; indexes; primary, unique, check and foreign-key
+constraints and their validation state; triggers; functions and signatures;
+extensions; large objects; and every sequence's `last_value` and
+`is_called` state. Run the schema contract and representative application
+queries against the isolated restore. Record expected vs actual counts and all
+exceptions. Any unexplained warning, failed restore, or mismatch means STOP.
+
+A PostgreSQL logical dump does **not** by itself back up every Supabase
+component. Separately establish recovery/export procedures for Storage objects,
+Auth configuration and provider settings, Edge Functions, project settings,
+secrets, and other external integrations; never claim those are contained in
+the database archive.
+
+The Supabase dashboard's managed backups may be useful additional protection,
+but do not treat their existence as proof of a downloadable, independently
+restorable logical backup.
+
+Only after the archive checksum, TOC inspection, isolated restore, deep
+validation, and evidence review all pass may the backup be considered verified.
+The `BACKUP_CONFIRMED=yes` flag is an acknowledgement, not evidence and not a
+substitute for these steps.
 
 ### 2. Reconcile the exact drift
 
@@ -76,7 +123,7 @@ reviewed is what is applied. Re-run approval deliberately if the set must change
 
 ### 3. Rehearse against a production-shaped clone
 
-On a fresh `postgres:15`:
+On a fresh PostgreSQL 17 clone with a pinned PostgreSQL 17 client:
 
 ```
 psql <clone> -f tests/database/ci_shim.sql
@@ -172,6 +219,36 @@ from the database itself — never from the exit code or the ledger alone:
 Guards are covered by `scripts/test_convergence_guards.sh` (17 controlled
 failure modes) and `tests/frontend/lib/convergenceGuards.test.ts`.
 
+
+## Mandatory pre-apply release gate (2026-10-17)
+
+The production project was confirmed through a read-only query to run
+PostgreSQL **17.6**. The earlier PostgreSQL 15 rehearsal is not production
+backup/restore evidence. Re-run the complete rehearsal on PostgreSQL 17 and
+retain its logs and version output.
+
+Before any production DDL, require all of the following in the release record:
+
+- [ ] PostgreSQL 17 client versions and live server version recorded.
+- [ ] Production logical archive created outside the repository with restricted
+      permissions; checksum verified; `pg_restore --list` succeeds.
+- [ ] Archive restored into an isolated disposable PostgreSQL 17 database;
+      restore exits successfully with no unexplained warnings.
+- [ ] Deep restore validation passes for schema objects, indexes, constraints,
+      triggers, functions/signatures, representative data, large objects,
+      extensions, and sequence state.
+- [ ] Recovery plan for Supabase Storage, Auth/provider configuration, Edge
+      Functions, project configuration, and secrets is documented separately.
+- [ ] The approved migration set and each migration SHA-256 match the committed
+      manifest; all 13 migrations have been re-reviewed against the current live
+      schema and any historical partial-apply state reconciled.
+- [ ] Export role matrix and cross-tenant denial tests pass on the isolated
+      restored copy, including inactive staff and unauthorized roles.
+- [ ] A human release owner explicitly approves the production apply window.
+
+If any checkbox is missing, the production migration remains blocked. Never
+weaken or bypass the backup guard, synthesize a successful evidence artifact,
+or treat a dashboard backup indicator as an isolated restore test.
 
 ## Known residual
 
