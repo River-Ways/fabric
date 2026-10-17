@@ -96,6 +96,14 @@ BEGIN
   IF v_ok IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: manager was granted inventory export without canonical export/manage permission';
   END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'quotes') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was granted quote export without an explicit canonical module mapping';
+  END IF;
+  SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'payments') INTO v_ok;
+  IF v_ok IS NOT FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager was granted payment export without an explicit canonical module mapping';
+  END IF;
   SELECT public.can_export_scoped_data('a0000000-0000-4000-8000-000000000002', 'unknown_entity') INTO v_ok;
   IF v_ok IS NOT FALSE THEN
     RAISE EXCEPTION 'TEST FAIL: unknown entity type was not denied by default';
