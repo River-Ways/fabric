@@ -193,7 +193,9 @@ export default function DataExportPage() {
     if (exportRecord.storage_path) {
       const { data, error } = await supabase.storage
         .from('data-exports')
-        .createSignedUrl(exportRecord.storage_path, 3600, { download: exportRecord.file_name || undefined })
+        // Existing signed URLs remain usable until expiry even after role changes.
+        // Limit newly issued links to five minutes.
+        .createSignedUrl(exportRecord.storage_path, 300, { download: exportRecord.file_name || undefined })
       if (error || !data?.signedUrl) {
         alert('This export is no longer available. Please create a new export.')
         return
