@@ -192,8 +192,6 @@ BEGIN
 END
 $g5$;
 
-ROLLBACK;
-
 -- ---------- GROUP 6: stored artifact reads must use current export authority
 -- Storage is a separate API boundary: checking permission only in DataExport.tsx
 -- is insufficient because authenticated clients can call Storage directly.
@@ -221,3 +219,4 @@ BEGIN
 END
 $g6$;
 
+ROLLBACK;
