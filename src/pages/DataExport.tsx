@@ -20,6 +20,7 @@ interface ExportRecord {
   completed_at: string
   download_count: number
   expires_at: string
+  business_id?: string | null
   storage_path?: string | null
 }
 
@@ -171,6 +172,23 @@ export default function DataExportPage() {
   // Handle download of completed export
   async function handleDownload(exportRecord: ExportRecord) {
     if (!staff?.business_id) return
+
+    // A stored artifact must be authorized at download time too. Records may
+    // outlive a role change or business switch, so never rely on the permission
+    // check that happened when the export was created.
+    if (!exportRecord.business_id || exportRecord.business_id !== staff.business_id) {
+      throw new Error('This export does not belong to the currently selected business.')
+    }
+    if (exportRecord.entity_type === 'all') {
+      const { data: allowed, error } = await supabase.rpc('can_export_business_data', {
+        p_business_id: staff.business_id,
+      })
+      if (error || allowed !== true) {
+        throw new Error('Full business backup requires current owner or admin authority.')
+      }
+    } else {
+      await assertScopedExportAllowed(exportRecord.entity_type)
+    }
 
     if (exportRecord.storage_path) {
       const { data, error } = await supabase.storage
