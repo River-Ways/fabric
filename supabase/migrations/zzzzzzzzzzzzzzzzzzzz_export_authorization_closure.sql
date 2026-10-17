@@ -193,15 +193,17 @@ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
   SELECT COALESCE(bool_or(
     CASE
-      -- Scoped exports follow explicit canExport(role, module) permissions,
-      -- not role rank or "manage" access. Only "invoices" maps directly to a
-      -- canonical module with explicit export permission for owner/admin/manager.
-      -- Quotes and payments have no distinct canonical Module mapping in
-      -- permissions.ts, so deny them until that mapping is explicitly defined.
-      -- Other entities also lack explicit export permission and are denied even
-      -- to owner/admin; those roles use the separate full-backup authority.
-      WHEN p_entity_type <> 'invoices' THEN false
-      WHEN a.role IN ('owner','admin','manager') THEN true
+      -- Mirror canExport(role, module): hasPermission() returns true for an
+      -- explicit 'export' permission OR a 'manage' permission. Entity aliases
+      -- follow the canonical RBAC modules used by the app.
+      WHEN p_entity_type = 'invoices' THEN a.role IN ('owner','admin','manager')
+      WHEN p_entity_type IN ('quotes','payments') THEN a.role IN ('owner','admin','manager')
+      WHEN p_entity_type = 'tasks' THEN a.role IN ('owner','admin','manager','team_lead')
+      WHEN p_entity_type = 'projects' THEN a.role IN ('owner','admin','manager')
+      WHEN p_entity_type = 'staff' THEN a.role IN ('owner','admin','manager')
+      WHEN p_entity_type = 'contacts' THEN a.role = 'owner'
+      WHEN p_entity_type = 'inventory' THEN a.role IN ('owner','admin')
+      WHEN p_entity_type = 'documents' THEN a.role = 'owner'
       ELSE false
     END
   ), false)
