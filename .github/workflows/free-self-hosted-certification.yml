@@ -36,7 +36,7 @@ jobs:
           $pair = "x-access-token:$env:GITHUB_TOKEN"
           $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
           $header = "AUTHORIZATION: basic $encoded"
-          git -c http.extraheader="$header" fetch --no-tags --depth=1 origin $env:GITHUB_SHA
+          git -c "http.extraheader=$header" fetch --no-tags --depth=1 origin $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "Fetching the exact certification SHA failed." }
           git checkout --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw "Checking out the exact certification SHA failed." }
