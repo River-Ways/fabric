@@ -79,13 +79,19 @@ Suggested cadence: PR checks on every relevant change; dependency and external-s
 
 ## Vulnerability intake and disclosure
 
-The source currently declares `security@avenize.com` in `public/.well-known/security.txt`, but repository documentation records that this mailbox has not been verified as monitored. Do not claim a working vulnerability-reporting service until ownership, delivery, access restrictions and acknowledgement are tested.
+**Required product direction:** vulnerability reports must enter a restricted Avenize admin area operated by River Ways. Do not make an email inbox the primary intake dependency and do not advertise `security@avenize.com` as a working mailbox. The current `public/.well-known/security.txt` still contains that unverified email and is a known defect to correct when the in-app route is implemented and verified.
 
-Before public launch of the channel:
-- verify a monitored mailbox or secure intake route, with at least two responsible maintainers and access controls;
-- publish `https://avenize.com/security` with reporting instructions, authorized scope, safe-harbor/authorization terms reviewed by counsel, response expectations, encryption instructions only if actually supported, and prohibited testing (social engineering, denial of service, destructive access, or third-party systems);
-- publish valid `/.well-known/security.txt` with accurate Contact, Canonical and Expires fields;
-- test a report end to end and confirm it reaches the security owner without exposing report contents publicly;
+Required workflow and security properties:
+- provide a public `/security/report` (or equivalent stable route) with a minimal form for contact/alias, affected URL or component, severity estimate, description, reproduction steps, and optional sanitized attachments; warn users not to submit customer data, passwords, tokens or other secrets;
+- submit to a server-side endpoint that validates and rate-limits requests, safely handles attachments, and stores reports in a dedicated private store; never trust client-side role checks;
+- expose a dedicated security-report queue only to explicitly authorized River Ways/Avenize security administrators, with server/database authorization independent of ordinary tenant membership and ordinary admin UI visibility;
+- keep report records out of tenant-scoped business lists, search, exports, analytics, public GitHub issues and ordinary audit feeds; redact sensitive values from logs and protect attachment access with short-lived, authorized retrieval;
+- assign an opaque tracking ID, record immutable status/assignment/severity/timestamps, retain a private action history, and support acknowledgement/status updates without revealing internal findings;
+- prevent reporters from reading other reports or accessing the admin queue; test anonymous submission, spam/rate limits, IDOR, cross-tenant access, role escalation, attachment authorization and notification failures;
+- verify that new-report alerts reach a monitored admin notification surface. Email may be an optional later notification, but cannot be the only delivery mechanism until a mailbox is established and tested;
+- update `https://avenize.com/security` with the verified reporting route, authorized scope, safe reporting instructions, prohibited testing (social engineering, denial of service, destructive access, or third-party systems), coordinated disclosure and response targets only after they are approved and resourced;
+- update `/.well-known/security.txt` to point to the implemented route using a valid Contact URL, with accurate Canonical and Expires fields; do not publish a guessed or nonfunctional endpoint;
+- submit a harmless synthetic report end to end, verify admin receipt/permissions/acknowledgement and verify that unauthorized users cannot read it before calling the intake operational;
 - acknowledge reports, issue a private tracking ID, triage severity, communicate status, coordinate fixes and disclosure, and retest before closure;
 - never ask researchers to send production customer data or publish secrets/exploit details in public issues.
 
