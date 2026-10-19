@@ -106,12 +106,18 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
+        "--av-primary: #171D20",
+        "--av-accent: #C6F36A",
         "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-surface-2: #F4F6F1",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
+        "--av-mark-navy: #171D20",
+        "--av-mark-blue: #C6F36A",
+        "--av-mark-cyan: #C6F36A",
+        'html[data-theme="dark"]',
+        "--av-surface: #1B2224",
         "backdrop-filter: none",
     ]
     for fragment in required_css_fragments:
