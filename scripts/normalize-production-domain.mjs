@@ -19,6 +19,6 @@ async function walk(dir) {
   }
 }
 
-await stat(new URL('.', root));
-await walk(root.pathname);
+await stat(root);
+await walk(root);
 console.log(`Production domain normalization complete: ${OLD} -> ${NEW}`);
