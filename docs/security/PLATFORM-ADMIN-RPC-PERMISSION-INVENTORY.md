@@ -173,3 +173,15 @@ Do not start a broad schema migration yet. The smallest useful implementation st
 5. Labels all findings as source-derived until run against the deployed database using an authorized connection.
 
 This can be built and tested without production DB access, paid services, changing grants, or running production writes. A later capability migration remains blocked on a complete signature-level inventory, reviewed recovery/owner-preservation design, and the project's backup/release prerequisites.
+
+## 12. Reuse existing security tooling rather than create a parallel auditor
+
+Further source review found `scripts/check_rpc_authorization.py`, which already statically audits SECURITY DEFINER writers for unguarded writes, anonymous reachability, and caller-forged actor fields. It has an explicit exception allowlist and explains that dynamic migration ACL sweeps cannot be fully resolved statically. This should be extended or composed with a platform-specific check rather than replaced by a second generic SQL parser.
+
+The repository also has:
+- `supabase/constitution/rpc-manifest.json` — 622-function manifest with source file, frontend-reference and security-sensitive metadata.
+- `governance/production_plan.json` — classified production object inventory, including function call-site metadata.
+- `governance/ordered_migrations.json` — ordered source migration inventory.
+- `tests/database/13_internal_writer_reachability.sql` — database-level negative privilege assertions for service-only maintenance functions.
+
+A source-only consistency check can consume these existing artifacts and flag platform-specific mismatches. It must not imply that static scans establish final PostgreSQL ACLs: dynamic `pg_proc` sweeps, overload signatures, and deployed migration history still require an authorized database verification. The current environment has not established that database access, so the live-ACL part remains **BLOCKED / unverified**.
