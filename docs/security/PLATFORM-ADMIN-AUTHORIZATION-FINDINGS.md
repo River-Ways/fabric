@@ -28,15 +28,21 @@ The payload sanitizer inspected in the same migration drops credential-shaped ke
 
 Action: separate aggregate health from identity and tenant-specific drill-down; minimize fields; make sanitizer recursive or constrain payload schemas; add negative tests for nested credential-shaped keys and sensitive values.
 
-## Finding 5 — Self-healing must separate reading from repair
+## Finding 5 — Client-callable activity emitter needs input-boundary tests
+
+`emit_platform_activity(...)` is SECURITY DEFINER and executable by authenticated users. It derives the actor ID/email server-side and sanitizes payload keys, but accepts caller-provided event type, business ID, result, severity, service, correlation ID and payload. The inspected function checks event type non-empty and normalizes invalid severity, but this is not an event-type allowlist and does not establish that the caller belongs to the supplied business. A signed-in user could potentially create misleading operational events or attribute them to another tenant unless other controls outside this function constrain the inputs.
+
+Action: validate event types/features/results against an allowlist; derive or verify tenant membership server-side; constrain caller-settable severity/service; add direct-RPC tests for cross-tenant IDs, forged security event names, and spoofed operational metadata. Keep trusted system emitters distinct from client telemetry.
+
+## Finding 6 — Self-healing must separate reading from repair
 
 The console exposes self-healing metrics and recent repair records under the broad gate. A reader's visibility must not imply authority to execute repairs. Source review of this reader alone does not establish the authorization of every underlying repair pathway.
 
 Action: separate `platform.integrity.read` from `platform.integrity.repair`; require dry-run, approval for critical actions, idempotency, before/after evidence, and rollback planning. Inventory and test the actual repair execution path before changing it.
 
-## Finding 6 — SECURITY DEFINER and grants require per-function review
+## Finding 7 — SECURITY DEFINER and grants require per-function review
 
-The inspected migration declares multiple readers SECURITY DEFINER and grants execution to authenticated callers after revoking public/anon execution. Therefore, UI hiding is not an authorization control: each RPC must enforce the correct capability before returning data or performing a mutation. A global boolean check at the React route is not enough to authorize individual server operations.
+The inspected migrations declare multiple readers SECURITY DEFINER and grant execution to authenticated callers after revoking public/anon execution. Therefore, UI hiding is not an authorization control: each RPC must enforce the correct capability before returning data or performing a mutation. A global boolean check at the React route is not enough to authorize individual server operations.
 
 Action: for every function record the exact signature, SECURITY DEFINER status, search_path, EXECUTE grants, server-side guard, returned data class, and whether it mutates state. Test direct RPC invocation rather than only the UI.
 
@@ -66,9 +72,10 @@ Each test must invoke the SQL RPC directly as the test identity, not merely test
 5. Account classification change to `owner` or `admin`: grants no platform capability.
 6. Payment investigation without `platform.payments.investigate`: no customer/payment payload.
 7. Integrity reader without repair capability: can inspect approved findings but cannot run repair.
-8. Role grant/revoke: no self-escalation, no removal of the last active platform owner, mandatory reason, actor/target/old-new values/outcome recorded.
-9. Sanitizer: nested `token`, `secret`, `password`, `session` and credential-shaped values are not persisted or returned.
-10. Error path: authorization failure and missing permission fail closed without leaking whether a target user/tenant/payment exists.
+8. Activity emitter: cross-tenant business IDs and forged privileged event names are rejected or safely normalized.
+9. Role grant/revoke: no self-escalation, no removal of the last active platform owner, mandatory reason, actor/target/old-new values/outcome recorded.
+10. Sanitizer: nested `token`, `secret`, `password`, `session` and credential-shaped values are not persisted or returned.
+11. Error path: authorization failure and missing permission fail closed without leaking whether a target user/tenant/payment exists.
 
 ## Next safe sequence
 
