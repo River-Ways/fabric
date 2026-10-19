@@ -6,12 +6,12 @@ import {
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
+  { name: 'Avenize Default', primary: '#171D20', accent: '#C6F36A', label: 'Signature' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
   { name: 'Rose Pink', primary: '#71717A', accent: '#52525B', label: 'Creative' },
-  { name: 'Slate Dark', primary: '#111111', accent: '#52525B', label: 'Dark Mode' },
+  { name: 'Obsidian + Lime', primary: '#171D20', accent: '#C6F36A', label: 'Signature dark' },
 ]
 
 const FONT_OPTIONS = [
