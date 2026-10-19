@@ -20,7 +20,7 @@
 | `riverways_admin_overview()` | Yes | Calls `is_riverways_admin()` | Platform counts, recent error details, integration and incident counts | `platform.health.read` |
 | `riverways_admin_list_accounts(text)` | Yes | Calls `is_riverways_admin()`; authenticated EXECUTE in account migration | Auth user IDs/emails and creation dates | `platform.accounts.read` |
 | `riverways_assign_account_type(uuid,text)` | Yes | Calls `is_riverways_admin()`; authenticated EXECUTE in account migration | Account-label mutation; emits `security.permission_changed` misleadingly | `platform.accounts.label`; rename event |
-| `emit_platform_activity(text,text,uuid,text,text,text,text,jsonb)` | Yes | Authenticated EXECUTE; actor identity derived server-side; nonempty event type; severity normalized; top-level payload keys filtered | Client-callable global telemetry writer; caller supplies business ID, event type, feature, result, severity, service, correlation ID and payload | Constrained client telemetry; separate trusted system emitter |
+| `emit_platform_activity(text,text,uuid,text,text,text,text,jsonb)` | Yes | Authenticated EXECUTE; actor identity derived server-side; event type only checked for null/empty; severity normalized; top-level payload keys filtered | Client-callable global telemetry writer; caller supplies business ID, event type, feature, result, severity, service, correlation ID and payload | Constrained client telemetry; separate trusted system emitter |
 | `riverways_activity_feed(integer,text,text,uuid,text)` | Yes | Calls `is_riverways_admin()`; activity migration grants reader family to authenticated | Event payload, actor email, tenant name, filters by tenant/user | `platform.activity.read`; identity/tenant details separately |
 | `riverways_global_search(text)` | Yes | Calls `is_riverways_admin()`; reader-family grant in activity migration | Searches auth users, businesses, event payload text, incidents, public RPC names | `platform.activity.read`, plus `platform.identity.read` and `platform.tenant_metadata.read` |
 | `riverways_user_activity(text)` | Yes | Calls `is_riverways_admin()`; reader-family grant in activity migration | Identity-linked event counts and recent activity | `platform.identity.read` |
@@ -33,21 +33,29 @@
 | `riverways_platform_analytics()` | Yes | Calls `is_riverways_admin()`; initial authenticated grant later revoked by security follow-up migration | Cross-platform adoption/usage aggregates | `platform.analytics.read`; verify intended client reachability |
 | `riverways_payment_investigation(text,text,integer)` | Yes | Initial migration grants authenticated; later security follow-up migrations revoke EXECUTE from both `anon` and `authenticated` | Cross-tenant payment/plan/customer identity, transaction and attribution details | `platform.payments.investigate`; verify intended access path |
 | `platform_ops()` | Yes | Uses `is_platform_admin()`; initial dashboard migration grants authenticated; later security follow-up migrations revoke EXECUTE from both `anon` and `authenticated` | Aggregate/structural health, errors and incidents | Separate platform-ops capability; verify intended access path |
+| `_governance_guard()` | Yes | Delegates to `is_riverways_admin()`; authenticated EXECUTE | Same broad gate for System Governance RPCs | Replace with capability-specific checks in controlled batches |
+| `governance_overview()`, `governance_self_health()`, `incidents_feed(integer)`, `autonomy_feed(integer)`, `decisions_feed(text,integer)`, `search_audit(text,text,integer)` | Yes | Each uses `_governance_guard()`; authenticated EXECUTE in governance migration | Governance, autonomy, decision, audit and compliance information | Separate read capabilities by data class |
+| `create_incident(text,text,text,text,text,uuid)`, `transition_incident(uuid,text,text)` | Yes | Each uses `_governance_guard()`; authenticated EXECUTE | Creates and changes incident lifecycle state | `platform.incidents.manage` |
+| `create_human_decision(...)`, `decide_human_decision(uuid,text,text,boolean)` | Yes | Each uses `_governance_guard()`; authenticated EXECUTE; later step-up migration adds `p_step_up` to decision path | Creates decision requests and records approval/rejection | `platform.decisions.manage` plus server-enforced step-up |
+| `queue_autonomy_action(...)`, `record_autonomy_attempt(uuid,boolean,text)` | Yes | Each uses `_governance_guard()`; authenticated EXECUTE | Queues or advances autonomous actions | Separate `platform.autonomy.queue` / service-only execution capabilities |
+| `record_audit(...)`, `publish_compliance_report(...)` | Yes | Each uses `_governance_guard()`; authenticated EXECUTE | Writes audit entries and compliance reports | Restrict audit writes to trusted mutation wrappers; `platform.compliance.publish` separately |
 | `run_integrity_repairs_internal()` | Yes | Internal maintenance path; writer-reachability guard revokes client execution and cron schedules it | Cross-tenant repair engine | No client capability; scheduler/service-only |
 
-The two `20260909233000` and `20260909235900` security-surface migrations both dynamically revoke authenticated and anonymous EXECUTE for `platform_ops()`, `riverways_platform_analytics()`, `riverways_payment_investigation(...)`, and selected other SECURITY DEFINER routines. The inspected source search found the original grants and these later revokes, but did not establish a later re-grant for these exact signatures. This is a **migration/grant reconciliation item**, not proof of the current production ACL. Before implementing new permissions, inspect the ordered migration chain and deployed `pg_proc.proacl`/effective privileges through an authorized database session.
+The two `20260909233000` and `20260909235900` security-surface migrations both dynamically revoke authenticated and anonymous EXECUTE for `platform_ops()`, `riverways_platform_analytics()`, `riverways_payment_investigation(...)`, and selected other SECURITY DEFINER routines. The inspected source search found original grants and these later revokes, but did not establish a later re-grant for these exact signatures. This is a **migration/grant reconciliation item**, not proof of current production ACL. Before changing grants, inspect the ordered migration chain and deployed effective privileges through an authorized database session.
 
-This table is intentionally limited to functions whose bodies or relevant grant/revoke statements were inspected. It is not the full set of RPCs, edge endpoints, triggers, or governance mutations used by the console.
+The governance frontend also invokes the `decide_human_decision` overload with `p_step_up`; a later migration adds that overload. The base governance migration alone is therefore not enough to determine the final signature. This illustrates why inventory must reconcile all later definitions and grants, not just the first migration.
+
+This is not a complete list of every RPC, edge endpoint, trigger, or governance mutation used by the console. It covers the inspected function families and flags remaining coverage work.
 
 ## 3. Important source findings
 
 ### Broad gate on unrelated data classes
 
-Most River Ways readers use the same `is_riverways_admin()` boolean. A health-only operator cannot be distinguished from a payment investigator or identity-search operator at those functions' authorization boundary.
+Most River Ways readers and System Governance RPCs use the same `is_riverways_admin()` boolean. A health-only operator cannot be distinguished from a payment investigator, audit reader, or governance mutator at those functions' authorization boundary.
 
 ### Grant/revoke drift may affect application reachability
 
-The later security follow-up migrations revoke authenticated execution on three RPCs that earlier migrations grant and the contract manifest marks security-sensitive: `platform_ops()`, `riverways_platform_analytics()`, and `riverways_payment_investigation(...)`. These changes may be deliberate service-only closures or may break browser RPC calls. The source alone does not prove which behavior is intended or what is deployed. Trace current call sites and verify deployed grants before changing either side; do not blindly re-grant these functions.
+The later security follow-up migrations revoke authenticated execution on three RPCs that earlier migrations grant and the contract manifest marks security-sensitive: `platform_ops()`, `riverways_platform_analytics()`, and `riverways_payment_investigation(...)`. These changes may be deliberate service-only closures or may break browser RPC calls. Source alone does not prove intended or deployed behavior. Trace call sites and verify deployed grants before changing either side; do not blindly re-grant these functions.
 
 ### Account labels do not implement roles
 
@@ -58,6 +66,10 @@ The later security follow-up migrations revoke authenticated execution on three 
 `emit_platform_activity` is intentionally callable by authenticated users. It derives the actor identity, but accepts event type, business ID, feature, result, service, correlation ID, and payload from the caller. In the inspected body it checks event type only for null/empty, normalizes invalid severity, and obtains a business name for any supplied business ID. No membership check for that business ID or event-type allowlist is visible. This can allow misleading telemetry or cross-tenant attribution unless another control constrains the inputs.
 
 The sanitizer only filters top-level JSON keys. Nested credential-shaped keys survive because nested objects are passed through unchanged. A key filter also cannot guarantee that free-text values contain no sensitive data.
+
+### Governance mutation authority is also broad
+
+System Governance includes incident transitions, incident creation, human-decision creation/approval/rejection, autonomy queue/attempt updates, audit writes, and compliance report publishing. These RPCs use `_governance_guard()`, which simply delegates to the broad River Ways allowlist. UI confirmation is not a substitute for a server-enforced capability and step-up policy. Audit writes should be emitted by trusted mutation wrappers rather than being freely writable by every platform operator.
 
 ### Self-healing read and execution are different paths
 
@@ -81,9 +93,13 @@ The payment RPC returns a cross-tenant support view with financial and identity-
 - `platform.payments.investigate`
 - `platform.security.read` / `platform.security.reports.manage`
 - `platform.errors.read`
-- `platform.integrity.read` / `platform.integrity.repair` (repair should remain service/scheduler-only unless a reviewed approval workflow is built)
+- `platform.incidents.manage`
+- `platform.decisions.manage`
+- `platform.autonomy.queue`
+- `platform.integrity.read` / `platform.integrity.repair` (repair remains scheduler/service-only unless a reviewed approval workflow is built)
 - `platform.analytics.read`
-- `platform.audit.read` (append-only audit evidence; no edit/delete)
+- `platform.audit.read` (append-only; no edit/delete)
+- `platform.compliance.publish`
 
 ## 5. Required negative tests
 
@@ -98,20 +114,23 @@ Tests must invoke SQL RPCs directly under representative auth identities; fronte
 7. Internal integrity repair is not executable by `anon` or `authenticated`; scheduled execution remains intact.
 8. Activity emitter rejects or safely normalizes unapproved event types and cross-tenant business IDs.
 9. Recursive sanitizer test covers nested `token`, `secret`, `password`, `session`, API keys, arrays, and sensitive free-text payloads.
-10. Role grant/revoke requires reason, records actor/target/old-new/outcome, prevents self-escalation, and prevents removal of the last active platform owner.
-11. Authorization errors fail closed and do not reveal whether a target identity, tenant, or payment exists.
-12. Security report intake is private to authorized platform personnel and is not exposed by public search or customer roles.
+10. Governance operator with read-only capability cannot create/transition incidents, decide human decisions, queue autonomy actions, write audit rows, or publish reports.
+11. Step-up for human decisions is enforced server-side and cannot be bypassed by calling the RPC directly with a false or omitted flag.
+12. Role grant/revoke requires reason, records actor/target/old-new/outcome, prevents self-escalation, and prevents removal of the last active platform owner.
+13. Authorization errors fail closed and do not reveal whether a target identity, tenant, or payment exists.
+14. Security report intake is private to authorized platform personnel and is not exposed by public search or customer roles.
 
 ## 6. Safe implementation sequence
 
-1. Finish the full inventory from the 12 console tabs, all SQL definitions/grants, edge functions, and actual write paths.
+1. Finish the full inventory from all console tabs, SQL definitions/grants, edge functions, and actual write paths.
 2. Reconcile later migration revokes against call sites and the intended service/browser boundary before any grant changes.
 3. Design a capability schema and helper with a server-side fail-closed check; do not infer permissions from email domain, customer role, or account label.
 4. Build controlled grant/revoke and append-only audit functions with last-owner protection and a tested recovery route.
 5. Migrate read-only functions in small batches with direct-RPC negative tests; separate aggregate data from identity and tenant metadata.
 6. Harden the activity emitter and sanitizer independently with regression tests.
-7. Keep repair execution scheduler/service-only until a separate safe approval design is verified.
-8. Keep production migration/deployment blocked until backup/recovery and release prerequisites are satisfied.
+7. Move governance writes behind named capabilities and trusted audit wrappers; retain server-enforced step-up for sensitive decisions.
+8. Keep repair execution scheduler/service-only until a separate safe approval design is verified.
+9. Keep production migration/deployment blocked until backup/recovery and release prerequisites are satisfied.
 
 ## Non-claims
 
