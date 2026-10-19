@@ -20,16 +20,42 @@ jobs:
     runs-on: [self-hosted, Windows, X64, avenize-free]
     timeout-minutes: 90
     steps:
-      - name: Checkout trusted repository revision
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      # Avoid downloading third-party Actions onto the self-hosted runner.
+      # This runner has had repeated timeouts retrieving actions/checkout.
+      # Fetch the exact trusted dispatch SHA directly with the job-scoped,
+      # read-only GITHUB_TOKEN; the token is not persisted in Git config.
+      - name: Checkout trusted repository revision without external Actions
+        shell: powershell
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { throw "Read-only GITHUB_TOKEN is unavailable." }
+          git init .
+          git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          $pair = "x-access-token:$env:GITHUB_TOKEN"
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
+          $header = "AUTHORIZATION: basic $encoded"
+          git -c http.extraheader="$header" fetch --no-tags --depth=1 origin $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Fetching the exact certification SHA failed." }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Checking out the exact certification SHA failed." }
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:GITHUB_SHA) { throw "Checked out $actual but expected $env:GITHUB_SHA." }
+          git config --local --unset-all http.extraheader 2>$null
+          Write-Host "Checked out trusted SHA $actual without third-party Actions."
 
-      - name: Setup Node from repository version
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      # Node/npm are provisioned on the owner-controlled Windows runner.
+      # Avoid setup-node, which also requires downloading an external Action.
+      - name: Verify preinstalled Node runtime
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expected = (Get-Content .nvmrc -Raw).Trim()
+          $actual = (node --version).Trim().TrimStart('v')
+          if ($actual -ne $expected) { throw "Runner Node is $actual; repository requires $expected. Install the pinned runtime on the runner, then retry." }
+          node --version
+          npm --version
 
       - name: Report runner allocation
         shell: powershell
