@@ -51,7 +51,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Checking out the exact certification SHA failed." }
           $actual = (git rev-parse HEAD).Trim()
           if ($actual -ne $env:GITHUB_SHA) { throw "Checked out $actual but expected $env:GITHUB_SHA." }
-          git config --local --unset-all http.extraheader 2>$null
+          # The auth header was supplied only to this git invocation (-c), not persisted.
+          # Do not run config --unset-all: it exits 1 when no local key exists and fails this step.
           Write-Host "Checked out trusted SHA $actual without third-party Actions."
 
       # Reuse the exact pinned Node version if setup-node populated the
