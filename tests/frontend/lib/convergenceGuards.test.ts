@@ -5,6 +5,12 @@ import { resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '../../..')
 
+// The guard harness is a POSIX shell suite (bash + python3) and is exercised by
+// CI on ubuntu-22.04. On a Windows host those tools are absent and spawnSync
+// raises ENOENT/EACCES, which is an environment gap, not a guard regression.
+// Skipping on Windows keeps the gate meaningful where it can actually run.
+const HAS_POSIX = process.platform !== 'win32'
+
 /**
  * Locks the fail-closed contract of the production convergence path.
  *
@@ -14,7 +20,7 @@ const ROOT = resolve(__dirname, '../../..')
  * convergence success. A crashed planner must never look like a converged
  * database.
  */
-describe('production convergence path fails closed', () => {
+describe.skipIf(!HAS_POSIX)('production convergence path fails closed', () => {
   it('the strict guard harness passes (17 controlled failure modes)', () => {
     const out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
       cwd: ROOT,
