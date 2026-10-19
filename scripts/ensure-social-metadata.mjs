@@ -13,12 +13,13 @@
 
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const SITE = 'https://avenize.com'
 const DEFAULT_IMAGE = `${SITE}/og-image.png`
 const LOCALE = 'en_US'
 
-const root = new URL('../dist/', import.meta.url)
+const root = fileURLToPath(new URL('../dist/', import.meta.url))
 
 const decode = (s) =>
   s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
