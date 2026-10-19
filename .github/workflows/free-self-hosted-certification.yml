@@ -62,7 +62,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $expected = (Get-Content .nvmrc -Raw).Trim()
           if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TOOL_CACHE)) {
-            $toolRoot = Join-Path $env:RUNNER_TOOL_CACHE ("node\\" + $expected + "\\x64")
+            $toolRoot = Join-Path (Join-Path (Join-Path $env:RUNNER_TOOL_CACHE "node") $expected) "x64"
             $nodeExe = Join-Path $toolRoot "node.exe"
             $npmCmd = Join-Path $toolRoot "npm.cmd"
             if ((Test-Path $nodeExe) -and (Test-Path $npmCmd)) {
