@@ -32,13 +32,22 @@ jobs:
           $ErrorActionPreference = "Stop"
           if ([string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { throw "Read-only GITHUB_TOKEN is unavailable." }
           git init .
-          git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          $remoteUrl = "https://github.com/$env:GITHUB_REPOSITORY.git"
+          $existingRemote = git remote
+          if ($existingRemote -contains "origin") {
+            git remote set-url origin $remoteUrl
+          } else {
+            git remote add origin $remoteUrl
+          }
           $pair = "x-access-token:$env:GITHUB_TOKEN"
           $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
           $header = "AUTHORIZATION: basic $encoded"
           git -c "http.extraheader=$header" fetch --no-tags --depth=1 origin $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "Fetching the exact certification SHA failed." }
-          git checkout --detach FETCH_HEAD
+          # This workspace persists between self-hosted runs; remove stale files.
+          git clean -ffdx
+          if ($LASTEXITCODE -ne 0) { throw "Cleaning stale runner workspace files failed." }
+          git checkout --force --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw "Checking out the exact certification SHA failed." }
           $actual = (git rev-parse HEAD).Trim()
           if ($actual -ne $env:GITHUB_SHA) { throw "Checked out $actual but expected $env:GITHUB_SHA." }
@@ -52,11 +61,13 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $expected = (Get-Content .nvmrc -Raw).Trim()
-          $toolRoot = Join-Path $env:RUNNER_TOOL_CACHE ("node\" + $expected + "\x64")
-          $nodeExe = Join-Path $toolRoot "node.exe"
-          $npmCmd = Join-Path $toolRoot "npm.cmd"
-          if ((Test-Path $nodeExe) -and (Test-Path $npmCmd)) {
-            $toolRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TOOL_CACHE)) {
+            $toolRoot = Join-Path $env:RUNNER_TOOL_CACHE ("node\\" + $expected + "\\x64")
+            $nodeExe = Join-Path $toolRoot "node.exe"
+            $npmCmd = Join-Path $toolRoot "npm.cmd"
+            if ((Test-Path $nodeExe) -and (Test-Path $npmCmd)) {
+              $toolRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            }
           }
           $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
           if (-not $nodeCommand) { throw "Node is not installed or on PATH, and the runner tool cache lacks Node $expected. Provision Node $expected once on the owner-controlled runner." }
