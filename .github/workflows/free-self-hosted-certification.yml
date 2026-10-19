@@ -45,15 +45,23 @@ jobs:
           git config --local --unset-all http.extraheader 2>$null
           Write-Host "Checked out trusted SHA $actual without third-party Actions."
 
-      # Node/npm are provisioned on the owner-controlled Windows runner.
-      # Avoid setup-node, which also requires downloading an external Action.
-      - name: Verify preinstalled Node runtime
+      # Reuse the exact pinned Node version if setup-node populated the
+      # runner tool cache previously. Avoid downloading setup-node itself.
+      - name: Verify pinned Node runtime
         shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
           $expected = (Get-Content .nvmrc -Raw).Trim()
+          $toolRoot = Join-Path $env:RUNNER_TOOL_CACHE ("node\" + $expected + "\x64")
+          $nodeExe = Join-Path $toolRoot "node.exe"
+          $npmCmd = Join-Path $toolRoot "npm.cmd"
+          if ((Test-Path $nodeExe) -and (Test-Path $npmCmd)) {
+            $toolRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
+          if (-not $nodeCommand) { throw "Node is not installed or on PATH, and the runner tool cache lacks Node $expected. Provision Node $expected once on the owner-controlled runner." }
           $actual = (node --version).Trim().TrimStart('v')
-          if ($actual -ne $expected) { throw "Runner Node is $actual; repository requires $expected. Install the pinned runtime on the runner, then retry." }
+          if ($actual -ne $expected) { throw "Runner Node is $actual; repository requires $expected. Provision the pinned runtime on the runner, then retry." }
           node --version
           npm --version
 
