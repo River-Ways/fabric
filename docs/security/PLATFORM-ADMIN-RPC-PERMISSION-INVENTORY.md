@@ -135,3 +135,41 @@ Tests must invoke SQL RPCs directly under representative auth identities; fronte
 ## Non-claims
 
 This is source review, not proof of deployed production state, full RPC coverage, or a passing security certification. No runtime code, database, production state, or CI workflow was changed by this inventory work. The ads gate remains a separate release decision.
+
+## 8. Additional boundary found: two platform-admin systems
+
+The repository has **two distinct allowlists** and routes beyond the River Ways console:
+
+- `public.is_riverways_admin()` gates `/riverways-admin` and the River Ways control plane.
+- `public.is_platform_admin()` gates `/platform-ops` and the builder/platform-operations surfaces through `platform_admins`.
+
+They are both platform-level authorities, not customer roles, but they are not interchangeable. The initial platform-ops migration explicitly describes `platform_ops()` as `is_platform_admin()`-gated. The later security-surface follow-up migrations revoke authenticated and anonymous EXECUTE for `platform_ops()`; the UI wrapper still calls `supabase.rpc('platform_ops')`. This is a concrete call-site/grant mismatch to reconcile, not a reason to re-grant blindly.
+
+The production contract reconciliation migration also defines `platform_admins`, `is_platform_admin()`, and `builder_dashboard()`. The inventory must cover this authority separately before designing a unified role table. A safe future model may centralize platform role assignments, but compatibility must preserve distinct capabilities and avoid silently expanding either allowlist's authority.
+
+## 9. Integrity repair negative test already exists
+
+The repository contains `tests/database/13_internal_writer_reachability.sql`. Its explicit assertions fail if `anon` or `authenticated` can execute `run_integrity_repairs_internal()`. Preserve this test as a non-negotiable regression check; do not weaken it to make admin UI calls pass. The scheduler path and client-facing read-only health surface must remain separate.
+
+## 10. Source-inventory follow-up: frontend callers and migration history
+
+Additional inspected callers:
+
+- `src/lib/businessOS.ts` calls `platform_ops()` from the platform-operations dashboard.
+- `src/lib/paymentInvestigation.ts` calls `riverways_payment_investigation(text,text,integer)` from the River Ways payment investigation panel.
+- `src/lib/governanceControl.ts` locally checks `isRiverwaysAdmin()` before calling governance RPCs. This frontend check is defense-in-depth only; the SQL RPC must authorize every request independently.
+- `src/pages/RiverwaysAdmin.tsx` presents all 12 operational/governance tabs under the same outer console admission check; tab visibility is not a permission boundary.
+
+The initial payment migration grants authenticated EXECUTE to `riverways_payment_investigation(text,text,integer)`; later security-surface migrations revoke it. The browser caller remains in source. That means the repository currently has an unresolved intended-access question: either provide a deliberately authorized server-side path or keep the browser call closed and make the UI fail clearly. Do not restore direct authenticated execution before verifying the final ordered ACL, function body, and an explicit privacy-safe access design.
+
+## 11. Next implementation gate
+
+Do not start a broad schema migration yet. The smallest useful implementation step is to add a **read-only inventory/certification check** that:
+
+1. Enumerates every platform RPC in `supabase/constitution/rpc-manifest.json` and `governance/production_plan.json` that is security-sensitive or uses either platform allowlist.
+2. Cross-references all migration definitions, grants, revokes, and frontend call sites.
+3. Fails on unresolved authenticated callers whose final source-level ACL is revoked, unless explicitly annotated as intentionally disabled/service-only.
+4. Retains direct SQL negative tests for anonymous/non-platform callers and service-only maintenance functions.
+5. Labels all findings as source-derived until run against the deployed database using an authorized connection.
+
+This can be built and tested without production DB access, paid services, changing grants, or running production writes. A later capability migration remains blocked on a complete signature-level inventory, reviewed recovery/owner-preservation design, and the project's backup/release prerequisites.
