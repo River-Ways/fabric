@@ -68,6 +68,11 @@ jobs:
             $npmCmd = Join-Path $toolRoot "npm.cmd"
             if ((Test-Path $nodeExe) -and (Test-Path $npmCmd)) {
               $toolRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              # GITHUB_PATH only affects SUBSEQUENT steps, so without this the
+              # version check below still resolves the system Node and throws
+              # even though the cached runtime is correct. Prepend it to the
+              # current process PATH so verification matches what later steps use.
+              $env:PATH = "$toolRoot;$env:PATH"
             }
           }
           $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
