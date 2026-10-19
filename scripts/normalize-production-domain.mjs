@@ -1,5 +1,5 @@
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
-import { join } from 'node:path'
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const OLD = 'https://avenize.riverwayse.com';
