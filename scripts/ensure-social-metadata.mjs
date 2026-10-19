@@ -112,5 +112,5 @@ for (const file of await walk(root)) {
   touched += 1
 }
 
-await stat(new URL('.', root))
+await stat(root)
 console.log(`Social metadata: ${touched} of ${scanned} pre-rendered pages updated.`)
