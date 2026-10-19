@@ -1,9 +1,10 @@
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url';
 
 const OLD = 'https://avenize.riverwayse.com';
 const NEW = 'https://avenize.com';
-const root = new URL('../dist/', import.meta.url);
+const root = fileURLToPath(new URL('../dist/', import.meta.url));
 
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
