@@ -32,3 +32,14 @@ Audit approach: inspect Avenize source and release documents; use REA only after
 - This is not proof that REA is installed or connected. REA's documented `npx rea-agents setup` changes a developer agent's configuration and must run in the approved environment with proposed changes reviewed. It has not been run here.
 - No production writes, deployments, migrations, secrets access, paid services, or billing/settings changes were performed.
 - The existing advertising NO-GO and freeze remain in force until the authoritative owner-approved process says otherwise.
+
+## Runtime evidence refresh — 2026-10-19 10:57 UTC
+
+This section supersedes only the earlier *unrefreshed* CI/runner observation; it does not certify the release.
+
+- **Manual self-hosted certification:** [run 39240963635](https://github.com/akinsify00511-cpu/fabric/actions/runs/39240963635), branch `fix/certification-powershell-shell`, commit `7c44c2dc7b11ce42bb586a338604d3ad90e41ad9`. GitHub reports job `certify` allocated to runner ID `21`, name `avenize-windows-free`, with labels `self-hosted`, `Windows`, `X64`, `avenize-free`. At the last observation (10:57 UTC), the job was still `in_progress` at **Set up job**; no test step or successful conclusion was yet available.
+- **Hosted CI fallback:** multiple workflow runs on commit `586c32f6d1d1becf63ce71289c410d53b0f1057f` failed within seconds with `runner_id=0` and no executed steps. This is consistent with runner allocation failure, not a demonstrated source-test failure. Refresh account quota and run state before concluding the cause.
+- **Diagnosis correction:** the custom `avenize-free` label is present on the runner at this refresh. PR #535, which removed that label based on stale evidence, has been closed unmerged. Do not merge it.
+- **Current release implication:** manual certification has started on the owner runner, but remains **NOT VERIFIED** until all required steps complete successfully. Hosted CI availability, database backup/restore proof, live Cloudflare checks, and the controlled Paystack lifecycle remain independent gate requirements.
+
+Next action: monitor run 39240963635 to completion; capture failing step/logs if it fails, or retain the completed successful run as evidence if it passes. Do not change billing, migrate production, or open the advertising gate based on allocation alone.
