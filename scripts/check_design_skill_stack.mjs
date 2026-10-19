@@ -56,7 +56,7 @@ const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
   ['canonical brand tokens', brandRuntime.includes('--av-mark-navy: #171D20') && brandRuntime.includes('--av-mark-blue: #C6F36A') && brandRuntime.includes('--av-mark-cyan: #C6F36A')],
-  ['legacy source tokens retained for provenance', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
+  ['canonical source tokens match approved palette', brandConstitution.includes('--av-brand-navy: #171D20') && brandConstitution.includes('--av-brand-gold: #C6F36A') && brandConstitution.includes('--av-mark-navy: #171D20') && brandConstitution.includes('--av-mark-blue: #C6F36A') && brandConstitution.includes('--av-mark-cyan: #C6F36A')],
   ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
   ['canonical SVG uses approved geometry and palette', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#171D20') && brandAsset.includes('#C6F36A')],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
