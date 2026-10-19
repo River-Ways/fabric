@@ -32,7 +32,7 @@ jobs:
           cache: npm
 
       - name: Report runner allocation
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
           Write-Host "AVENIZE_RUNNER_NAME=$env:RUNNER_NAME"
@@ -43,28 +43,35 @@ jobs:
           if ($env:RUNNER_OS -ne "Windows") { throw "Expected the documented Windows self-hosted runner." }
 
       - name: Install locked dependencies
+        shell: powershell
         run: npm ci --no-audit --no-fund
 
       - name: TypeScript typecheck
+        shell: powershell
         run: npm run typecheck
 
       - name: Lint
+        shell: powershell
         run: npm run lint
 
       - name: Unit tests
+        shell: powershell
         run: npm run test:unit
 
       - name: Localization catalog gate
+        shell: powershell
         run: npm run avenize:localization:gate
 
       - name: Localization formatting gate
+        shell: powershell
         run: npm run avenize:localization:format-gate
 
       - name: Production build and build-time security gates
+        shell: powershell
         run: npm run build
 
       - name: Certification evidence
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
           Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
