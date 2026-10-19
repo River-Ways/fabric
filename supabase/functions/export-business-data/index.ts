@@ -301,7 +301,7 @@ async function handle(req: Request): Promise<Response> {
       record_count: totalRecords,
       table_count: tableNames.length,
       download_url: signed.signedUrl,
-      expires_in: 3600,
+      expires_in: 300,
       manifest,
     });
   } catch (error) {
