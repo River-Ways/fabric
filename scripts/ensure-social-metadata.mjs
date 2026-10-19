@@ -55,7 +55,7 @@ const has = (html, needle) => new RegExp(needle, 'i').test(html)
 let touched = 0
 let scanned = 0
 
-for (const file of await walk(root.pathname)) {
+for (const file of await walk(root)) {
   // The SPA shell already carries a complete social block; leave it alone.
   if (file.replace(/\\/g, '/').endsWith('/dist/index.html')) continue
 
