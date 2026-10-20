@@ -54,6 +54,7 @@ DECLARE
   v_receipt_po UUID;
   v_receipt_business UUID;
   v_po_business UUID;
+  v_po_status TEXT;
   v_item_po UUID;
   v_quantity NUMERIC;
   v_received NUMERIC;
@@ -65,6 +66,7 @@ BEGIN
   SELECT gr.po_id,
          gr.business_id,
          po.business_id,
+         po.status,
          item.po_id,
          item.quantity,
          item.received_quantity,
@@ -73,6 +75,7 @@ BEGIN
     INTO v_receipt_po,
          v_receipt_business,
          v_po_business,
+         v_po_status,
          v_item_po,
          v_quantity,
          v_received,
@@ -91,6 +94,13 @@ BEGIN
   IF v_receipt_business IS DISTINCT FROM v_po_business
      OR v_receipt_po IS DISTINCT FROM v_item_po THEN
     RAISE EXCEPTION 'Goods receipt line must reference a purchase-order line from the same business and order';
+  END IF;
+
+  -- Enforce this at the trigger boundary too: callers may insert receipt lines
+  -- directly, bypassing the atomic RPC, so closed/cancelled orders must never
+  -- receive stock or received-quantity updates through that route.
+  IF v_po_status IN ('closed', 'cancelled') THEN
+    RAISE EXCEPTION 'Cannot receive goods against a closed or cancelled purchase order';
   END IF;
 
   IF NEW.quantity_received <= 0 OR v_received + NEW.quantity_received > v_quantity THEN
