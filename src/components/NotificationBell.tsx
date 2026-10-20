@@ -101,14 +101,10 @@ export default function NotificationBell() {
   const [loadError, setLoadError] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
-  // Invalidate in-flight requests immediately on recipient change, before effects run.
+  // Render only data belonging to the active recipient. Effect cleanup
+  // invalidates outstanding fetches before starting the next recipient's load.
   const activeRecipientKey = staff?.id ? `${staff.id}:${staff.user_id ?? ''}` : null
   const requestVersionRef = useRef(0)
-  const recipientKeyRef = useRef<string | null>(null)
-  if (recipientKeyRef.current !== activeRecipientKey) {
-    recipientKeyRef.current = activeRecipientKey
-    requestVersionRef.current += 1
-  }
 
   const loadNotifications = useCallback(async () => {
     const requestVersion = ++requestVersionRef.current
