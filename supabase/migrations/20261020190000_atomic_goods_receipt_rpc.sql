@@ -97,4 +97,4 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.post_goods_receipt(UUID, UUID, JSONB, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.post_goods_receipt(UUID, JSONB, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.post_goods_receipt(UUID, UUID, JSONB, TEXT) TO authenticated;
