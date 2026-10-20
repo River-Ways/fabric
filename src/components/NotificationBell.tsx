@@ -96,6 +96,7 @@ export default function NotificationBell() {
   const { staff } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const [notificationsOwner, setNotificationsOwner] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -113,6 +114,7 @@ export default function NotificationBell() {
     const requestVersion = ++requestVersionRef.current
     if (!staff?.id) {
       setNotifications([])
+      setNotificationsOwner(null)
       setLoadError(false)
       setLoading(false)
       return
@@ -141,6 +143,7 @@ export default function NotificationBell() {
         setLoadError(true)
       } else {
         setNotifications(prioritise(data as Notification[]))
+        setNotificationsOwner(activeRecipientKey)
       }
     } catch (err) {
       if (requestVersion !== requestVersionRef.current) return
@@ -235,7 +238,10 @@ export default function NotificationBell() {
     }
   }, [notifications])
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length
+  // Never render cached rows from a different account, even for one render
+  // before the identity-change effect clears the underlying state.
+  const visibleNotifications = notificationsOwner === activeRecipientKey ? notifications : []
+  const unreadCount = visibleNotifications.filter((n) => !n.is_read).length
 
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
@@ -288,14 +294,14 @@ export default function NotificationBell() {
                 <p className="text-sm text-black">Notifications could not be loaded.</p>
                 <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-sm font-medium text-[var(--av-primary)] hover:underline">Try again</button>
               </div>
-            ) : notifications.length === 0 ? (
+            ) : visibleNotifications.length === 0 ? (
               <div className="p-8 text-center">
                 <BellOff size={32} className="text-black/20 mx-auto mb-2" />
                 <p className="text-sm text-black/50">No notifications yet</p>
                 <p className="text-xs text-black/30 mt-1">You'll see meeting invites, task assignments, and payment updates here.</p>
               </div>
             ) : (
-              notifications.map((notification) => {
+              visibleNotifications.map((notification) => {
                 const Icon = getIcon(notification.type)
                 const colorClass = getColor(notification.type)
                 const notifContent = (
@@ -321,7 +327,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          {notifications.length > 0 && (
+          {visibleNotifications.length > 0 && (
             <div className="px-4 py-3 border-t border-black/5 text-center">
               <Link to="/app/notifications" className="text-sm text-[var(--av-primary)] hover:text-[var(--av-primary)] font-medium">View all notifications</Link>
             </div>
