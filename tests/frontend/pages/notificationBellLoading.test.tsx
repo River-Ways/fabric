@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   staff: { id: 'staff-1', user_id: 'user-1', business_id: 'business-1' } as { id: string; user_id: string; business_id: string } | null,
   response: { data: [] as unknown[], error: null as Error | null },
   query: vi.fn(),
+  pending: null as Promise<{ data: unknown[]; error: Error | null }> | null,
 }))
 
 vi.mock('../../../src/lib/AuthContext', () => ({
@@ -17,7 +18,7 @@ vi.mock('../../../src/lib/supabase', () => {
   chain.select = () => chain
   chain.or = (filter: string) => { mocks.query(filter); return chain }
   chain.order = () => chain
-  chain.limit = async () => mocks.response
+  chain.limit = async () => mocks.pending ?? mocks.response
   return {
     supabase: {
       from: () => chain,
@@ -36,6 +37,7 @@ describe('NotificationBell loading states', () => {
     mocks.staff = { id: 'staff-1', user_id: 'user-1', business_id: 'business-1' }
     mocks.response = { data: [], error: null }
     mocks.query.mockClear()
+    mocks.pending = null
   })
 
   it('shows an empty inbox only after a successful fetch', async () => {
@@ -108,6 +110,30 @@ describe('NotificationBell loading states', () => {
     fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
     expect(await screen.findByText('No notifications yet')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('ignores a late response from the previous staff account', async () => {
+    let resolveFirst!: (value: { data: unknown[]; error: Error | null }) => void
+    mocks.pending = new Promise((resolve) => { resolveFirst = resolve })
+    const view = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    await waitFor(() => expect(mocks.query).toHaveBeenCalledWith('staff_id.eq.staff-1,user_id.eq.user-1'))
+
+    mocks.staff = { id: 'staff-2', user_id: 'user-2', business_id: 'business-2' }
+    mocks.pending = null
+    mocks.response = { data: [], error: null }
+    view.rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    await waitFor(() => expect(mocks.query).toHaveBeenCalledWith('staff_id.eq.staff-2,user_id.eq.user-2'))
+
+    resolveFirst({
+      data: [{
+        id: 'old-account', type: 'system', title: 'Previous account secret',
+        message: null, link: null, is_read: false, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    await waitFor(() => expect(screen.getByText('No notifications yet')).toBeTruthy())
+    expect(screen.queryByText('Previous account secret')).toBeNull()
   })
 
 })
