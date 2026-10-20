@@ -2,6 +2,7 @@ import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -48,14 +49,16 @@ const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ ma
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const requestId = useRef(0)
-  const activeBusinessRef = useRef(staff?.business_id ?? null)
-  activeBusinessRef.current = staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [showModal, setShowModal] = useState(false)
@@ -75,11 +78,11 @@ export default function PurchaseOrders() {
   useEffect(() => {
     void fetchAll()
     return () => { requestId.current += 1 }
-  }, [staff?.business_id])
+  }, [bid])
 
   async function fetchAll() {
     const request = ++requestId.current
-    const businessId = staff?.business_id ?? null
+    const businessId = bid ?? null
     if (!businessId) {
       setOrders([]); setVendors([]); setProducts([])
       setLoadError('Choose a business workspace to view purchase orders.')
@@ -177,7 +180,7 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const businessId = staff?.business_id
+    const businessId = bid
     if (!businessId || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
     if (validLines.length === 0) { alert('Add at least one line item.'); return }
@@ -247,7 +250,7 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const businessId = staff?.business_id
+    const businessId = bid
     if (!businessId || po.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
     const { data: updated, error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId).select('id').maybeSingle()
     if (error || !updated) { alert('Could not update the purchase order. Check your access and try again.'); return }
@@ -271,7 +274,7 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const businessId = staff?.business_id
+    const businessId = bid
     if (!businessId || !receivingPO || receivingPO.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
@@ -297,7 +300,7 @@ export default function PurchaseOrders() {
 
   async function remove(po: PurchaseOrder) {
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
-    const businessId = staff?.business_id
+    const businessId = bid
     if (!businessId || po.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
     const { data: deleted, error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', businessId).select('id').maybeSingle()
