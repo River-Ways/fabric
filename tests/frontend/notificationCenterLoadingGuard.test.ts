@@ -20,6 +20,12 @@ describe('Notifications Center loading guard', () => {
     expect(source).toContain('if (requestId !== requestSequence.current) return')
     expect(source).toContain('return () => { requestSequence.current += 1 }')
   })
+  it('keeps badge recipients and realtime subscriptions aligned', () => {
+    expect(source).toContain(".select('id', { count: 'exact', head: true })")
+    expect(source).toContain('if (active && !error) setUnreadCount(count ?? 0)')
+    expect(source).toContain('user_id=eq.${userId}')
+    expect(source).toContain('channels.forEach(channel => { void supabase.removeChannel(channel) })')
+  })
   it('avoids empty bulk mutations', () => {
     expect(source).toContain('if (unreadIds.length === 0) return')
     expect(source).toContain(".in('id', unreadIds)")
