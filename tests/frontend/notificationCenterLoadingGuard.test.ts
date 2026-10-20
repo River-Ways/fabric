@@ -22,7 +22,7 @@ describe('Notifications Center loading guard', () => {
   })
   it('keeps badge recipients and realtime subscriptions aligned', () => {
     expect(source).toContain(".select('id', { count: 'exact', head: true })")
-    expect(source).toContain('if (active && !error) setUnreadCount(count ?? 0)')
+    expect(source).toContain('if (active && requestId === latestCountRequest && !error) setUnreadCount(count ?? 0)')
     expect(source).toContain('user_id=eq.${userId}')
     expect(source).toContain('channels.forEach(channel => { void supabase.removeChannel(channel) })')
   })
