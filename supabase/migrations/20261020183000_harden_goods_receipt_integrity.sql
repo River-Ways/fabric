@@ -1,0 +1,140 @@
+-- Harden purchase receipt posting at the database boundary.
+-- Forward-only fix: 045_purchase_vendor_workflow.sql may already be applied.
+-- No data changes are performed by this migration.
+
+CREATE OR REPLACE FUNCTION public.recalc_po_total()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_target_po UUID;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_target_po := OLD.po_id;
+  ELSE
+    v_target_po := NEW.po_id;
+  END IF;
+
+  IF v_target_po IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  UPDATE public.purchase_orders AS po
+     SET total_amount = COALESCE((
+       SELECT SUM(item.quantity * item.unit_price)
+         FROM public.purchase_order_items AS item
+        WHERE item.po_id = v_target_po
+     ), 0)
+   WHERE po.id = v_target_po;
+
+  -- If a line moved between POs, refresh the previous PO as well.
+  IF TG_OP = 'UPDATE' AND OLD.po_id IS DISTINCT FROM NEW.po_id THEN
+    UPDATE public.purchase_orders AS po
+       SET total_amount = COALESCE((
+         SELECT SUM(item.quantity * item.unit_price)
+           FROM public.purchase_order_items AS item
+          WHERE item.po_id = OLD.po_id
+       ), 0)
+     WHERE po.id = OLD.po_id;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.apply_goods_receipt()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_receipt_po UUID;
+  v_receipt_business UUID;
+  v_po_business UUID;
+  v_item_po UUID;
+  v_quantity NUMERIC;
+  v_received NUMERIC;
+  v_product UUID;
+BEGIN
+  -- Lock the receipt, PO and line while validating so parallel receipts cannot
+  -- over-receive a line or race the status calculation.
+  SELECT gr.po_id,
+         gr.business_id,
+         po.business_id,
+         item.po_id,
+         item.quantity,
+         item.received_quantity,
+         item.product_id
+    INTO v_receipt_po,
+         v_receipt_business,
+         v_po_business,
+         v_item_po,
+         v_quantity,
+         v_received,
+         v_product
+    FROM public.goods_receipts AS gr
+    JOIN public.purchase_orders AS po ON po.id = gr.po_id
+    JOIN public.purchase_order_items AS item ON item.id = NEW.po_item_id
+   WHERE gr.id = NEW.goods_receipt_id
+   FOR UPDATE OF gr, po, item;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Goods receipt, purchase order, or purchase-order line was not found';
+  END IF;
+
+  IF v_receipt_business IS DISTINCT FROM v_po_business
+     OR v_receipt_po IS DISTINCT FROM v_item_po THEN
+    RAISE EXCEPTION 'Goods receipt line must reference a purchase-order line from the same business and order';
+  END IF;
+
+  IF NEW.quantity_received <= 0 OR v_received + NEW.quantity_received > v_quantity THEN
+    RAISE EXCEPTION 'Received quantity exceeds the outstanding purchase-order quantity';
+  END IF;
+
+  UPDATE public.purchase_order_items AS item
+     SET received_quantity = item.received_quantity + NEW.quantity_received
+   WHERE item.id = NEW.po_item_id
+     AND item.po_id = v_receipt_po
+     AND item.received_quantity + NEW.quantity_received <= item.quantity;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Could not safely apply goods receipt quantity';
+  END IF;
+
+  UPDATE public.purchase_orders AS po
+     SET status = CASE
+       WHEN NOT EXISTS (
+         SELECT 1
+           FROM public.purchase_order_items AS item
+          WHERE item.po_id = v_receipt_po
+            AND item.received_quantity < item.quantity
+       ) THEN 'received'
+       ELSE 'partially_received'
+     END
+   WHERE po.id = v_receipt_po
+     AND po.business_id = v_receipt_business
+     AND po.status NOT IN ('closed', 'cancelled');
+
+  -- Products are business-owned. Do not allow a receipt to change another
+  -- business's stock even if a malformed product reference reaches this trigger.
+  IF v_product IS NOT NULL THEN
+    UPDATE public.products AS product
+       SET stock = COALESCE(product.stock, 0) + NEW.quantity_received::INTEGER
+     WHERE product.id = v_product
+       AND product.business_id = v_receipt_business;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Receipt product does not belong to the purchase-order business';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Trigger functions are internal implementation details, not callable RPCs.
+REVOKE ALL ON FUNCTION public.apply_goods_receipt() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.recalc_po_total() FROM PUBLIC, anon, authenticated;
