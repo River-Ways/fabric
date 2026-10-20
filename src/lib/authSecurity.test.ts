@@ -26,6 +26,30 @@ describe('security event logging diagnostics', () => {
     expect(normalizeRateLimitRows([])).toBeNull()
   })
 
+  it('diagnoses malformed check RPC responses without exposing the identifier', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: [{ allowed: 'invalid' }], error: null })
+    const { checkAuthRateLimit } = await import('./authSecurity')
+    const result = await checkAuthRateLimit('private@example.com', 'login', {
+      maxAttempts: 5, windowSeconds: 60, lockoutSeconds: 300,
+    })
+    expect(result.allowed).toBe(true)
+    expect(warning).toHaveBeenCalledOnce()
+    expect(warning.mock.calls.flat().join(' ')).not.toContain('private@example.com')
+  })
+
+  it('diagnoses malformed failure-record RPC responses', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: [], error: null })
+    const { recordAuthFailure } = await import('./authSecurity')
+    const result = await recordAuthFailure('private@example.com', 'login', {
+      maxAttempts: 5, windowSeconds: 60, lockoutSeconds: 300,
+    })
+    expect(result.allowed).toBe(true)
+    expect(warning).toHaveBeenCalledOnce()
+    expect(warning.mock.calls.flat().join(' ')).not.toContain('private@example.com')
+  })
+
   it('redacts and deduplicates failed rate-limit checks', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     rpc.mockResolvedValue({ data: null, error: { message: 'secret database detail' } })
