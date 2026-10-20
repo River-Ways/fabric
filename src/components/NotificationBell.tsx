@@ -193,10 +193,8 @@ export default function NotificationBell() {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen])
 
-  // Supabase returns { error } instead of throwing, so a try/catch here is dead
-  // code: a failed write left the optimistic update on screen permanently, so
-  // the bell showed a notification as read when the server still had it unread.
-  // Revert the optimistic change when the write reports an error.
+  // Roll back optimistic changes on both Supabase response errors and thrown
+  // network failures. Never apply a late rollback to a newer recipient session.
   const markAsRead = useCallback(async (id: string) => {
     const recipientRequestVersion = requestVersionRef.current
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
