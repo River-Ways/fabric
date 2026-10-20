@@ -112,20 +112,38 @@ export async function resetAuthRateLimit(
   }
 }
 
+// Report only the first telemetry failure per page load to avoid console floods.
+// Never print email, metadata, or RPC error details: they may contain PII.
+let securityEventLoggingWarningShown = false
+
+function warnSecurityEventLoggingUnavailable(): void {
+  if (securityEventLoggingWarningShown) return
+  securityEventLoggingWarningShown = true
+  console.warn('[authSecurity] Security-event audit logging unavailable; investigate RPC permissions and deployment migrations')
+}
+
 export function logSecurityEvent(
   eventType: string,
   email: string | null,
   success: boolean,
   metadata: Record<string, unknown> = {},
 ): void {
-  supabase
-    .rpc('log_security_event', {
-      p_event_type: eventType,
-      p_email: email,
-      p_metadata: metadata,
-      p_success: success,
-    })
-    .then(() => {}, () => {})
+  try {
+    void supabase
+      .rpc('log_security_event', {
+        p_event_type: eventType,
+        p_email: email,
+        p_metadata: metadata,
+        p_success: success,
+      })
+      .then(({ error }) => {
+        if (error) warnSecurityEventLoggingUnavailable()
+      }, () => {
+        warnSecurityEventLoggingUnavailable()
+      })
+  } catch {
+    warnSecurityEventLoggingUnavailable()
+  }
 }
 
 export function rateLimitMessage(verdict: RateLimitVerdict, noun: string): string {
