@@ -282,8 +282,13 @@ export default function NotificationBell() {
     }
   }, [notifications])
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length
-  const attentionNotifications = notifications.filter((notification) =>
+  // Derive display data from the active recipient synchronously during render.
+  // Effects run after render, so state clearing alone can briefly expose the
+  // previous recipient's badge or popup for one frame after an account switch.
+  const recipientContextMatches = activeRecipientKey.current === recipientKey
+  const visibleNotifications = recipientContextMatches ? notifications : []
+  const unreadCount = visibleNotifications.filter((n) => !n.is_read).length
+  const attentionNotifications = visibleNotifications.filter((notification) =>
     !notification.is_read && (NOTIFICATION_PRIORITY[notification.type] ?? PRIORITY_DEFAULT) >= 80,
   )
 
@@ -317,7 +322,7 @@ export default function NotificationBell() {
         )}
       </button>
 
-      {isOpen && (
+      {isOpen && recipientContextMatches && (
         <div role="dialog" aria-label="Notifications" className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] bg-[var(--av-surface)] rounded-2xl shadow-2xl border border-[var(--av-border)] z-50 animate-scale-in overflow-hidden text-[var(--av-text)]">
           <div className="flex items-center justify-between px-4 py-3 border-b border-black/5">
             <h3 className="font-semibold text-black">Notifications</h3>
@@ -342,14 +347,14 @@ export default function NotificationBell() {
               <div className="p-8 text-center">
                 <div className="w-8 h-8 border-2 border-[var(--av-primary-soft)] border-t-[var(--av-primary)] rounded-full animate-spin mx-auto" />
               </div>
-            ) : notifications.length === 0 ? (
+            ) : visibleNotifications.length === 0 ? (
               <div className="p-8 text-center">
                 <BellOff size={32} className="text-black/20 mx-auto mb-2" />
                 <p className="text-sm text-black/50">No notifications yet</p>
                 <p className="text-xs text-black/30 mt-1">You'll see meeting invites, task assignments, and payment updates here.</p>
               </div>
             ) : (
-              notifications.map((notification) => {
+              visibleNotifications.map((notification) => {
                 const Icon = getIcon(notification.type)
                 const colorClass = getColor(notification.type)
                 const notifContent = (
@@ -407,7 +412,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          {notifications.length > 0 && (
+          {visibleNotifications.length > 0 && (
             <div className="px-4 py-3 border-t border-black/5 text-center">
               <Link to="/app/notifications" className="text-sm text-[var(--av-primary)] hover:text-[var(--av-primary)] font-medium">View all notifications</Link>
             </div>
