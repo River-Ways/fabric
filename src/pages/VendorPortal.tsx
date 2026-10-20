@@ -73,7 +73,8 @@ export default function VendorPortal() {
   }, [bid])
 
   async function invite() {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId) return
 
     const name = form.name.trim()
     const email = form.email.trim().toLowerCase()
@@ -95,7 +96,7 @@ export default function VendorPortal() {
           .from('contacts')
           .select('id')
           .eq('id', contactId)
-          .eq('business_id', bid)
+          .eq('business_id', businessId)
           .maybeSingle()
         if (contactError || !contact) {
           showToast('Selected contact is not available in this business', 'error')
@@ -103,8 +104,12 @@ export default function VendorPortal() {
         }
       }
 
+      // A workspace switch while the contact lookup was in flight must not
+      // submit a portal account into the previously selected business.
+      if (activeBusinessRef.current !== businessId) return
+
       const { error } = await supabase.from('portal_accounts').insert({
-        business_id: bid,
+        business_id: businessId,
         portal_type: portalType,
         name,
         email,
