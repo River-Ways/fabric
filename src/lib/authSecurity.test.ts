@@ -27,6 +27,17 @@ describe('security event logging diagnostics', () => {
     expect(warning).not.toHaveBeenCalled()
   })
 
+  it('preserves a lockout returned by failure recording', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: [{ allowed: false, attempts: 6, retry_after: 300 }], error: null })
+    const { recordAuthFailure } = await import('./authSecurity')
+    const result = await recordAuthFailure('person@example.com', 'login', {
+      maxAttempts: 5, windowSeconds: 60, lockoutSeconds: 300,
+    })
+    expect(result).toEqual({ allowed: false, attempts: 6, retryAfterSeconds: 300 })
+    expect(warning).not.toHaveBeenCalled()
+  })
+
   it('normalizes malformed rate-limit counters to safe display values', async () => {
     const { normalizeRateLimitRows } = await import('./authSecurity')
     expect(normalizeRateLimitRows([{ allowed: false, attempts: -1, retry_after: Number.NaN }])).toEqual({
