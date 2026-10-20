@@ -80,18 +80,29 @@ export default function GlobalStructureSection() {
       .eq('id', business.organization_id)
       .maybeSingle()
     setOrgConfig(organization ?? { country_code: null, default_currency_code: null, default_timezone: null })
-    if (session?.user?.id) {
-      const { data: membership } = await supabase
-        .from('organization_memberships')
-        .select('role')
-        .eq('organization_id', business.organization_id)
-        .eq('user_id', session.user.id)
-        .eq('is_active', true)
-        .maybeSingle()
-      setMembershipRole(membership?.role ?? null)
-    } else {
+    // This read controls which management actions are presented. A failed
+    // membership lookup must not be silently treated as an ordinary member:
+    // surface the failure and keep the management controls unavailable.
+    if (!session?.user?.id) {
       setMembershipRole(null)
+      setError('Your sign-in could not be verified. Please sign in again to manage global structure.')
+      setLoading(false)
+      return
     }
+    const { data: membership, error: membershipError } = await supabase
+      .from('organization_memberships')
+      .select('role')
+      .eq('organization_id', business.organization_id)
+      .eq('user_id', session.user.id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (membershipError) {
+      setMembershipRole(null)
+      setError('We could not verify your organization role. No management actions are available. Please retry.')
+      setLoading(false)
+      return
+    }
+    setMembershipRole(membership?.role ?? null)
     const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }, { data: metricsData }] = await Promise.all([
       supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
       supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
