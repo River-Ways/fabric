@@ -63,6 +63,8 @@ serve(async (req) => {
     const providedSecret = req.headers.get('X-Automation-Secret')
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
+    const requestedBusinessId = typeof payload?.business_id === 'string' ? payload.business_id : null
 
     // Trusted backend callers use the automation secret. Authenticated users may
     // manually run only an automation belonging to their own business.
@@ -76,14 +78,24 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
+      let membershipQuery = supabase
+        .from('staff')
+        .select('business_id')
+        .eq('user_id', user.id)
+        .eq('is_active', true)
+      // A user may belong to multiple businesses. When the client names its
+      // active workspace, verify membership in that exact business.
+      if (requestedBusinessId) membershipQuery = membershipQuery.eq('business_id', requestedBusinessId)
+      const { data: membership, error: membershipError } = await membershipQuery.limit(1)
+      if (membershipError) {
+        console.error('Could not verify automation caller membership:', membershipError)
+        return new Response(JSON.stringify({ error: 'Could not verify business membership' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
       callerBusinessId = membership?.[0]?.business_id || null
       if (!callerBusinessId) {
         return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
     
     if (!trigger) {
       return new Response(
