@@ -37,7 +37,13 @@ BEGIN
     RAISE EXCEPTION 'Active business membership required';
   END IF;
 
-  IF p_lines IS NULL OR jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) = 0 THEN
+  -- Keep array-length calls separate: SQL boolean evaluation order is not
+  -- guaranteed, so a combined OR can still evaluate jsonb_array_length on a
+  -- scalar/object and leak a low-level error instead of the intended message.
+  IF p_lines IS NULL OR jsonb_typeof(p_lines) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Receipt lines must be a JSON array';
+  END IF;
+  IF jsonb_array_length(p_lines) = 0 THEN
     RAISE EXCEPTION 'At least one receipt line is required';
   END IF;
   IF jsonb_array_length(p_lines) > 500 THEN
