@@ -197,6 +197,8 @@ export default function NotificationBell() {
   // network failures. Never apply a late rollback to a newer recipient session.
   const markAsRead = useCallback(async (id: string) => {
     const recipientRequestVersion = requestVersionRef.current
+    const wasUnread = notifications.some((n) => n.id === id && !n.is_read)
+    if (!wasUnread) return
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
     try {
       const { error } = await supabase
@@ -210,7 +212,7 @@ export default function NotificationBell() {
         setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
       }
     }
-  }, [])
+  }, [notifications])
 
   const markAllAsRead = useCallback(async () => {
     const recipientRequestVersion = requestVersionRef.current
