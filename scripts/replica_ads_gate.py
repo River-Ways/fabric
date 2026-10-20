@@ -28,7 +28,10 @@ def inventory(source: str):
         element = ELEMENT_RE.search(tag)
         module = path.strip("/").split("/")[0] or "public"
         priority = "must" if any(word in path.lower() for word in CRITICAL) else "should"
-        status = "deferred" if any(word in path.lower() for word in DEFERRED) else "untested"\n        is_redirect = "Navigate" in tag\n        if is_redirect:\n            priority = "should"  # A redirect is not evidence of a functioning destination
+        status = "deferred" if any(word in path.lower() for word in DEFERRED) else "untested"
+        is_redirect = "Navigate" in tag
+        if is_redirect:
+            priority = "should"  # A redirect is not evidence of a functioning destination
         rows.append({"route": path, "module": module, "priority": priority,
                      "status": status, "component_expression": " ".join(element.group(1).split()) if element else "",
                      "source": "src/App.tsx", "evidence": "", "notes": "Redirect only; destination requires separate verification" if is_redirect else "Static route inventory; not a runtime verification"})
