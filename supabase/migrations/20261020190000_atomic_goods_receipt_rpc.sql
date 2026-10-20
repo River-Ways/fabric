@@ -76,13 +76,11 @@ BEGIN
     IF v_qty <= 0 OR v_qty::TEXT IN ('NaN', 'Infinity', '-Infinity') THEN
       RAISE EXCEPTION 'Received quantities must be finite numbers greater than zero';
     END IF;
-    IF EXISTS (
-      SELECT 1
+    IF (
+      SELECT COUNT(*)
         FROM jsonb_array_elements(p_lines) AS prior(value)
-       WHERE prior.value->>'po_item_id' = v_item_id::TEXT
-       GROUP BY prior.value->>'po_item_id'
-      HAVING COUNT(*) > 1
-    ) THEN
+       WHERE lower(prior.value->>'po_item_id') = lower(v_item_id::TEXT)
+    ) > 1 THEN
       RAISE EXCEPTION 'A purchase-order line may appear only once per receipt';
     END IF;
 
