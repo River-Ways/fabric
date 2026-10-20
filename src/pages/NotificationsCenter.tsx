@@ -324,6 +324,8 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
 
   useEffect(() => {
     let active = true
+    // Never show the previous account's unread count while switching identities.
+    setUnreadCount(0)
     if (!staff?.id) {
       setUnreadCount(0)
       return
