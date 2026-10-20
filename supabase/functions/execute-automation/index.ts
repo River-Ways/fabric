@@ -78,6 +78,12 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
+      // Browser-initiated manual runs must identify one automation and one
+      // workspace. Without both, a user could trigger every enabled rule for
+      // a matching event in whichever membership happens to be selected first.
+      if (!requestedBusinessId || !automation_id) {
+        return new Response(JSON.stringify({ error: 'Manual runs require business_id and automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
       let membershipQuery = supabase
         .from('staff')
         .select('business_id')
