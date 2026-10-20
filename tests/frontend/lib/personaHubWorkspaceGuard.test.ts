@@ -5,6 +5,13 @@ const source = readFileSync('src/pages/PersonaHub.tsx', 'utf8')
 const profilesTab = source.slice(source.indexOf('function ProfilesTab'), source.indexOf('function NeedsTab'))
 
 describe('persona profile workspace boundary', () => {
+  it('follows the selected workspace instead of pinning all tabs to the staff default', () => {
+    expect(source).toContain("import { useBusiness } from '../lib/BusinessContext'")
+    expect(source).toContain('const bid = activeBusinessId ?? staff?.business_id ?? null')
+    expect(source).toContain('<ProfilesTab bid={bid ?? undefined} />')
+    expect(source).not.toContain('<ProfilesTab bid={staff?.business_id} />')
+  })
+
   it('clears stale mutation responses after a workspace switch', () => {
     expect(profilesTab).toContain('const activeBusinessRef = useRef(bid ?? null)')
     expect(profilesTab).toContain('if (activeBusinessRef.current !== businessId) return')
