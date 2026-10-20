@@ -100,8 +100,10 @@ export default function NotificationBell() {
   const [loadError, setLoadError] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
+  const requestVersionRef = useRef(0)
 
   const loadNotifications = useCallback(async () => {
+    const requestVersion = ++requestVersionRef.current
     if (!staff?.id) {
       setNotifications([])
       setLoadError(false)
@@ -125,6 +127,7 @@ export default function NotificationBell() {
         .order('created_at', { ascending: false })
         .limit(20)
 
+      if (requestVersion !== requestVersionRef.current) return
       if (error) {
         console.error('Failed to load notifications:', error)
         setLoadError(true)
@@ -132,6 +135,7 @@ export default function NotificationBell() {
         setNotifications(prioritise(data as Notification[]))
       }
     } catch (err) {
+      if (requestVersion !== requestVersionRef.current) return
       console.error('Failed to load notifications:', err)
       setLoadError(true)
     }
@@ -141,7 +145,8 @@ export default function NotificationBell() {
   loadNotificationsRef.current = loadNotifications
 
   useEffect(() => {
-    loadNotifications()
+    void loadNotifications()
+    return () => { requestVersionRef.current += 1 }
   }, [loadNotifications])
 
   useEffect(() => {
