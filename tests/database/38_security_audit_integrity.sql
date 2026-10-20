@@ -1,0 +1,34 @@
+-- Regression checks for pre-auth security audit integrity.
+-- Run on a disposable migrated database:
+-- psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/38_security_audit_integrity.sql
+BEGIN;
+DO $test$
+DECLARE
+  v_def text := pg_get_functiondef('public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)'::regprocedure);
+BEGIN
+  IF NOT has_function_privilege('anon', 'public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous pre-auth telemetry entry point is unexpectedly unavailable';
+  END IF;
+  IF position('v_event_type <> ''login_failed''' IN v_def) = 0
+     OR position('p_user_id IS NOT NULL' IN v_def) = 0
+     OR position('p_business_id IS NOT NULL' IN v_def) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous path must restrict event type and caller-selected identity';
+  END IF;
+  IF position('p_user_id IS DISTINCT FROM v_actor' IN v_def) = 0
+     OR position('sanitize_security_audit_metadata' IN v_def) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated identity binding and metadata sanitization must remain';
+  END IF;
+  IF has_function_privilege('anon', 'public.sanitize_security_audit_metadata(jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous callers must not call metadata sanitizer directly';
+  END IF;
+END
+$test$;
+
+SELECT CASE
+  WHEN public.sanitize_security_audit_metadata(
+    '{"reason":"invalid_password","nested":{"api_key":"must-drop","label":"kept"},"items":[{"refresh_token":"drop","id":1}]}'::jsonb
+  ) = '{"reason":"invalid_password","nested":{"label":"kept"},"items":[{"id":1}]}'::jsonb
+  THEN true
+  ELSE (SELECT 1/0 = 1)
+END AS nested_metadata_sanitizer_passes;
+ROLLBACK;
