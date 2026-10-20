@@ -47,6 +47,7 @@ describe('goods receipt integrity contract', () => {
   it('derives business scope from the authenticated staff member and limits receipt payloads', () => {
     expect(rpcMigration).toContain('s.user_id = auth.uid()')
     expect(rpcMigration).toContain('COALESCE(s.is_active, TRUE) = TRUE')
+    expect(rpcMigration).toContain('COALESCE(s.active, TRUE) = TRUE')
     expect(rpcMigration).toContain('jsonb_array_length(p_lines) > 500')
     expect(rpcMigration).toContain('A purchase-order line may appear only once per receipt')
     expect(rpcMigration).toContain('GRANT EXECUTE ON FUNCTION public.post_goods_receipt')
