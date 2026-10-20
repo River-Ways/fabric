@@ -75,7 +75,7 @@ export default function NotificationsCenterPage() {
     }
     void loadNotifications(recipientId, request)
     return () => { requestId.current += 1 }
-  }, [recipientId])
+  }, [recipientId, staff?.user_id]
 
   async function loadNotifications(targetStaffId = recipientId, request = ++requestId.current) {
     if (!targetStaffId) {
@@ -188,7 +188,7 @@ export default function NotificationsCenterPage() {
           <div>
             <h1 className="text-2xl font-bold text-black">Notifications</h1>
             <p className="text-sm text-black">
-              {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
+              {loading ? 'Checking for updates…' : loadError ? 'Notifications unavailable' : !recipientId ? 'Account not available' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
             </p>
           </div>
         </div>
@@ -251,6 +251,12 @@ export default function NotificationsCenterPage() {
           <div className="p-12 text-center text-black">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
+          </div>
+        ) : !recipientId ? (
+          <div className="p-12 text-center text-black" role="status">
+            <Bell size={40} className="mx-auto mb-3 text-black/30" />
+            <p className="font-medium mb-2">Notifications aren’t available</p>
+            <p className="text-sm">Sign in to an account to view your notifications.</p>
           </div>
         ) : loadError ? (
           <div className="p-12 text-center text-black" role="alert">
