@@ -102,4 +102,12 @@ describe('NotificationBell loading states', () => {
     await waitFor(() => expect(screen.queryByText('Confidential notification')).toBeNull())
   })
 
+  it('handles a successful null notification payload without crashing', async () => {
+    mocks.response = { data: null as unknown as unknown[], error: null }
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(await screen.findByText('No notifications yet')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
 })
