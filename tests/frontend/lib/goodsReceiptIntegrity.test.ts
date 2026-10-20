@@ -29,6 +29,8 @@ describe('goods receipt integrity contract', () => {
     expect(triggerMigration).toContain('BEFORE UPDATE OR DELETE ON public.goods_receipt_lines')
     expect(triggerMigration).toContain('BEFORE UPDATE OR DELETE ON public.goods_receipts')
     expect(triggerMigration).toContain('Goods receipt history is immutable')
+    expect(triggerMigration).toContain("TG_TABLE_NAME = 'goods_receipts' AND TG_OP = 'UPDATE'")
+    expect(triggerMigration).toContain("(to_jsonb(NEW) - 'received_by') = (to_jsonb(OLD) - 'received_by')")
   })
 
   it('validates JSON array type before calling jsonb_array_length', () => {
