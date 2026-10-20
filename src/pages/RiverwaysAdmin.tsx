@@ -109,8 +109,8 @@ export default function RiverwaysAdmin() {
   useEffect(() => { void load() }, [])
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
-  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
   if (error) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><AlertTriangle className="mx-auto mb-4 text-amber-600" size={40}/><h1 className="text-xl font-semibold">Command center unavailable</h1><p className="mt-2 text-sm text-slate-500">{error}</p><button onClick={() => void load()} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white"><RefreshCw size={16}/> Retry</button></div></div>
+  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
 
   const d = overview?.dependencies
   const healthy = d ? d.total > 0 && d.healthy === d.total : true
