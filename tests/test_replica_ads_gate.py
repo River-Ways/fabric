@@ -1,0 +1,32 @@
+import unittest
+from pathlib import Path
+import importlib.util
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("replica_ads_gate", ROOT / "scripts/replica_ads_gate.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+class ReplicaGateTests(unittest.TestCase):
+    def test_inventory_marks_critical_routes_unverified(self):
+        src = '<Route path="/app/crm" element={<CRM />} />\n<Route path="/app/marketplace" element={<Market />} />'
+        rows = module.inventory(src)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["priority"], "must")
+        self.assertEqual(rows[0]["status"], "untested")
+        self.assertEqual(rows[1]["status"], "deferred")
+        self.assertEqual(module.evaluate(rows)["ads_gate"], "NO-GO")
+
+    def test_unsubstantiated_verified_status_cannot_pass(self):
+        rows = [{"route": "/app/crm", "priority": "must", "status": "verified", "evidence": ""}]
+        self.assertEqual(module.evaluate(rows)["ads_gate"], "NO-GO")
+
+    def test_evidence_does_not_certify_external_gate(self):
+        rows = [{"route": "/app/crm", "priority": "must", "status": "verified", "evidence": "test:crm"}]
+        self.assertEqual(module.evaluate(rows)["ads_gate"], "REQUIRES_EXTERNAL_GATE_EVIDENCE")
+
+    def test_empty_inventory_is_no_go(self):
+        self.assertEqual(module.evaluate([])["ads_gate"], "NO-GO")
+
+if __name__ == "__main__":
+    unittest.main()
