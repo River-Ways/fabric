@@ -24,11 +24,13 @@ BEGIN
 END
 $test$;
 
-SELECT CASE
-  WHEN public.sanitize_security_audit_metadata(
+DO $sanitizer$
+BEGIN
+  IF public.sanitize_security_audit_metadata(
     '{"reason":"invalid_password","nested":{"api_key":"must-drop","label":"kept"},"items":[{"refresh_token":"drop","id":1}]}'::jsonb
-  ) = '{"reason":"invalid_password","nested":{"label":"kept"},"items":[{"id":1}]}'::jsonb
-  THEN true
-  ELSE (SELECT 1/0 = 1)
-END AS nested_metadata_sanitizer_passes;
+  ) IS DISTINCT FROM '{"reason":"invalid_password","nested":{"label":"kept"},"items":[{"id":1}]}'::jsonb THEN
+    RAISE EXCEPTION 'TEST FAIL: nested credential-shaped metadata was not sanitized';
+  END IF;
+END
+$sanitizer$;
 ROLLBACK;
