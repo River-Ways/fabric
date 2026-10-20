@@ -231,6 +231,18 @@ export default function DataExportPage() {
     }
   }
 
+  // Authorization checks can reject during a download (role change, expired
+  // session, or unavailable permission RPC). Convert those failures into a
+  // visible, actionable message instead of an unhandled promise rejection.
+  async function handleDownloadSafely(exportRecord: ExportRecord) {
+    try {
+      await handleDownload(exportRecord)
+    } catch (e: any) {
+      console.error('Export download failed:', e)
+      alert(e?.message || 'Could not download this export. Please try again.')
+    }
+  }
+
   async function handleExport() {
     if (!staff?.business_id) return
     setExporting(true)
@@ -414,7 +426,7 @@ export default function DataExportPage() {
                     <div className="text-right">
                       {exp.status === 'completed' && (
                         <button 
-                          onClick={() => handleDownload(exp)}
+                          onClick={() => void handleDownloadSafely(exp)}
                           className="px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm flex items-center gap-2 hover:bg-[var(--av-primary, #4285F4)]/90 transition"
                         >
                           <Download size={16} />
