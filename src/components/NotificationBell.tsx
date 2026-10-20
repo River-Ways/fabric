@@ -153,6 +153,9 @@ export default function NotificationBell() {
 
   useEffect(() => {
     setNotifications([])
+    setNotificationsOwner(null)
+    setLoading(false)
+    setLoadError(false)
     void loadNotifications()
     return () => { requestVersionRef.current += 1 }
   }, [loadNotifications])
