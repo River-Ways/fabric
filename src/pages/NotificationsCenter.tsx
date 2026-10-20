@@ -1,5 +1,5 @@
 import { formatDateTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Bell, Check, CheckCheck, Trash2, Clock, FileText,
   DollarSign, Calendar, User, MessageSquare, AlertTriangle,
@@ -51,30 +51,64 @@ export default function NotificationsCenterPage() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const recipientId = staff?.id ?? ''
+  const activeRecipientId = useRef(recipientId)
+  activeRecipientId.current = recipientId
+  const dataRecipientId = useRef('')
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    loadNotifications()
-  }, [staff?.id])
+    const request = ++requestId.current
+    dataRecipientId.current = ''
+    setNotifications([])
+    setActionError(null)
+    setLoadError(null)
+    if (!recipientId) {
+      setLoading(false)
+      return () => { requestId.current += 1 }
+    }
+    void loadNotifications(recipientId, request)
+    return () => { requestId.current += 1 }
+  }, [recipientId])
 
-  async function loadNotifications() {
-    if (!staff?.id) return
+  async function loadNotifications(targetStaffId = recipientId, request = ++requestId.current) {
+    if (!targetStaffId) {
+      setNotifications([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-
+    setLoadError(null)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', targetStaffId)
         .order('created_at', { ascending: false })
         .limit(100)
 
+      if (request !== requestId.current || activeRecipientId.current !== targetStaffId) return
+      if (error) {
+        console.error('Failed to load notifications:', error)
+        dataRecipientId.current = ''
+        setNotifications([])
+        setLoadError('Notifications could not be loaded. Please try again.')
+        return
+      }
+      dataRecipientId.current = targetStaffId
       setNotifications(data || [])
+      setLoadError(null)
     } catch (e) {
-      console.error('Failed to load:', e)
+      if (request !== requestId.current || activeRecipientId.current !== targetStaffId) return
+      console.error('Failed to load notifications:', e)
+      dataRecipientId.current = ''
+      setNotifications([])
+      setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
-      setLoading(false)
+      if (request === requestId.current && activeRecipientId.current === targetStaffId) setLoading(false)
     }
   }
 
@@ -85,6 +119,8 @@ export default function NotificationsCenterPage() {
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('id', id)
+      .eq('staff_id', recipientId)
+    if (activeRecipientId.current !== recipientId) return
     if (error) {
       console.error('Failed to mark as read:', error)
       setActionError('That notification could not be marked as read — please try again.')
@@ -101,6 +137,7 @@ export default function NotificationsCenterPage() {
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('staff_id', staff.id)
       .eq('is_read', false)
+    if (activeRecipientId.current !== recipientId) return
     if (error) {
       console.error('Failed to mark all as read:', error)
       setActionError('Notifications could not be marked as read — please try again.')
@@ -111,7 +148,8 @@ export default function NotificationsCenterPage() {
   }
 
   async function deleteNotification(id: string) {
-    const { error } = await supabase.from('notifications').delete().eq('id', id)
+    const { error } = await supabase.from('notifications').delete().eq('id', id).eq('staff_id', recipientId)
+    if (activeRecipientId.current !== recipientId) return
     if (error) {
       console.error('Failed to delete:', error)
       setActionError('That notification could not be removed — please try again.')
@@ -121,14 +159,15 @@ export default function NotificationsCenterPage() {
     loadNotifications()
   }
 
-  const filteredNotifications = notifications.filter(n => {
+  const recipientNotifications = dataRecipientId.current === recipientId ? notifications : []
+  const filteredNotifications = recipientNotifications.filter(n => {
     if (filter === 'unread' && n.is_read) return false
     if (filterType !== 'all' && n.type !== filterType) return false
     return true
   })
 
-  const unreadCount = notifications.filter(n => !n.is_read).length
-  const types = [...new Set(notifications.map(n => n.type))]
+  const unreadCount = recipientNotifications.filter(n => !n.is_read).length
+  const types = [...new Set(recipientNotifications.map(n => n.type))]
 
   return (
     <div className="max-w-4xl mx-auto pb-20">
@@ -209,6 +248,15 @@ export default function NotificationsCenterPage() {
           <div className="p-12 text-center text-black">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
+          </div>
+        ) : loadError ? (
+          <div className="p-12 text-center text-black" role="alert">
+            <AlertTriangle size={32} className="mx-auto mb-3 text-[var(--av-danger)]" />
+            <p className="font-medium mb-2">Notifications couldn’t load</p>
+            <p className="text-sm mb-4">{loadError}</p>
+            <button onClick={() => void loadNotifications()} className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-4 py-2 text-sm font-medium hover:bg-black/5">
+              <RefreshCw size={16} /> Try again
+            </button>
           </div>
         ) : filteredNotifications.length === 0 ? (
           <div className="p-12 text-center text-black">
