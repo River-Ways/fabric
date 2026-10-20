@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -98,13 +98,23 @@ const [automations, setAutomations] = useState<Automation[]>([])
   const [chatChannels, setChatChannels] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
-    if (!showBuilder || !staff?.business_id) return
+    if (!automationsEnabled || !showBuilder || !staff?.business_id) return
     supabase.rpc('get_my_channels').then(({ data }) => {
       if (Array.isArray(data)) setChatChannels(data.map((c: any) => ({ id: c.id, name: c.name })))
     })
-  }, [showBuilder, staff?.business_id])
+  }, [automationsEnabled, showBuilder, staff?.business_id])
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    if (!automationsEnabled) {
+      setAutomations([])
+      setRuns([])
+      setLoading(false)
+      setShowBuilder(false)
+      setShowRuns(false)
+      setSelectedAutomation(null)
+      return
+    }
+
     setLoading(true)
     try {
       const [{ data: autoData }, { data: runsData }] = await Promise.all([
@@ -126,11 +136,11 @@ const [automations, setAutomations] = useState<Automation[]>([])
       setRuns([])
     }
     setLoading(false)
-  }
+  }, [automationsEnabled])
 
   useEffect(() => {
-    load()
-  }, [])
+    void load()
+  }, [load])
 
   const createAutomation = async () => {
     if (!name.trim() || !triggerType || !actionType) {
