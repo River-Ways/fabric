@@ -122,13 +122,26 @@ export default function GlobalStructureSection() {
       return
     }
     setMembershipRole(membership?.role ?? null)
-    const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }, { data: metricsData }] = await Promise.all([
+    const [legalEntitiesResult, unitsResult, consolidationResult, metricsResult] = await Promise.all([
       supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
       supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
       supabase.rpc('get_organization_consolidation_scope', { p_organization_id: business.organization_id }),
       supabase.rpc('get_organization_consolidated_metrics', { p_organization_id: business.organization_id, p_days: metricsDays }),
     ])
     if (sequence !== loadSequence.current) return
+    // Do not render incomplete organization data as if it were a complete,
+    // verified structure. Keep management unavailable until all required reads
+    // succeed; the database policies/RPCs remain the authorization boundary.
+    if (legalEntitiesResult.error || unitsResult.error || consolidationResult.error || metricsResult.error) {
+      setMembershipRole(null)
+      setError('We could not load the complete organization structure. No management actions are available until you retry.')
+      setLoading(false)
+      return
+    }
+    const legalEntitiesData = legalEntitiesResult.data
+    const unitData = unitsResult.data
+    const consolidationData = consolidationResult.data
+    const metricsData = metricsResult.data
     setConsolidationCount(consolidationData?.length ?? 0)
     setMetrics((metricsData ?? []) as ConsolidatedMetric[])
     setLegalEntityOptions(legalEntitiesData ?? [])
