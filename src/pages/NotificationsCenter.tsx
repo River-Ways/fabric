@@ -1,5 +1,5 @@
 import { formatDateTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Bell, Check, CheckCheck, Trash2, Clock, FileText,
   DollarSign, Calendar, User, MessageSquare, AlertTriangle,
@@ -49,6 +49,7 @@ export default function NotificationsCenterPage() {
   const navigate = useNavigate()
   const { staff } = useAuth()
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const requestSequence = useRef(0)
   const [loading, setLoading] = useState(true)
   const [actionError, setActionError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -56,10 +57,12 @@ export default function NotificationsCenterPage() {
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    loadNotifications()
+    void loadNotifications()
+    return () => { requestSequence.current += 1 }
   }, [staff?.id, staff?.user_id])
 
   async function loadNotifications() {
+    const requestId = ++requestSequence.current
     if (!staff?.id) {
       setNotifications([])
       setLoading(false)
@@ -79,14 +82,16 @@ export default function NotificationsCenterPage() {
         .order('created_at', { ascending: false })
         .limit(100)
 
+      if (requestId !== requestSequence.current) return
       if (error) throw error
       setNotifications(data || [])
     } catch (e) {
+      if (requestId !== requestSequence.current) return
       console.error('Failed to load:', e)
       setNotifications([])
       setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
-      setLoading(false)
+      if (requestId === requestSequence.current) setLoading(false)
     }
   }
 
