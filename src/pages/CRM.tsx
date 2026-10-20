@@ -169,7 +169,7 @@ export default function CRM() {
       return
     }
     try {
-      const { error } = await supabase.from('deals').update({
+      const { data: updatedDeal, error } = await supabase.from('deals').update({
         title: deal.title,
         contact_name: deal.contact_name,
         contact_email: deal.contact_email,
@@ -177,8 +177,12 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id).eq('business_id', businessId)
+      }).eq('id', deal.id).eq('business_id', businessId).select('id').maybeSingle()
       if (error) throw error
+      if (!updatedDeal) {
+        showToast('This deal could not be updated. Check your access and try again.', 'error')
+        return
+      }
       if (activeBusinessRef.current !== businessId) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
@@ -198,8 +202,12 @@ export default function CRM() {
       return
     }
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', businessId)
+      const { data: deletedDeal, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', businessId).select('id').maybeSingle()
       if (error) throw error
+      if (!deletedDeal) {
+        showToast('This deal could not be deleted. Check your access and try again.', 'error')
+        return
+      }
       if (activeBusinessRef.current !== businessId) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
