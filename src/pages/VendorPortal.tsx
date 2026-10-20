@@ -5,6 +5,7 @@ import { formatDate } from '../lib/format'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Truck, Loader2, Plus, UserCheck, Mail } from 'lucide-react'
 
@@ -24,8 +25,9 @@ type Contact = { id: string; name: string }
 
 export default function VendorPortal() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
   const { showToast } = useToast()
-  const bid = staff?.business_id
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const [accounts, setAccounts] = useState<PortalAccount[]>([])
   const [vendors, setVendors] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
