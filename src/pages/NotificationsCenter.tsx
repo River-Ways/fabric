@@ -42,7 +42,7 @@ const notificationColors: Record<string, string> = {
   mention: 'bg-[#4285F4]',
   reminder: 'bg-cyan-500',
   alert: 'bg-[var(--av-danger-soft)]',
-  staff: 'bg-[var(--av-danger-soft)]500',
+  staff: 'bg-[var(--av-danger-soft)]',
 }
 
 export default function NotificationsCenterPage() {
@@ -277,7 +277,7 @@ export default function NotificationsCenterPage() {
           <div className="divide-y divide-black/[0.06]">
             {filteredNotifications.map(notification => {
               const Icon = notificationIcons[notification.type] || Bell
-              const color = notificationColors[notification.type] || 'bg-white0'
+              const color = notificationColors[notification.type] || 'bg-[var(--av-surface-2)]'
 
               return (
                 <div
