@@ -169,14 +169,18 @@ serve(async (req) => {
     await finish('failed', 'existing successful ledger cannot be downgraded')
     return json({ error: 'Conflicting settled transaction' }, 409)
   }
-  const { error: failureError } = await admin.from('payment_transactions').update({
+  const { data: failureRows, error: failureError } = await admin.from('payment_transactions').update({
     status: 'failed',
     metadata: { ...(ledger.metadata || {}), paystack_status: providerStatus },
     updated_at: new Date().toISOString(),
-  }).eq('id', ledger.id).in('status', ['pending', 'processing'])
+  }).eq('id', ledger.id).in('status', ['pending', 'processing']).select('id')
   if (failureError) {
     await finish('failed', failureError.message)
     return json({ error: 'Could not record provider failure' }, 503)
+  }
+  if (!failureRows?.length && ledger.status !== 'failed') {
+    await finish('failed', 'concurrent settlement prevented terminal-failure update')
+    return json({ error: 'Payment state changed; reconcile provider evidence' }, 409)
   }
   await finish('processed')
   return json({ status: 'failed' })
