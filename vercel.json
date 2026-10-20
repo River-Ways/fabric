@@ -1,10 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": [
-    "Vercel is an approved hosting target for the Avenize frontend.",
-    "Keep production domain cutover separate from build verification.",
-    "Security headers and caching remain owned by the hosting configuration."
-  ],
   "github": {
     "autoAlias": false
   }
