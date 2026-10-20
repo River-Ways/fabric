@@ -15,6 +15,18 @@ describe('security event logging diagnostics', () => {
     vi.resetModules()
   })
 
+  it('preserves a valid lockout verdict returned as a PostgREST row array', async () => {
+    rpc.mockResolvedValue({ data: [{ allowed: false, attempts: 5, retry_after: 120 }], error: null })
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { checkAuthRateLimit, rateLimitMessage } = await import('./authSecurity')
+    const result = await checkAuthRateLimit('person@example.com', 'login', {
+      maxAttempts: 5, windowSeconds: 60, lockoutSeconds: 300,
+    })
+    expect(result).toEqual({ allowed: false, attempts: 5, retryAfterSeconds: 120 })
+    expect(rateLimitMessage(result, 'login')).toContain('2 minutes')
+    expect(warning).not.toHaveBeenCalled()
+  })
+
   it('normalizes malformed rate-limit counters to safe display values', async () => {
     const { normalizeRateLimitRows } = await import('./authSecurity')
     expect(normalizeRateLimitRows([{ allowed: false, attempts: -1, retry_after: Number.NaN }])).toEqual({
