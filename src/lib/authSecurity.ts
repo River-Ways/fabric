@@ -31,7 +31,8 @@ export interface RateLimitOptions {
   lockoutSeconds: number
 }
 
-const FAIL_OPEN: RateLimitVerdict = { allowed: true, attempts: 0, retryAfterSeconds: 0 }
+// Return a fresh verdict: consumers must not mutate later fallback results.
+const failOpenVerdict = (): RateLimitVerdict => ({ allowed: true, attempts: 0, retryAfterSeconds: 0 })
 
 // PostgREST returns set-returning (TABLE) RPCs as an ARRAY of rows. Reading
 // `.allowed` off the array itself yields undefined — which a naive
@@ -74,15 +75,15 @@ export async function checkAuthRateLimit(
     })
     if (error) {
       warnUnavailable('check_auth_rate_limit', error.message)
-      return FAIL_OPEN
+      return failOpenVerdict()
     }
     const verdict = normalizeRateLimitRows(data)
     if (verdict) return verdict
     warnUnavailable('check_auth_rate_limit', 'invalid RPC response')
-    return FAIL_OPEN
+    return failOpenVerdict()
   } catch (err) {
     warnUnavailable('check_auth_rate_limit', err)
-    return FAIL_OPEN
+    return failOpenVerdict()
   }
 }
 
@@ -101,15 +102,15 @@ export async function recordAuthFailure(
     })
     if (error) {
       warnUnavailable('record_auth_failure', error.message)
-      return FAIL_OPEN
+      return failOpenVerdict()
     }
     const verdict = normalizeRateLimitRows(data)
     if (verdict) return verdict
     warnUnavailable('record_auth_failure', 'invalid RPC response')
-    return FAIL_OPEN
+    return failOpenVerdict()
   } catch (err) {
     warnUnavailable('record_auth_failure', err)
-    return FAIL_OPEN
+    return failOpenVerdict()
   }
 }
 
