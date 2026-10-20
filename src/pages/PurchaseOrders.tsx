@@ -181,71 +181,48 @@ export default function PurchaseOrders() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const businessId = bid
-    if (!businessId || !form.vendor_id) return
-    const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
-    if (validLines.length === 0) { alert('Add at least one line item.'); return }
+    if (!businessId || !staff?.id || !form.vendor_id) {
+      alert('Choose a business and vendor before saving.')
+      return
+    }
+    if (editing && (editing.business_id !== businessId || editing.status !== 'draft')) {
+      alert('Only a draft purchase order in the active business can be edited.')
+      return
+    }
+
+    const validLines = form.lines.map((line) => ({
+      product_id: line.product_id || null,
+      description: line.description.trim(),
+      quantity: Number(line.quantity),
+      unit_price: Number(line.unit_price),
+    }))
+    if (validLines.length === 0 || validLines.some((line) =>
+      !line.description ||
+      !Number.isFinite(line.quantity) || line.quantity <= 0 ||
+      !Number.isFinite(line.unit_price) || line.unit_price < 0
+    )) {
+      alert('Every line needs a description, a quantity greater than zero, and a valid non-negative unit price.')
+      return
+    }
 
     try {
-      if (editing) {
-        // Update PO header + replace lines (simplest correct approach for an
-        // editable draft: delete old lines, insert new). Only allow on draft.
-        if (editing.business_id !== businessId) throw new Error('Purchase order does not belong to the active business.')
-        const { data: updatedPO, error: poErr } = await supabase
-          .from('purchase_orders')
-          .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
-          .eq('id', editing.id)
-          .eq('business_id', businessId)
-          .select('id')
-          .maybeSingle()
-        if (poErr) throw poErr
-        if (!updatedPO) throw new Error('Purchase order update was not confirmed.')
-        if (editing.lines) {
-          const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
-          if (delErr) throw delErr
-        }
-        const { error: lineErr } = await supabase.from('purchase_order_items').insert(
-          validLines.map(l => ({
-            po_id: editing.id,
-            product_id: l.product_id || null,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-          }))
-        )
-        if (lineErr) throw lineErr
-      } else {
-        // Insert PO, read back id, then insert lines. po_number auto-generates
-        // via the generate_po_number trigger.
-        const { data: po, error: poErr } = await supabase
-          .from('purchase_orders')
-          .insert({
-            business_id: businessId,
-            vendor_id: form.vendor_id,
-            expected_date: form.expected_date || null,
-            notes: form.notes || null,
-            created_by: staff.id,
-            status: 'draft',
-          })
-          .select('id')
-          .single()
-        if (poErr) throw poErr
-        const { error: lineErr } = await supabase.from('purchase_order_items').insert(
-          validLines.map(l => ({
-            po_id: po.id,
-            product_id: l.product_id || null,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-          }))
-        )
-        if (lineErr) throw lineErr
-      }
+      const { data: savedId, error } = await supabase.rpc('save_draft_purchase_order', {
+        p_business_id: businessId,
+        p_staff_id: staff.id,
+        p_po_id: editing?.id ?? null,
+        p_vendor_id: form.vendor_id,
+        p_expected_date: form.expected_date || null,
+        p_notes: form.notes.trim() || null,
+        p_lines: validLines,
+      })
+      if (error) throw error
+      if (!savedId) throw new Error('Purchase-order save was not confirmed.')
       if (activeBusinessRef.current !== businessId) return
       setShowModal(false)
       void fetchAll()
     } catch (error) {
-      console.error('Error saving PO:', error)
-      alert('Could not save the purchase order. Please try again.')
+      console.error('Error saving purchase order:', error)
+      alert('Could not save the purchase order. No partial purchase-order changes were committed. Please try again.')
     }
   }
 
