@@ -325,8 +325,17 @@ export default function NotificationBell() {
                     <button onClick={(e) => { e.stopPropagation(); dismissNotification(notification.id) }} className="p-1 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"><X size={14} className="text-black/30" /></button>
                   </>
                 )
-                return notification.link ? (
-                  <Link key={notification.id} to={notification.link} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
+                // Notification links originate from persisted data. Only allow
+                // internal application paths; never navigate to external or
+                // executable schemes supplied by a notification record.
+                const safeLink = notification.link?.startsWith('/app/')
+                  && !notification.link.startsWith('//')
+                  && !notification.link.includes('\\')
+                  && !/[\\u0000-\\u001f]/.test(notification.link)
+                  ? notification.link
+                  : null
+                return safeLink ? (
+                  <Link key={notification.id} to={safeLink} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
                 ) : (
                   <div key={notification.id} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</div>
                 )
