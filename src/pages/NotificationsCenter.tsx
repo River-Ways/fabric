@@ -54,11 +54,12 @@ export default function NotificationsCenterPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const requestId = useRef(0)
   const recipientId = staff?.id ?? ''
+  const recipientKey = `${recipientId}:${staff?.user_id ?? ''}`
   const recipientNotificationFilter = staff?.user_id
     ? `staff_id.eq.${recipientId},user_id.eq.${staff.user_id}`
     : `staff_id.eq.${recipientId}`
-  const activeRecipientId = useRef(recipientId)
-  activeRecipientId.current = recipientId
+  const activeRecipientId = useRef(recipientKey)
+  activeRecipientId.current = recipientKey
   const dataRecipientId = useRef('')
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
@@ -93,7 +94,7 @@ export default function NotificationsCenterPage() {
         .order('created_at', { ascending: false })
         .limit(100)
 
-      if (request !== requestId.current || activeRecipientId.current !== targetStaffId) return
+      if (request !== requestId.current || activeRecipientId.current !== recipientKey) return
       if (error) {
         console.error('Failed to load notifications:', error)
         dataRecipientId.current = ''
@@ -105,13 +106,13 @@ export default function NotificationsCenterPage() {
       setNotifications(data || [])
       setLoadError(null)
     } catch (e) {
-      if (request !== requestId.current || activeRecipientId.current !== targetStaffId) return
+      if (request !== requestId.current || activeRecipientId.current !== recipientKey) return
       console.error('Failed to load notifications:', e)
       dataRecipientId.current = ''
       setNotifications([])
       setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
-      if (request === requestId.current && activeRecipientId.current === targetStaffId) setLoading(false)
+      if (request === requestId.current && activeRecipientId.current === recipientKey) setLoading(false)
     }
   }
 
@@ -123,7 +124,7 @@ export default function NotificationsCenterPage() {
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('id', id)
       .or(recipientNotificationFilter)
-    if (activeRecipientId.current !== recipientId) return
+    if (activeRecipientId.current !== recipientKey) return
     if (error) {
       console.error('Failed to mark as read:', error)
       setActionError('That notification could not be marked as read — please try again.')
