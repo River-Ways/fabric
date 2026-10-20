@@ -39,6 +39,9 @@ const failOpenVerdict = (): RateLimitVerdict => ({ allowed: true, attempts: 0, r
 // `!rl.allowed` check would treat as "denied", locking out every login. Always
 // normalize through this.
 export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
+  // TABLE RPCs must return exactly one verdict; silently taking the first
+  // of multiple rows could conceal a malformed security response.
+  if (Array.isArray(data) && data.length !== 1) return null
   const row = Array.isArray(data) ? data[0] : data
   if (!row || typeof row !== 'object') return null
   const r = row as Record<string, unknown>
