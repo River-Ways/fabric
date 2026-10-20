@@ -93,6 +93,13 @@ BEGIN
     p_severity := 'info';
   END IF;
 
+  -- A browser-authenticated caller can report operational outcomes, but must
+  -- not manufacture high-confidence security/operations severity. Trusted
+  -- service-role emitters may retain the validated severity.
+  IF v_role IS DISTINCT FROM 'service_role' THEN
+    p_severity := 'info';
+  END IF;
+
   IF v_actor IS NOT NULL AND p_business_id IS NOT NULL THEN
     IF NOT EXISTS (
       SELECT 1
