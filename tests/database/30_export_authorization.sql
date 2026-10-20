@@ -274,7 +274,7 @@ BEGIN
      AND policyname <> 'data_exports_storage_read_current_authority'
      AND (
        COALESCE(qual, '') ILIKE '%data-exports%'
-       OR COALESCE(qual, '') !~* '\\mbucket_id\\M'
+       OR COALESCE(qual, '') !~* '\mbucket_id\M'
      );
 
   IF v_bypass_count <> 0 THEN
