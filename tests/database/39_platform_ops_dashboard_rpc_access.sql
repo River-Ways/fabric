@@ -58,6 +58,6 @@ BEGIN
     RAISE EXCEPTION 'riverways_platform_analytics() must retain its is_riverways_admin() authorization guard';
   END IF;
 END
-$;
+$$;
 
 ROLLBACK;
