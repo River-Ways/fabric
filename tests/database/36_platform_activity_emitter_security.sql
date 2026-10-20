@@ -57,7 +57,7 @@ SELECT set_config('request.jwt.claims',
 SELECT tests.activity_assert_true(
   public.emit_platform_activity(
     'test.activity', 'security-test', 'a6660000-0000-0000-0000-000000000001',
-    'completed', 'info', 'cron', NULL,
+    'completed', 'critical', 'cron', NULL,
     '{"safe":"kept","nested":{"api_key":"drop","value":1}}'::jsonb
   ) IS NOT NULL,
   'member can emit activity for their own business'
@@ -78,6 +78,14 @@ SELECT tests.activity_assert_true(
       AND (payload ? 'api_key' OR payload #> '{nested,api_key}' IS NOT NULL)
   ),
   'persisted event payload contains no top-level or nested API key'
+);
+
+SELECT tests.activity_assert_true(
+  (SELECT severity = 'info' FROM public.platform_activity_events
+   WHERE event_type = 'test.activity'
+     AND business_id = 'a6660000-0000-0000-0000-000000000001'
+   ORDER BY id DESC LIMIT 1),
+  'authenticated client cannot forge critical platform telemetry severity'
 );
 
 ROLLBACK;
