@@ -256,4 +256,18 @@ describe('NotificationBell loading states', () => {
     }
   })
 
+  it('does not write again when clicking an already-read notification', async () => {
+    mocks.response = {
+      data: [{
+        id: 'read-already', type: 'system', title: 'Already read',
+        message: null, link: null, is_read: true, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    fireEvent.click(await screen.findByText('Already read'))
+    expect(mocks.write).not.toHaveBeenCalled()
+  })
+
 })
