@@ -1,5 +1,5 @@
--- Regression coverage for the platform ops dashboard RPC grant and its internal authorization guard.
--- Run in the database test harness against a schema where platform_ops() exists.
+-- Regression coverage for platform operations RPC grants and their internal authorization guards.
+-- Run in the database test harness after both RPC definitions have been installed.
 BEGIN;
 
 DO $$
