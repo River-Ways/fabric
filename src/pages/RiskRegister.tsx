@@ -15,6 +15,7 @@ import {
 
 interface Risk {
   id: string
+  business_id: string
   title: string
   description: string | null
   category: string
@@ -269,7 +270,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
       status,
     }
     const { error } = risk
-      ? await supabase.from('business_risks').update(payload).eq('id', risk.id)
+      ? await supabase.from('business_risks').update(payload).eq('id', risk.id).eq('business_id', businessId)
       : await supabase.from('business_risks').insert(payload)
     setSaving(false)
     if (error) { showToast('Failed to save risk', 'error'); return }
