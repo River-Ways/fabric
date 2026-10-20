@@ -276,21 +276,15 @@ export default function PurchaseOrders() {
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {
-      const { data: gr, error: grErr } = await supabase
-        .from('goods_receipts')
-        .insert({
-          business_id: businessId,
-          po_id: receivingPO.id,
-          received_by: staff.id,
-          status: 'completed',
-        })
-        .select('id')
-        .single()
-      if (grErr) throw grErr
-      const { error: lineErr } = await supabase.from('goods_receipt_lines').insert(
-        lines.map(l => ({ goods_receipt_id: gr.id, po_item_id: l.id, quantity_received: Number(l.receiving) }))
-      )
-      if (lineErr) throw lineErr
+      // Header and all lines are posted by one database transaction. The RPC
+      // derives staff/business identity server-side and rolls back everything
+      // if any line fails validation or its inventory trigger rejects it.
+      const { error: receiptError } = await supabase.rpc('post_goods_receipt', {
+        p_po_id: receivingPO.id,
+        p_lines: lines.map(l => ({ po_item_id: l.id, quantity_received: Number(l.receiving) })),
+        p_notes: null,
+      })
+      if (receiptError) throw receiptError
       if (activeBusinessRef.current !== businessId) return
       setShowReceiveModal(false)
       void fetchAll()
