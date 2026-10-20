@@ -67,7 +67,7 @@ serve(async (req) => {
     const payerEmail = String((p.customer as Record<string, unknown> | undefined)?.email || '').trim().toLowerCase()
     const userLookup = await admin.auth.admin.getUserById(user.id)
     const staffEmail = String(userLookup.data.user?.email || '').trim().toLowerCase()
-    if (payerEmail && staffEmail && payerEmail !== staffEmail) {
+    if (!payerEmail || !staffEmail || payerEmail !== staffEmail) {
       return json({ error: 'Test payment payer email does not match the authenticated account' }, 403, corsHeaders)
     }
     return json({
@@ -200,12 +200,12 @@ serve(async (req) => {
           results.push({ reference: tx.provider_reference, status: 'error', error: 'Reference mismatch' })
           continue
         }
-        const { error: failureError } = await admin.from('payment_transactions').update({
+        const { data: failureRows, error: failureError } = await admin.from('payment_transactions').update({
           status: 'failed',
           metadata: { ...(tx.metadata || {}), reconciled: true, provider_status: status },
           updated_at: new Date().toISOString(),
-        }).eq('id', tx.id).eq('status', 'processing')
-        if (failureError) {
+        }).eq('id', tx.id).eq('status', 'processing').select('id')
+        if (failureError || !failureRows?.length) {
           results.push({ reference: tx.provider_reference, status: 'error', error: 'Failure update unavailable' })
         } else {
           results.push({ reference: tx.provider_reference, status: 'failed', providerStatus: status })
