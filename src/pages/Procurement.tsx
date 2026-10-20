@@ -4,7 +4,7 @@
 // quotes side-by-side, and converts the winner into a purchase order.
 
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -27,6 +27,10 @@ export default function Procurement() {
   const [rfqs, setRfqs] = useState<any[]>([])
   const [vendors, setVendors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
