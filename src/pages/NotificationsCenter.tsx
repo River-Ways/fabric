@@ -51,28 +51,40 @@ export default function NotificationsCenterPage() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
     loadNotifications()
-  }, [staff?.id])
+  }, [staff?.id, staff?.user_id])
 
   async function loadNotifications() {
-    if (!staff?.id) return
+    if (!staff?.id) {
+      setNotifications([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
-      const { data } = await supabase
+      const recipient = staff.user_id
+        ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+        : `staff_id.eq.${staff.id}`
+      const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .eq('staff_id', staff.id)
+        .or(recipient)
         .order('created_at', { ascending: false })
         .limit(100)
 
+      if (error) throw error
       setNotifications(data || [])
     } catch (e) {
       console.error('Failed to load:', e)
+      setNotifications([])
+      setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -135,6 +147,12 @@ export default function NotificationsCenterPage() {
       {actionError && (
         <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
           {actionError}
+        </div>
+      )}
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+          {loadError}
+          <button type="button" onClick={() => void loadNotifications()} className="ml-3 underline">Retry</button>
         </div>
       )}
       {/* Header */}
