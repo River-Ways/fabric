@@ -119,6 +119,10 @@ const loadRequestId = useRef(0)
 
     setLoading(true)
     setLoadError(null)
+    setAutomations([])
+    setRuns([])
+    setSelectedAutomation(null)
+    setShowRuns(false)
     try {
       const { data: autoData, error: autoError } = await supabase
         .from('automations')
@@ -164,6 +168,11 @@ const loadRequestId = useRef(0)
   const createAutomation = async () => {
     if (!name.trim() || !triggerType || !actionType) {
       showToast('Fill in name, trigger, and action', 'error')
+      return
+    }
+
+    if (!staff?.business_id) {
+      showToast('Choose a business workspace before creating an automation.', 'error')
       return
     }
 
