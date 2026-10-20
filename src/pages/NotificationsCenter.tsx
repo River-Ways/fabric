@@ -352,14 +352,15 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
   const recipientNotificationFilter = staff?.user_id
     ? `staff_id.eq.${recipientId},user_id.eq.${staff.user_id}`
     : `staff_id.eq.${recipientId}`
-  const activeRecipientId = useRef(recipientId)
-  const dataRecipientId = useRef('')
-  activeRecipientId.current = recipientId
+  const recipientKey = `${recipientId}:${staff?.user_id ?? ''}`
+  const activeRecipientKey = useRef(recipientKey)
+  const dataRecipientKey = useRef('')
+  activeRecipientKey.current = recipientKey
 
   useEffect(() => {
     const request = ++requestId.current
     countRequestId.current += 1
-    dataRecipientId.current = ''
+    dataRecipientKey.current = ''
     setUnreadCount(0)
     setCountError(false)
     if (!recipientId) return () => { requestId.current += 1 }
@@ -372,15 +373,15 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
         .or(recipientNotificationFilter)
         .eq('is_read', false)
 
-      if (request !== requestId.current || countRequest !== countRequestId.current || activeRecipientId.current !== recipientId) return
+      if (request !== requestId.current || countRequest !== countRequestId.current || activeRecipientKey.current !== recipientKey) return
       if (error) {
         console.error('Failed to load notification count:', error)
-        dataRecipientId.current = ''
+        dataRecipientKey.current = ''
         setUnreadCount(0)
         setCountError(true)
         return
       }
-      dataRecipientId.current = recipientId
+      dataRecipientKey.current = recipientKey
       setUnreadCount(count ?? 0)
       setCountError(false)
     }
@@ -415,7 +416,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
     }
   }, [recipientId, staff?.user_id, recipientNotificationFilter])
 
-  if (countError || dataRecipientId.current !== recipientId || unreadCount === 0) return null
+  if (countError || dataRecipientKey.current !== recipientKey || unreadCount === 0) return null
 
   return (
     <div className={`relative ${className}`}>
