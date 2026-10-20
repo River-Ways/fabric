@@ -51,7 +51,7 @@ BEGIN
        AND policyname <> 'data_exports_storage_read_current_authority'
        AND (
          COALESCE(qual, '') ILIKE '%data-exports%'
-         OR COALESCE(qual, '') !~* 'bucket_id\\s*=\\s*''[^'']+'''
+         OR COALESCE(qual, '') !~* 'bucket_id\s*=\s*''[^'']+'''
        )
   ) THEN
     RAISE EXCEPTION 'another Storage SELECT/ALL policy may bypass export download authority; review permissive policy OR semantics';
