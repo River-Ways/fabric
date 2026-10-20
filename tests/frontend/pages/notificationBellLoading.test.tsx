@@ -23,9 +23,10 @@ vi.mock('../../../src/lib/supabase', () => {
   return {
     supabase: {
       from: () => chain,
-      channel: (...args: unknown[]) => { mocks.channel(...args); return ({
-        on: () => ({ subscribe: () => undefined }),
-      }) },
+      channel: (...args: unknown[]) => {
+        mocks.channel(...args)
+        return { on: () => ({ subscribe: () => undefined }) }
+      },
       removeChannel: () => undefined,
     },
   }
