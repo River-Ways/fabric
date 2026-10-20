@@ -90,6 +90,11 @@ export default function DataExportPage() {
     format: 'csv',
   })
   const exportListRequest = useRef(0)
+  // Filter at render time too, so the previous tenant's history cannot flash
+  // during the effect turn when the active business changes.
+  const visibleExports = staff?.business_id
+    ? exports.filter(item => item.business_id === staff.business_id)
+    : []
 
   useEffect(() => {
     loadExports()
@@ -402,7 +407,7 @@ export default function DataExportPage() {
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading exports...
           </div>
-        ) : exports.length === 0 ? (
+        ) : visibleExports.length === 0 ? (
           <div className="p-12 text-center text-black">
             <Download size={32} className="mx-auto mb-2" />
             <p>No exports yet</p>
@@ -410,7 +415,7 @@ export default function DataExportPage() {
           </div>
         ) : (
           <div className="divide-y divide-black/[0.06]">
-            {exports.map((exp) => {
+            {visibleExports.map((exp) => {
               const Icon = formatIcons[exp.export_type] || FileText
               const status = statusConfig[exp.status] || statusConfig.pending
 
