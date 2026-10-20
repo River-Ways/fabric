@@ -172,7 +172,11 @@ describe('NotificationBell loading states', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy())
       fireEvent.click(item)
       await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(1))
-      await waitFor(() => expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy())
+      await waitFor(() => expect(spy).toHaveBeenCalledWith(
+        'Failed to mark notification as read:',
+        expect.any(Error),
+      ))
+      expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy()
     } finally {
       spy.mockRestore()
     }
