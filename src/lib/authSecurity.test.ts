@@ -133,6 +133,16 @@ describe('security event logging diagnostics', () => {
     expect(warning).toHaveBeenCalledOnce()
   })
 
+  it('handles an empty audit RPC response without an unhandled rejection', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue(null)
+    const { logSecurityEvent } = await import('./authSecurity')
+    expect(() => logSecurityEvent('login_failed', 'private@example.com', false)).not.toThrow()
+    await flush()
+    expect(warning).toHaveBeenCalledOnce()
+    expect(warning.mock.calls.flat().join(' ')).not.toContain('private@example.com')
+  })
+
   it('handles synchronous RPC invocation failures without exposing details', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     rpc.mockImplementation(() => { throw new Error('private synchronous details') })
