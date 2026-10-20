@@ -37,6 +37,7 @@ describe('persona read workspace identity', () => {
     expect(tab).toContain('const activeBusinessRef = useRef(bid ?? null)')
     expect(tab).toContain('activeBusinessRef.current = bid ?? null')
     expect(tab).toContain('activeBusinessRef.current === businessId')
+    expect(tab).toMatch(/if \(request === requestId.current && activeBusinessRef.current === businessId\) set/)
     expect(tab).toContain('activeBusinessRef.current !== businessId')
   })
 })
