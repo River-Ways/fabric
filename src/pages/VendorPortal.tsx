@@ -2,7 +2,7 @@
 // Vendors get controlled access to their POs, invoices, delivery and payment status.
 
 import { formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -29,24 +29,48 @@ export default function VendorPortal() {
   const [accounts, setAccounts] = useState<PortalAccount[]>([])
   const [vendors, setVendors] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', contact_id: '', portal_type: 'vendor' as PortalType })
 
   async function load() {
-    if (!bid) {
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) {
+      setAccounts([]); setVendors([])
+      setLoadError('Choose a business workspace to manage vendor portal accounts.')
       setLoading(false)
       return
     }
-    const [a, v] = await Promise.all([
-      supabase.from('portal_accounts').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
-      supabase.from('contacts').select('id, name').eq('business_id', bid).limit(200),
-    ])
-    setAccounts((a.data || []) as PortalAccount[])
-    setVendors((v.data || []) as Contact[])
-    setLoading(false)
+    setLoading(true); setLoadError(null)
+    setAccounts([]); setVendors([])
+    try {
+      const [a, v] = await Promise.all([
+        supabase.from('portal_accounts').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('id, name').eq('business_id', businessId).limit(200),
+      ])
+      if (a.error) throw a.error
+      if (v.error) throw v.error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setAccounts((a.data || []) as PortalAccount[])
+      setVendors((v.data || []) as Contact[])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load vendor portal:', error)
+      setAccounts([]); setVendors([])
+      setLoadError('Vendor portal data could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
 
-  useEffect(() => { void load() }, [bid])
+  useEffect(() => {
+    void load()
+    return () => { requestId.current += 1 }
+  }, [bid])
 
   async function invite() {
     if (!bid) return
