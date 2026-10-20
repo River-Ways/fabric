@@ -189,7 +189,7 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
   )
 }
 
-function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
+function RfqCard({ rfq, vendors, onAction, showToast, bid }: any) {
   const [awarding, setAwarding] = useState(false)
   async function award() {
     if (!bid || rfq.business_id !== bid) { showToast('This quote is not in the active business.', 'error'); return }
