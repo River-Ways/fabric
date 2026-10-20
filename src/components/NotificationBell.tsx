@@ -99,6 +99,8 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
+  const notificationsRef = useRef<Notification[]>([])
+  const hasLoadedNotifications = useRef(false)
 
   const loadNotifications = useCallback(async () => {
     if (!staff?.id) return
@@ -123,10 +125,26 @@ export default function NotificationBell() {
         console.error('Failed to load notifications:', error)
         setNotifications([])
       } else {
-        setNotifications(prioritise(data as Notification[]))
+        const nextNotifications = prioritise(data as Notification[])
+        const previousIds = new Set(notificationsRef.current.map((notification) => notification.id))
+        const attentionItems = nextNotifications.filter((notification) =>
+          !notification.is_read && (NOTIFICATION_PRIORITY[notification.type] ?? PRIORITY_DEFAULT) >= 80,
+        )
+        // Surface only recipient-scoped, unread high-priority items. On first load
+        // this catches outstanding urgent work; later it opens only for a newly
+        // arrived item, not for ordinary refreshes or lower-priority activity.
+        const shouldSurfaceAttention = hasLoadedNotifications.current
+          ? attentionItems.some((notification) => !previousIds.has(notification.id))
+          : attentionItems.length > 0
+        notificationsRef.current = nextNotifications
+        hasLoadedNotifications.current = true
+        setNotifications(nextNotifications)
+        if (shouldSurfaceAttention) setIsOpen(true)
       }
     } catch (err) {
       console.error('Failed to load notifications:', err)
+      notificationsRef.current = []
+      notificationsRef.current = []
       setNotifications([])
     }
     setLoading(false)
@@ -179,14 +197,22 @@ export default function NotificationBell() {
   // the bell showed a notification as read when the server still had it unread.
   // Revert the optimistic change when the write reports an error.
   const markAsRead = useCallback(async (id: string) => {
-    setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
+    setNotifications((prev) => {
+      const next = prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
+      notificationsRef.current = next
+      return next
+    })
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('id', id)
     if (error) {
       console.error('Failed to mark notification as read:', error)
-      setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
+      setNotifications((prev) => {
+        const next = prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n)))
+        notificationsRef.current = next
+        return next
+      })
     }
   }, [])
 
@@ -194,20 +220,30 @@ export default function NotificationBell() {
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
     const previous = notifications
-    setNotifications((prev) => prioritise(prev.map((n) => ({ ...n, is_read: true }))))
+    setNotifications((prev) => {
+      const next = prioritise(prev.map((n) => ({ ...n, is_read: true })))
+      notificationsRef.current = next
+      return next
+    })
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .in('id', unreadIds)
     if (error) {
       console.error('Failed to mark all as read:', error)
+      notificationsRef.current = previous
+      notificationsRef.current = previous
       setNotifications(previous)
     }
   }, [notifications])
 
   const dismissNotification = useCallback(async (id: string) => {
     const previous = notifications
-    setNotifications((prev) => prev.filter((n) => n.id !== id))
+    setNotifications((prev) => {
+      const next = prev.filter((n) => n.id !== id)
+      notificationsRef.current = next
+      return next
+    })
     const { error } = await supabase.from('notifications').delete().eq('id', id)
     if (error) {
       console.error('Failed to dismiss notification:', error)
@@ -216,6 +252,9 @@ export default function NotificationBell() {
   }, [notifications])
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
+  const attentionNotifications = notifications.filter((notification) =>
+    !notification.is_read && (NOTIFICATION_PRIORITY[notification.type] ?? PRIORITY_DEFAULT) >= 80,
+  )
 
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
@@ -236,6 +275,8 @@ export default function NotificationBell() {
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-xl hover:bg-black/10 transition-colors"
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
       >
         <Bell size={20} className="text-black/60" />
         {unreadCount > 0 && (
@@ -246,7 +287,7 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-black/5 z-50 animate-scale-in overflow-hidden">
+        <div role="dialog" aria-label="Notifications" className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] bg-[var(--av-surface)] rounded-2xl shadow-2xl border border-[var(--av-border)] z-50 animate-scale-in overflow-hidden text-[var(--av-text)]">
           <div className="flex items-center justify-between px-4 py-3 border-b border-black/5">
             <h3 className="font-semibold text-black">Notifications</h3>
             <div className="flex items-center gap-2">
@@ -256,6 +297,14 @@ export default function NotificationBell() {
               <button onClick={() => setIsOpen(false)} className="p-1 rounded-lg hover:bg-black/5"><X size={16} className="text-black/40" /></button>
             </div>
           </div>
+
+          {attentionNotifications.length > 0 && (
+            <div className="px-4 py-3 border-b border-[var(--av-border)] bg-[var(--av-danger-soft)]" role="status" aria-live="polite">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--av-danger)]">Needs your attention</p>
+              <p className="text-sm mt-1 text-[var(--av-text)]">{attentionNotifications.length === 1 ? attentionNotifications[0].title : `${attentionNotifications.length} important items need your attention`}</p>
+              {attentionNotifications.length === 1 && attentionNotifications[0].message && <p className="text-xs mt-1 text-[var(--av-text-secondary)]">{attentionNotifications[0].message}</p>}
+            </div>
+          )}
 
           <div className="max-h-96 overflow-y-auto">
             {loading ? (
@@ -287,7 +336,7 @@ export default function NotificationBell() {
                   </>
                 )
                 return notification.link ? (
-                  <Link key={notification.id} to={notification.link} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
+                  <Link key={notification.id} to={notification.link} className={`group flex gap-3 p-4 hover:bg-[var(--av-surface-2)] transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
                 ) : (
                   <div key={notification.id} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</div>
                 )
