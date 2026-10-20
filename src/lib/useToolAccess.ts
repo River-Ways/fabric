@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { intersectEntitledToolsWithRoles } from './toolAccessPolicy'
 
 // All available tools in the system. `description` is a short, plain-language
 // summary of what the tool does — shown in onboarding + workspace settings so
@@ -248,21 +249,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       }
 
       const assignments = (roleData || []) as RoleToolAssignment[]
-      // No assigned functional role retains the existing plan-only fallback.
-      if (assignments.length === 0) {
-        setTools(Array.from(planTools))
-      } else {
-        // Multiple roles are additive, but never bypass plan entitlements.
-        const roleTools = new Set<ToolKey>()
-        for (const assignment of assignments) {
-          for (const role of assignment.functional_roles || []) {
-            for (const item of role.functional_role_tools || []) {
-              roleTools.add(item.tool_key as ToolKey)
-            }
-          }
-        }
-        setTools(Array.from(planTools).filter(tool => roleTools.has(tool)))
-      }
+      setTools(intersectEntitledToolsWithRoles(Array.from(planTools), assignments))
       setLoading(false)
     }
 
