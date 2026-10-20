@@ -183,6 +183,16 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $receipt_guard$
 BEGIN
+  -- Preserve the existing ON DELETE SET NULL contract for staff accounts:
+  -- the actor reference may be cleared, but no receipt business data can change.
+  IF TG_TABLE_NAME = 'goods_receipts'
+     AND TG_OP = 'UPDATE'
+     AND OLD.received_by IS NOT NULL
+     AND NEW.received_by IS NULL
+     AND (to_jsonb(NEW) - 'received_by') = (to_jsonb(OLD) - 'received_by') THEN
+    RETURN NEW;
+  END IF;
+
   RAISE EXCEPTION 'Goods receipt history is immutable; use a reviewed reversal workflow';
 END;
 $receipt_guard$;
