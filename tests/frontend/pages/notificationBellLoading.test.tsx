@@ -237,4 +237,23 @@ describe('NotificationBell loading states', () => {
     expect(notice.closest('a')?.getAttribute('href')).toBe('/app/tasks')
   })
 
+  it('clears an old recipient load error when switching to a healthy recipient', async () => {
+    mocks.response = { data: [], error: new Error('first account unavailable') }
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const view = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+      expect(await screen.findByRole('alert')).toBeTruthy()
+
+      mocks.staff = { id: 'staff-2', user_id: 'user-2', business_id: 'business-2' }
+      mocks.response = { data: [], error: null }
+      view.rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      await waitFor(() => expect(screen.getByText('No notifications yet')).toBeTruthy())
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(mocks.query).toHaveBeenCalledWith('staff_id.eq.staff-2,user_id.eq.user-2')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
 })
