@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
@@ -38,18 +38,25 @@ function GlobalSearchBox() {
   const [res, setRes] = useState<GlobalSearchResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [searchError, setSearchError] = useState('')
+  const requestId = useRef(0)
 
   const run = async () => {
-    if (!q.trim()) { setRes(null); setSearchError(''); return }
+    const id = ++requestId.current
+    const query = q.trim()
+    if (!query) { setRes(null); setSearchError(''); setBusy(false); return }
     setBusy(true)
     setSearchError('')
+    setRes(null)
     try {
-      setRes(await globalSearch(q.trim()))
+      const result = await globalSearch(query)
+      if (id === requestId.current) setRes(result)
     } catch {
-      setRes(null)
-      setSearchError('Search is temporarily unavailable. Please try again.')
+      if (id === requestId.current) {
+        setRes(null)
+        setSearchError('Search is temporarily unavailable. Please try again.')
+      }
     } finally {
-      setBusy(false)
+      if (id === requestId.current) setBusy(false)
     }
   }
 
