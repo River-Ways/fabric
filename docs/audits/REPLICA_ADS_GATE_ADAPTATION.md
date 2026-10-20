@@ -1,0 +1,51 @@
+# Replica-assisted Ads Gate verification (Avenize adaptation)
+
+Status: **AUDIT BASELINE ONLY — NOT ADS APPROVAL**. This workstream does not replace the release ledger or authorize production writes.
+
+## Scope and boundaries
+- Preserve Cloudflare Workers/Static Assets hosting, Supabase RLS/Auth, Paystack, existing identity, and the production freeze.
+- Use Replica methods as **inspection and test-design guidance**, not as a cloning or replacement implementation.
+- Do not install or execute unreviewed upstream code, introduce paid dependencies, change billing, run migrations, or deploy.
+- Marketplace and full support system are post-ads, not pre-ads blockers.
+- A feature is complete only when reproducible evidence exists. README descriptions alone are not verification.
+
+## Sequential work protocol
+1. **Recon**: inventory route, component, persona, action, backend dependency, and empty/loading/error states. Attach source paths.
+2. **Feature matrix**: assign criticality (must/should/could), status (verified/partial/broken/untested/deferred), evidence URL or test name, and owner.
+3. **Design**: audit navigation, responsiveness, contrast, accessibility, progressive disclosure and user-role experiences.
+4. **Backend**: verify server-side authorization and tenant isolation, RLS, membership failures, idempotency and Paystack reference handling. Never substitute UI checks for authorization.
+5. **Test**: run non-destructive unit/integration/e2e tests; record commands, SHA, outcomes, reproduction and severity.
+6. **Diff**: score only against Avenize's approved requirements, not against an unrelated app; exclude intentionally deferred features.
+7. **Fix**: make the smallest isolated code change per issue, add regression coverage, run checks and submit draft PRs; no production promotion during NO-GO.
+8. **Gate**: reconcile with authoritative release ledger and external owner prerequisites. No GO unless independently verified.
+
+## First-pass journeys to verify
+| Journey | Required evidence |
+| --- | --- |
+| Signup, sign-in, Google OAuth, recovery | Test logs; negative/error paths |
+| Organization setup and invitations | Role matrix and membership denial tests |
+| CRM and related navigation | Route smoke and realistic create/read/update workflows |
+| Projects, Tasks, Finance, People | Persona-specific end-to-end tests and persistence |
+| In-app actionable notifications | Recipient authorization, dismiss/read state, links and error handling |
+| Admin and account continuity | Multiple-admin access, delegation, removal, recovery and audit |
+| Subscription and Paystack | Verified reference, idempotent webhook, reconciliation and cancellation paths |
+| Security | Tenant boundary, RLS, authorization, rate limits and abuse prevention |
+| Marketing funnel | Landing to signup to activation to payment attribution |
+| Production readiness | CI runner evidence, backup/restore rehearsal, migrations and Cloudflare release evidence |
+
+## Release blockers not solved by Replica
+- Track A: verified Supabase database access, backup/restore evidence and reconciliation.
+- Track B: functional GitHub Actions runner capacity and required checks.
+- Other unresolved issues in the current authoritative Ads Gate ledger.
+
+## Evidence template
+Each finding must include: ID, SHA, module, persona, reproduction, expected, actual, severity, source path, test command/output, fix PR, verification SHA, status, and gate impact.
+
+## Completion rules
+- No claims of 100% compliance based solely on a checklist or a passing build.
+- No silent closure of failures or blocked checks.
+- No merges or deployments without required checks and approvals.
+- Report one consolidated summary after completing all work possible within the available access; explicitly identify anything blocked or unverified.
+
+## Upstream provenance
+Replica Skill by Jake Schincariol: https://github.com/Jakeschincariol/replica-skill (MIT; independently review license and source before copying scripts). Relevant methods: replica-recon, replica-test, replica-diff, replica-design, replica-backend, replica-launch.
