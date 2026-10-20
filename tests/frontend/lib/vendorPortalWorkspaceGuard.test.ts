@@ -23,5 +23,6 @@ describe('vendor portal invite workspace boundary', () => {
     expect(workspaceGuard).toBeGreaterThan(contactLookup)
     expect(portalInsert).toBeGreaterThan(workspaceGuard)
     expect(invite).toContain('business_id: businessId')
+    expect(invite).toContain("if (activeBusinessRef.current !== businessId) return")
   })
 })
