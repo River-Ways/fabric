@@ -94,6 +94,14 @@ BEGIN
     RAISE EXCEPTION 'Received quantity exceeds the outstanding purchase-order quantity';
   END IF;
 
+  -- `products.stock` and `stock_movements.change` are INTEGER in the current
+  -- schema. Reject fractional product receipts instead of silently rounding
+  -- stock while recording a different received quantity on the PO line.
+  -- Fractional inventory requires a separately reviewed numeric-stock migration.
+  IF v_product IS NOT NULL AND NEW.quantity_received <> trunc(NEW.quantity_received) THEN
+    RAISE EXCEPTION 'Fractional product receipts are not supported by the current integer stock model';
+  END IF;
+
   UPDATE public.purchase_order_items AS item
      SET received_quantity = item.received_quantity + NEW.quantity_received
    WHERE item.id = NEW.po_item_id
