@@ -171,15 +171,27 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }
 
   const runAutomation = async (automation: Automation) => {
-    const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id },
-    })
-    if (error || data?.error) {
-      showToast(data?.error || error?.message || 'Automation could not run', 'error')
+    if (!staff?.business_id) {
+      showToast('Choose an active business before running this automation.', 'error')
       return
     }
-    showToast(`Automation run completed: ${data.successful || 0} successful`, 'success')
-    load()
+    try {
+      const { data, error } = await supabase.functions.invoke('execute-automation', {
+        body: {
+          trigger: automation.trigger_type,
+          payload: { user_id: staff.user_id || staff.id, business_id: staff.business_id },
+          automation_id: automation.id,
+        },
+      })
+      if (error || data?.error) {
+        showToast(data?.error || error?.message || 'Automation could not run', 'error')
+        return
+      }
+      showToast(`Automation run completed: ${data.successful || 0} successful`, 'success')
+      load()
+    } catch {
+      showToast('Automation could not run. Please try again.', 'error')
+    }
   }
 
   const deleteAutomation = async (id: string) => {
