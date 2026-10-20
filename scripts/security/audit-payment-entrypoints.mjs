@@ -5,6 +5,9 @@ const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkou
 const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
 const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8')
 const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8')
+const reconcile = readFileSync('supabase/functions/paystack-reconcile/index.ts', 'utf8')
+const atomicSettlement = readFileSync('supabase/migrations/20261021001500_paystack_atomic_settlement.sql', 'utf8')
+const settlementUniqueness = readFileSync('supabase/migrations/20261021000500_paystack_settlement_reference_uniqueness.sql', 'utf8')
 const paddleVerify = readFileSync('supabase/functions/paddle-verify/index.ts', 'utf8')
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const checkoutRateLimit = readFileSync('supabase/migrations/20260914195000_harden_payment_checkout_rate_limit.sql', 'utf8')
@@ -40,13 +43,21 @@ const billingStatusIndex = canonical.indexOf("if(action==='status')")
 if (billingRoleGuardIndex < 0 || billingStatusIndex < 0 || billingRoleGuardIndex > billingStatusIndex) failures.push('subscription-management billing status must be authorized before returning subscription and payment ledger data')
 if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) failures.push('subscription-management must not trust client-supplied payment amounts')
 if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
-// The claim assertion must tolerate formatting: requiring minified spacing
-// made a correctly written, prettier-formatted claim fail the gate.
-const claimsPending = (text) =>
-  /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
-  /\.select\(\s*['"]id['"]\s*\)/.test(text)
-if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
-if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+// A compare-and-swap ledger status change is NOT atomic settlement: the
+// accounting/entitlement/invoice side effects must share a DB transaction.
+const usesAtomicRpc = text => /\.rpc\(\s*['"]settle_verified_paystack_payment['"]/.test(text)
+if (![webhook, verify, reconcile].every(usesAtomicRpc)) failures.push('every Paystack success path must call the shared atomic settlement RPC')
+if (!/for update/i.test(atomicSettlement) || !/security definer/i.test(atomicSettlement) ||
+    !/revoke all on function public\.settle_verified_paystack_payment/i.test(atomicSettlement) ||
+    !/to service_role/i.test(atomicSettlement)) failures.push('atomic settlement must lock the ledger row and restrict execution to service_role')
+for (const name of ['payment_transactions', 'business_subscriptions', 'subscription_payments', 'invoices', 'payments']) {
+  if (!atomicSettlement.includes('public.' + name)) failures.push('atomic settlement must include ' + name)
+}
+if (!/subscription_payments_paystack_reference_unique/.test(settlementUniqueness) ||
+    !/payments_paystack_reference_unique/.test(settlementUniqueness)) failures.push('Paystack settlement reference uniqueness migrations')
+if ([webhook, verify, reconcile].some(text => /\.update\(\{\s*status:\s*['"]success['"]/.test(text))) {
+  failures.push('Edge functions must never set ledger success before atomic accounting settles')
+}
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
