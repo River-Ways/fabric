@@ -412,7 +412,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
       countRequestId.current += 1
       void supabase.removeChannel(channel)
     }
-  }, [recipientId])
+  }, [recipientId, staff?.user_id])
 
   if (countError || dataRecipientId.current !== recipientId || unreadCount === 0) return null
 
