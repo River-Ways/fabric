@@ -15,6 +15,16 @@ describe('security event logging diagnostics', () => {
     vi.resetModules()
   })
 
+  it('renders safe lockout messages for invalid retry intervals', async () => {
+    const { rateLimitMessage } = await import('./authSecurity')
+    expect(rateLimitMessage({ allowed: false, attempts: 5, retryAfterSeconds: Infinity }, 'login'))
+      .toBe('Too many login attempts. Try again in 1 minute.')
+    expect(rateLimitMessage({ allowed: false, attempts: 5, retryAfterSeconds: Number.NaN }, 'login'))
+      .toBe('Too many login attempts. Try again in 1 minute.')
+    expect(rateLimitMessage({ allowed: false, attempts: 5, retryAfterSeconds: -30 }, 'login'))
+      .toBe('Too many login attempts. Try again in 1 minute.')
+  })
+
   it('preserves a valid lockout verdict returned as a PostgREST row array', async () => {
     rpc.mockResolvedValue({ data: [{ allowed: false, attempts: 5, retry_after: 120 }], error: null })
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
