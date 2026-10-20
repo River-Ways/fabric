@@ -228,16 +228,28 @@ export default function NotificationBell() {
   // the bell showed a notification as read when the server still had it unread.
   // Revert the optimistic change when the write reports an error.
   const markAsRead = useCallback(async (id: string) => {
+    const requestedRecipientKey = recipientKey
     setNotifications((prev) => {
       const next = prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
       notificationsRef.current = next
       return next
     })
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('id', id)
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .eq('id', id)
+      if (activeRecipientKey.current !== requestedRecipientKey) return
+      if (error) {
+        console.error('Failed to mark notification as read:', error)
+        setNotifications((prev) => {
+          const next = prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n)))
+          notificationsRef.current = next
+          return next
+        })
+      }
+    } catch (error) {
+      if (activeRecipientKey.current !== requestedRecipientKey) return
       console.error('Failed to mark notification as read:', error)
       setNotifications((prev) => {
         const next = prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n)))
@@ -245,9 +257,10 @@ export default function NotificationBell() {
         return next
       })
     }
-  }, [])
+  }, [recipientKey])
 
   const markAllAsRead = useCallback(async () => {
+    const requestedRecipientKey = recipientKey
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
     const previous = notifications
@@ -256,31 +269,48 @@ export default function NotificationBell() {
       notificationsRef.current = next
       return next
     })
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
-      .in('id', unreadIds)
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .in('id', unreadIds)
+      if (activeRecipientKey.current !== requestedRecipientKey) return
+      if (error) {
+        console.error('Failed to mark all as read:', error)
+        notificationsRef.current = previous
+        setNotifications(previous)
+      }
+    } catch (error) {
+      if (activeRecipientKey.current !== requestedRecipientKey) return
       console.error('Failed to mark all as read:', error)
       notificationsRef.current = previous
       setNotifications(previous)
     }
-  }, [notifications])
+  }, [notifications, recipientKey])
 
   const dismissNotification = useCallback(async (id: string) => {
+    const requestedRecipientKey = recipientKey
     const previous = notifications
     setNotifications((prev) => {
       const next = prev.filter((n) => n.id !== id)
       notificationsRef.current = next
       return next
     })
-    const { error } = await supabase.from('notifications').delete().eq('id', id)
-    if (error) {
+    try {
+      const { error } = await supabase.from('notifications').delete().eq('id', id)
+      if (activeRecipientKey.current !== requestedRecipientKey) return
+      if (error) {
+        console.error('Failed to dismiss notification:', error)
+        notificationsRef.current = previous
+        setNotifications(previous)
+      }
+    } catch (error) {
+      if (activeRecipientKey.current !== requestedRecipientKey) return
       console.error('Failed to dismiss notification:', error)
       notificationsRef.current = previous
       setNotifications(previous)
     }
-  }, [notifications])
+  }, [notifications, recipientKey])
 
   // Derive display data from the active recipient synchronously during render.
   // Effects run after render, so state clearing alone can briefly expose the
