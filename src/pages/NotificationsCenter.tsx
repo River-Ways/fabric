@@ -172,7 +172,7 @@ export default function NotificationsCenterPage() {
           <div>
             <h1 className="text-2xl font-bold text-black">Notifications</h1>
             <p className="text-sm text-black">
-              {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
+              {loadError ? 'Inbox unavailable' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
             </p>
           </div>
         </div>
@@ -235,6 +235,12 @@ export default function NotificationsCenterPage() {
           <div className="p-12 text-center text-black">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
+          </div>
+        ) : loadError ? (
+          <div role="status" className="p-12 text-center text-black">
+            <AlertTriangle size={32} className="mx-auto mb-3" />
+            <p className="font-medium">Unable to show notifications</p>
+            <p className="text-sm mt-2">Use Retry above to load your inbox.</p>
           </div>
         ) : filteredNotifications.length === 0 ? (
           <div className="p-12 text-center text-black">
