@@ -48,6 +48,7 @@ export default function DataQuality() {
     const businessId = bid
     if (!businessId) { setFindings([]); setLoading(false); return }
     setFindings([])
+    setLoading(false)
     try {
       const rows = await fetchDataQualityFindings(businessId)
       if (activeBusinessRef.current !== businessId) return
