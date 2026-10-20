@@ -85,6 +85,7 @@ const loadGeneration = useRef(0)
   const [automations, setAutomations] = useState<Automation[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
   const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
   const [showRuns, setShowRuns] = useState(false)
@@ -111,6 +112,7 @@ const loadGeneration = useRef(0)
     // automation data after the disabled state has cleared it.
     const generation = ++loadGeneration.current
     if (!automationsEnabled) {
+      setLoadError(null)
       setAutomations([])
       setRuns([])
       setLoading(false)
@@ -121,12 +123,21 @@ const loadGeneration = useRef(0)
     }
 
     setLoading(true)
+    setLoadError(null)
     try {
-      const [{ data: autoData }, { data: runsData }] = await Promise.all([
+      const [automationsResult, runsResult] = await Promise.all([
         supabase.from('automations').select('*').order('created_at', { ascending: false }),
         supabase.from('automation_runs').select('*').order('executed_at', { ascending: false }).limit(50),
       ])
       if (generation !== loadGeneration.current) return
+      if (automationsResult.error || runsResult.error) {
+        setAutomations([])
+        setRuns([])
+        setLoadError('We could not load automation data. Check your connection and try again.')
+        return
+      }
+      const autoData = automationsResult.data
+      const runsData = runsResult.data
       if (autoData && autoData.length > 0) {
         setAutomations(autoData as Automation[])
       } else {
@@ -141,9 +152,11 @@ const loadGeneration = useRef(0)
       if (generation === loadGeneration.current) {
         setAutomations([])
         setRuns([])
+        setLoadError('We could not load automation data. Check your connection and try again.')
       }
+    } finally {
+      if (generation === loadGeneration.current) setLoading(false)
     }
-    if (generation === loadGeneration.current) setLoading(false)
   }, [automationsEnabled])
 
   useEffect(() => {
@@ -380,6 +393,20 @@ const loadGeneration = useRef(0)
           </p>
         </div>
       </div>
+
+      {/* Load failures must not look like a successful empty workspace. */}
+      {loadError && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4">
+          <p className="text-sm text-black">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => { void load() }}
+            className="rounded-lg border border-black/10 bg-white px-3 py-2 text-sm font-medium hover:bg-black/[0.03]"
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       {/* Automations List */}
       {loading ? (
