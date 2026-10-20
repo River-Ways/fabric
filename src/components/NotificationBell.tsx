@@ -97,6 +97,7 @@ export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
   const notificationsRef = useRef<Notification[]>([])
@@ -117,6 +118,7 @@ export default function NotificationBell() {
     setNotifications([])
     setIsOpen(false)
     setLoading(false)
+    setLoadError(false)
   }, [recipientKey])
 
   const loadNotifications = useCallback(async () => {
@@ -125,11 +127,13 @@ export default function NotificationBell() {
       setNotifications([])
       setIsOpen(false)
       setLoading(false)
+      setLoadError(false)
       return
     }
     const requestId = ++requestSequence.current
     const requestedRecipientKey = `${staff.id}:${staff.user_id ?? ''}`
     setLoading(true)
+    setLoadError(false)
     try {
       // Recipient-scoped, not business-wide. RLS (notifications_recipient_read)
       // only exposes rows addressed to this caller, and the two disjuncts below
@@ -152,8 +156,10 @@ export default function NotificationBell() {
         console.error('Failed to load notifications:', error)
         notificationsRef.current = []
         setNotifications([])
+        setLoadError(true)
       } else {
-        const nextNotifications = prioritise(data as Notification[])
+        setLoadError(false)
+        const nextNotifications = prioritise((data ?? []) as Notification[])
         const previousIds = new Set(notificationsRef.current.map((notification) => notification.id))
         const attentionItems = nextNotifications.filter((notification) =>
           !notification.is_read && (NOTIFICATION_PRIORITY[notification.type] ?? PRIORITY_DEFAULT) >= 80,
@@ -174,6 +180,7 @@ export default function NotificationBell() {
       console.error('Failed to load notifications:', err)
       notificationsRef.current = []
       setNotifications([])
+      setLoadError(true)
     } finally {
       if (requestId === requestSequence.current && activeRecipientKey.current === requestedRecipientKey) {
         setLoading(false)
@@ -376,6 +383,13 @@ export default function NotificationBell() {
             {loading ? (
               <div className="p-8 text-center">
                 <div className="w-8 h-8 border-2 border-[var(--av-primary-soft)] border-t-[var(--av-primary)] rounded-full animate-spin mx-auto" />
+              </div>
+            ) : loadError ? (
+              <div className="p-6 text-center" role="alert">
+                <AlertCircle size={28} className="text-[var(--av-danger)] mx-auto mb-2" />
+                <p className="text-sm font-medium text-[var(--av-text)]">Notifications couldn't load</p>
+                <p className="text-xs text-[var(--av-text-secondary)] mt-1">Your notifications may still be available. Try again.</p>
+                <button type="button" onClick={() => loadNotificationsRef.current()} className="mt-3 rounded-lg px-3 py-2 text-sm font-medium text-[var(--av-primary)] hover:bg-[var(--av-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--av-primary)]">Try again</button>
               </div>
             ) : visibleNotifications.length === 0 ? (
               <div className="p-8 text-center">
