@@ -108,10 +108,10 @@ const loadGeneration = useRef(0)
 
   const load = useCallback(async () => {
     // Invalidate older requests whenever this loader runs. This prevents a
-    // request started before the feature flag was disabled from repopulating
-    // automation data after the disabled state has cleared it.
+    // request started before the feature flag or business context changed
+    // from repopulating automation data after the active scope has cleared it.
     const generation = ++loadGeneration.current
-    if (!automationsEnabled) {
+    if (!automationsEnabled || !staff?.business_id) {
       setLoadError(null)
       setAutomations([])
       setRuns([])
@@ -126,8 +126,8 @@ const loadGeneration = useRef(0)
     setLoadError(null)
     try {
       const [automationsResult, runsResult] = await Promise.all([
-        supabase.from('automations').select('*').order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*').order('executed_at', { ascending: false }).limit(50),
+        supabase.from('automations').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false }),
+        supabase.from('automation_runs').select('*').eq('business_id', staff.business_id).order('executed_at', { ascending: false }).limit(50),
       ])
       if (generation !== loadGeneration.current) return
       if (automationsResult.error || runsResult.error) {
@@ -157,7 +157,7 @@ const loadGeneration = useRef(0)
     } finally {
       if (generation === loadGeneration.current) setLoading(false)
     }
-  }, [automationsEnabled])
+  }, [automationsEnabled, staff?.business_id])
 
   useEffect(() => {
     void load()
@@ -194,6 +194,7 @@ const loadGeneration = useRef(0)
       .from('automations')
       .update({ enabled: !automation.enabled })
       .eq('id', automation.id)
+      .eq('business_id', staff?.business_id)
 
     if (!error) {
       showToast(automation.enabled ? 'Automation paused' : 'Automation enabled', 'success')
@@ -202,8 +203,12 @@ const loadGeneration = useRef(0)
   }
 
   const runAutomation = async (automation: Automation) => {
+    if (!staff?.business_id || !automationsEnabled) {
+      showToast('Automations are unavailable for the active workspace.', 'error')
+      return
+    }
     const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id },
+      body: { trigger: automation.trigger_type, payload: { user_id: staff.user_id || staff.id, business_id: staff.business_id }, automation_id: automation.id },
     })
     if (error || data?.error) {
       showToast(data?.error || error?.message || 'Automation could not run', 'error')
@@ -215,7 +220,7 @@ const loadGeneration = useRef(0)
 
   const deleteAutomation = async (id: string) => {
     if (!confirm('Delete this automation?')) return
-    const { error } = await supabase.from('automations').delete().eq('id', id)
+    const { error } = await supabase.from('automations').delete().eq('id', id).eq('business_id', staff?.business_id)
     if (error) { showToast('Could not delete the automation. Please try again.', 'error'); return }
     showToast('Automation deleted', 'info')
     load()
