@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   response: { data: [] as unknown[], error: null as Error | null },
   query: vi.fn(),
   channel: vi.fn(),
+  write: vi.fn(),
   pending: null as Promise<{ data: unknown[]; error: Error | null }> | null,
 }))
 
@@ -20,6 +21,10 @@ vi.mock('../../../src/lib/supabase', () => {
   chain.or = (filter: string) => { mocks.query(filter); return chain }
   chain.order = () => chain
   chain.limit = async () => mocks.pending ?? mocks.response
+  chain.update = () => chain
+  chain.delete = () => chain
+  chain.eq = async () => mocks.write()
+  chain.in = async () => mocks.write()
   return {
     supabase: {
       from: () => chain,
@@ -40,6 +45,8 @@ describe('NotificationBell loading states', () => {
     mocks.response = { data: [], error: null }
     mocks.query.mockClear()
     mocks.channel.mockClear()
+    mocks.write.mockReset()
+    mocks.write.mockResolvedValue({ error: null })
     mocks.pending = null
   })
 
@@ -144,6 +151,29 @@ describe('NotificationBell loading states', () => {
     render(<MemoryRouter><NotificationBell /></MemoryRouter>)
     expect(mocks.channel).not.toHaveBeenCalled()
     expect(mocks.query).not.toHaveBeenCalled()
+  })
+
+  it('rolls back a read update when the network throws', async () => {
+    mocks.response = {
+      data: [{
+        id: 'read-rollback', type: 'system', title: 'Read rollback',
+        message: null, link: null, is_read: false, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    mocks.write.mockRejectedValue(new Error('network offline'))
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+      const item = await screen.findByText('Read rollback')
+      await waitFor(() => expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy())
+      fireEvent.click(item)
+      await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy())
+    } finally {
+      spy.mockRestore()
+    }
   })
 
 })
