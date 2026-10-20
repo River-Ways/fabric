@@ -116,6 +116,11 @@ export default function Procurement() {
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+      ) : loadError ? (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
+          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
+          <button onClick={() => void loadAll()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
+        </div>
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
       ) : (
