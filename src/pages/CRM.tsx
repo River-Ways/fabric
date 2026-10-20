@@ -130,6 +130,7 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    if (!canCreateDeal || !bid) return
     if (!newDealForm.title || !newDealForm.contact_name || !bid) {
       showToast('Please fill required fields', 'error')
       return
@@ -159,6 +160,7 @@ export default function CRM() {
   }
 
   const updateDeal = async (deal: Deal) => {
+    if (!canCreateDeal || !bid || deal.business_id !== bid) return
     try {
       const { error } = await supabase.from('deals').update({
         title: deal.title,
@@ -168,7 +170,7 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id)
+      }).eq('id', deal.id).eq('business_id', bid)
       if (error) throw error
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
@@ -180,9 +182,10 @@ export default function CRM() {
   }
 
   const deleteDeal = async (id: string) => {
+    if (!canDeleteDeal || !bid || !deals.some(deal => deal.id === id && deal.business_id === bid)) return
     if (!confirm('Delete this deal?')) return
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id)
+      const { error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid)
       if (error) throw error
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
@@ -194,6 +197,7 @@ export default function CRM() {
   }
 
   const addContact = async () => {
+    if (!canCreateContact || !bid) return
     if (!newContactForm.full_name || !newContactForm.email || !bid) {
       showToast('Please fill required fields', 'error')
       return
