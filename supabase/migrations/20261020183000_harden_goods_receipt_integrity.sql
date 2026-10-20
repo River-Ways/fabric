@@ -181,11 +181,11 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $receipt_guard$
 BEGIN
   RAISE EXCEPTION 'Goods receipt history is immutable; use a reviewed reversal workflow';
 END;
-$;
+$receipt_guard$;
 
 DROP TRIGGER IF EXISTS goods_receipt_lines_immutable ON public.goods_receipt_lines;
 CREATE TRIGGER goods_receipt_lines_immutable
