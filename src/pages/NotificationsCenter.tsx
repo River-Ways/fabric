@@ -337,6 +337,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
   const [unreadCount, setUnreadCount] = useState(0)
   const [countError, setCountError] = useState(false)
   const requestId = useRef(0)
+  const countRequestId = useRef(0)
   const recipientId = staff?.id ?? ''
   const activeRecipientId = useRef(recipientId)
   const dataRecipientId = useRef('')
@@ -344,19 +345,21 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
 
   useEffect(() => {
     const request = ++requestId.current
+    countRequestId.current += 1
     dataRecipientId.current = ''
     setUnreadCount(0)
     setCountError(false)
     if (!recipientId) return () => { requestId.current += 1 }
 
     const loadCount = async () => {
+      const countRequest = ++countRequestId.current
       const { count, error } = await supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('staff_id', recipientId)
         .eq('is_read', false)
 
-      if (request !== requestId.current || activeRecipientId.current !== recipientId) return
+      if (request !== requestId.current || countRequest !== countRequestId.current || activeRecipientId.current !== recipientId) return
       if (error) {
         console.error('Failed to load notification count:', error)
         dataRecipientId.current = ''
@@ -384,6 +387,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
 
     return () => {
       requestId.current += 1
+      countRequestId.current += 1
       void supabase.removeChannel(channel)
     }
   }, [recipientId])
