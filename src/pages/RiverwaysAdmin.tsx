@@ -37,12 +37,20 @@ function GlobalSearchBox() {
   const [q, setQ] = useState('')
   const [res, setRes] = useState<GlobalSearchResult | null>(null)
   const [busy, setBusy] = useState(false)
+  const [searchError, setSearchError] = useState('')
 
   const run = async () => {
-    if (!q.trim()) { setRes(null); return }
+    if (!q.trim()) { setRes(null); setSearchError(''); return }
     setBusy(true)
-    setRes(await globalSearch(q.trim()))
-    setBusy(false)
+    setSearchError('')
+    try {
+      setRes(await globalSearch(q.trim()))
+    } catch {
+      setRes(null)
+      setSearchError('Search is temporarily unavailable. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const hasResults = res && (res.users.length + res.organizations.length + res.events.length + res.incidents.length + res.rpcs.length) > 0
@@ -60,6 +68,7 @@ function GlobalSearchBox() {
           {busy ? 'Searching…' : 'Search'}
         </button>
       </div>
+      {searchError && <p role="alert" className="mt-2 text-sm text-amber-300">{searchError}</p>}
       {res && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-slate-900 p-4 shadow-2xl">
           {!hasResults && <p className="text-sm text-slate-500">No matches across users, organizations, RPCs, incidents or events.</p>}
