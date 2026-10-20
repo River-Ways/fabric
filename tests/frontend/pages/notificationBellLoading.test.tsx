@@ -86,4 +86,20 @@ describe('NotificationBell loading states', () => {
     }
   })
 
+  it('clears the previous recipient inbox on sign-out', async () => {
+    mocks.response = {
+      data: [{
+        id: 'n-signout', type: 'system', title: 'Confidential notification',
+        message: null, link: null, is_read: false, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    const view = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(await screen.findByText('Confidential notification')).toBeTruthy()
+    mocks.staff = null
+    view.rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    await waitFor(() => expect(screen.queryByText('Confidential notification')).toBeNull())
+  })
+
 })
