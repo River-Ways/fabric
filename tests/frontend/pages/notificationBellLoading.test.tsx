@@ -207,4 +207,34 @@ describe('NotificationBell loading states', () => {
     }
   })
 
+  it('does not render an external notification destination as a link', async () => {
+    mocks.response = {
+      data: [{
+        id: 'unsafe-link', type: 'system', title: 'Unsafe destination',
+        message: null, link: 'https://example.com/redirect', is_read: false,
+        created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    const notice = await screen.findByText('Unsafe destination')
+    expect(notice.closest('a')).toBeNull()
+  })
+
+  it('allows notification links to internal application routes', async () => {
+    mocks.response = {
+      data: [{
+        id: 'internal-link', type: 'system', title: 'Open task',
+        message: null, link: '/app/tasks', is_read: false,
+        created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    const notice = await screen.findByText('Open task')
+    expect(notice.closest('a')?.getAttribute('href')).toBe('/app/tasks')
+  })
+
 })
