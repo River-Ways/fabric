@@ -123,6 +123,7 @@ export default function NotificationBell() {
 
       if (error) {
         console.error('Failed to load notifications:', error)
+        notificationsRef.current = []
         setNotifications([])
       } else {
         const nextNotifications = prioritise(data as Notification[])
@@ -143,7 +144,6 @@ export default function NotificationBell() {
       }
     } catch (err) {
       console.error('Failed to load notifications:', err)
-      notificationsRef.current = []
       notificationsRef.current = []
       setNotifications([])
     }
@@ -232,7 +232,6 @@ export default function NotificationBell() {
     if (error) {
       console.error('Failed to mark all as read:', error)
       notificationsRef.current = previous
-      notificationsRef.current = previous
       setNotifications(previous)
     }
   }, [notifications])
@@ -247,6 +246,7 @@ export default function NotificationBell() {
     const { error } = await supabase.from('notifications').delete().eq('id', id)
     if (error) {
       console.error('Failed to dismiss notification:', error)
+      notificationsRef.current = previous
       setNotifications(previous)
     }
   }, [notifications])
