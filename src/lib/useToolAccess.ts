@@ -206,6 +206,8 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
   const { staff } = useAuth()
   const [tools, setTools] = useState<ToolKey[]>([])
   const [loading, setLoading] = useState(true)
+  const [resolvedToolsKey, setResolvedToolsKey] = useState('')
+  const toolsContextKey = staff ? `${staff.business_id ?? ''}:${staff.id}:${staff.role ?? ''}` : ''
 
   useEffect(() => {
     let cancelled = false
@@ -213,6 +215,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       if (!staff) {
         setTools([])
         setLoading(false)
+        setResolvedToolsKey('')
         return
       }
 
@@ -220,6 +223,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       // never the server-side authorization boundary.
       if (PRIVILEGED_ROLES.includes(staff.role || '')) {
         setTools(TOOLS.map(t => t.key))
+        setResolvedToolsKey(toolsContextKey)
         setLoading(false)
         return
       }
@@ -235,6 +239,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       if (entitlementError || !ent) {
         // Missing entitlement data is not evidence that the business has a plan.
         setTools([])
+        setResolvedToolsKey(toolsContextKey)
         setLoading(false)
         return
       }
@@ -253,22 +258,29 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       if (cancelled) return
       if (roleError) {
         setTools([])
+        setResolvedToolsKey(toolsContextKey)
         setLoading(false)
         return
       }
 
       const assignments = (roleData || []) as RoleToolAssignment[]
       setTools(intersectEntitledToolsWithRoles(Array.from(planTools), assignments))
+      setResolvedToolsKey(toolsContextKey)
       setLoading(false)
     }
 
     void resolveTools().catch(() => {
       if (cancelled) return
       setTools([])
+      setResolvedToolsKey(toolsContextKey)
       setLoading(false)
     })
     return () => { cancelled = true }
-  }, [staff])
+  }, [staff, toolsContextKey])
 
-  return { tools, loading }
+  const contextMatches = resolvedToolsKey === toolsContextKey
+  return {
+    tools: contextMatches ? tools : [],
+    loading: contextMatches ? loading : Boolean(staff),
+  }
 }
