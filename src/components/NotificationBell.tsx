@@ -101,9 +101,34 @@ export default function NotificationBell() {
   const loadNotificationsRef = useRef<() => void>(() => {})
   const notificationsRef = useRef<Notification[]>([])
   const hasLoadedNotifications = useRef(false)
+  const recipientKey = `${staff?.id ?? ''}:${staff?.user_id ?? ''}`
+  const activeRecipientKey = useRef(recipientKey)
+  const requestSequence = useRef(0)
+
+  // Clear recipient-specific state immediately when the signed-in staff context
+  // changes. A request started for the previous recipient must never repopulate
+  // this bell after the switch.
+  useEffect(() => {
+    if (activeRecipientKey.current === recipientKey) return
+    activeRecipientKey.current = recipientKey
+    requestSequence.current += 1
+    notificationsRef.current = []
+    hasLoadedNotifications.current = false
+    setNotifications([])
+    setIsOpen(false)
+    setLoading(false)
+  }, [recipientKey])
 
   const loadNotifications = useCallback(async () => {
-    if (!staff?.id) return
+    if (!staff?.id) {
+      notificationsRef.current = []
+      setNotifications([])
+      setIsOpen(false)
+      setLoading(false)
+      return
+    }
+    const requestId = ++requestSequence.current
+    const requestedRecipientKey = `${staff.id}:${staff.user_id ?? ''}`
     setLoading(true)
     try {
       // Recipient-scoped, not business-wide. RLS (notifications_recipient_read)
@@ -120,6 +145,8 @@ export default function NotificationBell() {
         .or(recipient)
         .order('created_at', { ascending: false })
         .limit(20)
+
+      if (requestId !== requestSequence.current || activeRecipientKey.current !== requestedRecipientKey) return
 
       if (error) {
         console.error('Failed to load notifications:', error)
@@ -143,11 +170,15 @@ export default function NotificationBell() {
         if (shouldSurfaceAttention) setIsOpen(true)
       }
     } catch (err) {
+      if (requestId !== requestSequence.current || activeRecipientKey.current !== requestedRecipientKey) return
       console.error('Failed to load notifications:', err)
       notificationsRef.current = []
       setNotifications([])
+    } finally {
+      if (requestId === requestSequence.current && activeRecipientKey.current === requestedRecipientKey) {
+        setLoading(false)
+      }
     }
-    setLoading(false)
   }, [staff?.id, staff?.user_id])
 
   loadNotificationsRef.current = loadNotifications
