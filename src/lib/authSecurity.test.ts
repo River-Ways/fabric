@@ -30,6 +30,26 @@ describe('security event logging diagnostics', () => {
     expect(output).not.toContain('private@example.com')
   })
 
+  it('reports reset RPC response errors without interrupting authentication', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: null, error: { message: 'private reset details' } })
+    const { resetAuthRateLimit } = await import('./authSecurity')
+    await expect(resetAuthRateLimit('private@example.com', 'login')).resolves.toBeUndefined()
+    expect(warning).toHaveBeenCalledOnce()
+    const output = warning.mock.calls.flat().join(' ')
+    expect(output).not.toContain('private reset details')
+    expect(output).not.toContain('private@example.com')
+  })
+
+  it('reports rejected reset RPC requests without throwing', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockRejectedValue(new Error('private reset rejection'))
+    const { resetAuthRateLimit } = await import('./authSecurity')
+    await expect(resetAuthRateLimit('private@example.com', 'login')).resolves.toBeUndefined()
+    expect(warning).toHaveBeenCalledOnce()
+    expect(warning.mock.calls.flat().join(' ')).not.toContain('private reset rejection')
+  })
+
   it('does not warn when the RPC succeeds', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     rpc.mockResolvedValue({ data: null, error: null })
