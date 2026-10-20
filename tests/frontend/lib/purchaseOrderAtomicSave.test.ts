@@ -14,6 +14,8 @@ describe('atomic draft purchase-order save', () => {
 
   it('checks membership, vendor, draft status, line bounds, and product business scope', () => {
     expect(migration).toContain('s.user_id = auth.uid()')
+    expect(migration).toContain('COALESCE(s.is_active, TRUE) = TRUE')
+    expect(migration).toContain('COALESCE(s.active, TRUE) = TRUE')
     expect(migration).toContain('s.business_id = p_business_id')
     expect(migration).toContain('v.business_id = v_business_id')
     expect(migration).toContain("v_po_status IS DISTINCT FROM 'draft'")
