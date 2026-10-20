@@ -107,6 +107,7 @@ export default function NotificationBell() {
     if (!staff?.id) {
       setNotifications([])
       setLoadError(false)
+      setLoading(false)
       return
     }
     setLoading(true)
