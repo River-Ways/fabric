@@ -59,6 +59,8 @@ function ProfilesTab({ bid }: { bid?: string }) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [editing, setEditing] = useState<any | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -95,17 +97,19 @@ function ProfilesTab({ bid }: { bid?: string }) {
   }, [bid])
 
   async function createFor(staffId: string) {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId) return
     // Supabase returns { error } rather than throwing, so an unchecked write
     // closed the panel and reloaded as though the profile had been created.
-    const { error } = await supabase.from('persona_profiles').insert({ business_id: bid, staff_id: staffId, role: 'staff' })
+    const { error } = await supabase.from('persona_profiles').insert({ business_id: businessId, staff_id: staffId, role: 'staff' })
+    if (activeBusinessRef.current !== businessId) return
     if (error) {
       console.error('Failed to create persona profile:', error)
       setSaveError('The persona profile could not be created. Nothing was saved — please try again.')
       return
     }
     setSaveError(null)
-    load()
+    void load()
   }
   async function save() {
     if (!editing || !bid) return
@@ -115,6 +119,7 @@ function ProfilesTab({ bid }: { bid?: string }) {
       kpis: editing.kpis, responsibilities: editing.responsibilities,
       capability_level: editing.capability_level,
     }).eq('id', editing.id).eq('business_id', businessId).select('id').maybeSingle()
+    if (activeBusinessRef.current !== businessId) return
     if (error || !savedProfile) {
       console.error('Failed to save persona profile:', error)
       setSaveError('Your changes were not saved. Check your access and try again. The editor stays open so nothing is lost.')
