@@ -14,7 +14,7 @@ describe('procurement active workspace scope', () => {
 
   it('guards quote awards and request creation against stale workspace context', () => {
     expect(source).toContain('activeBusinessRef.current !== businessId')
-    expect(source).toContain('const budget = form.budget_estimate === \'\' ? null : Number(form.budget_estimate)')
+    expect(source).toContain("const budget = form.budget_estimate === '' ? null : Number(form.budget_estimate)")
     expect(source).toContain('!Number.isFinite(budget) || budget < 0')
     expect(source).toContain('if (activeBusinessRef.current !== businessId) return')
   })
