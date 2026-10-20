@@ -246,9 +246,11 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
-    if (error) { alert('Could not update status.'); return }
-    fetchAll()
+    const businessId = staff?.business_id
+    if (!businessId || po.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
+    const { data: updated, error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId).select('id').maybeSingle()
+    if (error || !updated) { alert('Could not update the purchase order. Check your access and try again.'); return }
+    if (activeBusinessRef.current === businessId) void fetchAll()
   }
 
   function openReceive(po: PurchaseOrder) {
@@ -297,10 +299,12 @@ export default function PurchaseOrders() {
 
   async function remove(po: PurchaseOrder) {
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
+    const businessId = staff?.business_id
+    if (!businessId || po.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
-    if (error) { alert('Could not delete the PO.'); return }
-    fetchAll()
+    const { data: deleted, error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', businessId).select('id').maybeSingle()
+    if (error || !deleted) { alert('Could not delete the purchase order. Check your access and try again.'); return }
+    if (activeBusinessRef.current === businessId) void fetchAll()
   }
 
   const filtered = orders.filter(po =>
