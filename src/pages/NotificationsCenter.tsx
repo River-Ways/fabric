@@ -111,7 +111,7 @@ export default function NotificationsCenterPage() {
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('staff_id', staff.id)
+      .in('id', notifications.filter(n => !n.is_read).map(n => n.id))
       .eq('is_read', false)
     if (error) {
       console.error('Failed to mark all as read:', error)
