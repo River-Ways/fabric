@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   staff: { id: 'staff-1', user_id: 'user-1', business_id: 'business-1' } as { id: string; user_id: string; business_id: string } | null,
   response: { data: [] as unknown[], error: null as Error | null },
   query: vi.fn(),
+  channel: vi.fn(),
   pending: null as Promise<{ data: unknown[]; error: Error | null }> | null,
 }))
 
@@ -22,9 +23,9 @@ vi.mock('../../../src/lib/supabase', () => {
   return {
     supabase: {
       from: () => chain,
-      channel: () => ({
+      channel: (...args: unknown[]) => { mocks.channel(...args); return ({
         on: () => ({ subscribe: () => undefined }),
-      }),
+      }) },
       removeChannel: () => undefined,
     },
   }
@@ -37,6 +38,7 @@ describe('NotificationBell loading states', () => {
     mocks.staff = { id: 'staff-1', user_id: 'user-1', business_id: 'business-1' }
     mocks.response = { data: [], error: null }
     mocks.query.mockClear()
+    mocks.channel.mockClear()
     mocks.pending = null
   })
 
@@ -134,6 +136,13 @@ describe('NotificationBell loading states', () => {
     fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
     await waitFor(() => expect(screen.getByText('No notifications yet')).toBeTruthy())
     expect(screen.queryByText('Previous account secret')).toBeNull()
+  })
+
+  it('does not subscribe to realtime notifications without a staff identity', async () => {
+    mocks.staff = null
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    expect(mocks.channel).not.toHaveBeenCalled()
+    expect(mocks.query).not.toHaveBeenCalled()
   })
 
 })
