@@ -331,7 +331,7 @@ export default function NotificationBell() {
                 const safeLink = notification.link?.startsWith('/app/')
                   && !notification.link.startsWith('//')
                   && !notification.link.includes('\\')
-                  && !/[\\u0000-\\u001f]/.test(notification.link)
+                  && !/[\u0000-\u001f]/.test(notification.link)
                   ? notification.link
                   : null
                 return safeLink ? (
