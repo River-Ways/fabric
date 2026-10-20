@@ -193,11 +193,15 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
 
 function RfqCard({ rfq, vendors, onAction, showToast, bid }: any) {
   const [awarding, setAwarding] = useState(false)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   async function award() {
-    if (!bid || rfq.business_id !== bid) { showToast('This quote is not in the active business.', 'error'); return }
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId || rfq.business_id !== businessId) { showToast('This quote is not in the active business.', 'error'); return }
     setAwarding(true)
-    const { data: updated, error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id).eq('business_id', bid).select('id').maybeSingle()
+    const { data: updated, error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id).eq('business_id', businessId).select('id').maybeSingle()
     setAwarding(false)
+    if (activeBusinessRef.current !== businessId) return
     if (error || !updated) { showToast('Could not award this quote. Check your access and try again.', 'error'); return }
     showToast('Quote awarded — ready to raise PO', 'success'); onAction()
   }
@@ -239,18 +243,27 @@ function Empty({ label, cta }: { label: string; cta?: boolean }) {
 }
 
 function NewRequestModal({ onClose, onSaved, bid, staffId, showToast }: any) {
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [form, setForm] = useState({ title: '', description: '', department: '', priority: 'normal', budget_estimate: '', needed_by: '' })
   const [saving, setSaving] = useState(false)
   async function save() {
-    if (!form.title.trim() || !bid) return
+    const businessId = bid
+    if (!form.title.trim() || !businessId || !staffId || activeBusinessRef.current !== businessId) return
+    const budget = form.budget_estimate === '' ? null : Number(form.budget_estimate)
+    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) {
+      showToast('Enter a valid non-negative budget estimate.', 'error')
+      return
+    }
     setSaving(true)
     const { error } = await supabase.from('purchase_requests').insert({
-      business_id: bid, title: form.title.trim(), description: form.description || null,
+      business_id: businessId, title: form.title.trim(), description: form.description || null,
       department: form.department || null, priority: form.priority,
-      budget_estimate: form.budget_estimate ? Number(form.budget_estimate) : null,
+      budget_estimate: budget,
       needed_by: form.needed_by || null, requested_by: staffId, status: 'open',
     })
     setSaving(false)
+    if (activeBusinessRef.current !== businessId) return
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Request created', 'success'); onSaved()
   }
