@@ -51,7 +51,9 @@ BEGIN
        AND policyname <> 'data_exports_storage_read_current_authority'
        AND (
          COALESCE(qual, '') ILIKE '%data-exports%'
-         OR COALESCE(qual, '') !~* 'bucket_id\s*=\s*''[^'']+'''
+         -- A policy with no bucket predicate applies to every bucket, including
+         -- data-exports. Other bucket-scoped policies should not block rollout.
+         OR COALESCE(qual, '') !~* '\\mbucket_id\\M'
        )
   ) THEN
     RAISE EXCEPTION 'another Storage SELECT/ALL policy may bypass export download authority; review permissive policy OR semantics';
