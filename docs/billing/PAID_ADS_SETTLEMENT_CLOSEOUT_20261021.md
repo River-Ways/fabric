@@ -1,0 +1,39 @@
+# Avenize paid-acquisition payment closeout — 2026-10-21
+
+**Decision: BLOCKED / NO-GO. This is a draft change set, not production certification.**
+
+## Scope implemented in this branch
+
+1. Database indexes prevent duplicate Paystack reference settlements in `payments` and `subscription_payments` (`20261021000500`).
+2. A service-role-only `settle_verified_paystack_payment` PostgreSQL RPC locks the payment ledger row and commits payment ledger, subscription, entitlement triggers, subscription receipt, invoice allocation and accounting atomically (`20261021001500`). The ledger switches to `success` **last**. Any exception rolls back the entire RPC transaction.
+3. The webhook, authenticated payment return and owner/admin reconciliation call the same settlement RPC with strictly verified Paystack reference, requested amount, gross amount, currency and provider status. External payment link reconciliation creates a **pending** ledger first and supports safe retry, not pre-success insertion.
+4. Manual invoice payment and invoice reconciliation RPCs now use actual production table constraints rather than invalid `receive` type / `partially_paid` status (`20261021002500`).
+5. Source contracts and unit/local database tests added; no live data or production deployment changed.
+
+## Read-only production preflight obtained
+
+- Paystack `payment_transactions`: **31 failed, 0 pending, 0 processing, 0 success** (historical E2E and abandoned transactions must not be promoted).
+- Duplicate provider-reference groups: **0** in either accounting settlement table.
+- The existing `payments` idempotency-key unique index exists, but unique Paystack provider-reference indexes are not yet deployed.
+- Supabase security advisor: 12 anonymous SECURITY DEFINER callable findings, 323 authenticated function findings, and leaked-password-protection warning. These are lint findings, **not** an independently demonstrated exploit; token-based public endpoints must be reviewed, not blanket revoked.
+- GitHub Actions for the PR commit failed without steps executing; test success is **not** established. A run with zero steps is not code test evidence.
+- Live `paystack-webhook`, `paystack-verify`, and `paystack-reconcile` deployments predate the atomic-settlement branch.
+
+## Required release sequence (no skipping)
+
+1. **Backup and recovery:** obtain a verified restorable Supabase Postgres backup, with restore rehearsal outside production. No schema or payment writes before this condition is met. Do not pay for an upgrade without owner approval.
+2. **Runner and migration rehearsal:** restore CI runner capacity or a trusted equivalent and run fresh migration-chain verification, including local-only `tests/database/07_paystack_atomic_settlement.sql` and `08_invoice_payment_constraint_alignment.sql`. Both SQL fixture suites require local/test database, **never live production**. Run unit tests, typecheck and the payment entrypoint security gate. Check PG15 and production PG17 compatibility.
+3. **Adversarial payment cases:** valid customer-paid fee; invalid signed event; unknown reference; provider API timeout/503; reference/amount/currency mismatch; simultaneous webhook/browser callbacks; duplicate webhook delivery; database write failure rollback; invoice part/full allocation; subscription replays; failed/refunded terminal state; business and service-role access isolation.
+4. **Schema deployment:** after approval and rehearsal, apply migrations `20261021000500`, `20261021001500`, `20261021002500` in filename order. Assert RPC privileges: `anon` and `authenticated` lack EXECUTE; `service_role` has it. Verify uniqueness indexes and functions.
+5. **Edge deployment:** deploy the three updated Supabase functions `paystack-webhook`, `paystack-verify`, `paystack-reconcile` together against the migrated DB. Keep webhook public only behind verified HMAC and authenticated return/reconcile functions protected. Verify deployment SHA/config and Paystack verification API behavior. The Cloudflare Worker remains the **only** web production host; do not use Vercel.
+6. **Payment proof:** run a real, authorized, controlled Paystack payment through canonical `subscription-management` checkout and return URL. Confirm provider success, ledger success, one receipt, one accounting payment, active subscription and entitlement, attribution metadata and no duplicates on replay. Complete refund/reversal proof separately. Never simulate a successful production payment in the ledger.
+7. **Full advertising gate:** execute the repository's `avenize:ads-readiness`, security, usability/UX, accessibility, core functional and production-browser checks with captured GitHub Actions / Cloudflare / Supabase evidence. Resolve open P0/P1 issues, review platform administration access-recovery scenarios and recheck privacy/security controls. Certify only after **every** mandatory gate passes.
+
+## Safe rollback/recovery
+
+- Edge handlers depend on the new atomic RPC. **Do not deploy the handlers before the database function**, or verification will safely fail with a retryable response.
+- A failed atomic RPC rolls back all dependent settlement writes; verify transaction status and logs before replay.
+- If an already successful historical ledger is found with missing accounting side effects, do **not** toggle it to pending/failed or manually double-credit; reconcile against Paystack and accounting first.
+- Roll back edge versions only from a rehearsed plan. Removing uniqueness/atomic database protections merely to avoid a failing deployment reopens duplicate-payment risk.
+
+**Certification evidence absent today:** real successful production Paystack transaction; verified backup and restore; successful runnable CI; full staging concurrency and schema tests; approved release and Cloudflare/browser proof. Therefore paid advertising is NOT certified.
