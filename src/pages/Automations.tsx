@@ -415,6 +415,17 @@ const loadRequestId = useRef(0)
             </div>
           ))}
         </div>
+      ) : loadError ? (
+        <div className="bg-white rounded-2xl p-10 text-center" role="alert">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto mb-3">
+            <XCircle size={24} className="text-[var(--av-danger)]" />
+          </div>
+          <h3 className="text-lg font-medium text-black mb-2">Automations couldn’t load</h3>
+          <p className="text-sm text-black mb-4">{loadError}</p>
+          <button onClick={() => void load()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm font-medium">
+            <Activity size={16} /> Try again
+          </button>
+        </div>
       ) : automations.length === 0 ? (
         <div className="bg-white rounded-2xl  p-12 text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center text-white text-2xl mx-auto mb-4">
