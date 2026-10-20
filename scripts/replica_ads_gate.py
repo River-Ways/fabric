@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Read-only Replica-inspired Avenize route inventory and evidence gate.
+
+Usage: python3 scripts/replica_ads_gate.py [--out-dir path] [--strict]
+No network, dependencies, production writes or credentials required.
+"""
+import argparse
+import csv
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ROUTE_RE = re.compile(r'<Route\b[^>]*\bpath=["\']([^"\']+)["\'][^>]*>', re.S)
+ELEMENT_RE = re.compile(r'\belement=\{([^}]+)\}', re.S)
+CRITICAL = ("crm", "finance", "people", "project", "subscription", "login", "signup", "admin", "security", "notifications")
+DEFERRED = ("marketplace",)
+
+def inventory(source: str):
+    rows = []
+    seen = set()
+    for match in ROUTE_RE.finditer(source):
+        path = match.group(1)
+        if path in seen:
+            continue
+        seen.add(path)
+        tag = match.group(0)
+        element = ELEMENT_RE.search(tag)
+        module = path.strip("/").split("/")[0] or "public"
+        priority = "must" if any(word in path.lower() for word in CRITICAL) else "should"
+        status = "deferred" if any(word in path.lower() for word in DEFERRED) else "untested"
+        rows.append({"route": path, "module": module, "priority": priority,
+                     "status": status, "component_expression": " ".join(element.group(1).split()) if element else "",
+                     "source": "src/App.tsx", "evidence": "", "notes": "Static route inventory; not a runtime verification"})
+    return rows
+
+def evaluate(rows):
+    active = [r for r in rows if r["status"] != "deferred"]
+    must = [r for r in active if r["priority"] == "must"]
+    verified = [r for r in must if r["status"] == "verified" and r["evidence"].strip()]
+    return {"routes_inventoried": len(rows), "must_routes": len(must),
+            "must_verified_with_evidence": len(verified),
+            "ads_gate": "NO-GO" if len(verified) != len(must) or not must else "REQUIRES_EXTERNAL_GATE_EVIDENCE"}
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", default="replica/ads-gate")
+    parser.add_argument("--strict", action="store_true", help="Fail when any must-have lacks verification")
+    args = parser.parse_args()
+    source = ROOT / "src/App.tsx"
+    if not source.is_file():
+        parser.error("src/App.tsx not found")
+    rows = inventory(source.read_text(encoding="utf-8"))
+    if not rows:
+        parser.error("No routes found; route inventory cannot be trusted")
+    dest = (ROOT / args.out_dir).resolve()
+    if not dest.is_relative_to(ROOT):
+        parser.error("Output must remain inside repository")
+    dest.mkdir(parents=True, exist_ok=True)
+    with (dest / "features.csv").open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    summary = evaluate(rows)
+    (dest / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    if args.strict and summary["ads_gate"] != "REQUIRES_EXTERNAL_GATE_EVIDENCE":
+        raise SystemExit(1)
+
+if __name__ == "__main__":
+    main()
