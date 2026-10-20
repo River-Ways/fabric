@@ -31,7 +31,8 @@ BEGIN
     FROM public.staff AS s
    WHERE s.id = p_staff_id
      AND s.user_id = auth.uid()
-     AND COALESCE(s.is_active, TRUE) = TRUE;
+     AND COALESCE(s.is_active, TRUE) = TRUE
+     AND COALESCE(s.active, TRUE) = TRUE;
 
   IF v_staff_id IS NULL OR v_business_id IS NULL THEN
     RAISE EXCEPTION 'Active business membership required';
