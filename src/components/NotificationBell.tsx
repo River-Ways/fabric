@@ -97,11 +97,21 @@ export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const requestVersion = useRef(0)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
 
   const loadNotifications = useCallback(async () => {
-    if (!staff?.id) return
+    const version = ++requestVersion.current
+    if (!staff?.id) {
+      setNotifications([])
+      setLoadError(false)
+      setLoading(false)
+      return
+    }
+    setNotifications([])
+    setLoadError(false)
     setLoading(true)
     try {
       // Recipient-scoped, not business-wide. RLS (notifications_recipient_read)
@@ -120,16 +130,21 @@ export default function NotificationBell() {
         .limit(20)
 
       if (error) {
+        if (version !== requestVersion.current) return
         console.error('Failed to load notifications:', error)
+        setLoadError(true)
         setNotifications([])
       } else {
-        setNotifications(prioritise(data as Notification[]))
+        if (version !== requestVersion.current) return
+        setNotifications(prioritise((data ?? []) as Notification[]))
       }
     } catch (err) {
+      if (version !== requestVersion.current) return
       console.error('Failed to load notifications:', err)
+      setLoadError(true)
       setNotifications([])
     }
-    setLoading(false)
+    if (version === requestVersion.current) setLoading(false)
   }, [staff?.id, staff?.user_id])
 
   loadNotificationsRef.current = loadNotifications
@@ -261,6 +276,11 @@ export default function NotificationBell() {
             {loading ? (
               <div className="p-8 text-center">
                 <div className="w-8 h-8 border-2 border-[var(--av-primary-soft)] border-t-[var(--av-primary)] rounded-full animate-spin mx-auto" />
+              </div>
+            ) : loadError ? (
+              <div className="p-8 text-center" role="alert">
+                <p className="text-sm text-black/70">Notifications could not be loaded.</p>
+                <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-sm text-[var(--av-primary)] font-medium">Try again</button>
               </div>
             ) : notifications.length === 0 ? (
               <div className="p-8 text-center">
