@@ -23,3 +23,20 @@ describe('persona profile workspace boundary', () => {
     expect(create).toContain('business_id: businessId')
   })
 })
+
+const needsTab = source.slice(source.indexOf('function NeedsTab'), source.indexOf('function JourneysTab'))
+const journeysTab = source.slice(source.indexOf('function JourneysTab'), source.indexOf('function DiscoveryTab'))
+const discoveryTab = source.slice(source.indexOf('function DiscoveryTab'), source.indexOf('function LoadFailure'))
+
+describe('persona read workspace identity', () => {
+  it.each([
+    ['need signals', needsTab],
+    ['journey maps', journeysTab],
+    ['discovery iterations', discoveryTab],
+  ])('%s ignores stale data, errors, and loading completions', (_name, tab) => {
+    expect(tab).toContain('const activeBusinessRef = useRef(bid ?? null)')
+    expect(tab).toContain('activeBusinessRef.current = bid ?? null')
+    expect(tab).toContain('activeBusinessRef.current === businessId')
+    expect(tab).toContain('activeBusinessRef.current !== businessId')
+  })
+})
