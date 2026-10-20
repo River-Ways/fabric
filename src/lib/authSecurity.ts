@@ -150,8 +150,9 @@ export function logSecurityEvent(
         p_metadata: metadata,
         p_success: success,
       })
-      .then(({ error }) => {
-        if (error) warnSecurityEventLoggingUnavailable()
+      .then((result) => {
+        // Treat malformed/empty responses as failed audit delivery too.
+        if (!result || result.error) warnSecurityEventLoggingUnavailable()
       }, () => {
         warnSecurityEventLoggingUnavailable()
       })
