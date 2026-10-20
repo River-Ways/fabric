@@ -65,6 +65,7 @@ export default function NotificationsCenterPage() {
     const requestId = ++requestSequence.current
     if (!staff?.id) {
       setNotifications([])
+      setLoadError(null)
       setLoading(false)
       return
     }
