@@ -24,4 +24,17 @@ describe('export download authorization feedback', () => {
     expect(edge).toMatch(/createSignedUrl\(storagePath, 300/)
     expect(edge).toMatch(/expires_in: 300/)
   })
+  it('clears tenant export history when membership disappears and ignores stale list responses', () => {
+    const page = read('src/pages/DataExport.tsx')
+    expect(page).toMatch(/const exportListRequest = useRef\(0\)/)
+    const at = page.indexOf('async function loadExports')
+    const end = page.indexOf('// Export permission is a server-side decision', at)
+    const loader = page.slice(at, end)
+    expect(loader).toMatch(/const requestId = \+\+exportListRequest\.current/)
+    expect(loader).toMatch(/if \(!businessId\)[\s\S]*setExports\(\[\]\)[\s\S]*setLoading\(false\)/)
+    expect(loader).toMatch(/if \(requestId !== exportListRequest\.current\) return/)
+    expect(loader).toMatch(/filter\(item => item\.business_id === businessId\)/)
+    expect(loader).toMatch(/if \(requestId === exportListRequest\.current\) setLoading\(false\)/)
+  })
+
 })
