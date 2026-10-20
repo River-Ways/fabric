@@ -13,6 +13,15 @@ describe('Notifications Center loading guard', () => {
     expect(source).toContain('role="alert"')
     expect(source).toContain('onClick={() => void loadNotifications()}')
   })
+  it('ignores stale loads after account switching or unmounting', () => {
+    expect(source).toContain('const requestId = ++requestSequence.current')
+    expect(source).toContain('if (requestId !== requestSequence.current) return')
+    expect(source).toContain('return () => { requestSequence.current += 1 }')
+  })
+  it('avoids empty bulk mutations', () => {
+    expect(source).toContain('if (unreadIds.length === 0) return')
+    expect(source).toContain(".in('id', unreadIds)")
+  })
   it('clears previous recipient data when the identity disappears', () => {
     expect(source).toContain('if (!staff?.id) {\n      setNotifications([])')
   })
