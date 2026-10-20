@@ -104,14 +104,19 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [resolvedKey, setResolvedKey] = useState('')
   const requestId = useRef(0)
+  const accessKey = staff ? `${staff.business_id ?? ''}:${staff.id}:${staff.role ?? ''}:${tool}` : ''
 
   const checkAccess = useCallback(async () => {
     const request = ++requestId.current
+    // Invalidate the previously resolved identity/tool while a fresh check runs.
+    setResolvedKey('')
     if (!staff) {
       setHasAccess(false)
       setError(null)
       setLoading(false)
+      setResolvedKey('')
       return
     }
 
@@ -122,6 +127,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     // authorization boundary.
     if (PRIVILEGED_ROLES.includes(staff.role || '')) {
       setHasAccess(true)
+      setResolvedKey(accessKey)
       setLoading(false)
       return
     }
@@ -138,11 +144,13 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         // Missing entitlement data is not evidence that the business has a plan.
         setHasAccess(false)
         setError('Could not verify module entitlement')
+        setResolvedKey(accessKey)
         return
       }
       const planTools = derivePlanTools(ent.features as any)
       if (!planTools.has(tool)) {
         setHasAccess(false)
+        setResolvedKey(accessKey)
         return
       }
 
@@ -160,27 +168,37 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       if (roleError) {
         setHasAccess(false)
         setError('Could not verify functional role access')
+        setResolvedKey(accessKey)
         return
       }
 
       const assignments = (roleData || []) as RoleToolAssignment[]
       setHasAccess(intersectEntitledToolsWithRoles(Array.from(planTools), assignments).includes(tool))
+      setResolvedKey(accessKey)
     } catch (err) {
       if (request !== requestId.current) return
       console.error('Error checking tool access:', err)
       setHasAccess(false)
       setError('Failed to check tool access')
+      setResolvedKey(accessKey)
     } finally {
       if (request === requestId.current) setLoading(false)
     }
-  }, [staff, tool])
+  }, [staff, tool, accessKey])
 
   useEffect(() => {
     void checkAccess()
     return () => { requestId.current += 1 }
   }, [checkAccess])
 
-  return { hasAccess, loading, error }
+  // Never expose a prior staff member's grant during the render before the
+  // effect for a new staff/business/tool context has completed.
+  const contextMatches = resolvedKey === accessKey
+  return {
+    hasAccess: contextMatches && hasAccess,
+    loading: contextMatches ? loading : Boolean(staff),
+    error: contextMatches ? error : null,
+  }
 }
 
 // Hook to get all tools the current user can access
