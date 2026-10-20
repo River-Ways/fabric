@@ -100,7 +100,6 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const loadNotificationsRef = useRef<() => void>(() => {})
   // Render only data belonging to the active recipient. Effect cleanup
   // invalidates outstanding fetches before starting the next recipient's load.
   const activeRecipientKey = staff?.id ? `${staff.id}:${staff.user_id ?? ''}` : null
@@ -149,8 +148,6 @@ export default function NotificationBell() {
     setLoading(false)
   }, [staff?.id, staff?.user_id])
 
-  loadNotificationsRef.current = loadNotifications
-
   useEffect(() => {
     setNotifications([])
     setNotificationsOwner(null)
@@ -169,14 +166,14 @@ export default function NotificationBell() {
         schema: 'public',
         table: 'notifications',
       }, () => {
-        loadNotificationsRef.current()
+        void loadNotifications()
       })
       .subscribe()
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [staff?.id, staff?.user_id])
+  }, [staff?.id, staff?.user_id, loadNotifications])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
