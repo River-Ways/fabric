@@ -3,6 +3,7 @@
 
 CREATE OR REPLACE FUNCTION public.post_goods_receipt(
   p_po_id UUID,
+  p_staff_id UUID,
   p_lines JSONB,
   p_notes TEXT DEFAULT NULL
 )
@@ -27,10 +28,9 @@ BEGIN
   SELECT s.id, s.business_id
     INTO v_staff_id, v_business_id
     FROM public.staff AS s
-   WHERE s.user_id = auth.uid()
-     AND COALESCE(s.is_active, TRUE) = TRUE
-   ORDER BY s.created_at NULLS LAST
-   LIMIT 1;
+   WHERE s.id = p_staff_id
+     AND s.user_id = auth.uid()
+     AND COALESCE(s.is_active, TRUE) = TRUE;
 
   IF v_staff_id IS NULL OR v_business_id IS NULL THEN
     RAISE EXCEPTION 'Active business membership required';
@@ -96,5 +96,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.post_goods_receipt(UUID, JSONB, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.post_goods_receipt(UUID, UUID, JSONB, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.post_goods_receipt(UUID, JSONB, TEXT) TO authenticated;
