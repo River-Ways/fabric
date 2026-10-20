@@ -335,41 +335,60 @@ export default function NotificationsCenterPage() {
 export function NotificationBadge({ className = '' }: { className?: string }) {
   const { staff } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
+  const [countError, setCountError] = useState(false)
+  const requestId = useRef(0)
+  const recipientId = staff?.id ?? ''
+  const activeRecipientId = useRef(recipientId)
+  const dataRecipientId = useRef('')
+  activeRecipientId.current = recipientId
 
   useEffect(() => {
-    if (!staff?.id) return
-    
+    const request = ++requestId.current
+    dataRecipientId.current = ''
+    setUnreadCount(0)
+    setCountError(false)
+    if (!recipientId) return () => { requestId.current += 1 }
+
     const loadCount = async () => {
-      const { data } = await supabase
+      const { count, error } = await supabase
         .from('notifications')
-        .select('id', { count: 'exact' })
-        .eq('staff_id', staff.id)
+        .select('id', { count: 'exact', head: true })
+        .eq('staff_id', recipientId)
         .eq('is_read', false)
-      
-      setUnreadCount(data?.length || 0)
+
+      if (request !== requestId.current || activeRecipientId.current !== recipientId) return
+      if (error) {
+        console.error('Failed to load notification count:', error)
+        dataRecipientId.current = ''
+        setUnreadCount(0)
+        setCountError(true)
+        return
+      }
+      dataRecipientId.current = recipientId
+      setUnreadCount(count ?? 0)
+      setCountError(false)
     }
 
-    loadCount()
-
-    // Subscribe to changes
+    void loadCount()
     const channel = supabase
-      .channel('notifications_changes')
+      .channel(`notifications_changes_${recipientId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'notifications',
-        filter: `staff_id=eq.${staff.id}`,
+        filter: `staff_id=eq.${recipientId}`,
       }, () => {
-        loadCount()
+        void loadCount()
       })
       .subscribe()
 
     return () => {
-      supabase.removeChannel(channel)
+      requestId.current += 1
+      void supabase.removeChannel(channel)
     }
-  }, [staff?.id])
+  }, [recipientId])
 
-  if (unreadCount === 0) return null
+  if (countError || dataRecipientId.current !== recipientId || unreadCount === 0) return null
 
   return (
     <div className={`relative ${className}`}>
