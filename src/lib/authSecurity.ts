@@ -49,8 +49,14 @@ export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
   }
 }
 
-function warnUnavailable(name: string, error: unknown) {
-  console.warn(`[authSecurity] ${name} unavailable (migration may not be applied):`, error)
+const warnedUnavailableRateLimitRpcs = new Set<string>()
+
+function warnUnavailable(name: string, _error: unknown): void {
+  // PostgREST errors may include request identifiers or sensitive details.
+  // Emit a bounded, non-sensitive diagnostic rather than the raw error.
+  if (warnedUnavailableRateLimitRpcs.has(name)) return
+  warnedUnavailableRateLimitRpcs.add(name)
+  console.warn(`[authSecurity] ${name} unavailable; check RPC grants and migrations`)
 }
 
 export async function checkAuthRateLimit(
