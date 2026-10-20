@@ -81,10 +81,15 @@ $function$;
 -- The resolver takes an arbitrary user id, so it must not be callable by
 -- `authenticated` (that would disclose another user's business and role).
 REVOKE ALL ON FUNCTION public.export_authority_for_user(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.can_export_business_data(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid) FROM PUBLIC;
+-- Remove direct anon grants as well as inherited PUBLIC grants. Authenticated
+-- users need only the business-scoped wrappers; the raw resolver stays private.
+REVOKE ALL ON FUNCTION public.can_export_business_data(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.data_exports_default_owner() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.list_exportable_business_tables() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_export_business_data(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.list_exportable_business_tables() TO authenticated;
 
 -- ---------- data_exports: bind to the caller and require export authority ----------
 -- business_id/user_id are nullable and the client omits them on some paths; fill
