@@ -145,8 +145,10 @@ export default function RiverwaysAdmin() {
               {(['operations','governance'] as Section[]).map(s => (
                 <button
                   key={s}
+                  type="button"
+                  aria-pressed={section === s}
                   onClick={() => { setSection(s); if (s === 'governance') setTab('governance'); if (s === 'operations') setTab('activity') }}
-                  className={`px-3 py-1 rounded-full capitalize ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
+                  className={`px-3 py-1 rounded-full capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
                 >
                   {s}
                 </button>
@@ -165,8 +167,8 @@ export default function RiverwaysAdmin() {
         <nav className="border-b border-white/10 px-6">
           <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto py-2">
             {TABS.map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => setTab(key)}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm ${tab === key ? 'bg-white text-slate-950 font-medium' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'}`}>
+              <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${tab === key ? 'bg-white text-slate-950 font-medium' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'}`}>
                 <Icon size={15} /> {label}
               </button>
             ))}
