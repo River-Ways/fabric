@@ -61,4 +61,29 @@ describe('NotificationBell loading states', () => {
       consoleSpy.mockRestore()
     }
   })
+  it('does not show the previous recipient inbox after switching accounts', async () => {
+    mocks.response = {
+      data: [{
+        id: 'n-1', type: 'system', title: 'Private notice for staff one',
+        message: null, link: null, is_read: false, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    const view = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+    expect(await screen.findByText('Private notice for staff one')).toBeTruthy()
+
+    mocks.staff = { id: 'staff-2', user_id: 'user-2', business_id: 'business-2' }
+    mocks.response = { data: [], error: new Error('temporarily unavailable') }
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      view.rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(screen.queryByText('Private notice for staff one')).toBeNull()
+      expect(mocks.query).toHaveBeenCalledWith('staff_id.eq.staff-2,user_id.eq.user-2')
+    } finally {
+      consoleSpy.mockRestore()
+    }
+  })
+
 })
