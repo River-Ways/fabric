@@ -185,41 +185,59 @@ const loadGeneration = useRef(0)
   }, [load])
 
   const createAutomation = async () => {
+    if (!automationsEnabled || !staff?.business_id) {
+      showToast('Automations are unavailable for the active workspace.', 'error')
+      return
+    }
     if (!name.trim() || !triggerType || !actionType) {
       showToast('Fill in name, trigger, and action', 'error')
       return
     }
 
-    const { error } = await supabase.from('automations').insert({
-      name,
-      description,
-      trigger_type: triggerType,
-      trigger_config: triggerConfig,
-      action_type: actionType,
-      action_config: actionConfig,
-      business_id: staff?.business_id,
-      created_by: staff?.id,
-    })
+    try {
+      const { error } = await supabase.from('automations').insert({
+        name: name.trim(),
+        description,
+        trigger_type: triggerType,
+        trigger_config: triggerConfig,
+        action_type: actionType,
+        action_config: actionConfig,
+        business_id: staff.business_id,
+        created_by: staff.id,
+      })
 
-    if (error) {
-      showToast('Failed to create automation', 'error')
-    } else {
-      showToast('Automation created!', 'success')
-      resetBuilder()
-      load()
+      if (error) {
+        showToast('Failed to create automation', 'error')
+      } else {
+        showToast('Automation created!', 'success')
+        resetBuilder()
+        void load()
+      }
+    } catch {
+      showToast('Failed to create automation. Please try again.', 'error')
     }
   }
 
   const toggleAutomation = async (automation: Automation) => {
-    const { error } = await supabase
-      .from('automations')
-      .update({ enabled: !automation.enabled })
-      .eq('id', automation.id)
-      .eq('business_id', staff?.business_id)
+    if (!automationsEnabled || !staff?.business_id) {
+      showToast('Automations are unavailable for the active workspace.', 'error')
+      return
+    }
+    try {
+      const { error } = await supabase
+        .from('automations')
+        .update({ enabled: !automation.enabled })
+        .eq('id', automation.id)
+        .eq('business_id', staff.business_id)
 
-    if (!error) {
+      if (error) {
+        showToast('Could not update this automation. Please try again.', 'error')
+        return
+      }
       showToast(automation.enabled ? 'Automation paused' : 'Automation enabled', 'success')
-      load()
+      void load()
+    } catch {
+      showToast('Could not update this automation. Please try again.', 'error')
     }
   }
 
@@ -228,23 +246,42 @@ const loadGeneration = useRef(0)
       showToast('Automations are unavailable for the active workspace.', 'error')
       return
     }
-    const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff.user_id || staff.id, business_id: staff.business_id }, automation_id: automation.id },
-    })
-    if (error || data?.error) {
-      showToast(data?.error || error?.message || 'Automation could not run', 'error')
-      return
+    try {
+      const { data, error } = await supabase.functions.invoke('execute-automation', {
+        body: { trigger: automation.trigger_type, payload: { user_id: staff.user_id || staff.id, business_id: staff.business_id }, automation_id: automation.id },
+      })
+      if (error || data?.error) {
+        showToast(data?.error || error?.message || 'Automation could not run', 'error')
+        return
+      }
+      showToast(`Automation run completed: ${data.successful || 0} successful`, 'success')
+      void load()
+    } catch {
+      showToast('Automation could not run. Please try again.', 'error')
     }
-    showToast(`Automation run completed: ${data.successful || 0} successful`, 'success')
-    load()
   }
 
   const deleteAutomation = async (id: string) => {
+    if (!automationsEnabled || !staff?.business_id) {
+      showToast('Automations are unavailable for the active workspace.', 'error')
+      return
+    }
     if (!confirm('Delete this automation?')) return
-    const { error } = await supabase.from('automations').delete().eq('id', id).eq('business_id', staff?.business_id)
-    if (error) { showToast('Could not delete the automation. Please try again.', 'error'); return }
-    showToast('Automation deleted', 'info')
-    load()
+    try {
+      const { error } = await supabase
+        .from('automations')
+        .delete()
+        .eq('id', id)
+        .eq('business_id', staff.business_id)
+      if (error) {
+        showToast('Could not delete the automation. Please try again.', 'error')
+        return
+      }
+      showToast('Automation deleted', 'info')
+      void load()
+    } catch {
+      showToast('Could not delete the automation. Please try again.', 'error')
+    }
   }
 
   const resetBuilder = () => {
