@@ -346,14 +346,21 @@ export default function NotificationBell() {
                         {notifContent}
                       </Link>
                     ) : (
-                      <button
-                        type="button"
+                      <div
+                        role="button"
+                        tabIndex={0}
                         className="flex flex-1 min-w-0 gap-3 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-primary)]"
                         onClick={() => markAsRead(notification.id)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            markAsRead(notification.id)
+                          }
+                        }}
                         aria-label={`Mark notification as read: ${notification.title}`}
                       >
                         {notifContent}
-                      </button>
+                      </div>
                     )}
                     <button
                       type="button"
