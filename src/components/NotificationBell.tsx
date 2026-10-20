@@ -97,12 +97,14 @@ export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
 
   const loadNotifications = useCallback(async () => {
     if (!staff?.id) return
     setLoading(true)
+    setLoadError(false)
     try {
       // Recipient-scoped, not business-wide. RLS (notifications_recipient_read)
       // only exposes rows addressed to this caller, and the two disjuncts below
@@ -121,13 +123,13 @@ export default function NotificationBell() {
 
       if (error) {
         console.error('Failed to load notifications:', error)
-        setNotifications([])
+        setLoadError(true)
       } else {
         setNotifications(prioritise(data as Notification[]))
       }
     } catch (err) {
       console.error('Failed to load notifications:', err)
-      setNotifications([])
+      setLoadError(true)
     }
     setLoading(false)
   }, [staff?.id, staff?.user_id])
@@ -261,6 +263,12 @@ export default function NotificationBell() {
             {loading ? (
               <div className="p-8 text-center">
                 <div className="w-8 h-8 border-2 border-[var(--av-primary-soft)] border-t-[var(--av-primary)] rounded-full animate-spin mx-auto" />
+              </div>
+            ) : loadError ? (
+              <div className="p-6 text-center" role="alert">
+                <AlertCircle size={28} className="text-[var(--av-danger)] mx-auto mb-2" />
+                <p className="text-sm text-black">Notifications could not be loaded.</p>
+                <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-sm font-medium text-[var(--av-primary)] hover:underline">Try again</button>
               </div>
             ) : notifications.length === 0 ? (
               <div className="p-8 text-center">
