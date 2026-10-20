@@ -112,9 +112,11 @@ export async function resetAuthRateLimit(
   action: 'login' | 'signup' | 'password_reset',
 ): Promise<void> {
   try {
-    await supabase.rpc('reset_auth_rate_limit', { p_identifier: identifier, p_action: action })
-  } catch {
-    // best-effort
+    const { error } = await supabase.rpc('reset_auth_rate_limit', { p_identifier: identifier, p_action: action })
+    if (error) warnUnavailable('reset_auth_rate_limit', error)
+  } catch (error) {
+    // Reset remains best-effort, but failures must be diagnosable.
+    warnUnavailable('reset_auth_rate_limit', error)
   }
 }
 
