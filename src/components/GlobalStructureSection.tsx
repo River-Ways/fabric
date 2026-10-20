@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatCurrency, formatNumber } from '../lib/format'
 import { Building2, Globe2, Landmark, MapPin, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -59,8 +59,21 @@ export default function GlobalStructureSection() {
   const [showUnitForm, setShowUnitForm] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const loadSequence = useRef(0)
+
   async function load() {
-    if (!activeBusinessId) return
+    const sequence = ++loadSequence.current
+    if (!activeBusinessId) {
+      setMembershipRole(null)
+      setOrganizationId(null)
+      setRows([])
+      setLegalEntityOptions([])
+      setUnitOptions([])
+      setMetrics([])
+      setConsolidationCount(0)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
     // Clear the previous business's role before resolving the next membership.
@@ -71,6 +84,7 @@ export default function GlobalStructureSection() {
       .select('organization_id')
       .eq('id', activeBusinessId)
       .maybeSingle()
+    if (sequence !== loadSequence.current) return
     if (businessError || !business?.organization_id) {
       setError(businessError?.message ?? 'Could not resolve the organization.')
       setLoading(false)
@@ -82,6 +96,7 @@ export default function GlobalStructureSection() {
       .select('country_code, default_currency_code, default_timezone')
       .eq('id', business.organization_id)
       .maybeSingle()
+    if (sequence !== loadSequence.current) return
     setOrgConfig(organization ?? { country_code: null, default_currency_code: null, default_timezone: null })
     // This read controls which management actions are presented. A failed
     // membership lookup must not be silently treated as an ordinary member:
@@ -99,6 +114,7 @@ export default function GlobalStructureSection() {
       .eq('user_id', session.user.id)
       .eq('is_active', true)
       .maybeSingle()
+    if (sequence !== loadSequence.current) return
     if (membershipError) {
       setMembershipRole(null)
       setError('We could not verify your organization role. No management actions are available. Please retry.')
@@ -112,6 +128,7 @@ export default function GlobalStructureSection() {
       supabase.rpc('get_organization_consolidation_scope', { p_organization_id: business.organization_id }),
       supabase.rpc('get_organization_consolidated_metrics', { p_organization_id: business.organization_id, p_days: metricsDays }),
     ])
+    if (sequence !== loadSequence.current) return
     setConsolidationCount(consolidationData?.length ?? 0)
     setMetrics((metricsData ?? []) as ConsolidatedMetric[])
     setLegalEntityOptions(legalEntitiesData ?? [])
@@ -119,6 +136,7 @@ export default function GlobalStructureSection() {
     const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
       p_organization_id: business.organization_id,
     })
+    if (sequence !== loadSequence.current) return
     if (structureError) setError(structureError.message)
     else setRows((data ?? []) as Row[])
     setLoading(false)
