@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     if (ledger.status === 'success') {
       return json({ error: 'Payment provider status conflicts with settled ledger' }, 409, origin)
     }
-    const { error: failureError } = await admin.from('payment_transactions').update({
+    const { data: failureRows, error: failureError } = await admin.from('payment_transactions').update({
       status: 'failed',
       metadata: {
         ...(ledger.metadata || {}),
@@ -124,9 +124,12 @@ Deno.serve(async (req) => {
         fees: providerData.fees ?? null,
       },
       updated_at: new Date().toISOString(),
-    }).eq('id', ledger.id).in('status', ['pending', 'processing'])
+    }).eq('id', ledger.id).in('status', ['pending', 'processing']).select('id')
     if (failureError) {
       return json({ error: 'Could not persist payment failure' }, 503, origin)
+    }
+    if (!failureRows?.length && ledger.status !== 'failed') {
+      return json({ error: 'Payment state changed during verification; retry' }, 409, origin)
     }
   }
 
