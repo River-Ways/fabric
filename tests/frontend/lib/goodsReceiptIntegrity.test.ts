@@ -9,6 +9,10 @@ const rpcMigration = readFileSync(
   'supabase/migrations/20261020190000_atomic_goods_receipt_rpc.sql',
   'utf8',
 )
+const accessMigration = readFileSync(
+  'supabase/migrations/20261020200000_receipts_rpc_only_writes.sql',
+  'utf8',
+)
 
 describe('goods receipt integrity contract', () => {
   it('validates receipt, PO and line ownership and rejects closed orders at the trigger boundary', () => {
@@ -46,5 +50,13 @@ describe('goods receipt integrity contract', () => {
     expect(rpcMigration).toContain('jsonb_array_length(p_lines) > 500')
     expect(rpcMigration).toContain('A purchase-order line may appear only once per receipt')
     expect(rpcMigration).toContain('GRANT EXECUTE ON FUNCTION public.post_goods_receipt')
+  })
+
+  it('removes direct client write policies so receipt headers and lines only change through the atomic RPC', () => {
+    expect(accessMigration).toContain('DROP POLICY IF EXISTS "gr_business_all" ON public.goods_receipts')
+    expect(accessMigration).toContain('FOR SELECT')
+    expect(accessMigration).toContain('DROP POLICY IF EXISTS "grl_business_all" ON public.goods_receipt_lines')
+    expect(accessMigration).toContain('No INSERT/UPDATE/DELETE policies are defined for authenticated users')
+    expect(accessMigration).not.toContain('FOR ALL')
   })
 })
