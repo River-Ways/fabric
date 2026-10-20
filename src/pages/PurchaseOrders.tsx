@@ -281,6 +281,7 @@ export default function PurchaseOrders() {
       // if any line fails validation or its inventory trigger rejects it.
       const { error: receiptError } = await supabase.rpc('post_goods_receipt', {
         p_po_id: receivingPO.id,
+        p_staff_id: staff.id,
         p_lines: lines.map(l => ({ po_item_id: l.id, quantity_received: Number(l.receiving) })),
         p_notes: null,
       })
