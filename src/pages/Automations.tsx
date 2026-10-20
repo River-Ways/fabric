@@ -418,7 +418,7 @@ const loadGeneration = useRef(0)
             </div>
           ))}
         </div>
-      ) : automations.length === 0 ? (
+      ) : loadError ? null : automations.length === 0 ? (
         <div className="bg-white rounded-2xl  p-12 text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center text-white text-2xl mx-auto mb-4">
             🤖
