@@ -72,7 +72,7 @@ BEGIN
     RAISE EXCEPTION 'Security audit metadata exceeds 8 KiB' USING ERRCODE = '22023';
   END IF;
 
-  IF v_role = 'anon' OR v_actor IS NULL THEN
+  IF v_role = 'anon' OR (v_actor IS NULL AND v_role IS DISTINCT FROM 'service_role') THEN
     -- The only supported anonymous use is recording a failed login attempt.
     IF v_role IS DISTINCT FROM 'anon'
        OR v_event_type <> 'login_failed'
@@ -109,7 +109,7 @@ BEGIN
      CASE WHEN v_role = 'service_role' THEN left(p_ip_address, 128) ELSE NULL END,
      CASE WHEN v_role = 'service_role' THEN left(p_user_agent, 1024) ELSE NULL END,
      p_business_id, public.sanitize_security_audit_metadata(v_metadata),
-     CASE WHEN v_role = 'anon' OR v_actor IS NULL THEN FALSE ELSE COALESCE(p_success, TRUE) END);
+     CASE WHEN v_role = 'anon' THEN FALSE ELSE COALESCE(p_success, TRUE) END);
 END;
 $function$;
 
