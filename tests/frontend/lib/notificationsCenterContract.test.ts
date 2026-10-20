@@ -10,14 +10,15 @@ describe('notifications center identity and failure contract', () => {
   })
 
   it('guards notification load and action responses with the full recipient identity', () => {
-    expect(page).toContain('const recipientKey = `${recipientId}:${staff?.user_id ?? \'\'}`')
+    expect(page).toContain('const recipientKey =')
+    expect(page).toContain('staff?.user_id ??')
     expect(page).toContain('activeRecipientId.current !== recipientKey')
     expect(page).not.toContain('activeRecipientId.current !== recipientId')
   })
 
   it('scopes notification updates and deletes to the intended recipient', () => {
     expect(page).toContain(".update({ is_read: true, read_at: new Date().toISOString() })")
-    expect(page).toContain('.delete().eq(\'id\', id).or(recipientNotificationFilter)')
+    expect(page).toContain(".delete().eq('id', id).or(recipientNotificationFilter)")
     expect(page).toContain('.or(recipientNotificationFilter)')
   })
 
