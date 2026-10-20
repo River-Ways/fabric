@@ -321,37 +321,46 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
   const [unreadCount, setUnreadCount] = useState(0)
 
   useEffect(() => {
-    if (!staff?.id) return
-    
-    const loadCount = async () => {
-      const { data } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact' })
-        .eq('staff_id', staff.id)
-        .eq('is_read', false)
-      
-      setUnreadCount(data?.length || 0)
+    let active = true
+    if (!staff?.id) {
+      setUnreadCount(0)
+      return
     }
 
-    loadCount()
+    const staffId = staff.id
+    const userId = staff.user_id
+    const loadCount = async () => {
+      const recipient = userId
+        ? `staff_id.eq.${staffId},user_id.eq.${userId}`
+        : `staff_id.eq.${staffId}`
+      const { count, error } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .or(recipient)
+        .eq('is_read', false)
+      if (active && !error) setUnreadCount(count ?? 0)
+      if (error) console.error('Failed to load notification badge count:', error)
+    }
 
-    // Subscribe to changes
-    const channel = supabase
-      .channel('notifications_changes')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'notifications',
-        filter: `staff_id=eq.${staff.id}`,
-      }, () => {
-        loadCount()
-      })
-      .subscribe()
+    void loadCount()
+
+    // A recipient may be addressed by staff_id or user_id.
+    const channels = [`staff_id=eq.${staffId}`, ...(userId ? [`user_id=eq.${userId}`] : [])]
+      .map((filter, index) => supabase
+        .channel(`notification_badge_${staffId}_${index}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter,
+        }, () => { void loadCount() })
+        .subscribe())
 
     return () => {
-      supabase.removeChannel(channel)
+      active = false
+      channels.forEach(channel => { void supabase.removeChannel(channel) })
     }
-  }, [staff?.id])
+  }, [staff?.id, staff?.user_id])
 
   if (unreadCount === 0) return null
 
