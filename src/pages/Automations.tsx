@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -81,7 +81,8 @@ export default function Automations() {
     // Feature flag gating - automations are behind a flag, defaulted off for beta
   const automationsEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.AUTOMATIONS)
 
-const [automations, setAutomations] = useState<Automation[]>([])
+const loadGeneration = useRef(0)
+  const [automations, setAutomations] = useState<Automation[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
   const [showBuilder, setShowBuilder] = useState(false)
@@ -105,6 +106,10 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }, [automationsEnabled, showBuilder, staff?.business_id])
 
   const load = useCallback(async () => {
+    // Invalidate older requests whenever this loader runs. This prevents a
+    // request started before the feature flag was disabled from repopulating
+    // automation data after the disabled state has cleared it.
+    const generation = ++loadGeneration.current
     if (!automationsEnabled) {
       setAutomations([])
       setRuns([])
@@ -121,6 +126,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         supabase.from('automations').select('*').order('created_at', { ascending: false }),
         supabase.from('automation_runs').select('*').order('executed_at', { ascending: false }).limit(50),
       ])
+      if (generation !== loadGeneration.current) return
       if (autoData && autoData.length > 0) {
         setAutomations(autoData as Automation[])
       } else {
@@ -132,10 +138,12 @@ const [automations, setAutomations] = useState<Automation[]>([])
         setRuns([])
       }
     } catch {
-      setAutomations([])
-      setRuns([])
+      if (generation === loadGeneration.current) {
+        setAutomations([])
+        setRuns([])
+      }
     }
-    setLoading(false)
+    if (generation === loadGeneration.current) setLoading(false)
   }, [automationsEnabled])
 
   useEffect(() => {
