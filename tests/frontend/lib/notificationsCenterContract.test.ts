@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const source = readFileSync('src/pages/NotificationsCenter.tsx', 'utf8')
-const page = source.slice(0, source.indexOf('// NOTIFICATION BADGE COMPONENT'))
+const page = source.slice(0, source.indexOf('export function NotificationBadge'))
+const badge = source.slice(source.indexOf('export function NotificationBadge'), source.indexOf('export function useNotifications'))
 
 describe('notifications center identity and failure contract', () => {
   it('closes the recipient effect correctly and reruns on staff or auth identity changes', () => {
@@ -29,5 +30,14 @@ describe('notifications center identity and failure contract', () => {
     expect(page).toContain('Notifications could not be loaded. Please try again.')
     expect(page).toContain('Notifications couldn’t load')
     expect(page).toContain('onClick={() => void loadNotifications()}')
+  })
+})
+
+describe('notification badge recipient identity', () => {
+  it('keys unread counts to staff and authenticated user identity', () => {
+    expect(badge).toContain('const recipientKey = `${recipientId}:${staff?.user_id ?? \'\'}`')
+    expect(badge).toContain('activeRecipientKey.current !== recipientKey')
+    expect(badge).toContain('dataRecipientKey.current = recipientKey')
+    expect(badge).toContain('dataRecipientKey.current !== recipientKey')
   })
 })
