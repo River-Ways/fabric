@@ -18,7 +18,7 @@ export type RiverwaysAdminOverview = {
 
 export async function isRiverwaysAdmin(): Promise<boolean> {
   const { data, error } = await supabase.rpc('is_riverways_admin')
-  if (error) return false
+  if (error) throw error
   return data === true
 }
 
