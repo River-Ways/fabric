@@ -237,8 +237,9 @@ export default function PurchaseOrders() {
         )
         if (lineErr) throw lineErr
       }
+      if (activeBusinessRef.current !== businessId) return
       setShowModal(false)
-      fetchAll()
+      void fetchAll()
     } catch (error) {
       console.error('Error saving PO:', error)
       alert('Could not save the purchase order. Please try again.')
@@ -270,14 +271,15 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO) return
+    const businessId = staff?.business_id
+    if (!businessId || !receivingPO || receivingPO.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {
       const { data: gr, error: grErr } = await supabase
         .from('goods_receipts')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           po_id: receivingPO.id,
           received_by: staff.id,
           status: 'completed',
@@ -289,8 +291,9 @@ export default function PurchaseOrders() {
         lines.map(l => ({ goods_receipt_id: gr.id, po_item_id: l.id, quantity_received: Number(l.receiving) }))
       )
       if (lineErr) throw lineErr
+      if (activeBusinessRef.current !== businessId) return
       setShowReceiveModal(false)
-      fetchAll()
+      void fetchAll()
     } catch (error) {
       console.error('Error recording receipt:', error)
       alert('Could not record the goods receipt. Please try again.')
