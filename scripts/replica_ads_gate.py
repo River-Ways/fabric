@@ -21,15 +21,16 @@ def inventory(source: str):
     seen = set()
     for match in ROUTE_RE.finditer(source):
         path = match.group(1)
+        tag = match.group(0)
+        is_redirect = "Navigate" in tag
+        # Prefer a real implementation when an alias and a real route share a path.
         if path in seen:
             continue
         seen.add(path)
-        tag = match.group(0)
         element = ELEMENT_RE.search(tag)
         module = path.strip("/").split("/")[0] or "public"
         priority = "must" if any(word in path.lower() for word in CRITICAL) else "should"
         status = "deferred" if any(word in path.lower() for word in DEFERRED) else "untested"
-        is_redirect = "Navigate" in tag
         if is_redirect:
             priority = "should"  # A redirect is not evidence of a functioning destination
         rows.append({"route": path, "module": module, "priority": priority,
