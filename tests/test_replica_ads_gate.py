@@ -25,6 +25,11 @@ class ReplicaGateTests(unittest.TestCase):
         rows = [{"route": "/app/crm", "priority": "must", "status": "verified", "evidence": "test:crm"}]
         self.assertEqual(module.evaluate(rows)["ads_gate"], "REQUIRES_EXTERNAL_GATE_EVIDENCE")
 
+    def test_redirect_alias_does_not_count_as_verified_feature(self):
+        rows = module.inventory('<Route path="/crm" element={<Navigate to="/app/crm" replace />} />')
+        self.assertEqual(rows[0]["priority"], "should")
+        self.assertIn("Redirect only", rows[0]["notes"])
+
     def test_empty_inventory_is_no_go(self):
         self.assertEqual(module.evaluate([])["ads_gate"], "NO-GO")
 
