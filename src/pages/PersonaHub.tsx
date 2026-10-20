@@ -80,14 +80,14 @@ function ProfilesTab({ bid }: { bid?: string }) {
     try {
       const [p, s] = await Promise.all([
         supabase.from('persona_profiles').select('*,staff:staff_id(name,email)').eq('business_id', businessId),
-        supabase.from('staff').select('id,name,email,role').eq('business_id', bid),
+        supabase.from('staff').select('id,name,email,role').eq('business_id', businessId),
       ])
       if (p.error) throw p.error
       if (s.error) throw s.error
       if (request !== requestId.current || activeBusinessRef.current !== businessId) return
       setProfiles(p.data || []); setStaffList(s.data || [])
     } catch (error) {
-      if (request !== requestId.current) return
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
       console.error('Failed to load persona profiles:', error)
       setProfiles([]); setStaffList([])
       setLoadError('Persona profiles could not be loaded. Please try again.')
