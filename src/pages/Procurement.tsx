@@ -34,19 +34,41 @@ export default function Procurement() {
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
-  useEffect(() => { if (bid) loadAll() }, [bid])
+  useEffect(() => {
+    void loadAll()
+    return () => { requestId.current += 1 }
+  }, [bid])
 
   async function loadAll() {
-    if (!bid) return
-    setLoading(true)
-    const [r, q, v] = await Promise.allSettled([
-      supabase.from('purchase_requests').select('*').order('created_at', { ascending: false }),
-      supabase.from('rfqs').select('*').order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name').limit(100),
-    ])
-    const pick = (x: any) => x.status === 'fulfilled' ? (x.value.data || []) : []
-    setRequests(pick(r)); setRfqs(pick(q)); setVendors(pick(v))
-    setLoading(false)
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) {
+      setRequests([]); setRfqs([]); setVendors([])
+      setLoadError('Choose a business workspace to view procurement.')
+      setLoading(false)
+      return
+    }
+    setLoading(true); setLoadError(null)
+    setRequests([]); setRfqs([]); setVendors([])
+    try {
+      const [r, q, v] = await Promise.all([
+        supabase.from('purchase_requests').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('rfqs').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('vendors').select('id, name').eq('business_id', businessId).limit(100),
+      ])
+      if (r.error) throw r.error
+      if (q.error) throw q.error
+      if (v.error) throw v.error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setRequests(r.data || []); setRfqs(q.data || []); setVendors(v.data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load procurement:', error)
+      setRequests([]); setRfqs([]); setVendors([])
+      setLoadError('Procurement data could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
 
   return (
