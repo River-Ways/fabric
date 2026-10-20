@@ -23,6 +23,6 @@ describe('Notifications Center loading guard', () => {
     expect(source).toContain(".in('id', unreadIds)")
   })
   it('clears previous recipient data when the identity disappears', () => {
-    expect(source).toContain('if (!staff?.id) {\n      setNotifications([])')
+    expect(source).toContain('if (!staff?.id) {\n      setNotifications([])\n      setLoadError(null)')
   })
 })
