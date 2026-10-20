@@ -63,6 +63,9 @@ export default function GlobalStructureSection() {
     if (!activeBusinessId) return
     setLoading(true)
     setError(null)
+    // Clear the previous business's role before resolving the next membership.
+    // Authorization presentation must never carry over across workspace switches.
+    setMembershipRole(null)
     const { data: business, error: businessError } = await supabase
       .from('businesses')
       .select('organization_id')
