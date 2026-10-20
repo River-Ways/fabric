@@ -101,9 +101,15 @@ export default function NotificationBell() {
   const dropdownRef = useRef<HTMLDivElement>(null)
   const loadNotificationsRef = useRef<() => void>(() => {})
   const requestVersionRef = useRef(0)
+  const recipientKeyRef = useRef<string | null>(null)
 
   const loadNotifications = useCallback(async () => {
     const requestVersion = ++requestVersionRef.current
+    const recipientKey = staff?.id ? `${staff.id}:${staff.user_id ?? ''}` : null
+    if (recipientKeyRef.current !== recipientKey) {
+      recipientKeyRef.current = recipientKey
+      setNotifications([])
+    }
     if (!staff?.id) {
       setNotifications([])
       setLoadError(false)
