@@ -121,11 +121,16 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     try {
       // Load the business's ACTUAL entitlements from the DB (single source of
       // truth) instead of defaulting to the hardcoded professional set.
-      const { data: ent } = await supabase
+      const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
+      if (entitlementError) {
+        setHasAccess(false)
+        setError('Could not verify module entitlement')
+        return
+      }
       const planTools = derivePlanTools(ent?.features as any)
 
       if (planTools.has(tool)) {
@@ -141,9 +146,9 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
           .eq('staff_id', staff.id)
 
         if (roleError) {
-          // Table might not exist yet - fall back to plan-only
-          setHasAccess(true)
-          setLoading(false)
+          // Role access is unknown; do not expose the module on a failed lookup.
+          setHasAccess(false)
+          setError('Could not verify functional role access')
           return
         }
 
@@ -159,12 +164,10 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
           }
         }
 
-        // If no functional roles assigned, fall back to plan
-        if (allowedTools.size === 0) {
-          setHasAccess(true)
-        } else {
-          setHasAccess(allowedTools.has(tool))
-        }
+        // No assignments retains the established plan-only fallback. When
+        // assignments exist, the role must allow the tool as well as the plan.
+        const hasAssignments = (roleData || []).length > 0
+        setHasAccess(!hasAssignments || allowedTools.has(tool))
       } else {
         // Plan doesn't include this tool
         setHasAccess(false)
@@ -173,8 +176,9 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       setError(null)
     } catch (err) {
       console.error('Error checking tool access:', err)
-      // On error, be permissive (staff can see tools) - safer for UX
-      setHasAccess(true)
+      // Access could not be verified. Fail closed in the presentation layer;
+      // server-side authorization and RLS remain the actual security boundary.
+      setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
       setLoading(false)
@@ -195,57 +199,79 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!staff) {
-      setTools([])
-      setLoading(false)
-      return
-    }
+    let cancelled = false
+    const resolveTools = async () => {
+      if (!staff) {
+        setTools([])
+        setLoading(false)
+        return
+      }
 
-    // Owners and admins see everything
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setTools(TOOLS.map(t => t.key))
-      setLoading(false)
-      return
-    }
+      // Owners and admins see everything; this is a presentation shortcut,
+      // never the server-side authorization boundary.
+      if (PRIVILEGED_ROLES.includes(staff.role || '')) {
+        setTools(TOOLS.map(t => t.key))
+        setLoading(false)
+        return
+      }
 
-    // Load the business's ACTUAL entitlements from the DB (single source of
-    // truth) before resolving functional-role tools.
-    ;(async () => {
-      const { data: ent } = await supabase
+      setLoading(true)
+      const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
+
+      if (cancelled) return
+      if (entitlementError) {
+        setTools([])
+        setLoading(false)
+        return
+      }
       const planTools = derivePlanTools(ent?.features as any)
 
-      // Get functional role tools
-      supabase
+      const { data: roleData, error: roleError } = await supabase
         .from('staff_functional_roles')
         .select(`
+          functional_role_id,
           functional_roles (
             functional_role_tools (tool_key)
           )
         `)
         .eq('staff_id', staff.id)
-        .then(({ data, error }) => {
-          if (error) {
-            setTools(Array.from(planTools))
-          } else {
-            const allowedTools = new Set<ToolKey>(planTools)
-            for (const assignment of (data || []) as RoleToolAssignment[]) {
-              const roles = assignment.functional_roles || []
-              for (const role of roles) {
-                const frt = role.functional_role_tools || []
-                for (const t of frt) {
-                  allowedTools.add(t.tool_key as ToolKey)
-                }
-              }
+
+      if (cancelled) return
+      if (roleError) {
+        setTools([])
+        setLoading(false)
+        return
+      }
+
+      const assignments = (roleData || []) as RoleToolAssignment[]
+      // No assigned functional role retains the existing plan-only fallback.
+      if (assignments.length === 0) {
+        setTools(Array.from(planTools))
+      } else {
+        // Multiple roles are additive, but never bypass plan entitlements.
+        const roleTools = new Set<ToolKey>()
+        for (const assignment of assignments) {
+          for (const role of assignment.functional_roles || []) {
+            for (const item of role.functional_role_tools || []) {
+              roleTools.add(item.tool_key as ToolKey)
             }
-            setTools(Array.from(allowedTools))
           }
-          setLoading(false)
-        })
-    })()
+        }
+        setTools(Array.from(planTools).filter(tool => roleTools.has(tool)))
+      }
+      setLoading(false)
+    }
+
+    void resolveTools().catch(() => {
+      if (cancelled) return
+      setTools([])
+      setLoading(false)
+    })
+    return () => { cancelled = true }
   }, [staff])
 
   return { tools, loading }
