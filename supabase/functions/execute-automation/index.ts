@@ -300,6 +300,7 @@ async function executeSendNotification(
     related_id: payload.deal_id || payload.task_id || payload.id,
     related_type: getRelatedType(automation.trigger_type),
     read: false,
+    is_read: false,
   })
   if (error) throw error
 }
