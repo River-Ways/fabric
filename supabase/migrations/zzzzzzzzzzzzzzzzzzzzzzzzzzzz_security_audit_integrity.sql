@@ -99,7 +99,9 @@ BEGIN
       RAISE EXCEPTION 'Business access denied' USING ERRCODE = '42501';
     END IF;
     SELECT u.email INTO v_email FROM auth.users u WHERE u.id = v_actor;
-    v_email := COALESCE(v_email, NULLIF(lower(trim(COALESCE(p_email, ''))), ''));
+  END IF;
+  IF v_role = 'service_role' THEN
+    v_email := NULLIF(lower(trim(COALESCE(p_email, ''))), '');
   END IF;
 
   INSERT INTO public.security_audit_log
