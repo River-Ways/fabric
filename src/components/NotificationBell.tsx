@@ -199,11 +199,13 @@ export default function NotificationBell() {
   // Revert the optimistic change when the write reports an error.
   const markAsRead = useCallback(async (id: string) => {
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('id', id)
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+    } catch (error) {
       console.error('Failed to mark notification as read:', error)
       setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
     }
@@ -214,11 +216,13 @@ export default function NotificationBell() {
     if (unreadIds.length === 0) return
     const previous = notifications
     setNotifications((prev) => prioritise(prev.map((n) => ({ ...n, is_read: true }))))
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
-      .in('id', unreadIds)
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .in('id', unreadIds)
+      if (error) throw error
+    } catch (error) {
       console.error('Failed to mark all as read:', error)
       setNotifications(previous)
     }
@@ -227,8 +231,10 @@ export default function NotificationBell() {
   const dismissNotification = useCallback(async (id: string) => {
     const previous = notifications
     setNotifications((prev) => prev.filter((n) => n.id !== id))
-    const { error } = await supabase.from('notifications').delete().eq('id', id)
-    if (error) {
+    try {
+      const { error } = await supabase.from('notifications').delete().eq('id', id)
+      if (error) throw error
+    } catch (error) {
       console.error('Failed to dismiss notification:', error)
       setNotifications(previous)
     }
