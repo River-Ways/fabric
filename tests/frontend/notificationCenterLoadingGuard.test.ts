@@ -24,6 +24,7 @@ describe('Notifications Center loading guard', () => {
     expect(source).toContain(".select('id', { count: 'exact', head: true })")
     expect(source).toContain('if (active && requestId === latestCountRequest && !error) setUnreadCount(count ?? 0)')
     expect(source).toContain('user_id=eq.${userId}')
+    expect(source).toContain('setUnreadCount(0)')
     expect(source).toContain('channels.forEach(channel => { void supabase.removeChannel(channel) })')
   })
   it('restricts inbox mutations to visible recipient records', () => {
