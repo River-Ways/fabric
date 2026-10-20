@@ -5,10 +5,11 @@
 // Every metric is tagged fact/inference/estimate (§20 evidence model).
 
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
   fetchCurrentMetrics, refreshBusinessMetrics, type GovernedMetric,
@@ -47,7 +48,10 @@ function naira(n: number) {
 
 export default function ExecutiveCockpit() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
   const dbState = useDbState()
   const [lens, setLens] = useState<Lens>('ceo')
   const [data, setData] = useState<any>(null)
@@ -76,7 +80,14 @@ export default function ExecutiveCockpit() {
   const [impactRunning, setImpactRunning] = useState(false)
 
   useEffect(() => {
-    if (!bid) return
+    if (!bid) {
+      setData(null)
+      setLoading(false)
+      setError('Choose a business workspace to view Executive Cockpit.')
+      setGoverned([]); setRecommendations([]); setHealth(null); setEffectiveness([])
+      setEbitda(null); setBrain(null); setLeakage(null); setPricing(null); setGraph(null); setSegments(null)
+      return
+    }
     let active = true
     setLoading(true); setError(null)
     ;(async () => {
@@ -123,9 +134,9 @@ export default function ExecutiveCockpit() {
         revenue, cash, pipeline, people, exceptions, forecast, capacity, process, risk,
       ] = await Promise.allSettled([
         supabase.rpc('revenue_forecast', { p_business_id: bid }),
-        supabase.from('transactions').select('total, type, created_at').limit(500),
-        supabase.from('deals').select('value, stage, expected_close').limit(500),
-        supabase.from('staff').select('id, active, department').limit(500),
+        supabase.from('transactions').select('total, type, created_at').eq('business_id', bid).order('created_at', { ascending: false }).limit(500),
+        supabase.from('deals').select('value, stage, expected_close').eq('business_id', bid).order('created_at', { ascending: false }).limit(500),
+        supabase.from('staff').select('id, active, is_active, department').eq('business_id', bid).order('created_at', { ascending: false }).limit(500),
         supabase.rpc('early_warnings', { p_business_id: bid }),
         supabase.rpc('revenue_forecast', { p_business_id: bid }),
         supabase.rpc('capacity_intelligence', { p_business_id: bid }),
@@ -157,7 +168,9 @@ export default function ExecutiveCockpit() {
     if (!bid) return
     setSegLens(lens)
     setSegments(null)
-    const r = await fetchProfitabilityBySegment(bid, lens)
+    const businessId = bid
+    const r = await fetchProfitabilityBySegment(businessId, lens)
+    if (activeBusinessRef.current !== businessId) return
     setSegments(r)
   }, [bid])
 
@@ -170,7 +183,9 @@ export default function ExecutiveCockpit() {
     setImpactRunning(true)
     setImpact(null)
     const hub = graph.hub_entities[0]
-    const r = await propagateImpact(bid, hub.entity_type, hub.entity_id, delta, 'Revenue change scenario')
+    const businessId = bid
+    const r = await propagateImpact(businessId, hub.entity_type, hub.entity_id, delta, 'Revenue change scenario')
+    if (activeBusinessRef.current !== businessId) return
     setImpact(r)
     setImpactRunning(false)
   }, [bid, graph, impactDelta])
@@ -354,7 +369,7 @@ function deriveMetrics(d: any): Record<Lens, Metric[]> {
   const collected = txns.filter((t: any) => t.type === 'income' || t.type === 'credit').reduce((s: number, t: any) => s + Number(t.total || 0), 0)
   const spent = txns.filter((t: any) => t.type === 'expense' || t.type === 'debit').reduce((s: number, t: any) => s + Number(t.total || 0), 0)
   const pipelineValue = deals.reduce((s: number, t: any) => s + Number(t.value || 0), 0)
-  const activeStaff = staffList.filter((s: any) => s.active !== false).length
+  const activeStaff = staffList.filter((s: any) => s.active !== false && s.is_active !== false).length
 
   // Build a simple monthly historical series from transactions for trend views.
   const monthlyTotals: Record<string, { income: number; expense: number }> = {}
