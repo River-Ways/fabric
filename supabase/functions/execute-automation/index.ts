@@ -321,11 +321,29 @@ async function executeCreateTask(
   const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
   const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
+  const requestedAssigneeId = config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null
+  let assigneeId: string | null = null
+  if (requestedAssigneeId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedAssigneeId)) {
+      throw new Error('Task assignee identifier is invalid')
+    }
+    const { data: assignee, error: assigneeError } = await supabase
+      .from('staff')
+      .select('id')
+      .eq('id', requestedAssigneeId)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (assigneeError) throw assigneeError
+    if (!assignee) throw new Error('Task assignee is not an active member of this business')
+    assigneeId = assignee.id
+  }
+
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
+    assignee_id: assigneeId,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
@@ -347,7 +365,22 @@ async function executePostToChat(
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
   if (!channelId) throw new Error('No target channel for chat action')
-  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  const { data: channel, error: channelError } = await supabase
+    .from('channels')
+    .select('id')
+    .eq('id', channelId)
+    .eq('business_id', automation.business_id)
+    .maybeSingle()
+  if (channelError) throw channelError
+  if (!channel) throw new Error('Chat channel is not in the automation business')
+
+  const { data: membership, error: membershipError } = await supabase
+    .from('channel_members')
+    .select('staff_id')
+    .eq('channel_id', channelId)
+    .eq('staff_id', automation.created_by)
+    .maybeSingle()
+  if (membershipError) throw membershipError
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
@@ -369,12 +402,24 @@ async function executeAwardMerit(
   }
 
   const targetUserId = (payload.user_id || payload.staff_id) as string
-  if (!targetUserId) {
-    throw new Error('No target user for merit award')
+  if (!targetUserId) throw new Error('No target user for merit award')
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+    throw new Error('Merit recipient identifier is invalid')
   }
 
+  const { data: recipients, error: recipientError } = await supabase
+    .from('staff')
+    .select('id, user_id')
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .or(`id.eq.${targetUserId},user_id.eq.${targetUserId}`)
+    .limit(2)
+  if (recipientError) throw recipientError
+  const recipient = recipients?.find((member) => member.id === targetUserId || member.user_id === targetUserId)
+  if (!recipient?.user_id) throw new Error('Merit recipient is not an active member of this business')
+
   const { error } = await supabase.from('recognition').insert({
-    user_id: targetUserId,
+    user_id: recipient.user_id,
     business_id: automation.business_id,
     points: config.points || 10,
     reason: interpolate(config.reason || getDefaultNotificationTitle(automation.trigger_type, payload), payload),
@@ -431,15 +476,15 @@ async function executeUpdateDeal(
     updates.notes = interpolate(config.notes, payload)
   }
   if (config.value_change) {
-    const { data: current } = await supabase
+    const { data: current, error: currentError } = await supabase
       .from('deals')
       .select('value')
       .eq('id', dealId)
-      .single()
-    
-    if (current) {
-      updates.value = current.value + config.value_change
-    }
+      .eq('business_id', automation.business_id)
+      .maybeSingle()
+    if (currentError) throw currentError
+    if (!current) throw new Error('Deal not found in the automation business')
+    updates.value = current.value + config.value_change
   }
 
   if (Object.keys(updates).length === 0) {
