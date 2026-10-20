@@ -198,6 +198,7 @@ export default function NotificationBell() {
   // the bell showed a notification as read when the server still had it unread.
   // Revert the optimistic change when the write reports an error.
   const markAsRead = useCallback(async (id: string) => {
+    const recipientRequestVersion = requestVersionRef.current
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
     try {
       const { error } = await supabase
@@ -207,11 +208,14 @@ export default function NotificationBell() {
       if (error) throw error
     } catch (error) {
       console.error('Failed to mark notification as read:', error)
-      setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
+      if (recipientRequestVersion === requestVersionRef.current) {
+        setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
+      }
     }
   }, [])
 
   const markAllAsRead = useCallback(async () => {
+    const recipientRequestVersion = requestVersionRef.current
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
     const previous = notifications
@@ -224,11 +228,12 @@ export default function NotificationBell() {
       if (error) throw error
     } catch (error) {
       console.error('Failed to mark all as read:', error)
-      setNotifications(previous)
+      if (recipientRequestVersion === requestVersionRef.current) setNotifications(previous)
     }
   }, [notifications])
 
   const dismissNotification = useCallback(async (id: string) => {
+    const recipientRequestVersion = requestVersionRef.current
     const previous = notifications
     setNotifications((prev) => prev.filter((n) => n.id !== id))
     try {
@@ -236,7 +241,7 @@ export default function NotificationBell() {
       if (error) throw error
     } catch (error) {
       console.error('Failed to dismiss notification:', error)
-      setNotifications(previous)
+      if (recipientRequestVersion === requestVersionRef.current) setNotifications(previous)
     }
   }, [notifications])
 
