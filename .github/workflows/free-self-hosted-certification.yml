@@ -1,9 +1,14 @@
 name: Avenize Free Self-Hosted Certification
 
-# Manual-only: this workflow executes trusted repository code on a machine
-# controlled by the repository owner. Never add pull_request or fork triggers.
+# Trusted owner-controlled certification only. Keep this workflow off
+# pull_request/fork events because it executes repository code on a self-hosted
+# machine. The branch-scoped push trigger makes testing the fix deterministic;
+# it does not depend on selecting the correct ref in the Actions UI.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/certification-powershell-shell
 
 permissions:
   contents: read
