@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
   UserCircle, Loader2, Target, Compass, Repeat, BookOpen
@@ -22,6 +23,8 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 
 export default function PersonaHub() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('profiles')
   return (
@@ -45,10 +48,10 @@ export default function PersonaHub() {
         ))}
       </div>
 
-      {tab === 'profiles' && <ProfilesTab bid={staff?.business_id} />}
-      {tab === 'needs' && <NeedsTab bid={staff?.business_id} />}
-      {tab === 'journeys' && <JourneysTab bid={staff?.business_id} />}
-      {tab === 'discovery' && <DiscoveryTab bid={staff?.business_id} />}
+      {tab === 'profiles' && <ProfilesTab bid={bid ?? undefined} />}
+      {tab === 'needs' && <NeedsTab bid={bid ?? undefined} />}
+      {tab === 'journeys' && <JourneysTab bid={bid ?? undefined} />}
+      {tab === 'discovery' && <DiscoveryTab bid={bid ?? undefined} />}
     </div>
   )
 }
@@ -66,7 +69,8 @@ function ProfilesTab({ bid }: { bid?: string }) {
 
   async function load() {
     const request = ++requestId.current
-    if (!bid) {
+    const businessId = bid ?? null
+    if (!businessId) {
       setProfiles([]); setStaffList([])
       setLoadError('Choose a business workspace to view persona profiles.')
       setLoading(false)
@@ -75,12 +79,12 @@ function ProfilesTab({ bid }: { bid?: string }) {
     setLoading(true); setLoadError(null)
     try {
       const [p, s] = await Promise.all([
-        supabase.from('persona_profiles').select('*,staff:staff_id(name,email)').eq('business_id', bid),
+        supabase.from('persona_profiles').select('*,staff:staff_id(name,email)').eq('business_id', businessId),
         supabase.from('staff').select('id,name,email,role').eq('business_id', bid),
       ])
       if (p.error) throw p.error
       if (s.error) throw s.error
-      if (request !== requestId.current) return
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
       setProfiles(p.data || []); setStaffList(s.data || [])
     } catch (error) {
       if (request !== requestId.current) return
@@ -88,7 +92,7 @@ function ProfilesTab({ bid }: { bid?: string }) {
       setProfiles([]); setStaffList([])
       setLoadError('Persona profiles could not be loaded. Please try again.')
     } finally {
-      if (request === requestId.current) setLoading(false)
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
     }
   }
   useEffect(() => {
