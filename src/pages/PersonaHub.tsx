@@ -108,15 +108,16 @@ function ProfilesTab({ bid }: { bid?: string }) {
     load()
   }
   async function save() {
-    if (!editing) return
-    const { error } = await supabase.from('persona_profiles').update({
+    if (!editing || !bid) return
+    const businessId = bid
+    const { data: savedProfile, error } = await supabase.from('persona_profiles').update({
       persona_type: editing.persona_type, objectives: editing.objectives,
       kpis: editing.kpis, responsibilities: editing.responsibilities,
       capability_level: editing.capability_level,
-    }).eq('id', editing.id)
-    if (error) {
+    }).eq('id', editing.id).eq('business_id', businessId).select('id').maybeSingle()
+    if (error || !savedProfile) {
       console.error('Failed to save persona profile:', error)
-      setSaveError('Your changes were not saved. The editor stays open so nothing is lost — please try again.')
+      setSaveError('Your changes were not saved. Check your access and try again. The editor stays open so nothing is lost.')
       return
     }
     setSaveError(null)
