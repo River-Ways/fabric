@@ -53,7 +53,7 @@ BEGIN
          COALESCE(qual, '') ILIKE '%data-exports%'
          -- A policy with no bucket predicate applies to every bucket, including
          -- data-exports. Other bucket-scoped policies should not block rollout.
-         OR COALESCE(qual, '') !~* '\\mbucket_id\\M'
+         OR COALESCE(qual, '') !~* '\mbucket_id\M'
        )
   ) THEN
     RAISE EXCEPTION 'another Storage SELECT/ALL policy may bypass export download authority; review permissive policy OR semantics';
