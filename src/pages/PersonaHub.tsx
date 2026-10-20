@@ -208,7 +208,7 @@ function NeedsTab({ bid }: { bid?: string }) {
     try {
       const { data, error } = await supabase.from('persona_need_signals').select('*,staff:staff_id(name)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(30)
       if (error) throw error
-      if (request === requestId.current) setSignals(data || [])
+      if (request === requestId.current && activeBusinessRef.current === businessId) setSignals(data || [])
     } catch (error) {
       if (request !== requestId.current || activeBusinessRef.current !== businessId) return
       console.error('Failed to load persona need signals:', error)
@@ -255,7 +255,7 @@ function JourneysTab({ bid }: { bid?: string }) {
     try {
       const { data, error } = await supabase.from('persona_journeys').select('*').eq('business_id', businessId).order('updated_at', { ascending: false })
       if (error) throw error
-      if (request === requestId.current) setJourneys(data || [])
+      if (request === requestId.current && activeBusinessRef.current === businessId) setJourneys(data || [])
     } catch (error) {
       if (request !== requestId.current || activeBusinessRef.current !== businessId) return
       console.error('Failed to load persona journeys:', error)
@@ -303,7 +303,7 @@ function DiscoveryTab({ bid }: { bid?: string }) {
     try {
       const { data, error } = await supabase.from('persona_discovery_iterations').select('*,staff:staff_id(name)').eq('business_id', businessId).order('created_at', { ascending: false })
       if (error) throw error
-      if (request === requestId.current) setIterations(data || [])
+      if (request === requestId.current && activeBusinessRef.current === businessId) setIterations(data || [])
     } catch (error) {
       if (request !== requestId.current || activeBusinessRef.current !== businessId) return
       console.error('Failed to load persona discovery iterations:', error)
