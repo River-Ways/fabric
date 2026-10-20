@@ -34,6 +34,9 @@ describe('export download authorization feedback', () => {
     expect(loader).toMatch(/if \(!businessId\)[\s\S]*setExports\(\[\]\)[\s\S]*setLoading\(false\)/)
     expect(loader).toMatch(/if \(requestId !== exportListRequest\.current\) return/)
     expect(loader).toMatch(/filter\(item => item\.business_id === businessId\)/)
+    expect(page).toMatch(/const visibleExports = staff\?\.business_id[\s\S]*exports\.filter\(item => item\.business_id === staff\.business_id\)/)
+    expect(page).toContain('{visibleExports.map((exp) => {')
+    expect(page).toContain('visibleExports.length === 0')
     expect(loader).toMatch(/if \(requestId === exportListRequest\.current\) setLoading\(false\)/)
   })
 
