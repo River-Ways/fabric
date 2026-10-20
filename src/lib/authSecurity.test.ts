@@ -25,6 +25,19 @@ describe('security event logging diagnostics', () => {
       .toBe('Too many login attempts. Try again in 1 minute.')
   })
 
+  it('does not reuse a mutable fallback verdict between requests', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: null, error: { message: 'unavailable' } })
+    const { checkAuthRateLimit } = await import('./authSecurity')
+    const opts = { maxAttempts: 5, windowSeconds: 60, lockoutSeconds: 300 }
+    const first = await checkAuthRateLimit('first@example.com', 'login', opts)
+    first.allowed = false
+    first.attempts = 999
+    const second = await checkAuthRateLimit('second@example.com', 'login', opts)
+    expect(second).toEqual({ allowed: true, attempts: 0, retryAfterSeconds: 0 })
+    expect(second).not.toBe(first)
+  })
+
   it('preserves a valid lockout verdict returned as a PostgREST row array', async () => {
     rpc.mockResolvedValue({ data: [{ allowed: false, attempts: 5, retry_after: 120 }], error: null })
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
