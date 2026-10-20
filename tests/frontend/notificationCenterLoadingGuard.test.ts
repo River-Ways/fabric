@@ -26,6 +26,12 @@ describe('Notifications Center loading guard', () => {
     expect(source).toContain('user_id=eq.${userId}')
     expect(source).toContain('channels.forEach(channel => { void supabase.removeChannel(channel) })')
   })
+  it('restricts inbox mutations to visible recipient records', () => {
+    expect(source).toContain('!notifications.some(n => n.id === id && !n.is_read)')
+    expect(source).toContain('!notifications.some(n => n.id === id)')
+    expect(source).toContain('Mark loaded read')
+  })
+
   it('avoids empty bulk mutations', () => {
     expect(source).toContain('if (unreadIds.length === 0) return')
     expect(source).toContain(".in('id', unreadIds)")
