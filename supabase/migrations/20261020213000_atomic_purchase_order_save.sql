@@ -1,3 +1,31 @@
+-- The legacy trigger used "WHERE po_id = po_id", an ambiguous predicate
+-- between the PL/pgSQL variable and the table column. Qualify both sides.
+CREATE OR REPLACE FUNCTION public.recalc_po_total()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_target_po_id UUID;
+BEGIN
+  v_target_po_id := COALESCE(NEW.po_id, OLD.po_id);
+  IF v_target_po_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  UPDATE public.purchase_orders AS po
+     SET total_amount = COALESCE((
+       SELECT SUM(item.quantity * item.unit_price)
+         FROM public.purchase_order_items AS item
+        WHERE item.po_id = v_target_po_id
+     ), 0)
+   WHERE po.id = v_target_po_id;
+
+  RETURN NULL;
+END;
+$$;
+
 -- Atomically create or edit a draft purchase order and its line items.
 -- Prevent partial headers/line replacement when one client request fails.
 CREATE OR REPLACE FUNCTION public.save_draft_purchase_order(
