@@ -117,6 +117,11 @@ export default function Dashboard() {
               ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
               : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
   const [mode, setMode] = useState<Mode>(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
+  // Keep the presentation aligned when a user switches their active persona.
+  // This changes presentation only; staff.role and RLS remain the authorization boundary.
+  useEffect(() => {
+    setMode(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
+  }, [role])
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
