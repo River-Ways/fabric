@@ -36,7 +36,9 @@ For each feature, record:
 
 ### 3. Gate exposure
 
-- Use the repository's existing feature-flag/configuration patterns where available; do not create a competing flag system.
+- Reuse the existing `src/lib/useFeatureFlag.ts`, `feature_flags` table, and `resolve_feature_flag` resolver where suitable. Do not introduce a second feature-flag system.
+- Existing hook behavior defaults to disabled when there is no authenticated staff context or resolution fails. Preserve that fail-closed behavior for new functionality.
+- Before relying on flags for a rollout, verify the flag's database policy, resolver behavior, audience/tenant scope, and authorized administration path. A client-side flag is not an authorization boundary.
 - Default unfinished or unconfigured features to off.
 - Restrict internal previews to explicitly authorized testers.
 - For staged rollout, increase exposure only after the previous stage passes its checks.
