@@ -108,24 +108,40 @@ export default function RiverwaysAdmin() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<TabKey>('activity')
+  const loadSequence = useRef(0)
 
   const load = async () => {
-    setLoading(true); setError('')
+    const sequence = ++loadSequence.current
+    setLoading(true)
+    setError('')
     try {
       const ok = await isRiverwaysAdmin()
+      if (sequence !== loadSequence.current) return
       setAuthorized(ok)
-      if (!ok) return
-      setOverview(await getRiverwaysAdminOverview())
+      if (!ok) {
+        setOverview(null)
+        return
+      }
+      const nextOverview = await getRiverwaysAdminOverview()
+      if (sequence === loadSequence.current) setOverview(nextOverview)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to load Riverways Admin')
-    } finally { setLoading(false) }
+      if (sequence === loadSequence.current) {
+        setError(e instanceof Error ? e.message : 'Unable to load Riverways Admin')
+        setOverview(null)
+      }
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false)
+    }
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    void load()
+    return () => { loadSequence.current += 1 }
+  }, [])
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
-  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
   if (error) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><AlertTriangle className="mx-auto mb-4 text-amber-600" size={40}/><h1 className="text-xl font-semibold">Command center unavailable</h1><p className="mt-2 text-sm text-slate-500">{error}</p><button onClick={() => void load()} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white"><RefreshCw size={16}/> Retry</button></div></div>
+  if (authorized !== true) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
 
   const d = overview?.dependencies
   // Unknown is not healthy: never show a green health state before dependencies resolve.
