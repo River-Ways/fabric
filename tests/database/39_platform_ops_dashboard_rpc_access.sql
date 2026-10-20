@@ -1,0 +1,30 @@
+-- Regression coverage for the platform ops dashboard RPC grant and its internal authorization guard.
+-- Run in the database test harness against a schema where platform_ops() exists.
+BEGIN;
+
+DO $$
+DECLARE
+  v_definition text;
+BEGIN
+  IF NOT has_function_privilege('authenticated', 'public.platform_ops()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must be able to invoke platform_ops() so its internal admin guard can return a safe denial';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.platform_ops()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not be able to invoke platform_ops()';
+  END IF;
+
+  IF has_function_privilege('public', 'public.platform_ops()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'PUBLIC must not be able to invoke platform_ops()';
+  END IF;
+
+  SELECT pg_get_functiondef('public.platform_ops()'::regprocedure)
+    INTO v_definition;
+
+  IF position('is_platform_admin()' IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'platform_ops() must retain its is_platform_admin() authorization guard';
+  END IF;
+END
+$$;
+
+ROLLBACK;
