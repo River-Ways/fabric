@@ -61,6 +61,14 @@ describe('security event logging diagnostics', () => {
     expect(warning).not.toHaveBeenCalled()
   })
 
+  it('rejects ambiguous multi-row security verdicts', async () => {
+    const { normalizeRateLimitRows } = await import('./authSecurity')
+    expect(normalizeRateLimitRows([
+      { allowed: true, attempts: 0, retry_after: 0 },
+      { allowed: false, attempts: 5, retry_after: 300 },
+    ])).toBeNull()
+  })
+
   it('normalizes malformed rate-limit counters to safe display values', async () => {
     const { normalizeRateLimitRows } = await import('./authSecurity')
     expect(normalizeRateLimitRows([{ allowed: false, attempts: -1, retry_after: Number.NaN }])).toEqual({
