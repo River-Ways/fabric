@@ -90,6 +90,9 @@ export default function ExecutiveCockpit() {
     }
     let active = true
     setLoading(true); setError(null)
+    setData(null); setGoverned([]); setRecommendations([]); setHealth(null); setEffectiveness([])
+    setEbitda(null); setBrain(null); setLeakage(null); setPricing(null); setGraph(null); setSegments(null); setImpact(null)
+    setImpactRunning(false)
     ;(async () => {
       // Governed metrics + Business Health (§21): refresh metrics (best-effort,
       // non-blocking), then read the governed rows AND compute+read health.
