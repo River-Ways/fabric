@@ -13,8 +13,8 @@
 //
 // Availability: these RPCs may be absent on deployments that have not applied
 // the migration. Every function FAILS OPEN for the check/reset paths (auth
-// must never be blocked because security telemetry is missing) and fails
-// silently for logging.
+// must never be blocked because security telemetry is missing). Logging
+// failures emit one PII-free diagnostic per page load.
 // ============================================
 
 import { supabase } from './supabase'
