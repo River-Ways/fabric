@@ -327,7 +327,12 @@ export default function PurchaseOrders() {
         </button>
       </div>
 
-      {orders.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
+          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
+          <button onClick={() => void fetchAll()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
+        </div>
+      ) : orders.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="No purchase orders yet"
