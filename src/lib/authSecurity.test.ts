@@ -15,6 +15,21 @@ describe('security event logging diagnostics', () => {
     vi.resetModules()
   })
 
+  it('redacts and deduplicates failed rate-limit checks', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: null, error: { message: 'secret database detail' } })
+    const { checkAuthRateLimit } = await import('./authSecurity')
+    const opts = { maxAttempts: 5, windowSeconds: 60, lockoutSeconds: 300 }
+    const first = await checkAuthRateLimit('private@example.com', 'login', opts)
+    const second = await checkAuthRateLimit('private@example.com', 'login', opts)
+    expect(first.allowed).toBe(true)
+    expect(second.allowed).toBe(true)
+    expect(warning).toHaveBeenCalledOnce()
+    const output = warning.mock.calls.flat().join(' ')
+    expect(output).not.toContain('secret database detail')
+    expect(output).not.toContain('private@example.com')
+  })
+
   it('does not warn when the RPC succeeds', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     rpc.mockResolvedValue({ data: null, error: null })
