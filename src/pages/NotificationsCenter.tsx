@@ -96,9 +96,10 @@ export default function NotificationsCenterPage() {
     }
   }
 
-  // Supabase returns { error } rather than throwing, so these try/catch blocks
-  // were dead: a failed write still reloaded the list as though it had landed.
+  // Mutations must only target notifications currently visible to this identity.
+  // Database RLS remains the authoritative authorization boundary.
   async function markAsRead(id: string) {
+    if (!staff?.id || !notifications.some(n => n.id === id && !n.is_read)) return
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
@@ -109,7 +110,7 @@ export default function NotificationsCenterPage() {
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   async function markAllAsRead() {
@@ -122,15 +123,16 @@ export default function NotificationsCenterPage() {
       .in('id', unreadIds)
       .eq('is_read', false)
     if (error) {
-      console.error('Failed to mark all as read:', error)
+      console.error('Failed to mark loaded notifications as read:', error)
       setActionError('Notifications could not be marked as read — please try again.')
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   async function deleteNotification(id: string) {
+    if (!staff?.id || !notifications.some(n => n.id === id)) return
     const { error } = await supabase.from('notifications').delete().eq('id', id)
     if (error) {
       console.error('Failed to delete:', error)
@@ -138,7 +140,7 @@ export default function NotificationsCenterPage() {
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   const filteredNotifications = notifications.filter(n => {
@@ -183,7 +185,7 @@ export default function NotificationsCenterPage() {
               className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
             >
               <CheckCheck size={16} />
-              Mark all read
+              Mark loaded read
             </button>
           )}
           <button
