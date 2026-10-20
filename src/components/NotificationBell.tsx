@@ -188,7 +188,7 @@ export default function NotificationBell() {
         setLoading(false)
       }
     }
-  }, [staff?.id, staff?.user_id])
+  }, [staff?.id, staff?.user_id, recipientFilter])
 
   loadNotificationsRef.current = loadNotifications
 
