@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -18,12 +19,14 @@ interface Vendor {
 
 export default function Vendors() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const requestId = useRef(0)
-  const activeBusinessRef = useRef(staff?.business_id ?? null)
-  activeBusinessRef.current = staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Vendor | null>(null)
@@ -40,11 +43,11 @@ export default function Vendors() {
   useEffect(() => {
     void fetchVendors()
     return () => { requestId.current += 1 }
-  }, [staff?.business_id])
+  }, [bid])
 
   async function fetchVendors() {
     const request = ++requestId.current
-    const businessId = staff?.business_id ?? null
+    const businessId = bid ?? null
     if (!businessId) {
       setVendors([])
       setLoadError('Choose a business workspace to view vendors.')
@@ -93,7 +96,7 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const businessId = staff?.business_id
+    const businessId = bid
     if (!businessId) return
     const payload = {
       business_id: businessId,
@@ -124,7 +127,7 @@ export default function Vendors() {
 
   async function remove(v: Vendor) {
     if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
-    const businessId = staff?.business_id
+    const businessId = bid
     if (!businessId || v.business_id !== businessId) { alert('This vendor is no longer in the active business.'); return }
     const { data: deleted, error } = await supabase.from('vendors').delete().eq('id', v.id).eq('business_id', businessId).select('id').maybeSingle()
     if (error || !deleted) { alert('Could not remove the vendor — check access and whether purchase orders reference it.'); return }
