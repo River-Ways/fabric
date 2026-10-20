@@ -5,22 +5,36 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE
   v_target_po_id UUID;
 BEGIN
-  v_target_po_id := COALESCE(NEW.po_id, OLD.po_id);
-  IF v_target_po_id IS NULL THEN
-    RETURN NULL;
+  IF TG_OP = 'DELETE' THEN
+    v_target_po_id := OLD.po_id;
+  ELSE
+    v_target_po_id := NEW.po_id;
   END IF;
 
-  UPDATE public.purchase_orders AS po
-     SET total_amount = COALESCE((
-       SELECT SUM(item.quantity * item.unit_price)
-         FROM public.purchase_order_items AS item
-        WHERE item.po_id = v_target_po_id
-     ), 0)
-   WHERE po.id = v_target_po_id;
+  IF v_target_po_id IS NOT NULL THEN
+    UPDATE public.purchase_orders AS po
+       SET total_amount = COALESCE((
+         SELECT SUM(item.quantity * item.unit_price)
+           FROM public.purchase_order_items AS item
+          WHERE item.po_id = v_target_po_id
+       ), 0)
+     WHERE po.id = v_target_po_id;
+  END IF;
+
+  -- Moving a line must also remove its value from the previous order.
+  IF TG_OP = 'UPDATE' AND OLD.po_id IS DISTINCT FROM NEW.po_id THEN
+    UPDATE public.purchase_orders AS po
+       SET total_amount = COALESCE((
+         SELECT SUM(item.quantity * item.unit_price)
+           FROM public.purchase_order_items AS item
+          WHERE item.po_id = OLD.po_id
+       ), 0)
+     WHERE po.id = OLD.po_id;
+  END IF;
 
   RETURN NULL;
 END;
