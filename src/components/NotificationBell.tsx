@@ -332,13 +332,38 @@ export default function NotificationBell() {
                       {notification.message && <p className="text-xs text-black/50 line-clamp-2 mt-0.5">{notification.message}</p>}
                       <p className="text-xs text-black/30 mt-1">{formatTime(notification.created_at)}</p>
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); dismissNotification(notification.id) }} className="p-1 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"><X size={14} className="text-black/30" /></button>
                   </>
                 )
-                return notification.link ? (
-                  <Link key={notification.id} to={notification.link} className={`group flex gap-3 p-4 hover:bg-[var(--av-surface-2)] transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
-                ) : (
-                  <div key={notification.id} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</div>
+                const rowClass = `group flex items-start gap-2 p-4 hover:bg-[var(--av-surface-2)] transition-colors ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`
+                return (
+                  <div key={notification.id} className={rowClass}>
+                    {notification.link ? (
+                      <Link
+                        to={notification.link}
+                        className="flex flex-1 min-w-0 gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-primary)]"
+                        onClick={() => markAsRead(notification.id)}
+                      >
+                        {notifContent}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="flex flex-1 min-w-0 gap-3 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-primary)]"
+                        onClick={() => markAsRead(notification.id)}
+                        aria-label={`Mark notification as read: ${notification.title}`}
+                      >
+                        {notifContent}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => dismissNotification(notification.id)}
+                      className="p-1 rounded hover:bg-black/10 opacity-70 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                      aria-label={`Dismiss notification: ${notification.title}`}
+                    >
+                      <X size={14} className="text-black/50" />
+                    </button>
+                  </div>
                 )
               })
             )}
