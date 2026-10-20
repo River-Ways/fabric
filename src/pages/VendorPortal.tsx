@@ -119,6 +119,7 @@ export default function VendorPortal() {
         scope: contactId ? { contact_id: contactId } : {},
       })
       if (error) throw error
+      if (activeBusinessRef.current !== businessId) return
 
       showToast('Vendor portal account created', 'success')
       setForm({ name: '', email: '', contact_id: '', portal_type: 'vendor' })
