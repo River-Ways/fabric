@@ -68,6 +68,8 @@ SELECT tests.activity_assert_true(
   'member cannot attribute activity to another business'
 );
 
+RESET ROLE;
+
 SELECT tests.activity_assert_true(
   NOT EXISTS (
     SELECT 1 FROM public.platform_activity_events
@@ -78,5 +80,4 @@ SELECT tests.activity_assert_true(
   'persisted event payload contains no top-level or nested API key'
 );
 
-RESET ROLE;
 ROLLBACK;
