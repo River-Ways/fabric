@@ -4,6 +4,11 @@ name: Avenize Free Self-Hosted Certification
 # controlled by the repository owner. Never add pull_request or fork triggers.
 on:
   workflow_dispatch:
+    inputs:
+      revision:
+        description: 'Optional trusted branch or commit SHA to certify (never untrusted forks)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -24,6 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.revision || github.sha }}
 
       - name: Setup Node from repository version
         uses: actions/setup-node@v4
@@ -68,6 +74,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
-          Write-Host "Commit: $env:GITHUB_SHA"
+          Write-Host "Checked out revision: $(git rev-parse HEAD)"
+          Write-Host "Workflow commit: $env:GITHUB_SHA"
           Write-Host "Runner: $env:RUNNER_NAME"
           Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"
