@@ -289,5 +289,27 @@ BEGIN
   IF v_n <> 1 THEN
     RAISE EXCEPTION 'data_exports_default_owner trigger missing';
   END IF;
+
+  -- Check effective ACLs, not just the text of REVOKE statements. Explicit
+  -- grants to anon can survive revoking PUBLIC, so test both principals.
+  IF has_function_privilege('anon', 'public.can_export_business_data(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.can_export_scoped_data(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.can_export_scoped_data(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.export_authority_for_user(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.list_exportable_business_tables()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous role retains execution access to an export authorization helper';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.can_export_business_data(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.can_export_scoped_data(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.can_export_scoped_data(uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.list_exportable_business_tables()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated role lacks execution access to a required business-scoped export wrapper';
+  END IF;
+
+  IF has_function_privilege('authenticated', 'public.export_authority_for_user(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.data_exports_default_owner()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated role can execute an internal export helper directly';
+  END IF;
 END
 $verify$;
