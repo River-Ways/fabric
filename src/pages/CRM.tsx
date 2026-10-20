@@ -160,7 +160,7 @@ export default function CRM() {
   }
 
   const updateDeal = async (deal: Deal) => {
-    if (!canCreateDeal || !bid || deal.business_id !== bid) return
+    if (!canCreateDeal || !bid || deal.business_id !== bid || !deals.some(d => d.id === deal.id && d.business_id === bid)) return
     try {
       const { error } = await supabase.from('deals').update({
         title: deal.title,
