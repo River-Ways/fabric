@@ -75,7 +75,7 @@ export default function NotificationsCenterPage() {
     }
     void loadNotifications(recipientId, request)
     return () => { requestId.current += 1 }
-  }, [recipientId, staff?.user_id]
+  }, [recipientId, staff?.user_id])
 
   async function loadNotifications(targetStaffId = recipientId, request = ++requestId.current) {
     if (!targetStaffId) {
