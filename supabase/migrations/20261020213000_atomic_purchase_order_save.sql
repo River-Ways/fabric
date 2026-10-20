@@ -5,7 +5,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $$
+AS $
 DECLARE
   v_target_po_id UUID;
 BEGIN
@@ -62,6 +62,7 @@ BEGIN
    WHERE s.id = p_staff_id
      AND s.user_id = auth.uid()
      AND COALESCE(s.is_active, TRUE) = TRUE
+     AND COALESCE(s.active, TRUE) = TRUE
      AND s.business_id = p_business_id;
 
   IF v_business_id IS NULL THEN
