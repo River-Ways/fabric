@@ -284,6 +284,33 @@ BEGIN
 END
 $storage_export_policy_test$;
 
+-- TEST GROUP 8: effective function ACLs preserve the private resolver boundary.
+-- These checks catch direct role grants that a REVOKE FROM PUBLIC alone misses.
+DO $export_function_acl_test$
+BEGIN
+  IF has_function_privilege('anon', 'public.can_export_business_data(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.can_export_scoped_data(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.can_export_scoped_data(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.export_authority_for_user(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.list_exportable_business_tables()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon can execute an export authorization or table-discovery function';
+  END IF;
+
+  IF has_function_privilege('authenticated', 'public.export_authority_for_user(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.data_exports_default_owner()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated can directly execute a private export helper';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.can_export_business_data(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.can_export_scoped_data(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.can_export_scoped_data(uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.list_exportable_business_tables()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated lacks a required scoped export function grant';
+  END IF;
+  RAISE NOTICE 'ok: export function ACLs deny anon/private-helper access and preserve required authenticated wrappers';
+END
+$export_function_acl_test$;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
