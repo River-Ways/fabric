@@ -100,7 +100,8 @@ export default function CRM() {
 
   const loadData = async () => {
     const requestId = ++loadRequestId.current
-    if (!bid) {
+    const businessId = bid
+    if (!businessId) {
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
       return
@@ -109,8 +110,8 @@ export default function CRM() {
     setLoadError(null)
     try {
       const [dealsResult, contactsResult] = await Promise.all([
-        supabase.from('deals').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
-        supabase.from('contacts').select('*').eq('business_id', bid).order('created_at', { ascending: false })
+        supabase.from('deals').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
       ])
       // Supabase resolves query failures as { error } instead of throwing.
       // Treat either failed query as a failed load rather than showing an empty CRM.
@@ -118,7 +119,7 @@ export default function CRM() {
       if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
       // Ignore results from an earlier workspace if the user switched while the
       // request was in flight; never let old-tenant data replace the active view.
-      if (requestId !== loadRequestId.current) return
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== businessId) return
       setDeals(dealsResult.data ?? [])
       setContacts(contactsResult.data ?? [])
     } catch (error) {
@@ -127,7 +128,7 @@ export default function CRM() {
       setLoadError('We could not load your CRM data. Please try again.')
       showToast('Failed to load data', 'error')
     } finally {
-      if (requestId === loadRequestId.current) setLoading(false)
+      if (requestId === loadRequestId.current && activeBusinessRef.current === businessId) setLoading(false)
     }
   }
 
