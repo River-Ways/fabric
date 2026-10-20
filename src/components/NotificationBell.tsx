@@ -102,7 +102,11 @@ export default function NotificationBell() {
   const loadNotificationsRef = useRef<() => void>(() => {})
 
   const loadNotifications = useCallback(async () => {
-    if (!staff?.id) return
+    if (!staff?.id) {
+      setNotifications([])
+      setLoadError(false)
+      return
+    }
     setLoading(true)
     setLoadError(false)
     try {
