@@ -24,7 +24,7 @@ if(ins?.code==='23505'){
   if(existingEvent?.processed_at && existingEvent.processing_result==='processed')return json({status:'duplicate'});
 }else if(ins)return json({error:ins.message},500);const finish=async(result:string,error?:string)=>{await admin.from('payment_webhook_events').update({processed_at:new Date().toISOString(),processing_result:result,error:error??null}).eq('provider','paystack').eq('event_id',eventId)};const {data:rows}=await admin.from('payment_transactions').select('*').eq('provider','paystack').eq('provider_reference',reference).limit(1);const ledger=rows?.[0];if(!ledger){await finish('ignored','unknown reference');return json({status:'ignored'})}let verify: Response;
 try {
-  verify = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret}` } });
+  verify = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(10000) });
 } catch {
   await finish('failed', 'provider verification request unavailable');
   return json({error:'Payment verification temporarily unavailable'},503);
