@@ -125,25 +125,46 @@ const loadGeneration = useRef(0)
     setLoading(true)
     setLoadError(null)
     try {
-      const [automationsResult, runsResult] = await Promise.all([
-        supabase.from('automations').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*').eq('business_id', staff.business_id).order('executed_at', { ascending: false }).limit(50),
-      ])
+      const automationsResult = await supabase
+        .from('automations')
+        .select('*')
+        .eq('business_id', staff.business_id)
+        .order('created_at', { ascending: false })
       if (generation !== loadGeneration.current) return
-      if (automationsResult.error || runsResult.error) {
+      if (automationsResult.error) {
         setAutomations([])
         setRuns([])
         setLoadError('We could not load automation data. Check your connection and try again.')
         return
       }
-      const autoData = automationsResult.data
-      const runsData = runsResult.data
-      if (autoData && autoData.length > 0) {
+
+      const autoData = automationsResult.data ?? []
+      // automation_runs is keyed by automation_id; it has no business_id column.
+      // Scope run history through the active business's automation IDs.
+      const automationIds = autoData.map((automation) => automation.id)
+      let runsData: Run[] = []
+      if (automationIds.length > 0) {
+        const runsResult = await supabase
+          .from('automation_runs')
+          .select('*')
+          .in('automation_id', automationIds)
+          .order('executed_at', { ascending: false })
+          .limit(50)
+        if (generation !== loadGeneration.current) return
+        if (runsResult.error) {
+          setAutomations([])
+          setRuns([])
+          setLoadError('We could not load automation data. Check your connection and try again.')
+          return
+        }
+        runsData = (runsResult.data ?? []) as Run[]
+      }
+      if (autoData.length > 0) {
         setAutomations(autoData as Automation[])
       } else {
         setAutomations([])
       }
-      if (runsData && runsData.length > 0) {
+      if (runsData.length > 0) {
         setRuns(runsData as Run[])
       } else {
         setRuns([])
