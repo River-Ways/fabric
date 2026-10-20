@@ -149,3 +149,54 @@ COMMENT ON FUNCTION public.sanitize_platform_payload(jsonb) IS
   'Recursively removes credential-shaped keys from platform activity JSON objects and arrays.';
 COMMENT ON FUNCTION public.emit_platform_activity(text,text,uuid,text,text,text,text,jsonb) IS
   'Platform telemetry writer. Authenticated actors may attribute events only to an active business membership; nested payloads are recursively sanitized and size-limited.';
+
+
+-- Account classification labels do not grant permissions. Keep their audit
+-- event distinct from actual security-role or permission changes.
+CREATE OR REPLACE FUNCTION public.riverways_assign_account_type(
+  p_user_id uuid,
+  p_account_type text
+) RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $function$
+BEGIN
+  IF NOT public.is_riverways_admin() THEN
+    RETURN false;
+  END IF;
+
+  IF p_user_id IS NULL OR p_account_type IS NULL OR p_account_type NOT IN (
+    'owner','admin','manager','staff','sales','marketing','finance','operations','viewer'
+  ) THEN
+    RETURN false;
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = p_user_id) THEN
+    RETURN false;
+  END IF;
+
+  INSERT INTO public.riverways_account_types (user_id, account_type, assigned_by, updated_at)
+  VALUES (p_user_id, p_account_type, auth.uid(), now())
+  ON CONFLICT (user_id) DO UPDATE SET
+    account_type = excluded.account_type,
+    assigned_by = excluded.assigned_by,
+    updated_at = excluded.updated_at;
+
+  PERFORM public.emit_platform_activity(
+    'platform.account_type_label_changed',
+    'accounts',
+    NULL,
+    'completed',
+    'info',
+    'web-app',
+    NULL,
+    jsonb_build_object('target_user', p_user_id, 'account_type', p_account_type)
+  );
+
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.riverways_assign_account_type(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_assign_account_type(uuid, text) TO authenticated;
