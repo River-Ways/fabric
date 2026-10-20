@@ -60,13 +60,13 @@ export default function NotificationsCenterPage() {
     : `staff_id.eq.${recipientId}`
   const activeRecipientId = useRef(recipientKey)
   activeRecipientId.current = recipientKey
-  const dataRecipientId = useRef('')
+  const dataRecipientKey = useRef('')
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
     const request = ++requestId.current
-    dataRecipientId.current = ''
+    dataRecipientKey.current = ''
     setNotifications([])
     setActionError(null)
     setLoadError(null)
@@ -97,18 +97,18 @@ export default function NotificationsCenterPage() {
       if (request !== requestId.current || activeRecipientId.current !== recipientKey) return
       if (error) {
         console.error('Failed to load notifications:', error)
-        dataRecipientId.current = ''
+        dataRecipientKey.current = ''
         setNotifications([])
         setLoadError('Notifications could not be loaded. Please try again.')
         return
       }
-      dataRecipientId.current = targetStaffId
+      dataRecipientKey.current = recipientKey
       setNotifications(data || [])
       setLoadError(null)
     } catch (e) {
       if (request !== requestId.current || activeRecipientId.current !== recipientKey) return
       console.error('Failed to load notifications:', e)
-      dataRecipientId.current = ''
+      dataRecipientKey.current = ''
       setNotifications([])
       setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
@@ -163,7 +163,7 @@ export default function NotificationsCenterPage() {
     loadNotifications()
   }
 
-  const recipientNotifications = dataRecipientId.current === recipientId ? notifications : []
+  const recipientNotifications = dataRecipientKey.current === recipientKey ? notifications : []
   const filteredNotifications = recipientNotifications.filter(n => {
     if (filter === 'unread' && n.is_read) return false
     if (filterType !== 'all' && n.type !== filterType) return false
