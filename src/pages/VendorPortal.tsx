@@ -145,12 +145,7 @@ export default function VendorPortal() {
         </button>
       </div>
 
-      {loadError ? (
-        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
-          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
-          <button onClick={() => void load()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
-        </div>
-      ) : showForm && (
+      {showForm && (
         <div className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)] mb-5 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <input placeholder="Vendor / company name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
@@ -173,7 +168,12 @@ export default function VendorPortal() {
         </div>
       )}
 
-      {accounts.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
+          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
+          <button onClick={() => void load()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
+        </div>
+      ) : accounts.length === 0 ? (
         <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">
           No vendor portal accounts yet. Invite a vendor to give them scoped access to their POs and payment status.
         </div>
