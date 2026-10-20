@@ -15,6 +15,17 @@ describe('security event logging diagnostics', () => {
     vi.resetModules()
   })
 
+  it('normalizes malformed rate-limit counters to safe display values', async () => {
+    const { normalizeRateLimitRows } = await import('./authSecurity')
+    expect(normalizeRateLimitRows([{ allowed: false, attempts: -1, retry_after: Number.NaN }])).toEqual({
+      allowed: false, attempts: 0, retryAfterSeconds: 0,
+    })
+    expect(normalizeRateLimitRows({ allowed: false, attempts: Infinity, retry_after: -10 })).toEqual({
+      allowed: false, attempts: 0, retryAfterSeconds: 0,
+    })
+    expect(normalizeRateLimitRows([])).toBeNull()
+  })
+
   it('redacts and deduplicates failed rate-limit checks', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     rpc.mockResolvedValue({ data: null, error: { message: 'secret database detail' } })
