@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -82,6 +82,8 @@ export default function Automations() {
   const automationsEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.AUTOMATIONS)
 
 const [automations, setAutomations] = useState<Automation[]>([])
+const [loadError, setLoadError] = useState<string | null>(null)
+const loadRequestId = useRef(0)
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
   const [showBuilder, setShowBuilder] = useState(false)
@@ -105,32 +107,59 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }, [showBuilder, staff?.business_id])
 
   const load = async () => {
-    setLoading(true)
-    try {
-      const [{ data: autoData }, { data: runsData }] = await Promise.all([
-        supabase.from('automations').select('*').order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*').order('executed_at', { ascending: false }).limit(50),
-      ])
-      if (autoData && autoData.length > 0) {
-        setAutomations(autoData as Automation[])
-      } else {
-        setAutomations([])
-      }
-      if (runsData && runsData.length > 0) {
-        setRuns(runsData as Run[])
-      } else {
-        setRuns([])
-      }
-    } catch {
+    const requestId = ++loadRequestId.current
+    const businessId = staff?.business_id ?? null
+    if (!businessId) {
       setAutomations([])
       setRuns([])
+      setLoadError('Choose a business workspace to view automations.')
+      setLoading(false)
+      return
     }
-    setLoading(false)
+
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const { data: autoData, error: autoError } = await supabase
+        .from('automations')
+        .select('*')
+        .eq('business_id', businessId)
+        .order('created_at', { ascending: false })
+      if (autoError) throw autoError
+      if (requestId !== loadRequestId.current || staff?.business_id !== businessId) return
+
+      const automationRows = (autoData ?? []) as Automation[]
+      const automationIds = automationRows.map((automation) => automation.id)
+      let runRows: Run[] = []
+      if (automationIds.length > 0) {
+        const { data: runsData, error: runsError } = await supabase
+          .from('automation_runs')
+          .select('*')
+          .in('automation_id', automationIds)
+          .order('executed_at', { ascending: false })
+          .limit(50)
+        if (runsError) throw runsError
+        runRows = (runsData ?? []) as Run[]
+      }
+      if (requestId !== loadRequestId.current || staff?.business_id !== businessId) return
+      setAutomations(automationRows)
+      setRuns(runRows)
+      setLoadError(null)
+    } catch (error) {
+      if (requestId !== loadRequestId.current || staff?.business_id !== businessId) return
+      console.error('Error loading automations:', error)
+      setAutomations([])
+      setRuns([])
+      setLoadError('Automations could not be loaded. Please try again.')
+    } finally {
+      if (requestId === loadRequestId.current && staff?.business_id === businessId) setLoading(false)
+    }
   }
 
   useEffect(() => {
-    load()
-  }, [])
+    void load()
+    return () => { loadRequestId.current += 1 }
+  }, [staff?.business_id])
 
   const createAutomation = async () => {
     if (!name.trim() || !triggerType || !actionType) {
@@ -163,6 +192,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
       .from('automations')
       .update({ enabled: !automation.enabled })
       .eq('id', automation.id)
+      .eq('business_id', staff?.business_id ?? '')
 
     if (!error) {
       showToast(automation.enabled ? 'Automation paused' : 'Automation enabled', 'success')
@@ -196,7 +226,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   const deleteAutomation = async (id: string) => {
     if (!confirm('Delete this automation?')) return
-    const { error } = await supabase.from('automations').delete().eq('id', id)
+    const { error } = await supabase.from('automations').delete().eq('id', id).eq('business_id', staff?.business_id ?? '')
     if (error) { showToast('Could not delete the automation. Please try again.', 'error'); return }
     showToast('Automation deleted', 'info')
     load()
