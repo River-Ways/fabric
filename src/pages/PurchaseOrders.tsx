@@ -177,7 +177,8 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id) return
+    const businessId = staff?.business_id
+    if (!businessId || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
     if (validLines.length === 0) { alert('Add at least one line item.'); return }
 
@@ -185,11 +186,16 @@ export default function PurchaseOrders() {
       if (editing) {
         // Update PO header + replace lines (simplest correct approach for an
         // editable draft: delete old lines, insert new). Only allow on draft.
-        const { error: poErr } = await supabase
+        if (editing.business_id !== businessId) throw new Error('Purchase order does not belong to the active business.')
+        const { data: updatedPO, error: poErr } = await supabase
           .from('purchase_orders')
           .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
           .eq('id', editing.id)
+          .eq('business_id', businessId)
+          .select('id')
+          .maybeSingle()
         if (poErr) throw poErr
+        if (!updatedPO) throw new Error('Purchase order update was not confirmed.')
         if (editing.lines) {
           const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
           if (delErr) throw delErr
@@ -210,7 +216,7 @@ export default function PurchaseOrders() {
         const { data: po, error: poErr } = await supabase
           .from('purchase_orders')
           .insert({
-            business_id: staff.business_id,
+            business_id: businessId,
             vendor_id: form.vendor_id,
             expected_date: form.expected_date || null,
             notes: form.notes || null,
