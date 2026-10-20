@@ -58,6 +58,7 @@ DECLARE
   v_quantity NUMERIC;
   v_received NUMERIC;
   v_product UUID;
+  v_received_by UUID;
 BEGIN
   -- Lock the receipt, PO and line while validating so parallel receipts cannot
   -- over-receive a line or race the status calculation.
@@ -67,14 +68,16 @@ BEGIN
          item.po_id,
          item.quantity,
          item.received_quantity,
-         item.product_id
+         item.product_id,
+         gr.received_by
     INTO v_receipt_po,
          v_receipt_business,
          v_po_business,
          v_item_po,
          v_quantity,
          v_received,
-         v_product
+         v_product,
+         v_received_by
     FROM public.goods_receipts AS gr
     JOIN public.purchase_orders AS po ON po.id = gr.po_id
     JOIN public.purchase_order_items AS item ON item.id = NEW.po_item_id
@@ -137,6 +140,18 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Receipt product does not belong to the purchase-order business';
     END IF;
+
+    -- Keep the inventory movement ledger aligned with the product balance.
+    -- This insert shares the receipt transaction, so it rolls back with stock
+    -- and received_quantity if any later operation fails.
+    INSERT INTO public.stock_movements (business_id, product_id, change, reason, staff_id)
+    VALUES (
+      v_receipt_business,
+      v_product,
+      NEW.quantity_received::INTEGER,
+      'Purchase order goods receipt ' || NEW.goods_receipt_id::TEXT,
+      v_received_by
+    );
   END IF;
 
   RETURN NEW;
