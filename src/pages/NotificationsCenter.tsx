@@ -141,7 +141,7 @@ export default function NotificationsCenterPage() {
       .update({ is_read: true, read_at: new Date().toISOString() })
       .or(recipientNotificationFilter)
       .eq('is_read', false)
-    if (activeRecipientId.current !== recipientId) return
+    if (activeRecipientId.current !== recipientKey) return
     if (error) {
       console.error('Failed to mark all as read:', error)
       setActionError('Notifications could not be marked as read — please try again.')
@@ -153,7 +153,7 @@ export default function NotificationsCenterPage() {
 
   async function deleteNotification(id: string) {
     const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientNotificationFilter)
-    if (activeRecipientId.current !== recipientId) return
+    if (activeRecipientId.current !== recipientKey) return
     if (error) {
       console.error('Failed to delete:', error)
       setActionError('That notification could not be removed — please try again.')
