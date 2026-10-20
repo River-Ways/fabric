@@ -95,7 +95,7 @@ serve(async (req) => {
   }
 
   const { data: ledger, error: ledgerError } = await admin.from('payment_transactions')
-    .select('id,status').eq('provider', 'paystack')
+    .select('id,status,metadata').eq('provider', 'paystack')
     .eq('provider_reference', reference).maybeSingle()
   if (ledgerError) {
     await finish('failed', 'ledger lookup unavailable')
@@ -171,7 +171,7 @@ serve(async (req) => {
   }
   const { error: failureError } = await admin.from('payment_transactions').update({
     status: 'failed',
-    metadata: { paystack_status: providerStatus },
+    metadata: { ...(ledger.metadata || {}), paystack_status: providerStatus },
     updated_at: new Date().toISOString(),
   }).eq('id', ledger.id).in('status', ['pending', 'processing'])
   if (failureError) {
