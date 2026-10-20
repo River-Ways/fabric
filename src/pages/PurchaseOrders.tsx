@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -19,6 +19,7 @@ interface POLine {
 }
 interface PurchaseOrder {
   id: string
+  business_id: string
   po_number: string
   vendor_id: string
   vendor_name?: string
@@ -51,6 +52,10 @@ export default function PurchaseOrders() {
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(staff?.business_id ?? null)
+  activeBusinessRef.current = staff?.business_id ?? null
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [showModal, setShowModal] = useState(false)
@@ -67,49 +72,59 @@ export default function PurchaseOrders() {
     lines: [{ product_id: '', description: '', quantity: '1', unit_price: '0' }] as POLine[],
   })
 
-  useEffect(() => { fetchAll() }, [staff])
+  useEffect(() => {
+    void fetchAll()
+    return () => { requestId.current += 1 }
+  }, [staff?.business_id])
 
   async function fetchAll() {
-    if (!staff?.business_id) return
-    const [poRes, venRes, prodRes] = await Promise.all([
-      supabase
-        .from('purchase_orders')
-        .select(`
+    const request = ++requestId.current
+    const businessId = staff?.business_id ?? null
+    if (!businessId) {
+      setOrders([]); setVendors([]); setProducts([])
+      setLoadError('Choose a business workspace to view purchase orders.')
+      setLoading(false)
+      return
+    }
+    setLoading(true); setLoadError(null)
+    setOrders([]); setVendors([]); setProducts([])
+    try {
+      const [poRes, venRes, prodRes] = await Promise.all([
+        supabase.from('purchase_orders').select(`
           *,
           vendor:vendors!vendor_id (name, payment_terms),
           items:purchase_order_items (id, product_id, description, quantity, unit_price, received_quantity)
-        `)
-        .eq('business_id', staff.business_id)
-        .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
-    ])
-    if (poRes.error) console.error('Error loading POs:', poRes.error)
-    setOrders((poRes.data || []).map((po: any) => ({
-      id: po.id,
-      po_number: po.po_number,
-      vendor_id: po.vendor_id,
-      vendor_name: po.vendor?.name ?? 'Unknown',
-      status: po.status,
-      total_amount: Number(po.total_amount),
-      currency: po.currency || 'NGN',
-      expected_date: po.expected_date,
-      notes: po.notes,
-      created_at: po.created_at,
-      lines: (po.items || []).map((it: any) => ({
-        id: it.id,
-        product_id: it.product_id ?? '',
-        description: it.description,
-        quantity: String(it.quantity),
-        unit_price: String(it.unit_price),
-        received_quantity: Number(it.received_quantity) || 0,
-      })),
-      lines_received: (po.items || []).filter((it: any) => Number(it.received_quantity) >= Number(it.quantity)).length,
-      lines_total: (po.items || []).length,
-    })))
-    setVendors(venRes.data || [])
-    setProducts(prodRes.data || [])
-    setLoading(false)
+        `).eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('vendors').select('id, name, payment_terms').eq('business_id', businessId).eq('is_active', true).order('name'),
+        supabase.from('products').select('id, name, sku, cost').eq('business_id', businessId).order('name'),
+      ])
+      if (poRes.error) throw poRes.error
+      if (venRes.error) throw venRes.error
+      if (prodRes.error) throw prodRes.error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setOrders((poRes.data || []).map((po: any) => ({
+        id: po.id, business_id: po.business_id, po_number: po.po_number,
+        vendor_id: po.vendor_id, vendor_name: po.vendor?.name ?? 'Unknown',
+        status: po.status, total_amount: Number(po.total_amount), currency: po.currency || 'NGN',
+        expected_date: po.expected_date, notes: po.notes, created_at: po.created_at,
+        lines: (po.items || []).map((it: any) => ({
+          id: it.id, product_id: it.product_id ?? '', description: it.description,
+          quantity: String(it.quantity), unit_price: String(it.unit_price),
+          received_quantity: Number(it.received_quantity) || 0,
+        })),
+        lines_received: (po.items || []).filter((it: any) => Number(it.received_quantity) >= Number(it.quantity)).length,
+        lines_total: (po.items || []).length,
+      })))
+      setVendors(venRes.data || [])
+      setProducts(prodRes.data || [])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Error loading purchase orders:', error)
+      setOrders([]); setVendors([]); setProducts([])
+      setLoadError('Purchase orders could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
 
   function openCreate() {
