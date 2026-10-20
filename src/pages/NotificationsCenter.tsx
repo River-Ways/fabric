@@ -379,7 +379,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
     }
 
     void loadCount()
-    const channel = supabase
+    let channel = supabase
       .channel(`notifications_changes_${recipientId}`)
       .on('postgres_changes', {
         event: '*',
@@ -389,7 +389,17 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
       }, () => {
         void loadCount()
       })
-      .subscribe()
+    if (staff?.user_id) {
+      channel = channel.on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${staff.user_id}`,
+      }, () => {
+        void loadCount()
+      })
+    }
+    channel.subscribe()
 
     return () => {
       requestId.current += 1
