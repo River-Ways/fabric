@@ -240,6 +240,50 @@ SELECT tests.assert_denied(
   'authenticated cannot call the raw authority resolver for another user');
 
 RESET ROLE;
+
+-- TEST GROUP 7: Storage artifacts require current authority at read time.
+-- This is a structural database regression assertion; the live signed-URL
+-- revocation path still requires an isolated Supabase/Postgres integration test.
+DO $storage_export_policy_test$
+DECLARE
+  v_qual text;
+  v_bypass_count integer;
+BEGIN
+  SELECT qual INTO v_qual
+    FROM pg_policies
+   WHERE schemaname = 'storage'
+     AND tablename = 'objects'
+     AND policyname = 'data_exports_storage_read_current_authority'
+     AND cmd = 'SELECT';
+
+  IF v_qual IS NULL
+     OR v_qual NOT LIKE '%data-exports%'
+     OR v_qual NOT LIKE '%data_exports%'
+     OR v_qual NOT LIKE '%auth.uid()%'
+     OR v_qual NOT LIKE '%completed%'
+     OR v_qual NOT LIKE '%can_export_business_data%'
+     OR v_qual NOT LIKE '%can_export_scoped_data%' THEN
+    RAISE EXCEPTION 'TEST FAIL: Storage export policy must bind bucket, user, completion and current export authority';
+  END IF;
+
+  SELECT count(*) INTO v_bypass_count
+    FROM pg_policies
+   WHERE schemaname = 'storage'
+     AND tablename = 'objects'
+     AND cmd IN ('SELECT', 'ALL')
+     AND policyname <> 'data_exports_storage_read_current_authority'
+     AND (
+       COALESCE(qual, '') ILIKE '%data-exports%'
+       OR COALESCE(qual, '') !~* '\\mbucket_id\\M'
+     );
+
+  IF v_bypass_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: found % potentially broad Storage read policies that could bypass export authority', v_bypass_count;
+  END IF;
+  RAISE NOTICE 'ok: Storage export reads require current authority and no broad bypass policy exists';
+END
+$storage_export_policy_test$;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
