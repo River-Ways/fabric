@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const ROOT = join(__dirname, '..', '..', '..')
+const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
+
+describe('export download authorization feedback', () => {
+  it('catches authorization failures from the download action and presents a message', () => {
+    const page = read('src/pages/DataExport.tsx')
+    const at = page.indexOf('async function handleDownloadSafely')
+    expect(at).toBeGreaterThan(-1)
+    const handler = page.slice(at, page.indexOf('async function handleExport', at))
+    expect(handler).toMatch(/try\s*\{[\s\S]*await handleDownload\(exportRecord\)/)
+    expect(handler).toMatch(/catch \(e: any\)/)
+    expect(handler).toMatch(/alert\(e\?\.message/)
+    expect(page).toContain('onClick={() => void handleDownloadSafely(exp)}')
+  })
+
+  it('keeps newly issued signed export links short-lived in both download paths', () => {
+    const page = read('src/pages/DataExport.tsx')
+    const edge = read('supabase/functions/export-business-data/index.ts')
+    expect(page).toMatch(/createSignedUrl\(exportRecord\.storage_path, 300/)
+    expect(edge).toMatch(/createSignedUrl\(storagePath, 300/)
+    expect(edge).toMatch(/expires_in: 300/)
+  })
+})
