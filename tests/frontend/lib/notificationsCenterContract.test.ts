@@ -13,6 +13,9 @@ describe('notifications center identity and failure contract', () => {
     expect(page).toContain('const recipientKey =')
     expect(page).toContain('staff?.user_id ??')
     expect(page).toContain('activeRecipientId.current !== recipientKey')
+    expect(page).toContain('const dataRecipientKey = useRef(\'\')')
+    expect(page).toContain('dataRecipientKey.current === recipientKey')
+    expect(page).not.toContain('dataRecipientKey.current === recipientId')
     expect(page).not.toContain('activeRecipientId.current !== recipientId')
   })
 
