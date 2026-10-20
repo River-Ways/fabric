@@ -1,5 +1,5 @@
 import { formatDate, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Download, FileText, FileSpreadsheet, FileJson, File,
   Clock, CheckCircle, XCircle, RefreshCw, Plus, DownloadCloud
@@ -89,22 +89,35 @@ export default function DataExportPage() {
     entityType: 'contacts',
     format: 'csv',
   })
+  const exportListRequest = useRef(0)
 
   useEffect(() => {
     loadExports()
   }, [staff?.business_id])
 
   async function loadExports() {
-    if (!staff?.business_id) return
+    const requestId = ++exportListRequest.current
+    const businessId = staff?.business_id
+    if (!businessId) {
+      // Clear tenant-specific metadata immediately when membership is absent.
+      setExports([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
 
     try {
-      const data = await getUserExports(50, staff.business_id)
-      setExports(data as ExportRecord[])
+      const data = await getUserExports(50, businessId)
+      // A slower response for a previously selected business must never replace
+      // the current business's export list.
+      if (requestId !== exportListRequest.current) return
+      setExports((data as ExportRecord[]).filter(item => item.business_id === businessId))
     } catch (e) {
+      if (requestId !== exportListRequest.current) return
       console.error('Failed to load exports:', e)
+      setExports([])
     } finally {
-      setLoading(false)
+      if (requestId === exportListRequest.current) setLoading(false)
     }
   }
 
