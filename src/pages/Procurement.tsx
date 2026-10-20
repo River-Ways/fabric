@@ -192,10 +192,11 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
 function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
   const [awarding, setAwarding] = useState(false)
   async function award() {
+    if (!bid || rfq.business_id !== bid) { showToast('This quote is not in the active business.', 'error'); return }
     setAwarding(true)
-    const { error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id)
+    const { data: updated, error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id).eq('business_id', bid).select('id').maybeSingle()
     setAwarding(false)
-    if (error) { showToast('Could not award', 'error'); return }
+    if (error || !updated) { showToast('Could not award this quote. Check your access and try again.', 'error'); return }
     showToast('Quote awarded — ready to raise PO', 'success'); onAction()
   }
   return (
