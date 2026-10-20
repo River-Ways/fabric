@@ -329,7 +329,9 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
 
     const staffId = staff.id
     const userId = staff.user_id
+    let latestCountRequest = 0
     const loadCount = async () => {
+      const requestId = ++latestCountRequest
       const recipient = userId
         ? `staff_id.eq.${staffId},user_id.eq.${userId}`
         : `staff_id.eq.${staffId}`
@@ -338,7 +340,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
         .select('id', { count: 'exact', head: true })
         .or(recipient)
         .eq('is_read', false)
-      if (active && !error) setUnreadCount(count ?? 0)
+      if (active && requestId === latestCountRequest && !error) setUnreadCount(count ?? 0)
       if (error) console.error('Failed to load notification badge count:', error)
     }
 
