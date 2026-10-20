@@ -37,5 +37,24 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'stored export downloads lack current-authority Storage SELECT policy';
   END IF;
+
+  -- PostgreSQL permissive policies are ORed together. The intended policy is
+  -- ineffective if another SELECT/ALL policy can read this bucket without the
+  -- current-authority predicate, so fail migration rather than silently accept
+  -- a broad or unscoped Storage read policy.
+  IF EXISTS (
+    SELECT 1
+      FROM pg_policies
+     WHERE schemaname = 'storage'
+       AND tablename = 'objects'
+       AND cmd IN ('SELECT', 'ALL')
+       AND policyname <> 'data_exports_storage_read_current_authority'
+       AND (
+         COALESCE(qual, '') ILIKE '%data-exports%'
+         OR COALESCE(qual, '') !~* 'bucket_id\\s*=\\s*''[^'']+'''
+       )
+  ) THEN
+    RAISE EXCEPTION 'another Storage SELECT/ALL policy may bypass export download authority; review permissive policy OR semantics';
+  END IF;
 END
 $verify$;
