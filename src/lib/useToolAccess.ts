@@ -134,12 +134,13 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .maybeSingle()
 
       if (request !== requestId.current) return
-      if (entitlementError) {
+      if (entitlementError || !ent) {
+        // Missing entitlement data is not evidence that the business has a plan.
         setHasAccess(false)
         setError('Could not verify module entitlement')
         return
       }
-      const planTools = derivePlanTools(ent?.features as any)
+      const planTools = derivePlanTools(ent.features as any)
       if (!planTools.has(tool)) {
         setHasAccess(false)
         return
@@ -213,12 +214,13 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         .maybeSingle()
 
       if (cancelled) return
-      if (entitlementError) {
+      if (entitlementError || !ent) {
+        // Missing entitlement data is not evidence that the business has a plan.
         setTools([])
         setLoading(false)
         return
       }
-      const planTools = derivePlanTools(ent?.features as any)
+      const planTools = derivePlanTools(ent.features as any)
 
       const { data: roleData, error: roleError } = await supabase
         .from('staff_functional_roles')
