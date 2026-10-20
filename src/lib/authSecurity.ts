@@ -76,7 +76,10 @@ export async function checkAuthRateLimit(
       warnUnavailable('check_auth_rate_limit', error.message)
       return FAIL_OPEN
     }
-    return normalizeRateLimitRows(data) ?? FAIL_OPEN
+    const verdict = normalizeRateLimitRows(data)
+    if (verdict) return verdict
+    warnUnavailable('check_auth_rate_limit', 'invalid RPC response')
+    return FAIL_OPEN
   } catch (err) {
     warnUnavailable('check_auth_rate_limit', err)
     return FAIL_OPEN
@@ -100,7 +103,10 @@ export async function recordAuthFailure(
       warnUnavailable('record_auth_failure', error.message)
       return FAIL_OPEN
     }
-    return normalizeRateLimitRows(data) ?? FAIL_OPEN
+    const verdict = normalizeRateLimitRows(data)
+    if (verdict) return verdict
+    warnUnavailable('record_auth_failure', 'invalid RPC response')
+    return FAIL_OPEN
   } catch (err) {
     warnUnavailable('record_auth_failure', err)
     return FAIL_OPEN
