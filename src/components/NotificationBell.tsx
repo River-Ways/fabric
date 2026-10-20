@@ -142,7 +142,7 @@ export default function NotificationBell() {
         console.error('Failed to load notifications:', error)
         setLoadError(true)
       } else {
-        setNotifications(prioritise(data as Notification[]))
+        setNotifications(prioritise((data ?? []) as Notification[]))
         setNotificationsOwner(activeRecipientKey)
       }
     } catch (err) {
