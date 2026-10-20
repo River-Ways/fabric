@@ -103,6 +103,11 @@ export default function NotificationBell() {
   const notificationsRef = useRef<Notification[]>([])
   const hasLoadedNotifications = useRef(false)
   const recipientKey = `${staff?.id ?? ''}:${staff?.user_id ?? ''}`
+  const recipientFilter = staff?.id
+    ? staff.user_id
+      ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+      : `staff_id.eq.${staff.id}`
+    : ''
   const activeRecipientKey = useRef(recipientKey)
   const requestSequence = useRef(0)
 
@@ -140,13 +145,10 @@ export default function NotificationBell() {
       // are the two addressing styles in use: staff_id for colleagues, user_id
       // for self / auth-identity rows. A business-wide filter would both widen
       // the request beyond what RLS returns and invite the leak this closed.
-      const recipient = staff.user_id
-        ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
-        : `staff_id.eq.${staff.id}`
       const { data, error } = await supabase
         .from('notifications')
         .select('id, type, title, message, link, is_read, created_at')
-        .or(recipient)
+        .or(recipientFilter)
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -235,6 +237,7 @@ export default function NotificationBell() {
   // the bell showed a notification as read when the server still had it unread.
   // Revert the optimistic change when the write reports an error.
   const markAsRead = useCallback(async (id: string) => {
+    if (!staff?.id) return
     const requestedRecipientKey = recipientKey
     setNotifications((prev) => {
       const next = prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
@@ -246,6 +249,7 @@ export default function NotificationBell() {
         .from('notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
         .eq('id', id)
+        .or(recipientFilter)
       if (activeRecipientKey.current !== requestedRecipientKey) return
       if (error) {
         console.error('Failed to mark notification as read:', error)
@@ -264,9 +268,10 @@ export default function NotificationBell() {
         return next
       })
     }
-  }, [recipientKey])
+  }, [recipientKey, recipientFilter, staff?.id])
 
   const markAllAsRead = useCallback(async () => {
+    if (!staff?.id) return
     const requestedRecipientKey = recipientKey
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
@@ -281,6 +286,7 @@ export default function NotificationBell() {
         .from('notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
         .in('id', unreadIds)
+        .or(recipientFilter)
       if (activeRecipientKey.current !== requestedRecipientKey) return
       if (error) {
         console.error('Failed to mark all as read:', error)
@@ -293,9 +299,10 @@ export default function NotificationBell() {
       notificationsRef.current = previous
       setNotifications(previous)
     }
-  }, [notifications, recipientKey])
+  }, [notifications, recipientKey, recipientFilter, staff?.id])
 
   const dismissNotification = useCallback(async (id: string) => {
+    if (!staff?.id) return
     const requestedRecipientKey = recipientKey
     const previous = notifications
     setNotifications((prev) => {
@@ -304,7 +311,7 @@ export default function NotificationBell() {
       return next
     })
     try {
-      const { error } = await supabase.from('notifications').delete().eq('id', id)
+      const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientFilter)
       if (activeRecipientKey.current !== requestedRecipientKey) return
       if (error) {
         console.error('Failed to dismiss notification:', error)
@@ -317,7 +324,7 @@ export default function NotificationBell() {
       notificationsRef.current = previous
       setNotifications(previous)
     }
-  }, [notifications, recipientKey])
+  }, [notifications, recipientKey, recipientFilter, staff?.id])
 
   // Derive display data from the active recipient synchronously during render.
   // Effects run after render, so state clearing alone can briefly expose the
