@@ -263,15 +263,36 @@ async function executeSendNotification(
   const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
   const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
-  // Get user from payload or use specified user
+  // Resolve and validate the recipient inside this automation's business.
+  // This function uses the service-role client, so database RLS and the
+  // authenticated-writer trigger cannot be relied on to enforce tenant scope.
   const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
+  if (!targetUserId) throw new Error('No target user specified for notification')
+  // Only UUIDs are valid staff/user identifiers; validate before interpolating
+  // into PostgREST's OR filter expression.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+    throw new Error('Notification recipient identifier is invalid')
+  }
 
-  if (!targetUserId) {
-    throw new Error('No target user specified for notification')
+  const { data: recipients, error: recipientError } = await supabase
+    .from('staff')
+    .select('id, user_id')
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .or(`id.eq.${targetUserId},user_id.eq.${targetUserId}`)
+    .limit(2)
+  if (recipientError) {
+    console.error('Could not verify automation notification recipient:', recipientError)
+    throw new Error('Could not verify notification recipient membership')
+  }
+  const recipient = recipients?.find((member) => member.id === targetUserId || member.user_id === targetUserId)
+  if (!recipient?.id || !recipient.user_id) {
+    throw new Error('Notification recipient is not an active member of this business')
   }
 
   const { error } = await supabase.from('notifications').insert({
-    user_id: targetUserId,
+    staff_id: recipient.id,
+    user_id: recipient.user_id,
     business_id: automation.business_id,
     title: notificationTitle,
     message: notificationMessage,
