@@ -162,6 +162,9 @@ export function logSecurityEvent(
 }
 
 export function rateLimitMessage(verdict: RateLimitVerdict, noun: string): string {
-  const mins = Math.max(1, Math.ceil(verdict.retryAfterSeconds / 60))
+  const seconds = Number.isFinite(verdict.retryAfterSeconds) && verdict.retryAfterSeconds > 0
+    ? verdict.retryAfterSeconds
+    : 0
+  const mins = Math.max(1, Math.ceil(seconds / 60))
   return `Too many ${noun} attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`
 }
