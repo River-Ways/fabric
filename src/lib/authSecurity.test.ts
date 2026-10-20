@@ -40,6 +40,27 @@ describe('security event logging diagnostics', () => {
     expect(output).not.toContain('secret-value')
   })
 
+  it('limits repeated audit failure warnings to one per page load', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValue({ data: null, error: { message: 'private server details' } })
+    const { logSecurityEvent } = await import('./authSecurity')
+    logSecurityEvent('login_failed', 'one@example.com', false)
+    logSecurityEvent('login_failed', 'two@example.com', false)
+    await flush()
+    expect(rpc).toHaveBeenCalledTimes(2)
+    expect(warning).toHaveBeenCalledOnce()
+  })
+
+  it('handles synchronous RPC invocation failures without exposing details', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockImplementation(() => { throw new Error('private synchronous details') })
+    const { logSecurityEvent } = await import('./authSecurity')
+    expect(() => logSecurityEvent('login_failed', 'private@example.com', false)).not.toThrow()
+    expect(warning).toHaveBeenCalledOnce()
+    expect(warning.mock.calls.flat().join(' ')).not.toContain('private synchronous details')
+    expect(warning.mock.calls.flat().join(' ')).not.toContain('private@example.com')
+  })
+
   it('handles rejected RPC requests without an unhandled rejection', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     rpc.mockRejectedValue(new Error('private rejected details'))
