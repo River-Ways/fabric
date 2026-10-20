@@ -174,6 +174,47 @@ SELECT tests.assert_allowed(
    VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''44444444-4444-4444-4444-444444444444'', ''json'', ''invoices'')',
   'manager can create a scoped export record');
 
+-- TEST GROUP 3b: entity-aware export authorization mirrors canExport(role, module).
+-- This is the row-data boundary; the one-argument wrapper above is only a
+-- broad record-management check and must never authorize scoped row reads.
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', entity)::text = ''true'')::text FROM unnest(ARRAY[''invoices'',''quotes'',''payments'',''tasks'',''projects'',''staff'',''contacts'',''inventory'',''documents'']) entity',
+  ARRAY['true'], 'owner can export every supported scoped entity');
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', entity)::text = ''true'')::text FROM unnest(ARRAY[''invoices'',''quotes'',''payments'',''tasks'',''projects'',''staff'']) entity',
+  ARRAY['true'], 'manager can export invoices, tasks, projects and staff');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(NOT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', entity))::text FROM unnest(ARRAY[''contacts'',''inventory'',''documents'']) entity',
+  ARRAY['true'], 'manager cannot export clients, inventory or documents without export/manage permission');
+
+SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(public.can_export_scoped_data(''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'', entity))::text FROM unnest(ARRAY[''invoices'',''quotes'',''payments'',''tasks'',''projects'',''staff'',''contacts'',''inventory'',''documents'']) entity',
+  ARRAY['true'], 'owner B can export scoped entities in Business B');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(NOT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', entity))::text FROM unnest(ARRAY[''invoices'',''tasks'',''staff'',''contacts'']) entity',
+  ARRAY['true'], 'owner B cannot export scoped entities in Business A');
+
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+SELECT tests.assert_results_eq(
+  'SELECT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''tasks'')::text',
+  ARRAY['true'], 'team lead can export tasks because tasks permission includes manage');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(NOT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', entity))::text FROM unnest(ARRAY[''invoices'',''projects'',''staff'',''contacts'',''inventory'',''documents'']) entity',
+  ARRAY['true'], 'team lead cannot export entities without export/manage permission');
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'SELECT bool_and(NOT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', entity))::text FROM unnest(ARRAY[''invoices'',''tasks'',''projects'',''staff'',''contacts'',''inventory'',''documents'']) entity',
+  ARRAY['true'], 'plain staff cannot export any supported scoped entity');
+SELECT tests.assert_results_eq(
+  'SELECT public.can_export_scoped_data(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''unknown_entity'')::text',
+  ARRAY['false'], 'unknown entity types fail closed');
+
 -- TEST GROUP 4: an inactive owner has no export authority (fail closed).
 SELECT tests.set_user('66666666-6666-6666-6666-666666666666');
 SELECT tests.assert_results_eq(
