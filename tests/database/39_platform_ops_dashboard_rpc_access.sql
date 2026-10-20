@@ -14,7 +14,14 @@ BEGIN
     RAISE EXCEPTION 'anon must not be able to invoke platform_ops()';
   END IF;
 
-  IF has_function_privilege('public', 'public.platform_ops()', 'EXECUTE') THEN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+    WHERE p.oid = 'public.platform_ops()'::regprocedure
+      AND a.grantee = 0
+      AND a.privilege_type = 'EXECUTE'
+  ) THEN
     RAISE EXCEPTION 'PUBLIC must not be able to invoke platform_ops()';
   END IF;
 
