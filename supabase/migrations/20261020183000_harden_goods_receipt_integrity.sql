@@ -171,3 +171,31 @@ $$;
 -- Trigger functions are internal implementation details, not callable RPCs.
 REVOKE ALL ON FUNCTION public.apply_goods_receipt() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.recalc_po_total() FROM PUBLIC, anon, authenticated;
+
+-- Receipt rows are accounting/inventory history. The apply trigger only
+-- processes INSERT; allowing UPDATE/DELETE would otherwise leave received
+-- quantities, product stock and stock_movements unreconciled. Keep receipts
+-- append-only until a separately reviewed reversal workflow exists.
+CREATE OR REPLACE FUNCTION public.reject_goods_receipt_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+BEGIN
+  RAISE EXCEPTION 'Goods receipt history is immutable; use a reviewed reversal workflow';
+END;
+$;
+
+DROP TRIGGER IF EXISTS goods_receipt_lines_immutable ON public.goods_receipt_lines;
+CREATE TRIGGER goods_receipt_lines_immutable
+  BEFORE UPDATE OR DELETE ON public.goods_receipt_lines
+  FOR EACH ROW EXECUTE FUNCTION public.reject_goods_receipt_mutation();
+
+DROP TRIGGER IF EXISTS goods_receipts_immutable ON public.goods_receipts;
+CREATE TRIGGER goods_receipts_immutable
+  BEFORE UPDATE OR DELETE ON public.goods_receipts
+  FOR EACH ROW EXECUTE FUNCTION public.reject_goods_receipt_mutation();
+
+REVOKE ALL ON FUNCTION public.reject_goods_receipt_mutation() FROM PUBLIC, anon, authenticated;
+
