@@ -43,6 +43,8 @@ describe('atomic draft purchase-order save', () => {
   it('recalculates totals with qualified tenant-independent row identifiers', () => {
     expect(migration).toContain('WHERE item.po_id = v_target_po_id')
     expect(migration).toContain('WHERE po.id = v_target_po_id')
+    expect(migration).toContain("TG_OP = 'UPDATE' AND OLD.po_id IS DISTINCT FROM NEW.po_id")
+    expect(migration).toContain('WHERE item.po_id = OLD.po_id')
     expect(migration).not.toContain('WHERE po_id = po_id')
   })
 })
