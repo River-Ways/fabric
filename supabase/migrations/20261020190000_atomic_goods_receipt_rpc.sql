@@ -16,6 +16,7 @@ DECLARE
   v_staff_id UUID;
   v_business_id UUID;
   v_po_business UUID;
+  v_po_status TEXT;
   v_receipt_id UUID;
   v_line JSONB;
   v_item_id UUID;
@@ -39,15 +40,21 @@ BEGIN
   IF p_lines IS NULL OR jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) = 0 THEN
     RAISE EXCEPTION 'At least one receipt line is required';
   END IF;
+  IF jsonb_array_length(p_lines) > 500 THEN
+    RAISE EXCEPTION 'A single receipt cannot contain more than 500 lines';
+  END IF;
 
-  SELECT po.business_id
-    INTO v_po_business
+  SELECT po.business_id, po.status
+    INTO v_po_business, v_po_status
     FROM public.purchase_orders AS po
    WHERE po.id = p_po_id
    FOR UPDATE;
 
   IF NOT FOUND OR v_po_business IS DISTINCT FROM v_business_id THEN
     RAISE EXCEPTION 'Purchase order not found in the active business';
+  END IF;
+  IF v_po_status IN ('closed', 'cancelled') THEN
+    RAISE EXCEPTION 'Cannot receive goods against a closed or cancelled purchase order';
   END IF;
 
   -- Validate payload shape before writing the receipt header.
@@ -66,8 +73,17 @@ BEGIN
       RAISE EXCEPTION 'Invalid receipt line identifier or quantity';
     END;
 
-    IF v_qty <= 0 THEN
-      RAISE EXCEPTION 'Received quantities must be greater than zero';
+    IF v_qty <= 0 OR v_qty::TEXT IN ('NaN', 'Infinity', '-Infinity') THEN
+      RAISE EXCEPTION 'Received quantities must be finite numbers greater than zero';
+    END IF;
+    IF EXISTS (
+      SELECT 1
+        FROM jsonb_array_elements(p_lines) AS prior(value)
+       WHERE prior.value->>'po_item_id' = v_item_id::TEXT
+       GROUP BY prior.value->>'po_item_id'
+      HAVING COUNT(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'A purchase-order line may appear only once per receipt';
     END IF;
 
     IF NOT EXISTS (
