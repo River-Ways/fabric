@@ -11,6 +11,8 @@ describe('Notifications Center loading guard', () => {
     expect(source).toContain('if (error) throw error')
     expect(source).toContain("setLoadError('Notifications could not be loaded. Please try again.')")
     expect(source).toContain('role="alert"')
+    expect(source).toContain("loadError ? 'Inbox unavailable'")
+    expect(source).toContain(') : loadError ? (')
     expect(source).toContain('onClick={() => void loadNotifications()}')
   })
   it('ignores stale loads after account switching or unmounting', () => {
