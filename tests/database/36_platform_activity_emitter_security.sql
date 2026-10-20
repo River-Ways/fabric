@@ -88,4 +88,16 @@ SELECT tests.activity_assert_true(
   'authenticated client cannot forge critical platform telemetry severity'
 );
 
+SELECT tests.activity_assert_true(
+  position(
+    'platform.account_type_label_changed'
+    IN pg_get_functiondef('public.riverways_assign_account_type(uuid,text)'::regprocedure)
+  ) > 0
+  AND position(
+    'security.permission_changed'
+    IN pg_get_functiondef('public.riverways_assign_account_type(uuid,text)'::regprocedure)
+  ) = 0,
+  'account classification changes are not misreported as security permission changes'
+);
+
 ROLLBACK;
