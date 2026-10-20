@@ -4,7 +4,7 @@
  * Combines: plan entitlements + functional role access
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { intersectEntitledToolsWithRoles } from './toolAccessPolicy'
@@ -104,15 +104,22 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const requestId = useRef(0)
 
   const checkAccess = useCallback(async () => {
+    const request = ++requestId.current
     if (!staff) {
       setHasAccess(false)
+      setError(null)
       setLoading(false)
       return
     }
 
-    // Owners and admins see everything
+    setLoading(true)
+    setError(null)
+
+    // Owners and admins see all tools in the UI. This is not the server-side
+    // authorization boundary.
     if (PRIVILEGED_ROLES.includes(staff.role || '')) {
       setHasAccess(true)
       setLoading(false)
@@ -120,74 +127,56 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     }
 
     try {
-      // Load the business's ACTUAL entitlements from the DB (single source of
-      // truth) instead of defaulting to the hardcoded professional set.
       const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
+
+      if (request !== requestId.current) return
       if (entitlementError) {
         setHasAccess(false)
         setError('Could not verify module entitlement')
         return
       }
       const planTools = derivePlanTools(ent?.features as any)
-
-      if (planTools.has(tool)) {
-        // Plan allows this tool - check functional role
-        const { data: roleData, error: roleError } = await supabase
-          .from('staff_functional_roles')
-          .select(`
-            functional_role_id,
-            functional_roles (
-              functional_role_tools (tool_key)
-            )
-          `)
-          .eq('staff_id', staff.id)
-
-        if (roleError) {
-          // Role access is unknown; do not expose the module on a failed lookup.
-          setHasAccess(false)
-          setError('Could not verify functional role access')
-          return
-        }
-
-        // Get union of all tools from all roles
-        const allowedTools = new Set<string>()
-        for (const assignment of (roleData || []) as RoleToolAssignment[]) {
-          const roles = assignment.functional_roles || []
-          for (const role of roles) {
-            const frt = role.functional_role_tools || []
-            for (const t of frt) {
-              allowedTools.add(t.tool_key)
-            }
-          }
-        }
-
-        // No assignments retains the established plan-only fallback. When
-        // assignments exist, the role must allow the tool as well as the plan.
-        const hasAssignments = (roleData || []).length > 0
-        setHasAccess(!hasAssignments || allowedTools.has(tool))
-      } else {
-        // Plan doesn't include this tool
+      if (!planTools.has(tool)) {
         setHasAccess(false)
+        return
       }
-      
-      setError(null)
+
+      const { data: roleData, error: roleError } = await supabase
+        .from('staff_functional_roles')
+        .select(`
+          functional_role_id,
+          functional_roles (
+            functional_role_tools (tool_key)
+          )
+        `)
+        .eq('staff_id', staff.id)
+
+      if (request !== requestId.current) return
+      if (roleError) {
+        setHasAccess(false)
+        setError('Could not verify functional role access')
+        return
+      }
+
+      const assignments = (roleData || []) as RoleToolAssignment[]
+      setHasAccess(intersectEntitledToolsWithRoles(Array.from(planTools), assignments).includes(tool))
     } catch (err) {
+      if (request !== requestId.current) return
       console.error('Error checking tool access:', err)
-      // Access could not be verified. Fail closed in the presentation layer;
-      // server-side authorization and RLS remain the actual security boundary.
       setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }, [staff, tool])
 
   useEffect(() => {
-    checkAccess()
+    void checkAccess()
+    return () => { requestId.current += 1 }
   }, [checkAccess])
 
   return { hasAccess, loading, error }
