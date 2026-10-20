@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   channel: vi.fn(),
   write: vi.fn(),
+  pendingWrite: null as Promise<{ error: Error | null }> | null,
   pending: null as Promise<{ data: unknown[]; error: Error | null }> | null,
 }))
 
@@ -23,8 +24,8 @@ vi.mock('../../../src/lib/supabase', () => {
   chain.limit = async () => mocks.pending ?? mocks.response
   chain.update = () => chain
   chain.delete = () => chain
-  chain.eq = async () => mocks.write()
-  chain.in = async () => mocks.write()
+  chain.eq = async () => mocks.pendingWrite ?? mocks.write()
+  chain.in = async () => mocks.pendingWrite ?? mocks.write()
   return {
     supabase: {
       from: () => chain,
@@ -45,6 +46,7 @@ describe('NotificationBell loading states', () => {
     mocks.response = { data: [], error: null }
     mocks.query.mockClear()
     mocks.channel.mockClear()
+    mocks.pendingWrite = null
     mocks.write.mockReset()
     mocks.write.mockResolvedValue({ error: null })
     mocks.pending = null
@@ -171,6 +173,35 @@ describe('NotificationBell loading states', () => {
       fireEvent.click(item)
       await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(1))
       await waitFor(() => expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy())
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('does not restore previous-account notifications after a late failed write', async () => {
+    mocks.response = {
+      data: [{
+        id: 'old-id', type: 'system', title: 'Previous account notification',
+        message: null, link: null, is_read: false, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    let rejectWrite!: (error: Error) => void
+    mocks.pendingWrite = new Promise((_resolve, reject) => { rejectWrite = reject })
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const view = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+      const oldNotice = await screen.findByText('Previous account notification')
+      fireEvent.click(oldNotice)
+      mocks.staff = { id: 'staff-2', user_id: 'user-2', business_id: 'business-2' }
+      mocks.response = { data: [], error: null }
+      view.rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      await waitFor(() => expect(mocks.query).toHaveBeenCalledWith('staff_id.eq.staff-2,user_id.eq.user-2'))
+      rejectWrite(new Error('connection lost'))
+      await waitFor(() => expect(spy).toHaveBeenCalled())
+      expect(screen.queryByText('Previous account notification')).toBeNull()
+      expect(await screen.findByText('No notifications yet')).toBeTruthy()
     } finally {
       spy.mockRestore()
     }
