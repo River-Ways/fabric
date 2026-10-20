@@ -54,6 +54,9 @@ export default function NotificationsCenterPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const requestId = useRef(0)
   const recipientId = staff?.id ?? ''
+  const recipientNotificationFilter = staff?.user_id
+    ? `staff_id.eq.${recipientId},user_id.eq.${staff.user_id}`
+    : `staff_id.eq.${recipientId}`
   const activeRecipientId = useRef(recipientId)
   activeRecipientId.current = recipientId
   const dataRecipientId = useRef('')
@@ -86,7 +89,7 @@ export default function NotificationsCenterPage() {
       const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .eq('staff_id', targetStaffId)
+        .or(recipientNotificationFilter)
         .order('created_at', { ascending: false })
         .limit(100)
 
@@ -119,7 +122,7 @@ export default function NotificationsCenterPage() {
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
       .eq('id', id)
-      .eq('staff_id', recipientId)
+      .or(recipientNotificationFilter)
     if (activeRecipientId.current !== recipientId) return
     if (error) {
       console.error('Failed to mark as read:', error)
@@ -135,7 +138,7 @@ export default function NotificationsCenterPage() {
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('staff_id', staff.id)
+      .or(recipientNotificationFilter)
       .eq('is_read', false)
     if (activeRecipientId.current !== recipientId) return
     if (error) {
@@ -148,7 +151,7 @@ export default function NotificationsCenterPage() {
   }
 
   async function deleteNotification(id: string) {
-    const { error } = await supabase.from('notifications').delete().eq('id', id).eq('staff_id', recipientId)
+    const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientNotificationFilter)
     if (activeRecipientId.current !== recipientId) return
     if (error) {
       console.error('Failed to delete:', error)
@@ -339,6 +342,9 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
   const requestId = useRef(0)
   const countRequestId = useRef(0)
   const recipientId = staff?.id ?? ''
+  const recipientNotificationFilter = staff?.user_id
+    ? `staff_id.eq.${recipientId},user_id.eq.${staff.user_id}`
+    : `staff_id.eq.${recipientId}`
   const activeRecipientId = useRef(recipientId)
   const dataRecipientId = useRef('')
   activeRecipientId.current = recipientId
@@ -356,7 +362,7 @@ export function NotificationBadge({ className = '' }: { className?: string }) {
       const { count, error } = await supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
-        .eq('staff_id', recipientId)
+        .or(recipientNotificationFilter)
         .eq('is_read', false)
 
       if (request !== requestId.current || countRequest !== countRequestId.current || activeRecipientId.current !== recipientId) return
