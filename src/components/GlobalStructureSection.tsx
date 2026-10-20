@@ -63,6 +63,7 @@ export default function GlobalStructureSection() {
     if (!activeBusinessId) return
     setLoading(true)
     setError(null)
+    setMembershipRole(null)
     const { data: business, error: businessError } = await supabase
       .from('businesses')
       .select('organization_id')
@@ -81,16 +82,25 @@ export default function GlobalStructureSection() {
       .maybeSingle()
     setOrgConfig(organization ?? { country_code: null, default_currency_code: null, default_timezone: null })
     if (session?.user?.id) {
-      const { data: membership } = await supabase
+      const { data: membership, error: membershipError } = await supabase
         .from('organization_memberships')
         .select('role')
         .eq('organization_id', business.organization_id)
         .eq('user_id', session.user.id)
         .eq('is_active', true)
         .maybeSingle()
-      setMembershipRole(membership?.role ?? null)
+      if (membershipError || !membership) {
+        setMembershipRole(null)
+        setError(membershipError?.message ?? 'Your organization membership could not be verified. Please retry.')
+        setLoading(false)
+        return
+      }
+      setMembershipRole(membership.role)
     } else {
       setMembershipRole(null)
+      setError('Please sign in to verify your organization access.')
+      setLoading(false)
+      return
     }
     const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }, { data: metricsData }] = await Promise.all([
       supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
