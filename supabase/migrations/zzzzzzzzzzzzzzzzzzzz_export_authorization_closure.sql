@@ -81,15 +81,13 @@ $function$;
 -- The resolver takes an arbitrary user id, so it must not be callable by
 -- `authenticated` (that would disclose another user's business and role).
 REVOKE ALL ON FUNCTION public.export_authority_for_user(uuid) FROM PUBLIC, anon, authenticated;
--- Remove direct anon grants as well as inherited PUBLIC grants. Authenticated
--- users need only the business-scoped wrappers; the raw resolver stays private.
-REVOKE ALL ON FUNCTION public.can_export_business_data(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.data_exports_default_owner() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.list_exportable_business_tables() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.can_export_business_data(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.list_exportable_business_tables() TO authenticated;
+
+-- NOTE: the privilege block for the remaining export helpers is DELIBERATELY
+-- at the END of this file. It used to sit here, but `data_exports_default_owner`
+-- and the two-argument `can_export_scoped_data` are CREATEd further down, so
+-- referencing them at this point aborted the whole file on a fresh database
+-- ("function ... does not exist") and every later object — including the
+-- data_exports policies — silently never landed.
 
 -- ---------- data_exports: bind to the caller and require export authority ----------
 -- business_id/user_id are nullable and the client omits them on some paths; fill
@@ -252,6 +250,19 @@ CREATE POLICY data_exports_update ON public.data_exports
     )
   );
 
+-- ---------- privileges (must run AFTER the definitions above) ----------
+-- Remove direct anon grants as well as inherited PUBLIC grants. Authenticated
+-- users need only the business-scoped wrappers; the raw resolver and the
+-- trigger function stay private.
+REVOKE ALL ON FUNCTION public.can_export_business_data(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.can_export_scoped_data(uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.data_exports_default_owner() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.list_exportable_business_tables() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_export_business_data(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_export_scoped_data(uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.list_exportable_business_tables() TO authenticated;
 -- ---------- verify ----------
 DO $verify$
 DECLARE v_n integer;
