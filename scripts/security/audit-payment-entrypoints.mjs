@@ -113,8 +113,13 @@ if (!paddleVerify.includes(".eq('is_active', true)") || !paddleCheckout.includes
 if (paddleWebhook.includes(".update({\n      status: 'success'") ||
     /\.from\(['"]payment_transactions['"]\)\.update\(\{\s*status:\s*['"]success['"]/.test(paddleWebhook))
   failures.push('Paddle webhook must not mark success ahead of atomic accounting')
-if (!paddleWebhook.includes(".eq('provider_subscription_code', subId)"))
-  failures.push('Paddle lifecycle changes must be confined to a provider-bound subscription')
+if (!paddleWebhook.includes("'apply_verified_paddle_lifecycle'") ||
+    !paddleAtomic.includes("bs.provider_subscription_code = p_subscription_id") ||
+    !paddleAtomic.includes("bs.paddle_last_event_at < p_occurred_at") ||
+    !paddleAtomic.includes("p_occurred_at >= bs.start_date") &&
+    !paddleAtomic.includes("bs.start_date <= p_occurred_at")) {
+  failures.push('Paddle lifecycle changes must be provider-bound, role-restricted and monotonic')
+}
 
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
