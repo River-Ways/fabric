@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 653,
+    "functions": 654,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -9330,6 +9330,17 @@
     },
     {
       "kind": "function",
+      "name": "record_financial_audit",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "record_heartbeat",
       "defined_in": "021_monitoring.sql",
       "repairable": false,
@@ -13052,6 +13063,9 @@
     ],
     "record_discovery_referral": [
       "p_business_id uuid, p_source text, p_medium text, p_campaign text, p_content_url text, p_referrer text, p_landing_path text, p_entity_type text, p_entity_id uuid"
+    ],
+    "record_financial_audit": [
+      "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
     ],
     "record_heartbeat": [
       "p_heartbeat_id uuid"

@@ -137,7 +137,7 @@ end $$;
 drop trigger reject_paddle_accounting_fixture on public.payments;
 
 -- An older signed lifecycle event must never overwrite a newer provider state.
-do $
+do $$
 declare
   v_business uuid := 'aaddbbee-0000-4000-8000-000000000001';
   v_later timestamptz := now() + interval '5 minutes';
@@ -167,6 +167,6 @@ begin
     raise exception 'Older cancellation reverted newer Paddle subscription state';
   end if;
   raise notice 'PADDLE LIFECYCLE MONOTONICITY TEST PASS';
-end $;
+end $$;
 
 rollback;

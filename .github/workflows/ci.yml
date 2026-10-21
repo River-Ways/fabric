@@ -366,6 +366,40 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # The whole-chain EXECUTE end state. 998_create_all_missing_tables.sql
+      # runs last lexically ('9' > '2') and blanket-GRANTs EXECUTE to
+      # authenticated, reversing earlier deliberate REVOKEs. That is invisible
+      # per-migration and only appears on a full replay - which is exactly what
+      # this job does. Fails on the 52 leaked functions, and also fails if an
+      # over-broad closure breaks a required public/authenticated flow.
+      - name: Privileged function exposure closure
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_privileged_function_exposure_closure.sql
+
+      # A paying customer must actually receive access. The
+      # subscription-activation trigger inserts the plan-level entitlement row;
+      # a stray `feature TEXT NOT NULL` from 998's shadow definition made that
+      # insert abort with 23502, so checkout succeeded and access was never
+      # granted. This writes through the real trigger and asserts the outcome.
+      - name: Subscription activation grants entitlement
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_subscription_entitlement_activation.sql
+
+      # The whole money journey in one place. Three separate defects (a missing
+      # payments.idempotency_key, a missing record_financial_audit, and a stray
+      # NOT NULL on business_entitlements.feature) each broke a different stage,
+      # so a customer could be charged and receive no access. This drives the
+      # real settlement path and asserts ledger + entitlement + idempotent replay.
+      - name: Verified payment reaches entitlement
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_verified_payment_entitlement_journey.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04

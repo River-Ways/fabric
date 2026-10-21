@@ -500,6 +500,8 @@ it). The export *authorization* boundary was confirmed **closed** in production
 | CL-34 | P2 | PR #478 (288-file branch, unrelated history) is superseded by #500/#501/#506/#508 plus CL-15 | CLOSED (not merged) | Section below |
 | CL-35 | P1 | The reviewed 13-migration set left the export boundary open (storage half): the `storage.objects` export policy lives in a different closure file from the `data_exports` table gate | CLOSED | PR #592 base `3085a94c`; reviewed set 15; storage policy binds current authority, byte-identical on both databases |
 | CL-36 | P2 | `tests/database/40_export_runtime_context.sql` could never pass — the fixture never created the `auth.users` rows `data_exports.user_id` references, so it died on a FK violation before its assertion ran | CLOSED | PR #592 base `3085a94c`; seeds the five fixture identities like 04/43; exit 0 with 12 `ok`; negative control exit 3 |
+| CL-37 | P1 | A customer could be charged and receive **no access**: three separate missing-object defects broke three different stages of the one verified-payment journey — `payments.idempotency_key` (42703), `record_financial_audit` (42883), and `business_entitlements.feature NOT NULL` (23502) | IMPLEMENTED, TESTED | Section below; `db:47` drives the real settlement path (ledger + entitlement + idempotent replay); negative control on the pre-closure DB fails at `23502`; full chain **484/484** |
+| CL-38 | P1 | `tests/database/07_paystack_atomic_settlement.sql` and `42_paddle_atomic_settlement.sql` used a **bare `$`** as a dollar-quote delimiter, which PostgreSQL rejects — both settlement suites were CI-wired but could never execute, so a broken settlement path reported as a parse error | IMPLEMENTED, TESTED | Section below; 8 delimiters repaired to `$$`; `db:07` + `db:42` now execute and PASS; both wired in `ci.yml` and `avenize-chain-verification.yml` |
 | CL-16 | P3 | Dependabot dependency-bump PRs (#510, #464, #463) | CLOSED | See section below |
 | CL-18 | P1 | Apply tooling reported a partial file as clean — a failure partway through a multi-statement file could be read as a completed recovery | CLOSED | Section below; `apply_convergence_plan.sh` hardened; independent probe must establish which changes committed |
 | CL-18a | P1 | Corrected: CI atomicity is certain only for a **SQL error**, not for a dropped connection — the ledger wording was wrong (owner point 4) | CLOSED | Section below; unconditional "did NOT reach the database" claim withdrawn |
@@ -1479,3 +1481,94 @@ required. Until then these five commits are safe locally on
 `fix/org-unit-write-boundary-convergence` (branch tip `00d4b905`, working tree
 clean, `tsc -b --noEmit` clean, local gate 59/59 PASS).
 
+## Update 2026-10-21 — CL-37 + CL-38: the money journey, and two suites that could not run
+
+Continuation under the same production freeze (no production contact). Both
+items below were found by *running* the payment path against a real database
+rather than by reading it — the pattern that has found every defect in this
+class.
+
+### CL-37 (P1) — a customer could be charged and receive no access
+
+**This is the most commercially dangerous defect in the ledger.** It is not one
+bug; it is three missing objects, each breaking a different stage of the single
+journey that turns a payment into access:
+
+| Stage | Object the code writes | Error | Effect |
+|---|---|---|---|
+| settle | `payments.idempotency_key` | `42703 undefined_column` | settlement aborts; **no ledger row** |
+| reconcile | `public.record_financial_audit(...)` | `42883 undefined_function` | reconciliation aborts |
+| activate | `business_entitlements.feature` | `23502 not_null_violation` | activation aborts; **no entitlement** |
+
+Each is individually easy to mistake for "a missing column, low severity". Read
+together, the customer is charged by Paystack, the ledger records nothing, and
+the entitlement never activates — they paid and received no access, with no
+error shown to them. That is the outcome this item exists to close.
+
+**Why the pieces passed but the journey did not.** `45`/`46` assert the
+individual closures; each passed while the *seam* between settle → activate
+stayed broken. The new `tests/database/47` therefore drives the real service-role
+path (`settle_verified_paystack_payment` → sync trigger → entitlement) and
+asserts the three stages together, plus idempotent replay.
+
+**Closures** (all `zzzz…`-prefixed so they apply after the blanket grants and
+after `998`):
+
+- `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_entitlement_plan_level_insert_closure.sql`
+  — drops `NOT NULL` from `business_entitlements.feature`. `feature` is
+  vestigial: `UNIQUE(business_id)` means one row per business and no writer sets
+  a per-feature value, so the constraint only ever blocked plan-level inserts.
+- `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql` —
+  adds `payments.idempotency_key` (and the `provider_payment_id`/`amount_cents`
+  columns the settlement functions read), with a unique index so replay is
+  idempotent at the database, not just in application logic.
+- `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql` —
+  defines `public.record_financial_audit(...)`, which no migration had ever
+  created. A prior session had hardened its `REVOKE`, guarding a function that
+  did not exist. It writes to `public.avenize_audit_events` and is granted to
+  `service_role` only.
+
+**Verified** (fresh `postgres:15`, full chain **484/484**):
+
+| Check | Result |
+|---|---|
+| `db:47` positive control | PASS — settles, activates `starter`, replays idempotently |
+| `db:47` negative control (pre-closure DB) | FAIL exit 3 at `23502` on `business_entitlements.feature` |
+| settlement result | `{"status":"settled", ...}` |
+| entitlement after settlement | `plan=starter`, `features` populated |
+| replay | `{"status":"already_settled"}`, `payments` rows **1** (not 2) |
+| `record_financial_audit` ACL | `anon=false authenticated=false service_role=true` |
+| privileged-exposure re-audit | 978 REVOKE/GRANT statements resolved, **0 leaks** |
+
+### CL-38 (P1) — two settlement suites used an invalid `$` delimiter
+
+`tests/database/07_paystack_atomic_settlement.sql` and
+`42_paddle_atomic_settlement.sql` used a **bare `$`** as a dollar-quote
+delimiter (`language plpgsql as $ … $;`). PostgreSQL only accepts `$$` or
+`$tag$`; a lone `$` is a syntax error at the `$`.
+
+**Why it mattered.** Both files are wired into `ci.yml` and
+`avenize-chain-verification.yml`, so they were reported as red — but they never
+*executed* an assertion. A genuine settlement regression in those suites would
+have been indistinguishable from the parse error. The earlier reading of these
+files as "BROKEN" was accurate; the cause was the delimiter, not the SQL.
+
+**Fix.** Eight delimiters repaired to `$$` (6 in `07`, 2 in `42`), each
+asserted against the exact expected line before editing. After the repair both
+suites execute and **PASS** on the fresh chain.
+
+### Verification environment (this session)
+
+`tsc` 0 · unit **1592/1592** (179 files) · lint exit 0 (warnings only, all
+pre-existing) · schema drift OK (258 tables / 26 RPCs / 5 buckets) · design
+constitution PASS · pricing constitution PASS · `ux.no_dead_ui` PASS ·
+edge functions **36/36** (`deno check`) + 21 edge unit tests PASS ·
+DB suite **18/18** · migrations **484/484** · UX gate **66/66** in chromium
+**and** Mobile Safari.
+
+Two environment defects were cleared so the gates could report truthfully:
+`webkit` system libraries (`sudo npx playwright install-deps webkit`) — without
+them all 33 Mobile Safari tests failed in 2 ms with
+`Host system is missing dependencies`, which reads as a product failure and is
+not one; and `deno` (installed from the official release), without which the
+edge-function gate reports BLOCKED rather than PASS.
