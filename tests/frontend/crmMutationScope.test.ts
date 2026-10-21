@@ -9,7 +9,7 @@ describe('CRM mutation scope', () => {
   })
   it('ignores mutation responses after a workspace switch', () => {
     expect(source).toContain('currentWorkspaceRef.current = bid')
-    expect(source).toContain('if (mutationWorkspace !== currentWorkspaceRef.current) return')
+    expect(source.match(/if \(mutationWorkspace !== currentWorkspaceRef\.current\) return/g)?.length).toBe(4)
   })
   it('checks permissions before mutation', () => {
     expect(source).toContain('if (!canCreateDeal || !bid) return')
