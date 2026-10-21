@@ -770,6 +770,15 @@ What keeps the gate closed (all require live evidence, not local checks):
   indeterminate outcome, but cannot establish *historical* production state.
   That needs live reconciliation.
 
+**Addendum 2026-10-21.** CL-37 raises the stakes on the apply rather than
+lowering them: the code half of the payment→entitlement journey is now closed
+and covered, but the closures are `zzzz…` migrations, so **production still
+carries the defect until the chain is applied**. A customer paying against the
+live database today can be charged and receive no entitlement. That makes CL-12
+the single highest-value action available, and it remains credential-gated.
+CL-38 and CL-39 do not affect the gate — they repair two controls that were
+reporting something other than the truth.
+
 Distinction to preserve: a green local check, a merged commit and a passing
 ledger are **not** production readiness. Each of the items above closes only
 against evidence from the live systems.
@@ -778,8 +787,10 @@ against evidence from the live systems.
 
 | Blocker | Completed despite it | Smallest action | Risk if skipped |
 |---|---|---|---|
-| `SUPABASE_DB_URL` unavailable (CL-12) | Reviewed 13-migration set + fail-closed apply script; rehearsal recovers all drift from a simulated production shape; full chain 466/466 | Provide the connection string and run the runbook: back up, then `plan_migration_convergence.py`, then `apply_convergence_plan.sh` | 8 objects + 16 columns missing in prod; `save_meeting_decision` overload can make a named-arg call ambiguous. Do NOT run `apply_migrations_live.sh` unchanged (proven to abort on `zzzaaa_demand_capture.sql`) |
+| `SUPABASE_DB_URL` unavailable (CL-12) | Reviewed 13-migration set + fail-closed apply script; rehearsal recovers all drift from a simulated production shape; full chain **484/484** | Provide the connection string and run the runbook: back up, then `plan_migration_convergence.py`, then `apply_convergence_plan.sh` | 8 objects + 16 columns missing in prod; `save_meeting_decision` overload can make a named-arg call ambiguous; **and the CL-37 payment→entitlement closures are `zzzz…` migrations, so live still charges without granting access** |
 | MaxKB oracle config (CL-14) | Adapter shipped, guarded, optional | Configure oracle + secrets, or leave disabled | None — optional, no consumer |
+| GitHub credential rejected (401) | All work committed on `fix/org-unit-write-boundary-convergence` (546 ahead / 0 behind `origin/main`), local gate 62/62 | Refresh `GITHUB_TOKEN`, then `git push` | Work is not reviewable or mergeable until pushed; nothing is lost |
+| GitHub Actions allowance (CL-13) | Full no-cost local verification route (`verify-local-ci.sh`, 62 gates) | Settings → Billing → confirm the Actions spending limit/quota | CI cannot produce evidence; red checks are not a code signal |
 
 ## Update 2026-10-17 — migration-chain defects closed; CL-21 prerequisite proven
 
@@ -1450,7 +1461,7 @@ corrected 16-migration set to production through the authorised change process,
 then re-run `scripts/verify-production.sh` and
 `scripts/verify_production_columns.py`.
 
-### Push state — five commits are local only (credential blocker)
+### Push state — the closure work is committed but not pushed (credential blocker)
 
 The work in this update is committed but **not pushed**. Ahead of the last
 published tip (`e2da02d1`):
@@ -1462,6 +1473,11 @@ published tip (`e2da02d1`):
 | `72b008bb` | record the local-only push state |
 | `f81cf4b5` | complete the closure table as an index + guard rule 4 (CL-14 merged into CL-04) |
 | `00d4b905` | apply-gate refusal evidence for CL-18a |
+| `ca9a4f51` | **CL-37 + CL-38** — the verified-payment journey and the two settlement suites that could not execute |
+| `21e3c415` | **CL-39** — the secret scan stops reporting a false positive |
+| `1a27daf2` | ledger entry for CL-39 with its negative control |
+| `e49e851e` | mask the literal secret-shaped strings the CL-39 entry quotes |
+| `01e94e08` | the final all-workstream local gate matrix |
 
 `git push` reports `401 Bad credentials`. Measured directly, so this is not a
 remote-URL problem and not a rebase problem:
@@ -1475,12 +1491,13 @@ $ curl -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user
 ```
 
 Refreshing the remote URL with the current token did not help — the token value
-itself is rejected, not merely missing from the URL. Re-checked across the
-session; still 401. Per the tracked pattern, this clears when the platform
+itself is rejected, not merely missing from the URL. Re-checked at the end of
+this session; still 401. Per the tracked pattern, this clears when the platform
 injects a refreshed token; retrying the push afterwards is the only action
-required. Until then these five commits are safe locally on
-`fix/org-unit-write-boundary-convergence` (branch tip `00d4b905`, working tree
-clean, `tsc -b --noEmit` clean, local gate 59/59 PASS).
+required. Until then these commits are safe locally on
+`fix/org-unit-write-boundary-convergence` (branch tip `01e94e08`, working tree
+clean, 546 ahead / 0 behind `origin/main`, local gate **62 PASS / 0 FAIL /
+0 BLOCKED**).
 
 ## Update 2026-10-21 — CL-37 + CL-38: the money journey, and two suites that could not run
 
