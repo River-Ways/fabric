@@ -139,6 +139,21 @@ for (const [id, list] of defs) {
   }
 }
 
+// --- 4. the closure table is the index: every section ID must have a row ----
+// This is what caught CL-14 duplicating CL-04: an ID that has a detail section
+// but no closure-table row is either an un-indexed item or a second label for
+// an item already listed. Both are integrity defects -- the table is canonical,
+// so a section that is not in it cannot be found by reading the table.
+for (const id of defs.keys()) {
+  if (!rowBy.has(id)) {
+    problems.push(
+      `ID ${id} has a defining heading (line ${defs.get(id)[0].line}) but no ` +
+        `closure-table row -- the table is the index, so either add the row or ` +
+        `fold the section into the existing item it duplicates`,
+    )
+  }
+}
+
 // --- report ----------------------------------------------------------------
 if (problems.length) {
   console.error('closure-ledger ID integrity: FAIL')

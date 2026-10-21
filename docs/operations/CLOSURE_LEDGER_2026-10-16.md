@@ -40,6 +40,15 @@ Cross-references updated: ledger sections CL-19/20/21, the release-blocker list,
 and the CL-12 consequence note. `AGENTS.md` line ~6449 retains the historical
 "CL-15" wording as a dated session record and is deliberately not rewritten.
 
+### Duplicate ID — CL-14 (2026-10-21, merged into CL-04)
+
+`CL-14` ("MaxKB edge function not deployed") described the deploy half of the
+item already in the table as `CL-04` ("MaxKB knowledge adapter, guarded +
+optional"), so one item carried two IDs. Merged into `CL-04`; the section now
+states it is the deploy half. Found by the new guard's rule that every defining
+heading must have a closure-table row — an ID with a section but no row is
+either unindexed or a second label for an existing item.
+
 ### Second collision — 2026-10-21, resolved by the same rule
 
 The 2026-10-21 chain-defect sections were written against a stale reading of the
@@ -171,12 +180,13 @@ scripts/verify_live_db.sh && APP_URL=https://app.avenize.com scripts/verify-prod
 ```
 Do **not** run `apply_migrations_live.sh` unchanged.
 
-### CL-14 — MaxKB edge function not deployed (P2)
+### CL-04 — MaxKB edge function not deployed (P2)
 
-`maxkb-knowledge` is the only edge function in the live-missing list. It is
-optional and returns 503 when unconfigured; there is no frontend consumer, so it
-does not gate launch. Deploy via `scripts/deploy_edge_functions.sh` with a MaxKB
-oracle configured, or leave disabled.
+This is the deploy half of CL-04. `maxkb-knowledge` is the only edge function in
+the live-missing list. It is optional and returns 503 when unconfigured; there is
+no frontend consumer, so it does not gate launch. Deploy via
+`scripts/deploy_edge_functions.sh` with a MaxKB oracle configured, or leave
+disabled. (Previously a separate ID, CL-14, which duplicated CL-04.)
 
 ### CL-15 — Icon-only buttons without an accessible name (P1, CLOSED)
 
@@ -480,7 +490,20 @@ it). The export *authorization* boundary was confirmed **closed** in production
 | CL-24 | P1 | Leaked a11y test probe broke `tsc` (TS2304) | CLOSED | PR #542; portable `rmSync` cleanup + `tsconfig.app.json` excludes `src/__a11y_gate_probe__`. Proven: `tsc -b --noEmit` exits 0 with a probe deliberately left in place |
 | CL-25 | P1 | Post-build scripts unusable on Windows (doubled drive letter) | CLOSED | PR #542; `fileURLToPath` replaces `URL.pathname` in `normalize-production-domain.mjs` + `ensure-social-metadata.mjs`; all `root.pathname`/`new URL('.', root)` call sites updated. `npm run build` exit 0 |
 | CL-26 | P2 | `SignupEntryChoice` render timed out (7.6s vs 5s) on the contended runner | CLOSED | PR #542; describe-level 20s budget. Assertions unchanged; 206ms locally |
-| CL-27 | P1 | Certification end-to-end green run | **BLOCKED** | Steps 1-10 verified PASS live (run 39249795816: checkout, Node pin, `npm ci`, typecheck, lint, 1400/1400 unit tests, both localization gates). Step 11 build failure root-caused and fixed (CL-25). Final green run pending runner availability |
+| CL-27 | P1 | Certification end-to-end green run | **BLOCKED** | Steps 1-10 verified PASS live (run 39249795816: checkout, Node pin, `npm ci`, typecheck, lint, 1400/1400 unit tests, both localization gates). Step 11 build failure root-caused and fixed (CL-34). Final green run pending runner availability |
+| CL-28 | P1 | `departments`/`teams`/`announcements` mass-assignment boundary absent on the full chain: `998`'s blanket grant re-added table-level `INSERT/UPDATE/DELETE` that the allowlist migration had removed, so the boundary depended on which migrations had run | CLOSED | PR #592 `838d3245`; closure migration `zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql`; `db:37` 17 ok/0 fail on both databases; ACL parity diff empty |
+| CL-29 | P1 | `comment_attachments` carried a residual `UPDATE` privilege (same class as CL-28, table no allowlist migration names). Unreachable today — the table has no UPDATE policy — but a residual table-level grant is half a boundary that a future permissive policy completes | CLOSED | PR #592 `5b121250`; `REVOKE UPDATE` re-asserted in the closure migration; both databases now `ca_update(auth)=false` |
+| CL-30 | P1 | `deactivate_org_unit` reported a **false failure** on retry: zero rows changed raised the same message as a foreign id, so a retry or double-tap showed "Failed to delete team" for a team already retired | CLOSED | PR #592 `618d2815`; read-then-write scoped by `id AND business_id`; retry returns `changed:false` with no error; no-oracle preserved; `db:37` negative control fails at exactly the retry assertion |
+| CL-31 | P1 | Three branch-introduced migration defects broke the fresh-database chain (found by applying the chain to an **empty** database rather than trusting the merge) | CLOSED | Section below; fixes on the base branch `33e0c86a`; fresh-chain apply PASS |
+| CL-32 | P1 | CL-21's closure depended on a migration that could never have applied — the storage-half closure file was never selected by the planner, so applying the set restored the table gate but left the permissive storage policy in place | CLOSED | Section below; planner now matches missing-function references; reviewed set 13 -> 15; `db:30` negative control |
+| CL-33 | P1 | GitHub Actions allocated **no runner** to any job — failure occurs before runner allocation, so red checks are not a code signal | **BLOCKED** (account-level) | Re-measured 2026-10-21: 50 runs / 125 jobs / **0** with `runner_id > 0`, 125 with zero steps. Billing + permissions endpoints return 403 to this token. Owner action: Settings -> Billing -> Actions spending limit/quota |
+| CL-34 | P2 | PR #478 (288-file branch, unrelated history) is superseded by #500/#501/#506/#508 plus CL-15 | CLOSED (not merged) | Section below |
+| CL-35 | P1 | The reviewed 13-migration set left the export boundary open (storage half): the `storage.objects` export policy lives in a different closure file from the `data_exports` table gate | CLOSED | PR #592 base `3085a94c`; reviewed set 15; storage policy binds current authority, byte-identical on both databases |
+| CL-36 | P2 | `tests/database/40_export_runtime_context.sql` could never pass — the fixture never created the `auth.users` rows `data_exports.user_id` references, so it died on a FK violation before its assertion ran | CLOSED | PR #592 base `3085a94c`; seeds the five fixture identities like 04/43; exit 0 with 12 `ok`; negative control exit 3 |
+| CL-16 | P3 | Dependabot dependency-bump PRs (#510, #464, #463) | CLOSED | See section below |
+| CL-18 | P1 | Apply tooling reported a partial file as clean — a failure partway through a multi-statement file could be read as a completed recovery | CLOSED | Section below; `apply_convergence_plan.sh` hardened; independent probe must establish which changes committed |
+| CL-18a | P1 | Corrected: CI atomicity is certain only for a **SQL error**, not for a dropped connection — the ledger wording was wrong (owner point 4) | CLOSED | Section below; unconditional "did NOT reach the database" claim withdrawn |
+| CL-21 | P1 | Export authorization boundary is **PARTIAL** in production: the table gate and the `storage.objects` policy are separate closures, so restoring one leaves the other permissive | **BLOCKED** (needs CL-12 apply) | CL-32/CL-35 close the code half; production evidence requires the 16-migration apply |
 
 
 Evidence: OPTIONS on `export-business-data` = 405 with no
