@@ -703,6 +703,27 @@ Guarded by `convergenceGuards.test.ts` (asserts the branch, both causes, the
 INDETERMINATE wording, and that the indeterminate path does not claim rollback).
 **Negative-tested**: collapsing the branch fails the guard.
 
+### Apply-gate refusal evidence (2026-10-21, no production contact)
+
+The three refusal gates were exercised against an intentionally unreachable
+database (`postgres://invalid@127.0.0.1:1/none`), so the assertions below are
+about the tooling's behaviour and not about any database state:
+
+| Gate | Command | rc | Effect |
+|------|---------|----|--------|
+| No `SUPABASE_DB_URL` | `apply_convergence_plan.sh` | **2** | `ERROR: set SUPABASE_DB_URL`; plan printed, nothing contacted |
+| No backup acknowledgement | `SUPABASE_DB_URL=... apply_convergence_plan.sh` | **3** | refuses: `BACKUP_CONFIRMED=yes` is an acknowledgement, not proof |
+| Backup acked, DB unreachable | `BACKUP_CONFIRMED=yes ...` | **5** | `HALTED on first failure after 0/16 migrations`; **zero `APPLIED` lines** |
+
+The third row is the important one: the script halts on the first failure rather
+than continuing through the set, and it reached 0 of 16 with no write. It also
+prints the recovery instruction (`probe_convergence_state.py`) instead of
+guessing at the state — the CL-18/CL-18a discipline working as designed.
+
+Separately, `validate_convergence_plan.py` exits 0 on the committed plan and the
+16 pinned `sha256` values all match the files on disk, so the set that will be
+applied is exactly the set that was reviewed.
+
 ### Verified
 tsc 0; vitest 1371/1371; guards 21/0; convergenceGuards 14/14; local CI PASS
 0 FAIL. No production change; advertising remains **NO-GO**.
