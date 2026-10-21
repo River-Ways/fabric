@@ -252,7 +252,8 @@ export default function PurchaseOrders() {
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
     const businessId = bid
-    if (!businessId || !receivingPO || receivingPO.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
+    if (!businessId || !staff?.id) { alert('Choose an active business before recording a receipt.'); return }
+    if (!receivingPO || receivingPO.business_id !== businessId) { alert('This purchase order is no longer in the active business.'); return }
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {

@@ -45,6 +45,13 @@ describe('atomic draft purchase-order save', () => {
     expect(migration).toContain('WHERE po.id = v_target_po_id')
     expect(migration).toContain("TG_OP = 'UPDATE' AND OLD.po_id IS DISTINCT FROM NEW.po_id")
     expect(migration).toContain('WHERE item.po_id = OLD.po_id')
-    expect(migration).not.toContain('WHERE po_id = po_id')
+    // Check EXECUTABLE SQL, not the file text: the migration's header comment
+    // quotes the very predicate being removed, so a raw not.toContain() would
+    // fail on a correct migration.
+    const executable = migration
+      .split('\n')
+      .map((line) => line.replace(/--.*$/, ''))
+      .join('\n')
+    expect(executable).not.toContain('WHERE po_id = po_id')
   })
 })

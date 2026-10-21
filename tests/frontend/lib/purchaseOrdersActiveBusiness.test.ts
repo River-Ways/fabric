@@ -11,8 +11,12 @@ describe('purchase orders active workspace scope', () => {
   })
 
   it('scopes order mutations by both order id and business id', () => {
-    expect(source).toContain(".eq('id', editing.id)")
-    expect(source).toContain(".eq('business_id', businessId)")
+    // Draft saves now go through the transaction-backed RPC (which receives
+    // p_business_id and re-derives membership server-side); status mutations
+    // remain client updates and must be scoped by BOTH id and business_id.
+    expect(source).toContain("supabase.rpc('save_draft_purchase_order'")
+    expect(source).toContain('p_business_id: businessId')
+    expect(source).toContain(".update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId)")
     expect(source).toContain('activeBusinessRef.current !== businessId')
   })
 })
