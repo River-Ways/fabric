@@ -18,6 +18,12 @@ BEGIN
      OR position('sanitize_security_audit_metadata' IN v_def) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: authenticated identity binding and metadata sanitization must remain';
   END IF;
+  IF position('v_role IS DISTINCT FROM ''service_role'' AND p_user_id IS NOT NULL' IN v_def) = 0
+     OR position('v_role IS DISTINCT FROM ''service_role'' AND p_business_id IS NOT NULL' IN v_def) = 0
+     OR position('CASE WHEN v_role = ''service_role'' THEN p_user_id ELSE v_actor END' IN v_def) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: trusted service attribution must not weaken authenticated identity checks';
+  END IF;
+
   IF has_function_privilege('anon', 'public.sanitize_security_audit_metadata(jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: anonymous callers must not call metadata sanitizer directly';
   END IF;
