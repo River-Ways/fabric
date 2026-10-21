@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { buildPaddleSettlementArgs } from '../_shared/paddleSettlement.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -51,15 +52,6 @@ const PLAN_NAMES: Record<string, string> = {
   scale: 'Scale',
 }
 
-
-const VALID_PLANS = new Set(['starter', 'team', 'business', 'pro', 'scale'])
-const money = (x: unknown): number | null => {
-  if (typeof x !== 'string' && typeof x !== 'number') return null
-  const value = String(x)
-  if (!/^(0|[1-9]\d{0,9})$/.test(value)) return null
-  const n = Number(value)
-  return Number.isSafeInteger(n) ? n : null
-}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
@@ -129,51 +121,18 @@ serve(async (req) => {
       await finish('ignored', 'Unknown Paddle reference; manual investigation required')
       return json({ status: 'ignored' })
     }
-    const custom = data.custom_data ?? {}
-    const items = Array.isArray(data.items) ? data.items : []
-    const item = items[0]
-    const priceId = String(item?.price?.id ?? '')
-    const billingCycle = item?.price?.billing_cycle?.interval === 'year' ? 'yearly'
-      : item?.price?.billing_cycle?.interval === 'month' ? 'monthly' : null
-    const quantity = item?.quantity
-    const totals = data.details?.totals
-    const subtotal = money(totals?.subtotal)
-    const discount = money(totals?.discount)
-    const tax = money(totals?.tax)
-    const total = money(totals?.total)
-    const currency = String(data.currency_code ?? data.details?.totals?.currency_code ?? '')
-    const valid = items.length === 1 && quantity === 1 && currency === 'USD' &&
-      VALID_PLANS.has(ledger.plan_code) && billingCycle === ledger.billing_cycle &&
-      custom.business_id === ledger.business_id && custom.plan_code === ledger.plan_code &&
-      custom.billing_cycle === ledger.billing_cycle &&
-      custom.internal_reference === ledger.metadata?.internal_reference &&
-      custom.provider === 'paddle' && custom.source === 'avenize_subscription_checkout' &&
-      priceId === ledger.metadata?.paddle_price_id &&
-      (ledger.kind === 'subscription_checkout') &&
-      Number.isSafeInteger(subtotal) && subtotal! > 0 &&
-      discount === 0 && Number.isSafeInteger(tax) && tax! >= 0 &&
-      Number.isSafeInteger(total) && total! > 0 && total === subtotal! + tax!
-    if (!valid) {
-      await finish('failed', 'Paddle completed transaction mismatch with checkout ledger')
+    const args = buildPaddleSettlementArgs(
+      data as Record<string, unknown>,
+      ledger as Record<string, unknown>,
+      transactionId,
+      event.occurred_at,
+    )
+    if (!args) {
+      await finish('failed', 'Signed Paddle completion does not match checkout ledger and price')
       return json({ error: 'Paddle transaction requires reconciliation' }, 409)
     }
-    const at = typeof event.occurred_at === 'string' && Number.isFinite(Date.parse(event.occurred_at))
-      ? event.occurred_at : null
-    const nextBilling = typeof data.billing_period?.ends_at === 'string' &&
-      Number.isFinite(Date.parse(data.billing_period.ends_at)) ? data.billing_period.ends_at : null
     const { data: result, error: settlementError } = await admin.rpc(
-      'settle_verified_paddle_subscription', {
-        p_transaction_id: transactionId,
-        p_price_id: priceId,
-        p_subtotal_cents: subtotal,
-        p_discount_cents: discount,
-        p_tax_cents: tax,
-        p_total_cents: total,
-        p_paid_at: at,
-        p_subscription_id: typeof data.subscription_id === 'string' ? data.subscription_id : null,
-        p_customer_id: typeof data.customer_id === 'string' ? data.customer_id : null,
-        p_next_billing_at: nextBilling,
-      },
+      'settle_verified_paddle_subscription', args,
     )
     if (settlementError || !['settled', 'already_settled'].includes(String(result?.status))) {
       await finish('failed', 'Atomic Paddle settlement unavailable or rejected')
