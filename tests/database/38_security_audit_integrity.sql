@@ -127,6 +127,11 @@ BEGIN
   IF NOT v_denied THEN
     RAISE EXCEPTION 'TEST FAIL: authenticated caller could forge another business identity';
   END IF;
+
+  -- Restore claims before leaving the test block; no role state should leak
+  -- into subsequent regression assertions in this transaction.
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 END
 $authorization$;
 
