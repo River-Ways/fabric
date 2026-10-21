@@ -175,7 +175,7 @@ export default function CRM() {
     const mutationWorkspace = bid
     if (!canCreateDeal || !bid || deal.business_id !== bid || !deals.some(d => d.id === deal.id && d.business_id === bid)) return
     try {
-      const { error } = await supabase.from('deals').update({
+      const { data, error } = await supabase.from('deals').update({
         title: deal.title,
         contact_name: deal.contact_name,
         contact_email: deal.contact_email,
@@ -183,8 +183,9 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id).eq('business_id', bid)
+      }).eq('id', deal.id).eq('business_id', bid).select('id')
       if (error) throw error
+      if (!data?.length) throw new Error('Deal update did not affect a permitted record')
       if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
@@ -200,8 +201,9 @@ export default function CRM() {
     if (!canDeleteDeal || !bid || !deals.some(deal => deal.id === id && deal.business_id === bid)) return
     if (!confirm('Delete this deal?')) return
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid)
+      const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid).select('id')
       if (error) throw error
+      if (!data?.length) throw new Error('Deal deletion did not affect a permitted record')
       if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
