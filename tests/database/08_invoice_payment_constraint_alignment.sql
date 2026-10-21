@@ -42,6 +42,27 @@ begin
     raise exception 'Recorded invoice payment violates accounting contract';
   end if;
 
+  -- A duplicate reference can only be replayed for the exact original
+  -- invoice, amount, currency and method. Different destinations must fail.
+  v_result := public.record_invoice_payment(
+    v_invoice, 50, 'cash', 'manual-invoice-20261021', v_business
+  );
+  if v_result->>'ok' <> 'true' or v_result->>'already' <> 'true' then
+    raise exception 'Exact replay should be idempotent, got %',v_result;
+  end if;
+  v_result := public.record_invoice_payment(
+    v_invoice, 40, 'cash', 'manual-invoice-20261021', v_business
+  );
+  if v_result->>'error' <> 'PAYMENT_REFERENCE_CONFLICT' then
+    raise exception 'Reference reused for another amount was accepted: %',v_result;
+  end if;
+  v_result := public.record_invoice_payment(
+    v_invoice, 50, 'card', 'manual-invoice-20261021', v_business
+  );
+  if v_result->>'error' <> 'PAYMENT_REFERENCE_CONFLICT' then
+    raise exception 'Reference reused with another payment method was accepted: %',v_result;
+  end if;
+
   v_result := public.reconcile_invoice_payment(v_invoice);
   select amount_paid,balance,status into v_paid,v_balance,v_status
     from public.invoices where id=v_invoice;
