@@ -18,8 +18,8 @@ function isOverview(value: unknown): value is RiverwaysAdminOverview {
   if (record.authorized !== true) return false
   const fields = ['businesses', 'staff', 'integrations_ok', 'integrations_total', 'open_incidents']
   if (!fields.every((key) => typeof record[key] === 'number' &&
-    Number.isSafeInteger(record[key]) && (record[key] as number) >= 0)) return false
-  if (record.integrations_ok as number > (record.integrations_total as number)) return false
+    Number.isSafeInteger(record[key] as number) && (record[key] as number) >= 0)) return false
+  if ((record.integrations_ok as number) > (record.integrations_total as number)) return false
   return record.recent_errors == null || Array.isArray(record.recent_errors)
 }
 
