@@ -50,7 +50,7 @@ def inventory(source: str):
 def evaluate(rows):
     active = [r for r in rows if r["status"] != "deferred"]
     must = [r for r in active if r["priority"] == "must"]
-    verified = [r for r in must if r["status"] == "verified" and r["evidence"].strip()]
+    verified = [r for r in must if r["status"] == "verified" and str(r.get("evidence") or "").strip()]
     return {"routes_inventoried": len(rows), "must_routes": len(must),
             "must_verified_with_evidence": len(verified),
             "ads_gate": "NO-GO" if len(verified) != len(must) or not must else "REQUIRES_EXTERNAL_GATE_EVIDENCE"}
