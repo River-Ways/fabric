@@ -3,6 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SignupEntryChoice from '../../../src/components/SignupEntryChoice'
 
+// The first render in this file pays the cold JSX transform cost for the whole
+// worker. On a contended self-hosted runner that has been measured at 7.6s
+// against vitest's 5s default, timing out before any assertion runs. 20s is
+// generous headroom for a cold transform while still catching a real hang.
 describe('SignupEntryChoice', () => {
   it('offers distinct paths without assigning roles', () => {
     render(
@@ -55,4 +59,4 @@ describe('SignupEntryChoice', () => {
     expect(screen.getByRole('heading', { name: 'Your work is waiting.' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Sign in/ }).getAttribute('href')).toBe('/login')
   })
-})
+}, 20_000)

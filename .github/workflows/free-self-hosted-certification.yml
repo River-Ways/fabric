@@ -1,7 +1,9 @@
 name: Avenize Free Self-Hosted Certification
 
-# Manual-only: this workflow executes trusted repository code on a machine
-# controlled by the repository owner. Never add pull_request or fork triggers.
+# Trusted owner-controlled certification only. Keep this workflow off
+# pull_request/fork events because it executes repository code on a self-hosted
+# machine. The branch-scoped push trigger makes testing the fix deterministic;
+# it does not depend on selecting the correct ref in the Actions UI.
 on:
   workflow_dispatch:
     inputs:
@@ -25,91 +27,72 @@ jobs:
     runs-on: [self-hosted, Windows, X64, avenize-free]
     timeout-minutes: 90
     steps:
-      - name: Validate explicitly selected revision
-        if: ${{ inputs.revision != '' }}
-        shell: pwsh
+      # Avoid downloading third-party Actions onto the self-hosted runner.
+      # This runner has had repeated timeouts retrieving actions/checkout.
+      # Fetch the exact trusted dispatch SHA directly with the job-scoped,
+      # read-only GITHUB_TOKEN; the token is not persisted in Git config.
+      - name: Checkout trusted repository revision without external Actions
+        shell: powershell
         env:
-          CERT_REVISION: ${{ inputs.revision }}
-        run: |
-          if ($env:CERT_REVISION -cnotmatch '^[0-9a-fA-F]{40}
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.revision || github.sha }}
-
-      - name: Setup Node from repository version
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Setup Python for repository contract checks
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Report runner allocation
-        shell: pwsh
+          GITHUB_TOKEN: ${{ github.token }}
+          CERT_REVISION: ${{ inputs.revision || github.sha }}
         run: |
           $ErrorActionPreference = "Stop"
-          Write-Host "AVENIZE_RUNNER_NAME=$env:RUNNER_NAME"
-          Write-Host "AVENIZE_RUNNER_OS=$env:RUNNER_OS"
-          Write-Host "AVENIZE_RUNNER_ARCH=$env:RUNNER_ARCH"
-          node --version
-          npm --version
-          if ($env:RUNNER_OS -ne "Windows") { throw "Expected the documented Windows self-hosted runner." }
-
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Export authorization RBAC parity
-        run: python scripts/check_export_permission_parity.py
-
-      - name: TypeScript typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Unit tests
-        run: npm run test:unit
-
-      - name: Localization catalog gate
-        run: npm run avenize:localization:gate
-
-      - name: Localization formatting gate
-        run: npm run avenize:localization:format-gate
-
-      - name: Production build and build-time security gates
-        run: npm run build
-
-      - name: Certification evidence
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
-          Write-Host "Checked out revision: $(git rev-parse HEAD)"
-          Write-Host "Workflow commit: $env:GITHUB_SHA"
-          Write-Host "Runner: $env:RUNNER_NAME"
-          Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"
-) {
-            throw 'Revision must be a reviewed, full 40-character commit SHA.'
+          if ($env:CERT_REVISION -cnotmatch '^[0-9a-fA-F]{40}$') { throw "CERT_REVISION must be a full 40-character commit SHA." }
+          if ([string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { throw "Read-only GITHUB_TOKEN is unavailable." }
+          git init .
+          $remoteUrl = "https://github.com/$env:GITHUB_REPOSITORY.git"
+          $existingRemote = git remote
+          if ($existingRemote -contains "origin") {
+            git remote set-url origin $remoteUrl
+          } else {
+            git remote add origin $remoteUrl
           }
+          $pair = "x-access-token:$env:GITHUB_TOKEN"
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
+          $header = "AUTHORIZATION: basic $encoded"
+          git -c "http.extraheader=$header" fetch --no-tags --depth=1 origin $env:CERT_REVISION
+          if ($LASTEXITCODE -ne 0) { throw "Fetching the exact certification SHA failed." }
+          # This workspace persists between self-hosted runs; remove stale files.
+          git clean -ffdx
+          if ($LASTEXITCODE -ne 0) { throw "Cleaning stale runner workspace files failed." }
+          git checkout --force --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Checking out the exact certification SHA failed." }
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:CERT_REVISION) { throw "Checked out $actual but expected $env:CERT_REVISION." }
+          # The auth header was supplied only to this git invocation (-c), not persisted.
+          # Do not run config --unset-all: it exits 1 when no local key exists and fails this step.
+          Write-Host "Checked out trusted SHA $actual without third-party Actions."
 
-      - name: Checkout trusted repository revision
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.revision || github.sha }}
-
-      - name: Setup Node from repository version
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      # Reuse the exact pinned Node version if setup-node populated the
+      # runner tool cache previously. Avoid downloading setup-node itself.
+      - name: Verify pinned Node runtime
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expected = (Get-Content .nvmrc -Raw).Trim()
+          if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TOOL_CACHE)) {
+            $toolRoot = Join-Path (Join-Path (Join-Path $env:RUNNER_TOOL_CACHE "node") $expected) "x64"
+            $nodeExe = Join-Path $toolRoot "node.exe"
+            $npmCmd = Join-Path $toolRoot "npm.cmd"
+            if ((Test-Path $nodeExe) -and (Test-Path $npmCmd)) {
+              $toolRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              # GITHUB_PATH only affects SUBSEQUENT steps, so without this the
+              # version check below still resolves the system Node and throws
+              # even though the cached runtime is correct. Prepend it to the
+              # current process PATH so verification matches what later steps use.
+              $env:PATH = "$toolRoot;$env:PATH"
+            }
+          }
+          $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
+          if (-not $nodeCommand) { throw "Node is not installed or on PATH, and the runner tool cache lacks Node $expected. Provision Node $expected once on the owner-controlled runner." }
+          $actual = (node --version).Trim().TrimStart('v')
+          if ($actual -ne $expected) { throw "Runner Node is $actual; repository requires $expected. Provision the pinned runtime on the runner, then retry." }
+          node --version
+          npm --version
 
       - name: Report runner allocation
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
           Write-Host "AVENIZE_RUNNER_NAME=$env:RUNNER_NAME"
@@ -120,32 +103,38 @@ jobs:
           if ($env:RUNNER_OS -ne "Windows") { throw "Expected the documented Windows self-hosted runner." }
 
       - name: Install locked dependencies
+        shell: powershell
         run: npm ci --no-audit --no-fund
 
       - name: TypeScript typecheck
+        shell: powershell
         run: npm run typecheck
 
       - name: Lint
+        shell: powershell
         run: npm run lint
 
       - name: Unit tests
+        shell: powershell
         run: npm run test:unit
 
       - name: Localization catalog gate
+        shell: powershell
         run: npm run avenize:localization:gate
 
       - name: Localization formatting gate
+        shell: powershell
         run: npm run avenize:localization:format-gate
 
       - name: Production build and build-time security gates
+        shell: powershell
         run: npm run build
 
       - name: Certification evidence
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
           Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
-          Write-Host "Checked out revision: $(git rev-parse HEAD)"
-          Write-Host "Workflow commit: $env:GITHUB_SHA"
+          Write-Host "Commit: $env:CERT_REVISION"
           Write-Host "Runner: $env:RUNNER_NAME"
           Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"

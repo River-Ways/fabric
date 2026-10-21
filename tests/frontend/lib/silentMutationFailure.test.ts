@@ -285,8 +285,9 @@ describe('an action handler does not fail silently', () => {
   it('DocumentsHub: reports the inspected-error branch, not just the catch', () => {
     const src = read('src/pages/DocumentsHub.tsx')
     // Both branches of the same operation must report; only the catch did.
-    expect(src).toMatch(/console\.error\('Error creating folder:', error\)\n\s+alert\('That folder could not be created/)
-    expect(src).toMatch(/console\.error\('Error updating document:', error\)\n\s+showToast\('That star could not be saved/)
+    // `\r?\n` so the assertion survives a Windows checkout with CRLF endings.
+    expect(src).toMatch(/console\.error\('Error creating folder:', error\)\r?\n\s+alert\('That folder could not be created/)
+    expect(src).toMatch(/console\.error\('Error updating document:', error\)\r?\n\s+showToast\('That star could not be saved/)
   })
 
   // The RPC family of the same defect. supabase.rpc() also resolves with
