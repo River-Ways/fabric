@@ -42,6 +42,16 @@ DECLARE
   v_manager uuid := 'a0000000-0000-4000-8000-000000000007';
   v_team_lead uuid := 'a0000000-0000-4000-8000-000000000008';
 BEGIN
+  -- data_exports.user_id references auth.users, so the identities used as
+  -- memberships below must exist as auth users before the export rows are
+  -- inserted (see 30_export_authorization.sql for the same fixture shape).
+  INSERT INTO auth.users (id, email) VALUES
+    (v_owner,   'runtime.owner@probe.test'),
+    (v_staff,   'runtime.staff@probe.test'),
+    (v_multi,   'runtime.multi@probe.test'),
+    (v_manager, 'runtime.manager@probe.test'),
+    (v_team_lead, 'runtime.teamlead@probe.test')
+    ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.organizations (id, name) VALUES (v_org, 'ExportRuntimeOrg')
     ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.businesses (id, name, organization_id) VALUES
