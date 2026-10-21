@@ -24,6 +24,26 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: trusted service attribution must not weaken authenticated identity checks';
   END IF;
 
+  IF NOT has_function_privilege('authenticated', 'public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated and trusted service audit writers must retain execution';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+    WHERE p.oid = 'public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)'::regprocedure
+      AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: audit writer must not expose PUBLIC execution';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)'::regprocedure
+      AND NOT p.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: audit writer must retain security-definer execution';
+  END IF;
+
   IF has_function_privilege('anon', 'public.sanitize_security_audit_metadata(jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: anonymous callers must not call metadata sanitizer directly';
   END IF;
