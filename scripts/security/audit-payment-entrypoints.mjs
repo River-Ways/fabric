@@ -9,6 +9,10 @@ const reconcile = readFileSync('supabase/functions/paystack-reconcile/index.ts',
 const atomicSettlement = readFileSync('supabase/migrations/20261021001500_paystack_atomic_settlement.sql', 'utf8')
 const settlementUniqueness = readFileSync('supabase/migrations/20261021000500_paystack_settlement_reference_uniqueness.sql', 'utf8')
 const paddleVerify = readFileSync('supabase/functions/paddle-verify/index.ts', 'utf8')
+const paddleWebhook = readFileSync('supabase/functions/paddle-webhook/index.ts', 'utf8')
+const paddleAtomic = readFileSync('supabase/migrations/20261021003500_paddle_atomic_settlement.sql', 'utf8')
+const paddleValidation = readFileSync('supabase/functions/_shared/paddleSettlement.ts', 'utf8')
+
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const checkoutRateLimit = readFileSync('supabase/migrations/20260914195000_harden_payment_checkout_rate_limit.sql', 'utf8')
 const paddleCheckout = readFileSync('supabase/functions/paddle-checkout/index.ts', 'utf8')
@@ -77,6 +81,40 @@ if (!atomicSettlement.includes('Successful ledger has no matching accounting set
     !atomicSettlement.includes('start_date <= excluded.start_date')) {
   failures.push('Atomic Paystack settlement must prevent false replay success, over-credit and stale plan overwrite')
 }
+
+// Paddle USD must observe the same ledger -> receipts -> accounting atomicity
+// guarantees as Paystack NGN, with a server-owned price and exact reference.
+if (!/\.rpc\(\s*['"]settle_verified_paddle_subscription['"]/.test(paddleWebhook))
+  failures.push('Paddle transaction.completed must call the atomic settlement RPC')
+if (!/security definer/i.test(paddleAtomic) || !/for update/i.test(paddleAtomic) ||
+    !/revoke all on function public\.settle_verified_paddle_subscription/i.test(paddleAtomic) ||
+    !/to service_role/i.test(paddleAtomic))
+  failures.push('Paddle database settlement must be row-locked and service-role-only')
+for (const table of ['payment_transactions', 'business_subscriptions', 'subscription_payments', 'payments']) {
+  if (!paddleAtomic.includes('public.' + table))
+    failures.push('Paddle settlement must atomically include ' + table)
+}
+if (!paddleAtomic.includes('business_subscriptions_provider_check') ||
+    !paddleAtomic.includes("'paddle'") ||
+    !paddleAtomic.includes('subscription_payments_paddle_reference_unique') ||
+    !paddleAtomic.includes('payments_paddle_reference_unique'))
+  failures.push('Paddle provider schema and unique reference indexes must be defined')
+if (!paddleWebhook.includes('buildPaddleSettlementArgs') ||
+    !paddleValidation.includes('custom.business_id !== ledger.business_id') ||
+    !paddleValidation.includes('subtotal !== checkoutExpected') ||
+    !paddleValidation.includes('grandTotal !== total') ||
+    !paddleValidation.includes('credit !== 0'))
+  failures.push('Paddle webhook must enforce signed transaction business, price and credit evidence')
+if (!paddleCheckout.includes('expected_price_cents: catalogCents') ||
+    !paddleCheckout.includes('if (linkError || !linked?.length)'))
+  failures.push('Paddle checkout must commit the server price and provider transaction reference')
+if (!paddleVerify.includes(".eq('is_active', true)") || !paddleCheckout.includes(".eq('is_active', true)"))
+  failures.push('Paddle checkout and browser verification must reject suspended staff')
+if (paddleWebhook.includes(".update({\n      status: 'success'") ||
+    /\.from\(['"]payment_transactions['"]\)\.update\(\{\s*status:\s*['"]success['"]/.test(paddleWebhook))
+  failures.push('Paddle webhook must not mark success ahead of atomic accounting')
+if (!paddleWebhook.includes(".eq('provider_subscription_code', subId)"))
+  failures.push('Paddle lifecycle changes must be confined to a provider-bound subscription')
 
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
