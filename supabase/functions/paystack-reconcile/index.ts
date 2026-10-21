@@ -38,7 +38,7 @@ serve(async (req) => {
   if (authError || !user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
   const { data: memberships, error: staffError } = await admin.from('staff')
-    .select('role,business_id').eq('user_id', user.id).eq('active', true)
+    .select('role,business_id').eq('user_id', user.id).eq('active', true).eq('is_active', true)
     .in('role', ['owner', 'admin']).limit(1)
   if (staffError) return json({ error: 'Membership verification unavailable' }, 503, corsHeaders)
   const staff = memberships?.[0]
