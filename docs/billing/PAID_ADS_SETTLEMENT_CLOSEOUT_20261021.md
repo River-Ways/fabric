@@ -21,6 +21,18 @@
 - The ads gate now requires independent **Paystack NGN** and **Paddle USD** proof when the campaign targets both currencies. A legitimately regional-only campaign must explicitly scope `ADS_TARGET_CURRENCIES=NGN`; this does **not** authorize marketing to other regions/currencies.
 - Local source-only inspection confirms provider argument assertions and JS syntax. These do not substitute for full Vitest, Deno, database or production evidence.
 
+## Global USD acquisition — new source remediation (still draft)
+
+An additional blocking mismatch was confirmed in the live schema: `business_subscriptions_provider_check` does not allow `paddle`, although the existing USD webhook attempted to activate `provider='paddle'`. The old Paddle handler also set `payment_transactions.status='success'` **before** writing the subscription/receipt/accounting entries, and used payment `type='receive'` / `payment_type='subscription_checkout'` against constraints that require `type='income'` and `payment_type='receive'`.
+
+The draft `20261021003500_paddle_atomic_settlement.sql` adds the provider constraint, unique Paddle receipt/accounting references, service-role-only transactional USD settlement and serialized, timestamp-ordered subscription lifecycle updates. Updated Paddle checkout records the immutable server-controlled price, refuses to return a checkout URL before persisting the transaction ID, rejects suspended staff and blocks sandbox billing on the production Avenize app origin. The signed webhook verifies exact business/plan/price/currency, one recurring item and billing frequency, invoice-style tax totals, absence of credits or unapproved discounts; it settles via a single DB RPC and no longer marks ledger success ahead of accounting. The browser-return function remains observation-only and now exposes provider live/sandbox mode for proof.
+
+Added `tests/frontend/lib/paddleSettlement.test.ts`, CI-integrated disposable `tests/database/42_paddle_atomic_settlement.sql`, live read-only `tests/database/43_ads_paddle_readiness_readonly.sql`, and reference-scoped `tests/database/44_ads_payment_reference_proof.sql`. The 43 probe was executed against the live database and all ten checks were **false**, as expected for unpromoted code. Small source-only Paddle input assertions passed, but the true Vitest/PG15/PG17 concurrent and provider tests have **not** executed.
+
+`scripts/payment-production-proof.mjs` now requires an existing dedicated, authorized QA account; it **does not provision or delete production users**. It requires the authenticated verification function to report provider live mode, then uses a read-only production PostgreSQL query to check the paid ledger, active subscription, exactly one receipt and one accounting row, plan/currency/amount, and E2E attribution. Neither mock receipts nor sandbox/provider test keys can certify paid ads.
+
+**Advertising scope must be explicit:** default global campaigns require separate NGN Paystack and USD Paddle real-money proofs. A Nigeria/NGN-only initial campaign may explicitly set `ADS_TARGET_CURRENCIES=NGN` and must not target USD until Paddle production has passed its own gate.
+
 ## Newly verified production observability blocker
 
 Read-only Supabase inspection found `public.platform_error_events` contains **zero** records, and `public.log_platform_error(text,text,text,text,uuid,text,uuid)` is **not executable** by `authenticated`. The production table `platform_error_ingest_limits` is absent. This explains why browser `ErrorBoundary` errors (including the reported CRM reference ID) may not reach the platform operations feed. It is **not** evidence the CRM fault has been diagnosed or fixed.
