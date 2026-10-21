@@ -17,18 +17,43 @@ vi.mock('../../../src/lib/AuthContext', () => ({
 }))
 
 vi.mock('../../../src/lib/supabase', () => {
-  const chain: Record<string, unknown> = {}
-  chain.select = () => chain
-  chain.or = (filter: string) => { mocks.query(filter); return chain }
-  chain.order = () => chain
-  chain.limit = async () => mocks.pending ?? mocks.response
-  chain.update = () => chain
-  chain.delete = () => chain
-  chain.eq = async () => mocks.pendingWrite ?? mocks.write()
-  chain.in = async () => mocks.pendingWrite ?? mocks.write()
+  // Faithful supabase-js builder. Two properties matter and both were got wrong
+  // by earlier mocks in this file:
+  //  1. `.from()` returns a NEW builder. A single shared object with a mutable
+  //     mode flag is not faithful: an interleaved `.from()` from a concurrent
+  //     load resets the mode, so a write silently awaits the read response and
+  //     the component's error path never runs.
+  //  2. Every method returns the same thenable builder; only awaiting settles.
+  //     An `async () => value` terminal returns a REAL Promise, which cannot be
+  //     chained (`.eq().or()`) and orphans a rejection into an unhandled error.
+  const makeBuilder = (mode: () => 'read' | 'write') => {
+    const b: Record<string, unknown> = {}
+    b.select = () => b
+    b.or = (filter: string) => { mocks.query(filter); return b }
+    b.order = () => b
+    b.limit = () => b
+    b.update = () => b
+    b.delete = () => b
+    b.eq = () => b
+    b.in = () => b
+    const settle = () =>
+      mode() === 'write' ? (mocks.pendingWrite ?? mocks.write()) : (mocks.pending ?? mocks.response)
+    b.then = (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
+      Promise.resolve(settle()).then(resolve, reject)
+    b.catch = (reject: (e: unknown) => unknown) => (b.then as (r: unknown, j: unknown) => unknown)(undefined, reject)
+    return b
+  }
   return {
     supabase: {
-      from: () => chain,
+      from: () => {
+        let m: 'read' | 'write' = 'read'
+        const b = makeBuilder(() => m)
+        const update = b.update as () => unknown
+        const del = b.delete as () => unknown
+        b.update = () => { m = 'write'; return update() }
+        b.delete = () => { m = 'write'; return del() }
+        return b
+      },
       channel: (...args: unknown[]) => {
         mocks.channel(...args)
         // supabase-js RealtimeChannel.on() is CHAINABLE: the bell registers one
