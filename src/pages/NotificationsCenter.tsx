@@ -42,83 +42,78 @@ const notificationColors: Record<string, string> = {
   mention: 'bg-[#4285F4]',
   reminder: 'bg-cyan-500',
   alert: 'bg-[var(--av-danger-soft)]',
-  staff: 'bg-[var(--av-danger-soft)]',
+  staff: 'bg-[var(--av-danger-soft)]500',
 }
 
 export default function NotificationsCenterPage() {
   const navigate = useNavigate()
   const { staff } = useAuth()
   const [notifications, setNotifications] = useState<Notification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const requestId = useRef(0)
+  const requestSequence = useRef(0)
+  // Full recipient identity: a notification may be addressed by staff_id (a
+  // colleague) or user_id (self / auth-identity rows). Keying on the PAIR stops
+  // a stale read or mutation from landing after an account switch.
   const recipientId = staff?.id ?? ''
   const recipientKey = `${recipientId}:${staff?.user_id ?? ''}`
-  const recipientNotificationFilter = staff?.user_id
-    ? `staff_id.eq.${recipientId},user_id.eq.${staff.user_id}`
-    : `staff_id.eq.${recipientId}`
+  const recipient = staff
+    ? (staff.user_id
+      ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+      : `staff_id.eq.${staff.id}`)
+    : ''
+  const recipientNotificationFilter = recipient
   const activeRecipientId = useRef(recipientKey)
   activeRecipientId.current = recipientKey
   const dataRecipientKey = useRef('')
+  const [loading, setLoading] = useState(true)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    const request = ++requestId.current
     dataRecipientKey.current = ''
-    setNotifications([])
-    setActionError(null)
-    setLoadError(null)
-    if (!recipientId) {
-      setLoading(false)
-      return () => { requestId.current += 1 }
-    }
-    void loadNotifications(recipientId, request)
-    return () => { requestId.current += 1 }
+    void loadNotifications()
+    return () => { requestSequence.current += 1 }
   }, [recipientId, staff?.user_id])
 
-  async function loadNotifications(targetStaffId = recipientId, request = ++requestId.current) {
-    if (!targetStaffId) {
+  async function loadNotifications() {
+    const requestId = ++requestSequence.current
+    if (!staff?.id) {
       setNotifications([])
+      setLoadError(null)
       setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(null)
+
     try {
       const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .or(recipientNotificationFilter)
+        .or(recipient)
         .order('created_at', { ascending: false })
         .limit(100)
 
-      if (request !== requestId.current || activeRecipientId.current !== recipientKey) return
-      if (error) {
-        console.error('Failed to load notifications:', error)
-        dataRecipientKey.current = ''
-        setNotifications([])
-        setLoadError('Notifications could not be loaded. Please try again.')
-        return
-      }
+      if (requestId !== requestSequence.current || activeRecipientId.current !== recipientKey) return
+      if (error) throw error
       dataRecipientKey.current = recipientKey
       setNotifications(data || [])
-      setLoadError(null)
     } catch (e) {
-      if (request !== requestId.current || activeRecipientId.current !== recipientKey) return
-      console.error('Failed to load notifications:', e)
+      if (requestId !== requestSequence.current || activeRecipientId.current !== recipientKey) return
+      console.error('Failed to load:', e)
       dataRecipientKey.current = ''
       setNotifications([])
       setLoadError('Notifications could not be loaded. Please try again.')
     } finally {
-      if (request === requestId.current && activeRecipientId.current === recipientKey) setLoading(false)
+      if (requestId === requestSequence.current && activeRecipientId.current === recipientKey) setLoading(false)
     }
   }
 
-  // Supabase returns { error } rather than throwing, so these try/catch blocks
-  // were dead: a failed write still reloaded the list as though it had landed.
+  // Mutations must only target notifications currently visible to this identity.
+  // Database RLS remains the authoritative authorization boundary.
   async function markAsRead(id: string) {
+    if (!staff?.id || !recipientNotifications.some(n => n.id === id && !n.is_read)) return
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
@@ -131,27 +126,31 @@ export default function NotificationsCenterPage() {
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   async function markAllAsRead() {
     if (!staff?.id) return
+    const unreadIds = recipientNotifications.filter(n => !n.is_read).map(n => n.id)
+    if (unreadIds.length === 0) return
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .or(recipientNotificationFilter)
+      .in('id', unreadIds)
       .eq('is_read', false)
+      .or(recipientNotificationFilter)
     if (activeRecipientId.current !== recipientKey) return
     if (error) {
-      console.error('Failed to mark all as read:', error)
+      console.error('Failed to mark loaded notifications as read:', error)
       setActionError('Notifications could not be marked as read — please try again.')
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   async function deleteNotification(id: string) {
+    if (!staff?.id || !recipientNotifications.some(n => n.id === id)) return
     const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientNotificationFilter)
     if (activeRecipientId.current !== recipientKey) return
     if (error) {
@@ -160,7 +159,7 @@ export default function NotificationsCenterPage() {
       return
     }
     setActionError(null)
-    loadNotifications()
+    void loadNotifications()
   }
 
   const recipientNotifications = dataRecipientKey.current === recipientKey ? notifications : []
@@ -180,6 +179,12 @@ export default function NotificationsCenterPage() {
           {actionError}
         </div>
       )}
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-danger)]">
+          {loadError}
+          <button type="button" onClick={() => void loadNotifications()} className="ml-3 underline">Retry</button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -189,7 +194,7 @@ export default function NotificationsCenterPage() {
           <div>
             <h1 className="text-2xl font-bold text-black">Notifications</h1>
             <p className="text-sm text-black">
-              {loading ? 'Checking for updates…' : loadError ? 'Notifications unavailable' : !recipientId ? 'Account not available' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
+              {loading ? 'Checking for updates…' : loadError ? 'Inbox unavailable' : !recipientId ? 'Account not available' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
             </p>
           </div>
         </div>
@@ -200,7 +205,7 @@ export default function NotificationsCenterPage() {
               className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
             >
               <CheckCheck size={16} />
-              Mark all read
+              Mark loaded read
             </button>
           )}
           <button
@@ -254,9 +259,9 @@ export default function NotificationsCenterPage() {
             Loading...
           </div>
         ) : !recipientId ? (
-          <div className="p-12 text-center text-black" role="status">
-            <Bell size={40} className="mx-auto mb-3 text-black/30" />
-            <p className="font-medium mb-2">Notifications aren’t available</p>
+          <div className="p-12 text-center text-black">
+            <AlertTriangle size={32} className="mx-auto mb-3 text-[var(--av-danger)]" />
+            <p className="font-medium mb-2">Notifications aren't available</p>
             <p className="text-sm">Sign in to an account to view your notifications.</p>
           </div>
         ) : loadError ? (
@@ -264,7 +269,7 @@ export default function NotificationsCenterPage() {
             <AlertTriangle size={32} className="mx-auto mb-3 text-[var(--av-danger)]" />
             <p className="font-medium mb-2">Notifications couldn’t load</p>
             <p className="text-sm mb-4">{loadError}</p>
-            <button onClick={() => void loadNotifications()} className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-4 py-2 text-sm font-medium hover:bg-black/5">
+            <button type="button" onClick={() => void loadNotifications()} className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-4 py-2 text-sm font-medium hover:bg-black/5">
               <RefreshCw size={16} /> Try again
             </button>
           </div>
@@ -278,7 +283,7 @@ export default function NotificationsCenterPage() {
           <div className="divide-y divide-black/[0.06]">
             {filteredNotifications.map(notification => {
               const Icon = notificationIcons[notification.type] || Bell
-              const color = notificationColors[notification.type] || 'bg-[var(--av-surface-2)]'
+              const color = notificationColors[notification.type] || 'bg-white0'
 
               return (
                 <div
@@ -345,78 +350,68 @@ export default function NotificationsCenterPage() {
 export function NotificationBadge({ className = '' }: { className?: string }) {
   const { staff } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
-  const [countError, setCountError] = useState(false)
-  const requestId = useRef(0)
-  const countRequestId = useRef(0)
+  // Key the count to the full recipient identity so a count fetched for a
+  // previous account can never render, even for one frame.
   const recipientId = staff?.id ?? ''
-  const recipientNotificationFilter = staff?.user_id
-    ? `staff_id.eq.${recipientId},user_id.eq.${staff.user_id}`
-    : `staff_id.eq.${recipientId}`
   const recipientKey = `${recipientId}:${staff?.user_id ?? ''}`
   const activeRecipientKey = useRef(recipientKey)
-  const dataRecipientKey = useRef('')
   activeRecipientKey.current = recipientKey
+  const dataRecipientKey = useRef('')
 
   useEffect(() => {
-    const request = ++requestId.current
-    countRequestId.current += 1
+    let active = true
+    // Never show the previous account's unread count while switching identities.
     dataRecipientKey.current = ''
     setUnreadCount(0)
-    setCountError(false)
-    if (!recipientId) return () => { requestId.current += 1 }
+    if (!recipientId) {
+      setUnreadCount(0)
+      return
+    }
 
+    const staffId = recipientId
+    const userId = staff?.user_id
+    let latestCountRequest = 0
     const loadCount = async () => {
-      const countRequest = ++countRequestId.current
+      const requestId = ++latestCountRequest
+      const recipient = userId
+        ? `staff_id.eq.${staffId},user_id.eq.${userId}`
+        : `staff_id.eq.${staffId}`
       const { count, error } = await supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
-        .or(recipientNotificationFilter)
+        .or(recipient)
         .eq('is_read', false)
-
-      if (request !== requestId.current || countRequest !== countRequestId.current || activeRecipientKey.current !== recipientKey) return
+      if (!active || requestId !== latestCountRequest || activeRecipientKey.current !== recipientKey) return
       if (error) {
-        console.error('Failed to load notification count:', error)
         dataRecipientKey.current = ''
-        setUnreadCount(0)
-        setCountError(true)
+        console.error('Failed to load notification badge count:', error)
         return
       }
       dataRecipientKey.current = recipientKey
       setUnreadCount(count ?? 0)
-      setCountError(false)
     }
 
     void loadCount()
-    let channel = supabase
-      .channel(`notifications_changes_${recipientId}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'notifications',
-        filter: `staff_id=eq.${recipientId}`,
-      }, () => {
-        void loadCount()
-      })
-    if (staff?.user_id) {
-      channel = channel.on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_id=eq.${staff.user_id}`,
-      }, () => {
-        void loadCount()
-      })
-    }
-    channel.subscribe()
+
+    // A recipient may be addressed by staff_id or user_id.
+    const channels = [`staff_id=eq.${staffId}`, ...(userId ? [`user_id=eq.${userId}`] : [])]
+      .map((filter, index) => supabase
+        .channel(`notification_badge_${staffId}_${index}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter,
+        }, () => { void loadCount() })
+        .subscribe())
 
     return () => {
-      requestId.current += 1
-      countRequestId.current += 1
-      void supabase.removeChannel(channel)
+      active = false
+      channels.forEach(channel => { void supabase.removeChannel(channel) })
     }
-  }, [recipientId, staff?.user_id, recipientNotificationFilter])
+  }, [recipientId, staff?.user_id])
 
-  if (countError || dataRecipientKey.current !== recipientKey || unreadCount === 0) return null
+  if (dataRecipientKey.current !== recipientKey || unreadCount === 0) return null
 
   return (
     <div className={`relative ${className}`}>
