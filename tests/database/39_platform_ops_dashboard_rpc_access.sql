@@ -10,6 +10,10 @@ BEGIN
     RAISE EXCEPTION 'authenticated must be able to invoke platform_ops() so its internal admin guard can return a safe denial';
   END IF;
 
+  IF NOT has_function_privilege('service_role', 'public.platform_ops()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must retain platform_ops execution for trusted operations';
+  END IF;
+
   IF has_function_privilege('anon', 'public.platform_ops()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not be able to invoke platform_ops()';
   END IF;
@@ -42,6 +46,10 @@ BEGIN
 
   IF NOT has_function_privilege('authenticated', 'public.riverways_platform_analytics()', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must be able to invoke riverways_platform_analytics() for the admin analytics dashboard';
+  END IF;
+
+  IF NOT has_function_privilege('service_role', 'public.riverways_platform_analytics()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must retain analytics execution for trusted operations';
   END IF;
 
   IF has_function_privilege('anon', 'public.riverways_platform_analytics()', 'EXECUTE') THEN
