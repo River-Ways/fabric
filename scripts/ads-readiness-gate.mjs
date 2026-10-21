@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 
 const checks = []
 
@@ -99,7 +99,15 @@ if (process.env.ADS_SKIP_LIVE === '1') {
     fail('Live Cloudflare HTTP verification failed against production')
   }
 }
-block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
+// A real provider + ledger + entitlement + attribution proof is mandatory.
+// An init-only checkout is NOT a successful payment and can never satisfy this gate.
+if (process.env.ADS_RUN_PAYMENT_PROOF === '1' &&
+    process.env.PRODUCTION_E2E_REFERENCE &&
+    process.env.PRODUCTION_E2E_INIT_ONLY !== '1') {
+  await run('node', ['scripts/payment-production-proof.mjs'], 'Real production payment and attribution lifecycle proof')
+} else {
+  block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
+}
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
@@ -118,7 +126,37 @@ else fail('Release-critical CI runner wiring')
 if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+// Verify immutable CI evidence directly with GitHub; environment flags or a
+// manually typed "passed" claim never substitute for a successful workflow run.
+const ciRunId = String(process.env.ADS_SUCCESSFUL_CI_RUN_ID || '')
+const ciToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
+if (/^[1-9][0-9]*$/.test(ciRunId) && ciToken) {
+  try {
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    const repo = process.env.GITHUB_REPOSITORY || 'akinsify00511-cpu/fabric'
+    if (repo !== 'akinsify00511-cpu/fabric') throw new Error('Unexpected repository')
+    const response = await fetch('https://api.github.com/repos/' + repo + '/actions/runs/' + ciRunId, {
+      headers: {
+        Authorization: 'Bearer ' + ciToken,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) throw new Error('GitHub CI evidence could not be fetched')
+    const run = await response.json()
+    if (run.status === 'completed' && run.conclusion === 'success' &&
+        run.name === 'CI' && run.head_sha === head) {
+      pass('A successful full CI run is verified for this exact Git commit')
+    } else {
+      fail('CI run was not a successful full CI execution on the current commit')
+    }
+  } catch (error) {
+    block('CI verification unavailable: ' + (error?.message || String(error)))
+  }
+} else {
+  block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
@@ -134,7 +172,7 @@ const hardFails = checks.filter((c) => c.status === 'FAIL')
 const blockers = checks.filter((c) => c.status === 'BLOCKED')
 console.log(JSON.stringify({
   gate: 'AVENIZE_ADS_READINESS',
-  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : 'NO-GO: EXTERNAL EVIDENCE REQUIRED',
+  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : blockers.length ? 'NO-GO: EXTERNAL EVIDENCE REQUIRED' : 'GO: PAID ADS CERTIFIED',
   checks,
   summary: {
     passed: checks.filter((c) => c.status === 'PASS').length,
@@ -144,4 +182,4 @@ console.log(JSON.stringify({
   },
 }, null, 2))
 
-process.exitCode = hardFails.length ? 1 : 2
+process.exitCode = hardFails.length ? 1 : blockers.length ? 2 : 0
