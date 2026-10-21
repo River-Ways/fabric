@@ -25,6 +25,14 @@ BEGIN
     RAISE EXCEPTION 'PUBLIC must not be able to invoke platform_ops()';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'public.platform_ops()'::regprocedure
+      AND NOT p.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'platform_ops must preserve its security-definer authorization boundary';
+  END IF;
+
   SELECT pg_get_functiondef('public.platform_ops()'::regprocedure)
     INTO v_definition;
 
