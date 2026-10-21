@@ -154,20 +154,35 @@ export default function NotificationBell() {
   }, [loadNotifications])
 
   useEffect(() => {
-    if (!staff?.id && !staff?.business_id) return
-    const channel = supabase
-      .channel(`notifications:realtime:${Math.random().toString(36).slice(2)}`)
+    if (!staff?.id) return
+    // Avoid subscribing to every tenant's notification inserts. Each
+    // subscription is scoped to one recipient addressing style; database RLS
+    // remains authoritative for both delivery and subsequent reads.
+    let channel = supabase
+      .channel(`notifications:recipient:${staff.id}:${staff.user_id ?? 'staff'}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'notifications',
+        filter: `staff_id=eq.${staff.id}`,
       }, () => {
         loadNotificationsRef.current()
       })
-      .subscribe()
 
+    if (staff.user_id) {
+      channel = channel.on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${staff.user_id}`,
+      }, () => {
+        loadNotificationsRef.current()
+      })
+    }
+
+    channel.subscribe()
     return () => {
-      supabase.removeChannel(channel)
+      void supabase.removeChannel(channel)
     }
   }, [staff?.id, staff?.user_id])
 
