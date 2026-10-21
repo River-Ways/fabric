@@ -61,6 +61,16 @@ describe('no mutation reports success it did not verify', () => {
     }
   })
 
+  it('NotificationBell: realtime subscriptions do not listen to every tenant', () => {
+    const src = read('src/components/NotificationBell.tsx')
+    const start = src.indexOf('notifications:recipient:')
+    expect(start).toBeGreaterThan(-1)
+    const realtime = src.slice(start, src.indexOf('  useEffect(() => {', start))
+    expect(realtime).toContain('filter: `staff_id=eq.${staff.id}`')
+    expect(realtime).toContain('filter: `user_id=eq.${staff.user_id}`')
+    expect(realtime).toContain('void supabase.removeChannel(channel)')
+  })
+
   it('Notifications: marks read on the server before flipping local state', () => {
     const src = read('src/components/Notifications.tsx')
     const fn = src.slice(src.indexOf('async function markAsRead'), src.indexOf('async function markAllAsRead'))
