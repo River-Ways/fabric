@@ -369,6 +369,20 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_function_privilege_closure.sql
           python3 scripts/check_function_privilege_closure.py
 
+      # The platform-ops dashboard RPCs are the highest-reach admin surface in the
+      # product: platform_ops() and riverways_platform_analytics() read across every
+      # tenant, and they authorize only through is_platform_admin() /
+      # is_riverways_admin(), which resolve auth.uid() from the JWT. This suite pins
+      # that boundary from both sides: `authenticated` must hold EXECUTE (so the
+      # guard can return a safe denial), `anon` and `service_role` must not, the
+      # bodies must stay SECURITY DEFINER with their guard intact, and a real
+      # non-admin call must return authorized=false rather than raising. Without it
+      # a later migration could re-grant service_role and nothing would notice.
+      - name: Platform operations RPC grant boundary
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_platform_ops_dashboard_rpc_access.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
