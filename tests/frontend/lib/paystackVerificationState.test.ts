@@ -12,7 +12,7 @@ describe('Paystack verification state', () => {
     },
   )
 
-  it.each(['failed', 'abandoned', 'reversed'])('classifies terminal non-success: %s', (status) => {
+  it.each(['failed', 'abandoned', 'reversed', 'cancelled'])('classifies terminal non-success: %s', (status) => {
     expect(classifyPaystackVerification(status)).toBe('failed')
   })
 })
