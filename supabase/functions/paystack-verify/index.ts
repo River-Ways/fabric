@@ -81,6 +81,9 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid Paystack verification response' }, 503, origin)
   }
   const providerData = body.data as Record<string, unknown>
+  if (providerData.reference !== reference) {
+    return json({ error: 'Paystack verification reference mismatch' }, 409, origin)
+  }
   const providerStatus = String(providerData.status || '')
 
   if (providerStatus === 'success') {
