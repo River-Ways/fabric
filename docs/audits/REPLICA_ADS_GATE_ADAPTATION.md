@@ -49,3 +49,13 @@ Each finding must include: ID, SHA, module, persona, reproduction, expected, act
 
 ## Upstream provenance
 Replica Skill by Jake Schincariol: https://github.com/Jakeschincariol/replica-skill (MIT; independently review license and source before copying scripts). Relevant methods: replica-recon, replica-test, replica-diff, replica-design, replica-backend, replica-launch.
+
+## Evidence review — 2026-10-21
+
+- Local isolated Python audit suite: `python -m unittest discover -s /mnt/data/avenize_audit/tests -p test_replica_ads_gate.py -v`: **7 passed**, 0 failures. This validates a local copy of the two audit files, not the full repository or production application.
+- GitHub Actions commit `ecbe22a01f75dab9c33abba8b3e18f3646d6ade0`: 14 associated workflows concluded **failure**, including CI, UX, CodeQL and security. CI run `39514438716`, security run `39514438684`, UX run `39514439022` each expose job-level failures. CI Build and E2E jobs were skipped. The GitHub integration's job response omits runner allocation and step details; therefore the job failures cannot independently be attributed to test defects or runner quota from these records alone.
+- Owner action sheet `docs/operations/OWNER_ACTION_SHEET_2026-10-16.md` independently documents a previously observed runner allocation failure (`runner=` empty, `steps=0`) and requires a new successful runner probe; no successful probe was verified in this review.
+- Track A remains **BLOCKED**: no newly verified restorable Supabase production backup, approved migration reconciliation, or post-apply production proof was observed. No database operation was attempted.
+- No verified live Paystack end-to-end subscription proof or independently certified production release evidence was produced in this review.
+
+**Decision: NO-GO.** Passing static audit tests does not substitute for CI, live database recovery, payment or Cloudflare deployment evidence. Do not change this decision without recording evidence from the authoritative release process.
