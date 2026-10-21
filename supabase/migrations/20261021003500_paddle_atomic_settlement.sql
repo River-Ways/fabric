@@ -228,3 +228,58 @@ revoke all on function public.settle_verified_paddle_subscription(
 grant execute on function public.settle_verified_paddle_subscription(
   text,text,bigint,bigint,bigint,bigint,timestamptz,text,text,timestamptz
 ) to service_role;
+
+
+-- Signed lifecycle events may arrive out of order. Serialize each update
+-- and discard events older than the subscription's last verified provider event.
+alter table public.business_subscriptions
+  add column if not exists paddle_last_event_at timestamptz;
+
+create or replace function public.apply_verified_paddle_lifecycle(
+  p_business_id uuid,
+  p_subscription_id text,
+  p_status text,
+  p_cancel_at_period_end boolean,
+  p_cancelled_at timestamptz,
+  p_next_billing_at timestamptz,
+  p_occurred_at timestamptz
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_id uuid;
+begin
+  if p_business_id is null or
+     p_subscription_id is null or length(btrim(p_subscription_id)) = 0 or
+     length(p_subscription_id) > 200 or
+     p_status not in ('active','cancelled','past_due','paused') or
+     p_occurred_at is null then
+     raise exception 'Invalid Paddle lifecycle event arguments'
+       using errcode = '22023';
+  end if;
+  update public.business_subscriptions bs
+    set status = p_status,
+        cancel_at_period_end = coalesce(p_cancel_at_period_end,false),
+        cancelled_at = case when p_status = 'cancelled'
+          then coalesce(p_cancelled_at,p_occurred_at) else null end,
+        next_billing_date = coalesce(p_next_billing_at,bs.next_billing_date),
+        paddle_last_event_at = p_occurred_at,
+        updated_at = now()
+    where bs.business_id = p_business_id
+      and bs.provider = 'paddle'
+      and bs.provider_subscription_code = p_subscription_id
+      and bs.start_date <= p_occurred_at
+      and (bs.paddle_last_event_at is null or bs.paddle_last_event_at < p_occurred_at)
+    returning bs.id into v_id;
+  return jsonb_build_object('status', case when v_id is null then 'ignored' else 'updated' end);
+end
+$function$;
+revoke all on function public.apply_verified_paddle_lifecycle(
+ uuid,text,text,boolean,timestamptz,timestamptz,timestamptz
+) from public, anon, authenticated;
+grant execute on function public.apply_verified_paddle_lifecycle(
+ uuid,text,text,boolean,timestamptz,timestamptz,timestamptz
+) to service_role;
