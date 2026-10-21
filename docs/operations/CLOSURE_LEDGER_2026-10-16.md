@@ -1312,6 +1312,71 @@ repository token, so the quota state itself is not readable from here.
 limit/quota. Local verification (`verify-local-ci.sh`) is the standing
 substitute and is what every claim above rests on.
 
+### Boundary posture parity — the convergence claim, proven
+
+The whole point of CL-21/CL-26/CL-28/CL-29 is that the two databases must end in
+the **same** posture. Verified by dumping the complete ACL surface for every
+boundary table on both databases and diffing:
+
+```
+TBL announcements       auth:001 anon:000
+TBL comment_attachments auth:101 anon:000
+TBL data_exports        auth:111 anon:000
+TBL departments         auth:000 anon:000
+TBL teams               auth:000 anon:000
+```
+
+Table-level verbs (`INSERT/UPDATE/DELETE`) are **identical**, and so is the
+full **column-level** grant surface for `anon` and `authenticated` — the diff of
+the two databases' column ACLs is empty:
+
+```
+$ diff /tmp/acl.clean.txt /tmp/acl.reh.txt
+IDENTICAL ACL POSTURE
+```
+
+RLS is enabled on all five tables with identical policy sets:
+
+| Table | RLS | policies | policy commands |
+|---|---|---|---|
+| `announcements` | on | 5 | `ALL, INSERT, SELECT, UPDATE` |
+| `comment_attachments` | on | 3 | `INSERT, DELETE, SELECT` — **no UPDATE policy** |
+| `data_exports` | on | 3 | `INSERT, SELECT, UPDATE` |
+| `departments` | on | 5 | `ALL, SELECT` |
+| `teams` | on | 2 | `ALL, SELECT` |
+
+`comment_attachments` having no UPDATE policy is what makes the CL-29 revoke
+behaviour-neutral rather than a functional change: the grant was unreachable.
+
+Two further checks on the export helpers, because a second overload is the
+`save_meeting_decision` defect shape:
+
+- `can_export_scoped_data` has two overloads — `(uuid)` and `(uuid, text)` — but
+  **neither declares a default** (`pronargdefaults = 0`), so a one-argument call
+  matches exactly one candidate. There is no ambiguity, unlike the
+  `save_meeting_decision` case where the shorter signature's parameter names were
+  a subset of the longer one.
+- Both overloads are `EXECUTE`-denied to `anon` and granted to `authenticated`,
+  on both databases.
+
+The `storage.objects` export download policy is byte-identical on both
+databases and binds current authority rather than a stored one:
+
+```sql
+data_exports_storage_read_current_authority  (SELECT)
+  bucket_id = 'data-exports'
+  AND EXISTS (SELECT 1 FROM data_exports de
+              WHERE de.storage_path = objects.name
+                AND de.user_id = auth.uid()
+                AND de.status = 'completed'
+                AND de.business_id IS NOT NULL
+                AND (   (de.entity_type = 'all'  AND can_export_business_data(de.business_id))
+                     OR (de.entity_type <> 'all' AND can_export_scoped_data(de.business_id, de.entity_type))))
+```
+
+That is CL-26's storage half: the policy resolves authority at read time, so a
+revoked export no longer remains downloadable.
+
 ### Updated release status
 
 **BLOCKED — advertising NO-GO.** Unchanged and for an unchanged reason: the
