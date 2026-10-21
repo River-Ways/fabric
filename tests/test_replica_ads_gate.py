@@ -59,6 +59,11 @@ class ReplicaGateTests(unittest.TestCase):
         rows = [{"route": "/app/crm", "priority": "must", "status": "verified"}]
         self.assertEqual(module.evaluate(rows)["ads_gate"], "NO-GO")
 
+    def test_component_named_navigate_elsewhere_is_not_redirect(self):
+        rows = module.inventory('<Route path="/app/crm" element={<CRMNavigateHelper />} />')
+        self.assertEqual(rows[0]["priority"], "must")
+        self.assertNotIn("Redirect only", rows[0]["notes"])
+
     def test_empty_inventory_is_no_go(self):
         self.assertEqual(module.evaluate([])["ads_gate"], "NO-GO")
 
