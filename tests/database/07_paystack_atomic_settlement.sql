@@ -118,4 +118,70 @@ begin
   raise notice 'ATOMIC PAYSTACK SETTLEMENT LOCAL TEST PASS';
 end $$;
 
+
+-- Force an accounting-table exception after the RPC has attempted the
+-- subscription update and receipt insert; the entire ledger must remain pending.
+create or replace function pg_temp.reject_atomic_accounting_fixture()
+returns trigger language plpgsql as $
+begin
+  if new.reference = 'atomic-closeout-test-force-rollback-20261021' then
+    raise exception 'intentional atomic accounting rejection';
+  end if;
+  return new;
+end
+$;
+create trigger reject_atomic_accounting_fixture
+before insert on public.payments for each row
+execute function pg_temp.reject_atomic_accounting_fixture();
+
+do $
+declare
+  v_business uuid := 'aaaacccc-0000-4000-8000-000000000001';
+  v_reference text := 'atomic-closeout-test-force-rollback-20261021';
+  v_count integer;
+  v_status text;
+  v_previous_reference text;
+begin
+  select last_payment_reference into v_previous_reference
+    from public.business_subscriptions where business_id=v_business;
+  insert into public.payment_transactions (
+    business_id,provider,provider_reference,status,kind,plan_code,billing_cycle,
+    amount_cents,currency,metadata
+  ) values (
+    v_business,'paystack',v_reference,'pending','subscription_checkout',
+    'team','monthly',10750,'NGN','{"base_amount_cents":10000}'::jsonb
+  );
+
+  begin
+    perform public.settle_verified_paystack_payment(
+      v_reference,10750,11000,'NGN',now(),'{"source":"webhook"}'::jsonb
+    );
+    raise exception 'expected injected failure did not occur';
+  exception when raise_exception then
+    if sqlerrm <> 'intentional atomic accounting rejection' then
+      raise exception 'Incorrect rollback exception: %',sqlerrm;
+    end if;
+  end;
+
+  select status into v_status from public.payment_transactions
+    where provider='paystack' and provider_reference=v_reference;
+  if v_status <> 'pending' then
+    raise exception 'Atomic rollback failed: ledger status is %',v_status;
+  end if;
+  select count(*) into v_count from public.subscription_payments
+    where provider='paystack' and provider_payment_id=v_reference;
+  if v_count <> 0 then raise exception 'Partial subscription receipt survived rollback'; end if;
+  select count(*) into v_count from public.payments
+    where provider='paystack' and provider_reference=v_reference;
+  if v_count <> 0 then raise exception 'Partial accounting survived rollback'; end if;
+  select count(*) into v_count from public.business_subscriptions
+    where business_id=v_business and last_payment_reference=v_previous_reference;
+  if v_count <> 1 then
+    raise exception 'Prior active subscription was mutated by aborted settlement';
+  end if;
+  raise notice 'ATOMIC FAILURE ROLLBACK LOCAL TEST PASS';
+end $;
+
+drop trigger reject_atomic_accounting_fixture on public.payments;
+
 rollback;
