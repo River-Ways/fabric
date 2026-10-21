@@ -53,7 +53,7 @@ describe('no mutation reports success it did not verify', () => {
     for (const name of ['markAsRead', 'markAllAsRead', 'dismissNotification']) {
       const start = src.indexOf(`const ${name} = useCallback`)
       expect(start, `${name} must exist`).toBeGreaterThan(-1)
-      const next = src.indexOf('  const ', start + 8)
+      const next = src.indexOf('\n  const ', start + 8)
       const fn = src.slice(start, next < 0 ? undefined : next)
       expect(fn).toContain('if (!recipientFilter) return')
       expect(fn).toContain('.or(recipientFilter)')
