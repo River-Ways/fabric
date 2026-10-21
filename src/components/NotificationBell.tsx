@@ -193,42 +193,67 @@ export default function NotificationBell() {
   // code: a failed write left the optimistic update on screen permanently, so
   // the bell showed a notification as read when the server still had it unread.
   // Revert the optimistic change when the write reports an error.
+  // Every mutation is constrained to the active recipient as well as the row ID.
+  // RLS remains the authorization boundary; these filters prevent accidental
+  // cross-account writes and stale optimistic rollbacks during account switches.
+  const recipientFilter = staff?.id
+    ? (staff.user_id
+      ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+      : `staff_id.eq.${staff.id}`)
+    : null
+
   const markAsRead = useCallback(async (id: string) => {
+    if (!recipientFilter) return
+    const version = requestVersion.current
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('id', id)
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .eq('id', id)
+        .or(recipientFilter)
+      if (error) throw error
+    } catch (error) {
       console.error('Failed to mark notification as read:', error)
-      setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
+      if (version === requestVersion.current) {
+        setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
+      }
     }
-  }, [])
+  }, [recipientFilter])
 
   const markAllAsRead = useCallback(async () => {
+    if (!recipientFilter) return
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
+    const version = requestVersion.current
     const previous = notifications
     setNotifications((prev) => prioritise(prev.map((n) => ({ ...n, is_read: true }))))
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
-      .in('id', unreadIds)
-    if (error) {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .in('id', unreadIds)
+        .or(recipientFilter)
+      if (error) throw error
+    } catch (error) {
       console.error('Failed to mark all as read:', error)
-      setNotifications(previous)
+      if (version === requestVersion.current) setNotifications(previous)
     }
-  }, [notifications])
+  }, [notifications, recipientFilter])
 
   const dismissNotification = useCallback(async (id: string) => {
+    if (!recipientFilter) return
+    const version = requestVersion.current
     const previous = notifications
     setNotifications((prev) => prev.filter((n) => n.id !== id))
-    const { error } = await supabase.from('notifications').delete().eq('id', id)
-    if (error) {
+    try {
+      const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientFilter)
+      if (error) throw error
+    } catch (error) {
       console.error('Failed to dismiss notification:', error)
-      setNotifications(previous)
+      if (version === requestVersion.current) setNotifications(previous)
     }
-  }, [notifications])
+  }, [notifications, recipientFilter])
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
