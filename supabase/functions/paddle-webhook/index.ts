@@ -156,28 +156,33 @@ serve(async (req) => {
     return json({ status: 'ignored' })
   }
   const status = data.status === 'canceled' ? 'cancelled' : String(data.status)
-  const changes: Record<string, unknown> = {
-    status,
-    cancel_at_period_end: data.scheduled_change?.action === 'cancel',
-    cancelled_at: status === 'cancelled'
-      ? (data.canceled_at || event.occurred_at || new Date().toISOString()) : null,
-    updated_at: new Date().toISOString(),
+  const occurredAt = typeof event.occurred_at === 'string' &&
+    Number.isFinite(Date.parse(event.occurred_at)) ? event.occurred_at : null
+  if (!occurredAt) {
+    await finish('failed', 'Signed lifecycle event has no valid occurrence timestamp')
+    return json({ error: 'Paddle event timestamp invalid' }, 400)
   }
-  if (typeof data.next_billed_at === 'string' && Number.isFinite(Date.parse(data.next_billed_at))) {
-    changes.next_billing_date = data.next_billed_at
+  const nextBilling = typeof data.next_billed_at === 'string' &&
+    Number.isFinite(Date.parse(data.next_billed_at)) ? data.next_billed_at : null
+  const cancelledAt = typeof data.canceled_at === 'string' &&
+    Number.isFinite(Date.parse(data.canceled_at)) ? data.canceled_at : null
+  const { data: applied, error: updateError } = await admin.rpc(
+    'apply_verified_paddle_lifecycle', {
+      p_business_id: customBusiness,
+      p_subscription_id: subId,
+      p_status: status,
+      p_cancel_at_period_end: data.scheduled_change?.action === 'cancel',
+      p_cancelled_at: cancelledAt,
+      p_next_billing_at: nextBilling,
+      p_occurred_at: occurredAt,
+    },
+  )
+  if (updateError || !['updated','ignored'].includes(String(applied?.status))) {
+    await finish('failed', 'Serialized lifecycle update unavailable')
+    return json({ error: 'Paddle lifecycle temporarily unavailable' }, 503)
   }
-  const { data: updated, error: updateError } = await admin.from('business_subscriptions')
-    .update(changes)
-    .eq('business_id', customBusiness)
-    .eq('provider', 'paddle')
-    .eq('provider_subscription_code', subId)
-    .select('id')
-  if (updateError) {
-    await finish('failed', 'Subscription lifecycle persistence unavailable')
-    return json({ error: 'Subscription lifecycle update unavailable' }, 503)
-  }
-  if (!updated?.length) {
-    await finish('ignored', 'Subscription does not belong to the recorded Paddle customer')
+  if (applied.status === 'ignored') {
+    await finish('ignored', 'Unmapped or older provider subscription event')
     return json({ status: 'ignored' })
   }
   await finish('processed')
