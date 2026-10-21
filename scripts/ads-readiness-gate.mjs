@@ -66,10 +66,10 @@ async function verifyLiveDatabase() {
     fail('Production DB proof must target Supabase, never CI localhost')
     return
   }
-  const query = await new Promise((resolve) => {
+  const runReadOnlyProbe = async (filePath) => new Promise((resolve) => {
     const child = spawn('psql', [
       '-X', '-At', '-F', ',', '-v', 'ON_ERROR_STOP=1',
-      '-f', 'tests/database/09_ads_live_readiness_readonly.sql',
+      '-f', filePath,
     ], {
       timeout: 15000,
       env: {
@@ -87,6 +87,19 @@ async function verifyLiveDatabase() {
     child.on('error', () => resolve({ code: 127, stdout: '' }))
     child.on('close', (code) => resolve({ code: code ?? 1, stdout }))
   })
+  const query = await runReadOnlyProbe('tests/database/09_ads_live_readiness_readonly.sql')
+  const usdTargeted = String(process.env.ADS_TARGET_CURRENCIES || 'NGN,USD')
+    .split(',').map((value) => value.trim().toUpperCase()).includes('USD')
+  if (usdTargeted) {
+    const paddle = await runReadOnlyProbe('tests/database/43_ads_paddle_readiness_readonly.sql')
+    const paddleRows = paddle.stdout.trim().split(/\r?\n/).filter(Boolean)
+    const paddleValues = paddleRows.length === 1 ? paddleRows[0].split(',') : []
+    if (paddle.code === 0 && paddleValues.length === 7 && paddleValues.every((value) => value === 't')) {
+      pass('Live Paddle USD provider/settlement/index/role migrations verified')
+    } else {
+      block('Live Paddle USD schema, service role or idempotency protections are not deployed')
+    }
+  }
   const rows = query.stdout.trim().split(/\r?\n/).filter(Boolean)
   const fields = rows.length === 1 ? rows[0].split(',') : []
   if (query.code === 0 && fields.length === 11 && fields.every((value) => value === 't')) {
