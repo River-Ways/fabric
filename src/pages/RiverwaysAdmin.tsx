@@ -41,19 +41,20 @@ function GlobalSearchBox() {
   const requestId = useRef(0)
 
   const run = async () => {
-    const query = q.trim()
     const id = ++requestId.current
-    if (!query) { setRes(null); setSearchError(''); return }
+    const query = q.trim()
+    if (!query) { setRes(null); setSearchError(''); setBusy(false); return }
     setBusy(true)
     setSearchError('')
+    setRes(null)
     try {
       const result = await globalSearch(query)
-      if (id !== requestId.current) return
-      setRes(result)
+      if (id === requestId.current) setRes(result)
     } catch {
-      if (id !== requestId.current) return
-      setRes(null)
-      setSearchError('Search is temporarily unavailable. Please try again.')
+      if (id === requestId.current) {
+        setRes(null)
+        setSearchError('Search is temporarily unavailable. Please try again.')
+      }
     } finally {
       if (id === requestId.current) setBusy(false)
     }
@@ -74,7 +75,7 @@ function GlobalSearchBox() {
           {busy ? 'Searching…' : 'Search'}
         </button>
       </div>
-      {searchError && <p role="alert" className="mt-2 text-sm text-rose-300">{searchError}</p>}
+      {searchError && <p role="alert" className="mt-2 text-sm text-amber-300">{searchError}</p>}
       {res && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-slate-900 p-4 shadow-2xl" role="status" aria-live="polite">
           {!hasResults && <p className="text-sm text-slate-500">No matches across users, organizations, RPCs, incidents or events.</p>}
@@ -141,11 +142,21 @@ export default function RiverwaysAdmin() {
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
   if (error) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><AlertTriangle className="mx-auto mb-4 text-amber-600" size={40}/><h1 className="text-xl font-semibold">Command center unavailable</h1><p className="mt-2 text-sm text-slate-500">{error}</p><button onClick={() => void load()} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white"><RefreshCw size={16}/> Retry</button></div></div>
-  if (authorized !== true) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
+if (authorized !== true) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
 
-  const d = overview?.dependencies
-  // Unknown is not healthy: never show a green health state before dependencies resolve.
-  const healthState = !d || d.total === 0 ? 'unknown' : d.healthy === d.total ? 'healthy' : 'degraded'
+  const d = overview
+  // Unknown is not healthy: never show a green health state before the overview resolves.
+  // Reads the canonical RPC fields (integrations_ok/integrations_total/open_incidents).
+  const healthState = !d || d.integrations_total === 0
+    ? 'unknown'
+    : d.integrations_ok === d.integrations_total && d.open_incidents === 0
+      ? 'healthy'
+      : 'degraded'
+  const healthLabel = healthState === 'healthy'
+    ? 'Platform healthy'
+    : healthState === 'degraded'
+      ? `Platform degraded · ${d!.integrations_ok}/${d!.integrations_total} integrations healthy${d!.open_incidents > 0 ? ` · ${d!.open_incidents} open incidents` : ''}`
+      : 'Platform health unverified'
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -172,7 +183,7 @@ export default function RiverwaysAdmin() {
             </div>
             <div role="status" aria-live="polite" className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${healthState === 'healthy' ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : healthState === 'degraded' ? 'border-amber-400/20 bg-amber-400/10 text-amber-300' : 'border-slate-400/20 bg-slate-400/10 text-slate-300'}`}>
               <HeartPulse size={15} />
-              {healthState === 'healthy' ? 'Platform healthy' : healthState === 'degraded' ? `Platform degraded · ${d!.healthy}/${d!.total} healthy` : 'Platform health unknown'}
+              {healthLabel}
             </div>
           </div>
         </div>
