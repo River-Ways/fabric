@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
 
   const { data: membership, error: membershipError } = await admin.from('staff')
     .select('id').eq('user_id', user.id).eq('business_id', ledger.business_id)
-    .eq('active', true).limit(1)
+    .eq('active', true).eq('is_active', true).limit(1)
   if (membershipError) return json({ error: 'Membership verification unavailable' }, 503, origin)
   if (!membership?.length) return json({ error: 'Not authorized' }, 403, origin)
 
