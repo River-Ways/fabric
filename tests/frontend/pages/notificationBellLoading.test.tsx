@@ -31,7 +31,15 @@ vi.mock('../../../src/lib/supabase', () => {
       from: () => chain,
       channel: (...args: unknown[]) => {
         mocks.channel(...args)
-        return { on: () => ({ subscribe: () => undefined }) }
+        // supabase-js RealtimeChannel.on() is CHAINABLE: the bell registers one
+        // subscription per recipient addressing style (staff_id, then user_id).
+        // A mock whose on() returns a bare { subscribe } makes the second .on()
+        // a TypeError, which is a mock defect, not a product one.
+        const channel = {
+          on: () => channel,
+          subscribe: () => channel,
+        }
+        return channel
       },
       removeChannel: () => undefined,
     },

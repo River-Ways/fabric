@@ -233,6 +233,10 @@ export default function NotificationBell() {
 
   const markAsRead = useCallback(async (id: string) => {
     if (!recipientFilter) return
+    // Clicking an already-read row must not write again (it is a navigation,
+    // not a state change). Only consider rows owned by the active recipient.
+    const ownedRows = notificationsOwner === activeRecipientKey ? notifications : []
+    if (!ownedRows.some((n) => n.id === id && !n.is_read)) return
     const version = requestVersion.current
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
     try {
@@ -248,7 +252,7 @@ export default function NotificationBell() {
         setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
       }
     }
-  }, [recipientFilter])
+  }, [recipientFilter, notifications, notificationsOwner, activeRecipientKey])
 
   const markAllAsRead = useCallback(async () => {
     if (!recipientFilter) return
@@ -287,6 +291,13 @@ export default function NotificationBell() {
   // Never render another account's cached rows.
   const visibleNotifications = notificationsOwner === activeRecipientKey ? notifications : []
   const unreadCount = visibleNotifications.filter((n) => !n.is_read).length
+
+  // notification.link is database-supplied. Only a same-origin application
+  // route may be followed: an absolute URL (or a protocol-relative //host) must
+  // never become a <Link>, or a crafted notification could navigate a user off
+  // Avenize. Rejected links render as plain, non-navigating rows.
+  const isInternalLink = (link: string | null | undefined): link is string =>
+    !!link && link.startsWith('/') && !link.startsWith('//')
 
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
@@ -362,7 +373,7 @@ export default function NotificationBell() {
                     <button onClick={(e) => { e.stopPropagation(); dismissNotification(notification.id) }} className="p-1 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"><X size={14} className="text-black/30" /></button>
                   </>
                 )
-                return notification.link ? (
+                return isInternalLink(notification.link) ? (
                   <Link key={notification.id} to={notification.link} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
                 ) : (
                   <div key={notification.id} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</div>

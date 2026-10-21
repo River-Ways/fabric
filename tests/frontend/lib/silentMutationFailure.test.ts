@@ -119,9 +119,15 @@ describe('no mutation reports success it did not verify', () => {
     for (const fn of ['async function markAsRead', 'async function markAllAsRead', 'async function deleteNotification']) {
       const at = src.indexOf(fn)
       expect(at, `${fn} must exist`).toBeGreaterThan(-1)
-      const body = src.slice(at, at + 600)
+      // Bound the body by the NEXT top-level declaration rather than a fixed
+      // character window: a window silently passes when the reload merely falls
+      // outside it, which is the opposite of what this test is checking.
+      const rest = src.slice(at + fn.length)
+      const nextDecl = rest.search(/\n  (?:async function|function|const|useEffect)/)
+      const body = nextDecl === -1 ? rest : rest.slice(0, nextDecl)
       expect(body).toMatch(/const \{ error \} = await supabase/)
       // The reload must not run unconditionally after a failure.
+      expect(body.indexOf('if (error)')).toBeGreaterThan(-1)
       expect(body.indexOf('if (error)')).toBeLessThan(body.indexOf('loadNotifications()'))
       expect(body).toMatch(/setActionError/)
     }
