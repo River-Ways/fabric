@@ -166,6 +166,7 @@ export default function CRM() {
       setShowAddDeal(false)
       showToast('Deal created!', 'success')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error creating deal:', error)
       showToast('Failed to create deal', 'error')
     }
@@ -191,6 +192,7 @@ export default function CRM() {
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error updating deal:', error)
       showToast('Failed to update deal', 'error')
     }
@@ -209,6 +211,7 @@ export default function CRM() {
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error deleting deal:', error)
       showToast('Failed to delete deal', 'error')
     }
@@ -236,6 +239,7 @@ export default function CRM() {
       setShowAddContact(false)
       showToast('Contact created!', 'success')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error creating contact:', error)
       showToast('Failed to create contact', 'error')
     }
