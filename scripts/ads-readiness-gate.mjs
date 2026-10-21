@@ -51,6 +51,51 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+// Check the real Supabase production database, never a disposable CI database.
+// A repository checkbox or environment variable claiming "ready" is not proof.
+async function verifyLiveDatabase() {
+  const host = process.env.ADS_PRODUCTION_PGHOST || ''
+  const user = process.env.ADS_PRODUCTION_PGUSER || ''
+  const password = process.env.ADS_PRODUCTION_PGPASSWORD || ''
+  const database = process.env.ADS_PRODUCTION_PGDATABASE || ''
+  if (!host || !user || !password || !database) {
+    block('Production DB readiness proof missing: read-only PG connection is required')
+    return
+  }
+  if (!(host.endsWith('.supabase.co') || host.endsWith('.pooler.supabase.com'))) {
+    fail('Production DB proof must target Supabase, never CI localhost')
+    return
+  }
+  const query = await new Promise((resolve) => {
+    const child = spawn('psql', [
+      '-X', '-At', '-F', ',', '-v', 'ON_ERROR_STOP=1',
+      '-f', 'tests/database/09_ads_live_readiness_readonly.sql',
+    ], {
+      timeout: 15000,
+      env: {
+        ...process.env,
+        PGHOST: host,
+        PGPORT: process.env.ADS_PRODUCTION_PGPORT || '5432',
+        PGUSER: user,
+        PGPASSWORD: password,
+        PGDATABASE: database,
+        PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=10000',
+      },
+    })
+    let stdout = ''
+    child.stdout.on('data', (chunk) => { stdout += chunk.toString() })
+    child.on('error', () => resolve({ code: 127, stdout: '' }))
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout }))
+  })
+  const rows = query.stdout.trim().split(/\r?\n/).filter(Boolean)
+  const fields = rows.length === 1 ? rows[0].split(',') : []
+  if (query.code === 0 && fields.length === 11 && fields.every((value) => value === 't')) {
+    pass('Live Supabase migrations, payment RPC privileges and frontend error ingest verified')
+  } else {
+    block('Production database still lacks required migrations, RPC permissions or error-ingest safeguards')
+  }
+}
+
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -99,6 +144,8 @@ if (process.env.ADS_SKIP_LIVE === '1') {
     fail('Live Cloudflare HTTP verification failed against production')
   }
 }
+await verifyLiveDatabase()
+
 // Ad certification must cover every checkout currency that will be targeted.
 // NGN uses Paystack; USD uses Paddle. A successful NGN checkout does NOT
 // certify the globally advertised USD checkout. For a regional-only launch,
