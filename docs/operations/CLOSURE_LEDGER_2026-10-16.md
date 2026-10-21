@@ -40,6 +40,30 @@ Cross-references updated: ledger sections CL-19/20/21, the release-blocker list,
 and the CL-12 consequence note. `AGENTS.md` line ~6449 retains the historical
 "CL-15" wording as a dated session record and is deliberately not rewritten.
 
+### Second collision — 2026-10-21, resolved by the same rule
+
+The 2026-10-21 chain-defect sections were written against a stale reading of the
+table and *reused* CL-22…CL-27, which the table had already assigned (2026-10-19,
+`f9648a80`, "self-hosted certification workstream") to a different workstream.
+Both sets were on `main`. This is exactly the collision the mapping table was
+created to prevent, so it is resolved the same way: the **table is canonical**,
+and the later-assigned section set is renumbered.
+
+| Old label (section, 2026-10-21) | New ID | Item |
+|---------------------------------|--------|------|
+| CL-22 | **CL-31** | Three branch-introduced migration defects broke the fresh-DB chain |
+| CL-23 | **CL-32** | CL-21's closure depended on a migration that could never have applied |
+| CL-24 | **CL-33** | GitHub Actions: zero jobs executed (no runner allocated) |
+| CL-25 | **CL-34** | PR #478 is superseded |
+| CL-26 | **CL-35** | The reviewed set leaves the export boundary open (storage half) |
+| CL-27 | **CL-36** | `tests/database/40_export_runtime_context.sql` could never pass |
+
+The certification rows CL-22…CL-27 in the table are therefore **unchanged and
+canonical**. CL-28/CL-29/CL-30 were unique to the later region and are unaffected.
+Verified mechanically: no ID appears in both the table region and the section
+region, and every ID has exactly one defining heading (qualified sub-headings
+such as "negative control" and "re-confirmed" repeat an ID deliberately).
+
 ## Closure table
 
 | ID | Severity | Item | State | Evidence |
@@ -700,9 +724,9 @@ against evidence from the live systems.
 ## Update 2026-10-17 — migration-chain defects closed; CL-21 prerequisite proven
 
 Branch `integrate/pre-ads-closure`, HEAD `f5a058fe`. No production contact
-(production write freeze held). New items CL-22..CL-25.
+(production write freeze held). New items CL-31..CL-34.
 
-### CL-22 (P1) — three branch-introduced migration defects broke the fresh-DB chain
+### CL-31 (P1) — three branch-introduced migration defects broke the fresh-DB chain
 
 Running the chain against an **empty** database — rather than trusting the merge
 result — found three defects. The apply baseline is **zero** known failures, so
@@ -735,7 +759,7 @@ Commits `33e0c86a` (fixes) + `f5a058fe` (convergence re-pin).
 - `npm run security:all` → exit 0 (ASAL-5 PASS + 6 entrypoint audits)
 - `scripts/check_edge_functions.sh` (deno 2.9.7) → PASS, 21 tests
 
-### CL-23 (P1) — CL-21's closure depended on a migration that could never have applied
+### CL-32 (P1) — CL-21's closure depended on a migration that could never have applied
 
 **This is the material finding.** CL-21 records that the scoped-export route is
 open in production because the `data_exports` INSERT gate "comes from the closure
@@ -765,18 +789,18 @@ record`, `staff cannot create an export record attributed to the owner`,
 `staff cannot create an export record for another business`,
 `unknown entity types fail closed`.
 
-**State:** CL-23 IMPLEMENTED + TESTED (fresh-DB, local). Not MERGED to `main`,
+**State:** CL-32 IMPLEMENTED + TESTED (fresh-DB, local). Not MERGED to `main`,
 not DEPLOYED — production is frozen for this task. CL-12 remains the carrier:
 applying the repaired reviewed set is what closes CL-21.
 
-### CL-24 (P1) — GitHub Actions: zero jobs executed (re-confirmed from allocation evidence)
+### CL-33 (P1) — GitHub Actions: zero jobs executed (re-confirmed from allocation evidence)
 
 Re-confirmed for this branch: 19 runs / 55 jobs, **every** job `runner_id=0`,
 `steps=0`; 50 no-runner + 5 skipped = **0 jobs executed**. Failure occurs before
 runner allocation, so no CI failure here is a code signal. Consistent with
 CL-13's account-level diagnosis; the local gate matrix above stands in its place.
 
-### CL-25 (P2) — PR #478 is superseded, and the reason is now specific
+### CL-34 (P2) — PR #478 is superseded, and the reason is now specific
 
 CL-15a already records #478 as superseded. Independent inspection confirms it and
 adds the mechanism, which is worth recording so the branch is not revisited:
@@ -816,7 +840,7 @@ under the freeze, and the CI allowance remains exhausted. The code side is
 materially stronger than the merged base: the chain now applies 479/479 from
 empty, and the migration that closes CL-21 is repairable and proven.
 
-### CL-23 negative control (why db:30 is trustworthy)
+### CL-32 negative control (why db:30 is trustworthy)
 
 A passing suite proves nothing if it would pass with the defect present. Verified
 by removing the gate and re-running:
@@ -832,14 +856,14 @@ by removing the gate and re-running:
 So the suite detects exactly the state CL-21 describes, and the migration
 re-establishes the gate on an already-migrated database.
 
-## Update 2026-10-16 — CL-26: the reviewed set did not close CL-21 (storage half)
+## Update 2026-10-16 — CL-35: the reviewed set did not close CL-21 (storage half)
 
 Priority #2/#3 of the checkpoint (production-equivalent rehearsal; export
-enforcement) produced a **material correction to CL-23's conclusion**.
+enforcement) produced a **material correction to CL-32's conclusion**.
 
-### CL-26 (P1) — the reviewed 13-migration set leaves the export boundary open
+### CL-35 (P1) — the reviewed 13-migration set leaves the export boundary open
 
-CL-23 concluded that "applying the repaired reviewed set is what closes CL-21",
+CL-32 concluded that "applying the repaired reviewed set is what closes CL-21",
 proven by `tests/database/30_export_authorization.sql` → exit 0. That suite was
 run against a **fresh, fully-migrated** database. On a database carrying the
 recorded production drift — the state the set is actually applied to — it does
@@ -908,7 +932,7 @@ added, none removed, no plan item lost (15 items before and after):
    **not** a live probe and says so; a fresh `probe_convergence_state.py` run
    must precede any production apply.
 
-### CL-26 negative control (why the strengthened rehearsal is trustworthy)
+### CL-35 negative control (why the strengthened rehearsal is trustworthy)
 
 `CONV_PLAN=/tmp/plan_old13.json bash scripts/rehearse_convergence_upgrade.sh`
 against a fresh postgres:17 chain → **REHEARSAL FAIL, exit 1**, failing exactly:
@@ -922,7 +946,7 @@ FAIL no broad storage export bypass (expected 0, got 1)
 The same script with the corrected 15-set → **REHEARSAL PASS, exit 0** (33
 assertions). The rehearsal detects the defect it exists for.
 
-### Gate table at CL-26
+### Gate table at CL-35
 
 | Gate | Result | Evidence |
 |---|---|---|
@@ -1082,7 +1106,7 @@ column and verb**, and both databases reach an identical posture.
 table a reviewed migration revokes privileges on, pull in the `*closure*`
 migrations that ALSO revoke on that table. Derived from the tree, not hardcoded.
 
-This is **not** the bare table-name matching CL-26 rejected. That rule
+This is **not** the bare table-name matching CL-35 rejected. That rule
 false-positived on `business_branding` because RPC-guard files merely *mention*
 it. This rule requires an actual `REVOKE … ON TABLE <name>` statement, with a
 trailing boundary lookahead so the dynamic
@@ -1106,13 +1130,13 @@ org-unit closure. Plan re-validated; approval snapshot updated (16 migrations).
 | Documentation | **Passed** | this section |
 
 **Advertising gate: unchanged — NO-GO.** CL-12 must apply the corrected
-**16-migration set** (CL-26's 15 plus this closure). Both are rehearsal-proven
+**16-migration set** (CL-35's 15 plus this closure). Both are rehearsal-proven
 against production-equivalent databases.
 
-### CL-27 (P2) — `tests/database/40_export_runtime_context.sql` could never pass
+### CL-36 (P2) — `tests/database/40_export_runtime_context.sql` could never pass
 
 Found while running the full gate with the DB suites enabled (previously
-BLOCKED for a missing `psql`). **Pre-existing, not caused by CL-26:** the suite
+BLOCKED for a missing `psql`). **Pre-existing, not caused by CL-35:** the suite
 fails identically on a pristine full-chain database.
 
 **Root cause.** The fixture creates organizations, businesses and staff, but
@@ -1149,7 +1173,7 @@ insert, using the same shape as 04/43.
 The negative control matters: it proves the suite still fails when the export
 gate is removed, so repairing the fixture did not weaken the test.
 
-### Local gate — full matrix at CL-26/CL-27
+### Local gate — full matrix at CL-35/CL-36
 
 `bash scripts/verify-local-ci.sh --all --with-db` → **RESULT: PASS — every
 executed gate passed. 58/58 PASS, 0 FAIL, 0 BLOCKED.**
@@ -1162,3 +1186,142 @@ suites reported BLOCKED. With both present the gate runs 58 checks including
 Note: `npm i deno` writes `deno` into `package.json`/`package-lock.json`. That
 was reverted — the binary is installed system-wide instead — so the project
 manifest is unchanged by this work.
+
+
+---
+
+## Update 2026-10-21 — CL-29 closed; two more boundary defects found by probing
+
+Continuation under the same production freeze. Two of the three findings below
+were found only because the review re-derived the boundary from the *grants*
+rather than from the migration names — the CL-35/CL-28 pattern applied one layer
+wider (`comment_attachments`) and one layer deeper (the RPC's own retry
+semantics).
+
+### CL-29 (P1) — `comment_attachments` carried a residual `UPDATE` privilege
+
+**Same class as CL-28, for a table no allowlist migration names.**
+`20261008200000_shadowed_schema_column_repair.sql` grants `SELECT, INSERT, DELETE`
+and deliberately omits `UPDATE`. `998_create_all_missing_tables.sql` sorts after
+every timestamped migration and issues a blanket
+`GRANT ... UPDATE ... ON ALL TABLES`, which puts `UPDATE` back on the full chain
+but not on the reviewed convergence set. Measured before the fix — the two
+databases disagreed on the verb:
+
+| Database | `comment_attachments` UPDATE (`authenticated`) |
+|---|---|
+| pristine full chain | `true` (residual, from 998) |
+| reviewed convergence set | `false` |
+
+**Why it is P1 rather than cosmetic.** `UPDATE` is unreachable today: the table
+has read/insert/delete policies and **no update policy**, and no frontend call
+site updates it. But a residual table-level grant is exactly the half of a
+boundary that a future permissive policy silently completes — the same shape
+CL-28 closed for `departments`/`teams`/`announcements`. The fix is a single
+behaviour-neutral `REVOKE` re-asserted in the closure migration so both
+databases converge.
+
+**A wrong first attempt, recorded so it is not repeated.** I also removed
+`business_id` from that insert, mirroring the org-unit change. That was wrong:
+`comment_attachments` has **no trigger deriving `business_id`**, and its RLS
+`WITH CHECK` reads `comment_attachments.business_id` directly. Measured —
+without it, `new row violates row-level security policy for table
+"comment_attachments"`; with it, 1 row. The org-unit tables differ because
+`enforce_tenant_insert_ownership()` overwrites those columns for them.
+**Same shape is not the same behaviour; verify per table, not per pattern.**
+The edit was reverted; only the `REVOKE` was retained.
+
+### CL-30 (P1) — `deactivate_org_unit` reported a false failure on retry
+
+Found by exercising the RPC twice, which the existing suite never did.
+
+**Root cause.** The first body filtered the `UPDATE` on
+`COALESCE(is_active, true)` and raised
+`Organizational unit not found in your business.` when zero rows changed — the
+*same* message it raises for a foreign id. A retry after a dropped connection,
+or a double-tap, therefore reported a **false failure for an action that had
+already succeeded**: `Departments.tsx` would show "Failed to delete team" for a
+team that was in fact retired.
+
+**Fix.** The tenant boundary no longer depends on that message. The body reads
+the row once, scoped by `id AND business_id`, and raises only when that read is
+NULL — which is exactly the case for a missing row and a foreign row alike, so
+the two remain indistinguishable and the cross-tenant oracle stays closed. It
+then retires only when currently active and reports `changed: v_updated > 0`.
+
+**Verified on both databases** as the business owner:
+
+| Call | Result |
+|---|---|
+| first call | `changed: true, deactivated: true`, `is_active=false` |
+| retry after the retire committed | `changed: false, deactivated: true` — **no error** |
+| foreign id | `P0002 Organizational unit not found in your business.` |
+| missing id | `P0002 Organizational unit not found in your business.` (identical) |
+
+`tests/database/37` gains three assertions (retry reports `deactivated=true`;
+retry reports `changed=false`; foreign and missing ids raise the same `P0002`).
+**Negative control:** restoring the old non-idempotent body fails the suite at
+exactly the retry assertion (`ERROR: Organizational unit not found in your
+business.`, exit 3) — the test detects the defect it exists for. 17 `ok`,
+0 failures, on both databases.
+
+### Also verified, no change needed
+
+- `anon` holds no `EXECUTE` on `deactivate_org_unit`; plain `staff` is refused
+  (`42501 Not authorized`); a cross-tenant owner is refused
+  (`P0002 not found in your business`); an unknown `unit_type` is refused
+  (`22023`).
+- `deactivate_org_unit` is idempotent as a *statement*: applied three times to
+  a migrated database, 0 errors each.
+- The column-scoped insert boundary is correct and was initially mistaken for a
+  defect: `INSERT` on `departments` is `false` **at table level** and granted
+  per column (`name, code, color, parent_id, description`). `id`, `business_id`
+  and `is_active` are server-managed, so a client fixture naming `id` is
+  correctly refused (`permission denied for table departments`). The app's real
+  insert shape (no `id`, no `business_id`) succeeds and derives both.
+
+### Gate result at CL-29/CL-30
+
+| Check | Result |
+|---|---|
+| `bash scripts/verify-local-ci.sh --all --with-db` | **58/58 PASS, 0 FAIL, 0 BLOCKED** (incl. `db:37`) |
+| `test_convergence_guards.sh` | **23/23 pass** |
+| `avenize:governance :contracts` | **100% (10/10), RELEASE APPROVED, P0-P4=0** |
+| `tsc -b --noEmit` | clean |
+| Contract manifest regeneration | byte-identical ×2 (deterministic) |
+| CL-29/CL-30 posture, both databases | identical (`UPDATE=false`, `is_active` write `false`, `business_id` insert `false`) |
+
+### CL-33 (P1) re-confirmed — GitHub Actions still allocates no runner
+
+Re-measured today from **allocation evidence**, not run conclusions, across the
+50 most recent workflow runs:
+
+| Measure | Value |
+|---|---|
+| runs scanned | 50 |
+| jobs | 125 |
+| jobs that obtained a runner (`runner_id > 0`) | **0** |
+| jobs with zero executed steps | 125 |
+
+Every job reports `runner_id: 0`, `runner_name: ""`, `steps: 0`, completing in
+~3–7 s with `conclusion: failure` — failure **before runner allocation**, so the
+UI's red is indistinguishable from a real test failure. The billing and
+permissions endpoints return `403 Resource not accessible by integration` to the
+repository token, so the quota state itself is not readable from here.
+**Owner action:** Settings → Billing and plans → confirm the Actions spending
+limit/quota. Local verification (`verify-local-ci.sh`) is the standing
+substitute and is what every claim above rests on.
+
+### Updated release status
+
+**BLOCKED — advertising NO-GO.** Unchanged and for an unchanged reason: the
+production freeze prevents deployment, so the Deployment and Production gates
+remain BLOCKED by definition. The code-side set that would clear them is now
+**16 migrations** (CL-35's 15 plus the org-unit/`comment_attachments` closure),
+rehearsal-proven against production-equivalent databases.
+
+The single smallest action that moves the needle remains **CL-12** — apply the
+corrected 16-migration set to production through the authorised change process,
+then re-run `scripts/verify-production.sh` and
+`scripts/verify_production_columns.py`.
+
