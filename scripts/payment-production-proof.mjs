@@ -113,6 +113,7 @@ async function main(){
       await sleep(5000)
     }
     if(!verified)throw Error(`${PROVIDER} verification did not reach success before timeout`)
+    if(verdict?.providerMode!=='live')throw Error('Live provider billing credentials must be used; sandbox/test payments cannot certify ads')
     const status=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'status'})})
     if(!status.response.ok)throw Error('Could not read canonical subscription/payment status: '+JSON.stringify(status.body))
     const sub=status.body?.subscription
