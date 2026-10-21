@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
@@ -37,12 +37,26 @@ function GlobalSearchBox() {
   const [q, setQ] = useState('')
   const [res, setRes] = useState<GlobalSearchResult | null>(null)
   const [busy, setBusy] = useState(false)
+  const [searchError, setSearchError] = useState('')
+  const requestId = useRef(0)
 
   const run = async () => {
-    if (!q.trim()) { setRes(null); return }
+    const query = q.trim()
+    const id = ++requestId.current
+    if (!query) { setRes(null); setSearchError(''); return }
     setBusy(true)
-    setRes(await globalSearch(q.trim()))
-    setBusy(false)
+    setSearchError('')
+    try {
+      const result = await globalSearch(query)
+      if (id !== requestId.current) return
+      setRes(result)
+    } catch {
+      if (id !== requestId.current) return
+      setRes(null)
+      setSearchError('Search is temporarily unavailable. Please try again.')
+    } finally {
+      if (id === requestId.current) setBusy(false)
+    }
   }
 
   const hasResults = res && (res.users.length + res.organizations.length + res.events.length + res.incidents.length + res.rpcs.length) > 0
@@ -52,7 +66,7 @@ function GlobalSearchBox() {
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
-          <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && void run()}
+          <input aria-label="Search platform users, organizations, functions, incidents and events" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && void run()}
             placeholder="Search users, organizations, RPCs, incidents, events…"
             className="w-full rounded-xl border border-white/10 bg-slate-900 py-2.5 pl-10 pr-4 text-sm text-slate-200 placeholder:text-slate-600" />
         </div>
@@ -60,8 +74,9 @@ function GlobalSearchBox() {
           {busy ? 'Searching…' : 'Search'}
         </button>
       </div>
+      {searchError && <p role="alert" className="mt-2 text-sm text-rose-300">{searchError}</p>}
       {res && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-slate-900 p-4 shadow-2xl">
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-slate-900 p-4 shadow-2xl" role="status" aria-live="polite">
           {!hasResults && <p className="text-sm text-slate-500">No matches across users, organizations, RPCs, incidents or events.</p>}
           {res.users.length > 0 && (
             <div className="mb-3"><div className="mb-1 text-xs uppercase tracking-wider text-slate-500">Users</div>
@@ -93,27 +108,44 @@ export default function RiverwaysAdmin() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<TabKey>('activity')
+  const loadSequence = useRef(0)
 
   const load = async () => {
-    setLoading(true); setError('')
+    const sequence = ++loadSequence.current
+    setLoading(true)
+    setError('')
     try {
       const ok = await isRiverwaysAdmin()
+      if (sequence !== loadSequence.current) return
       setAuthorized(ok)
-      if (!ok) return
-      setOverview(await getRiverwaysAdminOverview())
+      if (!ok) {
+        setOverview(null)
+        return
+      }
+      const nextOverview = await getRiverwaysAdminOverview()
+      if (sequence === loadSequence.current) setOverview(nextOverview)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to load Riverways Admin')
-    } finally { setLoading(false) }
+      if (sequence === loadSequence.current) {
+        setError(e instanceof Error ? e.message : 'Unable to load Riverways Admin')
+        setOverview(null)
+      }
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false)
+    }
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    void load()
+    return () => { loadSequence.current += 1 }
+  }, [])
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
-  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
   if (error) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><AlertTriangle className="mx-auto mb-4 text-amber-600" size={40}/><h1 className="text-xl font-semibold">Command center unavailable</h1><p className="mt-2 text-sm text-slate-500">{error}</p><button onClick={() => void load()} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white"><RefreshCw size={16}/> Retry</button></div></div>
+  if (authorized !== true) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
 
   const d = overview?.dependencies
-  const healthy = d ? d.total > 0 && d.healthy === d.total : true
+  // Unknown is not healthy: never show a green health state before dependencies resolve.
+  const healthState = !d || d.total === 0 ? 'unknown' : d.healthy === d.total ? 'healthy' : 'degraded'
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -129,16 +161,18 @@ export default function RiverwaysAdmin() {
               {(['operations','governance'] as Section[]).map(s => (
                 <button
                   key={s}
+                  type="button"
+                  aria-pressed={section === s}
                   onClick={() => { setSection(s); if (s === 'governance') setTab('governance'); if (s === 'operations') setTab('activity') }}
-                  className={`px-3 py-1 rounded-full capitalize ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
+                  className={`px-3 py-1 rounded-full capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
                 >
                   {s}
                 </button>
               ))}
             </div>
-            <div className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${healthy ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/20 bg-amber-400/10 text-amber-300'}`}>
+            <div role="status" aria-live="polite" className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${healthState === 'healthy' ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : healthState === 'degraded' ? 'border-amber-400/20 bg-amber-400/10 text-amber-300' : 'border-slate-400/20 bg-slate-400/10 text-slate-300'}`}>
               <HeartPulse size={15} />
-              {d ? `Platform ${healthy ? 'healthy' : `${d.healthy}/${d.total} healthy`}` : 'Platform status loading'}
+              {healthState === 'healthy' ? 'Platform healthy' : healthState === 'degraded' ? `Platform degraded · ${d!.healthy}/${d!.total} healthy` : 'Platform health unknown'}
             </div>
           </div>
         </div>
@@ -149,8 +183,8 @@ export default function RiverwaysAdmin() {
         <nav className="border-b border-white/10 px-6">
           <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto py-2">
             {TABS.map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => setTab(key)}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm ${tab === key ? 'bg-white text-slate-950 font-medium' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'}`}>
+              <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${tab === key ? 'bg-white text-slate-950 font-medium' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'}`}>
                 <Icon size={15} /> {label}
               </button>
             ))}
