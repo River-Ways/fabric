@@ -7,6 +7,10 @@ describe('CRM mutation scope', () => {
     expect(source).toContain(".eq('id', deal.id).eq('business_id', bid)")
     expect(source).toContain(".delete().eq('id', id).eq('business_id', bid)")
   })
+  it('ignores mutation responses after a workspace switch', () => {
+    expect(source).toContain('currentWorkspaceRef.current = bid')
+    expect(source).toContain('if (mutationWorkspace !== currentWorkspaceRef.current) return')
+  })
   it('checks permissions before mutation', () => {
     expect(source).toContain('if (!canCreateDeal || !bid) return')
     expect(source).toContain('if (!canDeleteDeal || !bid || !deals.some(')
