@@ -86,6 +86,12 @@ export default function CRM() {
   currentWorkspaceRef.current = bid
 
   useEffect(() => {
+    // Clear previous workspace data and open editors before fetching the next tenant.
+    setDeals([])
+    setContacts([])
+    setEditingDeal(null)
+    setShowAddDeal(false)
+    setShowAddContact(false)
     if (bid) {
       void loadData()
     } else if (!businessLoading) {
@@ -96,6 +102,7 @@ export default function CRM() {
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
     }
+    return () => { loadRequestId.current += 1 }
   }, [bid, businessLoading])
 
   const loadData = async () => {
