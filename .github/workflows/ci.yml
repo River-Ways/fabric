@@ -355,6 +355,20 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # Browser-executable SECURITY DEFINER RPCs are the escalation surface: a
+      # settlement or admin function granted to authenticated is reachable from
+      # any signed-in session. The suite proves denial for the three settlement
+      # RPCs and the revoked admin helpers; the gate proves it for every
+      # function the deny list declares, so a later migration cannot quietly
+      # re-grant one. Both read the live database, not the migration text.
+      - name: Function privilege closure (settlement RPCs and admin helpers)
+        env:
+          PGPASSWORD: postgres
+          AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_function_privilege_closure.sql
+          python3 scripts/check_function_privilege_closure.py
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
