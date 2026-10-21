@@ -10,7 +10,9 @@ describe('production crash and tenant-switch regressions', () => {
     const src = read('src/pages/CRM.tsx')
     expect(src).toMatch(/if \(dealsResult\.error\) throw/)
     expect(src).toMatch(/if \(contactsResult\.error\) throw/)
-    expect(src).toMatch(/finally \{\s*if \(requestId === loadRequestId\.current\) setLoading\(false\)/)
+    // The finally must also be workspace-aware, so a load that resolves after a
+    // tenant switch cannot clear the loading state of the new workspace.
+    expect(src).toMatch(/finally \{\s*if \(requestId === loadRequestId\.current && activeBusinessRef\.current === businessId\) setLoading\(false\)/)
     expect(src).toMatch(/setLoadError\('We could not load your CRM data\. Please try again\.'/)
     expect(src).toMatch(/requestId !== loadRequestId\.current/)
   })

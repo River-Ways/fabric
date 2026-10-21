@@ -51,7 +51,9 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/setSaveError/)
     const save = src.slice(src.indexOf('async function save()'))
     const fn = save.slice(0, save.indexOf('\n  }\n'))
-    expect(fn).toMatch(/const \{ error \} = await supabase/)
+    // The save now verifies the write landed via maybeSingle() null, so the
+    // destructured result carries both data and error.
+    expect(fn).toMatch(/const \{ data: savedProfile, error \} = await supabase/)
     // setEditing(null) closes the editor — it must not run on failure.
     expect(fn.indexOf('if (error)')).toBeLessThan(fn.indexOf('setEditing(null)'))
   })

@@ -58,6 +58,14 @@ describe('goods receipt integrity contract', () => {
     expect(accessMigration).toContain('FOR SELECT')
     expect(accessMigration).toContain('DROP POLICY IF EXISTS "grl_business_all" ON public.goods_receipt_lines')
     expect(accessMigration).toContain('No INSERT/UPDATE/DELETE policies are defined for authenticated users')
-    expect(accessMigration).not.toContain('FOR ALL')
+    // Check EXECUTABLE SQL: the migration's own header comment explains which
+    // FOR ALL policies it removed, so a raw not.toContain() fails on a correct
+    // migration. Every real policy must be FOR SELECT only.
+    const accessSql = accessMigration
+      .split('\n')
+      .map((line) => line.replace(/--.*$/, ''))
+      .join('\n')
+    expect(accessSql).not.toContain('FOR ALL')
+    expect(accessSql.match(/FOR SELECT/g)?.length).toBe(2)
   })
 })
