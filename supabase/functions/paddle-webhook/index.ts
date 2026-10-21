@@ -61,6 +61,11 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!secret || !supabaseUrl || !serviceKey) return json({ error: 'Webhook unavailable' }, 503)
+  const paddleMode = String(Deno.env.get('PADDLE_ENVIRONMENT') || 'sandbox').toLowerCase()
+  const appUrl = (Deno.env.get('APP_URL') || 'https://app.avenize.com').replace(/\/$/, '')
+  if (appUrl === 'https://app.avenize.com' && paddleMode !== 'production') {
+    return json({ error: 'Live USD settlement is not configured' }, 503)
+  }
 
   if (Number(req.headers.get('content-length') || 0) > 262144) return json({ error: 'Payload too large' }, 413)
   const raw = await req.text()
