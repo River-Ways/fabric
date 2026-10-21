@@ -101,27 +101,30 @@ export default function GlobalStructureSection() {
     // This read controls which management actions are presented. A failed
     // membership lookup must not be silently treated as an ordinary member:
     // surface the failure and keep the management controls unavailable.
-    if (!session?.user?.id) {
+    if (session?.user?.id) {
+      const { data: membership, error: membershipError } = await supabase
+        .from('organization_memberships')
+        .select('role')
+        .eq('organization_id', business.organization_id)
+        .eq('user_id', session.user.id)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (sequence !== loadSequence.current) return
+      // Fail closed on a MISSING row as well as an errored query: an absent
+      // membership must not be silently downgraded to "member with no role".
+      if (membershipError || !membership) {
+        setMembershipRole(null)
+        setError(membershipError?.message ?? 'Your organization membership could not be verified. Please retry.')
+        setLoading(false)
+        return
+      }
+      setMembershipRole(membership.role)
+    } else {
       setMembershipRole(null)
-      setError('Your sign-in could not be verified. Please sign in again to manage global structure.')
+      setError('Please sign in to verify your organization access.')
       setLoading(false)
       return
     }
-    const { data: membership, error: membershipError } = await supabase
-      .from('organization_memberships')
-      .select('role')
-      .eq('organization_id', business.organization_id)
-      .eq('user_id', session.user.id)
-      .eq('is_active', true)
-      .maybeSingle()
-    if (sequence !== loadSequence.current) return
-    if (membershipError) {
-      setMembershipRole(null)
-      setError('We could not verify your organization role. No management actions are available. Please retry.')
-      setLoading(false)
-      return
-    }
-    setMembershipRole(membership?.role ?? null)
     const [legalEntitiesResult, unitsResult, consolidationResult, metricsResult] = await Promise.all([
       supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
       supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
