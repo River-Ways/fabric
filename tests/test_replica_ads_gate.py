@@ -55,6 +55,10 @@ class ReplicaGateTests(unittest.TestCase):
         self.assertEqual(by_path["/app/crm"]["module"], "crm")
         self.assertEqual(by_path["/app/crm"]["priority"], "must")
 
+    def test_missing_evidence_field_is_no_go(self):
+        rows = [{"route": "/app/crm", "priority": "must", "status": "verified"}]
+        self.assertEqual(module.evaluate(rows)["ads_gate"], "NO-GO")
+
     def test_empty_inventory_is_no_go(self):
         self.assertEqual(module.evaluate([])["ads_gate"], "NO-GO")
 
