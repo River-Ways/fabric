@@ -30,6 +30,19 @@ class ReplicaGateTests(unittest.TestCase):
         self.assertEqual(rows[0]["priority"], "should")
         self.assertIn("Redirect only", rows[0]["notes"])
 
+    def test_critical_payment_and_authorization_routes(self):
+        src = '\n'.join(
+            '<Route path="/app/%s" element={<Page />} />' % name
+            for name in ("payments", "payroll", "onboarding", "organization", "export", "audit-log")
+        )
+        rows = module.inventory(src)
+        self.assertEqual(len(rows), 6)
+        self.assertTrue(all(row["priority"] == "must" for row in rows))
+
+    def test_substring_does_not_create_false_criticality(self):
+        rows = module.inventory('<Route path="/public/crmish" element={<Page />} />')
+        self.assertEqual(rows[0]["priority"], "should")
+
     def test_empty_inventory_is_no_go(self):
         self.assertEqual(module.evaluate([])["ads_gate"], "NO-GO")
 
