@@ -160,6 +160,7 @@ export default function CRM() {
   }
 
   const updateDeal = async (deal: Deal) => {
+    const mutationWorkspace = bid
     if (!canCreateDeal || !bid || deal.business_id !== bid || !deals.some(d => d.id === deal.id && d.business_id === bid)) return
     try {
       const { error } = await supabase.from('deals').update({
@@ -172,6 +173,7 @@ export default function CRM() {
         notes: deal.notes,
       }).eq('id', deal.id).eq('business_id', bid)
       if (error) throw error
+      if (mutationWorkspace !== activeBusinessId) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
@@ -182,11 +184,13 @@ export default function CRM() {
   }
 
   const deleteDeal = async (id: string) => {
+    const mutationWorkspace = bid
     if (!canDeleteDeal || !bid || !deals.some(deal => deal.id === id && deal.business_id === bid)) return
     if (!confirm('Delete this deal?')) return
     try {
       const { error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid)
       if (error) throw error
+      if (mutationWorkspace !== activeBusinessId) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
