@@ -696,3 +696,122 @@ against evidence from the live systems.
 |---|---|---|---|
 | `SUPABASE_DB_URL` unavailable (CL-12) | Reviewed 13-migration set + fail-closed apply script; rehearsal recovers all drift from a simulated production shape; full chain 466/466 | Provide the connection string and run the runbook: back up, then `plan_migration_convergence.py`, then `apply_convergence_plan.sh` | 8 objects + 16 columns missing in prod; `save_meeting_decision` overload can make a named-arg call ambiguous. Do NOT run `apply_migrations_live.sh` unchanged (proven to abort on `zzzaaa_demand_capture.sql`) |
 | MaxKB oracle config (CL-14) | Adapter shipped, guarded, optional | Configure oracle + secrets, or leave disabled | None — optional, no consumer |
+
+## Update 2026-10-17 — migration-chain defects closed; CL-21 prerequisite proven
+
+Branch `integrate/pre-ads-closure`, HEAD `f5a058fe`. No production contact
+(production write freeze held). New items CL-22..CL-25.
+
+### CL-22 (P1) — three branch-introduced migration defects broke the fresh-DB chain
+
+Running the chain against an **empty** database — rather than trusting the merge
+result — found three defects. The apply baseline is **zero** known failures, so
+each was a genuine regression introduced on this branch.
+
+| # | File | Defect | Consequence |
+|---|------|--------|-------------|
+| 1 | `20261021002500_invoice_payment_constraint_fix.sql` | `record_invoice_payment` ended with a bare `$function$` and **no terminating semicolon**, so psql folded the following `CREATE` into the same statement (`syntax error at or near "CREATE"`) | **Both** functions in the file failed to create |
+| 2 | `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` | the privilege `REVOKE`/`GRANT` block ran **before** the definitions it referenced, so the file aborted on a fresh DB | The abort discarded every later object **including the `data_exports` RLS policies and `data_exports_default_owner` trigger** — the export authorization the file exists to install was never installed |
+| 3 | `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` | depended on (2) — the 2-arg `can_export_scoped_data` never existed | Cascade from (2) |
+
+**Fix:** corrected the missing semicolon; moved the privilege block to after the
+function definitions (the file's own comment at line ~86 records that it "used to
+sit here" and that the misordering "silently never landed" the policies).
+Commits `33e0c86a` (fixes) + `f5a058fe` (convergence re-pin).
+
+**Evidence — Passed:**
+
+- `python3 scripts/check_migration_apply.py` → `Applied 479/479 migrations
+  cleanly. PASS: every migration applies cleanly.`
+- `bash scripts/test_convergence_guards.sh` → `guards passed: 21 | failed: 0`
+- `python3 scripts/approve_convergence_plan.py --check` → `approval matches the
+  current plan`
+- `npx vitest run` → **179 files / 1592 tests passed** (exit 0)
+- `npx tsc -b --force` → clean
+- `npm run build` → exit 0
+- `npm run avenize:governance` → **COMPLIANCE 100.0% (24/24), RELEASE APPROVED,
+  P0=0 P1=0 P2=0 P3=0 P4=0**
+- `bash scripts/schema-drift-check.sh` → exit 0, `Unbacked frontend RPCs: 0`
+- `npm run security:all` → exit 0 (ASAL-5 PASS + 6 entrypoint audits)
+- `scripts/check_edge_functions.sh` (deno 2.9.7) → PASS, 21 tests
+
+### CL-23 (P1) — CL-21's closure depended on a migration that could never have applied
+
+**This is the material finding.** CL-21 records that the scoped-export route is
+open in production because the `data_exports` INSERT gate "comes from the closure
+migration -> not applied live", and that "applying the set closes CL-21".
+
+Defect (2) above means that file **could not have applied cleanly on a fresh
+database at all** — and on a database where the abort point was reached, the
+`data_exports` policies and trigger would have been **silently absent even after
+running it**. So CL-12 (apply the reviewed 13-migration set) would not by itself
+have closed CL-21. The closure migration had to be repairable first.
+
+**Proven on postgres:15 after the fix** — the intended gate is now installed:
+
+```
+data_exports_insert  INSERT  WITH CHECK ((user_id = auth.uid())
+  AND (business_id IS NOT NULL)
+  AND (((entity_type = 'all') AND can_export_business_data(business_id))
+    OR ((entity_type <> 'all') AND can_export_scoped_data(business_id, entity_type))))
+data_exports_update  UPDATE  (same authority predicate on USING and WITH CHECK)
+trigger: data_exports_default_owner  (BEFORE INSERT)
+```
+
+`tests/database/30_export_authorization.sql` → **exit 0, 23 `ok:` assertions**,
+including the denials that were previously open live:
+`plain staff cannot create an export record`, `team_lead cannot create an export
+record`, `staff cannot create an export record attributed to the owner`,
+`staff cannot create an export record for another business`,
+`unknown entity types fail closed`.
+
+**State:** CL-23 IMPLEMENTED + TESTED (fresh-DB, local). Not MERGED to `main`,
+not DEPLOYED — production is frozen for this task. CL-12 remains the carrier:
+applying the repaired reviewed set is what closes CL-21.
+
+### CL-24 (P1) — GitHub Actions: zero jobs executed (re-confirmed from allocation evidence)
+
+Re-confirmed for this branch: 19 runs / 55 jobs, **every** job `runner_id=0`,
+`steps=0`; 50 no-runner + 5 skipped = **0 jobs executed**. Failure occurs before
+runner allocation, so no CI failure here is a code signal. Consistent with
+CL-13's account-level diagnosis; the local gate matrix above stands in its place.
+
+### CL-25 (P2) — PR #478 is superseded, and the reason is now specific
+
+CL-15a already records #478 as superseded. Independent inspection confirms it and
+adds the mechanism, which is worth recording so the branch is not revisited:
+
+- #478's `public/discovery.css` **drops 59 `avenize-home*` rules** and defines
+  none of `home-nav` / `home-hero` / `home-module` / `relationship-map` — the
+  classes the **current** `public/marketing/index.html` uses (2/2/8/2 refs).
+- #478's marketing page is **7,437 bytes** vs the integration branch's
+  **15,163 bytes**, and its `answers/*` pages are older/smaller.
+- Dated: #478 last touched the marketing surface **2026-10-13**; the integration
+  branch carries **PR #500 (2026-10-16)** and **PR #508 (2026-10-16)**, which
+  already deliver the shared nav/footer shell (`npm run build` → "Static
+  marketing shell: normalized 36/36 pages", "38 of 38 pre-rendered pages").
+
+Merging #478 would therefore **regress** the newer public surface. Kept closed;
+no change made. (A test-merge showed 5 conflicted files: `AGENTS.md`,
+`public/discovery.css`, `public/marketing/index.html`, and the two
+`public/answers/*` pages — all resolved in favour of the newer branch by
+abandoning the merge.)
+
+### Gate table at `f5a058fe`
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Code | Implemented + committed on `integrate/pre-ads-closure` | `33e0c86a`, `f5a058fe` |
+| Tests | **Passed** | 1592/1592; guards 21/21; edge 21/21 |
+| Security | **Passed** | `security:all` exit 0; db:30 23/23 |
+| Database | **Passed** (fresh DB) | 479/479 apply clean |
+| UX | Not re-run this pass | — |
+| Persistence | **Passed** (db:30) | export denials enforce |
+| Deployment | **BLOCKED** | production freeze; no production contact |
+| Production | **BLOCKED** | requires CL-12 apply |
+| Documentation | **Passed** | this ledger |
+
+**Advertising gate: unchanged — NO-GO.** No production verification was possible
+under the freeze, and the CI allowance remains exhausted. The code side is
+materially stronger than the merged base: the chain now applies 479/479 from
+empty, and the migration that closes CL-21 is repairable and proven.
