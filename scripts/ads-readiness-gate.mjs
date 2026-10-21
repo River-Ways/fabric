@@ -94,7 +94,7 @@ async function verifyLiveDatabase() {
     const paddle = await runReadOnlyProbe('tests/database/43_ads_paddle_readiness_readonly.sql')
     const paddleRows = paddle.stdout.trim().split(/\r?\n/).filter(Boolean)
     const paddleValues = paddleRows.length === 1 ? paddleRows[0].split(',') : []
-    if (paddle.code === 0 && paddleValues.length === 7 && paddleValues.every((value) => value === 't')) {
+    if (paddle.code === 0 && paddleValues.length === 10 && paddleValues.every((value) => value === 't')) {
       pass('Live Paddle USD provider/settlement/index/role migrations verified')
     } else {
       block('Live Paddle USD schema, service role or idempotency protections are not deployed')
