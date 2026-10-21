@@ -50,6 +50,37 @@ BEGIN
 END
 $test$;
 
+-- Execute negative authorization checks using request claims, not only source text.
+-- The enclosing transaction rolls back any audit rows written during testing.
+DO $authorization$
+DECLARE
+  v_denied boolean;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role', 'anon', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.log_security_event('login_success', NULL, 'test@example.invalid', NULL, NULL, NULL, '{}'::jsonb, TRUE);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous caller could forge a successful login event';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.log_security_event('login_failed', '00000000-0000-0000-0000-000000000001'::uuid, 'test@example.invalid', NULL, NULL, NULL, '{}'::jsonb, FALSE);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous caller could attribute an audit event to a user';
+  END IF;
+END
+$authorization$;
+
 DO $sanitizer$
 BEGIN
   IF public.sanitize_security_audit_metadata(
