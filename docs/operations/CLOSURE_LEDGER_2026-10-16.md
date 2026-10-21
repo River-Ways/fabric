@@ -941,6 +941,126 @@ assertions). The rehearsal detects the defect it exists for.
 15-set is rehearsal-proven against a production-equivalent database and
 idempotent across re-applies.
 
+## Update 2026-10-16 — CL-28: the org-unit write boundary is history-dependent (both directions)
+
+Priority #1 (production-equivalent convergence rehearsal; the org-unit write
+path) produced a **second, independent correction to the reviewed set** — and
+this one is a live privilege hole on a fully-migrated database, not only a
+convergence gap.
+
+### CL-28 (P1) — `departments`/`teams`/`announcements` mass-assignment boundary is absent on the full chain
+
+`20260914190000_harden_mass_assignment_column_privileges.sql` replaces the client
+table-level write grant on three tables with an explicit column allowlist. Its
+own header names the threat it exists to stop: "resurrect a soft-deleted row
+through `is_active`". Migration filenames sort lexically and `9` sorts after
+`2`, so `998_create_all_missing_tables.sql` line 839 runs AFTER it:
+
+```
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+```
+
+The sibling closure `zzzzzzzzzzzzzzzzzzzzzzzzz_deny_all_table_privilege_
+closure.sql` documents this same inversion but its predicate is deliberately
+narrow — RLS-enabled tables with **no** permissive policy. These three tables
+carry permissive membership policies, so they are out of scope there and keep
+the blanket grant.
+
+**Measured on a fresh full replay, as `authenticated`** (not inferred):
+
+| Statement | Full chain |
+|---|---|
+| `INSERT departments (…, business_id)` | **ACCEPTED** |
+| `UPDATE departments SET is_active = false` | **ACCEPTED (1 row)** |
+
+**Measured on the drift-recovered database** (what the reviewed set produces):
+
+| Statement | Drift-recovered |
+|---|---|
+| `INSERT departments (app shape)` | **permission denied for table departments** |
+| `UPDATE departments SET is_active = false` | **permission denied** |
+| `DELETE FROM teams` (Departments.tsx) | **permission denied** |
+
+So the SAME app code is secure-but-broken on one database and working-but-open
+on the other, and which one you get is decided by migration history rather than
+by the schema. Two halves of one defect:
+
+1. **Security.** On a fully-migrated database the mass-assignment boundary is not
+   in force at all — any authenticated staff member can forge `business_id` on
+   insert and flip `is_active` directly.
+2. **App breakage.** On a converged database the app's real payloads fail:
+   Organization and Departments create/edit/delete — a core journey — return
+   `permission denied`. `tests/database/37_departments_duplicate_column_guard.sql`
+   fails there (exit 3).
+
+### Fix
+
+The allowlist is the correct posture, so it is **re-asserted rather than
+weakened**, and the app is brought into compliance. `zzzzzzzzzzzzzzzzzzzzz_org_
+unit_lifecycle_closure.sql` (21 z's, sorts last):
+
+1. Re-states the column allowlist from `20260914190000` for all three tables, so
+   the boundary holds whichever way roles were granted before.
+2. Adds `deactivate_org_unit(p_unit_id, p_unit_type)` — SECURITY DEFINER,
+   owner/admin/manager in the caller's own business, soft-delete only. Granting
+   the raw `is_active` column back would be **looser** than the pre-existing
+   state (the legacy policy is `FOR ALL`, so any staff member could write it);
+   the RPC is strictly tighter than both databases.
+3. Client inserts stop naming server-derived columns. The insert trigger
+   `enforce_tenant_insert_ownership()` already overwrites `business_id` and
+   `author_id` unconditionally, so a client value was discarded anyway — sending
+   it was useless and, under the allowlist, fatal. Fixed in `Organization.tsx`,
+   `Departments.tsx`, `Operations.tsx`.
+4. Hard `DELETE` of a team becomes the same soft-delete path, so `DELETE` never
+   needs re-granting.
+
+Net: the converged database ends **stricter than the historical one for every
+column and verb**, and both databases reach an identical posture.
+
+### Verified
+
+| Check | Result |
+|---|---|
+| `db:37` on pristine full chain | **exit 0** (13 assertions) |
+| `db:37` on drift-recovered DB | **exit 0** (13 assertions) |
+| Negative control: client assigns `business_id` | **refused** on both |
+| Negative control: client writes `is_active` | **denied** on both |
+| Authorization matrix (drift-recovered) | owner → succeeds; plain staff → `Not authorized`; cross-tenant owner → `not found in your business`; `anon` EXECUTE = false, `authenticated` = true |
+| Full app journey replayed as `authenticated` | dept insert, team insert, announcement publish (`business_id`/`author_id` derived), dept retire, team retire — all succeed |
+
+### Planner rule (convergence set 15 → 16)
+
+`plan_migration_convergence.py` gains a second derived closure rule: for every
+table a reviewed migration revokes privileges on, pull in the `*closure*`
+migrations that ALSO revoke on that table. Derived from the tree, not hardcoded.
+
+This is **not** the bare table-name matching CL-26 rejected. That rule
+false-positived on `business_branding` because RPC-guard files merely *mention*
+it. This rule requires an actual `REVOKE … ON TABLE <name>` statement, with a
+trailing boundary lookahead so the dynamic
+`EXECUTE format('REVOKE … ON TABLE public.%I …')` form does not capture
+`public`. Re-derived: `restricted_tables` = exactly
+`departments`/`teams`/`announcements`; boundary closure set = exactly the
+org-unit closure. Plan re-validated; approval snapshot updated (16 migrations).
+
+### Gate table at CL-28
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Code | Implemented + committed on `fix/org-unit-write-boundary-convergence` | closure + 3 pages + planner |
+| Tests | **Passed** | `db:37` exit 0 on both databases (negative controls included) |
+| Security | **Passed** | boundary re-asserted; matrix above; `anon` denied EXECUTE |
+| Database | **Passed** (production-equivalent) | identical posture on both databases |
+| UX | Not applicable | — |
+| Persistence | **Passed** | write → read of the derived `business_id`/`author_id` verified |
+| Deployment | **BLOCKED** | production freeze; no production contact |
+| Production | **BLOCKED** | requires CL-12 apply with the corrected **16-set** |
+| Documentation | **Passed** | this section |
+
+**Advertising gate: unchanged — NO-GO.** CL-12 must apply the corrected
+**16-migration set** (CL-26's 15 plus this closure). Both are rehearsal-proven
+against production-equivalent databases.
+
 ### CL-27 (P2) — `tests/database/40_export_runtime_context.sql` could never pass
 
 Found while running the full gate with the DB suites enabled (previously
