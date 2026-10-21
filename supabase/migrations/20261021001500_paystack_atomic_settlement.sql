@@ -51,6 +51,10 @@ begin
     raise exception 'Verified amount or currency differs from payment ledger' using errcode = '23514';
   end if;
 
+  if v_tx.kind not in ('subscription', 'subscription_checkout', 'invoice') then
+    raise exception 'Unsupported Paystack payment kind' using errcode = '23514';
+  end if;
+
   if v_tx.status = 'success' then
     -- Older non-atomic settlement paths could set the ledger to success before
     -- accounting, entitlement or receipt writes. Never falsely certify those.
@@ -81,14 +85,19 @@ begin
       raise exception 'Successful subscription ledger lacks receipt or subscription; reconciliation required'
         using errcode = '23514';
     end if;
+    if v_tx.kind = 'invoice' and not exists (
+      select 1 from public.invoices i
+      where i.id = (v_tx.metadata->>'invoice_id')::uuid
+        and i.business_id = v_tx.business_id
+        and coalesce(i.amount_paid, 0) >= v_tx.amount_cents::numeric / 100
+    ) then
+      raise exception 'Successful invoice ledger lacks invoice allocation; manual reconciliation required'
+        using errcode = '23514';
+    end if;
     return jsonb_build_object('status', 'already_settled', 'reference', p_reference);
   end if;
   if v_tx.status not in ('pending', 'processing') then
     raise exception 'Transaction is terminal and requires manual reconciliation' using errcode = '23514';
-  end if;
-
-  if v_tx.kind not in ('subscription', 'subscription_checkout', 'invoice') then
-    raise exception 'Unsupported Paystack payment kind' using errcode = '23514';
   end if;
 
   v_paid_at := coalesce(p_paid_at, now());
