@@ -99,6 +99,16 @@ BEGIN
   IF NOT v_denied THEN
     RAISE EXCEPTION 'TEST FAIL: anonymous caller could forge a successful outcome for a failed login';
   END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.log_security_event('login_failed', NULL, NULL, NULL, NULL, NULL, '{}'::jsonb, FALSE);
+  EXCEPTION WHEN invalid_parameter_value THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous login-failure event accepted without an identifier';
+  END IF;
   -- Simulate an authenticated request with a known actor. This validates
   -- identity binding without needing to create users or alter production data.
   PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
