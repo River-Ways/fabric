@@ -86,10 +86,10 @@ BEGIN
       RAISE EXCEPTION 'A valid email identifier is required for login-failure telemetry' USING ERRCODE = '22023';
     END IF;
   ELSE
-    IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM v_actor THEN
+    IF v_role IS DISTINCT FROM 'service_role' AND p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM v_actor THEN
       RAISE EXCEPTION 'Cannot log a security event for another user' USING ERRCODE = '42501';
     END IF;
-    IF p_business_id IS NOT NULL AND NOT EXISTS (
+    IF v_role IS DISTINCT FROM 'service_role' AND p_business_id IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM public.staff s
       WHERE s.user_id = v_actor
         AND s.business_id = p_business_id
@@ -107,7 +107,7 @@ BEGIN
   INSERT INTO public.security_audit_log
     (event_type, user_id, email, ip_address, user_agent, business_id, metadata, success)
   VALUES
-    (v_event_type, v_actor, v_email,
+    (v_event_type, CASE WHEN v_role = 'service_role' THEN p_user_id ELSE v_actor END, v_email,
      CASE WHEN v_role = 'service_role' THEN left(p_ip_address, 128) ELSE NULL END,
      CASE WHEN v_role = 'service_role' THEN left(p_user_agent, 1024) ELSE NULL END,
      p_business_id, public.sanitize_security_audit_metadata(v_metadata),
