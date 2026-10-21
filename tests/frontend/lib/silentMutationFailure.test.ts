@@ -288,7 +288,7 @@ describe('an action handler does not fail silently', () => {
 
   it('DataQuality: a scan that could not run is not reported as complete', () => {
     const src = read('src/pages/DataQuality.tsx')
-    expect(src).toMatch(/const result = await scanDataQuality\(bid\)/)
+    expect(src).toMatch(/const result = await scanDataQuality\((?:bid|businessId)\)/)
     expect(src).toMatch(/if \(!result\.ok\)/)
     expect(src.indexOf("showToast('Data-quality scan complete', 'success')")).toBeGreaterThan(
       src.indexOf('if (!result.ok)'),
