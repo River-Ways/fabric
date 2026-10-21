@@ -37,6 +37,7 @@ serve(async (req) => {
     .select('id,role,business_id,email')
     .eq('user_id', user.id)
     .eq('active', true)
+    .eq('is_active', true)
     .limit(1)
   const staff = staffRows?.[0]
   if (!staff?.business_id) return json({ error: 'No business membership' }, 403)
@@ -85,6 +86,7 @@ serve(async (req) => {
   try {
     const priceResponse = await fetch(`${baseUrl}/prices/${encodeURIComponent(priceId)}`, {
       headers: { Authorization: `Bearer ${apiKey}`, 'Paddle-Version': PADDLE_API_VERSION },
+      signal: AbortSignal.timeout(10000),
     })
     const pricePayload = await priceResponse.json().catch(() => null)
     if (!priceResponse.ok || !pricePayload?.data) return json({ error: 'Paddle price could not be verified' }, 502)
@@ -125,7 +127,7 @@ serve(async (req) => {
     amount_cents: null,
     currency: 'USD',
     status: 'pending',
-    metadata: { ...customData, paddle_price_id: priceId, environment },
+    metadata: { ...customData, paddle_price_id: priceId, expected_price_cents: catalogCents, environment },
   })
   if (insertError) return json({ error: insertError.message }, 500)
 
@@ -145,9 +147,10 @@ serve(async (req) => {
         custom_data: customData,
         checkout: { url: `${appUrl}/app/subscription?provider=paddle&reference=${encodeURIComponent(reference)}${nativeApp ? '&nativeReturn=1' : ''}` },
       }),
+      signal: AbortSignal.timeout(10000),
     })
   } catch {
-    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...customData, paddle_price_id: priceId, init_error: 'Paddle request failed' } })
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...customData, paddle_price_id: priceId, expected_price_cents: catalogCents, init_error: 'Paddle request failed' } })
       .eq('provider', 'paddle').eq('provider_reference', reference)
     return json({ error: 'Paddle initialization failed' }, 502)
   }
@@ -156,16 +159,23 @@ serve(async (req) => {
   const transaction = paddleBody?.data
   if (!paddleResponse.ok || !transaction?.id) {
     const message = paddleBody?.error?.detail || paddleBody?.error?.message || 'Paddle transaction creation failed'
-    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...customData, paddle_price_id: priceId, init_error: message } })
+    await admin.from('payment_transactions').update({ status: 'failed', metadata: { ...customData, paddle_price_id: priceId, expected_price_cents: catalogCents, init_error: message } })
       .eq('provider', 'paddle').eq('provider_reference', reference)
     return json({ error: message }, 502)
   }
 
-  await admin.from('payment_transactions').update({
+  const { data: linked, error: linkError } = await admin.from('payment_transactions').update({
     provider_reference: transaction.id,
-    metadata: { ...customData, paddle_price_id: priceId, checkout_url: transaction.checkout?.url || null },
+    metadata: { ...customData, paddle_price_id: priceId, expected_price_cents: catalogCents, checkout_url: transaction.checkout?.url || null },
     status: 'processing',
   }).eq('provider', 'paddle').eq('provider_reference', reference)
+    .eq('status', 'pending').select('id')
+  if (linkError || !linked?.length) {
+    // Paddle may have created a transaction, but a lost reference in the
+    // ledger means the webhook cannot safely activate this subscription.
+    // Never return a checkout URL and pretend the reference was persisted.
+    return json({ error: 'Paddle checkout reference could not be stored. Contact support before retrying.' }, 503)
+  }
 
   return json({
     transactionId: transaction.id,
