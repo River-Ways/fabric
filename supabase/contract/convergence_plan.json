@@ -1,4 +1,7 @@
 {
+  "boundary_closure_migration_set": [
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql"
+  ],
   "bounded_replay_set": [
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
@@ -284,12 +287,17 @@
     "zzzzzz_capture_emitter.sql",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
   ],
   "summary": {
+    "boundary_closure_migrations": 1,
+    "boundary_closure_set": [
+      "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql"
+    ],
     "bounded_replay_migrations": 9,
     "closure_migrations": 4,
     "closure_targets": [
@@ -306,7 +314,12 @@
     "items": 15,
     "missing_objects": 8,
     "repair_migrations": 4,
-    "reviewed_apply_migrations": 15,
+    "restricted_tables": [
+      "announcements",
+      "departments",
+      "teams"
+    ],
+    "reviewed_apply_migrations": 16,
     "signature_drift": 1
   },
   "targeted_repair_tables": [

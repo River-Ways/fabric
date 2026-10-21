@@ -15,6 +15,7 @@
     "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "f3b0fb29bbe1b9568c9193fe6fc76e678c97f0acf29ddf7033ab1ec921370a3e",
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "c5df524fd8382e8589ab5e4d2af5c20d0273aa0f37e0aed9e42b5eb7410bf06f",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "bfe0d0893f31b646a1fefad01ca27c69b361a48050aa7416b96b1076bbd4cc50",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
@@ -32,12 +33,17 @@
     "zzzzzz_capture_emitter.sql",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
   ],
   "summary": {
+    "boundary_closure_migrations": 1,
+    "boundary_closure_set": [
+      "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql"
+    ],
     "bounded_replay_migrations": 9,
     "closure_migrations": 4,
     "closure_targets": [
@@ -54,7 +60,12 @@
     "items": 15,
     "missing_objects": 8,
     "repair_migrations": 4,
-    "reviewed_apply_migrations": 15,
+    "restricted_tables": [
+      "announcements",
+      "departments",
+      "teams"
+    ],
+    "reviewed_apply_migrations": 16,
     "signature_drift": 1
   }
 }

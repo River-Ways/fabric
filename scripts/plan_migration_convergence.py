@@ -227,9 +227,59 @@ def build_plan() -> dict:
             if any(name in text for name in closure_targets):
                 closure_migrations.add(f.name)
 
+    # Table-privilege re-assertion closures.
+    #
+    # A reviewed migration that RESTRICTS table-level client privileges is not
+    # self-sufficient in a partial apply. Migration filenames sort lexically and
+    # '9' sorts after '2', so `998_create_all_missing_tables.sql` line 839
+    # re-grants everything AFTER any dated migration:
+    #
+    #     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+    #       TO authenticated;
+    #
+    # In the full chain that silently reverses the restriction, so the app works
+    # by accident and the boundary is never actually in force. In a partial set
+    # it is the reverse: 998 never runs, the restriction holds, and the app's
+    # real write payloads fail. Measured on `20260914190000_harden_mass_
+    # assignment_column_privileges.sql`: on the drift-recovered database
+    # Organization/Departments create, edit and delete returned
+    # `permission denied for table departments`, and
+    # tests/database/37_departments_duplicate_column_guard.sql failed.
+    #
+    # Rule: for every table a reviewed migration revokes privileges on, pull in
+    # the `*closure*` migrations that ALSO revoke on that table. Those are the
+    # files that re-assert the boundary after 998 and supply the compliant write
+    # path (a guarded lifecycle RPC) the app needs. Derived from the tree, so a
+    # future restriction is covered without editing this list by hand.
+    restricted_tables: set[str] = set()
+    for name in set(replayable) | set(repair_migrations):
+        text = (MIGRATIONS / name).read_text(errors="ignore")
+        for m in re.finditer(
+            r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?",
+            text, re.IGNORECASE,
+        ):
+            restricted_tables.add(m.group(1).lower())
+
+    boundary_closure_migrations: set[str] = set()
+    if restricted_tables:
+        for f in MIGRATIONS.glob("*.sql"):
+            if "closure" not in f.name:
+                continue
+            text = f.read_text(errors="ignore")
+            for m in re.finditer(
+                r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?",
+                text, re.IGNORECASE,
+            ):
+                if m.group(1).lower() in restricted_tables:
+                    boundary_closure_migrations.add(f.name)
+                    break
+
     # The reviewed, ordered command: every migration that must be applied and
     # nothing else. Filename order IS dependency order for this chain.
-    reviewed = sorted(replayable | repair_migrations | closure_migrations)
+    reviewed = sorted(
+        replayable | repair_migrations | closure_migrations
+        | boundary_closure_migrations
+    )
 
     plan = {
         "generated_from": {
@@ -245,12 +295,16 @@ def build_plan() -> dict:
             "repair_migrations": len(repair_migrations),
             "closure_migrations": len(closure_migrations),
             "closure_targets": sorted(closure_targets),
+            "boundary_closure_migrations": len(boundary_closure_migrations),
+            "boundary_closure_set": sorted(boundary_closure_migrations),
+            "restricted_tables": sorted(restricted_tables),
             "reviewed_apply_migrations": len(reviewed),
         },
         "reviewed_apply_set": reviewed,
         "bounded_replay_set": sorted(replayable),
         "repair_migration_set": sorted(repair_migrations),
         "closure_migration_set": sorted(closure_migrations),
+        "boundary_closure_migration_set": sorted(boundary_closure_migrations),
         "targeted_repair_tables": sorted(repair_tables),
         "items": items,
     }

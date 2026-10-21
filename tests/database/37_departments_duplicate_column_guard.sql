@@ -44,6 +44,42 @@ BEGIN
   RAISE NOTICE 'ok: %', p_description;
 END $$;
 
+-- A statement that must be refused by the privilege boundary. `insufficient_privilege`
+-- is the shape PostgreSQL raises for a column the role has no grant on.
+CREATE OR REPLACE FUNCTION tests.assert_insert_refused(p_stmt text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_n int;
+BEGIN
+  BEGIN
+    EXECUTE p_stmt;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+  EXCEPTION
+    WHEN insufficient_privilege OR check_violation THEN
+      RAISE NOTICE 'ok (refused): %', p_description;
+      RETURN;
+  END;
+  RAISE EXCEPTION 'TEST FAIL: % -- statement was accepted and changed % row(s)',
+    p_description, v_n;
+END $$;
+
+CREATE OR REPLACE FUNCTION tests.assert_denied(p_stmt text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_n int;
+BEGIN
+  BEGIN
+    EXECUTE p_stmt;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+  EXCEPTION
+    WHEN insufficient_privilege OR check_violation THEN
+      RAISE NOTICE 'ok (denied with error): %', p_description;
+      RETURN;
+  END;
+  IF v_n <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: % -- statement changed % row(s)', p_description, v_n;
+  END IF;
+  RAISE NOTICE 'ok (denied): %', p_description;
+END $$;
+
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
@@ -83,7 +119,18 @@ SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
 
 -- ---------------------------------------------------------------------------
 -- GROUP 1: short name only -> canonical name populated.
+--
+-- The duplicate-column sync trigger is writer-agnostic: it reconciles the pair
+-- for ANY writer. These assertions therefore run as the database owner rather
+-- than as `authenticated`, because the canonical columns
+-- (`parent_department_id` / `head_staff_id`) are deliberately NOT in the client
+-- column allowlist — they are server-managed. `20260914190000` revokes the
+-- table-level write grant and re-grants an explicit editable-column list, so a
+-- client cannot name them at all; asserting them under `authenticated` would
+-- test the privilege boundary instead of the sync logic. The client boundary
+-- itself is covered by GROUP 5 below, which uses the app's real insert shape.
 -- ---------------------------------------------------------------------------
+RESET ROLE;
 INSERT INTO public.departments (id, business_id, name, parent_id, head_id) VALUES
   ('e1111111-2222-2222-2222-222222222222', 'e1111111-1111-1111-1111-111111111111', 'Dept ShortOnly',
    'e1111111-3333-3333-3333-333333333333', 'e1000000-0000-0000-0000-000000000001');
@@ -162,6 +209,54 @@ SELECT tests.assert_true(
      WHERE parent_department_id IS DISTINCT FROM parent_id
         OR head_staff_id IS DISTINCT FROM head_id) = 0,
   'no department row has divergent duplicate columns');
+
+-- ---------------------------------------------------------------------------
+-- GROUP 5: the client write boundary, exercised as `authenticated`.
+--
+-- This is the part a converged database must not lose. `20260914190000` turns
+-- the client write grant into an explicit column allowlist; in the full chain
+-- `998` re-grants everything afterwards, so the boundary was silently absent
+-- and the app worked by accident. Replaying only the reviewed convergence set
+-- leaves the allowlist in force, and the app's real payloads then failed with
+-- `permission denied for table departments`. These assertions pin the fix:
+-- the app's own insert shape succeeds, and removal goes through the guarded
+-- lifecycle RPC rather than a direct `is_active` write.
+-- ---------------------------------------------------------------------------
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+
+-- The app's real department insert: editable columns only, no `business_id`
+-- (the insert trigger derives it) and no client-assigned id.
+INSERT INTO public.departments (name, code, description, parent_id)
+VALUES ('Client Shape Dept', 'CSD', 'created the way the app creates one', NULL);
+
+SELECT tests.assert_true(
+  (SELECT business_id FROM public.departments WHERE name = 'Client Shape Dept')
+    = 'e1111111-1111-1111-1111-111111111111'::uuid,
+  'the app insert shape succeeds and business_id is derived server-side');
+
+SELECT tests.assert_true(
+  (SELECT is_active FROM public.departments WHERE name = 'Client Shape Dept') = true,
+  'a newly created department is active');
+
+-- Removal is a guarded RPC, not a direct update of the server-managed flag.
+SELECT public.deactivate_org_unit(
+  (SELECT id FROM public.departments WHERE name = 'Client Shape Dept'),
+  'department');
+
+SELECT tests.assert_true(
+  (SELECT is_active FROM public.departments WHERE name = 'Client Shape Dept') = false,
+  'deactivate_org_unit retires the department without a raw is_active write');
+
+-- Negative controls: the same role must NOT be able to reach past the boundary.
+SELECT tests.assert_insert_refused(
+  $q$INSERT INTO public.departments (name, business_id)
+     VALUES ('Boundary Dept', 'e1111111-1111-1111-1111-111111111111')$q$,
+  'a client cannot assign business_id on insert');
+
+SELECT tests.assert_denied(
+  $q$UPDATE public.departments SET is_active = false WHERE name = 'Dept CanonicalOnly'$q$,
+  'a client cannot write is_active directly');
 
 RESET ROLE;
 
