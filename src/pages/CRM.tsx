@@ -114,6 +114,7 @@ export default function CRM() {
       ])
       // Supabase resolves query failures as { error } instead of throwing.
       // Treat either failed query as a failed load rather than showing an empty CRM.
+      if (requestId !== loadRequestId.current) return
       if (dealsResult.error) throw new Error(`Could not load deals: ${dealsResult.error.message}`)
       if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
       // Ignore results from an earlier workspace if the user switched while the
@@ -132,6 +133,7 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    const mutationWorkspace = bid
     if (!canCreateDeal || !bid) return
     if (!newDealForm.title || !newDealForm.contact_name || !bid) {
       showToast('Please fill required fields', 'error')
@@ -151,6 +153,7 @@ export default function CRM() {
         notes: newDealForm.notes || null,
       }).select().single()
       if (error) throw error
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
@@ -203,6 +206,7 @@ export default function CRM() {
   }
 
   const addContact = async () => {
+    const mutationWorkspace = bid
     if (!canCreateContact || !bid) return
     if (!newContactForm.full_name || !newContactForm.email || !bid) {
       showToast('Please fill required fields', 'error')
@@ -217,6 +221,7 @@ export default function CRM() {
         company: newContactForm.company || null,
       }).select().single()
       if (error) throw error
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setContacts(prev => [data, ...prev])
       setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
       setShowAddContact(false)
