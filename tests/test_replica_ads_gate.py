@@ -43,6 +43,18 @@ class ReplicaGateTests(unittest.TestCase):
         rows = module.inventory('<Route path="/public/crmish" element={<Page />} />')
         self.assertEqual(rows[0]["priority"], "should")
 
+    def test_nested_app_routes_resolve_to_full_paths(self):
+        src = ('<Route path="/app" element={<Shell />} >\n'
+               '<Route path="crm" element={<CRM />} />\n'
+               '<Route path="subscription" element={<Subscription />} />\n'
+               '</Route>')
+        rows = module.inventory(src)
+        by_path = {row["route"]: row for row in rows}
+        self.assertIn("/app/crm", by_path)
+        self.assertIn("/app/subscription", by_path)
+        self.assertEqual(by_path["/app/crm"]["module"], "crm")
+        self.assertEqual(by_path["/app/crm"]["priority"], "must")
+
     def test_empty_inventory_is_no_go(self):
         self.assertEqual(module.evaluate([])["ads_gate"], "NO-GO")
 
