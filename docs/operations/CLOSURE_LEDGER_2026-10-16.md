@@ -1013,6 +1013,23 @@ unit_lifecycle_closure.sql` (21 z's, sorts last):
    `Departments.tsx`, `Operations.tsx`.
 4. Hard `DELETE` of a team becomes the same soft-delete path, so `DELETE` never
    needs re-granting.
+5. Drops the residual `UPDATE` privilege on `comment_attachments` — the same
+   inversion for a table the allowlist migration does not name.
+   `20261008200000_shadowed_schema_column_repair.sql` deliberately grants
+   `SELECT, INSERT, DELETE` and omits `UPDATE`; 998's blanket grant puts it back.
+   `UPDATE` is unreachable either way (read/insert/delete policies, no update
+   policy, no frontend call site updates it), so the revoke is behaviour-neutral
+   today and closes the shape where a future permissive `UPDATE` policy would
+   silently activate the residual grant.
+
+   **A first attempt also removed `business_id` from that insert, mirroring the
+   org-unit change. That was wrong and is recorded so it is not repeated:**
+   `comment_attachments` has no trigger deriving `business_id`, and its RLS
+   `WITH CHECK` reads `comment_attachments.business_id` directly. Measured —
+   without it, `new row violates row-level security policy for table
+   "comment_attachments"`; with it, 1 row. The org-unit tables differ because
+   `enforce_tenant_insert_ownership()` overwrites those columns for them. The
+   same shape is not the same behaviour; verify per table.
 
 Net: the converged database ends **stricter than the historical one for every
 column and verb**, and both databases reach an identical posture.
