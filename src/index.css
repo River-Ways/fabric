@@ -202,3 +202,16 @@ select:invalid { color: var(--av-text-muted); }
   body { background: white !important; }
   .min-h-screen { min-height: auto !important; }
 }
+
+/* Signup workspace setup: one stable surface, with gentle panel transitions.
+   Respect reduced-motion preferences for accessibility. */
+@keyframes av-onboarding-panel-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.av-onboarding-experience .av-onboarding-step {
+  animation: av-onboarding-panel-enter 220ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-onboarding-experience .av-onboarding-step { animation: none; }
+}
