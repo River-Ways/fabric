@@ -274,4 +274,29 @@ describe('NotificationBell loading states', () => {
     expect(mocks.write).not.toHaveBeenCalled()
   })
 
+  it('restores unread status when mark-all fails', async () => {
+    mocks.response = {
+      data: [{
+        id: 'bulk-rollback', type: 'system', title: 'Bulk read rollback',
+        message: null, link: null, is_read: false, created_at: '2026-10-20T12:00:00Z',
+      }],
+      error: null,
+    }
+    mocks.write.mockRejectedValue(new Error('bulk offline'))
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+      fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+      await screen.findByText('Bulk read rollback')
+      fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }))
+      await waitFor(() => expect(spy).toHaveBeenCalledWith(
+        'Failed to mark all as read:',
+        expect.any(Error),
+      ))
+      expect(screen.getByRole('button', { name: /1 unread/ })).toBeTruthy()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
 })
