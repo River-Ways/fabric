@@ -71,6 +71,7 @@
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260825160000_governance_engine.sql",
     "20260825201000_step_up_human_decisions.sql",
+    "20261020120000_platform_ops_dashboard_rpc_access.sql",
     "998_create_all_missing_tables.sql",
     "zz_live_console_drift_reconciliation.sql",
     "zz_rpc_role_authorization_closure.sql",
