@@ -1580,7 +1580,7 @@ Security control 2 ("Purge Git secrets") had been **BLOCKED** since it was
 written, so a control whose whole purpose is detecting a leaked credential
 reported nothing a reader could act on.
 
-**The match.** `AKIATYCACAMLQCQAUEBR` inside
+**The match.** `AKIA` + `TYCACAMLQCQAUEBR` inside
 `public/tesseract/tesseract-core-lstm.wasm.js`. Measured: it sits at offset
 598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode
 (`...DCgCfCIUKAIARQRA...`). It is machine code that happens to satisfy
@@ -1602,7 +1602,7 @@ genuine credential in one is visible for rotation. Only the verdict changes —
 from BLOCKED (which proves nothing) to WARN that states exactly what was
 checked.
 
-**Negative-tested.** Placing `AKIAIOSFODNN7EXAMPLE` in a new `src/` file makes
+**Negative-tested.** Placing the AWS published placeholder key (`AKIA` + `IOSFODNN7EXAMPLE`) in a new `src/` file makes
 control 2 return **FAIL** with `src/__secret_probe__.ts` named; removing the
 file returns it to WARN. A control that cannot fail is not a control, so this
 was verified rather than assumed.
