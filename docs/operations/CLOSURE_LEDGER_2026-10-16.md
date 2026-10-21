@@ -1390,3 +1390,31 @@ corrected 16-migration set to production through the authorised change process,
 then re-run `scripts/verify-production.sh` and
 `scripts/verify_production_columns.py`.
 
+### Push state — three commits are local only (credential blocker)
+
+The work in this update is committed but **not pushed**:
+
+| Commit | Content |
+|---|---|
+| `e2da02d1` | resolve the second CL-ID collision (CL-22…CL-27 reused) |
+| `43aab3a7` | prove boundary-posture parity between the two databases |
+| `a335d913` | the closure-ledger ID guard, wired into local CI and `ci.yml` |
+
+`git push` reports `401 Bad credentials`. Measured directly, so this is not a
+remote-URL problem and not a rebase problem:
+
+```
+$ gh auth status
+  X Failed to log in to github.com using token (GITHUB_TOKEN)
+  - The token in GITHUB_TOKEN is invalid.
+$ curl -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user
+  401 {"message": "Bad credentials", ...}
+```
+
+Refreshing the remote URL with the current token did not help — the token value
+itself is rejected, not merely missing from the URL. Per the tracked pattern,
+this clears when the platform injects a refreshed token; retrying the push
+afterwards is the only action required. Until then these three commits are safe
+locally on `fix/org-unit-write-boundary-convergence` (branch tip `a335d913`,
+working tree clean, `tsc -b --noEmit` clean, local gate 59/59 PASS).
+
