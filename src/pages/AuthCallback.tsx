@@ -14,6 +14,7 @@ import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { clearPendingVerification } from '../lib/signupVerificationRecovery'
 
 type PreSignupContext = {
   industry?: string | null
@@ -129,6 +130,10 @@ export default function AuthCallback() {
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
+
+    // A real session from the emailed link is the only thing that proves the
+    // address was confirmed, so this is where the recovery record retires.
+    if (activeSession) clearPendingVerification()
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
