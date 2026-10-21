@@ -52,6 +52,35 @@ begin
   end if;
 
   if v_tx.status = 'success' then
+    -- Older non-atomic settlement paths could set the ledger to success before
+    -- accounting, entitlement or receipt writes. Never falsely certify those.
+    if not exists (
+      select 1 from public.payments p
+      where p.business_id = v_tx.business_id
+        and p.provider = 'paystack'
+        and p.provider_reference = p_reference
+        and p.status = 'completed'
+        and p.amount = v_tx.amount_cents::numeric / 100
+    ) then
+      raise exception 'Successful ledger has no matching accounting settlement; manual reconciliation required'
+        using errcode = '23514';
+    end if;
+    if v_tx.kind in ('subscription', 'subscription_checkout') and (
+      not exists (
+        select 1 from public.subscription_payments sp
+        where sp.business_id = v_tx.business_id
+          and sp.provider = 'paystack'
+          and sp.provider_payment_id = p_reference
+          and sp.amount_cents = v_tx.amount_cents
+          and sp.status = 'successful'
+      ) or not exists (
+        select 1 from public.business_subscriptions bs
+        where bs.business_id = v_tx.business_id
+      )
+    ) then
+      raise exception 'Successful subscription ledger lacks receipt or subscription; reconciliation required'
+        using errcode = '23514';
+    end if;
     return jsonb_build_object('status', 'already_settled', 'reference', p_reference);
   end if;
   if v_tx.status not in ('pending', 'processing') then
@@ -113,13 +142,27 @@ begin
       billing_cycle = excluded.billing_cycle,
       amount_cents = excluded.amount_cents,
       currency = excluded.currency,
+      start_date = excluded.start_date,
       next_billing_date = excluded.next_billing_date,
       trial_ends_at = null,
       cancel_at_period_end = false,
       cancelled_at = null,
       last_payment_reference = excluded.last_payment_reference,
       updated_at = now()
+    -- A delayed older successful payment must not downgrade a newer plan.
+    where public.business_subscriptions.start_date <= excluded.start_date
     returning id into v_subscription_id;
+
+    -- A newer purchase may already own the active subscription, but this
+    -- historical payment still needs its own idempotent receipt/accounting.
+    if v_subscription_id is null then
+      select id into v_subscription_id from public.business_subscriptions
+       where business_id = v_tx.business_id;
+      if v_subscription_id is null then
+        raise exception 'Could not resolve subscription after serialized payment'
+          using errcode = '23514';
+      end if;
+    end if;
 
     insert into public.subscription_payments (
       business_id, subscription_id, provider, provider_payment_id,
@@ -148,6 +191,10 @@ begin
       raise exception 'Invoice currency does not match ledger' using errcode = '23514';
     end if;
     v_new_paid := coalesce(v_invoice.amount_paid, 0) + v_tx.amount_cents::numeric / 100;
+    if v_new_paid > v_invoice.total + 0.01 then
+      raise exception 'Verified payment exceeds invoice remaining balance; reconcile manually'
+        using errcode = '23514';
+    end if;
     v_balance := greatest(0, v_invoice.total - v_new_paid);
     update public.invoices set
       amount_paid = v_new_paid,
