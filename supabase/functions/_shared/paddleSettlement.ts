@@ -34,6 +34,9 @@ export function buildPaddleSettlementArgs(
   const discount = cents(totals?.discount)
   const tax = cents(totals?.tax)
   const total = cents(totals?.total)
+  const grandTotal = cents(totals?.grand_total)
+  const credit = cents(totals?.credit)
+  const creditToBalance = cents(totals?.credit_to_balance)
   const priceId = price?.id
   const checkoutExpected = cents(metadata?.expected_price_cents)
   const billingCycle = cycle?.interval === 'year' ? 'yearly'
@@ -42,7 +45,7 @@ export function buildPaddleSettlementArgs(
   if (
     transaction.status !== 'completed' || transaction.id !== reference ||
     !reference || reference.length > 200 || items.length !== 1 ||
-    item?.quantity !== 1 || typeof priceId !== 'string' ||
+    item?.quantity !== 1 || cycle?.frequency !== 1 || typeof priceId !== 'string' ||
     typeof custom?.business_id !== 'string' ||
     !['starter','team','business','pro','scale'].includes(String(ledger.plan_code)) ||
     ledger.kind !== 'subscription_checkout' || ledger.currency !== 'USD' ||
@@ -57,8 +60,9 @@ export function buildPaddleSettlementArgs(
     typeof metadata.paddle_price_id !== 'string' ||
     metadata.paddle_price_id !== priceId ||
     subtotal === null || subtotal <= 0 || subtotal !== checkoutExpected ||
-    discount !== 0 || tax === null || total === null || total <= 0 ||
-    subtotal + tax !== total
+    discount !== 0 || credit !== 0 || creditToBalance !== 0 ||
+    tax === null || total === null || total <= 0 || grandTotal !== total ||
+    !(subtotal + tax === total || subtotal === total)
   ) return null
 
   const period = record(transaction.billing_period)
