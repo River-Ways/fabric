@@ -99,14 +99,34 @@ if (process.env.ADS_SKIP_LIVE === '1') {
     fail('Live Cloudflare HTTP verification failed against production')
   }
 }
-// A real provider + ledger + entitlement + attribution proof is mandatory.
-// An init-only checkout is NOT a successful payment and can never satisfy this gate.
-if (process.env.ADS_RUN_PAYMENT_PROOF === '1' &&
-    process.env.PRODUCTION_E2E_REFERENCE &&
-    process.env.PRODUCTION_E2E_INIT_ONLY !== '1') {
-  await run('node', ['scripts/payment-production-proof.mjs'], 'Real production payment and attribution lifecycle proof')
+// Ad certification must cover every checkout currency that will be targeted.
+// NGN uses Paystack; USD uses Paddle. A successful NGN checkout does NOT
+// certify the globally advertised USD checkout. For a regional-only launch,
+// explicitly scope ADS_TARGET_CURRENCIES=NGN and keep USD ads disabled.
+const targetCurrencies = [...new Set(
+  String(process.env.ADS_TARGET_CURRENCIES || 'NGN,USD')
+    .split(',').map((value) => value.trim().toUpperCase()).filter(Boolean),
+)]
+if (!targetCurrencies.length || targetCurrencies.some((value) => !['NGN', 'USD'].includes(value))) {
+  fail('Ads target currencies must be an explicit nonempty subset of NGN,USD')
 } else {
-  block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
+  note('Certification is scoped only to ads targeting ' + targetCurrencies.join(', '))
+  for (const currency of targetCurrencies) {
+    const provider = currency === 'USD' ? 'Paddle' : 'Paystack'
+    const reference = String(process.env['PRODUCTION_E2E_REFERENCE_' + currency] || '').trim()
+    if (process.env.ADS_RUN_PAYMENT_PROOF !== '1' || !reference ||
+        process.env.PRODUCTION_E2E_INIT_ONLY === '1') {
+      block(provider + ' real production settlement + attribution proof is required for ' + currency + ' ads')
+      continue
+    }
+    const result = await runCode('node', ['scripts/payment-production-proof.mjs'], {
+      PRODUCTION_E2E_CURRENCY: currency,
+      PRODUCTION_E2E_REFERENCE: reference,
+      PRODUCTION_E2E_INIT_ONLY: '0',
+    })
+    if (result === 0) pass(provider + ' real production payment/entitlement/attribution evidence (' + currency + ')')
+    else fail(provider + ' payment production proof failed for ' + currency)
+  }
 }
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
