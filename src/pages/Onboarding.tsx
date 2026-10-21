@@ -453,7 +453,7 @@ export default function Onboarding() {
 
           {/* Step 0: Business Name */}
           {step === 0 && (
-            <div className="space-y-6">
+            <div className="av-onboarding-step space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">What's your business called?</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">This will be your workspace name in Avenize.</p>
@@ -471,7 +471,7 @@ export default function Onboarding() {
 
           {/* Step 1: Full Name + Position */}
           {step === 1 && (
-            <div className="space-y-6">
+            <div className="av-onboarding-step space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">And your name?</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">How should we address you?</p>
@@ -502,7 +502,7 @@ export default function Onboarding() {
 
           {/* Step 2: Theme Color Picker */}
           {step === 2 && (
-            <div className="space-y-6">
+            <div className="av-onboarding-step space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">Pick a background color for your workspace.</p>
@@ -550,7 +550,7 @@ export default function Onboarding() {
 
           {/* Step 3: Industry */}
           {step === 3 && (
-            <div className="space-y-6">
+            <div className="av-onboarding-step space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">What industry are you in?</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">This helps us customize Avenize for you.</p>
@@ -577,7 +577,7 @@ export default function Onboarding() {
 
           {/* Step 4: Tool selection — curate the workspace */}
           {step === 4 && (
-            <div className="space-y-6">
+            <div className="av-onboarding-step space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">What will you use most?</h2>
                 <p className="text-[var(--av-text-secondary)] mt-2">
