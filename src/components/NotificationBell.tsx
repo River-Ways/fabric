@@ -209,10 +209,6 @@ export default function NotificationBell() {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen])
 
-  // Supabase returns { error } instead of throwing, so a try/catch here is dead
-  // code: a failed write left the optimistic update on screen permanently, so
-  // the bell showed a notification as read when the server still had it unread.
-  // Revert the optimistic change when the write reports an error.
   // Every mutation is constrained to the active recipient as well as the row ID.
   // RLS remains the authorization boundary; these filters prevent accidental
   // cross-account writes and stale optimistic rollbacks during account switches.
