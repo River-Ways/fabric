@@ -82,8 +82,16 @@ export default function CRM() {
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
+  const currentWorkspaceRef = useRef(bid)
+  currentWorkspaceRef.current = bid
 
   useEffect(() => {
+    // Clear previous workspace data and open editors before fetching the next tenant.
+    setDeals([])
+    setContacts([])
+    setEditingDeal(null)
+    setShowAddDeal(false)
+    setShowAddContact(false)
     if (bid) {
       void loadData()
     } else if (!businessLoading) {
@@ -94,6 +102,7 @@ export default function CRM() {
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
     }
+    return () => { loadRequestId.current += 1 }
   }, [bid, businessLoading])
 
   const loadData = async () => {
@@ -112,6 +121,7 @@ export default function CRM() {
       ])
       // Supabase resolves query failures as { error } instead of throwing.
       // Treat either failed query as a failed load rather than showing an empty CRM.
+      if (requestId !== loadRequestId.current) return
       if (dealsResult.error) throw new Error(`Could not load deals: ${dealsResult.error.message}`)
       if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
       // Ignore results from an earlier workspace if the user switched while the
@@ -130,6 +140,8 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    const mutationWorkspace = bid
+    if (!canCreateDeal || !bid) return
     if (!newDealForm.title || !newDealForm.contact_name || !bid) {
       showToast('Please fill required fields', 'error')
       return
@@ -148,19 +160,23 @@ export default function CRM() {
         notes: newDealForm.notes || null,
       }).select().single()
       if (error) throw error
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
       showToast('Deal created!', 'success')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error creating deal:', error)
       showToast('Failed to create deal', 'error')
     }
   }
 
   const updateDeal = async (deal: Deal) => {
+    const mutationWorkspace = bid
+    if (!canCreateDeal || !bid || deal.business_id !== bid || !deals.some(d => d.id === deal.id && d.business_id === bid)) return
     try {
-      const { error } = await supabase.from('deals').update({
+      const { data, error } = await supabase.from('deals').update({
         title: deal.title,
         contact_name: deal.contact_name,
         contact_email: deal.contact_email,
@@ -168,32 +184,42 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id)
+      }).eq('id', deal.id).eq('business_id', bid).select('id')
       if (error) throw error
+      if (!data?.length) throw new Error('Deal update did not affect a permitted record')
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error updating deal:', error)
       showToast('Failed to update deal', 'error')
     }
   }
 
   const deleteDeal = async (id: string) => {
+    const mutationWorkspace = bid
+    if (!canDeleteDeal || !bid || !deals.some(deal => deal.id === id && deal.business_id === bid)) return
     if (!confirm('Delete this deal?')) return
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id)
+      const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid).select('id')
       if (error) throw error
+      if (!data?.length) throw new Error('Deal deletion did not affect a permitted record')
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error deleting deal:', error)
       showToast('Failed to delete deal', 'error')
     }
   }
 
   const addContact = async () => {
+    const mutationWorkspace = bid
+    if (!canCreateContact || !bid) return
     if (!newContactForm.full_name || !newContactForm.email || !bid) {
       showToast('Please fill required fields', 'error')
       return
@@ -207,11 +233,13 @@ export default function CRM() {
         company: newContactForm.company || null,
       }).select().single()
       if (error) throw error
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setContacts(prev => [data, ...prev])
       setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
       setShowAddContact(false)
       showToast('Contact created!', 'success')
     } catch (error) {
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       console.error('Error creating contact:', error)
       showToast('Failed to create contact', 'error')
     }
