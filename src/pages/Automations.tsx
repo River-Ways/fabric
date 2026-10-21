@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -81,11 +81,11 @@ export default function Automations() {
     // Feature flag gating - automations are behind a flag, defaulted off for beta
   const automationsEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.AUTOMATIONS)
 
-const loadGeneration = useRef(0)
-  const [automations, setAutomations] = useState<Automation[]>([])
+const [automations, setAutomations] = useState<Automation[]>([])
+const [loadError, setLoadError] = useState<string | null>(null)
+const loadRequestId = useRef(0)
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
   const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
   const [showRuns, setShowRuns] = useState(false)
@@ -100,121 +100,99 @@ const loadGeneration = useRef(0)
   const [chatChannels, setChatChannels] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
-    if (!automationsEnabled || !showBuilder || !staff?.business_id) return
+    if (!showBuilder || !staff?.business_id) return
     supabase.rpc('get_my_channels').then(({ data }) => {
       if (Array.isArray(data)) setChatChannels(data.map((c: any) => ({ id: c.id, name: c.name })))
     })
-  }, [automationsEnabled, showBuilder, staff?.business_id])
+  }, [showBuilder, staff?.business_id])
 
-  const load = useCallback(async () => {
-    // Invalidate older requests whenever this loader runs. This prevents a
-    // request started before the feature flag or business context changed
-    // from repopulating automation data after the active scope has cleared it.
-    const generation = ++loadGeneration.current
-    if (!automationsEnabled || !staff?.business_id) {
-      setLoadError(null)
+  const load = async () => {
+    const requestId = ++loadRequestId.current
+    const businessId = staff?.business_id ?? null
+    if (!businessId) {
       setAutomations([])
       setRuns([])
+      setLoadError('Choose a business workspace to view automations.')
       setLoading(false)
-      setShowBuilder(false)
-      setShowRuns(false)
-      setSelectedAutomation(null)
       return
     }
 
     setLoading(true)
     setLoadError(null)
+    setAutomations([])
+    setRuns([])
+    setSelectedAutomation(null)
+    setShowRuns(false)
     try {
-      const automationsResult = await supabase
+      const { data: autoData, error: autoError } = await supabase
         .from('automations')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
-      if (generation !== loadGeneration.current) return
-      if (automationsResult.error) {
-        setAutomations([])
-        setRuns([])
-        setLoadError('We could not load automation data. Check your connection and try again.')
-        return
-      }
+      if (autoError) throw autoError
+      if (requestId !== loadRequestId.current || staff?.business_id !== businessId) return
 
-      const autoData = automationsResult.data ?? []
-      // automation_runs is keyed by automation_id; it has no business_id column.
-      // Scope run history through the active business's automation IDs.
-      const automationIds = autoData.map((automation) => automation.id)
-      let runsData: Run[] = []
+      const automationRows = (autoData ?? []) as Automation[]
+      const automationIds = automationRows.map((automation) => automation.id)
+      let runRows: Run[] = []
       if (automationIds.length > 0) {
-        const runsResult = await supabase
+        const { data: runsData, error: runsError } = await supabase
           .from('automation_runs')
           .select('*')
           .in('automation_id', automationIds)
           .order('executed_at', { ascending: false })
           .limit(50)
-        if (generation !== loadGeneration.current) return
-        if (runsResult.error) {
-          setAutomations([])
-          setRuns([])
-          setLoadError('We could not load automation data. Check your connection and try again.')
-          return
-        }
-        runsData = (runsResult.data ?? []) as Run[]
+        if (runsError) throw runsError
+        runRows = (runsData ?? []) as Run[]
       }
-      if (autoData.length > 0) {
-        setAutomations(autoData as Automation[])
-      } else {
-        setAutomations([])
-      }
-      if (runsData.length > 0) {
-        setRuns(runsData as Run[])
-      } else {
-        setRuns([])
-      }
-    } catch {
-      if (generation === loadGeneration.current) {
-        setAutomations([])
-        setRuns([])
-        setLoadError('We could not load automation data. Check your connection and try again.')
-      }
+      if (requestId !== loadRequestId.current || staff?.business_id !== businessId) return
+      setAutomations(automationRows)
+      setRuns(runRows)
+      setLoadError(null)
+    } catch (error) {
+      if (requestId !== loadRequestId.current || staff?.business_id !== businessId) return
+      console.error('Error loading automations:', error)
+      setAutomations([])
+      setRuns([])
+      setLoadError('Automations could not be loaded. Please try again.')
     } finally {
-      if (generation === loadGeneration.current) setLoading(false)
+      if (requestId === loadRequestId.current && staff?.business_id === businessId) setLoading(false)
     }
-  }, [automationsEnabled, staff?.business_id])
+  }
 
   useEffect(() => {
     void load()
-  }, [load])
+    return () => { loadRequestId.current += 1 }
+  }, [staff?.business_id])
 
   const createAutomation = async () => {
-    if (!automationsEnabled || !staff?.business_id) {
-      showToast('Automations are unavailable for the active workspace.', 'error')
-      return
-    }
     if (!name.trim() || !triggerType || !actionType) {
       showToast('Fill in name, trigger, and action', 'error')
       return
     }
 
-    try {
-      const { error } = await supabase.from('automations').insert({
-        name: name.trim(),
-        description,
-        trigger_type: triggerType,
-        trigger_config: triggerConfig,
-        action_type: actionType,
-        action_config: actionConfig,
-        business_id: staff.business_id,
-        created_by: staff.id,
-      })
+    if (!automationsEnabled || !staff?.business_id) {
+      showToast('Automations are unavailable for the active workspace.', 'error')
+      return
+    }
 
-      if (error) {
-        showToast('Failed to create automation', 'error')
-      } else {
-        showToast('Automation created!', 'success')
-        resetBuilder()
-        void load()
-      }
-    } catch {
-      showToast('Failed to create automation. Please try again.', 'error')
+    const { error } = await supabase.from('automations').insert({
+      name,
+      description,
+      trigger_type: triggerType,
+      trigger_config: triggerConfig,
+      action_type: actionType,
+      action_config: actionConfig,
+      business_id: staff?.business_id,
+      created_by: staff?.id,
+    })
+
+    if (error) {
+      showToast('Failed to create automation', 'error')
+    } else {
+      showToast('Automation created!', 'success')
+      resetBuilder()
+      load()
     }
   }
 
@@ -223,39 +201,37 @@ const loadGeneration = useRef(0)
       showToast('Automations are unavailable for the active workspace.', 'error')
       return
     }
-    try {
-      const { error } = await supabase
-        .from('automations')
-        .update({ enabled: !automation.enabled })
-        .eq('id', automation.id)
-        .eq('business_id', staff.business_id)
+    const { error } = await supabase
+      .from('automations')
+      .update({ enabled: !automation.enabled })
+      .eq('id', automation.id)
+      .eq('business_id', staff?.business_id ?? '')
 
-      if (error) {
-        showToast('Could not update this automation. Please try again.', 'error')
-        return
-      }
+    if (!error) {
       showToast(automation.enabled ? 'Automation paused' : 'Automation enabled', 'success')
-      void load()
-    } catch {
-      showToast('Could not update this automation. Please try again.', 'error')
+      load()
     }
   }
 
   const runAutomation = async (automation: Automation) => {
-    if (!staff?.business_id || !automationsEnabled) {
+    if (!automationsEnabled || !staff?.business_id) {
       showToast('Automations are unavailable for the active workspace.', 'error')
       return
     }
     try {
       const { data, error } = await supabase.functions.invoke('execute-automation', {
-        body: { trigger: automation.trigger_type, payload: { user_id: staff.user_id || staff.id, business_id: staff.business_id }, automation_id: automation.id },
+        body: {
+          trigger: automation.trigger_type,
+          payload: { user_id: staff.user_id || staff.id, business_id: staff.business_id },
+          automation_id: automation.id,
+        },
       })
       if (error || data?.error) {
         showToast(data?.error || error?.message || 'Automation could not run', 'error')
         return
       }
       showToast(`Automation run completed: ${data.successful || 0} successful`, 'success')
-      void load()
+      load()
     } catch {
       showToast('Automation could not run. Please try again.', 'error')
     }
@@ -267,21 +243,10 @@ const loadGeneration = useRef(0)
       return
     }
     if (!confirm('Delete this automation?')) return
-    try {
-      const { error } = await supabase
-        .from('automations')
-        .delete()
-        .eq('id', id)
-        .eq('business_id', staff.business_id)
-      if (error) {
-        showToast('Could not delete the automation. Please try again.', 'error')
-        return
-      }
-      showToast('Automation deleted', 'info')
-      void load()
-    } catch {
-      showToast('Could not delete the automation. Please try again.', 'error')
-    }
+    const { error } = await supabase.from('automations').delete().eq('id', id).eq('business_id', staff?.business_id ?? '')
+    if (error) { showToast('Could not delete the automation. Please try again.', 'error'); return }
+    showToast('Automation deleted', 'info')
+    load()
   }
 
   const resetBuilder = () => {
@@ -457,20 +422,6 @@ const loadGeneration = useRef(0)
         </div>
       </div>
 
-      {/* Load failures must not look like a successful empty workspace. */}
-      {loadError && (
-        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4">
-          <p className="text-sm text-black">{loadError}</p>
-          <button
-            type="button"
-            onClick={() => { void load() }}
-            className="rounded-lg border border-black/10 bg-white px-3 py-2 text-sm font-medium hover:bg-black/[0.03]"
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
       {/* Automations List */}
       {loading ? (
         <div className="space-y-3">
@@ -481,7 +432,18 @@ const loadGeneration = useRef(0)
             </div>
           ))}
         </div>
-      ) : loadError ? null : automations.length === 0 ? (
+      ) : loadError ? (
+        <div className="bg-white rounded-2xl p-10 text-center" role="alert">
+          <div className="w-12 h-12 rounded-xl bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto mb-3">
+            <XCircle size={24} className="text-[var(--av-danger)]" />
+          </div>
+          <h3 className="text-lg font-medium text-black mb-2">Automations couldn’t load</h3>
+          <p className="text-sm text-black mb-4">{loadError}</p>
+          <button onClick={() => void load()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm font-medium">
+            <Activity size={16} /> Try again
+          </button>
+        </div>
+      ) : automations.length === 0 ? (
         <div className="bg-white rounded-2xl  p-12 text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center text-white text-2xl mx-auto mb-4">
             🤖
