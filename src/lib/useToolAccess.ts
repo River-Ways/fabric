@@ -4,9 +4,10 @@
  * Combines: plan entitlements + functional role access
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { intersectEntitledToolsWithRoles } from './toolAccessPolicy'
 
 // All available tools in the system. `description` is a short, plain-language
 // summary of what the tool does — shown in onboarding + workspace settings so
@@ -103,89 +104,101 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [resolvedKey, setResolvedKey] = useState('')
+  const requestId = useRef(0)
+  const accessKey = staff ? `${staff.business_id ?? ''}:${staff.id}:${staff.role ?? ''}:${tool}` : ''
 
   const checkAccess = useCallback(async () => {
+    const request = ++requestId.current
+    // Invalidate the previously resolved identity/tool while a fresh check runs.
+    setResolvedKey('')
     if (!staff) {
       setHasAccess(false)
+      setError(null)
       setLoading(false)
+      setResolvedKey('')
       return
     }
 
-    // Owners and admins see everything
+    setLoading(true)
+    setError(null)
+
+    // Owners and admins see all tools in the UI. This is not the server-side
+    // authorization boundary.
     if (PRIVILEGED_ROLES.includes(staff.role || '')) {
       setHasAccess(true)
+      setResolvedKey(accessKey)
       setLoading(false)
       return
     }
 
     try {
-      // Load the business's ACTUAL entitlements from the DB (single source of
-      // truth) instead of defaulting to the hardcoded professional set.
-      const { data: ent } = await supabase
+      const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
-      const planTools = derivePlanTools(ent?.features as any)
 
-      if (planTools.has(tool)) {
-        // Plan allows this tool - check functional role
-        const { data: roleData, error: roleError } = await supabase
-          .from('staff_functional_roles')
-          .select(`
-            functional_role_id,
-            functional_roles (
-              functional_role_tools (tool_key)
-            )
-          `)
-          .eq('staff_id', staff.id)
-
-        if (roleError) {
-          // Table might not exist yet - fall back to plan-only
-          setHasAccess(true)
-          setLoading(false)
-          return
-        }
-
-        // Get union of all tools from all roles
-        const allowedTools = new Set<string>()
-        for (const assignment of (roleData || []) as RoleToolAssignment[]) {
-          const roles = assignment.functional_roles || []
-          for (const role of roles) {
-            const frt = role.functional_role_tools || []
-            for (const t of frt) {
-              allowedTools.add(t.tool_key)
-            }
-          }
-        }
-
-        // If no functional roles assigned, fall back to plan
-        if (allowedTools.size === 0) {
-          setHasAccess(true)
-        } else {
-          setHasAccess(allowedTools.has(tool))
-        }
-      } else {
-        // Plan doesn't include this tool
+      if (request !== requestId.current) return
+      if (entitlementError || !ent) {
+        // Missing entitlement data is not evidence that the business has a plan.
         setHasAccess(false)
+        setError('Could not verify module entitlement')
+        setResolvedKey(accessKey)
+        return
       }
-      
-      setError(null)
+      const planTools = derivePlanTools(ent.features as any)
+      if (!planTools.has(tool)) {
+        setHasAccess(false)
+        setResolvedKey(accessKey)
+        return
+      }
+
+      const { data: roleData, error: roleError } = await supabase
+        .from('staff_functional_roles')
+        .select(`
+          functional_role_id,
+          functional_roles (
+            functional_role_tools (tool_key)
+          )
+        `)
+        .eq('staff_id', staff.id)
+
+      if (request !== requestId.current) return
+      if (roleError) {
+        setHasAccess(false)
+        setError('Could not verify functional role access')
+        setResolvedKey(accessKey)
+        return
+      }
+
+      const assignments = (roleData || []) as RoleToolAssignment[]
+      setHasAccess(intersectEntitledToolsWithRoles(Array.from(planTools), assignments).includes(tool))
+      setResolvedKey(accessKey)
     } catch (err) {
+      if (request !== requestId.current) return
       console.error('Error checking tool access:', err)
-      // On error, be permissive (staff can see tools) - safer for UX
-      setHasAccess(true)
+      setHasAccess(false)
       setError('Failed to check tool access')
+      setResolvedKey(accessKey)
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
-  }, [staff, tool])
+  }, [staff, tool, accessKey])
 
   useEffect(() => {
-    checkAccess()
+    void checkAccess()
+    return () => { requestId.current += 1 }
   }, [checkAccess])
 
-  return { hasAccess, loading, error }
+  // Never expose a prior staff member's grant during the render before the
+  // effect for a new staff/business/tool context has completed.
+  const contextMatches = resolvedKey === accessKey
+  return {
+    hasAccess: contextMatches && hasAccess,
+    loading: contextMatches ? loading : Boolean(staff),
+    error: contextMatches ? error : null,
+  }
 }
 
 // Hook to get all tools the current user can access
@@ -193,60 +206,81 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
   const { staff } = useAuth()
   const [tools, setTools] = useState<ToolKey[]>([])
   const [loading, setLoading] = useState(true)
+  const [resolvedToolsKey, setResolvedToolsKey] = useState('')
+  const toolsContextKey = staff ? `${staff.business_id ?? ''}:${staff.id}:${staff.role ?? ''}` : ''
 
   useEffect(() => {
-    if (!staff) {
-      setTools([])
-      setLoading(false)
-      return
-    }
+    let cancelled = false
+    const resolveTools = async () => {
+      if (!staff) {
+        setTools([])
+        setLoading(false)
+        setResolvedToolsKey('')
+        return
+      }
 
-    // Owners and admins see everything
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setTools(TOOLS.map(t => t.key))
-      setLoading(false)
-      return
-    }
+      // Owners and admins see everything; this is a presentation shortcut,
+      // never the server-side authorization boundary.
+      if (PRIVILEGED_ROLES.includes(staff.role || '')) {
+        setTools(TOOLS.map(t => t.key))
+        setResolvedToolsKey(toolsContextKey)
+        setLoading(false)
+        return
+      }
 
-    // Load the business's ACTUAL entitlements from the DB (single source of
-    // truth) before resolving functional-role tools.
-    ;(async () => {
-      const { data: ent } = await supabase
+      setLoading(true)
+      const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
         .eq('business_id', staff.business_id)
         .maybeSingle()
-      const planTools = derivePlanTools(ent?.features as any)
 
-      // Get functional role tools
-      supabase
+      if (cancelled) return
+      if (entitlementError || !ent) {
+        // Missing entitlement data is not evidence that the business has a plan.
+        setTools([])
+        setResolvedToolsKey(toolsContextKey)
+        setLoading(false)
+        return
+      }
+      const planTools = derivePlanTools(ent.features as any)
+
+      const { data: roleData, error: roleError } = await supabase
         .from('staff_functional_roles')
         .select(`
+          functional_role_id,
           functional_roles (
             functional_role_tools (tool_key)
           )
         `)
         .eq('staff_id', staff.id)
-        .then(({ data, error }) => {
-          if (error) {
-            setTools(Array.from(planTools))
-          } else {
-            const allowedTools = new Set<ToolKey>(planTools)
-            for (const assignment of (data || []) as RoleToolAssignment[]) {
-              const roles = assignment.functional_roles || []
-              for (const role of roles) {
-                const frt = role.functional_role_tools || []
-                for (const t of frt) {
-                  allowedTools.add(t.tool_key as ToolKey)
-                }
-              }
-            }
-            setTools(Array.from(allowedTools))
-          }
-          setLoading(false)
-        })
-    })()
-  }, [staff])
 
-  return { tools, loading }
+      if (cancelled) return
+      if (roleError) {
+        setTools([])
+        setResolvedToolsKey(toolsContextKey)
+        setLoading(false)
+        return
+      }
+
+      const assignments = (roleData || []) as RoleToolAssignment[]
+      setTools(intersectEntitledToolsWithRoles(Array.from(planTools), assignments))
+      setResolvedToolsKey(toolsContextKey)
+      setLoading(false)
+    }
+
+    void resolveTools().catch(() => {
+      if (cancelled) return
+      setTools([])
+      setResolvedToolsKey(toolsContextKey)
+      setLoading(false)
+    })
+    return () => { cancelled = true }
+  }, [staff, toolsContextKey])
+
+  const contextMatches = resolvedToolsKey === toolsContextKey
+  return {
+    tools: contextMatches ? tools : [],
+    loading: contextMatches ? loading : Boolean(staff),
+  }
 }
