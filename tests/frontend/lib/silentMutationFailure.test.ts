@@ -46,6 +46,7 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/onClick=\{\(\) => void loadNotifications\(\)\}/)
     expect(src).toMatch(/if \(version !== requestVersion\.current\) return/)
     expect(src).toMatch(/setNotifications\(\[\]\)/)
+    expect(src).toContain('return () => { ++requestVersion.current }')
   })
 
   it('NotificationBell: restricts every mutation to the current recipient', () => {
