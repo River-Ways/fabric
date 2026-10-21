@@ -251,11 +251,20 @@ def build_plan() -> dict:
     # files that re-assert the boundary after 998 and supply the compliant write
     # path (a guarded lifecycle RPC) the app needs. Derived from the tree, so a
     # future restriction is covered without editing this list by hand.
+    #
+    # This is NOT the table-name matching CL-26 rejected. That rule compared
+    # bare identifiers and false-positived on `business_branding`, which appears
+    # in `zz_rpc_tenant_guards_closure` / `zz_rpc_role_authorization_closure`
+    # merely because those files re-declare a function that mentions it. This
+    # rule requires an actual `REVOKE ... ON TABLE <name>` statement, so a file
+    # that does not restrict the table's privileges cannot match. Verified: the
+    # derived set contains only the org-unit closure (restricted_tables =
+    # departments, teams, announcements), not the RPC-guard closures.
     restricted_tables: set[str] = set()
     for name in set(replayable) | set(repair_migrations):
         text = (MIGRATIONS / name).read_text(errors="ignore")
         for m in re.finditer(
-            r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?",
+            r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?(?=\s|;|,|$)",
             text, re.IGNORECASE,
         ):
             restricted_tables.add(m.group(1).lower())
@@ -267,7 +276,7 @@ def build_plan() -> dict:
                 continue
             text = f.read_text(errors="ignore")
             for m in re.finditer(
-                r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?",
+                r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?(?=\s|;|,|$)",
                 text, re.IGNORECASE,
             ):
                 if m.group(1).lower() in restricted_tables:
