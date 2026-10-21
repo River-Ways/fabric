@@ -101,6 +101,7 @@ serve(async (req) => {
     reference,
     status: status === 'success' ? 'success' : ['failed', 'refunded'].includes(status) ? status : 'processing',
     providerStatus,
+    providerMode: environment === 'production' ? 'live' : 'sandbox',
     planCode: ledger.plan_code,
     billingCycle: ledger.billing_cycle,
     amountCents: ledger.amount_cents,
