@@ -815,3 +815,19 @@ abandoning the merge.)
 under the freeze, and the CI allowance remains exhausted. The code side is
 materially stronger than the merged base: the chain now applies 479/479 from
 empty, and the migration that closes CL-21 is repairable and proven.
+
+### CL-23 negative control (why db:30 is trustworthy)
+
+A passing suite proves nothing if it would pass with the defect present. Verified
+by removing the gate and re-running:
+
+- `DROP POLICY data_exports_insert` + `DROP TRIGGER data_exports_default_owner`
+  → `tests/database/30_export_authorization.sql` **exit 3** (was 0), failing at
+  `assert_allowed` with
+  `new row violates row-level security policy for table "data_exports"` — the
+  manager's scoped-export insert is refused once the gate is gone.
+- Re-applying `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` →
+  **exit 0** (idempotent), then db:30 → **exit 0** again.
+
+So the suite detects exactly the state CL-21 describes, and the migration
+re-establishes the gate on an already-migrated database.
