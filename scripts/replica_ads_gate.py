@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROUTE_RE = re.compile(r'<Route\b[^>]*\bpath=["\']([^"\']+)["\'][^>]*>', re.S)
 ELEMENT_RE = re.compile(r'\belement=\{([^}]+)\}', re.S)
-CRITICAL = ("crm", "finance", "people", "project", "subscription", "login", "signup", "admin", "security", "notifications")
+CRITICAL = ("crm", "finance", "people", "project", "subscription", "login", "signup", "admin", "security", "notifications", "payroll", "payments", "onboarding", "organization", "hr", "export", "audit-log")
 DEFERRED = ("marketplace",)
 
 def inventory(source: str):
@@ -23,14 +23,15 @@ def inventory(source: str):
         path = match.group(1)
         tag = match.group(0)
         is_redirect = "Navigate" in tag
-        # Prefer a real implementation when an alias and a real route share a path.
+        # Deduplicate source declarations; no runtime route resolution is claimed.
         if path in seen:
             continue
         seen.add(path)
         element = ELEMENT_RE.search(tag)
         module = path.strip("/").split("/")[0] or "public"
-        priority = "must" if any(word in path.lower() for word in CRITICAL) else "should"
-        status = "deferred" if any(word in path.lower() for word in DEFERRED) else "untested"
+        segments = tuple(segment.lower() for segment in path.strip("/").split("/"))
+        priority = "must" if any(segment in CRITICAL for segment in segments) else "should"
+        status = "deferred" if any(segment in DEFERRED for segment in segments) else "untested"
         if is_redirect:
             priority = "should"  # A redirect is not evidence of a functioning destination
         rows.append({"route": path, "module": module, "priority": priority,
