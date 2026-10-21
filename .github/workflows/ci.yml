@@ -289,6 +289,18 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
+      # Atomically settle real PostgreSQL rows inside a rolled-back fixture.
+      # Keep these tests on a disposable CI database, never production.
+      - name: Paystack atomic settlement replay, constraints, and role isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/07_paystack_atomic_settlement.sql
+
+      - name: Invoice payment and reconciliation accounting contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_invoice_payment_constraint_alignment.sql
+
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
