@@ -15,7 +15,7 @@
     "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "f3b0fb29bbe1b9568c9193fe6fc76e678c97f0acf29ddf7033ab1ec921370a3e",
-    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "2dd17e3e2a7337e9fa0ff852ac072cccd5489ea03a3478418e4fb604deaf829b",
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "5eb757dbda816de568c2c2e52b8f19ea0081a45d34ef8eb3b1062eb57386dc4f",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "bfe0d0893f31b646a1fefad01ca27c69b361a48050aa7416b96b1076bbd4cc50",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",

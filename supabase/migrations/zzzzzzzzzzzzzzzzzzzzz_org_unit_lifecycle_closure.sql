@@ -113,6 +113,7 @@ AS $function$
 DECLARE
   v_actor   public.staff%ROWTYPE;
   v_type    text := lower(coalesce(p_unit_type, ''));
+  v_active  boolean;
   v_updated integer;
 BEGIN
   IF v_type NOT IN ('department', 'team') THEN
@@ -139,12 +140,37 @@ BEGIN
   END IF;
 
   IF v_type = 'department' THEN
+    -- Read the current state in the same scope the write will use. An absent row
+    -- and a row belonging to another business both yield NULL here AND in the
+    -- update below, so neither can be distinguished from the response — the
+    -- cross-tenant oracle is closed by construction, not by the message.
+    SELECT COALESCE(is_active, true) INTO v_active
+      FROM public.departments
+     WHERE id = p_unit_id AND business_id = v_actor.business_id;
+
+    IF v_active IS NULL THEN
+      RAISE EXCEPTION 'Organizational unit not found in your business.'
+        USING errcode = 'P0002';
+    END IF;
+
+    -- Retire only when currently active. Retiring an already-retired unit is a
+    -- no-op that still reports success, so a double-tap or a client retry does
+    -- not surface a false failure for an action that already took effect.
     UPDATE public.departments
        SET is_active = false, updated_at = now()
      WHERE id = p_unit_id
        AND business_id = v_actor.business_id
        AND COALESCE(is_active, true);
   ELSE
+    SELECT COALESCE(is_active, true) INTO v_active
+      FROM public.teams
+     WHERE id = p_unit_id AND business_id = v_actor.business_id;
+
+    IF v_active IS NULL THEN
+      RAISE EXCEPTION 'Organizational unit not found in your business.'
+        USING errcode = 'P0002';
+    END IF;
+
     UPDATE public.teams
        SET is_active = false, updated_at = now()
      WHERE id = p_unit_id
@@ -154,15 +180,9 @@ BEGIN
 
   GET DIAGNOSTICS v_updated = ROW_COUNT;
 
-  IF v_updated = 0 THEN
-    -- Either it is not in this business (the tenant boundary) or it was already
-    -- inactive. Both are reported, never silently "succeeded".
-    RAISE EXCEPTION 'Organizational unit not found in your business.'
-      USING errcode = 'P0002';
-  END IF;
-
   RETURN jsonb_build_object('deactivated', true, 'unit_type', v_type,
-                            'unit_id', p_unit_id);
+                            'unit_id', p_unit_id,
+                            'changed', v_updated > 0);
 END;
 $function$;
 

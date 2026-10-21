@@ -80,6 +80,24 @@ BEGIN
   RAISE NOTICE 'ok (denied): %', p_description;
 END $$;
 
+CREATE OR REPLACE FUNCTION tests.assert_raises(p_stmt text, p_sqlstate text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN
+    EXECUTE p_stmt;
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF SQLSTATE = p_sqlstate THEN
+        RAISE NOTICE 'ok (raised %): %', p_sqlstate, p_description;
+        RETURN;
+      END IF;
+      RAISE EXCEPTION 'TEST FAIL: % -- raised % (%), expected %',
+        p_description, SQLSTATE, SQLERRM, p_sqlstate;
+  END;
+  RAISE EXCEPTION 'TEST FAIL: % -- statement was accepted, expected %',
+    p_description, p_sqlstate;
+END $$;
+
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
@@ -247,6 +265,33 @@ SELECT public.deactivate_org_unit(
 SELECT tests.assert_true(
   (SELECT is_active FROM public.departments WHERE name = 'Client Shape Dept') = false,
   'deactivate_org_unit retires the department without a raw is_active write');
+
+-- Retry semantics. A second call must not report a failure for an action that
+-- already took effect: the app retries on a dropped connection, and a
+-- double-tap is indistinguishable from a retry at the server.
+SELECT tests.assert_true(
+  (public.deactivate_org_unit(
+     (SELECT id FROM public.departments WHERE name = 'Client Shape Dept'),
+     'department') ->> 'deactivated') = 'true',
+  'a retried deactivate still reports deactivated=true');
+
+SELECT tests.assert_true(
+  (public.deactivate_org_unit(
+     (SELECT id FROM public.departments WHERE name = 'Client Shape Dept'),
+     'department') ->> 'changed') = 'false',
+  'a retried deactivate reports changed=false (already retired, no false error)');
+
+-- No cross-tenant oracle: an id in ANOTHER business and an id that does not
+-- exist must be indistinguishable, or the function enumerates foreign ids.
+SELECT tests.assert_raises(
+  $q$SELECT public.deactivate_org_unit('e2222222-2222-2222-2222-222222222222', 'department')$q$,
+  'P0002',
+  'an id from another business is indistinguishable from a missing id');
+
+SELECT tests.assert_raises(
+  $q$SELECT public.deactivate_org_unit('00000000-0000-0000-0000-0000000000ff', 'department')$q$,
+  'P0002',
+  'a missing id raises the same shape as a foreign id');
 
 -- Negative controls: the same role must NOT be able to reach past the boundary.
 SELECT tests.assert_insert_refused(

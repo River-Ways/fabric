@@ -1031,6 +1031,37 @@ unit_lifecycle_closure.sql` (21 z's, sorts last):
    `enforce_tenant_insert_ownership()` overwrites those columns for them. The
    same shape is not the same behaviour; verify per table.
 
+6. Makes `deactivate_org_unit` idempotent for a retry. The first body filtered
+   the `UPDATE` on `COALESCE(is_active, true)` and raised
+   `Organizational unit not found in your business.` when zero rows changed —
+   which is also what it raises for a foreign id. So a retry after a dropped
+   connection, or a double-tap, reported a **false failure for an action that
+   had already succeeded**; the page would have shown "Failed to delete team"
+   for a team that was retired.
+
+   The tenant boundary no longer depends on that message. The body now reads the
+   row once, scoped by `id AND business_id`, and raises only when that read
+   yields NULL — which is exactly the case for both a missing row and a foreign
+   row, so the two remain indistinguishable and the oracle stays closed. It then
+   retires only when currently active and reports `changed: v_updated > 0`.
+
+   Measured on both databases (`deactivate_org_unit`, owner of the business):
+
+   | Call | Result |
+   |---|---|
+   | first call | `changed: true, deactivated: true`, `is_active=false` |
+   | retry after the retire committed | `changed: false, deactivated: true` — no error |
+   | foreign id | `P0002 Organizational unit not found in your business.` |
+   | missing id | `P0002 Organizational unit not found in your business.` (identical) |
+
+   `tests/database/37` gains three assertions for this: the retry still reports
+   `deactivated=true`, reports `changed=false`, and both a foreign id and a
+   missing id raise the same `P0002`. **Negative control:** restoring the old
+   non-idempotent body makes the suite fail at exactly the retry assertion
+   (`ERROR: Organizational unit not found in your business.`, exit 3), so the
+   test detects the defect it exists for. 17 `ok` assertions, 0 failures, on
+   both databases.
+
 Net: the converged database ends **stricter than the historical one for every
 column and verb**, and both databases reach an identical posture.
 
