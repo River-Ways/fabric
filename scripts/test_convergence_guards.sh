@@ -159,5 +159,39 @@ diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2
   && ok "empty-plan refusal left the plan untouched" || bad "empty-plan refusal overwrote the plan"
 
 echo
+echo "-- planner: closure selection covers missing FUNCTIONS, not just signature drift --"
+
+# 17. CL-26 regression. The storage half of the export boundary lives in
+# `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql`, which
+# references the MISSING function `can_export_business_data` and is not itself a
+# probed object. When the closure rule matched SIGNATURE_DRIFT only, that file
+# was never selected: the reviewed set restored the data_exports table gate but
+# left the storage.objects export policy absent, and
+# tests/database/30_export_authorization.sql failed (exit 3) on a
+# production-equivalent database. Verified here so the rule cannot regress.
+python3 - <<'PY'
+import json, sys
+from pathlib import Path
+plan = json.loads(Path("supabase/contract/convergence_plan.json").read_text())
+sel = set(plan["reviewed_apply_set"])
+need = "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
+targets = plan["summary"].get("closure_targets", [])
+sys.exit(0 if (need in sel and "can_export_business_data" in targets) else 1)
+PY
+expect_code "storage export closure is selected for a missing function" 0 $?
+
+python3 - <<'PY'
+import json, sys
+from pathlib import Path
+# The rule must stay function-scoped: `business_branding` is a drifted TABLE and
+# also appears in two unrelated closure files, which must NOT be pulled in.
+plan = json.loads(Path("supabase/contract/convergence_plan.json").read_text())
+sel = set(plan["reviewed_apply_set"])
+bad = {"zz_rpc_tenant_guards_closure.sql", "zz_rpc_role_authorization_closure.sql"}
+sys.exit(0 if not (bad & sel) else 1)
+PY
+expect_code "closure rule does not over-reach on drifted table names" 0 $?
+
+echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

@@ -831,3 +831,166 @@ by removing the gate and re-running:
 
 So the suite detects exactly the state CL-21 describes, and the migration
 re-establishes the gate on an already-migrated database.
+
+## Update 2026-10-16 — CL-26: the reviewed set did not close CL-21 (storage half)
+
+Priority #2/#3 of the checkpoint (production-equivalent rehearsal; export
+enforcement) produced a **material correction to CL-23's conclusion**.
+
+### CL-26 (P1) — the reviewed 13-migration set leaves the export boundary open
+
+CL-23 concluded that "applying the repaired reviewed set is what closes CL-21",
+proven by `tests/database/30_export_authorization.sql` → exit 0. That suite was
+run against a **fresh, fully-migrated** database. On a database carrying the
+recorded production drift — the state the set is actually applied to — it does
+not hold.
+
+**Mechanism.** `30_export_authorization.sql` asserts TWO independent things: the
+`data_exports` table gate, and the `storage.objects` read policy
+(`data_exports_storage_read_current_authority`). They are defined in **different
+files**:
+
+| Half | Defined in | In the reviewed 13-set? |
+|---|---|---|
+| `data_exports` INSERT/UPDATE + owner trigger | `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` | **yes** |
+| `storage.objects` export read policy | `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` | **no** |
+
+The storage file was never selected because the planner's closure rule matched
+only `SIGNATURE_DRIFT` items. `can_export_business_data` is a
+**MISSING_OBJECT**, so the closure file that installs its dependent policy was
+invisible to the rule. It is also not itself a probed object, so no drift item
+could pull it in. Applying the set therefore restores the table gate while
+leaving the storage policy absent — and production carries a *permissive*
+`Users can read own data exports` policy from `20260929080000` in its place.
+
+**Measured, not inferred.** On postgres:17 with the recorded drift recreated
+(including the permissive pre-closure export state):
+
+- pre-apply, as `authenticated`: `GAP OPEN: ordinary staff CAN create a scoped
+  export` — a plain `staff` row is admitted by the permissive policy.
+- after the **13-set**: `30_export_authorization.sql` → **exit 3**, failing
+  `Storage export policy must bind bucket, user, completion and current export
+  authority` (27 `ok`, 1 fail).
+- after the **15-set**: **exit 0**, 29 `ok`; gap probe → `GAP CLOSED: ordinary
+  staff denied (new row violates row-level security policy for table
+  "data_exports")`; `storage export policy present = 1`, `INSERT policy enforces
+  authority = 1`, `stale 3-arg overload = 0`.
+
+**Correction.** `reviewed_apply_migrations` was **13**; it is **15**. Two files
+added, none removed, no plan item lost (15 items before and after):
+
+```
++ zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql
++ zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql
+```
+
+### Fixes applied
+
+1. **Planner rule corrected** (`scripts/plan_migration_convergence.py`). Closure
+   files are now selected when they reference a restored **function** — a
+   `MISSING_OBJECT` of `kind: function` or a `SIGNATURE_DRIFT` item. Scope is
+   deliberately function-only: matching table names produces false positives
+   (`business_branding` appears in `zz_rpc_tenant_guards_closure` and
+   `zz_rpc_role_authorization_closure`, neither of which restores a lost
+   object). The plan now records `closure_targets` so the rule is auditable.
+2. **Rehearsal strengthened** (`scripts/rehearse_convergence_upgrade.sh`). It
+   previously recreated only *missing objects and columns* — never the
+   permissive pre-closure export state — which is precisely why it passed while
+   the defect was live. It now also (a) recreates that export state, (b) asserts
+   it is present before applying, and (c) asserts the storage policy is restored
+   and binds export authority afterwards. It reads the **derived** plan by
+   default (`CONV_PLAN` overrides) so it cannot silently test a stale set.
+3. **Reproducibility** (`scripts/reconstruct_convergence_reports.py`). The plan
+   was not regenerable from committed inputs — the tracked
+   `column_drift_report.json` holds placeholder data and
+   `verification_report.json` is gitignored. The new script rebuilds the reports
+   from the plan's own `items` so a corrected rule can be re-derived. It is
+   **not** a live probe and says so; a fresh `probe_convergence_state.py` run
+   must precede any production apply.
+
+### CL-26 negative control (why the strengthened rehearsal is trustworthy)
+
+`CONV_PLAN=/tmp/plan_old13.json bash scripts/rehearse_convergence_upgrade.sh`
+against a fresh postgres:17 chain → **REHEARSAL FAIL, exit 1**, failing exactly:
+
+```
+FAIL storage export policy present (expected 1, got 0)
+FAIL storage policy binds export authority (expected 1, got 0)
+FAIL no broad storage export bypass (expected 0, got 1)
+```
+
+The same script with the corrected 15-set → **REHEARSAL PASS, exit 0** (33
+assertions). The rehearsal detects the defect it exists for.
+
+### Gate table at CL-26
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Code | Implemented + committed on `integrate/pre-ads-closure` | planner + rehearsal + reconstruct |
+| Tests | **Passed** | rehearsal PASS (33 assertions) on postgres:17 |
+| Security | **Passed** | db:30 exit 0 (29 `ok`); gap probe CLOSED; negative control exit 3 |
+| Database | **Passed** (production-equivalent) | drift recreated → 15-set → full recovery; 2nd/3rd apply 0 failures |
+| UX | Not applicable | — |
+| Persistence | **Passed** | scoped-export denial enforced as `authenticated` |
+| Deployment | **BLOCKED** | production freeze; no production contact |
+| Production | **BLOCKED** | requires CL-12 apply with the corrected 15-set |
+| Documentation | **Passed** | this section |
+
+**Advertising gate: unchanged — NO-GO.** CL-12 must now apply the **corrected
+15-migration set**; the previously recorded 13-set would leave CL-21 open. The
+15-set is rehearsal-proven against a production-equivalent database and
+idempotent across re-applies.
+
+### CL-27 (P2) — `tests/database/40_export_runtime_context.sql` could never pass
+
+Found while running the full gate with the DB suites enabled (previously
+BLOCKED for a missing `psql`). **Pre-existing, not caused by CL-26:** the suite
+fails identically on a pristine full-chain database.
+
+**Root cause.** The fixture creates organizations, businesses and staff, but
+never the `auth.users` rows that `data_exports.user_id` references:
+
+```
+FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL
+```
+
+GROUP 5's `INSERT INTO public.data_exports (business_id, user_id, ...)` therefore
+dies with
+
+```
+ERROR: insert or update on table "data_exports" violates foreign key
+       constraint "data_exports_user_id_fkey"
+```
+
+at line 231 — *before* the assertion it exists for can run. The suite reported
+exit 3 for a fixture defect, not a product defect. Every other suite that writes
+`auth.users` seeds it explicitly (04, 05, 10–12, 43); this one did not.
+
+**Fix.** Seed the five fixture identities into `auth.users` before the staff
+insert, using the same shape as 04/43.
+
+**Verified.**
+
+| Check | Result |
+|---|---|
+| before fix, pristine chain | exit 3 — FK violation at line 231 |
+| after fix, pristine chain | **exit 0, 12 `ok:` assertions** |
+| negative control (drop `data_exports_insert`) | **exit 3** — `TEST FAIL: data_exports INSERT policy must separately authorize full backups and scoped exports` |
+| policy restored | exit 0 again |
+
+The negative control matters: it proves the suite still fails when the export
+gate is removed, so repairing the fixture did not weaken the test.
+
+### Local gate — full matrix at CL-26/CL-27
+
+`bash scripts/verify-local-ci.sh --all --with-db` → **RESULT: PASS — every
+executed gate passed. 58/58 PASS, 0 FAIL, 0 BLOCKED.**
+
+Previously-blocked gates are now executed rather than skipped: `deno` and
+`psql` were absent from the workstation, so `edge functions` and all 34 database
+suites reported BLOCKED. With both present the gate runs 58 checks including
+`db:30_export_authorization` and `db:40_export_runtime_context`.
+
+Note: `npm i deno` writes `deno` into `package.json`/`package-lock.json`. That
+was reverted — the binary is installed system-wide instead — so the project
+manifest is unchanged by this work.

@@ -16,7 +16,9 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "f3b0fb29bbe1b9568c9193fe6fc76e678c97f0acf29ddf7033ab1ec921370a3e",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
-    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71"
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "bfe0d0893f31b646a1fefad01ca27c69b361a48050aa7416b96b1076bbd4cc50",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql": "183ef10e5a5fe438e182cf9191ab5aa3d1923cd218f50235292dcae5179e66d5"
   },
   "reviewed_apply_set": [
     "20260824200000_meeting_lifecycle_compliance.sql",
@@ -31,16 +33,28 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
   ],
   "summary": {
     "bounded_replay_migrations": 9,
-    "closure_migrations": 1,
+    "closure_migrations": 4,
+    "closure_targets": [
+      "can_export_business_data",
+      "demand_funnel",
+      "my_security_events",
+      "reconcile_email_campaign",
+      "record_announcement_view",
+      "record_business_capture",
+      "save_meeting_decision",
+      "staff_hr_sensitive"
+    ],
     "column_drift_tables": 6,
     "items": 15,
     "missing_objects": 8,
     "repair_migrations": 4,
-    "reviewed_apply_migrations": 13,
+    "reviewed_apply_migrations": 15,
     "signature_drift": 1
   }
 }

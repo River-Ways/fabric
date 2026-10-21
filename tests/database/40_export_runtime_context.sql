@@ -44,6 +44,17 @@ DECLARE
 BEGIN
   INSERT INTO public.organizations (id, name) VALUES (v_org, 'ExportRuntimeOrg')
     ON CONFLICT (id) DO NOTHING;
+  -- data_exports.user_id carries an FK to auth.users(id). Without these rows the
+  -- GROUP 5 insert fails with a foreign-key violation before the assertion it
+  -- exists for can run -- which is why this suite could never pass. Same seed
+  -- shape as 04/43.
+  INSERT INTO auth.users (id, email) VALUES
+    (v_owner, 'runtime.owner@probe.test'),
+    (v_staff, 'runtime.staff@probe.test'),
+    (v_multi, 'runtime.multi@probe.test'),
+    (v_manager, 'runtime.manager@probe.test'),
+    (v_team_lead, 'runtime.teamlead@probe.test')
+    ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.businesses (id, name, organization_id) VALUES
     (v_biz, 'ExportRuntimeBiz', v_org),
     (v_biz2, 'ExportRuntimeBiz2', v_org)

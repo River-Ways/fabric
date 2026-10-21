@@ -11,7 +11,10 @@
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql"
   ],
   "closure_migration_set": [
-    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
   ],
   "generated_from": {
     "column_drift_report": "supabase/contract/column_drift_report.json",
@@ -167,8 +170,7 @@
         "website"
       ],
       "defined_in": [
-        "012_custom_branding.sql",
-        "022_business_branding.sql"
+        "012_custom_branding.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -179,8 +181,7 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "012_custom_branding.sql",
-        "022_business_branding.sql"
+        "012_custom_branding.sql"
       ]
     },
     {
@@ -208,8 +209,7 @@
         "name"
       ],
       "defined_in": [
-        "031_business_infrastructure.sql",
-        "039_operations_backbone.sql"
+        "031_business_infrastructure.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -220,8 +220,7 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "031_business_infrastructure.sql",
-        "039_operations_backbone.sql"
+        "031_business_infrastructure.sql"
       ]
     },
     {
@@ -286,16 +285,28 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
   ],
   "summary": {
     "bounded_replay_migrations": 9,
-    "closure_migrations": 1,
+    "closure_migrations": 4,
+    "closure_targets": [
+      "can_export_business_data",
+      "demand_funnel",
+      "my_security_events",
+      "reconcile_email_campaign",
+      "record_announcement_view",
+      "record_business_capture",
+      "save_meeting_decision",
+      "staff_hr_sensitive"
+    ],
     "column_drift_tables": 6,
     "items": 15,
     "missing_objects": 8,
     "repair_migrations": 4,
-    "reviewed_apply_migrations": 13,
+    "reviewed_apply_migrations": 15,
     "signature_drift": 1
   },
   "targeted_repair_tables": [

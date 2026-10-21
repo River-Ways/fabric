@@ -194,13 +194,38 @@ def build_plan() -> dict:
                 repair_migrations.add(f.name)
                 break
 
-    # Overload/signature closures: files that resolve a recorded signature drift.
+    # Authorization/overload closures: a file named *closure* that references an
+    # object the plan RESTORES.
+    #
+    # The original rule matched only SIGNATURE_DRIFT, so a closure file that also
+    # installs the dependent policy/guard for a MISSING function was never pulled
+    # in. Measured consequence: the `data_exports` table gate was restored while
+    # the dependent `storage.objects` export policy -- defined in
+    # `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql`, which
+    # references the missing `can_export_business_data` and is not itself a probed
+    # object -- was left in place. The scoped-export journey then failed
+    # `tests/database/30_export_authorization.sql` (exit 3) on a
+    # production-equivalent database. CL-21 ("applying the set closes export
+    # authorization") was therefore not true as written.
+    #
+    # Scope is deliberately narrow: function-shaped items only. Matching table
+    # names produces false positives -- `business_branding` appears in two
+    # unrelated closure files (`zz_rpc_tenant_guards_closure`,
+    # `zz_rpc_role_authorization_closure`), which would add files that do not
+    # restore anything the plan lost.
+    closure_targets = {
+        it["name"] for it in items
+        if it["issue"] == "SIGNATURE_DRIFT"
+        or (it["issue"] == "MISSING_OBJECT" and it["kind"] == "function")
+    }
     closure_migrations: set[str] = set()
-    for it in items:
-        if it["issue"] == "SIGNATURE_DRIFT":
-            for f in MIGRATIONS.glob("*.sql"):
-                if "closure" in f.name and it["name"] in f.read_text(errors="ignore"):
-                    closure_migrations.add(f.name)
+    if closure_targets:
+        for f in MIGRATIONS.glob("*.sql"):
+            if "closure" not in f.name:
+                continue
+            text = f.read_text(errors="ignore")
+            if any(name in text for name in closure_targets):
+                closure_migrations.add(f.name)
 
     # The reviewed, ordered command: every migration that must be applied and
     # nothing else. Filename order IS dependency order for this chain.
@@ -219,6 +244,7 @@ def build_plan() -> dict:
             "bounded_replay_migrations": len(replayable),
             "repair_migrations": len(repair_migrations),
             "closure_migrations": len(closure_migrations),
+            "closure_targets": sorted(closure_targets),
             "reviewed_apply_migrations": len(reviewed),
         },
         "reviewed_apply_set": reviewed,
