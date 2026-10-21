@@ -9,7 +9,7 @@ describe('CRM mutation scope', () => {
   })
   it('ignores mutation responses after a workspace switch', () => {
     expect(source).toContain('currentWorkspaceRef.current = bid')
-    expect(source.match(/if \(mutationWorkspace !== currentWorkspaceRef\.current\) return/g)?.length).toBe(4)
+    expect(source.match(/if \(mutationWorkspace !== currentWorkspaceRef\.current\) return/g)?.length).toBe(8)
   })
   it('clears tenant state and invalidates loads when switching workspaces', () => {
     expect(source).toContain('setEditingDeal(null)')
