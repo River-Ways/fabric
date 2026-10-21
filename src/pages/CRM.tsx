@@ -82,6 +82,8 @@ export default function CRM() {
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
+  const currentWorkspaceRef = useRef(bid)
+  currentWorkspaceRef.current = bid
 
   useEffect(() => {
     if (bid) {
@@ -173,7 +175,7 @@ export default function CRM() {
         notes: deal.notes,
       }).eq('id', deal.id).eq('business_id', bid)
       if (error) throw error
-      if (mutationWorkspace !== activeBusinessId) return
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
@@ -190,7 +192,7 @@ export default function CRM() {
     try {
       const { error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid)
       if (error) throw error
-      if (mutationWorkspace !== activeBusinessId) return
+      if (mutationWorkspace !== currentWorkspaceRef.current) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
