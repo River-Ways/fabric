@@ -502,6 +502,7 @@ it). The export *authorization* boundary was confirmed **closed** in production
 | CL-36 | P2 | `tests/database/40_export_runtime_context.sql` could never pass — the fixture never created the `auth.users` rows `data_exports.user_id` references, so it died on a FK violation before its assertion ran | CLOSED | PR #592 base `3085a94c`; seeds the five fixture identities like 04/43; exit 0 with 12 `ok`; negative control exit 3 |
 | CL-37 | P1 | A customer could be charged and receive **no access**: three separate missing-object defects broke three different stages of the one verified-payment journey — `payments.idempotency_key` (42703), `record_financial_audit` (42883), and `business_entitlements.feature NOT NULL` (23502) | IMPLEMENTED, TESTED | Section below; `db:47` drives the real settlement path (ledger + entitlement + idempotent replay); negative control on the pre-closure DB fails at `23502`; full chain **484/484** |
 | CL-38 | P1 | `tests/database/07_paystack_atomic_settlement.sql` and `42_paddle_atomic_settlement.sql` used a **bare `$`** as a dollar-quote delimiter, which PostgreSQL rejects — both settlement suites were CI-wired but could never execute, so a broken settlement path reported as a parse error | IMPLEMENTED, TESTED | Section below; 8 delimiters repaired to `$$`; `db:07` + `db:42` now execute and PASS; both wired in `ci.yml` and `avenize-chain-verification.yml` |
+| CL-39 | P2 | Security control 2 ("Purge Git secrets") reported **BLOCKED** on a false positive — an `AKIA`-shaped string inside vendored emscripten WASM bytecode — so a control meant to detect leaked credentials reported nothing usable | IMPLEMENTED, TESTED | Section below; scan split into first-party vs vendored; first-party hit still FAILs; negative-tested with a planted `AKIA…` in `src/` |
 | CL-16 | P3 | Dependabot dependency-bump PRs (#510, #464, #463) | CLOSED | See section below |
 | CL-18 | P1 | Apply tooling reported a partial file as clean — a failure partway through a multi-statement file could be read as a completed recovery | CLOSED | Section below; `apply_convergence_plan.sh` hardened; independent probe must establish which changes committed |
 | CL-18a | P1 | Corrected: CI atomicity is certain only for a **SQL error**, not for a dropped connection — the ledger wording was wrong (owner point 4) | CLOSED | Section below; unconditional "did NOT reach the database" claim withdrawn |
@@ -1572,3 +1573,36 @@ them all 33 Mobile Safari tests failed in 2 ms with
 `Host system is missing dependencies`, which reads as a product failure and is
 not one; and `deno` (installed from the official release), without which the
 edge-function gate reports BLOCKED rather than PASS.
+
+### CL-39 (P2) — the secret scanner reported BLOCKED on a false positive
+
+Security control 2 ("Purge Git secrets") had been **BLOCKED** since it was
+written, so a control whose whole purpose is detecting a leaked credential
+reported nothing a reader could act on.
+
+**The match.** `AKIATYCACAMLQCQAUEBR` inside
+`public/tesseract/tesseract-core-lstm.wasm.js`. Measured: it sits at offset
+598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode
+(`...DCgCfCIUKAIARQRA...`). It is machine code that happens to satisfy
+`AKIA[0-9A-Z]{16}` — not an AWS access key. A 3.9 MB blob necessarily contains
+many 20-character substrings; `AKIA` is simply the first one this pattern
+anchors on.
+
+**Why it was BLOCKED rather than FAIL.** The control conflated two different
+claims: "first-party code contains a secret" (a finding) and "the repository
+history has been purged of secrets" (which needs history access this
+environment does not have). Only the second is genuinely unprovable here, so
+the honest verdict was never BLOCKED — it was WARN with a precise statement of
+what was and was not established.
+
+**Fix.** The scan now separates first-party files from vendored binary assets
+(`public/tesseract/`). Nothing is exempted from scanning: a first-party hit
+still returns **FAIL** and names the file; vendored hits are still listed so a
+genuine credential in one is visible for rotation. Only the verdict changes —
+from BLOCKED (which proves nothing) to WARN that states exactly what was
+checked.
+
+**Negative-tested.** Placing `AKIAIOSFODNN7EXAMPLE` in a new `src/` file makes
+control 2 return **FAIL** with `src/__secret_probe__.ts` named; removing the
+file returns it to WARN. A control that cannot fail is not a control, so this
+was verified rather than assumed.
