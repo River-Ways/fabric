@@ -135,4 +135,38 @@ begin
 end $$;
 
 drop trigger reject_paddle_accounting_fixture on public.payments;
+
+-- An older signed lifecycle event must never overwrite a newer provider state.
+do $
+declare
+  v_business uuid := 'aaddbbee-0000-4000-8000-000000000001';
+  v_later timestamptz := now() + interval '5 minutes';
+  v_earlier timestamptz := now() + interval '1 minute';
+  v_result jsonb;
+  v_status text;
+begin
+  if has_function_privilege('authenticated',
+    'public.apply_verified_paddle_lifecycle(uuid,text,text,boolean,timestamptz,timestamptz,timestamptz)',
+    'EXECUTE')
+  then raise exception 'Browser role can alter Paddle subscription state'; end if;
+  v_result := public.apply_verified_paddle_lifecycle(
+    v_business,'sub_test','past_due',false,null,null,v_later
+  );
+  if v_result->>'status' <> 'updated' then
+    raise exception 'Current Paddle status not applied: %',v_result;
+  end if;
+  v_result := public.apply_verified_paddle_lifecycle(
+    v_business,'sub_test','cancelled',true,v_earlier,null,v_earlier
+  );
+  if v_result->>'status' <> 'ignored' then
+    raise exception 'Stale lifecycle event should be ignored: %',v_result;
+  end if;
+  select status into v_status from public.business_subscriptions
+    where business_id=v_business;
+  if v_status <> 'past_due' then
+    raise exception 'Older cancellation reverted newer Paddle subscription state';
+  end if;
+  raise notice 'PADDLE LIFECYCLE MONOTONICITY TEST PASS';
+end $;
+
 rollback;
