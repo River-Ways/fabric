@@ -77,6 +77,7 @@
     "zz_rpc_tenant_guards_closure.sql",
     "zzz_auth_protocol_repair.sql",
     "zzzaaa_demand_capture.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_investigation_admin_rpc_access.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql"
   ],
@@ -458,6 +459,9 @@
       "sanitize_platform_payload",
       "emit_platform_activity",
       "riverways_assign_account_type"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_investigation_admin_rpc_access.sql": [
+      "riverways_payment_investigation"
     ]
   }
 }
