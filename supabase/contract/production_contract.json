@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 652,
+    "functions": 653,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -6203,6 +6203,17 @@
     },
     {
       "kind": "function",
+      "name": "deactivate_org_unit",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_unit_id uuid, p_unit_type text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "deactivate_staff",
       "defined_in": "20260914172144_security_harden_staff_lifecycle_authority_v1.sql",
       "repairable": false,
@@ -12179,6 +12190,9 @@
     "db_schema_version": [
       ""
     ],
+    "deactivate_org_unit": [
+      "p_unit_id uuid, p_unit_type text"
+    ],
     "deactivate_staff": [
       "p_staff_id uuid, p_reason text"
     ],
@@ -14032,6 +14046,7 @@
       "current_business_health",
       "current_metrics",
       "data_quality_findings",
+      "deactivate_org_unit",
       "decide_human_decision",
       "decide_timesheet",
       "decisions_feed",
