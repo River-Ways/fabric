@@ -19,16 +19,24 @@ DEFERRED = ("marketplace",)
 def inventory(source: str):
     rows = []
     seen = set()
+    parent = ""
     for match in ROUTE_RE.finditer(source):
-        path = match.group(1)
+        raw_path = match.group(1)
         tag = match.group(0)
+        # The /app shell owns relative child routes in the current App.tsx.
+        # This is a conservative source inventory, not a React Router parser.
+        if raw_path == "/app":
+            parent = "/app"
+        elif raw_path.startswith("/"):
+            parent = ""
+        path = (parent.rstrip("/") + "/" + raw_path.lstrip("/")) if parent and not raw_path.startswith("/") else raw_path
         is_redirect = "Navigate" in tag
-        # Deduplicate source declarations; no runtime route resolution is claimed.
+        # Deduplicate resolved paths; no runtime route resolution is claimed.
         if path in seen:
             continue
         seen.add(path)
         element = ELEMENT_RE.search(tag)
-        module = path.strip("/").split("/")[0] or "public"
+        module = (path.removeprefix("/app/").split("/")[0] if path.startswith("/app/") else path.strip("/").split("/")[0]) or "public"
         segments = tuple(segment.lower() for segment in path.strip("/").split("/"))
         priority = "must" if any(segment in CRITICAL for segment in segments) else "should"
         status = "deferred" if any(segment in DEFERRED for segment in segments) else "untested"
