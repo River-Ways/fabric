@@ -10,6 +10,17 @@
 4. Manual invoice payment and invoice reconciliation RPCs now use actual production table constraints rather than invalid `receive` type / `partially_paid` status (`20261021002500`).
 5. Source contracts and unit/local database tests added; no live data or production deployment changed.
 
+## Follow-up hardening and executable test wiring
+
+- The provider-verified reference must exactly match the original ledger reference for **all** terminal statuses, not only successful payments.
+- Suspended staff (`is_active=false`) cannot use customer payment return verification or owner/admin reconciliation, even if `active=true`.
+- A replay of an old ledger in `success` state checks that accounting and (for subscriptions) receipt/subscription records really exist. A missing side effect raises an error requiring reconciliation rather than returning a false-success response.
+- Older successful subscription callbacks no longer overwrite a newer paid plan; over-crediting an invoice is rejected.
+- `tests/frontend/lib/paystackVerificationState.test.ts` was moved to the actual Vitest discovery path; `tests/frontend/lib/paystackSettlement.test.ts` is also discovered.
+- The canonical `.github/workflows/ci.yml` Postgres job now invokes the reversible `07_paystack_atomic_settlement.sql` and `08_invoice_payment_constraint_alignment.sql` suites. The first includes a deliberate accounting trigger exception to assert full transaction rollback.
+- The ads gate now requires independent **Paystack NGN** and **Paddle USD** proof when the campaign targets both currencies. A legitimately regional-only campaign must explicitly scope `ADS_TARGET_CURRENCIES=NGN`; this does **not** authorize marketing to other regions/currencies.
+- Local source-only inspection confirms provider argument assertions and JS syntax. These do not substitute for full Vitest, Deno, database or production evidence.
+
 ## Read-only production preflight obtained
 
 - Paystack `payment_transactions`: **31 failed, 0 pending, 0 processing, 0 success** (historical E2E and abandoned transactions must not be promoted).
