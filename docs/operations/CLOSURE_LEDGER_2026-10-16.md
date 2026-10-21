@@ -1602,7 +1602,67 @@ genuine credential in one is visible for rotation. Only the verdict changes —
 from BLOCKED (which proves nothing) to WARN that states exactly what was
 checked.
 
-**Negative-tested.** Placing the AWS published placeholder key (`AKIA` + `IOSFODNN7EXAMPLE`) in a new `src/` file makes
-control 2 return **FAIL** with `src/__secret_probe__.ts` named; removing the
+**Negative-tested.** Placing the AWS published placeholder key (`AKIA` +
+`IOSFODNN7EXAMPLE`) in a new `src/` file makes control 2 return **FAIL** with
+`src/__secret_probe__.ts` named; removing the file returns it to WARN. A
+control that cannot fail is not a control, so this was verified rather than
+assumed.
+
+### Final local gate matrix — all workstreams, one run
+
+Measured after every fix above was committed (branch tip `e49e851e`), with the
+environment restored to full capability (the earlier `edge functions` BLOCKED
+and 33 Mobile-Safari failures were a reset environment, not the product: the
+sandbox restart removed `deno`, `psql` and the webkit system libraries).
+
+| Check | Result |
+|---|---|
+| `bash scripts/verify-local-ci.sh --all --with-db` | **62 PASS, 0 FAIL, 0 BLOCKED** |
+| `tsc -b --noEmit` | clean |
+| lint | exit 0 (warnings only, all pre-existing) |
+| unit tests | **1592 passed** (179 files) |
+| migrations apply (fresh `postgres:15`) | **484/484** |
+| DB / RLS / authorization suites | 18 files, all PASS |
+| `db:47` verified-payment journey | PASS — `verified payment settles, activates entitlement, and replays idempotently` |
+| edge functions | **36/36** type-check + **21** unit tests PASS |
+| UX gate | **66 passed** in chromium **and** Mobile Safari |
+| governance contracts | **100% (10/10), RELEASE APPROVED, P0–P4 = 0** |
+| `avenize:security-audit` | 12 PASS, 8 WARN, **0 FAIL**, **0 BLOCKED** (was 11 PASS + 1 BLOCKED) |
+| infrastructure security | PASS |
+| closure-ledger ID integrity | PASS (40 rows, 22 IDs) |
+
+The `security-audit` WARNs are the honest "presence of a primitive is not proof
+of universal enforcement" statements (RLS coverage, per-route auth, field
+tampering, throttling, bot protection, input validation). They are correct as
+written: each names what would close it. None is a known defect.
+
 file returns it to WARN. A control that cannot fail is not a control, so this
 was verified rather than assumed.
+
+### Final local gate matrix — all workstreams, one run
+
+Measured after every fix above was committed (branch tip `e49e851e`), with the
+environment restored to full capability (the earlier `edge functions` BLOCKED
+and 33 Mobile-Safari failures were a reset environment, not the product: the
+sandbox restart removed `deno`, `psql` and the webkit system libraries).
+
+| Check | Result |
+|---|---|
+| `bash scripts/verify-local-ci.sh --all --with-db` | **62 PASS, 0 FAIL, 0 BLOCKED** |
+| `tsc -b --noEmit` | clean |
+| lint | exit 0 (warnings only, all pre-existing) |
+| unit tests | **1592 passed** (179 files) |
+| migrations apply (fresh `postgres:15`) | **484/484** |
+| DB / RLS / authorization suites | 18 files, all PASS |
+| `db:47` verified-payment journey | PASS — `verified payment settles, activates entitlement, and replays idempotently` |
+| edge functions | **36/36** type-check + **21** unit tests PASS |
+| UX gate | **66 passed** in chromium **and** Mobile Safari |
+| governance contracts | **100% (10/10), RELEASE APPROVED, P0–P4 = 0** |
+| `avenize:security-audit` | 12 PASS, 8 WARN, **0 FAIL**, **0 BLOCKED** (was 11 PASS + 1 BLOCKED) |
+| infrastructure security | PASS |
+| closure-ledger ID integrity | PASS (40 rows, 22 IDs) |
+
+The `security-audit` WARNs are the honest "presence of a primitive is not proof
+of universal enforcement" statements (RLS coverage, per-route auth, field
+tampering, throttling, bot protection, input validation). They are correct as
+written: each names what would close it. None is a known defect.
