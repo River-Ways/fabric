@@ -6551,3 +6551,35 @@ Unchanged **NO-GO**: production verification is impossible under the freeze, and
 the CI allowance is exhausted. The code side is stronger than the merged base —
 479/479 from empty, and the migration CL-21 depends on is now repairable and
 proven. CL-12 (apply the repaired reviewed set) remains the carrier.
+
+## Database test harness — how to reproduce the DB gates locally
+
+The DB gates need a Postgres with the Supabase shim. On a bare sandbox:
+
+```
+sudo -n apt-get update -y && sudo -n apt-get install -y --no-install-recommends postgresql postgresql-17-pgtap
+sudo -n pg_ctlcluster 17 main start
+sudo -n -u postgres psql -c "CREATE ROLE openhands LOGIN SUPERUSER;"
+sudo -n -u postgres psql -c "CREATE DATABASE avenize_rehearsal OWNER openhands;"
+psql -d avenize_rehearsal -f tests/database/ci_shim.sql
+python3 scripts/check_migration_apply.py     # the canonical replay; must print "Applied N/N migrations cleanly"
+sudo -n -u postgres psql -d avenize_rehearsal -c "CREATE EXTENSION IF NOT EXISTS pgtap;"
+```
+
+CI selects ~19 SQL suites by name in `.github/workflows/ci.yml`. Running
+`tests/database/*.sql` as a glob picks up **12 suites CI never runs**, and
+`tests/database/*.sql` glob order is **not** a valid harness:
+
+- `03_integration_tests.sql` leaves rows behind, so the suites after it fail on
+  `audit_logs_business_id_fkey` in their own teardown. Those same suites pass on
+  a fresh database. A branch comparison run this way will show a fake
+  "regression" in 10/11/12/13 — always compare on clean databases.
+- 8 of the 12 are **broken fixtures, pre-existing and identical on both
+  branches** (verified on clean DBs): `01`/`03` use non-UUID literals
+  (`'business_a'`), `02` reads a dropped `amount` column, `07` expects migrated
+  tax rules in an empty DB, `14` fails at `create_invoice`, `36` hits
+  `permission denied for schema tests`, `39` requires `service_role` to hold
+  EXECUTE on `platform_ops`/`riverways_platform_analytics` (it does not, on
+  either branch), `44` is a template with `:vars` left unsubstituted.
+- `39` is worth knowing: it encodes an **intended** control that production does
+  not currently satisfy — `service_role` cannot execute the platform_ops RPCs.
