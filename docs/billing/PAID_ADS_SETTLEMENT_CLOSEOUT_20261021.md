@@ -21,6 +21,16 @@
 - The ads gate now requires independent **Paystack NGN** and **Paddle USD** proof when the campaign targets both currencies. A legitimately regional-only campaign must explicitly scope `ADS_TARGET_CURRENCIES=NGN`; this does **not** authorize marketing to other regions/currencies.
 - Local source-only inspection confirms provider argument assertions and JS syntax. These do not substitute for full Vitest, Deno, database or production evidence.
 
+## Newly verified production observability blocker
+
+Read-only Supabase inspection found `public.platform_error_events` contains **zero** records, and `public.log_platform_error(text,text,text,text,uuid,text,uuid)` is **not executable** by `authenticated`. The production table `platform_error_ingest_limits` is absent. This explains why browser `ErrorBoundary` errors (including the reported CRM reference ID) may not reach the platform operations feed. It is **not** evidence the CRM fault has been diagnosed or fixed.
+
+The safe caller-scoped, rate-limited fix **already exists on main** as `supabase/migrations/20261014152000_platform_error_ingest_reconciliation.sql`, alongside `tests/database/20_platform_error_ingest_scope.sql`, but the live database migration ledger has no `20261014152000` record. Do **not** merely GRANT EXECUTE on the old unchecked SECURITY DEFINER function: that would expose incident ingest to spoofed reports. Deploy the checked migration only after verified backup, fresh-db test and release approval.
+
+The new read-only `tests/database/09_ads_live_readiness_readonly.sql` ran against production: it returned false for the rate-limit table, browser ingest permission, atomic payment RPC, Paystack unique indexes, and the relevant pending migration records. It confirmed authenticated users still lack direct `INSERT` on the platform error table, which is the safe boundary to preserve.
+
+The `scripts/ads-readiness-gate.mjs` checker now requires a real production-host PostgreSQL read-only probe (using separately scoped `ADS_PRODUCTION_PG*` credentials), together with successful GitHub CI and currency-specific payment proof. Its automated status must never be mistaken for human sign-off.
+
 ## Read-only production preflight obtained
 
 - Paystack `payment_transactions`: **31 failed, 0 pending, 0 processing, 0 success** (historical E2E and abandoned transactions must not be promoted).
