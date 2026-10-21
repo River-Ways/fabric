@@ -301,6 +301,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_invoice_payment_constraint_alignment.sql
 
+      - name: Paddle USD checkout settlement, idempotency, and forced failure rollback
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_paddle_atomic_settlement.sql
+
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
