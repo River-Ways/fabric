@@ -130,10 +130,19 @@ expect_code "no backup acknowledgement" 3 $rc
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
 
 # 14. dry-run is read-only and exits 0
+# Compare before/after rather than asserting absence. A ledger left by an earlier
+# real run is legitimate state, so an existence check would make this guard pass
+# or fail based on what ran earlier in the session instead of on dry-run's
+# behaviour. Comparing hashes is also strictly stronger: it catches modification
+# of an existing ledger, not only creation of a new one.
+LEDGER=supabase/convergence_apply_ledger.txt
+ledger_state() { [ -f "$LEDGER" ] && sha256sum "$LEDGER" | cut -d' ' -f1 || echo ABSENT; }
+before=$(ledger_state)
 out=$(bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
 expect_code "dry run" 0 $rc
 printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || bad "dry run message missing"
-[ -f supabase/convergence_apply_ledger.txt ] && bad "dry run wrote a ledger" || ok "dry run wrote no ledger"
+after=$(ledger_state)
+[ "$before" = "$after" ] && ok "dry run left the ledger untouched ($after)" || bad "dry run modified the ledger ($before -> $after)"
 
 echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
 
