@@ -4,6 +4,11 @@ name: Avenize Free Self-Hosted Certification
 # controlled by the repository owner. Never add pull_request or fork triggers.
 on:
   workflow_dispatch:
+    inputs:
+      revision:
+        description: 'Optional reviewed 40-character commit SHA (never untrusted forks)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -20,10 +25,17 @@ jobs:
     runs-on: [self-hosted, Windows, X64, avenize-free]
     timeout-minutes: 90
     steps:
-      - name: Checkout trusted repository revision
+      - name: Validate explicitly selected revision
+        if: ${{ inputs.revision != '' }}
+        shell: pwsh
+        env:
+          CERT_REVISION: ${{ inputs.revision }}
+        run: |
+          if ($env:CERT_REVISION -cnotmatch '^[0-9a-fA-F]{40}
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.revision || github.sha }}
 
       - name: Setup Node from repository version
         uses: actions/setup-node@v4
@@ -76,6 +88,64 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
-          Write-Host "Commit: $env:GITHUB_SHA"
+          Write-Host "Checked out revision: $(git rev-parse HEAD)"
+          Write-Host "Workflow commit: $env:GITHUB_SHA"
+          Write-Host "Runner: $env:RUNNER_NAME"
+          Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"
+) {
+            throw 'Revision must be a reviewed, full 40-character commit SHA.'
+          }
+
+      - name: Checkout trusted repository revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.revision || github.sha }}
+
+      - name: Setup Node from repository version
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Report runner allocation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "AVENIZE_RUNNER_NAME=$env:RUNNER_NAME"
+          Write-Host "AVENIZE_RUNNER_OS=$env:RUNNER_OS"
+          Write-Host "AVENIZE_RUNNER_ARCH=$env:RUNNER_ARCH"
+          node --version
+          npm --version
+          if ($env:RUNNER_OS -ne "Windows") { throw "Expected the documented Windows self-hosted runner." }
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Localization catalog gate
+        run: npm run avenize:localization:gate
+
+      - name: Localization formatting gate
+        run: npm run avenize:localization:format-gate
+
+      - name: Production build and build-time security gates
+        run: npm run build
+
+      - name: Certification evidence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
+          Write-Host "Checked out revision: $(git rev-parse HEAD)"
+          Write-Host "Workflow commit: $env:GITHUB_SHA"
           Write-Host "Runner: $env:RUNNER_NAME"
           Write-Host "Executed: npm ci, typecheck, lint, unit tests, localization gates, production build"
