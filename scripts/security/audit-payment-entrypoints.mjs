@@ -59,6 +59,25 @@ if ([webhook, verify, reconcile].some(text => /\.update\(\{\s*status:\s*['"]succ
   failures.push('Edge functions must never set ledger success before atomic accounting settles')
 }
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
+if (!webhook.includes('providerData.reference !== reference') ||
+    !verify.includes('providerData.reference !== reference') ||
+    !reconcile.includes('p.reference !== tx.provider_reference') ||
+    !reconcile.includes('p.reference !== testReference')) {
+  failures.push('Paystack verification must bind both terminal success and failure to the exact provider reference')
+}
+if (!verify.includes(".eq('is_active', true)") ||
+    !reconcile.includes(".eq('is_active', true)")) {
+  failures.push('Suspended business staff must not verify or reconcile Paystack transactions')
+}
+if (!/\.in\(\s*['"]role['"]\s*,\s*\['owner',\s*'admin'\]\)/.test(reconcile)) {
+  failures.push('Paystack external reconciliation must require active business owner/admin')
+}
+if (!atomicSettlement.includes('Successful ledger has no matching accounting settlement') ||
+    !atomicSettlement.includes('Verified payment exceeds invoice remaining balance') ||
+    !atomicSettlement.includes('start_date <= excluded.start_date')) {
+  failures.push('Atomic Paystack settlement must prevent false replay success, over-credit and stale plan overwrite')
+}
+
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
 // Provider success never grants access by redirect alone; the page extracts the reference and verifies it server-side.
