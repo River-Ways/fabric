@@ -184,4 +184,53 @@ end $;
 
 drop trigger reject_atomic_accounting_fixture on public.payments;
 
+
+-- Conflicting idempotency-key data must never silently succeed just because
+-- ON CONFLICT DO NOTHING sees an already-used accounting key.
+do $
+declare
+  v_business uuid := 'aaaacccc-0000-4000-8000-000000000001';
+  v_reference text := 'atomic-closeout-test-conflicting-accounting-20261021';
+  v_status text;
+  v_count int;
+begin
+  insert into public.payment_transactions (
+    business_id,provider,provider_reference,status,kind,plan_code,
+    billing_cycle,amount_cents,currency,metadata
+  ) values (
+    v_business,'paystack',v_reference,'pending','subscription_checkout',
+    'team','monthly',10750,'NGN','{"base_amount_cents":10000}'::jsonb
+  );
+
+  insert into public.payments(
+    business_id,date,amount,type,method,payment_method,payment_type,
+    description,reference,status,allocation_status,provider,currency,
+    provider_reference,idempotency_key
+  ) values (
+    v_business,current_date,1,'income','paystack','paystack','receive',
+    'Intentionally conflicting fixture',v_reference,'completed','unallocated',
+    'paystack','NGN',v_reference,'paystack:'||v_reference
+  );
+
+  begin
+    perform public.settle_verified_paystack_payment(
+      v_reference,10750,11000,'NGN',now(),'{"source":"webhook"}'::jsonb
+    );
+    raise exception 'Incorrectly accepted mismatched accounting receipt';
+  exception when check_violation then null;
+  end;
+
+  select status into v_status from public.payment_transactions
+   where provider='paystack' and provider_reference=v_reference;
+  if v_status <> 'pending' then
+    raise exception 'Conflicting accounting row incorrectly finalized ledger';
+  end if;
+  select count(*) into v_count from public.subscription_payments
+   where provider='paystack' and provider_payment_id=v_reference;
+  if v_count <> 0 then
+    raise exception 'Receipt should have rolled back after conflicting accounting row';
+  end if;
+  raise notice 'CONFLICTING ACCOUNTING REPLAY TEST PASS';
+end $;
+
 rollback;
