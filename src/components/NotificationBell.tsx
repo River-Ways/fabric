@@ -218,8 +218,9 @@ export default function NotificationBell() {
     const recipientRequestVersion = requestVersionRef.current
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
-    const previous = notifications
-    setNotifications((prev) => prioritise(prev.map((n) => ({ ...n, is_read: true }))))
+    setNotifications((prev) => prioritise(prev.map((n) => (
+      unreadIds.includes(n.id) ? { ...n, is_read: true } : n
+    ))))
     try {
       const { error } = await supabase
         .from('notifications')
@@ -228,7 +229,11 @@ export default function NotificationBell() {
       if (error) throw error
     } catch (error) {
       console.error('Failed to mark all as read:', error)
-      if (recipientRequestVersion === requestVersionRef.current) setNotifications(previous)
+      if (recipientRequestVersion === requestVersionRef.current) {
+        setNotifications((prev) => prioritise(prev.map((n) => (
+          unreadIds.includes(n.id) ? { ...n, is_read: false } : n
+        ))))
+      }
     }
   }, [notifications])
 
@@ -241,7 +246,14 @@ export default function NotificationBell() {
       if (error) throw error
     } catch (error) {
       console.error('Failed to dismiss notification:', error)
-      if (recipientRequestVersion === requestVersionRef.current) setNotifications(previous)
+      if (recipientRequestVersion === requestVersionRef.current) {
+        const removed = previous.find((n) => n.id === id)
+        if (removed) {
+          setNotifications((prev) => prev.some((n) => n.id === id)
+            ? prev
+            : prioritise([...prev, removed]))
+        }
+      }
     }
   }, [notifications])
 
