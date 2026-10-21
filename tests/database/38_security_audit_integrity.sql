@@ -78,6 +78,17 @@ BEGIN
   IF NOT v_denied THEN
     RAISE EXCEPTION 'TEST FAIL: anonymous caller could attribute an audit event to a user';
   END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.log_security_event('login_failed', NULL, 'test@example.invalid', NULL, NULL,
+      '00000000-0000-0000-0000-000000000002'::uuid, '{}'::jsonb, FALSE);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous caller could attribute an audit event to a business';
+  END IF;
 END
 $authorization$;
 
