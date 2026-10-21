@@ -17,6 +17,12 @@ describe('CRM mutation scope', () => {
     expect(source).toContain('setShowAddContact(false)')
     expect(source).toContain('return () => { loadRequestId.current += 1 }')
   })
+  it('does not report success when RLS or concurrent deletion affects zero rows', () => {
+    expect(source).toContain(".eq('id', deal.id).eq('business_id', bid).select('id')")
+    expect(source).toContain(".eq('id', id).eq('business_id', bid).select('id')")
+    expect(source).toContain("Deal update did not affect a permitted record")
+    expect(source).toContain("Deal deletion did not affect a permitted record")
+  })
   it('checks permissions before mutation', () => {
     expect(source).toContain('if (!canCreateDeal || !bid) return')
     expect(source).toContain('if (!canDeleteDeal || !bid || !deals.some(')
