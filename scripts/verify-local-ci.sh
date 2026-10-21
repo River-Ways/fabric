@@ -133,6 +133,7 @@ run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+run_gate "closure ledger ids"   "closure-ledger-ids"   npm run avenize:closure-ledger
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives

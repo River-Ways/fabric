@@ -1314,7 +1314,7 @@ substitute and is what every claim above rests on.
 
 ### Boundary posture parity — the convergence claim, proven
 
-The whole point of CL-21/CL-26/CL-28/CL-29 is that the two databases must end in
+The whole point of CL-21/CL-35/CL-28/CL-29 is that the two databases must end in
 the **same** posture. Verified by dumping the complete ACL surface for every
 boundary table on both databases and diffing:
 
@@ -1374,7 +1374,7 @@ data_exports_storage_read_current_authority  (SELECT)
                      OR (de.entity_type <> 'all' AND can_export_scoped_data(de.business_id, de.entity_type))))
 ```
 
-That is CL-26's storage half: the policy resolves authority at read time, so a
+That is CL-35's storage half: the policy resolves authority at read time, so a
 revoked export no longer remains downloadable.
 
 ### Updated release status

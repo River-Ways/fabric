@@ -68,6 +68,7 @@
     "avenize:harness": "node scripts/agent-harness-gate.mjs",
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
+    "avenize:closure-ledger": "node scripts/check-closure-ledger-ids.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
   },
