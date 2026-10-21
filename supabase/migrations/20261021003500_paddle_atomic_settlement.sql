@@ -57,7 +57,7 @@ begin
      or p_tax_cents is null or p_tax_cents < 0
      or p_total_cents is null or p_total_cents <= 0
      or p_total_cents > 2147483647
-     or p_total_cents <> p_subtotal_cents + p_tax_cents
+     or not (p_total_cents = p_subtotal_cents + p_tax_cents or p_total_cents = p_subtotal_cents)
      or length(coalesce(p_customer_id, '')) > 200
      or length(coalesce(p_subscription_id, '')) > 200
   then
