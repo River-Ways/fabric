@@ -23,8 +23,9 @@ select
       and p.status='completed') as one_accounting_row,
   (tx.metadata#>>'{attribution,source}' = 'production-proof') as attribution_source,
   (tx.metadata#>>'{attribution,medium}' = 'e2e') as attribution_medium,
-  (tx.metadata->>'source' = 'avenize_subscription_checkout' or
-    tx.metadata->>'kind' = 'subscription_checkout') as authorized_checkout_origin
+  ((tx.provider <> 'paddle' or tx.metadata->>'environment' = 'production') and
+    (tx.metadata->>'source' = 'avenize_subscription_checkout' or
+     tx.metadata->>'kind' = 'subscription_checkout')) as authorized_checkout_origin
 from public.payment_transactions tx
 join public.business_subscriptions bs on bs.business_id=tx.business_id
 where tx.provider=:'provider'
