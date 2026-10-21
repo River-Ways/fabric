@@ -96,17 +96,19 @@ export default function NotificationBell() {
   const { staff } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
-  const [notificationsOwner, setNotificationsOwner] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  // Render only data belonging to the active recipient. Effect cleanup
-  // invalidates outstanding fetches before starting the next recipient's load.
+  // Owner of the rows currently in state, so cached rows from a previous
+  // account can never render, even for the one render before the
+  // identity-change effect clears them.
+  const [notificationsOwner, setNotificationsOwner] = useState<string | null>(null)
   const activeRecipientKey = staff?.id ? `${staff.id}:${staff.user_id ?? ''}` : null
-  const requestVersionRef = useRef(0)
+  const requestVersion = useRef(0)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+  const loadNotificationsRef = useRef<() => void>(() => {})
 
   const loadNotifications = useCallback(async () => {
-    const requestVersion = ++requestVersionRef.current
+    const version = ++requestVersion.current
     if (!staff?.id) {
       setNotifications([])
       setNotificationsOwner(null)
@@ -114,8 +116,8 @@ export default function NotificationBell() {
       setLoading(false)
       return
     }
-    setLoading(true)
     setLoadError(false)
+    setLoading(true)
     try {
       // Recipient-scoped, not business-wide. RLS (notifications_recipient_read)
       // only exposes rows addressed to this caller, and the two disjuncts below
@@ -132,48 +134,75 @@ export default function NotificationBell() {
         .order('created_at', { ascending: false })
         .limit(20)
 
-      if (requestVersion !== requestVersionRef.current) return
       if (error) {
+        if (version !== requestVersion.current) return
         console.error('Failed to load notifications:', error)
         setLoadError(true)
+        setNotifications([])
+        setNotificationsOwner(null)
       } else {
+        if (version !== requestVersion.current) return
         setNotifications(prioritise((data ?? []) as Notification[]))
         setNotificationsOwner(activeRecipientKey)
       }
     } catch (err) {
-      if (requestVersion !== requestVersionRef.current) return
+      if (version !== requestVersion.current) return
       console.error('Failed to load notifications:', err)
       setLoadError(true)
+      setNotifications([])
     }
-    setLoading(false)
+    if (version === requestVersion.current) setLoading(false)
   }, [staff?.id, staff?.user_id])
 
+  loadNotificationsRef.current = loadNotifications
+
   useEffect(() => {
+    // Invalidate pending reads immediately when the recipient changes,
+    // before an older request can paint the previous account's inbox.
+    ++requestVersion.current
     setNotifications([])
     setNotificationsOwner(null)
-    setLoading(false)
     setLoadError(false)
     void loadNotifications()
-    return () => { requestVersionRef.current += 1 }
+    return () => { ++requestVersion.current }
   }, [loadNotifications])
 
   useEffect(() => {
     if (!staff?.id) return
-    const channel = supabase
-      .channel(`notifications:realtime:${Math.random().toString(36).slice(2)}`)
+    // Avoid subscribing to every tenant's notification inserts. Each
+    // subscription is scoped to one recipient addressing style; database RLS
+    // remains authoritative for both delivery and subsequent reads.
+    let channel = supabase
+      // Per-mount suffix is REQUIRED: Shell mounts the bell twice (desktop +
+      // mobile headers) and Tailwind only hides one. supabase-js dedupes by
+      // channel name, so a shared name returns the already-subscribed channel
+      // and the second .on() throws "cannot add callbacks after subscribe()".
+      .channel(`notifications:recipient:${staff.id}:${staff.user_id ?? 'staff'}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'notifications',
+        filter: `staff_id=eq.${staff.id}`,
       }, () => {
-        void loadNotifications()
+        loadNotificationsRef.current()
       })
-      .subscribe()
 
-    return () => {
-      supabase.removeChannel(channel)
+    if (staff.user_id) {
+      channel = channel.on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${staff.user_id}`,
+      }, () => {
+        loadNotificationsRef.current()
+      })
     }
-  }, [staff?.id, staff?.user_id, loadNotifications])
+
+    channel.subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [staff?.id, staff?.user_id])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -193,72 +222,69 @@ export default function NotificationBell() {
     return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen])
 
-  // Roll back optimistic changes on both Supabase response errors and thrown
-  // network failures. Never apply a late rollback to a newer recipient session.
+  // Every mutation is constrained to the active recipient as well as the row ID.
+  // RLS remains the authorization boundary; these filters prevent accidental
+  // cross-account writes and stale optimistic rollbacks during account switches.
+  const recipientFilter = staff?.id
+    ? (staff.user_id
+      ? `staff_id.eq.${staff.id},user_id.eq.${staff.user_id}`
+      : `staff_id.eq.${staff.id}`)
+    : null
+
   const markAsRead = useCallback(async (id: string) => {
-    const recipientRequestVersion = requestVersionRef.current
-    const wasUnread = notifications.some((n) => n.id === id && !n.is_read)
-    if (!wasUnread) return
+    if (!recipientFilter) return
+    const version = requestVersion.current
     setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))))
     try {
       const { error } = await supabase
         .from('notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
         .eq('id', id)
+        .or(recipientFilter)
       if (error) throw error
     } catch (error) {
       console.error('Failed to mark notification as read:', error)
-      if (recipientRequestVersion === requestVersionRef.current) {
+      if (version === requestVersion.current) {
         setNotifications((prev) => prioritise(prev.map((n) => (n.id === id ? { ...n, is_read: false } : n))))
       }
     }
-  }, [notifications])
+  }, [recipientFilter])
 
   const markAllAsRead = useCallback(async () => {
-    const recipientRequestVersion = requestVersionRef.current
+    if (!recipientFilter) return
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
     if (unreadIds.length === 0) return
-    setNotifications((prev) => prioritise(prev.map((n) => (
-      unreadIds.includes(n.id) ? { ...n, is_read: true } : n
-    ))))
+    const version = requestVersion.current
+    const previous = notifications
+    setNotifications((prev) => prioritise(prev.map((n) => ({ ...n, is_read: true }))))
     try {
       const { error } = await supabase
         .from('notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
         .in('id', unreadIds)
+        .or(recipientFilter)
       if (error) throw error
     } catch (error) {
       console.error('Failed to mark all as read:', error)
-      if (recipientRequestVersion === requestVersionRef.current) {
-        setNotifications((prev) => prioritise(prev.map((n) => (
-          unreadIds.includes(n.id) ? { ...n, is_read: false } : n
-        ))))
-      }
+      if (version === requestVersion.current) setNotifications(previous)
     }
-  }, [notifications])
+  }, [notifications, recipientFilter])
 
   const dismissNotification = useCallback(async (id: string) => {
-    const recipientRequestVersion = requestVersionRef.current
+    if (!recipientFilter) return
+    const version = requestVersion.current
     const previous = notifications
     setNotifications((prev) => prev.filter((n) => n.id !== id))
     try {
-      const { error } = await supabase.from('notifications').delete().eq('id', id)
+      const { error } = await supabase.from('notifications').delete().eq('id', id).or(recipientFilter)
       if (error) throw error
     } catch (error) {
       console.error('Failed to dismiss notification:', error)
-      if (recipientRequestVersion === requestVersionRef.current) {
-        const removed = previous.find((n) => n.id === id)
-        if (removed) {
-          setNotifications((prev) => prev.some((n) => n.id === id)
-            ? prev
-            : prioritise([...prev, removed]))
-        }
-      }
+      if (version === requestVersion.current) setNotifications(previous)
     }
-  }, [notifications])
+  }, [notifications, recipientFilter])
 
-  // Never render cached rows from a different account, even for one render
-  // before the identity-change effect clears the underlying state.
+  // Never render another account's cached rows.
   const visibleNotifications = notificationsOwner === activeRecipientKey ? notifications : []
   const unreadCount = visibleNotifications.filter((n) => !n.is_read).length
 
@@ -308,10 +334,9 @@ export default function NotificationBell() {
                 <div className="w-8 h-8 border-2 border-[var(--av-primary-soft)] border-t-[var(--av-primary)] rounded-full animate-spin mx-auto" />
               </div>
             ) : loadError ? (
-              <div className="p-6 text-center" role="alert">
-                <AlertCircle size={28} className="text-[var(--av-danger)] mx-auto mb-2" />
-                <p className="text-sm text-black">Notifications could not be loaded.</p>
-                <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-sm font-medium text-[var(--av-primary)] hover:underline">Try again</button>
+              <div className="p-8 text-center" role="alert">
+                <p className="text-sm text-black/70">Notifications could not be loaded.</p>
+                <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-sm text-[var(--av-primary)] font-medium">Try again</button>
               </div>
             ) : visibleNotifications.length === 0 ? (
               <div className="p-8 text-center">
@@ -337,17 +362,8 @@ export default function NotificationBell() {
                     <button onClick={(e) => { e.stopPropagation(); dismissNotification(notification.id) }} className="p-1 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"><X size={14} className="text-black/30" /></button>
                   </>
                 )
-                // Notification links originate from persisted data. Only allow
-                // internal application paths; never navigate to external or
-                // executable schemes supplied by a notification record.
-                const safeLink = notification.link?.startsWith('/app/')
-                  && !notification.link.startsWith('//')
-                  && !notification.link.includes('\\')
-                  && !/[\u0000-\u001f]/.test(notification.link)
-                  ? notification.link
-                  : null
-                return safeLink ? (
-                  <Link key={notification.id} to={safeLink} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
+                return notification.link ? (
+                  <Link key={notification.id} to={notification.link} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</Link>
                 ) : (
                   <div key={notification.id} className={`flex gap-3 p-4 hover:bg-black/5 transition-colors cursor-pointer ${!notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''}`} onClick={() => markAsRead(notification.id)}>{notifContent}</div>
                 )
@@ -355,7 +371,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          {visibleNotifications.length > 0 && (
+          {notifications.length > 0 && (
             <div className="px-4 py-3 border-t border-black/5 text-center">
               <Link to="/app/notifications" className="text-sm text-[var(--av-primary)] hover:text-[var(--av-primary)] font-medium">View all notifications</Link>
             </div>
