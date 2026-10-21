@@ -26,6 +26,9 @@ serve(async (req) => {
   const appUrl = (Deno.env.get('APP_URL') || 'https://app.avenize.com').replace(/\/$/, '')
 
   if (!apiKey) return json({ error: 'Paddle is not configured' }, 503)
+  if (appUrl === 'https://app.avenize.com' && environment !== 'production') {
+    return json({ error: 'USD checkout is unavailable until live Paddle billing is configured' }, 503)
+  }
 
   const callerJwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   const admin = createClient(supabaseUrl, serviceKey)
@@ -97,7 +100,11 @@ serve(async (req) => {
 
   const providerAmount = Number(paddlePrice?.unit_price?.amount)
   const providerCurrency = String(paddlePrice?.unit_price?.currency_code || '').toUpperCase()
-  if (!Number.isFinite(providerAmount) || providerCurrency !== 'USD' || providerAmount !== catalogCents) {
+  const providerCycle = paddlePrice?.billing_cycle?.interval === 'year' ? 'yearly'
+    : paddlePrice?.billing_cycle?.interval === 'month' ? 'monthly' : null
+  if (!Number.isSafeInteger(providerAmount) || providerAmount <= 0 || providerCurrency !== 'USD' ||
+      providerAmount !== catalogCents || providerCycle !== billingCycle ||
+      paddlePrice?.billing_cycle?.frequency !== 1) {
     return json({ error: 'Configured Paddle price does not match the Avenize USD catalog' }, 409)
   }
 
