@@ -127,6 +127,10 @@ serve(async (req) => {
   }
 
   const providerData = verification.data as Record<string, unknown>
+  if (providerData.reference !== reference) {
+    await finish('failed', 'Provider verification reference mismatch')
+    return json({ error: 'Paystack verification reference mismatch' }, 409)
+  }
   const providerStatus = String(providerData.status ?? '')
   if (classifyPaystackVerification(providerStatus) === 'retry') {
     await finish('failed', 'provider status is not final: ' + providerStatus)
