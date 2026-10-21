@@ -172,7 +172,7 @@ const hardFails = checks.filter((c) => c.status === 'FAIL')
 const blockers = checks.filter((c) => c.status === 'BLOCKED')
 console.log(JSON.stringify({
   gate: 'AVENIZE_ADS_READINESS',
-  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : blockers.length ? 'NO-GO: EXTERNAL EVIDENCE REQUIRED' : 'GO: PAID ADS CERTIFIED',
+  decision: hardFails.length ? 'NO-GO: SOURCE GATE FAILURE' : blockers.length ? 'NO-GO: EXTERNAL EVIDENCE REQUIRED' : 'AUTOMATED GATES PASSED: MANUAL PRODUCTION CERTIFICATION STILL REQUIRED',
   checks,
   summary: {
     passed: checks.filter((c) => c.status === 'PASS').length,
