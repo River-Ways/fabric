@@ -174,4 +174,22 @@ COMMENT ON FUNCTION public.deactivate_org_unit(uuid, text) IS
 REVOKE ALL ON FUNCTION public.deactivate_org_unit(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.deactivate_org_unit(uuid, text) TO authenticated;
 
+-- ---------------------------------------------------------------------------
+-- 3. `comment_attachments`: drop the residual UPDATE privilege.
+--
+-- Convergence, same class as sections 1 and 2 but for a table the allowlist
+-- migration does not name. `20261008200000_shadowed_schema_column_repair.sql`
+-- deliberately grants `SELECT, INSERT, DELETE` and omits UPDATE. In the full
+-- chain 998's blanket grant puts UPDATE back, while the reviewed convergence set
+-- (where 998 is not replayed) leaves it absent — so the two databases disagree.
+--
+-- UPDATE is unreachable either way: the table has read/insert/delete policies and
+-- NO update policy, so a client UPDATE affects 0 rows, and no frontend call site
+-- updates it (`CommentsAndTimeline.tsx` selects and inserts only). Revoking it is
+-- therefore behaviour-neutral today and closes the identical latent-privilege
+-- shape CL-28 describes: the day someone adds a permissive UPDATE policy, the
+-- residual grant would silently become live.
+-- ---------------------------------------------------------------------------
+REVOKE UPDATE ON TABLE public.comment_attachments FROM anon, authenticated;
+
 COMMIT;
