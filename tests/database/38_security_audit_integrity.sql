@@ -99,6 +99,34 @@ BEGIN
   IF NOT v_denied THEN
     RAISE EXCEPTION 'TEST FAIL: anonymous caller could forge a successful outcome for a failed login';
   END IF;
+  -- Simulate an authenticated request with a known actor. This validates
+  -- identity binding without needing to create users or alter production data.
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.log_security_event('login_success',
+      '00000000-0000-0000-0000-000000000004'::uuid,
+      NULL, NULL, NULL, NULL, '{}'::jsonb, TRUE);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated caller could forge another user identity';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.log_security_event('login_success', NULL,
+      NULL, NULL, NULL, '00000000-0000-0000-0000-000000000005'::uuid,
+      '{}'::jsonb, TRUE);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated caller could forge another business identity';
+  END IF;
 END
 $authorization$;
 
