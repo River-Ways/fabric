@@ -30,7 +30,7 @@ def inventory(source: str):
         elif raw_path.startswith("/"):
             parent = ""
         path = (parent.rstrip("/") + "/" + raw_path.lstrip("/")) if parent and not raw_path.startswith("/") else raw_path
-        is_redirect = "Navigate" in tag
+        is_redirect = bool(re.search(r"<Navigate\\b", tag))
         # Deduplicate resolved paths; no runtime route resolution is claimed.
         if path in seen:
             continue
