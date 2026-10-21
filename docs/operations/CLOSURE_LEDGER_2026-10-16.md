@@ -725,8 +725,21 @@ Separately, `validate_convergence_plan.py` exits 0 on the committed plan and the
 applied is exactly the set that was reviewed.
 
 ### Verified
-tsc 0; vitest 1371/1371; guards 21/0; convergenceGuards 14/14; local CI PASS
-0 FAIL. No production change; advertising remains **NO-GO**.
+tsc 0; vitest **1592/1592** (179 files); guards **23/0** (was 21 — the dry-run
+assertion is now order-independent); convergenceGuards 14/14; local CI
+**PASS=59 FAIL=0 BLOCKED=0**. No production change; advertising remains
+**NO-GO**.
+
+One real defect was found and fixed while recording the evidence above. The
+"dry run wrote no ledger" guard failed after the CL-18a probe, because my own
+gate-3 run (BACKUP_CONFIRMED=yes against an unreachable database) legitimately
+wrote a ledger header and an `cause=indeterminate` row before halting at 0/16,
+and that file persisted. The dry-run path was never at fault — it exits before
+the ledger is opened. The assertion asked *does a ledger exist* when the
+property it means is *did dry-run touch the ledger*, so a ledger from an earlier
+real run could fail the guard. It now compares `sha256` before/after, which also
+catches modification of an existing ledger. Negative-tested by injecting a
+dry-run ledger write: fails with `ABSENT -> f1944b1a…`.
 
 ## Release status — BLOCKED (advertising NO-GO)
 
