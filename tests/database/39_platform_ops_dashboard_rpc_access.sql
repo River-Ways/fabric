@@ -59,6 +59,14 @@ BEGIN
     RAISE EXCEPTION 'PUBLIC must not be able to invoke riverways_platform_analytics()';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'public.riverways_platform_analytics()'::regprocedure
+      AND NOT p.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'platform analytics must preserve its security-definer authorization boundary';
+  END IF;
+
   SELECT pg_get_functiondef('public.riverways_platform_analytics()'::regprocedure)
     INTO v_definition;
 
