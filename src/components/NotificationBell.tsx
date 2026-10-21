@@ -110,7 +110,6 @@ export default function NotificationBell() {
       setLoading(false)
       return
     }
-    setNotifications([])
     setLoadError(false)
     setLoading(true)
     try {
@@ -150,7 +149,13 @@ export default function NotificationBell() {
   loadNotificationsRef.current = loadNotifications
 
   useEffect(() => {
-    loadNotifications()
+    // Invalidate pending reads immediately when the recipient changes,
+    // before an older request can paint the previous account's inbox.
+    ++requestVersion.current
+    setNotifications([])
+    setLoadError(false)
+    void loadNotifications()
+    return () => { ++requestVersion.current }
   }, [loadNotifications])
 
   useEffect(() => {
