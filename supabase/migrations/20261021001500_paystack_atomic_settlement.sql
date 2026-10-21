@@ -184,6 +184,21 @@ begin
     on conflict (provider, provider_payment_id)
       where provider = 'paystack' and provider_payment_id is not null
     do nothing;
+
+    -- ON CONFLICT DO NOTHING prevents duplicate rows; it does NOT establish
+    -- that a pre-existing receipt credits this business and this amount.
+    if not exists (
+      select 1 from public.subscription_payments sp
+      where sp.provider = 'paystack'
+        and sp.provider_payment_id = p_reference
+        and sp.business_id = v_tx.business_id
+        and sp.amount_cents = v_tx.amount_cents
+        and sp.currency = v_tx.currency
+        and sp.status = 'successful'
+    ) then
+      raise exception 'Conflicting Paystack receipt already exists; reconciliation required'
+        using errcode = '23514';
+    end if;
   else
     if coalesce(v_tx.metadata->>'invoice_id', '') = '' then
       raise exception 'Invoice payment ledger has no invoice ID' using errcode = '23514';
@@ -232,6 +247,25 @@ begin
   on conflict (business_id, idempotency_key)
     where idempotency_key is not null
   do nothing;
+
+  -- Do not mark the payment ledger successful merely because a conflicting
+  -- accounting idempotency key already exists. Require a matching durable row.
+  if not exists (
+    select 1 from public.payments p
+    where p.business_id = v_tx.business_id
+      and p.idempotency_key = 'paystack:' || p_reference
+      and p.provider = 'paystack'
+      and p.provider_reference = p_reference
+      and p.currency = v_tx.currency
+      and p.amount = v_tx.amount_cents::numeric / 100
+      and p.invoice_id is not distinct from v_invoice_id
+      and p.type = 'income'
+      and p.payment_type = 'receive'
+      and p.status = 'completed'
+  ) then
+    raise exception 'Conflicting Paystack accounting entry already exists; reconciliation required'
+      using errcode = '23514';
+  end if;
 
   -- Only after every dependent write succeeds may the ledger become "success".
   update public.payment_transactions
