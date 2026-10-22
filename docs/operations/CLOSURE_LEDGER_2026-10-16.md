@@ -2198,12 +2198,38 @@ CL-43 4/4), and restoring the fix passes.
   because a client that ignores a read error will misbehave the next time an
   RPC is unavailable. The client guards are required independently.
 
-### CL-45 (P1) ‚Äî the `copilot_messages` confidentiality fix cannot be certified by the evidence recorded for it
+### CL-45 (P1) — the `copilot_messages` confidentiality fix cannot be certified by the evidence recorded for it
+
+**Update 2026-10-22 — the negative control is now EXECUTED, not just described.**
+The suite carried a comment saying "restoring the wide policy makes GROUP 1/2/4/5
+fail" without ever performing the restore, so the claim was unverified. Ran it as
+a three-way cycle on a fresh `postgres:15` chain (fixture policy names taken from
+`pg_policies`, not guessed):
+
+| step | action | `db:43` |
+|---|---|---|
+| 1 | canonical chain, `copilot_messages_recipient_select` = `user_id = auth.uid()` | **PASS** |
+| 2 | `CREATE POLICY copilot_messages_business_select ... USING (business_id IN (SELECT business_id FROM get_current_staff()))` | **FAIL** |
+| 3 | `DROP POLICY copilot_messages_business_select` | **PASS** |
+
+So the suite **does** discriminate the fixed state from the broken one, and the
+earlier comment is now backed by an observed run. This closes the *local*
+half of CL-45.
+
+**What remains open, and why the item is not CLOSED.** The local suite proves the
+policy definition is correct. It does **not** prove the policy is the one
+*deployed* in production, and it cannot: read-only, the anon probe returns `42501`
+both with the fix and with the defect, because the grant denies before the policy
+is consulted. The only read-only route to live evidence would be an authenticated
+cross-user read against the live project with two real test identities — which
+requires credentials this environment does not have, and which the production
+freeze forbids writing to. The item stays **IMPLEMENTED + TESTED locally, live
+status UNVERIFIABLE read-only** until the migration chain is applied (CL-12) and
+the probe is repeated with an authenticated session.
 
 The owner named `copilot_messages` confidentiality explicitly, so it must be
-verifiable rather than asserted. It is not, and the recorded evidence is the
-reason: **the probe that was used cannot distinguish the fixed state from the
-broken one.**
+verifiable rather than asserted. The recorded evidence is why it was not:
+**the probe that was used cannot distinguish the fixed state from the broken one.**
 
 #### What the fix is, and that it works
 
