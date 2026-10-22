@@ -96,7 +96,7 @@ such as "negative control" and "re-confirmed" repeat an ID deliberately).
 | CL-41 | P1 | Profile save erases `date_of_birth` + `emergency_contact` when the HR read fails | IMPLEMENTED + TESTED (not merged/deployed) | `src/pages/Profile.tsx` guard; `tests/frontend/lib/profileHrFieldSafety.test.ts` 6/6 + negative-tested (1/6, 2/6); live `staff_hr_sensitive` ABSENT; defect present verbatim in deployed `assets/Profile-Bah9b9VZ.js` |
 | CL-42 | P2 | Security panel reports a read failure as "no activity" | IMPLEMENTED + TESTED (not merged/deployed) | `securityEvents.ts` returns `unavailable`; `SecuritySettings.tsx` honest empty state; `securityActivityHonesty.test.ts` 4/4 |
 | CL-43 | P2 | Reading an announcement raises an unactionable error | IMPLEMENTED + TESTED (not merged/deployed) | `Announcements.tsx` best-effort view count; `announcementViewTelemetry.test.ts` 4/4 + negative-tested 4/4 fail |
-| CL-44 | P2 | `demand_funnel` exists live under a different signature (not absent) | DIAGNOSED (not fixed) | 42501 vs PGRST202 discriminator + control; 8 param variants tried; folded into CL-12's corrected count |
+| CL-44 | P2 | `demand_funnel` live is a stale ZERO-ARG overload; canonical is 3-arg → funnel renders empty | IMPLEMENTED (apply blocked) | live probes with controls pin the signature; reconciliation migration drops the stale overload and asserts the canonical survives; postgres:15 verified + idempotent |
 | CL-45 | P1 | The `copilot_messages` confidentiality fix has **no discriminating live evidence** — the recorded "anon read DENIED" proves the grant, not the policy, and reads identically with the defect present | IMPLEMENTED + TESTED locally; live status UNVERIFIABLE read-only | `db:43` 6/6 with a negative control that fails when the wide policy is restored; anon probe returns `42501` **both** with the fix and with the defect (grant denies first), so it cannot certify the item |
 
 ## Deployment re-verification (2026-10-16)
@@ -1986,40 +1986,58 @@ restoring the fix passes 4/4.
 
 ---
 
-### CL-44 — `demand_funnel` is reported missing but exists live under a different signature (P2, DIAGNOSED, not fixed)
+### CL-44 — `demand_funnel` live is a stale ZERO-ARG overload; the canonical is 3-arg (P2, IMPLEMENTED, apply blocked)
 
-**Problem.** `src/lib/demand.ts` calls
-`supabase.rpc('demand_funnel', { p_business: businessId })`. Live, that
-signature does not exist, so the call returns `PGRST202` and the demand funnel
-renders empty. But the function is **not absent**: a zero-argument call returns
-`42501 permission denied for function demand_funnel`, which proves an overload
-exists and the ACL check ran.
+**Corrected finding (2026-10-16).** The earlier entry said the function "exists
+live under a different signature" and that its parameter names were
+unrecoverable. Re-measured against live with controls, the signature is
+recoverable and the earlier reading was half right — it led to the wrong
+conclusion:
 
-**Evidence.**
-- `POST /rpc/demand_funnel {}` → `42501 permission denied` (exists).
-- `POST /rpc/demand_funnel {"p_business": "..."}` and the repo's full 3-arg
-  form → `PGRST202 no matches were found in the schema cache`.
-- Control: a bogus name returns `PGRST202`, so the two outcomes are
-  distinguishable and the `42501` is meaningful.
-- The repo defines `demand_funnel(p_business uuid, p_from timestamptz, p_to
-  timestamptz)` (`zzzaaa_demand_capture.sql:471`), so the live definition is an
-  **older/different** signature. Eight parameter-name variants were tried
-  (`business_id`, `business`, `p_business_id`, `p_business_uuid`, `p_biz_id`,
-  `p_org`, `business_uuid`, `p_tenant_id`) and none matched — the live parameter
-  names are not recoverable read-only.
+| call | live result |
+| --- | --- |
+| `demand_funnel()` | `42501 permission denied` → an overload EXISTS |
+| `demand_funnel(p_business)` | `PGRST202 no matches` |
+| `demand_funnel(p_business, p_from, p_to)` | `PGRST202 no matches` |
+| control: known-present rpc, zero-arg | `PGRST202` (it requires args) |
+| control: known-absent rpc, zero-arg | `PGRST202` |
 
-**Severity: P2.** `demand.ts` degrades to `null` (it logs and returns `null`),
-so the funnel shows an empty state rather than crashing. The demand module's
-other reads are unaffected. It is a real production defect on `main`, distinct
-from the missing-migration drift, and it is **one of the 7 objects CL-12 counts
-as missing**.
+The canonical definition here is 3-arg with `p_business` REQUIRED. A function
+with a required parameter cannot be called with zero arguments, so if the
+canonical existed live, the zero-arg probe would be `PGRST202` and the
+`{p_business}` probe `42501`. The measurements are the exact opposite. Live
+holds an older function that accepts zero arguments and does **not** accept
+`p_business` — a stale overload, not a renamed canonical.
 
-**Not fixed here.** Two options, neither safe to choose without the live
-definition: (a) point the frontend at the live signature — requires knowing its
-parameter names; (b) converge the signatures with a forward migration — requires
-the apply. Deciding blind would risk breaking the call in the other direction.
-Recorded so CL-12's "missing" count is not read as "6 absent objects" when one
-of the 7 is a signature mismatch.
+**Impact.** `src/lib/demand.ts` calls `{ p_business }` → `PGRST202` → the demand
+funnel renders empty. Degrades to `null`, no crash (P2).
+
+**Fix (IMPLEMENTED).**
+`zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_demand_funnel_overload_reconciliation.sql`
+drops the stale overload(s) while preserving the canonical, then ASSERTS the
+canonical survived so it can never leave the database without the function. It
+enumerates overloads and excludes the canonical identity signature, so the
+canonical can never be the thing dropped; it is idempotent.
+
+Two bugs in the first draft were caught by its own assertion before shipping —
+worth recording, because both are the kind that silently delete data:
+- it compared `pg_get_function_identity_arguments()`, which includes parameter
+  NAMES (`p_business uuid, …`), against a types-only string, so it never matched
+  the canonical and dropped it. Fixed to `oidvectortypes(p.proargtypes)`.
+- the safety `raise exception` is what surfaced that: the transaction aborted
+  and the canonical was preserved. Without the assertion the migration would
+  have deleted the only implementation on any database where the canonical had
+  different parameter names.
+
+Verified on postgres:15 with the live shape simulated (stale zero-arg beside the
+canonical): drops exactly the zero-arg; re-apply is a no-op (still 1 overload);
+with the canonical absent it RAISES and drops nothing. The contract manifest is
+unchanged (the dynamic DROP is correctly not treated as a declaration).
+
+**Still not fixed end-to-end.** The reconciliation must be applied to the live
+database, which is blocked on `SUPABASE_DB_URL` (see CL-12). Until then the
+funnel stays empty live. **CL-12's "missing" count now reads correctly: this
+object is a signature mismatch, not an absent object.**
 
 ## Update 2026-10-21 (later) — CL-41..CL-44: four production-reachable defects from a failed read
 
