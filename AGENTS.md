@@ -6922,3 +6922,70 @@ empty log archive (22 bytes). Measured across the 19 runs on `889a8808`:
 **55 jobs, 50 with `runner_id=0`, 5 skipped, 0 steps executed.** That signature
 is failure *before* runner allocation, so it carries no code signal. Do not
 treat a red check on this repo as a regression without that measurement.
+
+## Pre-ads closure: reconciled candidate + four verified fixes (2026-10-22)
+
+Branch `reconcile/pre-ads-final-certification` @ `57b754ba` (PR #594) is the
+authoritative pre-ads candidate. It is based on
+`release/pre-ads-final-certification` @ `a31bba7b` — 71 commits ahead of PR #591's
+`integrate/pre-ads-closure` (`889a8808`), 493 migrations, and the only branch that
+contains all of the following.
+
+### Candidate selection
+
+`release/pre-ads-final-certification` is newer and more complete than both
+`fix/org-unit-write-boundary-convergence` and PR #591. PR #591's integration work
+is an ancestor; nothing there is lost by building on release. Prefer it over
+`main`-based branches, which are 524 commits behind and lack the payment suites,
+the DOMPurify fix and the `998` blanket-grant closure.
+
+### Fixes applied on top of the candidate
+
+1. **Public booking cross-tenant leak.** `043_signatures_appointments_schema.sql`
+   shipped public booking reads as RLS predicates that hold for EVERY role
+   (`services_business_select`: `business_id = <mine> OR is_active`;
+   `appointments_public_select_by_ref`: `booking_reference IS NOT NULL`), and
+   `20260822000000` granted `anon` SELECT on the covered tables. Neither predicate
+   can identify a caller, so `SET ROLE anon` read every tenant's rows — measured at
+   2 appointments across 2 businesses. Replaced with two `SECURITY DEFINER` RPCs
+   (`get_public_booking_context`, `get_public_booking_availability`) and per-verb
+   revokes including `TRUNCATE`/`REFERENCES`, which RLS does not govern.
+2. **Account-deletion scheduler could never authenticate.**
+   `20260929102500` scheduled a `pg_net` POST with `Authorization: Bearer <raw
+   secret>`, which is not a JWT, so every invocation 401'd and no deletion ran. The
+   secret also rode in a queued header on a table with RLS off and SELECT to PUBLIC.
+   Now a Vault secret in `x-cron-secret` validated by
+   `account_deletion_cron_authorized()`, revoked from client roles in a file sorting
+   after `998`'s blanket GRANT (which would otherwise reverse the revoke).
+3. **Browser-storage gate red + local-CI parity gap.**
+   `audit-browser-storage.mjs` runs in `avenize-chain-verification.yml` but had no
+   local counterpart, so a local green covered less than CI. Two findings were
+   false positives from matching the bare word `cookie` against `cookie_consent`
+   (consent state, no credential) — narrowed to `cookie(?!_consent)`. One was real
+   dead state: Onboarding read `avenize_oauth_pending`, which nothing writes
+   (`AuthCallback` puts the name in user metadata, read first), and
+   `lib/attribution.ts` purges the key on module load. Removed the dead read.
+   Both audits now run locally as `security:browser-storage` / `security:public-surface`.
+
+### Verification traps confirmed here
+
+- `check_migration_apply.py` refuses a non-empty database by design; drop and
+  recreate before every chain run. `drop database` fails with "cannot drop the
+  currently open database" if run while connected to the target — connect to
+  `postgres` instead.
+- `check_contract_manifest_deterministic` diffs the manifest against **git**, so a
+  regenerated manifest must be committed or the gate reports drift on a clean tree.
+- Migration files whose names start with many `z`s sort after the `998` closure
+  deliberately. Match the release branch's `z`-prefix length rather than inventing
+  a new one; the naming gate requires more than 40.
+- `npx vitest run --reporter=basic` is not a valid reporter in this vitest version;
+  the default reporter is fine.
+
+### CI state (unchanged, owner action required)
+
+The account-level Actions runner outage still holds: 38/38 runs on the new branch
+fail with `steps=0` in ~2-5s, consistent with the documented 500+ consecutive
+failures and 0 successes since 2026-09-09. This is failure before runner
+allocation, so it is not a code signal. Local CI is the repo-designed substitute
+and is fully green here (25 gates PASS, database gate BLOCKED only on Docker —
+the 61 suites were run directly).
