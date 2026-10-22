@@ -6545,6 +6545,30 @@ newer public surface. Kept closed; nothing changed.
 Failure is before runner allocation. Read `runner_id`, never the run conclusion —
 a job that never got a runner reports `failure` exactly like a failing test.
 
+Independently re-confirmed via the GitHub API on 2026-10-22, and the blast
+radius is wider than PR #591:
+
+- All 19 runs on `889a8808` are `failure`. Across their **55 jobs, 0 executed a
+  single step** (`steps` is empty on every one).
+- Every job reports `runner_name: ""` while carrying a real label
+  (`ubuntu-latest` x30, `ubuntu-22.04` x17, `ubuntu-24.04` x7, `macos-latest` x1),
+  and all started within the same second (`12:32:59Z`) and completed ~3s later.
+- The **last 100 repo-wide runs are 100% `failure`**, including 4 runs on `main`
+  from 2026-10-22 (the most recent, `Platform Ops Cron`, failed in 3s with
+  `steps=0`).
+- Job logs return `HTTP 404 The specified blob does not exist`, i.e. no log was
+  ever produced.
+
+A code defect cannot fail a `main` cron job in 3 seconds without executing a
+step, so these failures carry no information about any branch. `workflow_dispatch`
+on an empty change would be the clean control to confirm allocation is still
+broken; it cannot be run from here.
+
+**Consequence for verification:** CI cannot certify PR #591 either way. Every
+gate in this session was therefore executed locally, and the local base
+`889a8808` is bit-identical to the PR head, so local evidence is the strongest
+available substitute — but it is *substitute* evidence, not CI certification.
+
 ### Advertising gate
 
 Unchanged **NO-GO**: production verification is impossible under the freeze, and
