@@ -2418,6 +2418,21 @@ granted on an unsettled payment. A real customer would be **charged and granted
 nothing** until the RPC exists. That is a launch blocker and confirms the
 advertising NO-GO independently of the apply mechanics.
 
+### Caveat on the rehearsal's drift set (state it, do not paper over it)
+
+The rehearsal's drift set comes from `convergence_plan.json`'s recorded items
+(rebuilt into the reports by `reconstruct_convergence_reports.py`), which encode
+the **live probe that was taken when the plan was reviewed** — not a probe taken
+today. So the PASS proves the reviewed set is correct **for the drift as
+recorded**, including the two upgrade hazards. It does not prove the live schema
+has not moved since.
+
+`scripts/probe_convergence_state.py` must be re-run against live **before** the
+set is applied, and the plan regenerated if anything moved. The reconstruction
+script says this itself, and it is the reason `plan_migration_convergence.py`
+refuses to plan from the placeholder reports. Treat the PASS as
+"correctness rehearsed", not "production converged".
+
 ### Still BLOCKED (unchanged)
 
 1. **`SUPABASE_DB_URL`** — to apply the 23-migration reviewed set. Now *known safe
