@@ -237,7 +237,6 @@ describe('no mutation reports success it did not verify', () => {
 describe('an action handler does not fail silently', () => {
   const ACTIONS: Array<[string, RegExp]> = [
     ['Announcements', /That announcement could not be dismissed/],
-    ['Announcements', /could not be marked as read/],
     ['AssetManagement', /That asset could not be saved/],
     ['CommentsAndTimeline', /That reaction could not be saved/],
     ['CurrencyExchange', /That exchange rate could not be saved/],
@@ -255,6 +254,17 @@ describe('an action handler does not fail silently', () => {
 
   it.each(ACTIONS)('%s reports the failure to the user', (page, message) => {
     expect(read(`src/pages/${page}.tsx`)).toMatch(message)
+  })
+
+  // The view counter is the one Announcements handler deliberately NOT in
+  // ACTIONS above. It is telemetry, and the user's action (reading the
+  // announcement) succeeded, so a message would misreport a success as a
+  // failure. Its contract — never interrupt, always clear the unread ring — is
+  // asserted in announcementViewTelemetry.test.ts and registered as a reviewed
+  // exception in scripts/check_silent_catch.mjs.
+  it('Announcements: view counting is telemetry, not a reported failure', () => {
+    const src = read('src/pages/Announcements.tsx')
+    expect(src).not.toMatch(/could not be marked as read/)
   })
 
   it('SearchPage: shows an error state instead of an empty result set', () => {

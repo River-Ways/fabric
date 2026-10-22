@@ -88,11 +88,15 @@ such as "negative control" and "re-confirmed" repeat an ID deliberately).
 | CL-09 | P2 | Operational-truth/global-perspective closure plan (GP-01..GP-12) | CLOSED (docs) | PR #502 `58838f5`; queue, not proof — see notes |
 | CL-10 | P2 | Inclusive discovery: whole-business SEO/AEO, honest platform claims | CLOSED | PR #508 `1fd0818`; discovery contract PASS (50 URLs); artifact 48/48 |
 | CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Re-verified 2026-10-16: live `index-CEYPXjZy.js` + `index-G6C2hxn7.css` == a **calibrated** build of `main` @ `577049a1` (calibrated = `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` self-calibrated from the deployed bundle; without them the build hashes differently) |
-| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL` |
+| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 — reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL`. **Corrected count: 7 objects genuinely missing live (6 absent + 1 signature drift) + 16 drifted columns** — see CL-40 addendum |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
 | CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (verified live) | PR #513 squash-merged `577049a1`; scanner PASS, tsc 0, a11y suite 6/6; live serves `index-CEYPXjZy.js`, a calibrated build of `577049a1` (CL-11/CL-17) |
 | CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
 | CL-17 | P1 | Is the merged `#513` (a11y button names) actually live? | CLOSED (verified live) | A calibrated build of `577049a1` reproduces the live hashes exactly; a calibrated build of `1fd0818` reproduces the older `index-C6N7v6Cb.js`, so the deploy advanced past #513 |
+| CL-41 | P1 | Profile save erases `date_of_birth` + `emergency_contact` when the HR read fails | IMPLEMENTED + TESTED (not merged/deployed) | `src/pages/Profile.tsx` guard; `tests/frontend/lib/profileHrFieldSafety.test.ts` 6/6 + negative-tested (1/6, 2/6); live `staff_hr_sensitive` ABSENT; defect present verbatim in deployed `assets/Profile-Bah9b9VZ.js` |
+| CL-42 | P2 | Security panel reports a read failure as "no activity" | IMPLEMENTED + TESTED (not merged/deployed) | `securityEvents.ts` returns `unavailable`; `SecuritySettings.tsx` honest empty state; `securityActivityHonesty.test.ts` 4/4 |
+| CL-43 | P2 | Reading an announcement raises an unactionable error | IMPLEMENTED + TESTED (not merged/deployed) | `Announcements.tsx` best-effort view count; `announcementViewTelemetry.test.ts` 4/4 + negative-tested 4/4 fail |
+| CL-44 | P2 | `demand_funnel` exists live under a different signature (not absent) | DIAGNOSED (not fixed) | 42501 vs PGRST202 discriminator + control; 8 param variants tried; folded into CL-12's corrected count |
 
 ## Deployment re-verification (2026-10-16)
 
@@ -500,7 +504,8 @@ it). The export *authorization* boundary was confirmed **closed** in production
 | CL-34 | P2 | PR #478 (288-file branch, unrelated history) is superseded by #500/#501/#506/#508 plus CL-15 | CLOSED (not merged) | Section below |
 | CL-35 | P1 | The reviewed 13-migration set left the export boundary open (storage half): the `storage.objects` export policy lives in a different closure file from the `data_exports` table gate | CLOSED | PR #592 base `3085a94c`; reviewed set 15; storage policy binds current authority, byte-identical on both databases |
 | CL-36 | P2 | `tests/database/40_export_runtime_context.sql` could never pass — the fixture never created the `auth.users` rows `data_exports.user_id` references, so it died on a FK violation before its assertion ran | CLOSED | PR #592 base `3085a94c`; seeds the five fixture identities like 04/43; exit 0 with 12 `ok`; negative control exit 3 |
-| CL-37 | P1 | A customer could be charged and receive **no access**: three separate missing-object defects broke three different stages of the one verified-payment journey — `payments.idempotency_key` (42703), `record_financial_audit` (42883), and `business_entitlements.feature NOT NULL` (23502) | IMPLEMENTED, TESTED | Section below; `db:47` drives the real settlement path (ledger + entitlement + idempotent replay); negative control on the pre-closure DB fails at `23502`; full chain **484/484** |
+| CL-37 | P1 | The verified-payment journey had three missing-object defects that **would** charge a customer and grant no access — `payments.idempotency_key` (42703), `record_financial_audit` (42883), and `business_entitlements.feature NOT NULL` (23502). Corrected framing (CL-40): this is a repository/path defect, **not** a confirmed production incident | IMPLEMENTED, TESTED | Section below; `db:47` drives the real settlement path (ledger + entitlement + idempotent replay); negative control on the pre-closure DB fails at `23502`; full chain **484/484**. Production impact assessed in CL-40 |
+| CL-40 | P0 | Whether production is **actually** affected by the CL-37 defect, rather than merely vulnerable — the owner's correction | IMPLEMENTED, TESTED (read-only) | Section below; deployed webhook fingerprinted as the legacy inline version (does **not** call the missing RPC); every column its path writes exists live; residual is a credential-gated read, not code |
 | CL-38 | P1 | `tests/database/07_paystack_atomic_settlement.sql` and `42_paddle_atomic_settlement.sql` used a **bare `$`** as a dollar-quote delimiter, which PostgreSQL rejects — both settlement suites were CI-wired but could never execute, so a broken settlement path reported as a parse error | IMPLEMENTED, TESTED | Section below; 8 delimiters repaired to `$$`; `db:07` + `db:42` now execute and PASS; both wired in `ci.yml` and `avenize-chain-verification.yml` |
 | CL-39 | P2 | Security control 2 ("Purge Git secrets") reported **BLOCKED** on a false positive — an `AKIA`-shaped string inside vendored emscripten WASM bytecode — so a control meant to detect leaked credentials reported nothing usable | IMPLEMENTED, TESTED | Section below; scan split into first-party vs vendored; first-party hit still FAILs; negative-tested with a planted `AKIA…` in `src/` |
 | CL-16 | P3 | Dependabot dependency-bump PRs (#510, #464, #463) | CLOSED | See section below |
@@ -773,15 +778,40 @@ What keeps the gate closed (all require live evidence, not local checks):
 **Addendum 2026-10-21.** CL-37 raises the stakes on the apply rather than
 lowering them: the code half of the payment→entitlement journey is now closed
 and covered, but the closures are `zzzz…` migrations, so **production still
-carries the defect until the chain is applied**. A customer paying against the
-live database today can be charged and receive no entitlement. That makes CL-12
-the single highest-value action available, and it remains credential-gated.
+carries the defect until the chain is applied**. That makes CL-12 the single
+highest-value action available, and it remains credential-gated.
 CL-38 and CL-39 do not affect the gate — they repair two controls that were
 reporting something other than the truth.
 
+**Addendum 2026-10-21 (b) — the CL-37 claim is corrected by CL-40.** The
+sentence originally here read: *"A customer paying against the live database
+today can be charged and receive no entitlement."* That was an inference from
+the local schema, not an observation of production, and CL-40's read-only
+evidence does not support it:
+
+- The missing `settle_verified_paystack_payment` is called only by the **atomic**
+  webhook, which is **not on `origin/main`**. The deployed webhook settles
+  inline and was fingerprinted as that legacy version (an oversized body
+  returns `401`, not the `413` the atomic version produces).
+- Every column the deployed path writes — `payment_transactions` 11/11,
+  `business_subscriptions` 14/14, `subscription_payments` 9/9, `payments`
+  16/16 — resolves as **present** live, and `get_plan_features` /
+  `plan_price_cents` exist.
+
+So the accurate statement is: **the defect is real in the repository and in the
+atomic path, but it is not established as a production incident.** What remains
+unproven, and is not glossed: whether real Paystack transactions have settled
+successfully (needs the ledger, RLS-denied here), whether the entitlement sync
+**trigger** is attached live, and whether any customer is affected. No customer
+is cleared. The residual is one credential-gated read-only query, stated in
+CL-40 — not code.
+
 Distinction to preserve: a green local check, a merged commit and a passing
 ledger are **not** production readiness. Each of the items above closes only
-against evidence from the live systems.
+against evidence from the live systems. Equally, a local reproduction of a
+failure mode is **not** evidence that production is failing — it is evidence
+that production *could* fail, which is a different severity and a different
+remediation.
 
 ## External blockers
 
@@ -1683,3 +1713,300 @@ The `security-audit` WARNs are the honest "presence of a primitive is not proof
 of universal enforcement" statements (RLS coverage, per-route auth, field
 tampering, throttling, bot protection, input validation). They are correct as
 written: each names what would close it. None is a known defect.
+
+### CL-40 (P0) — production payment-safety: is live actually affected?
+
+CL-37 was reported as "a customer could be charged and receive no access". The
+owner correctly corrected the framing: that is a statement about the *previous
+schema's failure mode*, not about production. This entry replaces the inference
+with evidence, using read-only methods only (freeze respected, no production
+writes, no service-role credential).
+
+**Method.** Two read-only instruments, both usable without production
+credentials:
+
+1. `scripts/verify-production.sh` self-calibrates the publishable URL + key
+   from the deployed bundle. It reported **43 PASS / 2 FAIL** — the 2 FAILs are
+   `Database/RPC` (15 missing objects, 1 signature drift) and `Database columns`
+   (16 drifted columns).
+2. **PostgREST resolves selected columns BEFORE applying RLS.** Probing
+   `?select=<col>` therefore distinguishes "column absent" (`400`,
+   `column ... does not exist`) from "column present" (`401 permission denied`,
+   or `200`). Verified against a control: `payments.idempotency_key` → `401`
+   (present); `payments.definitely_not_a_real_column_xyz` → `400` (absent).
+   This gives column-level schema truth with no write access.
+
+**Finding 1 — the deployed webhook is NOT the version that calls the missing
+RPC.** `settle_verified_paystack_payment` is genuinely missing live
+(confirmed in the contract report). But the code that calls it
+(`194d865e`, "route signed Paystack webhook through atomic settlement RPC") is
+**not on `origin/main`**. `origin/main`'s `paystack-webhook` settles inline:
+claim the ledger row, upsert `business_subscriptions`, insert
+`subscription_payments` and the `payments` accounting row. The entitlement is
+then activated by the `sync_entitlement_from_subscription` trigger.
+
+**Finding 2 — the deployed version was identified by an observable
+fingerprint, not by assumption.** `194d865e` also added a payload size guard
+that runs *before* the signature check (HEAD returns `413` for an oversized
+body; the legacy version has no such guard and returns `401`). Posting a
+300 000-byte body with a bogus signature returned **`401 {"error":"Invalid
+signature"}`** — so the live function is the legacy inline version, not the
+atomic one.
+
+**Finding 3 — every column the legacy path writes exists live.** Probed via the
+PostgREST method above: all of `payment_transactions` (11/11),
+`business_subscriptions` (14/14), `subscription_payments` (9/9) and `payments`
+(16/16) resolve as present. `get_plan_features` and `plan_price_cents` also
+resolve (probed with their real parameter names — the empty-body probe returns
+`PGRST202` for any parameterised function and cannot show absence).
+
+**Conclusion.** The CL-37 vulnerability is a real property of the *repository*
+and of the atomic path — it is **not** a confirmed production incident. On the
+evidence available, the deployed webhook's write path is schema-complete and
+the entitlement sync trigger exists.
+
+**What this does NOT establish (stated plainly, not glossed):**
+
+- Whether real Paystack transactions have actually settled successfully. That
+  needs the ledger contents, which RLS denies to the publishable key. It needs
+  either `SUPABASE_DB_URL` or the Paystack dashboard.
+- Whether any customer has been charged without entitlement. **No affected
+  customer is identified, and none is cleared.** Absence of a proven failure
+  mode is not proof of success.
+- Whether the `sync_entitlement_from_subscription` trigger is *attached* live
+  (the function exists; a function without its trigger is exactly the CL-37
+  shape). This is the one remaining production-verification gap and it is not
+  resolvable read-only from here.
+
+**Recommended next step (owner-authorised).** A single read-only query against
+production settles the whole question:
+
+```sql
+select count(*) filter (where status = 'success')                        as settled,
+       count(*) filter (where status = 'success'
+                          and business_id not in
+                              (select business_id from business_entitlements)) as charged_without_entitlement
+from payment_transactions;
+```
+
+Non-zero `charged_without_entitlement` = a real incident, and CL-37 becomes an
+incident with named remediation rather than a vulnerability. Zero = the
+vulnerability never materialised in production.
+
+**Status: IMPLEMENTED, TESTED (read-only), NOT PRODUCTION VERIFIED** — the
+residual is a credential-gated read, not code.
+
+#### CL-40 addendum — the missing-object count corrected, and one drift is not an absence
+
+The session's fresh `verify-production.sh` run reports **15 missing + 1
+signature drift**, where the earlier ledger recorded **8 missing**. The count
+did not "grow" in production; it grew because the *local branch* grew. Split by
+which migration defines each object (is that commit an ancestor of
+`origin/main`?):
+
+- **7 objects are defined on `main` and missing live** — genuine production
+  drift: `comment_attachments`, `demand_funnel`, `my_security_events`,
+  `reconcile_email_campaign`, `record_announcement_view`,
+  `record_business_capture`, `staff_hr_sensitive`.
+- **8 objects are defined only on this local branch** — not production drift at
+  all; they cannot be "missing" from a database that was never meant to have
+  them yet: `apply_verified_paddle_lifecycle`, `can_export_business_data`,
+  `can_export_scoped_data`, `deactivate_org_unit`, `post_goods_receipt`,
+  `save_draft_purchase_order`, `settle_verified_paddle_subscription`,
+  `settle_verified_paystack_payment`.
+
+**One of the 7 is misclassified by the verifier.** `demand_funnel` is reported
+as missing, but it is **present live under a different signature**. The
+discriminator is the ACL check:
+
+- `POST /rpc/demand_funnel` with `{}` → **`42501 permission denied for function
+  demand_funnel`** — PostgreSQL resolved the name and then denied the caller,
+  so an overload exists.
+- The same call with `{"p_business": ...}` (or the full 3-arg form) →
+  `PGRST202 no matches were found in the schema cache` — the *signature* the
+  frontend uses is absent.
+
+Control: a bogus name (`totally_bogus_fn_xyz_control`) returns `PGRST202`, so
+the empty-body probe does distinguish the two. Confirmed on all six:
+
+| Object | Live state |
+|---|---|
+| `demand_funnel` | **exists — signature drift** (not absence) |
+| `my_security_events` | absent |
+| `record_announcement_view` | absent |
+| `staff_hr_sensitive` | absent |
+| `record_business_capture` | absent |
+| `reconcile_email_campaign` | absent |
+
+**Consequence for the ledger.** The verifier's `missing` bucket conflates
+"absent" with "present under another signature", so `save_meeting_decision` is
+not the only drift case — `demand_funnel` is a second, and it is *on `main`*.
+A frontend call to `demand_funnel` today returns `PGRST202` and `demand.ts`
+degrades to `null` (it logs and returns `null`), so the demand funnel silently
+renders empty rather than erroring. That is a real, low-severity production
+defect on `main`, distinct from the missing-migration drift, and it is
+**fixable without the production apply**: the frontend must call the live
+signature, or a forward migration must converge the signatures.
+
+**Corrected CL-12 numbers: 7 objects genuinely missing live (6 absent + 1
+signature drift), plus 16 drifted columns.** The earlier "8 objects" figure was
+counting a different set and should not be reused.
+
+---
+
+### CL-41 — Profile save erases `date_of_birth` and `emergency_contact` when the HR read fails (P1, IMPLEMENTED + TESTED, not deployed)
+
+**Problem.** On `/app/profile`, pressing **Save changes** writes NULL over the
+member's stored date of birth and emergency contact whenever the HR read has not
+succeeded. The member sees "Profile updated successfully."
+
+**Root cause — a read/write asymmetry with no guard.**
+- Those two columns are **not** in the readable `staff` row: the
+  `authenticated` role holds no column-level SELECT on them
+  (`zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql` revokes it and
+  exposes only the two RPCs).
+- So the form loads them from `staff_hr_sensitive()`, into state that starts
+  **empty** (`useState('')`).
+- The load destructured only `{ data }` and ignored `error`. With the RPC
+  unavailable, the fields stay empty and nothing reports a problem.
+- The save handler then wrote them **unconditionally**:
+  `date_of_birth: dateOfBirth || null`, `emergency_contact: emergencyContact || null`.
+  Empty state → `null` → the stored value is gone.
+
+**Measured, not inferred.**
+- `POST /rest/v1/rpc/staff_hr_sensitive {"p_staff_id": "..."}` →
+  `PGRST202 no matches were found in the schema cache`. The function is **absent
+  live**, so the read always fails in production.
+- The six columns the save writes directly (`date_of_birth`,
+  `emergency_contact`, `pronouns`, `bio`, `hobbies`, `location`) all resolve
+  **present** live (`http=401`, i.e. PostgREST resolved the column before RLS
+  denied the row) — so the write is accepted and does overwrite.
+- The **deployed** bundle contains the defect verbatim. In
+  `assets/Profile-Bah9b9VZ.js`:
+  - load: `.then(({data:t})=>{...k(n?.date_of_birth||``),R(n?.emergency_contact||``)})`
+    — `error` is never destructured;
+  - save: `.update({...,date_of_birth:O||null,...,emergency_contact:L||null})`
+    — unconditional.
+- `staff_hr_sensitive` is called by the deployed bundle (found in
+  `assets/Profile-Bah9b9VZ.js`), so this is a reachable production path, not
+  latent code.
+
+**Severity: P1.** Silent, irreversible loss of a member's personal data through
+an ordinary action, on the live site. It is not P0: no cross-tenant exposure and
+no privilege change; the blast radius is the acting member's own two fields.
+
+**Fix (`src/pages/Profile.tsx`).**
+1. Track the read outcome (`hrLoaded`, `hrLoadFailed`); inspect `error` instead
+   of destructuring only `data`.
+2. Submit the HR columns **only when the read succeeded** — the empty state is
+   then never written back.
+3. Disable both inputs and show an honest notice when the read failed, so the
+   user is told rather than silently losing data.
+
+This is the fail-safe direction: an unread field is **omitted**, never written.
+The user's other profile fields still save normally.
+
+**Regression coverage.** `tests/frontend/lib/profileHrFieldSafety.test.ts` (6
+tests) locks both halves. **Negative-tested:** reintroducing the unconditional
+write fails the suite (1/6); reintroducing the `{ data }`-only load fails it
+(2/6); restoring the fix passes 6/6. `tsc -b` clean.
+
+**State: IMPLEMENTED → TESTED. NOT MERGED, NOT DEPLOYED, NOT PRODUCTION
+VERIFIED.** The fix is on the local branch only. Until it ships, the live defect
+remains — production still erases these fields on save.
+
+**Relationship to CL-12.** Applying the migration chain (which creates
+`staff_hr_sensitive`) also removes the trigger, but it does **not** remove the
+defect: the load would still ignore an error, and any future RPC failure would
+reintroduce the same silent wipe. The client guard is required independently of
+the apply.
+
+---
+
+### CL-42 — Security panel reported a read failure as "No sign-in activity recorded yet" (P2, IMPLEMENTED + TESTED, not deployed)
+
+**Problem.** `/app/settings` → Security & Privacy shows the sign-in activity
+list. With `my_security_events` **absent live** (PGRST202, measured), the fetch
+swallowed the error and returned `[]`, and the panel rendered
+*"No sign-in activity recorded yet / Events appear here after your next
+sign-in."* The panel made a claim about the account's security history from a
+failure to read it.
+
+**Severity: P2.** No data is lost or exposed, and no access is granted — but a
+security surface that reports "nothing happened" when it could not read the log
+misrepresents the account's posture to the person best placed to notice
+anomalies. It is a trust defect, not a control failure.
+
+**Fix.** `fetchMySecurityEvents` now returns
+`{ events, unavailable }`; the panel renders an explicit
+*"Sign-in activity could not be loaded — this does not mean there has been no
+activity"* state when the read failed, and keeps the "no activity" wording only
+for a genuinely empty result. Reached via the deployed bundle
+(`assets/SecuritySettings-CZd4lgSV.js` calls `my_security_events`).
+
+**Coverage.** `tests/frontend/lib/securityActivityHonesty.test.ts` (4 tests).
+`tsc -b` clean; `sessionLifecycle.test.ts` still 22/22.
+
+**State: IMPLEMENTED → TESTED. NOT MERGED, NOT DEPLOYED.**
+
+---
+
+### CL-43 — Reading an announcement raised an unactionable error (P2, IMPLEMENTED + TESTED, not deployed)
+
+**Problem.** In `/app/announcements`, opening an unread announcement calls
+`record_announcement_view`. That function is **absent live** (PGRST202,
+measured). The handler `throw`-ed and showed a blocking
+`alert("That could not be marked as read — please try again.")`, then reloaded
+the list — which restored the unread ring, so every later click raised the same
+error with no way for the user to resolve it.
+
+**Severity: P2.** The announcement itself is readable; the defect is a
+persistent, unresolvable error raised by an ordinary read.
+
+**Fix.** View counting is telemetry. The handler now advances local read state
+immediately (the ring clears), calls the RPC best-effort, and logs a warning on
+failure instead of alerting. Reached via the deployed bundle
+(`assets/Announcements-D9JtE_l-.js` calls `record_announcement_view`).
+
+**Coverage.** `tests/frontend/lib/announcementViewTelemetry.test.ts` (4 tests).
+**Negative-tested:** restoring the `throw` + `alert` shape fails all 4;
+restoring the fix passes 4/4.
+
+**State: IMPLEMENTED → TESTED. NOT MERGED, NOT DEPLOYED.**
+
+---
+
+### CL-44 — `demand_funnel` is reported missing but exists live under a different signature (P2, DIAGNOSED, not fixed)
+
+**Problem.** `src/lib/demand.ts` calls
+`supabase.rpc('demand_funnel', { p_business: businessId })`. Live, that
+signature does not exist, so the call returns `PGRST202` and the demand funnel
+renders empty. But the function is **not absent**: a zero-argument call returns
+`42501 permission denied for function demand_funnel`, which proves an overload
+exists and the ACL check ran.
+
+**Evidence.**
+- `POST /rpc/demand_funnel {}` → `42501 permission denied` (exists).
+- `POST /rpc/demand_funnel {"p_business": "..."}` and the repo's full 3-arg
+  form → `PGRST202 no matches were found in the schema cache`.
+- Control: a bogus name returns `PGRST202`, so the two outcomes are
+  distinguishable and the `42501` is meaningful.
+- The repo defines `demand_funnel(p_business uuid, p_from timestamptz, p_to
+  timestamptz)` (`zzzaaa_demand_capture.sql:471`), so the live definition is an
+  **older/different** signature. Eight parameter-name variants were tried
+  (`business_id`, `business`, `p_business_id`, `p_business_uuid`, `p_biz_id`,
+  `p_org`, `business_uuid`, `p_tenant_id`) and none matched — the live parameter
+  names are not recoverable read-only.
+
+**Severity: P2.** `demand.ts` degrades to `null` (it logs and returns `null`),
+so the funnel shows an empty state rather than crashing. The demand module's
+other reads are unaffected. It is a real production defect on `main`, distinct
+from the missing-migration drift, and it is **one of the 7 objects CL-12 counts
+as missing**.
+
+**Not fixed here.** Two options, neither safe to choose without the live
+definition: (a) point the frontend at the live signature — requires knowing its
+parameter names; (b) converge the signatures with a forward migration — requires
+the apply. Deciding blind would risk breaking the call in the other direction.
+Recorded so CL-12's "missing" count is not read as "6 absent objects" when one
+of the 7 is a signature mismatch.
