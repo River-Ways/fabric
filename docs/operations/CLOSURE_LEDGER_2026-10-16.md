@@ -2284,3 +2284,124 @@ The three things you named. Concretely:
    still not proof a customer can sign in, pay, receive the entitlement and
    return to the right place. CL-37/38 cover parts of the settlement path
    locally; the end-to-end round trip remains unproven against production.
+
+
+## Update 2026-10-22 — CL-47: the reviewed set ABORTS on production (unqualified grants)
+
+**Severity: P1 — launch blocker. Found by rehearsal, not by reading code.**
+
+### What was wrong
+
+`zzzaaa_demand_capture.sql` ends with grants written as bare function names:
+
+```sql
+REVOKE ALL ON FUNCTION demand_funnel FROM PUBLIC;
+```
+
+That is **not** a shorthand for "the one overload". PostgreSQL resolves the name
+to a single candidate and raises `ERROR: function name "demand_funnel" is not
+unique` the moment a second overload exists. Live carries an older zero-arg
+`demand_funnel` (recorded in the CL-44 evidence). The file's own
+`CREATE OR REPLACE FUNCTION demand_funnel(p_business, ...)` at line 471 makes a
+SECOND overload, and the bare `REVOKE` at line 549 then has two candidates — so
+the statement raises, `ON_ERROR_STOP` aborts the file, and the file dies after
+creating the canonical functions but before granting any of them.
+
+This is the **first file in the reviewed apply set**, so the whole convergence
+apply aborts at migration 11 of 23. Applying the reviewed set to production
+today would not converge anything.
+
+### Why nothing caught it
+
+* **A fresh database passes.** Only the overload the file itself creates exists,
+  so the name is unambiguous. The chain is 486/486 clean on `postgres:15`. The
+  defect needs the *upgrade* shape.
+* **The contract verifier cannot see it.** It probes from the client role; a file
+  that aborts mid-way leaves the same client-visible symptom the report already
+  records (`demand_funnel` missing). The abort is an apply-time event.
+* **A pipeline hid it once.** An earlier direct-apply check in this session read
+  `exit=0` because it piped psql into `head`, and `$?` was `head`'s status. The
+  rehearsal uses a real exit code, which is why it found this.
+
+### Measured
+
+* **33 unqualified `REVOKE`/`GRANT ... ON FUNCTION <name>` statements across the
+  chain name a function that is created more than once** — the same latent class
+  (`zz_rpc_tenant_guards_closure.sql`, `077_atomic_xp_award.sql`,
+  `111_analytics_events_reconciliation.sql`, ...). Most are revoke-only and
+  tolerant of failure; `zzzaaa` is the one that both creates and grants, so it is
+  the one that aborts.
+* Fixed here: the 14 grant statements in `zzzaaa_demand_capture.sql` are now
+  signature-qualified. Verified against the exact failure state (stale zero-arg
+  overload present): **exit 0**, previously aborting, and all six functions
+  resolve `authenticated=t`.
+
+### Correction: the earlier CL-44 conclusion was wrong (important)
+
+The prior entry concluded live's `demand_funnel` was "exists under a different
+signature" and that the CL-44 reconciliation file made the apply safe. **That
+conclusion was wrong in the way that matters:** `zzzaaa_demand_capture.sql` sorts
+*before* the CL-44 file, so the CL-44 file never ran — the apply had already
+aborted. CL-44 remains correct as overload *cleanup* and is harmless, but it is
+**not** what makes the apply safe, and it must not be counted as the fix. The fix
+is the qualified grants above.
+
+### Rehearsal — now derived from the live reports
+
+`scripts/rehearse_convergence_from_live.sh` replaces the hand-maintained
+rehearsal. It reads `verification_report.json`, `column_drift_report.json` and
+`convergence_plan.json` and:
+
+1. recreates the CURRENT recorded drift, including the live **stale overloads**
+   and the renamed `record_financial_audit(p_action)` parameter — the two hazards
+   that only an upgrade exhibits;
+2. asserts the drift exists, and **refuses to continue if it does not** (a
+   rehearsal that cannot fail proves nothing);
+3. applies only the approved set, checking each file's **real exit code**;
+4. asserts every recorded object and column is recovered, matching the
+   **canonical signature** from `production_contract.json` rather than a bare
+   name — so a stale overload cannot be mistaken for a recovery;
+5. asserts the upgrade hazards are *resolved*, not merely survived.
+
+**Negative control:** the run before the fix FAILED at
+`zzzaaa_demand_capture.sql` with the production error. The run after it PASSES.
+Same script, same drift.
+
+### The plan changed and was re-reviewed
+
+Regenerating from the fresh live reports added **6 files** that had not been in
+the approved snapshot — including the two payment-settlement migrations. The
+approval gate correctly refused them (`reviewed set differs from the approved
+snapshot`). Each was reviewed for destructive DDL: the only `DELETE`s are inside
+a function body and inside a self-test's own fixtures. The snapshot is now
+re-approved at **23 migrations**.
+
+`plan_migration_convergence.py` gained an explicit `UPGRADE_HAZARD_MIGRATIONS`
+set for migrations the client-role verifier *cannot* observe. It contains one
+entry — the `record_financial_audit` rename — with the hazard documented in
+place. This is hand-maintained by necessity: anon gets `42501` whether that
+function is absent, correct, or wrongly-parameterised, so no client probe can see
+the class.
+
+### Also measured this pass: the live gap is larger than the last entry recorded
+
+Live contract verification now reads **15 missing objects + 1 signature drift +
+16 drifted columns** (was recorded as 6). The extra nine include
+`settle_verified_paystack_payment`, `settle_verified_paddle_subscription` and
+`apply_verified_paddle_lifecycle`, which **three deployed edge functions call**
+(`paystack-webhook`, `paystack-verify`, `paystack-reconcile`, `paddle-webhook`).
+
+Payment impact is **fail-closed, not silent-success**: the webhook calls the RPC,
+gets `PGRST202`, marks the event `failed` and returns `503`, so no entitlement is
+granted on an unsettled payment. A real customer would be **charged and granted
+nothing** until the RPC exists. That is a launch blocker and confirms the
+advertising NO-GO independently of the apply mechanics.
+
+### Still BLOCKED (unchanged)
+
+1. **`SUPABASE_DB_URL`** — to apply the 23-migration reviewed set. Now *known safe
+   to apply*: rehearsed end to end against production-equivalent drift, including
+   the two hazards that only an upgrade exposes.
+2. **A valid `GITHUB_TOKEN`** — still `401`; nothing in this pass is merged.
+3. **CL-45** — `copilot_messages` confidentiality still has no discriminating
+   live evidence; needs a real member JWT or a service-role posture read.

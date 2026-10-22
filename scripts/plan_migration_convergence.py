@@ -47,6 +47,26 @@ CT_INE = re.compile(r"create\s+table\s+if\s+not\s+exists\s+(?:public\.)?(\w+)", 
 
 RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2}
 
+# Migrations that carry an UPGRADE hazard the contract verifier CANNOT observe.
+#
+# The verifier probes from the client role, so it only sees what anon/authenticated
+# can reach. record_financial_audit is a REVOKE'd internal sink: anon gets 42501
+# whether the function is absent, correct, or carrying a stale parameter name, so
+# it never enters the drift report. But live holds it as
+# `(p_business_id, p_entity_type, p_entity_id, p_action, ...)` while the repo
+# declares `p_event_type`, and `CREATE OR REPLACE FUNCTION` cannot rename a
+# parameter — it raises `cannot change name of input parameter "p_action"` and
+# ABORTS the apply mid-chain. Only an upgrade hits it; a fresh database is clean.
+#
+# Hand-maintained by necessity, not by preference: no client-role probe can see
+# this class. Each entry must state the hazard it addresses, and adding one
+# requires the same review as any other migration.
+UPGRADE_HAZARD_MIGRATIONS: set[str] = {
+    # Live parameter is p_action; repo declares p_event_type. Drops the stale
+    # signature (guarded) before re-creating the canonical one.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+}
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
@@ -290,6 +310,11 @@ def build_plan() -> dict:
         | boundary_closure_migrations
     )
 
+    # Add the upgrade-hazard set, but only for files that actually exist, and
+    # surface it separately so an operator can see why each is in the apply.
+    hazards = {f for f in UPGRADE_HAZARD_MIGRATIONS if (MIGRATIONS / f).exists()}
+    reviewed = sorted(set(reviewed) | hazards)
+
     plan = {
         "generated_from": {
             "verification_report": str(VERIFY.relative_to(ROOT)),
@@ -308,6 +333,8 @@ def build_plan() -> dict:
             "boundary_closure_set": sorted(boundary_closure_migrations),
             "restricted_tables": sorted(restricted_tables),
             "reviewed_apply_migrations": len(reviewed),
+            "upgrade_hazard_migrations": len(hazards),
+            "upgrade_hazard_set": sorted(hazards),
         },
         "reviewed_apply_set": reviewed,
         "bounded_replay_set": sorted(replayable),
