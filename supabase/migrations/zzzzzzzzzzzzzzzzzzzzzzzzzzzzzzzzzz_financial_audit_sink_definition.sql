@@ -45,7 +45,44 @@
 -- REVOKE is repeated in the zzzz_ role-authorization closure, which sorts after
 -- the blanket grant in 998 and is the only place a REVOKE survives it.
 --
--- Idempotent: CREATE OR REPLACE.
+-- Idempotent: DROP-then-CREATE, not bare CREATE OR REPLACE.
+--
+-- CREATE OR REPLACE cannot rename a parameter: PostgreSQL resolves the function
+-- by its IDENTITY ARGUMENTS (types), finds the existing one, and then refuses
+-- because a parameter name changed:
+--
+--   ERROR: cannot change name of input parameter "p_action"
+--   HINT:  Use DROP FUNCTION record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb) first.
+--
+-- MEASURED live (kgsgqvatyleetyquffya): the deployed function is
+--   record_financial_audit(p_business_id, p_entity_type, p_entity_id,
+--                          p_action, p_before, p_after, p_metadata)
+-- — identical types, `p_action` where this file says `p_event_type`. So a bare
+-- CREATE OR REPLACE ABORTS the forward apply of the whole chain at this file,
+-- and the live function keeps the old name, which is why the contract probe
+-- reports it as signature drift rather than missing.
+--
+-- The DROP is guarded: it fires only when the existing function's parameter
+-- names differ from the canonical ones, so an already-correct database is
+-- untouched and a re-apply is a no-op. ACLs are re-applied unconditionally
+-- below, so the drop cannot leave the sink over-permissive.
+DO $migrate$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.proname = 'record_financial_audit'
+       AND oidvectortypes(p.proargtypes)
+           = 'uuid, text, uuid, text, jsonb, jsonb, jsonb'
+       AND p.proargnames IS DISTINCT FROM
+           ARRAY['p_business_id','p_entity_type','p_entity_id',
+                 'p_event_type','p_before','p_after','p_metadata']::text[]
+  ) THEN
+    DROP FUNCTION public.record_financial_audit(uuid, text, uuid, text, jsonb, jsonb, jsonb);
+  END IF;
+END $migrate$;
 
 CREATE OR REPLACE FUNCTION public.record_financial_audit(
   p_business_id uuid,
