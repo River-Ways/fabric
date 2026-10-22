@@ -182,6 +182,11 @@ jobs:
           node-version-file: '.nvmrc'
       - run: node scripts/check-closure-ledger-ids.mjs
         name: Reject CL-ID collisions in the closure ledger
+      # Cheap guard (no npm ci, no DB): the zero-cost local runner must not
+      # silently cover fewer database suites than this workflow does, or a local
+      # "0 FAIL" cannot be compared to CI.
+      - run: python3 scripts/check_local_ci_parity.py
+        name: Require local CI parity with the database suites CI runs
 
   localization-gate:
     name: Localization Catalog Gate

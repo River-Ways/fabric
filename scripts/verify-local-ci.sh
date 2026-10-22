@@ -129,6 +129,7 @@ run_gate "anti-slop"            "anti-slop"            npm run avenize:anti-slop
 run_gate "design skill stack"   "design-skill-stack"   npm run avenize:design:skill-stack
 run_gate "agent harness"        "agent-harness"        node scripts/agent-harness-gate.mjs
 run_gate "ci burn budget"       "ci-burn"              node scripts/check-ci-burn-budget.mjs
+run_gate "local CI parity"      "local-ci-parity"      python3 scripts/check_local_ci_parity.py
 run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
@@ -219,10 +220,23 @@ if [ "$WITH_DB" = "1" ]; then
         46_subscription_entitlement_activation
         47_verified_payment_entitlement_journey
       )
+      # Payment suites are the final workstream, so --pre-payment defers them as
+      # a group. Keeping them out of db_specs entirely (as before) meant
+      # `--with-db` silently never ran three suites ci.yml's database-tests job
+      # does run, so a local "0 FAIL" could not be compared to CI. Enumerate
+      # every suite ci.yml runs, and defer the payment ones together.
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
-        db_specs+=(06_payment_e2e_closeout)
+        db_specs+=(
+          06_payment_e2e_closeout
+          07_paystack_atomic_settlement
+          08_invoice_payment_constraint_alignment
+          42_paddle_atomic_settlement
+        )
       else
         skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:07_paystack_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:08_invoice_payment_constraint_alignment" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:42_paddle_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
       fi
       for spec in "${db_specs[@]}"; do
         run_gate "db:$spec" "db-$spec" \
