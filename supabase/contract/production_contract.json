@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 654,
+    "functions": 655,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5611,6 +5611,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_period_start date, p_period_end date"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "confidentiality_posture",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_confidentiality_posture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -12036,6 +12047,9 @@
     ],
     "compute_ebitda": [
       "p_business_id uuid, p_period_start date, p_period_end date"
+    ],
+    "confidentiality_posture": [
+      ""
     ],
     "confirm_plan_payment": [
       "p_reference text"
