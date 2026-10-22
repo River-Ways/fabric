@@ -6680,3 +6680,46 @@ guard 17 asserts a drift-derived plan still carries the repairs.
 
 Lesson: when a guard asserts a nonzero exit, confirm *which* failure produced
 it. A crash and a deliberate refusal are indistinguishable by exit code alone.
+## Database suite classification — pre-existing vs branch-introduced
+
+Method: fresh database (`ci_shim` + all 482 migrations), each suite run in
+isolation, then the same suites run against a fresh database built from the
+**base commit `889a8808`** (479 migrations). Failure signatures normalized by
+stripping the `psql:<path>:` prefix so only the message is compared.
+
+Result: **all 7 failures are identical on base and HEAD. Zero branch-introduced
+regressions.**
+
+| Suite | base rc | HEAD rc | Signature identical |
+| --- | --- | --- | --- |
+| 01_rls_policies | 3 | 3 | yes |
+| 02_financial_functions | 3 | 3 | yes |
+| 03_integration_tests | 3 | 3 | yes |
+| 07_global_money_tax_currency | 3 | 3 | yes |
+| 14_operational_business_graph_e2e | 3 | 3 | yes |
+| 36_platform_activity_emitter_security | 3 | 3 | yes |
+| 44_ads_payment_reference_proof | 3 | 3 | yes |
+
+### Why they fail
+
+They target a schema generation that no longer exists:
+
+- 01/03 — `column "created_by" of relation "deals"/"webhooks" does not exist`
+- 02 — `type "journal_line" does not exist`
+- 07 — `Expected migrated tax rules for the current legal entities, got 0`
+- 14 — `schema "net" does not exist`
+- 36 — `permission denied for schema tests`
+- 44 — `syntax error at or near ":"` (unexpanded psql variable)
+
+### Why they were never caught
+
+**All 7 are absent from both CI definitions** — not in the GitHub workflow suite
+list and not in `scripts/verify-local-ci.sh`. They are stale artifacts that
+nothing executes. This is the same class of gap as the 19 suites that run
+locally but not on GitHub.
+
+### Separately: state pollution, not failure
+
+10, 11, 12, 13 fail after a long sequential run but **pass on a fresh database**.
+They are order/state-sensitive when run back-to-back, not defective. Not a
+release blocker, but worth knowing before wiring a naive glob runner into CI.
