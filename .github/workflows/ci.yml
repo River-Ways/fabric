@@ -187,6 +187,15 @@ jobs:
       # "0 FAIL" cannot be compared to CI.
       - run: python3 scripts/check_local_ci_parity.py
         name: Require local CI parity with the database suites CI runs
+      # check_local_ci_parity compares CI against the local runner, so a suite
+      # invoked by NEITHER is invisible to it. That blind spot let
+      # 14_operational_business_graph_e2e — the only suite exercising
+      # create_invoice() end-to-end — sit unwired while a P1 NULL-contract
+      # defect (FinanceNigeria.tsx's create_invoice call) shipped through a
+      # 66-gate local matrix and a green CI. Discovery starts from the
+      # filesystem, not from either list.
+      - run: python3 scripts/discover_database_suites.py
+        name: Every database suite must be invoked or recorded
 
   localization-gate:
     name: Localization Catalog Gate
@@ -329,6 +338,28 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
+
+      # The only suite that exercises create_invoice() end-to-end. It was
+      # invoked by nothing, which is how the P1 NULL-contract defect in the
+      # injected tenant guard (create_invoice with p_business_id => NULL, the
+      # call FinanceNigeria.tsx makes) reached production through a green CI.
+      # scripts/discover_database_suites.py now fails the build if any suite on
+      # disk is invoked by nothing, so this cannot silently regress.
+      - name: Operational business graph E2E (invoice journey + scheduler path)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/14_operational_business_graph_e2e.sql
+
+      - name: Tenant RPC authorization (NULL-contract guard regression)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+
+      - name: Copilot message confidentiality (colleague conversations)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_copilot_read_confidentiality.sql
+
+      - name: Platform activity emitter security (payload sanitizer)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_platform_activity_emitter_security.sql
 
       # Runtime-only defect class: plpgsql resolves a record field at execution
       # time, so a trigger naming a column absent from its own table type-checks

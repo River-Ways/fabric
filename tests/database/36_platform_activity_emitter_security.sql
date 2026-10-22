@@ -50,6 +50,14 @@ SELECT tests.activity_assert_true(
   'sanitizer recursively strips secret-shaped keys from nested objects and arrays'
 );
 
+-- The assertions below run AS `authenticated`, but they live in the `tests`
+-- schema, so that role needs USAGE on it. Without this the suite fails at its
+-- first in-role assertion with "permission denied for schema tests" — a harness
+-- defect that looks exactly like the security regression the suite exists to
+-- catch, which is the worst possible failure mode for a security suite.
+-- The grant MUST precede the role switch: only the schema owner can grant it.
+GRANT USAGE ON SCHEMA tests TO authenticated;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"a6000000-0000-0000-0000-000000000001","role":"authenticated"}', TRUE);

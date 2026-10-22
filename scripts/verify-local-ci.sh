@@ -219,6 +219,25 @@ if [ "$WITH_DB" = "1" ]; then
         45_privileged_function_exposure_closure
         46_subscription_entitlement_activation
         47_verified_payment_entitlement_journey
+        # Previously orphaned. `14_operational_business_graph_e2e` is the only
+        # suite that exercises create_invoice() end-to-end; it was invoked by
+        # nothing, so the P1 NULL-contract defect in the injected tenant guard
+        # passed both a 66-gate local matrix and a green CI. `scripts/
+        # discover_database_suites.py` now fails the build if any suite on disk
+        # is invoked by nothing, and these are the runnable ones it found.
+        05_capture_attachment_e2e
+        05_global_business_structure_integrity
+        05_redteam_hardening
+        06_subscription_entitlement_attack_suite
+        07_payment_ledger_attack_suite
+        09_ads_live_readiness_readonly
+        14_operational_business_graph_e2e
+        36_platform_activity_emitter_security
+        37_payment_investigation_rpc_access
+        38_security_audit_integrity
+        39_platform_ops_dashboard_rpc_access
+        43_ads_paddle_readiness_readonly
+        43_copilot_read_confidentiality
       )
       # Payment suites are the final workstream, so --pre-payment defers them as
       # a group. Keeping them out of db_specs entirely (as before) meant
