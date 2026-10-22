@@ -26,6 +26,22 @@ bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 # expect_code <label> <expected> <actual>
 expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expected $2, got $3)"; fi; }
 
+# expect_refusal <label> <expected> <actual> <captured-output>
+#
+# A nonzero exit is not evidence of a deliberate refusal: an unhandled exception
+# exits nonzero too, and a guard asserting only the code cannot tell them apart.
+# Exactly that happened here — a report path outside ROOT made the planner crash
+# with ValueError/exit 1, and the "refuses an empty derived plan" guard asserted
+# exit 1, so it passed for years of runs while testing nothing. Any nonzero-exit
+# guard must use this helper so a crash is reported as a failure.
+expect_refusal() {
+  if [ "$3" != "$2" ]; then bad "$1 (expected $2, got $3)"; return; fi
+  if printf '%s' "$4" | grep -q "Traceback (most recent call last)"; then
+    bad "$1 (exit $3 but CRASHED — traceback, not a refusal)"; return
+  fi
+  ok "$1 (exit $3, deliberate)"
+}
+
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
@@ -59,15 +75,16 @@ PYEOF
 }
 build_valid_plan
 
+VOUT=""
 run_validator() { # uses $TMP overrides via env
-  REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
+  VOUT=$(REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" 2>&1)
 }
 
 echo "-- validator: fail-closed modes --"
 
 # 1. JSON parse failure
 printf '{ this is not json' > "$TMP/plan.json"
-run_validator; expect_code "unparseable plan" 2 $?
+run_validator; expect_refusal "unparseable plan" 2 $? "$VOUT"
 
 # 2. missing reviewed_apply_set
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
@@ -76,7 +93,7 @@ import json,sys
 p=json.load(open(sys.argv[1])); p.pop('reviewed_apply_set',None); p.pop('apply_set',None)
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "no reviewed_apply_set" 3 $?
+run_validator; expect_refusal "no reviewed_apply_set" 3 $? "$VOUT"
 
 # 3. wrong type
 python3 - "$TMP/plan.json" <<'PY'
@@ -84,7 +101,7 @@ import json,sys
 p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=42
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "reviewed_apply_set wrong type" 3 $?
+run_validator; expect_refusal "reviewed_apply_set wrong type" 3 $? "$VOUT"
 
 # 4. empty set without --verify-live
 python3 - "$TMP/plan.json" <<'PY'
@@ -92,10 +109,10 @@ import json,sys
 p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=[]
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "empty set without live proof" 10 $?
+run_validator; expect_refusal "empty set without live proof" 10 $? "$VOUT"
 
 # 5. empty set with --verify-live, but live probe cannot run (no creds)
-run_validator --verify-live; expect_code "empty set, live proof unavailable" 10 $?
+run_validator --verify-live; expect_refusal "empty set, live proof unavailable" 10 $? "$VOUT"
 
 # 6. duplicates
 python3 - "$TMP/plan.json" <<'PY'
@@ -103,7 +120,7 @@ import json,sys
 p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['a.sql','a.sql']
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "duplicate entries" 4 $?
+run_validator; expect_refusal "duplicate entries" 4 $? "$VOUT"
 
 # 7. not a .sql basename
 python3 - "$TMP/plan.json" <<'PY'
@@ -111,7 +128,7 @@ import json,sys
 p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['../etc/passwd']
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "path traversal entry" 9 $?
+run_validator; expect_refusal "path traversal entry" 9 $? "$VOUT"
 
 # 8. differs from approved snapshot
 python3 - "$TMP/plan.json" <<'PY'
@@ -119,12 +136,12 @@ import json,sys
 p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['20200101000000_evil.sql']
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "unapproved entry" 5 $?
+run_validator; expect_refusal "unapproved entry" 5 $? "$VOUT"
 
 # 9. approved snapshot missing
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 rm -f "$TMP/approved.json"
-run_validator; expect_code "approved snapshot missing" 6 $?
+run_validator; expect_refusal "approved snapshot missing" 6 $? "$VOUT"
 
 # 10. sha256 changed after review (restore plan + approved, corrupt a migration hash)
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
@@ -136,7 +153,7 @@ k=next(iter(p['migration_sha256']))
 p['migration_sha256'][k]='deadbeef'*8
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "migration hash changed after review" 8 $?
+run_validator; expect_refusal "migration hash changed after review" 8 $? "$VOUT"
 
 # 11. happy path
 cp "$TMP/valid_approved.json" "$TMP/approved.json"
@@ -146,17 +163,17 @@ run_validator; expect_code "valid pinned set" 0 $?
 # 11b. a plan that omits the security-critical repairs is stale, not approved
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
-run_validator; expect_code "stale plan missing security repairs" 11 $?
+run_validator; expect_refusal "stale plan missing security repairs" 11 $? "$VOUT"
 
 echo "-- apply script: guard rails (no database contact) --"
 
 # 12. missing SUPABASE_DB_URL -> nonzero from validator preflight OR guard
 out=$(env -u SUPABASE_DB_URL PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
-expect_code "no SUPABASE_DB_URL" 2 $rc
+expect_refusal "no SUPABASE_DB_URL" 2 $rc "$out"
 
 # 13. with URL but no BACKUP_CONFIRMED -> exit 3
 out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
-expect_code "no backup acknowledgement" 3 $rc
+expect_refusal "no backup acknowledgement" 3 $rc "$out"
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
 
 # 14. dry-run is read-only and exits 0
@@ -167,7 +184,7 @@ printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || b
 
 # 14b. the apply path itself refuses a stale plan
 out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$PWD/supabase/contract/convergence_plan.json" APPROVED_FILE="$PWD/supabase/contract/convergence_plan.approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
-expect_code "apply path refuses stale plan" 11 $rc
+expect_refusal "apply path refuses stale plan" 11 $rc "$out"
 
 echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
 
@@ -177,18 +194,18 @@ printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/plac
 printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/cd.json"
 printf '%s' '{"reviewed_apply_set":["SENTINEL.sql"]}' > "$TMP/placeholders/out.json"
 cp "$TMP/placeholders/out.json" "$TMP/placeholders/out.before"
-CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
-  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
-expect_code "planner refuses placeholder reports" 2 $?
+POUT=$(CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1); prc=$?
+expect_refusal "planner refuses placeholder reports" 2 $prc "$POUT"
 diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
   && ok "placeholder refusal left the plan untouched" || bad "placeholder refusal overwrote the plan"
 
 # 16. real target but empty drift -> exit 1, plan untouched
 printf '%s' '{"target":"https://real.supabase.co","summary":{"missing":0},"missing_objects":[]}' > "$TMP/placeholders/vr.json"
 printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":0},"column_drift":[]}' > "$TMP/placeholders/cd.json"
-CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
-  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
-expect_code "planner refuses an empty derived plan" 1 $?
+POUT=$(CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1); prc=$?
+expect_refusal "planner refuses an empty derived plan" 1 $prc "$POUT"
 diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
   && ok "empty-plan refusal left the plan untouched" || bad "empty-plan refusal overwrote the plan"
 
