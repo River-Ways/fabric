@@ -1508,6 +1508,8 @@ published tip (`e2da02d1`):
 | `1a27daf2` | ledger entry for CL-39 with its negative control |
 | `e49e851e` | mask the literal secret-shaped strings the CL-39 entry quotes |
 | `01e94e08` | the final all-workstream local gate matrix |
+| `0ea4a3a1` | current push state, release-status addendum and external blockers |
+| `ab9ea974` | **CL-41 + CL-42 + CL-43 + CL-44** — four production-reachable defects from failed reads (data loss, a misreported security posture, an unactionable error on a read) |
 
 `git push` reports `401 Bad credentials`. Measured directly, so this is not a
 remote-URL problem and not a rebase problem:
@@ -1522,12 +1524,12 @@ $ curl -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user
 
 Refreshing the remote URL with the current token did not help — the token value
 itself is rejected, not merely missing from the URL. Re-checked at the end of
-this session; still 401. Per the tracked pattern, this clears when the platform
-injects a refreshed token; retrying the push afterwards is the only action
-required. Until then these commits are safe locally on
-`fix/org-unit-write-boundary-convergence` (branch tip `01e94e08`, working tree
-clean, 546 ahead / 0 behind `origin/main`, local gate **62 PASS / 0 FAIL /
-0 BLOCKED**).
+this session; still 401 (`api=401 repo=401`). Per the tracked pattern, this
+clears when the platform injects a refreshed token; retrying the push afterwards
+is the only action required. Until then these commits are safe locally on
+`fix/org-unit-write-boundary-convergence` (branch tip `ab9ea974`, local gate
+**PASS / 0 FAIL / 1 BLOCKED** = deno not installed locally, and vitest
+**1606/1606**).
 
 ## Update 2026-10-21 — CL-37 + CL-38: the money journey, and two suites that could not run
 
@@ -2010,3 +2012,90 @@ parameter names; (b) converge the signatures with a forward migration — requir
 the apply. Deciding blind would risk breaking the call in the other direction.
 Recorded so CL-12's "missing" count is not read as "6 absent objects" when one
 of the 7 is a signature mismatch.
+
+## Update 2026-10-21 (later) — CL-41..CL-44: four production-reachable defects from a failed read
+
+Production freeze respected: no production write, no migration applied, no
+deploy. Every live claim below is a read-only probe or a reading of the deployed
+bundle. Live baseline is unchanged (`index-CEYPXjZy.js`).
+
+### The shared shape
+
+All four are the same failure mode seen from different angles: **the code treats
+"could not read" as "read, and the answer is empty."** Three of them are then
+reachable through ordinary use of the deployed app, because the RPCs they depend
+on are absent live (`PGRST202`) while the tables they write to are present.
+
+**CL-41** (P1) — saving the profile **erases** date of birth and emergency
+contact. The HR fields load from an absent RPC into empty state; save writes
+them unconditionally. *IMPLEMENTED + TESTED.*
+
+**CL-42** (P2) — the security panel says "No sign-in activity recorded yet"
+when it could not read the log. The fetch returned `[]` on error; the panel read
+that as an empty history. *IMPLEMENTED + TESTED.*
+
+**CL-43** (P2) — opening an announcement raises an error the user cannot
+resolve, repeatedly. The view-count RPC is absent; the handler threw and
+alerted, then reloaded the list, which restored the unread ring.
+*IMPLEMENTED + TESTED.*
+
+**CL-44** (P2) — the demand funnel renders empty though the function exists:
+`demand_funnel` is live under a **different signature**. *DIAGNOSED.*
+
+### Why CL-41 is P1 and not P0
+
+It destroys data, silently, through an ordinary action — but the blast radius is
+the acting member's own two fields. No cross-tenant exposure, no privilege
+change, no financial effect. P0 is reserved for those.
+
+### What was verified, and how
+
+- `staff_hr_sensitive` → `PGRST202` with the real parameter name (absent).
+  `my_security_events` → `PGRST202`. `record_announcement_view` → `PGRST202`.
+  Controls confirm the discriminator: `get_plan_features` → `ok`,
+  `totally_bogus_fn_xyz` → `PGRST202`.
+- The columns CL-41 writes (`date_of_birth`, `emergency_contact`, `pronouns`,
+  `bio`, `hobbies`, `location`) all resolve live (`http=401`, i.e. PostgREST
+  resolved the column before RLS denied the row) — the write is accepted and
+  does overwrite.
+- The **deployed** bundle contains CL-41 verbatim: `Profile-Bah9b9VZ.js` loads
+  with `.then(({data:t})=>…)` (no `error`) and saves
+  `.update({…,date_of_birth:O||null,…})`. CL-42 and CL-43 are likewise reached
+  from `SecuritySettings-CZd4lgSV.js` and `Announcements-D9JtE_l-.js`. So all
+  three are live paths, not latent code.
+
+### Evidence
+
+`vitest run` **1606/1606** (182 files); `tsc -b` 0; `verify-local-ci.sh` PASS
+(1 BLOCKED = deno absent locally, correctly not PASS); the silent-catch gate
+OK (8 reviewed exceptions); the a11y gate PASS. Every fix was negative-tested:
+reintroducing each defect fails the suite that locks it (CL-41 1/6 and 2/6,
+CL-43 4/4), and restoring the fix passes.
+
+### Not done, and why
+
+- **CL-41/42/43 are not deployed.** The production freeze is active and the
+  GitHub token is returning `401` (see the push-state section). They are
+  committed locally at `ab9ea974`. **The live defects remain until they ship.**
+- **CL-44 is not fixed.** Choosing between pointing the frontend at the live
+  signature and converging it with a forward migration needs the live
+  parameter names, which are not recoverable read-only; guessing risks breaking
+  the call in the other direction.
+- **CL-12 is unchanged in substance.** The apply still needs `SUPABASE_DB_URL`.
+  Its count is now stated precisely: **6 objects absent + 1 signature mismatch
+  (`demand_funnel`) + 16 drifted columns.** Applying the chain resolves CL-12
+  *and* removes the trigger for CL-41/42/43 — but not the defects themselves,
+  because a client that ignores a read error will misbehave the next time an
+  RPC is unavailable. The client guards are required independently.
+
+### Release status — unchanged: **BLOCKED** (advertising **NO-GO**)
+
+This pass found and fixed real production defects; it did not unblock the
+release. The two hard blockers are unchanged and both are external:
+
+1. **`SUPABASE_DB_URL`** — to apply the reviewed migration set (CL-12).
+2. **A valid `GITHUB_TOKEN`** — to push and merge the local commits, including
+   this pass and the CL-12 apply path.
+
+Production writes are prohibited under the current freeze, so even with the
+credential the apply is a user-authorised step, not an autonomous one.
