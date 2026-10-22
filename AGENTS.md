@@ -6878,3 +6878,47 @@ set would make it permanently non-empty and mask placeholder reports.
 Proof: with one real signature-drift item, a regenerated plan contains all three
 forward repairs and the validator accepts it. Guard 17 in
 `test_convergence_guards.sh` asserts this property.
+
+## Independent verification — how to reproduce the full gate set
+
+The repo is a **shallow clone** (`.git/shallow` present, ~70 commits reachable).
+Commits referenced by PR bodies (e.g. `f5a058fe`, `c21326e9`) will be *absent*
+locally even though they exist on GitHub — verify them with
+`GET /repos/.../commits/<sha>` rather than concluding they are fabricated.
+`git fetch <sha>` does not work here: the remote rewrites auth to an
+interactive password prompt.
+
+Two environment facts that look like code failures but are not:
+
+* **WebKit system libs.** The Playwright `Mobile Safari` project needs
+  `libgstreamer-1.0.so.0` and `libgtk-4.so.1`. Without them every WebKit test
+  fails in ~2 ms with `browserType.launch: Host system is missing
+  dependencies`. Fix: `sudo npx playwright install-deps webkit`. Chromium tests
+  are unaffected, so the failure set looks like "all mobile tests" rather than
+  "browser cannot launch".
+* **Port 5433.** `verify-local-ci.sh --all` starts its own `postgres:15`
+  container on 5433. If another container already holds the port the gate
+  reports `BLOCKED` (not FAIL). Free the port or run
+  `scripts/run_db_suites.sh` against the existing instance.
+
+Full green run (all 29 gates) on the merged candidate:
+
+```bash
+export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=postgres PGPASSWORD=postgres \
+       PGDATABASE=postgres SUPABASE_DB_URL="postgresql://postgres:postgres@127.0.0.1:5433/postgres"
+sudo npx playwright install-deps webkit
+bash scripts/verify-local-ci.sh --all          # RESULT: PASS
+```
+
+`scripts/check_migration_apply.py` assumes the DB already has
+`tests/database/ci_shim.sql` applied. Run it on a fresh DB *after* the shim, or
+all 490 migrations report failures that are really just the missing shim
+(storage schema, `pgcrypto`, etc.).
+
+### CI failures on this repo are an account-level runner outage
+
+Every workflow run fails with `runner_id=0`, `steps=0`, ~4-5 s wall time, and an
+empty log archive (22 bytes). Measured across the 19 runs on `889a8808`:
+**55 jobs, 50 with `runner_id=0`, 5 skipped, 0 steps executed.** That signature
+is failure *before* runner allocation, so it carries no code signal. Do not
+treat a red check on this repo as a regression without that measurement.
