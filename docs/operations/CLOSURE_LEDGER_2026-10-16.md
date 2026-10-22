@@ -2384,9 +2384,17 @@ rehearsal. It reads `verification_report.json`, `column_drift_report.json` and
    name — so a stale overload cannot be mistaken for a recovery;
 5. asserts the upgrade hazards are *resolved*, not merely survived.
 
-**Negative control:** the run before the fix FAILED at
-`zzzaaa_demand_capture.sql` with the production error. The run after it PASSES.
-Same script, same drift.
+**Negative control (three-way, on a live postgres:15, not inferred):**
+
+| State of the database | bare grant (the old file) | qualified grant (the fix) |
+| --- | --- | --- |
+| fresh — only the overload the file itself creates | **passes** | passes |
+| live shape — the stale zero-arg overload recreated | **fails, exit 3**: `function name "demand_funnel" is not unique` | **passes, exit 0** |
+
+The first row is the whole reason this survived 486/486 clean local applies and
+a merged PR: on a fresh database the bare form is unambiguous, so nothing is
+wrong until an upgrade. The second row is production. The same file, the same
+database, opposite results — driven only by whether the stale overload exists.
 
 ### The plan changed and was re-reviewed
 
