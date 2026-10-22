@@ -2150,6 +2150,21 @@ ERROR: TEST FAIL: a colleague cannot read another member's copilot conversation
 
 So the fix is real and the test detects its absence. That part is solid.
 
+**And it runs in the project's own gate, not only by hand.** `db:43` is wired
+into `scripts/verify-local-ci.sh`, and a full `--with-db` run (fresh
+`postgres:15`, real `psql`) reports it PASS with all six assertions in the
+artifact log:
+
+```
+$ bash scripts/verify-local-ci.sh --with-db
+PASS  db:43_copilot_read_confidentiality  (db-43_copilot_read_confidentiality.log)
+$ grep -c 'ok:' .artifacts/local-ci/db-43_copilot_read_confidentiality.log
+6
+```
+
+Overall that run is **60 PASS / 0 FAIL / 1 BLOCKED** (the BLOCKED entry is
+`deno` not being installed locally — correctly reported as BLOCKED, not PASS).
+
 #### Why the recorded live evidence proves nothing
 
 The ledger recorded this item as verified because *"anon read is DENIED live
