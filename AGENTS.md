@@ -6652,3 +6652,31 @@ shadowed-repair/test-discovery/dead-ui/a11y/unchecked/silent-catch all PASS ·
 contract manifest deterministic.
 
 Every fix carries a negative control: its tests fail against the pre-fix code.
+
+## Convergence planner could never include the forward security repairs
+
+`plan_migration_convergence.py` built `reviewed_apply_set` purely from
+`verification_report.json` + `column_drift_report.json` — what production was
+observed to be missing. `validate_convergence_plan.py` refuses any plan whose
+set omits `SECURITY_REPAIR_MIGRATIONS`. A forward repair fixes code the drift
+never mentions, so it could not enter the set: **the two scripts disagreed by
+construction and no regenerated plan could ever pass.** The list was also
+duplicated in three places (`validate_convergence_plan.py`,
+`test_convergence_guards.sh`, and nowhere in the planner).
+
+Fixed by importing the constant and unioning the repairs into the reviewed set,
+tracked separately as `derived_apply_set` so the empty-plan refusal keys on what
+the reports justify — unioning them into the tested set would have made that
+guard permanently unreachable and silently masked placeholder reports.
+
+### A guard that passed for the wrong reason
+
+`_rel` was a bare `path.relative_to(ROOT)`. The guard tests point the report env
+vars at `mktemp -d`, which is outside ROOT, so the planner **crashed with
+ValueError and exit 1** — and guard 16 asserted exit 1 for "planner refuses an
+empty derived plan". The crash satisfied the assertion. Fixed `_rel` to fall
+back to the absolute path; guard 16 now exercises the refusal it names, and
+guard 17 asserts a drift-derived plan still carries the repairs.
+
+Lesson: when a guard asserts a nonzero exit, confirm *which* failure produced
+it. A crash and a deliberate refusal are indistinguishable by exit code alone.
