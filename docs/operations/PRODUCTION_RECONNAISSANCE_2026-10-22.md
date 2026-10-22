@@ -98,3 +98,67 @@ applied without that migration the statement raises `42703` and aborts the
 closure. This is a real ordering dependency that the bounded apply set must
 respect; it is worth an explicit preflight assertion rather than relying on
 ordering.
+
+## The reviewed convergence plan is STALE — and it omits the payment fix
+
+`scripts/apply_convergence_plan.sh --dry-run` refuses to proceed:
+
+```
+ERROR: reviewed set omits security-critical repair migration(s):
+  ['zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql',
+   'zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql',
+   'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql']
+```
+
+So the 23-entry reviewed set is missing **three** security-critical repairs,
+including `…_payment_entitlement_schema_closure.sql` — the one that adds
+`payments.idempotency_key` and `payments.reconciled_at/_by`. Without it the
+settlement RPCs raise `42703` and a verified Paystack payment cannot be
+recorded.
+
+That is the single most consequential item in this report: the reviewed plan
+does **not** contain the fix for the payment-recording defect, while the same
+closure also carries the `business_entitlements.feature` ordering hazard above.
+
+Reconciling the 23-entry approved snapshot to the corrected 26-entry set and
+re-approving it is a **prerequisite** to any authorized apply. The plan was not
+regenerated or re-approved here, and nothing was applied.
+
+## New preflight: `check_convergence_order_dependencies.py`
+
+Because ordering was load-bearing but unchecked, a static checker was added. It
+reads each migration, records which (table, column) pairs are created and which
+are altered, and fails closed if any file alters a column that a
+later-in-the-set file creates. `information_schema.columns`-guarded ALTERs are
+excluded, since they cannot raise `42703`.
+
+Measured results:
+
+| Input | Result |
+|---|---|
+| 23-entry approved set | pass |
+| corrected 26-entry set | pass |
+| whole 490-file chain | pass (3 guarded ALTERs excluded) |
+| closure ordered **before** its creator | **FAIL**, names `business_entitlements.feature` |
+| same two files, corrected order | pass |
+
+The last two rows are the negative control: the checker catches the real hazard
+and is not satisfied by a checker that rejects everything. It is wired into
+`apply_convergence_plan.sh` as a fail-closed preflight (exit 4) and into
+`test_convergence_guards.sh` (32 guards pass, was 27).
+
+## Addendum — a caution about this session's evidence
+
+While reaching production, `SUPABASE_DB_URL` had been exported earlier in the
+same shell session to point at a **local** container for a test run, and that
+value persisted. A first round of "production" queries therefore hit the local
+PostgreSQL container, which presented as a Supabase-like database with 4
+schemas and only `plpgsql`, and an unguarded `CREATE TABLE` succeeded against it.
+Those early observations — the missing `vault` schema and the "not a genuine
+Supabase project" conclusion — were an artifact of that mix-up and are
+**withdrawn**.
+
+Every finding retained above was re-measured after clearing the override and
+confirming the live target (`inet_server_addr()` returned a remote IPv6 address;
+13 schemas; 8 extensions). The two probe tables created during the mix-up were
+verified absent from real production.

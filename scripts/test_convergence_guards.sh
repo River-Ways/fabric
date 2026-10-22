@@ -277,6 +277,42 @@ sys.exit(0 if not (bad & sel) else 1)
 PY
 expect_code "closure rule does not over-reach on drifted table names" 0 $?
 
+echo "-- order-dependency preflight: ALTER-before-CREATE must fail closed --"
+
+# A closure that ALTERs a column created later in the same set aborts the apply
+# partway through (42703). The checker must catch that and must not simply flag
+# every ALTER it sees.
+python3 - >"$TMP/unsafe_plan.json" <<'PY'
+import json
+print(json.dumps({"reviewed_apply_set": [
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "20261008200500_shadowed_column_repair.sql",
+]}))
+PY
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/unsafe_plan.json" 2>&1); rc=$?
+expect_refusal "order checker refuses ALTER before its CREATE" 1 $rc "$out"
+printf '%s' "$out" | grep -q "business_entitlements.feature" \
+  && ok "order checker names the offending column" || bad "order checker did not name the column"
+
+# Same two files, correct order -> must pass. Without this the guard would be
+# satisfied by a checker that fails everything.
+python3 - >"$TMP/safe_plan.json" <<'PY'
+import json
+print(json.dumps({"reviewed_apply_set": [
+    "20261008200500_shadowed_column_repair.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+]}))
+PY
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/safe_plan.json" 2>&1); rc=$?
+expect_code "order checker accepts the corrected order" 0 $rc
+
+# The reviewed set and the whole chain must both be clean.
+out=$(python3 scripts/check_convergence_order_dependencies.py 2>&1); rc=$?
+expect_code "approved apply set has no unsafe ordering" 0 $rc
+
+out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
+expect_code "full migration chain has no unsafe ordering" 0 $rc
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
