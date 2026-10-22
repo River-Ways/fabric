@@ -276,6 +276,26 @@ Dependency bumps. Not release-critical; reconcile separately.
 - Discovery contract: PASS (50 sitemap URLs).
 - RLS/authorisation DB suites db:04‚Äìdb:44 all PASS.
 
+## Local verification (2026-10-22, CL-49/CL-50 closeout)
+
+- `scripts/verify-local-ci.sh --with-db`: **78 PASS / 0 FAIL / 0 BLOCKED** —
+  the first run of this matrix with no BLOCKED entry. Previous runs blocked
+  `edge functions` (deno absent) and `database suites` (psql absent); both are
+  installed in the image now, so the whole gate is executable.
+- **51 database suites** execute (was 37). The 14 additions are the previously
+  orphaned suites CL-50 records; `db:14_operational_business_graph_e2e`,
+  `db:32_tenant_rpc_authorization`, `db:43_copilot_read_confidentiality` and
+  `db:36_platform_activity_emitter_security` are now also CI steps, so the
+  local matrix and CI agree on the suites that matter for CL-49.
+- Migration chain: **487/487 applied, 0 failed** on fresh `postgres:15`
+  (supersedes the 465 figure above); the CL-49 closure migration is idempotent
+  (`corrected 0` on re-apply).
+- `tsc -b --noEmit` 0; `vitest run` **1606/1606** (182 files); schema drift OK
+  (258 tables / 26 RPCs / 5 storage buckets); contract manifest deterministic;
+  `check_local_ci_parity.py` PASS; `discover_database_suites.py` PASS (62
+  suites, 57 wired, 5 recorded); `check-closure-ledger-ids.mjs` PASS.
+- Evidence directory: `.artifacts/local-ci`.
+
 ## Update 2026-10-16 (Phase 0 follow-up)
 
 - **CL-12** ‚Äî the unsafe full-chain replay was withdrawn. A reviewed,
