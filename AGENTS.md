@@ -6723,3 +6723,61 @@ locally but not on GitHub.
 10, 11, 12, 13 fail after a long sequential run but **pass on a fresh database**.
 They are order/state-sensitive when run back-to-back, not defective. Not a
 release blocker, but worth knowing before wiring a naive glob runner into CI.
+
+## CI database-suite coverage — single source of truth
+
+`scripts/run_db_suites.sh` is now the only place that decides which database
+suites run. Both `.github/workflows/ci.yml` and `scripts/verify-local-ci.sh`
+call it, so the two definitions cannot drift apart again.
+
+Before this, GitHub CI enumerated 25 suites by name and `verify-local-ci.sh`
+enumerated 33. Nineteen suites ran locally but never in CI, including five
+confidentiality/authorization suites (28, 30, 38, 39, 43). A hardcoded list
+cannot notice a suite added later, so coverage could only ever drift down.
+
+Verified by fault injection, not inference: `43_copilot_read_confidentiality`
+does not appear in the CI list at all, and dropping
+`copilot_messages_recipient_select` from `public.copilot_messages` makes the new
+runner fail that suite. Under the old list the regression would have merged.
+
+### Isolation is required, not tidiness
+
+Suites are executed one per cloned database (`createdb -T`), not in one session.
+Several suites mutate rows and `SET ROLE`/`set_user` without resetting, so a
+sequential run reports ordering artifacts as failures: 10–13 pass alone and fail
+after a long run. `03_integration_tests.sql` leaves rows that break later
+suites on `audit_logs_business_id_fkey`. A glob over one shared database is not
+a valid harness and will show fake regressions.
+
+### Fixtures
+
+`tests/database/fixtures/00_two_organization_seed.sql` seeds two organizations
+for `05_global_business_structure_integrity`, which otherwise aborts with "Need
+at least two organizations" before asserting anything. It is applied only to
+that suite's own clone. `businesses.entity_type` accepts
+`company|subsidiary|branch|business_unit` — not `limited_company`.
+
+### Legacy-stale suites
+
+`LEGACY_STALE` in the runner lists 7 suites skipped with evidence. Each fails
+identically on base `889a8808` and on HEAD, so none is a branch-introduced
+regression. Do not delete them silently; either repair them against the current
+schema or keep them classified.
+
+## Convergence planner — the deadlock and how it was closed
+
+`plan_migration_convergence.py` built `reviewed_apply_set` only from production
+drift reports, while `validate_convergence_plan.py` refuses any plan missing
+`SECURITY_REPAIR_MIGRATIONS`. A forward repair fixes code the drift never
+mentions, so it could never enter the set — no regenerated plan could ever pass
+the validator. The approved plan in `supabase/contract/` is stale for exactly
+this reason.
+
+The repairs are now unioned in explicitly from the shared constant, and tracked
+separately as `forward_repair_set` / `derived_apply_set`. The empty-plan refusal
+keys on `derived`, so it stays reachable: unioning the repairs into the tested
+set would make it permanently non-empty and mask placeholder reports.
+
+Proof: with one real signature-drift item, a regenerated plan contains all three
+forward repairs and the validator accepts it. Guard 17 in
+`test_convergence_guards.sh` asserts this property.
