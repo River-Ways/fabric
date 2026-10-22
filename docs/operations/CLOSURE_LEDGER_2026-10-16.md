@@ -2449,3 +2449,71 @@ refuses to plan from the placeholder reports. Treat the PASS as
 2. **A valid `GITHUB_TOKEN`** — still `401`; nothing in this pass is merged.
 3. **CL-45** — `copilot_messages` confidentiality still has no discriminating
    live evidence; needs a real member JWT or a service-role posture read.
+
+
+## Addendum 2026-10-22 - read-only production probe: two corrections
+
+A fresh read-only production probe (self-calibrated publishable key, no
+credentials, no writes) was run to test the assumption that the recorded
+convergence plan had gone stale. It had **not**, and it corrected two things.
+
+### 1. The plan is current, not stale (strengthens CL-12)
+
+Measured against live, the drift is an **exact match** to the recorded plan:
+
+| Set | Recorded | Live | Match |
+| --- | --- | --- | --- |
+| Missing objects | 15 | 15 | identical by name, empty symmetric difference |
+| Column-drift tables | 6 | 6 | identical by name |
+| Signature drift | 1 | 1 (`save_meeting_decision`) | match |
+
+Live object tally: **530 OK / 15 missing / 1 drift / 10 unknown** of 556.
+Column drift: 16 columns / 6 tables, **all `DEPLOYMENT_DRIFT`, zero
+`SCHEMA_DEFECT`**. So the 23-migration set still addresses exactly what is live;
+the apply is rehearsed and locally proven (23/23 clean, 23/23 idempotent).
+CL-12 remains **BLOCKED on credentials + approval**, not on any unknown.
+
+Also: **35 of 36 edge functions are now DEPLOYED** (only `maxkb-knowledge`, the
+deliberately deferred optional integration, is absent). Payments and Email
+sections both PASS.
+
+### 2. CL-19 is NOT closed - it is MERGED, NOT DEPLOYED, and still live-broken
+
+The ledger records CL-19 as `IMPLEMENTED, TESTS PASS, MERGED (#522)`. Merged is
+not deployed. Direct HTTP evidence, today:
+
+```
+OPTIONS /functions/v1/export-business-data  -> HTTP/2 405   (no Access-Control-Allow-Origin)
+OPTIONS /functions/v1/email-service         -> HTTP/2 200   access-control-allow-origin: *
+```
+
+The source is correct (`index.ts:68` returns 204 on OPTIONS; `getCorsHeaders`
+sets ACAO on every response) and the fix is an ancestor of `origin/main`
+(`5eb2bd50`, `git merge-base --is-ancestor` = yes). The live artifact simply
+predates it. The browser export journey is therefore **unreachable in
+production**: a user clicking Export gets an opaque network error because the
+preflight never succeeds.
+
+| ID | Sev | Statement | State |
+|----|-----|-----------|-------|
+| CL-19 | P2 | `export-business-data` CORS preflight still absent in the **deployed** artifact, though fixed and merged in `origin/main` | **MERGED, NOT DEPLOYED** (was mislabelled MERGED-as-closed) |
+
+Cleared only by redeploying the function, not by any migration:
+
+```
+supabase functions deploy export-business-data --project-ref kgsgqvatyleetyquffya
+```
+
+CL-20 (the verifier blind spot) is genuinely closed: the verifier now detects
+this, which is how it was found (`edge_functions_preflight_failed:
+["export-business-data"]`).
+
+### Standing blockers after this probe (unchanged in kind, now precisely bounded)
+
+1. **CL-12** - authorised apply of the 23-migration set. Needs `SUPABASE_DB_URL`
+   + owner approval. Clears Database/RPC (15 objects) **and** Database columns
+   (16 columns). No unknown remains; the set is rehearsed.
+2. **CL-19** - redeploy `export-business-data`. Needs `SUPABASE_ACCESS_TOKEN`.
+3. **CL-33** - Actions runner allocation (account-level).
+
+Full detail: `docs/operations/PRODUCTION_RECONCILIATION_PROBE_2026-10-22.md`.
