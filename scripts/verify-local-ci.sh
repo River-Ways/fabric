@@ -239,6 +239,15 @@ fi
 # SSO provider lookup source contract is independent of database availability.
 run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
 
+# Browser-storage contract is source-only too. It ran in
+# avenize-chain-verification.yml but had no local counterpart, so a local green
+# covered less than CI on exactly this check.
+run_gate "security:browser-storage" "security-browser-storage" node scripts/security/audit-browser-storage.mjs
+
+# The public booking surface must stay RPC-scoped; this is the audit that fails
+# if anon regains table-level access to the tenant booking tables.
+run_gate "security:public-surface" "security-public-surface" node scripts/security/audit-public-surface.mjs
+
 # ---- summary ----------------------------------------------------------------
 echo
 echo "════════════════════════════════════════════════════════════════"
