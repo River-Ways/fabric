@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 655,
+    "functions": 658,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4447,6 +4447,17 @@
     },
     {
       "kind": "function",
+      "name": "account_deletion_cron_authorized",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_secret text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "account_deletion_retention_check",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
       "repairable": false,
@@ -7548,6 +7559,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_from timestamptz, p_to timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_context",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
       ]
     },
     {
@@ -11728,6 +11761,9 @@
     "accept_portal_invitation": [
       "p_token text"
     ],
+    "account_deletion_cron_authorized": [
+      "p_secret text"
+    ],
     "account_deletion_retention_check": [
       "p_request_id uuid"
     ],
@@ -12584,6 +12620,12 @@
     ],
     "get_pricing_tiers": [
       ""
+    ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_from timestamptz, p_to timestamptz"
+    ],
+    "get_public_booking_context": [
+      "p_business_slug text"
     ],
     "get_public_profile": [
       "p_business_id uuid"
@@ -13759,7 +13801,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -14123,6 +14164,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_context",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
