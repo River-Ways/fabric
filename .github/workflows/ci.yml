@@ -383,6 +383,32 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_platform_ops_dashboard_rpc_access.sql
 
+      # Every suite, discovered by glob rather than by a hardcoded list.
+      #
+      # The step above enumerates suites by name, and that list had drifted: it
+      # ran 25 of 61 suites, and five of the omitted ones were
+      # confidentiality/authorization tests (28, 30, 38, 39, 43), so a
+      # regression in them could not fail CI. A name list cannot notice a suite
+      # that is added later; a glob can.
+      #
+      # Each suite runs against its own database cloned from a template built
+      # once from ci_shim + all migrations. That is not incidental: several
+      # suites mutate data and use SET ROLE/set_user without resetting, so
+      # running every file in one session produces failures that are artifacts
+      # of ordering. 10-13 pass alone and fail in sequence; they pass here.
+      #
+      # The 7 suites in LEGACY_STALE are skipped with evidence, not silenced.
+      # Each was verified to fail identically on base 889a8808 and on HEAD, so
+      # none is a branch-introduced regression; they target a schema generation
+      # that no longer exists. See RELEASE_MANIFEST.md §4.5.
+      - name: All database suites, isolated per suite
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          TEMPLATE: avz_ci_template
+        run: bash scripts/run_db_suites.sh --exclude-legacy
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04

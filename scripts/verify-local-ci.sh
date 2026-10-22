@@ -182,48 +182,14 @@ if [ "$WITH_DB" = "1" ]; then
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
-      db_specs=(
-        04_rls_attack_suite
-        17_money_table_write_lockdown
-        18_auth_rate_limit_rpc_lockdown
-        19_public_legacy_rpc_lockdown
-        20_quote_portal_contract
-        20_platform_error_ingest_scope
-        21_passkey_rate_limit_rpc
-        22_signature_token_expiry_state_guard
-        23_public_schema_create_lockdown
-        08_security_event_isolation
-        09_trigger_field_resolution
-        25_staff_active_flag_consistency
-        26_staff_active_flag_migration_reconcile
-        27_handoff_authorization
-        28_channel_messaging_authorization
-        29_live_chat_read
-        30_export_authorization
-        31_staff_directory_privacy
-        32_tenant_rpc_authorization
-        33_unprotected_table_rls
-        34_rls_policy_closure
-        35_reports_scope_boundary
-        36_notification_email_canonical_route
-        37_departments_duplicate_column_guard
-        38_notification_recipient_tenant
-        39_notification_read_confidentiality
-        40_export_runtime_context
-        41_multi_user_journeys
-        42_written_column_runtime
-        43_copilot_read_confidentiality
-        44_offboard_actor_business_scope
-      )
-      if [ "$EXCLUDE_PAYMENT" != "1" ]; then
-        db_specs+=(06_payment_e2e_closeout)
-      else
+      # Same runner CI uses, so local and CI coverage cannot drift apart again.
+      # Previously this enumerated 33 suites by name while CI enumerated 25;
+      # both lists silently excluded suites that were added later.
+      run_gate "db:all-suites-isolated" "db-all-suites" \
+        bash scripts/run_db_suites.sh --exclude-legacy
+      if [ "$EXCLUDE_PAYMENT" = "1" ]; then
         skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
       fi
-      for spec in "${db_specs[@]}"; do
-        run_gate "db:$spec" "db-$spec" \
-          psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
-      done
 
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
