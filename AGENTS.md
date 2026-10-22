@@ -6757,12 +6757,71 @@ at least two organizations" before asserting anything. It is applied only to
 that suite's own clone. `businesses.entity_type` accepts
 `company|subsidiary|branch|business_unit` — not `limited_company`.
 
-### Legacy-stale suites
+### Suite classification — no unexplained "known stale" bucket
 
-`LEGACY_STALE` in the runner lists 7 suites skipped with evidence. Each fails
-identically on base `889a8808` and on HEAD, so none is a branch-introduced
-regression. Do not delete them silently; either repair them against the current
-schema or keep them classified.
+Every suite is now in one of three states, and the runner prints which:
+
+| State | Count | Meaning |
+| --- | --- | --- |
+| passing | 56 | green against the current schema |
+| `RETIRED` | 3 | non-functional skeletons; equivalent coverage documented |
+| `INSTRUMENTS` | 1 | needs external production evidence, never a pass |
+
+**Repaired this session** (were failing, now passing and load-bearing):
+
+- `14_operational_business_graph_e2e` — the test called `create_invoice` and
+  `record_invoice_payment` without `p_business_id`. Both RPCs open with
+  `PERFORM public.assert_business_access(p_business_id)`, which raises 42501 on
+  NULL, so the suite failed at leg 4 and never exercised legs 5–14. The
+  application *does* pass `staff.business_id` (`src/pages/FinanceNigeria.tsx`),
+  so this was stale test drift, not a product defect. Also: the idempotency leg
+  asserted a `idempotent` key that no RPC returns — the canonical key is
+  `already` (four migrations emit it; `08_invoice_payment_constraint_alignment`
+  asserts it). And the non-member leg expected a silent no-op, but
+  `assert_business_access` is fail-closed by design; it now uses the same
+  `WHEN insufficient_privilege` idiom as leg 11. Negative control: neutering
+  both `assert_business_access` and `is_scheduler_context` makes leg 14 fail
+  with "a non-member wrote an attention exception".
+- `36_platform_activity_emitter_security` — the helpers live in schema `tests`,
+  but the file does `SET LOCAL ROLE authenticated` before calling them, so every
+  assertion died on `permission denied for schema tests`. Grants added *before*
+  the role switch (placing them after fails, since `authenticated` cannot grant).
+  The helpers are deliberately not `SECURITY DEFINER` — that would run
+  `emit_platform_activity` as the owner and the authorization test would pass
+  without proving anything. Negative control: dropping the attribution check
+  fails with "member cannot attribute activity to another business".
+- `07_global_money_tax_currency` — asserted `tax_rules >= 38`, a hard-coded
+  production volume. `tax_rules` is migrated from
+  `tax_configurations JOIN legal_entities`, so a fresh database correctly yields
+  zero, not 38. Replaced with the migration invariant (no source rows → no
+  orphans; source rows → rules must exist), keeping the real security
+  assertions (anon EXECUTE revocation, cross-business legal-entity links).
+  Negative control: inserting one orphan rule fails with "Orphan tax rules".
+
+**Retired** — `01_rls_policies`, `02_financial_functions`,
+`03_integration_tests`. All three were committed in base `889a8808` and never
+ran: 01/03 insert the literal strings `'business_a'`/`'user_a'` into `uuid`
+columns, and 02 references `invoices.number` and `invoices.amount`, neither of
+which exists. Coverage is carried by the modern suites — RLS/tenant isolation by
+`04_rls_attack_suite` (7 cross-tenant assertions), `33_unprotected_table_rls`,
+`34_rls_policy_closure`, and 21 suites that switch to the real `authenticated`
+role; financial functions by `08`, `16`, `42` and the repaired `14`. They are
+excluded rather than deleted so the retirement stays reviewable.
+
+**Instrument** — `44_ads_payment_reference_proof` certifies that one real
+settled payment reconciled across payment/accounting/entitlement. It is not a
+self-contained suite: without `-v provider=... -v reference=...` psql leaves the
+placeholders unexpanded and the file died on a bare `syntax error at or near
+":"`, which reads like a broken test. It now prints its own SKIP notice and
+exits 0, and still executes the real checks when given inputs. Excluded from the
+tally so an unrun production certification is never counted as passing.
+
+### Governance baseline is 23/24, not 24/24
+
+`avenize:governance:check` reports 95.8% (23/24), P0=0 P1=1, verdict RELEASE
+APPROVED. The single P1 is `edge.functions UNKNOWN`, which is present with and
+without this session's changes (verified by `git stash`). Reports quoting a
+clean 24/24 are not reproducible in this environment. `UNKNOWN` is not a pass.
 
 ## Convergence planner — the deadlock and how it was closed
 

@@ -2,6 +2,23 @@
 -- Inputs passed using psql -v provider=... -v reference=... -v currency=...
 -- -v plan=... -v billing=... (the application never concatenates SQL).
 -- A row of eleven 't' values means payment, accounting and entitlement agree.
+--
+-- This file is NOT a self-contained suite and cannot pass on a fresh database:
+-- it certifies that ONE specific real settled payment reconciled across the
+-- payment, accounting and entitlement tables. With no -v inputs psql leaves the
+-- :'provider' placeholders unexpanded and the whole file dies with a bare
+-- "syntax error at or near ":"" that reads like a broken test. Fail loudly and
+-- explain the requirement instead.
+\if :{?reference}
+\else
+\echo 'SKIP 44_ads_payment_reference_proof: production certification instrument.'
+\echo 'It requires one real settled payment, not a fresh database.'
+\echo 'Supply the evidence with:'
+\echo '  psql "$DB_URL" -v provider=paddle -v reference=REF -v currency=NGN'
+\echo '       -v plan=PLAN -v billing=monthly'
+\echo '       -f tests/database/44_ads_payment_reference_proof.sql'
+\quit
+\endif
 select
   (tx.status = 'success') as settled,
   (tx.currency = :'currency') as currency_matches,

@@ -18,7 +18,7 @@
 #
 # Usage:
 #   bash scripts/run_db_suites.sh                 # run everything
-#   bash scripts/run_db_suites.sh --exclude-legacy # skip the known-stale set
+#   bash scripts/run_db_suites.sh --exclude-legacy # skip RETIRED + INSTRUMENTS
 #   bash scripts/run_db_suites.sh 39 43           # run specific suites by prefix
 set -u
 cd "$(dirname "$0")/.."
@@ -45,23 +45,49 @@ is_excluded() {
   return 1
 }
 
-# Suites that cannot pass against the current schema. Each was verified to fail
-# identically on base 889a8808 and on HEAD, so none is a branch-introduced
-# regression; they are stale artifacts targeting an older schema generation.
-# See RELEASE_MANIFEST.md §4.5 for the per-suite error evidence.
-LEGACY_STALE=(
+# Every suite is now in one of three states: it passes, it is RETIRED with
+# documented equivalent coverage, or it is an INSTRUMENT that needs external
+# production evidence. Nothing is left in an unexplained "known stale" bucket.
+#
+# RETIRED -- these three are non-functional skeletons committed in the base
+# commit. They never ran: 01/03 insert literal 'business_a'/'user_a' into uuid
+# columns and 02 references invoices.number/invoices.amount, neither of which
+# exists. Coverage is carried by the modern suites, so nothing is lost:
+#   - RLS/tenant isolation: 04_rls_attack_suite (7 cross-tenant assertions),
+#     33_unprotected_table_rls, 34_rls_policy_closure, and 21 suites total that
+#     switch to the real `authenticated` role.
+#   - financial functions: 08_invoice_payment_constraint_alignment,
+#     16_cross_module_journeys, 42_paddle_atomic_settlement,
+#     14_operational_business_graph_e2e (server-recomputed totals, partial
+#     payment, overpay refusal, settlement).
+# They are excluded rather than deleted so the retirement stays reviewable.
+RETIRED=(
   01_rls_policies
   02_financial_functions
   03_integration_tests
-  07_global_money_tax_currency
-  14_operational_business_graph_e2e
-  36_platform_activity_emitter_security
+)
+
+# INSTRUMENTS -- not self-contained suites. 44 certifies that ONE real settled
+# payment reconciled across payment/accounting/entitlement and needs -v inputs;
+# with none it prints its own SKIP notice. Excluded from the pass/fail tally so
+# an unrun production certification is never reported as a passing test.
+INSTRUMENTS=(
   44_ads_payment_reference_proof
 )
 
 is_legacy() {
   local s="$1"
-  for l in "${LEGACY_STALE[@]}"; do [ "$s" = "$l" ] && return 0; done
+  for l in "${RETIRED[@]}" "${INSTRUMENTS[@]}"; do
+    [ "$s" = "$l" ] && return 0
+  done
+  return 1
+}
+
+is_instrument() {
+  local s="$1"
+  for i in "${INSTRUMENTS[@]}"; do
+    [ "$s" = "$i" ] && return 0
+  done
   return 1
 }
 
@@ -139,8 +165,16 @@ else
 fi
 
 for spec in "${specs[@]}"; do
-  if [ "$EXCLUDE_LEGACY" -eq 1 ] && is_legacy "$spec"; then
-    printf 'skip  %s (known stale — see manifest §4.5)\n' "$spec"; SKIP=$((SKIP+1)); continue
+  # RETIRED and INSTRUMENT suites are never part of the pass/fail tally: the
+  # first cannot pass by construction, the second needs external evidence. They
+  # are reported explicitly so the exclusion is always visible in the output.
+  if is_legacy "$spec"; then
+    if is_instrument "$spec"; then
+      printf 'instrument %s (needs production evidence — not a pass)\n' "$spec"
+    else
+      printf 'retired    %s (no equivalent current control needed; see runner header)\n' "$spec"
+    fi
+    SKIP=$((SKIP+1)); continue
   fi
   if is_excluded "$spec"; then
     printf 'skip  %s (excluded by request)\n' "$spec"; SKIP=$((SKIP+1)); continue

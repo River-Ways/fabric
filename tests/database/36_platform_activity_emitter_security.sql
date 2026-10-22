@@ -50,6 +50,14 @@ SELECT tests.activity_assert_true(
   'sanitizer recursively strips secret-shaped keys from nested objects and arrays'
 );
 
+-- The assertions run after SET LOCAL ROLE authenticated, so that role needs
+-- USAGE on this schema and EXECUTE on the helpers. They are deliberately NOT
+-- SECURITY DEFINER: a definer helper would execute emit_platform_activity as
+-- the owner and the authorization test would pass without proving anything.
+GRANT USAGE ON SCHEMA tests TO authenticated;
+GRANT EXECUTE ON FUNCTION tests.activity_assert_true(boolean, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION tests.activity_assert_denied(uuid) TO authenticated;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"a6000000-0000-0000-0000-000000000001","role":"authenticated"}', TRUE);
