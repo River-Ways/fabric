@@ -164,7 +164,14 @@ export default function Onboarding() {
   const initialTeamSize = metadataTeamSize || preSignupContext?.teamSize || null
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState(() => {
+    // Email/password signups name the workspace on the signup form, which lands in
+    // user metadata. The wizard used to start blank here, so the person who had
+    // just typed their business name was asked for it again. Metadata is the
+    // canonical copy; the wizard's own input stays authoritative once edited.
+    const metaBusinessName = (session?.user.user_metadata?.business_name as string | undefined) ?? ''
+    return metaBusinessName.trim()
+  })
   const [fullName, setFullName] = useState(() => {
     // OAuth signups: AuthCallback stashes the provider profile so the wizard
     // opens with the person's name already filled. Consumed once here.
