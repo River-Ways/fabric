@@ -35,6 +35,32 @@ cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
 cp scripts/validate_convergence_plan.py "$TMP/validate.py"
 
+# Build a valid, self-consistent approved plan: the real one plus the
+# security-critical repair migrations. The apply-script fixtures below need a
+# plan that passes validation, and the real repo plan is deliberately rejected
+# as stale until it is regenerated and re-approved.
+build_valid_plan() {
+  python3 - "$TMP/valid_plan.json" "$TMP/valid_approved.json" <<'PYEOF'
+import hashlib, json, sys
+from pathlib import Path
+
+plan_out, approved_out = sys.argv[1], sys.argv[2]
+root = Path("supabase/migrations")
+approved = json.load(open("supabase/contract/convergence_plan.approved.json"))
+repairs = [
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+]
+for m in repairs:
+    approved["reviewed_apply_set"].append(m)
+    approved["migration_sha256"][m] = hashlib.sha256((root / m).read_bytes()).hexdigest()
+json.dump(approved, open(approved_out, "w"))
+json.dump({"reviewed_apply_set": approved["reviewed_apply_set"]}, open(plan_out, "w"))
+PYEOF
+}
+build_valid_plan
+
 run_validator() { # uses $TMP overrides via env
   REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
 }
@@ -115,25 +141,35 @@ PY
 run_validator; expect_code "migration hash changed after review" 8 $?
 
 # 11. happy path
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp "$TMP/valid_approved.json" "$TMP/approved.json"
+cp "$TMP/valid_plan.json" "$TMP/plan.json"
 run_validator; expect_code "valid pinned set" 0 $?
+
+# 11b. a plan that omits the security-critical repairs is stale, not approved
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+run_validator; expect_code "stale plan missing security repairs" 11 $?
 
 echo "-- apply script: guard rails (no database contact) --"
 
 # 12. missing SUPABASE_DB_URL -> nonzero from validator preflight OR guard
-out=$(env -u SUPABASE_DB_URL bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+out=$(env -u SUPABASE_DB_URL PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_code "no SUPABASE_DB_URL" 2 $rc
 
 # 13. with URL but no BACKUP_CONFIRMED -> exit 3
-out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_code "no backup acknowledgement" 3 $rc
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
 
 # 14. dry-run is read-only and exits 0
-out=$(bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
+out=$(PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
 expect_code "dry run" 0 $rc
 printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || bad "dry run message missing"
 [ -f supabase/convergence_apply_ledger.txt ] && bad "dry run wrote a ledger" || ok "dry run wrote no ledger"
+
+# 14b. the apply path itself refuses a stale plan
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$PWD/supabase/contract/convergence_plan.json" APPROVED_FILE="$PWD/supabase/contract/convergence_plan.approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
+expect_code "apply path refuses stale plan" 11 $rc
 
 echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
 

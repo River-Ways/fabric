@@ -291,3 +291,33 @@ non-blocking follow-up; do NOT regenerate the committed file until then.
 This is bounded and does not affect the convergence apply.
 
 
+
+## The reviewed plan is stale — it predates the security repairs (2026-10-22)
+
+`supabase/contract/convergence_plan.approved.json` is **not** an approved apply
+set for the current tree. It was generated on 2026-10-16 from production drift
+reports, and it omits every forward repair migration written since:
+
+| Migration | Closes |
+| --- | --- |
+| `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql` | function privilege escalation |
+| `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql` | payment/entitlement schema drift |
+| `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql` | audit-sink definition gap |
+| `20261020120000_platform_ops_dashboard_rpc_access.sql` | platform-ops grant boundary |
+
+This is structural, not an oversight. `plan_migration_convergence.py` derives
+`reviewed_apply_set` **only** from `verification_report.json` and
+`column_drift_report.json` — what production is observed to be missing. A repair
+migration that fixes code the drift report never mentions cannot enter the set.
+The plan is therefore *internally* consistent and hash-pinned while being
+incomplete with respect to the security work.
+
+`validate_convergence_plan.py` now fails closed on this: exit **11** if any of
+the three security-critical repairs is absent from the reviewed set. The apply
+path inherits the refusal because it runs the validator first.
+
+Do not regenerate the plan against the current (unavailable) production reports
+to make the gate pass. The gate is meant to stay red until the plan is rebuilt
+from a reviewed source state that includes these migrations and re-approved with
+`approve_convergence_plan.py`. Applying the 13-migration set as-is would deploy
+the schema repairs while silently skipping the privilege and payment closures.

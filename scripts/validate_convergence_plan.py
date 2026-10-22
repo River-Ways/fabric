@@ -57,6 +57,18 @@ APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contrac
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
 
+# Forward repair migrations that close a privilege-escalation, entitlement or
+# audit-integrity defect. The plan generator builds `reviewed_apply_set` purely
+# from production drift reports, so it cannot see a repair that fixes code the
+# drift never mentions — it will happily return a set that is internally
+# consistent, hash-verified, and missing the security work. A plan that omits
+# any of these must not be treated as an approved apply set.
+SECURITY_REPAIR_MIGRATIONS = (
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+)
+
 
 def _rel(path: Path) -> str:
     try:
@@ -207,6 +219,16 @@ def main() -> int:
             if got != want:
                 raise Fail(8, f"sha256 mismatch for {m}: approved {want[:12]}… got {got[:12]}… "
                               "— the file changed after review")
+
+        missing_repairs = [m for m in SECURITY_REPAIR_MIGRATIONS if m not in set_]
+        if missing_repairs:
+            raise Fail(
+                11,
+                "reviewed set omits security-critical repair migration(s): "
+                f"{missing_repairs}. The plan is stale — it was generated before "
+                "those repairs existed. Regenerate it against an approved source "
+                "state, re-review, and re-approve before applying.",
+            )
 
         if not args.quiet:
             for m in set_:
