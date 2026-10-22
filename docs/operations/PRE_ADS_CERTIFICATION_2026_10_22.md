@@ -1,0 +1,128 @@
+# Pre-Ads Payment Readiness — Certification Status (2026-10-22)
+
+**Decision: NO-GO for paid ads. Three of four owner authorizations still pending.**
+No paid advertising until the single real-money payment test passes.
+
+## Candidate identity
+
+| Field | Value |
+|---|---|
+| Branch | `reconcile/pre-ads-final-certification` |
+| Commit | `90528b8c3dee13478b2a10b3b12b6fa21b431ddb` |
+| Tree | `6266a26bfc760014140c53235e7423e3e7379e0a` |
+| Migrations | 493 |
+| Migration inventory sha256 | `3f625e8a88f807e04cd7f2d856d3e7113ad6e8a415423650f881fa92bb8ec325` |
+| Lineage | `release/pre-ads-final-certification` @ `a31bba7b`, 71 commits ahead of PR #591 |
+| Pull request | #594 (open, draft) |
+
+`release/pre-ads-final-certification` was chosen as the base because it is newer
+and more complete than both `fix/org-unit-write-boundary-convergence` (`b33e87d7`)
+and PR #591's `integrate/pre-ads-closure` (`889a8808`). PR #591's integration work
+is an ancestor, so nothing there is lost. `main`-based branches are 524 commits
+behind and lack the payment suites, the DOMPurify fix and the `998` closure.
+
+## Defects fixed on the candidate
+
+### 1. Public booking surface leaked every tenant's data to anonymous callers (P0)
+
+`043_signatures_appointments_schema.sql` shipped the public booking reads as RLS
+predicates that hold for **every** role, and `20260822000000` then granted `anon`
+SELECT on the tables they cover. Neither predicate can identify a caller, so
+`SET ROLE anon` read every tenant's rows.
+
+Reproduced before the fix: `SET ROLE anon; SELECT count(*) FROM appointments`
+returned rows from **2 appointments across 2 distinct businesses**.
+
+Fixed by two `SECURITY DEFINER` RPCs scoped to the business being booked
+(`get_public_booking_context`, `get_public_booking_availability`), dropping the
+cross-tenant policies, and revoking every `anon` table privilege on the booking
+surface **per verb** — including `TRUNCATE` and `REFERENCES`, which row level
+security does not govern.
+
+Independent confirmation: `scripts/security/audit-public-surface.mjs` fails on the
+release base (`services:SELECT: anonymous privilege has not been explicitly
+revoked`) and passes with this fix.
+
+### 2. Account-deletion scheduler could never authenticate (P1)
+
+`20260929102500` scheduled a `pg_net` POST with `Authorization: Bearer <raw secret>`,
+which is not a valid JWT, so every invocation was rejected with 401 and **no account
+deletion was ever processed**. The raw secret also travelled in a queued header on a
+table with row security disabled and `SELECT` granted to `PUBLIC`.
+
+Fixed with a dedicated Vault secret in `x-cron-secret`, validated by
+`account_deletion_cron_authorized()` — the same pattern the working Paystack
+reconcile schedule uses. The authorization RPC is revoked from client roles in a
+file that sorts after `998`'s blanket `GRANT`, which would otherwise reverse it.
+
+### 3. Browser-storage gate red, with no local counterpart (P2)
+
+`audit-browser-storage.mjs` runs in `avenize-chain-verification.yml` but had no
+local gate, so a local green covered strictly less than CI on that check. Two
+findings were false positives (`cookie` matched `cookie_consent`, the GDPR consent
+record, which holds no credential; narrowed to `cookie(?!_consent)`). One was real
+dead state: `Onboarding.tsx` read `avenize_oauth_pending`, which nothing writes —
+`AuthCallback` copies the provider name into user metadata, read first, and
+`lib/attribution.ts` purges the key on module load. Both audits now run locally.
+
+## Verification evidence (commit `90528b8c`)
+
+| Gate | Result |
+|---|---|
+| Migrations from empty DB | 493/493 clean |
+| Database suites | 61 passed / 0 failed |
+| Unit tests | 1659 passed |
+| Governance | 100% — RELEASE APPROVED (P0=0, P1=0) |
+| Local CI | 25 gates PASS; database gate BLOCKED on Docker (suites run directly) |
+| UX/Playwright | 42 passed, 34 skipped (auth-dependent, no Supabase env in sandbox) |
+| Pricing constitution | HOLDS |
+| Payment entrypoint audit | passed |
+| Public-surface audit | passes here, fails on base |
+
+Both new database suites carry a **negative control that was executed**: with the
+privilege restored the suite fails (`FAIL: anon still holds privileges:
+appointments:SELECT`), and with the fix it passes. Evidence under
+`.artifacts/local-ci/`.
+
+## Payment readiness verified without a charge
+
+- Pricing is server-derived: `subscription-management` reads `plan_price_cents`
+  (never a client amount), adds 7.5% VAT for NGN, and rejects a Paystack plan whose
+  `amount_cents` disagrees with Avenize pricing (409).
+- Cheapest live path: **starter monthly = NGN 15,000 + 7.5% VAT = NGN 16,125.**
+- Callback route is `/app/subscription?reference=…`, which exists as a guarded route.
+- The webhook verifies `x-paystack-signature` before any work, then independently
+  re-verifies the transaction with Paystack.
+- Duplicate delivery is idempotent: a processed `event_id` returns `duplicate`, and
+  `settle_verified_paystack_payment` returns `already_settled` on replay.
+- Settlement RPCs (`settle_verified_paystack_payment`,
+  `settle_verified_paddle_subscription`) are `service_role`-only.
+- A provider-confirmed failure can never activate an entitlement, and a successful
+  ledger row can never be downgraded.
+- `get_effective_business_entitlement` is fail-closed on `auth.uid()` membership.
+
+## CI is red for an account-level reason, not a code reason
+
+All 38 runs on this branch fail with `steps=0` in ~2–5 s — **before runner
+allocation**. This is the standing outage already documented in `AGENTS.md`
+(`docs/operations/CI_RUNNER_OUTAGE.md`): 500+ consecutive failures and 0 successes
+since 2026-09-09, including on `main` and on a stock `dependency-review` job. It
+cannot be fixed from the codebase. Local CI is the repo-designed substitute and is
+green above.
+
+## Owner authorization still required
+
+1. **GitHub Actions billing** — confirm the spending limit is not $0 and the quota
+   is not exhausted; confirm Actions is enabled at account level. Without this, CI
+   cannot produce independent evidence.
+2. **Production read-only inspection** — approve a restricted, read-only probe of
+   the live Supabase project, using a separate restricted credential supplied by
+   secret injection. Read-only access is not permission to run migrations.
+3. **Production deployment** — approve the exact migration set, backup reference,
+   maintenance window and rollback plan. Separate approval from (2).
+4. **Final real payment** — approve one specific amount, plan, test account and
+   payment method. Recommended: starter monthly, NGN 16,125 total, on a dedicated
+   controlled account. This is the last test, not an early one.
+
+No production DDL, DML, webhook replay, subscription change or entitlement change
+has been performed or is authorized by this report.
