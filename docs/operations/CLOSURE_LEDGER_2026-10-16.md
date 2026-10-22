@@ -2096,18 +2096,6 @@ CL-43 4/4), and restoring the fix passes.
   because a client that ignores a read error will misbehave the next time an
   RPC is unavailable. The client guards are required independently.
 
-### Release status — unchanged: **BLOCKED** (advertising **NO-GO**)
-
-This pass found and fixed real production defects; it did not unblock the
-release. The two hard blockers are unchanged and both are external:
-
-1. **`SUPABASE_DB_URL`** — to apply the reviewed migration set (CL-12).
-2. **A valid `GITHUB_TOKEN`** — to push and merge the local commits, including
-   this pass and the CL-12 apply path.
-
-Production writes are prohibited under the current freeze, so even with the
-credential the apply is a user-authorised step, not an autonomous one.
-
 ### CL-45 (P1) — the `copilot_messages` confidentiality fix cannot be certified by the evidence recorded for it
 
 The owner named `copilot_messages` confidentiality explicitly, so it must be
@@ -2233,3 +2221,47 @@ Until one of those exists, this item stays **P1 / not production-verified**, and
 the advertising gate keeps its NO-GO on it. Recording it as closed on the anon
 probe would be exactly the false-green the mandate forbids.
 
+### Release status — unchanged: **BLOCKED** (advertising **NO-GO**)
+
+This pass found and fixed real production defects; it did not unblock the
+release. The hard blockers are unchanged and all are external or policy:
+
+1. **`SUPABASE_DB_URL`** — to apply the reviewed migration set (CL-12). This
+   also clears CL-41/42/43's *trigger* (the absent RPCs), though not the client
+   guards, which are required independently.
+2. **A valid `GITHUB_TOKEN`** — to push and merge the local commits. The token
+   returns `401` (`api=401 repo=401`), so nothing in this pass is merged.
+3. **CL-45 (P1)** — the `copilot_messages` confidentiality fix has **no
+   discriminating live evidence**. It is implemented and tested (in-gate, 6/6,
+   with a negative control), but no credential-free probe can read a policy, so
+   its production posture is unverifiable read-only. Verifying it needs either a
+   service-role policy-posture RPC or a post-apply assertion with a real member
+   JWT. Until then it is not production-verified and the gate keeps its NO-GO.
+
+Production writes are prohibited under the current freeze, so even with the
+credential the apply is a user-authorised step, not an autonomous one.
+
+### Final local gate matrix for this pass
+
+`bash scripts/verify-local-ci.sh --with-db` (fresh `postgres:15`, real `psql`):
+**60 PASS / 0 FAIL / 1 BLOCKED**. The BLOCKED entry is `deno` not being
+installed locally, correctly reported as BLOCKED rather than PASS. `vitest run`
+**1606/1606** (182 files); `tsc -b` 0. Nothing above is merged or deployed.
+
+### What I would tell you to look at first
+
+The three things you named. Concretely:
+
+1. **Production database convergence** — not fixed and not claimable. Live is
+   **6 objects absent + 1 signature mismatch (`demand_funnel`) + 16 drifted
+   columns**; the apply is blocked on `SUPABASE_DB_URL`. CL-44 corrected the
+   count, which had been read as "6 absent objects".
+2. **The real customer experience** — I did not verify the deployed homepage,
+   onboarding or personalised homepages in this pass. The evidence available
+   read-only is the served bundle and the public routes; the authenticated
+   journeys cannot be exercised without a real member session. Treat as
+   unverified rather than done.
+3. **Payment and authentication proof** — unchanged. A successful test build is
+   still not proof a customer can sign in, pay, receive the entitlement and
+   return to the right place. CL-37/38 cover parts of the settlement path
+   locally; the end-to-end round trip remains unproven against production.
