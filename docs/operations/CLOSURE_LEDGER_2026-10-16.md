@@ -28,6 +28,7 @@ audit trail stays legible ‚Äî no evidence was rewritten.
 | CL-15 | Icon-only buttons without an accessible name (WCAG 4.1.2) | unchanged |
 | CL-15a | PR #478 (superseded) | unchanged |
 | CL-16 | Dependabot (#510, #464, #463) | unchanged |
+| CL-48 | `export-business-data` CORS preflight absent in the deployed artifact (2026-10-22 probe) | new; the addendum first used `CL-19`, which the closure table already assigns to the merged CORS fix. Closure table is canonical, so the addendum item is CL-48 |
 | CL-17 | Is the merged #513 actually live? | unchanged |
 
 | Old label (section) | New ID | Item |
@@ -2477,7 +2478,7 @@ Also: **35 of 36 edge functions are now DEPLOYED** (only `maxkb-knowledge`, the
 deliberately deferred optional integration, is absent). Payments and Email
 sections both PASS.
 
-### 2. CL-19 is NOT closed - it is MERGED, NOT DEPLOYED, and still live-broken
+### 2. CL-48 (a NEW finding) - CL-19 is merged but NOT deployed, and still live-broken
 
 The ledger records CL-19 as `IMPLEMENTED, TESTS PASS, MERGED (#522)`. Merged is
 not deployed. Direct HTTP evidence, today:
@@ -2496,7 +2497,7 @@ preflight never succeeds.
 
 | ID | Sev | Statement | State |
 |----|-----|-----------|-------|
-| CL-19 | P2 | `export-business-data` CORS preflight still absent in the **deployed** artifact, though fixed and merged in `origin/main` | **MERGED, NOT DEPLOYED** (was mislabelled MERGED-as-closed) |
+| CL-48 | P2 | `export-business-data` CORS preflight still absent in the **deployed** artifact, though fixed and merged in `origin/main` | **MERGED, NOT DEPLOYED** |
 
 Cleared only by redeploying the function, not by any migration:
 
