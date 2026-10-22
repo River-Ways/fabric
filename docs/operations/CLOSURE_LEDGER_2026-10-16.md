@@ -97,6 +97,7 @@ such as "negative control" and "re-confirmed" repeat an ID deliberately).
 | CL-42 | P2 | Security panel reports a read failure as "no activity" | IMPLEMENTED + TESTED (not merged/deployed) | `securityEvents.ts` returns `unavailable`; `SecuritySettings.tsx` honest empty state; `securityActivityHonesty.test.ts` 4/4 |
 | CL-43 | P2 | Reading an announcement raises an unactionable error | IMPLEMENTED + TESTED (not merged/deployed) | `Announcements.tsx` best-effort view count; `announcementViewTelemetry.test.ts` 4/4 + negative-tested 4/4 fail |
 | CL-44 | P2 | `demand_funnel` exists live under a different signature (not absent) | DIAGNOSED (not fixed) | 42501 vs PGRST202 discriminator + control; 8 param variants tried; folded into CL-12's corrected count |
+| CL-45 | P1 | The `copilot_messages` confidentiality fix has **no discriminating live evidence** — the recorded "anon read DENIED" proves the grant, not the policy, and reads identically with the defect present | IMPLEMENTED + TESTED locally; live status UNVERIFIABLE read-only | `db:43` 6/6 with a negative control that fails when the wide policy is restored; anon probe returns `42501` **both** with the fix and with the defect (grant denies first), so it cannot certify the item |
 
 ## Deployment re-verification (2026-10-16)
 
@@ -252,7 +253,14 @@ Dependency bumps. Not release-critical; reconcile separately.
   `/resources`, `/sitemap.xml`, `/robots.txt`); sitemap = 50 locs.
 - Metadata live: `/pricing` carries canonical + `og:title` + `twitter:card`.
 - **`copilot_messages` confidentiality (owner-named item):** anon read is
-  DENIED live (`42501 permission denied`). Not exposed.
+  DENIED live (`42501 permission denied`) — **but this probe does not
+  discriminate the fix** and must not be read as certification. `anon` holds no
+  table grant, so the grant denies before any policy is consulted: the probe
+  returns `42501` identically with the confidentiality policy in place and with
+  the business-wide defect restored (measured on postgres:15). The real exposure
+  is the `authenticated` role, which holds `SELECT` from the 998 blanket grant
+  and is gated only by the policy. Object-level probes cannot see a policy, so
+  the live posture of this item is **UNVERIFIABLE read-only** — see CL-45.
 - CI: every job still `runner_id=0`, `steps=0` → failure **before runner
   allocation** (CL-13 account-level outage), not a test result.
 
@@ -2099,3 +2107,114 @@ release. The two hard blockers are unchanged and both are external:
 
 Production writes are prohibited under the current freeze, so even with the
 credential the apply is a user-authorised step, not an autonomous one.
+
+### CL-45 (P1) — the `copilot_messages` confidentiality fix cannot be certified by the evidence recorded for it
+
+The owner named `copilot_messages` confidentiality explicitly, so it must be
+verifiable rather than asserted. It is not, and the recorded evidence is the
+reason: **the probe that was used cannot distinguish the fixed state from the
+broken one.**
+
+#### What the fix is, and that it works
+
+`zzzzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql` retires the
+business-wide read policy on `copilot_messages` and replaces it with a
+recipient-scoped one:
+
+```sql
+CREATE POLICY copilot_messages_recipient_select ON public.copilot_messages
+  FOR SELECT TO authenticated
+  USING (user_id = auth.uid());
+```
+
+`tests/database/43_copilot_read_confidentiality.sql` exercises it with three
+members of one business (owner, peer, manager) and **6/6 assertions pass**:
+
+```
+ok: the author reads their own copilot conversation
+ok: a colleague cannot read another member's copilot conversation
+ok: a colleague still reads their own copilot conversation
+ok: the Ask Avenize history query returns the caller's own rows
+ok: an owner cannot read a colleague's private copilot conversation
+ok: an uninvolved member sees no other member's copilot conversation
+```
+
+**Negative control — the reason the suite is trustworthy.** Restoring the
+business-wide policy and re-running fails at the second assertion:
+
+```
+ok:    the author reads their own copilot conversation
+ERROR: TEST FAIL: a colleague cannot read another member's copilot conversation
+       -- expected true, got f
+```
+
+So the fix is real and the test detects its absence. That part is solid.
+
+#### Why the recorded live evidence proves nothing
+
+The ledger recorded this item as verified because *"anon read is DENIED live
+(`42501 permission denied`)"*. That reading is not about the policy at all.
+Measured on postgres:15, with the **defect deliberately restored**:
+
+```
+SET ROLE anon; SELECT count(*) FROM public.copilot_messages;
+ERROR: permission denied for table copilot_messages
+```
+
+It returns `42501` **with the defect present**. The cause is the privilege
+layer, not the policy layer:
+
+```
+has_table_privilege('authenticated','public.copilot_messages','SELECT') = t
+has_table_privilege('anon',          'public.copilot_messages','SELECT') = f
+```
+
+`anon` holds no grant, so Postgres refuses the statement before any policy is
+consulted. The probe returns the same answer whether the confidentiality policy
+is in force or not — it certifies the **grant**, and the grant was never the
+defect.
+
+The role that actually matters is `authenticated`: it holds `SELECT` (from the
+998 blanket grant) and is gated by **the policy alone**. That is the role whose
+behaviour the fix changes, and it is the one the recorded probe did not test.
+
+#### The structural reason this happened
+
+A row-level policy is not a database object in the sense the verifiers
+understand. `verify_production_contract.py` and `verify_production_columns.py`
+probe objects and columns; both contain **zero** references to policies, RLS or
+`pg_policy` (grep-verified). Nothing in the live toolchain can observe a policy,
+and no RPC exposes one — the only migrations that reference `pg_policy` are the
+migrations themselves. So a policy-only change is **invisible to every live
+check the project has.**
+
+That is the finding, and it generalises: every other `*_read_confidentiality`
+and `*_tenant_guard` migration in this repository is in the same position.
+
+#### Status, stated precisely
+
+- **Implemented:** yes, in the chain, with a self-asserting guard that fails the
+  migration if a business-wide read policy survives.
+- **Tested:** yes — `db:43` 6/6, with a negative control.
+- **Deployed:** the file is part of the chain, so it ships with the CL-12 apply.
+- **Production verified: NO — unverifiable read-only.** No credential-free probe
+  can read a policy. The `authenticated` role cannot be assumed in a probe
+  without a real JWT for a member of a real business, and even then the result
+  would be indistinguishable from a legitimate empty read.
+
+#### What would make it verifiable
+
+1. A **SECURITY DEFINER RPC that reports policy posture** — e.g. returns, for a
+   named table, whether a business-wide `SELECT` policy exists — gated to the
+   service role or a Riverways admin. This is the only read-only way to observe
+   a policy, and it would make every `*_read_confidentiality` item verifiable
+   rather than asserted. Recommended, and it is a small, bounded addition.
+2. Or a **post-apply assertion** in the CL-12 apply procedure: run `db:43`
+   against production immediately after the chain applies, where the
+   `authenticated` role is available with a real member JWT. That verifies this
+   item at apply time rather than continuously.
+
+Until one of those exists, this item stays **P1 / not production-verified**, and
+the advertising gate keeps its NO-GO on it. Recording it as closed on the anon
+probe would be exactly the false-green the mandate forbids.
+
