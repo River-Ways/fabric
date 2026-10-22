@@ -44,14 +44,12 @@ build_valid_plan() {
 import hashlib, json, sys
 from pathlib import Path
 
+sys.path.insert(0, "scripts")
+from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS as repairs
+
 plan_out, approved_out = sys.argv[1], sys.argv[2]
 root = Path("supabase/migrations")
 approved = json.load(open("supabase/contract/convergence_plan.approved.json"))
-repairs = [
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
-]
 for m in repairs:
     approved["reviewed_apply_set"].append(m)
     approved["migration_sha256"][m] = hashlib.sha256((root / m).read_bytes()).hexdigest()
@@ -193,6 +191,26 @@ CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json
 expect_code "planner refuses an empty derived plan" 1 $?
 diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
   && ok "empty-plan refusal left the plan untouched" || bad "empty-plan refusal overwrote the plan"
+
+# 17. The generator must carry the forward security repairs even when the drift
+#     reports justify nothing. They are invisible to it by construction, so this
+#     is the property that stops a regenerated plan from silently dropping the
+#     privilege/entitlement/audit closures. Real target, real drift, non-empty
+#     derived set.
+printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":1},"drift":[{"kind":"function","name":"get_effective_business_entitlement","defined_in":"20260821170000_payment_entitlement_sync.sql"}]}' > "$TMP/placeholders/vr2.json"
+CONV_VERIFY="$TMP/placeholders/vr2.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+  CONV_OUT="$TMP/placeholders/out2.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
+expect_code "planner derives a non-empty plan from real drift" 0 $?
+python3 - "$TMP/placeholders/out2.json" <<'PY' && ok "planner carries the forward security repairs" || bad "planner dropped the forward security repairs"
+import json, sys
+sys.path.insert(0, "scripts")
+from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS as repairs
+plan = json.load(open(sys.argv[1]))
+reviewed = set(plan["reviewed_apply_set"])
+missing = [m for m in repairs if m not in reviewed]
+if missing:
+    print("missing repairs:", missing); raise SystemExit(1)
+PY
 
 echo
 echo "guards passed: $PASS | failed: $FAIL"

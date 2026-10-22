@@ -47,9 +47,36 @@ CT_INE = re.compile(r"create\s+table\s+if\s+not\s+exists\s+(?:public\.)?(\w+)", 
 
 RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2}
 
+# Single source of truth, shared with validate_convergence_plan.py. Duplicating
+# the list is what let the generator omit the repairs while the validator
+# refused them — the two disagreed and no regenerated plan could ever pass.
+try:
+    from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS
+except ImportError:  # pragma: no cover - script run outside scripts/
+    SECURITY_REPAIR_MIGRATIONS = (
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+    )
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
+
+
+def _rel(path: Path) -> str:
+    """Path relative to ROOT, or the path as-is when it lies outside ROOT.
+
+    The report paths are overridable by env var, and the guard tests point them
+    at a temp directory. A bare `relative_to` raises there, so the generator
+    crashed with a traceback and exit 1 — which the "empty plan" guard test
+    happened to read as a pass. Recording the path honestly is both correct and
+    what makes that test exercise the refusal it names.
+    """
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
 
 
 def migration_path(name: str) -> Path:
@@ -202,14 +229,29 @@ def build_plan() -> dict:
                 if "closure" in f.name and it["name"] in f.read_text(errors="ignore"):
                     closure_migrations.add(f.name)
 
+    # Forward repairs close a privilege-escalation, entitlement or
+    # audit-integrity defect. They are invisible to this generator by
+    # construction: `items` is built from what the drift reports observed, and a
+    # repair fixes code the drift never mentioned. Omitting them yields a plan
+    # that is internally consistent, hash-verifiable and missing the security
+    # work, so they are unioned in explicitly rather than derived.
+    forward_repairs = {m for m in SECURITY_REPAIR_MIGRATIONS if (MIGRATIONS / m).exists()}
+
+    # `derived` is what the reports justify; `reviewed` adds the repairs that no
+    # report can justify. The two are tracked separately because the empty-set
+    # refusal below must key on `derived`: unioning the repairs into the set
+    # tested there would make it permanently non-empty and silently mask stale
+    # or placeholder reports.
+    derived = replayable | repair_migrations | closure_migrations
+
     # The reviewed, ordered command: every migration that must be applied and
     # nothing else. Filename order IS dependency order for this chain.
-    reviewed = sorted(replayable | repair_migrations | closure_migrations)
+    reviewed = sorted(derived | forward_repairs)
 
     plan = {
         "generated_from": {
-            "verification_report": str(VERIFY.relative_to(ROOT)),
-            "column_drift_report": str(COLDRIFT.relative_to(ROOT)),
+            "verification_report": _rel(VERIFY),
+            "column_drift_report": _rel(COLDRIFT),
         },
         "summary": {
             "items": len(items),
@@ -222,6 +264,8 @@ def build_plan() -> dict:
             "reviewed_apply_migrations": len(reviewed),
         },
         "reviewed_apply_set": reviewed,
+        "derived_apply_set": sorted(derived),
+        "forward_repair_set": sorted(forward_repairs),
         "bounded_replay_set": sorted(replayable),
         "repair_migration_set": sorted(repair_migrations),
         "closure_migration_set": sorted(closure_migrations),
@@ -260,11 +304,13 @@ def main() -> int:
 
     plan = build_plan()
 
-    # Fail closed: an empty plan means "nothing to do", which cannot be
-    # distinguished from "the reports were empty/stale". Overwriting a reviewed
-    # plan with a degenerate one would delete the approved apply set and the
-    # operator would then apply nothing while believing convergence was done.
-    if not plan.get("reviewed_apply_set"):
+    # Fail closed: an empty derived plan means "nothing to do", which cannot be
+    # distinguished from "the reports were empty/stale". Keyed on `derived`, not
+    # `reviewed` — the forward repairs are always in `reviewed`, so testing that
+    # would make this guard permanently unreachable. Overwriting a reviewed plan
+    # with a degenerate one would delete the approved apply set and the operator
+    # would then apply nothing while believing convergence was done.
+    if not plan.get("derived_apply_set"):
         print("REFUSED: derived plan is empty — nothing to converge this run.", file=sys.stderr)
         print(f"Refusing to overwrite {OUT.name}; inspect the reports and plan manually.", file=sys.stderr)
         return 1
@@ -308,7 +354,7 @@ def main() -> int:
         for t in plan["targeted_repair_tables"]:
             print(f"  {t}")
     print()
-    print(f"written: {OUT.relative_to(ROOT)}")
+    print(f"written: {_rel(OUT)}")
     return 0
 
 
