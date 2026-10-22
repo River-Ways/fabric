@@ -89,7 +89,7 @@ such as "negative control" and "re-confirmed" repeat an ID deliberately).
 | CL-09 | P2 | Operational-truth/global-perspective closure plan (GP-01..GP-12) | CLOSED (docs) | PR #502 `58838f5`; queue, not proof ‚Äî see notes |
 | CL-10 | P2 | Inclusive discovery: whole-business SEO/AEO, honest platform claims | CLOSED | PR #508 `1fd0818`; discovery contract PASS (50 URLs); artifact 48/48 |
 | CL-11 | P1 | Confirm the intended commit is actually live via Cloudflare | CLOSED | Re-verified 2026-10-16: live `index-CEYPXjZy.js` + `index-G6C2hxn7.css` == a **calibrated** build of `main` @ `577049a1` (calibrated = `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` self-calibrated from the deployed bundle; without them the build hashes differently) |
-| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 ‚Äî reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL`. **Corrected count: 7 objects genuinely missing live (6 absent + 1 signature drift) + 16 drifted columns** ‚Äî see CL-40 addendum |
+| CL-12 | P1 | Production schema/RPC convergence | **BLOCKED** (safe path ready) | PR #512 ‚Äî reviewed 13-migration bounded set + fail-closed apply; rehearsal recovers all drift; needs `SUPABASE_DB_URL`. **Whole-contract re-probe 2026-10-22 (read-only): 97 objects missing, 2 signature drift, 16 column drift, 1 edge fn missing** ‚Äî the earlier "7 objects" figure was measured against the bounded apply set, not the full contract; see the Live convergence re-probe section |
 | CL-13 | P1 | CI scheduled-quota burn (account-level runner outage) | CLOSED (mitigation) | PR #509 `feb7d39`; burn 4.1/day (~360 min/mo); reintroduction guard negative-tested |
 | CL-15 | P1 | Icon-only buttons without an accessible name (WCAG 4.1.2) | CLOSED (verified live) | PR #513 squash-merged `577049a1`; scanner PASS, tsc 0, a11y suite 6/6; live serves `index-CEYPXjZy.js`, a calibrated build of `577049a1` (CL-11/CL-17) |
 | CL-15a | P2 | PR #478 (288-file branch, unrelated history) | CLOSED (not merged) | Superseded by #500/#501/#506/#508 + CL-15 |
@@ -780,6 +780,45 @@ property it means is *did dry-run touch the ledger*, so a ledger from an earlier
 real run could fail the guard. It now compares `sha256` before/after, which also
 catches modification of an existing ledger. Negative-tested by injecting a
 dry-run ledger write: fails with `ABSENT -> f1944b1a‚Ä¶`.
+
+## Live convergence re-probe (2026-10-22, read-only, no production writes)
+
+Re-measured against the live project with the publishable key extracted from the
+deployed bundle (`app.avenize.com/assets/index-CEYPXjZy.js` →
+`kgsgqvatyleetyquffya.supabase.co`). Read-only; the freeze holds.
+
+```
+Objects checked : 1214
+OK              : 1006
+Missing         :  97
+Drift           :   2   (signature)
+Unknown         : 109
+```
+
+`probe_convergence_state.py`: `drift present: missing=97 signature_drift=2
+column_drift=16 edge_missing=1`.
+
+**This corrects the CL-12 headline count, which is now stale in the optimistic
+direction.** The ledger's earlier "7 objects genuinely missing (6 absent + 1
+signature drift) + 16 drifted columns" was measured against a *bounded apply
+set*; measured against the whole contract the live database is missing **97
+objects**. Both numbers can be true — the bounded set was chosen to fix what
+breaks the core journeys — but the release-facing figure must be the whole
+contract, because "applies cleanly" is not "converged".
+
+- **Signature drift (2):** `record_financial_audit` (CL-46, live `p_action` vs
+  repo `p_event_type`) and `save_meeting_decision` (live 3-arg vs repo 4-arg).
+  Both already have guarded closure migrations; both remain unapplied.
+- **Edge functions:** 35 DEPLOYED, 1 MISSING (`maxkb-knowledge`, CL-04, optional
+  by design). `export-business-data` is DEPLOYED but
+  **BROWSER-UNREACHABLE** — `OPTIONS` → 405, no CORS preflight, which is CL-19/20
+  reproduced on the live host. So the export boundary is still PARTIAL (CL-21).
+- **Columns:** 16 drifted, consistent with the earlier measurement.
+
+Nothing here is a new defect; it is the same defect set measured against the
+full contract instead of the bounded subset. It is recorded because the owner
+named production convergence as the first thing to watch, and because the
+honest number is larger than the one currently in the CL-12 row.
 
 ## Release status ‚Äî BLOCKED (advertising NO-GO)
 
