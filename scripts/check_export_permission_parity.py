@@ -13,7 +13,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PERMISSIONS_FILE = ROOT / "src" / "lib" / "permissions.ts"
-MIGRATION_FILE = ROOT / "supabase" / "migrations" / "20261017150000_export_authorization_closure.sql"
+MIGRATIONS_DIR = ROOT / "supabase" / "migrations"
+
+# The two-argument overload used to live in a timestamp-named file
+# (20261017150000_export_authorization_closure.sql). It was later renamed to a
+# zzz-prefixed file so it applies last, which silently broke this gate with a
+# FileNotFoundError: the check stopped running while still looking wired up.
+# Resolve the definition by content instead of by filename, and take the last
+# match in apply order so a later override wins.
+EXPORT_FN_RE = re.compile(
+    r"CREATE OR REPLACE FUNCTION public\.can_export_scoped_data\(\s*p_business_id uuid,\s*p_entity_type text\s*\).*?AS \$function\$(.*?)\$function\$;",
+    re.S,
+)
 
 ROLES = ("owner", "admin", "manager", "team_lead", "staff")
 ENTITY_MODULE = {
@@ -36,7 +47,18 @@ def fail(message: str) -> None:
 
 def main() -> int:
     permissions_text = PERMISSIONS_FILE.read_text(encoding="utf-8")
-    migration_text = MIGRATION_FILE.read_text(encoding="utf-8")
+
+    # Apply order: sort by filename, which is how the migrations runner applies
+    # them. The last definition of the function wins.
+    sql_match = None
+    sql_source = None
+    for migration_file in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        found = EXPORT_FN_RE.search(migration_file.read_text(encoding="utf-8"))
+        if found:
+            sql_match, sql_source = found, migration_file.name
+    if not sql_match:
+        fail("could not locate two-argument can_export_scoped_data function in any migration")
+    sql_body = sql_match.group(1)
 
     matrix_match = re.search(r"const PERMISSIONS: PermissionMatrix = \{(.*?)^\}", permissions_text, re.S | re.M)
     if not matrix_match:
@@ -52,15 +74,6 @@ def main() -> int:
         for module_match in re.finditer(r"(\w+):\s*\[([^\]]*)\]", role_match.group(1)):
             modules[module_match.group(1)] = set(re.findall(r"'([a-z_]+)'", module_match.group(2)))
         matrix[role] = modules
-
-    sql_match = re.search(
-        r"CREATE OR REPLACE FUNCTION public\.can_export_scoped_data\(\s*p_business_id uuid,\s*p_entity_type text\s*\).*?AS \$function\$(.*?)\$function\$;",
-        migration_text,
-        re.S,
-    )
-    if not sql_match:
-        fail("could not locate two-argument can_export_scoped_data function")
-    sql_body = sql_match.group(1)
 
     sql_allow: dict[str, set[str]] = {}
     for case_match in re.finditer(
@@ -102,7 +115,11 @@ def main() -> int:
             print(f"FAIL: {error}")
         return 1
 
-    print(f"PASS: {len(ENTITY_MODULE)} export entity mappings match canonical canExport() across {len(ROLES)} roles ({len(ENTITY_MODULE) * len(ROLES)} role/entity cases).")
+    print(
+        f"PASS: {len(ENTITY_MODULE)} export entity mappings match canonical canExport() "
+        f"across {len(ROLES)} roles ({len(ENTITY_MODULE) * len(ROLES)} role/entity cases); "
+        f"SQL read from {sql_source}."
+    )
     return 0
 
 

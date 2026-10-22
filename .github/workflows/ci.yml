@@ -397,10 +397,12 @@ jobs:
       # running every file in one session produces failures that are artifacts
       # of ordering. 10-13 pass alone and fail in sequence; they pass here.
       #
-      # The 7 suites in LEGACY_STALE are skipped with evidence, not silenced.
-      # Each was verified to fail identically on base 889a8808 and on HEAD, so
-      # none is a branch-introduced regression; they target a schema generation
-      # that no longer exists. See RELEASE_MANIFEST.md §4.5.
+      # The 3 RETIRED skeletons and the 44 certification instrument are always
+      # excluded and always printed by name. 01/02/03 were committed in base
+      # 889a8808 and never ran (literal 'business_a' into uuid columns;
+      # invoices.number/amount do not exist); their coverage is carried by the
+      # modern suites. 44 needs a real settled payment, not a fresh database.
+      # See AGENTS.md "Suite classification".
       - name: All database suites, isolated per suite
         env:
           PGHOST: localhost

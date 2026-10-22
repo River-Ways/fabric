@@ -18,7 +18,7 @@
 #
 # Usage:
 #   bash scripts/run_db_suites.sh                 # run everything
-#   bash scripts/run_db_suites.sh --exclude-legacy # skip RETIRED + INSTRUMENTS
+#   bash scripts/run_db_suites.sh --exclude-legacy # no-op; always excluded now
 #   bash scripts/run_db_suites.sh 39 43           # run specific suites by prefix
 set -u
 cd "$(dirname "$0")/.."
@@ -32,6 +32,9 @@ EXCLUDE=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    # Retained for compatibility: RETIRED/INSTRUMENTS are now always excluded,
+    # so this flag no longer changes the outcome. CI and verify-local-ci still
+    # pass it; removing the flag would break them for no benefit.
     --exclude-legacy) EXCLUDE_LEGACY=1 ;;
     --exclude) shift; EXCLUDE+=("${1:-}") ;;
     *) SELECT+=("$1") ;;
