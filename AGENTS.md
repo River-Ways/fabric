@@ -6583,3 +6583,72 @@ CI selects ~19 SQL suites by name in `.github/workflows/ci.yml`. Running
   either branch), `44` is a template with `:vars` left unsubstituted.
 - `39` is worth knowing: it encodes an **intended** control that production does
   not currently satisfy — `service_role` cannot execute the platform_ops RPCs.
+
+## Session (2026-10-22): pre-ads closure continuation — three CI/onboarding defects
+
+Resumed from the saved checkpoint on `verify/pre-ads-closure`. Nine local
+commits now sit on top of `889a880` (the shallow-clone boundary); the remote is
+unreachable (`GITHUB_TOKEN` 401), so `/workspace/preserved/` holds the portable
+artifact: nine patches plus a bundle, and a restore check that compares the
+**tree**, not SHAs (`git am` rewrites them).
+
+### Defects found and fixed
+
+- **Signup → wizard name loss.** `Signup.tsx` puts the workspace name in user
+  metadata; `Onboarding.tsx` initialized `businessName` to `''` and never read
+  it, so the person who just typed it was asked again. Now reads
+  `user_metadata.business_name`, trimmed.
+- **Pending records survived sign-out.** `avenize_pending_verification` and
+  `avenize_pending_invite` are account-scoped, but nothing cleared them on
+  sign-out. Both now clear inside `clearLocalSession()`, the shared teardown
+  that `signOut()` and `signOutAllDevices()` already funnel through.
+- **Constitution manifests were stale.** The `governance` job regenerates then
+  `git diff --exit-code`, so stale artifacts fail it. On a pristine `889a880`
+  the regenerated diff is 6 files (rpc-manifest 622 → 652 functions,
+  schema-manifest 541 → 543 tables). Regenerated; the generator is deterministic.
+
+### Two gates that existed but never ran
+
+`validate_convergence_plan.py` and `test_convergence_guards.sh` were listed in
+`schema-drift.yml` path filters while **no job executed them** — the fail-closed
+convergence path had zero CI coverage. Added a `convergence-plan-guards` job.
+
+### The approved convergence plan is stale, and now says so
+
+`convergence_plan.approved.json` omits every forward security repair
+(`*_function_privilege_closure`, `*_payment_entitlement_schema_closure`,
+`*_financial_audit_sink_definition`, `20261020120000_platform_ops_...`). This is
+structural: `plan_migration_convergence.py` builds `reviewed_apply_set` **only**
+from production drift reports, so a repair for code the drift never mentions
+cannot enter the set. The plan is internally consistent and hash-pinned while
+being incomplete. The validator now exits **11** when a security-critical repair
+is absent, and the apply path inherits the refusal. Applying the 13-migration
+set as-is would deploy schema repairs while skipping the privilege and payment
+closures. **Do not regenerate the plan to make the gate pass** — it stays red
+until rebuilt from a reviewed source state and re-approved.
+
+### Gate plumbing lessons (reusable)
+
+- `git apply --check` against a whole patch series reports a **false failure**
+  (each patch applies against its predecessor's tree). Use `git am` in order and
+  compare `HEAD^{tree}`.
+- A nested heredoc whose delimiter matches an inner one silently mangles the
+  outer script. Write the patcher to a file instead of nesting.
+- Sandbox Postgres: `psql -U postgres` fails peer auth as `openhands`; use
+  `-h /var/run/postgresql -U openhands`, and for the concurrency suite
+  `PSQL="psql -h /var/run/postgresql -U openhands"`. A failure from this is an
+  infra artifact, not a code defect.
+- A CI job that regenerates an artifact must be matched by a committed artifact
+  that is already current — otherwise the job is red for reasons unrelated to
+  the change under review.
+
+### Verified at this tip (`d1dd894`)
+
+tsc 0 · vitest 1638/1638 (185 files) · vite build PASS · migrations 482/482 from
+empty · CI database suites 24/24 + concurrency suite PASS · function-privilege
+closure 238 declared denies hold (745 inspected) · convergence guards 23/23 ·
+governance contracts/meta/security PASS · schema-drift PASS · design/pricing/
+shadowed-repair/test-discovery/dead-ui/a11y/unchecked/silent-catch all PASS ·
+contract manifest deterministic.
+
+Every fix carries a negative control: its tests fail against the pre-fix code.
