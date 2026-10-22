@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { hasPlatformAdminAuthorization } from '../_shared/platform-billing-authorization.ts'
+import { planChargeTotalCents } from '../_shared/paymentsCore.ts'
 
 const cors={ 'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS' }
 const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s,headers:cors})
@@ -7,9 +8,14 @@ const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s,headers:c
 type Currency='NGN'|'USD'
 type Cycle='monthly'|'yearly'
 
+// The mapping amount must equal the total checkout charges for that plan, which
+// is the VAT-inclusive price for NGN and the bare price for USD. Deriving it
+// here with the shared helper keeps the catalogue and checkout in lock-step.
 function amountFor(tier:any,currency:Currency,cycle:Cycle){
-  if(currency==='USD') return Number(cycle==='monthly'?tier.usd_monthly_cents:tier.usd_yearly_cents)
-  return Number(cycle==='monthly'?tier.founding_monthly_cents:tier.founding_yearly_cents)
+  const base = currency==='USD'
+    ? Number(cycle==='monthly'?tier.usd_monthly_cents:tier.usd_yearly_cents)
+    : Number(cycle==='monthly'?tier.founding_monthly_cents:tier.founding_yearly_cents)
+  return planChargeTotalCents(base, currency)
 }
 
 function intervalFor(cycle:Cycle){ return cycle==='monthly'?'monthly':'annually' }
