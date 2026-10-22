@@ -8,8 +8,8 @@ No paid advertising until the single real-money payment test passes.
 | Field | Value |
 |---|---|
 | Branch | `reconcile/pre-ads-final-certification` |
-| Commit | `90528b8c3dee13478b2a10b3b12b6fa21b431ddb` |
-| Tree | `6266a26bfc760014140c53235e7423e3e7379e0a` |
+| Commit | `71537ec86ab653e63f9b62e744f1b56839f6437c` |
+| Tree | `ec9ac96c2b64daec68b3e7b048982f35a039efba` |
 | Migrations | 493 |
 | Migration inventory sha256 | `3f625e8a88f807e04cd7f2d856d3e7113ad6e8a415423650f881fa92bb8ec325` |
 | Lineage | `release/pre-ads-final-certification` @ `a31bba7b`, 71 commits ahead of PR #591 |
@@ -65,7 +65,7 @@ dead state: `Onboarding.tsx` read `avenize_oauth_pending`, which nothing writes 
 `AuthCallback` copies the provider name into user metadata, read first, and
 `lib/attribution.ts` purges the key on module load. Both audits now run locally.
 
-## Verification evidence (commit `90528b8c`)
+## Verification evidence (commit `71537ec8`)
 
 | Gate | Result |
 |---|---|
