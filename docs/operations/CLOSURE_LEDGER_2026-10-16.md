@@ -784,6 +784,27 @@ What keeps the gate closed (all require live evidence, not local checks):
   indeterminate outcome, but cannot establish *historical* production state.
   That needs live reconciliation.
 
+**Addendum 2026-10-22 — CL-47 changes the apply's status, not the gate's.**
+The reviewed apply set was **not safe to apply** and that was not previously
+known: `zzzaaa_demand_capture.sql`, its first file, aborted on the production
+shape with `function name "demand_funnel" is not unique` (CL-47). A fresh
+database hides it, which is why 486/486 local applies never showed it. It is now
+fixed and **rehearsed end to end against production-equivalent drift, including
+the two hazards that only an upgrade exhibits** — with the pre-fix run as the
+negative control. So CL-12 moves from "blocked, correctness unproven" to
+**"blocked, correctness now rehearsed"**. The gate stays NO-GO, because
+rehearsal is not application: production still carries the drift.
+
+The live gap also re-measured **larger** than the figure above (8 objects): it is
+now **15 missing objects + 1 signature drift + 16 drifted columns**. The extra
+nine include `settle_verified_paystack_payment`,
+`settle_verified_paddle_subscription` and `apply_verified_paddle_lifecycle`,
+which four deployed edge functions call. The payment consequence is fail-closed
+rather than silent-success — the webhook marks the event failed and returns
+`503`, so nothing is granted on an unsettled payment — but a charged customer
+granted nothing is still a launch blocker, and it is one more reason CL-12 is
+the highest-value action available.
+
 **Addendum 2026-10-21.** CL-37 raises the stakes on the apply rather than
 lowering them: the code half of the payment‚Üíentitlement journey is now closed
 and covered, but the closures are `zzzz‚Ä¶` migrations, so **production still
