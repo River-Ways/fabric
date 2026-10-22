@@ -90,6 +90,17 @@ else
   cat /tmp/avenize-column-check.txt | tail -40; fail "Database columns" "column drift — see supabase/contract/column_drift_report.json"
 fi
 
+# A policy is not an object. Neither verifier above can see one, so a change
+# that only alters a row-level policy is invisible to them — which is how the
+# copilot_messages item was recorded as certified on an anon probe that reads
+# the same with the defect present. Ask the database for its posture directly.
+python3 scripts/verify_confidentiality_posture.py > /tmp/avenize-posture-check.txt 2>&1
+case $? in
+  0) pass "Confidentiality" "recipient/channel-scoped policies match the declared contract" ;;
+  1) cat /tmp/avenize-posture-check.txt | tail -30; fail "Confidentiality" "a confidentiality policy has been relaxed — see the violations above" ;;
+  *) cat /tmp/avenize-posture-check.txt | tail -10; warn "Confidentiality" "posture not confirmable — see the reason above" ;;
+esac
+
 # --- Client-critical workflow chain ---
 for table in businesses staff contacts deals tasks projects meetings meeting_captures lead_requests quotes sales_orders events invoices payments; do
   probe_table "Client workflow" "$table"

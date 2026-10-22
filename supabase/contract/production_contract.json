@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 653,
+    "functions": 655,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4811,7 +4811,7 @@
     {
       "kind": "function",
       "name": "avenize_create_audit_event",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5615,6 +5615,17 @@
     },
     {
       "kind": "function",
+      "name": "confidentiality_posture",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_confidentiality_posture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "confirm_plan_payment",
       "defined_in": "20260822125000_manual_payment_flow.sql",
       "repairable": false,
@@ -6199,6 +6210,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "deactivate_org_unit",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_unit_id uuid, p_unit_type text"
       ]
     },
     {
@@ -9320,12 +9342,12 @@
     {
       "kind": "function",
       "name": "record_financial_audit",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_action text, p_extra jsonb, p_before jsonb, p_after jsonb"
+        "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
       ]
     },
     {
@@ -12026,6 +12048,9 @@
     "compute_ebitda": [
       "p_business_id uuid, p_period_start date, p_period_end date"
     ],
+    "confidentiality_posture": [
+      ""
+    ],
     "confirm_plan_payment": [
       "p_reference text"
     ],
@@ -12189,6 +12214,9 @@
     ],
     "db_schema_version": [
       ""
+    ],
+    "deactivate_org_unit": [
+      "p_unit_id uuid, p_unit_type text"
     ],
     "deactivate_staff": [
       "p_staff_id uuid, p_reason text"
@@ -13051,7 +13079,7 @@
       "p_business_id uuid, p_source text, p_medium text, p_campaign text, p_content_url text, p_referrer text, p_landing_path text, p_entity_type text, p_entity_id uuid"
     ],
     "record_financial_audit": [
-      "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_action text, p_extra jsonb, p_before jsonb, p_after jsonb"
+      "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
     ],
     "record_heartbeat": [
       "p_heartbeat_id uuid"
@@ -14046,6 +14074,7 @@
       "current_business_health",
       "current_metrics",
       "data_quality_findings",
+      "deactivate_org_unit",
       "decide_human_decision",
       "decide_timesheet",
       "decisions_feed",

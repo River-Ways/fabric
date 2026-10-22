@@ -34,6 +34,7 @@ MODE_SUBSETS = {
         "edge.functions", "edge.source.integrity", "supabase.manifests",
         "platform.observability", "money.pricing.constitution",
         "ux.no_dead_ui", "ux.accessible_button_names", "tests.discoverable",
+        "tests.local_ci_parity",
     },
     "security": {
         "security.secrets", "security.dependency", "supabase.drift",

@@ -256,6 +256,25 @@ def check_test_discovery() -> CheckResult:
     return CheckResult("PASS")
 
 
+def check_local_ci_parity() -> CheckResult:
+    """The local runner must not silently cover fewer DB suites than CI (P1).
+
+    `scripts/verify-local-ci.sh` is the zero-cost verification path while the
+    Actions allowance is exhausted, and its result is compared against CI. That
+    comparison is only valid if both run the same database suites. Three payment
+    suites were in ci.yml's database-tests job but absent from the local runner,
+    so `--with-db` printed "0 FAIL" while never executing them. A local green
+    that covers less than CI cannot be trusted.
+    """
+    script = ROOT / "scripts/check_local_ci_parity.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"missing": "check_local_ci_parity.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unaccounted": out[-600:]})
+    return CheckResult("PASS")
+
+
 def check_typescript() -> CheckResult:
     code, out = _run(["npx", "tsc", "-b", "--noEmit"], timeout=420)
     if code == 127:
@@ -667,6 +686,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_test_discovery,
         "summary": "Every explicit CI test path is actually discoverable by its runner",
+    },
+    "tests.local_ci_parity": {
+        "layer": "developer",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_local_ci_parity,
+        "summary": "The zero-cost local runner covers every database suite CI runs",
     },
     "types.clean": {
         "layer": "developer",

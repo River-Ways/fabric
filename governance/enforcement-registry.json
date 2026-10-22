@@ -205,6 +205,16 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "developer",
+      "requirement": "The zero-cost local runner covers every database suite CI runs",
+      "rule_id": "tests.local_ci_parity",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_local_ci_parity",
+      "verification": "avenize_governance.py:tests.local_ci_parity"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "developer",
       "requirement": "TypeScript compiles with zero errors",
       "rule_id": "types.clean",
       "severity": "P1",

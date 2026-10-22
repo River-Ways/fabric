@@ -129,10 +129,12 @@ run_gate "anti-slop"            "anti-slop"            npm run avenize:anti-slop
 run_gate "design skill stack"   "design-skill-stack"   npm run avenize:design:skill-stack
 run_gate "agent harness"        "agent-harness"        node scripts/agent-harness-gate.mjs
 run_gate "ci burn budget"       "ci-burn"              node scripts/check-ci-burn-budget.mjs
+run_gate "local CI parity"      "local-ci-parity"      python3 scripts/check_local_ci_parity.py
 run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+run_gate "closure ledger ids"   "closure-ledger-ids"   npm run avenize:closure-ledger
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
@@ -184,11 +186,27 @@ if [ "$WITH_DB" = "1" ]; then
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
       # Same runner CI uses, so local and CI coverage cannot drift apart again.
       # Previously this enumerated 33 suites by name while CI enumerated 25;
-      # both lists silently excluded suites that were added later.
-      run_gate "db:all-suites-isolated" "db-all-suites" \
-        bash scripts/run_db_suites.sh --exclude-legacy
+      # both lists silently excluded suites that were added later. The runner
+      # now discovers suites by glob, so a suite added later is covered without
+      # editing this file.
+      #
+      # --pre-payment defers the payment suites as a group. They are named
+      # explicitly rather than dropped, so the deferral is visible in the
+      # summary instead of silently shrinking the run.
       if [ "$EXCLUDE_PAYMENT" = "1" ]; then
+        run_gate "db:all-suites-isolated" "db-all-suites" \
+          bash scripts/run_db_suites.sh --exclude-legacy \
+            --exclude 06_payment_e2e_closeout \
+            --exclude 07_paystack_atomic_settlement \
+            --exclude 08_invoice_payment_constraint_alignment \
+            --exclude 42_paddle_atomic_settlement
         skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:07_paystack_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:08_invoice_payment_constraint_alignment" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:42_paddle_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
+      else
+        run_gate "db:all-suites-isolated" "db-all-suites" \
+          bash scripts/run_db_suites.sh --exclude-legacy
       fi
 
       # Keep focused regressions in the same zero-cost local database gate.

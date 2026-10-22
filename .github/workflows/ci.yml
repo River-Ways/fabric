@@ -172,6 +172,31 @@ jobs:
       - run: npm run test:ui-contract
         name: Protect Saturday-approved taskbar interface
 
+  closure-ledger:
+    name: Closure Ledger IDs
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - run: node scripts/check-closure-ledger-ids.mjs
+        name: Reject CL-ID collisions in the closure ledger
+      # Cheap guard (no npm ci, no DB): the zero-cost local runner must not
+      # silently cover fewer database suites than this workflow does, or a local
+      # "0 FAIL" cannot be compared to CI.
+      - run: python3 scripts/check_local_ci_parity.py
+        name: Require local CI parity with the database suites CI runs
+      # check_local_ci_parity compares CI against the local runner, so a suite
+      # invoked by NEITHER is invisible to it. That blind spot let
+      # 14_operational_business_graph_e2e — the only suite exercising
+      # create_invoice() end-to-end — sit unwired while a P1 NULL-contract
+      # defect (FinanceNigeria.tsx's create_invoice call) shipped through a
+      # 66-gate local matrix and a green CI. Discovery starts from the
+      # filesystem, not from either list.
+      - run: python3 scripts/discover_database_suites.py
+        name: Every database suite must be invoked or recorded
+
   localization-gate:
     name: Localization Catalog Gate
     runs-on: ubuntu-22.04
@@ -314,6 +339,28 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/08_security_event_isolation.sql
 
+      # The only suite that exercises create_invoice() end-to-end. It was
+      # invoked by nothing, which is how the P1 NULL-contract defect in the
+      # injected tenant guard (create_invoice with p_business_id => NULL, the
+      # call FinanceNigeria.tsx makes) reached production through a green CI.
+      # scripts/discover_database_suites.py now fails the build if any suite on
+      # disk is invoked by nothing, so this cannot silently regress.
+      - name: Operational business graph E2E (invoice journey + scheduler path)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/14_operational_business_graph_e2e.sql
+
+      - name: Tenant RPC authorization (NULL-contract guard regression)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+
+      - name: Copilot message confidentiality (colleague conversations)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_copilot_read_confidentiality.sql
+
+      - name: Platform activity emitter security (payload sanitizer)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_platform_activity_emitter_security.sql
+
       # Runtime-only defect class: plpgsql resolves a record field at execution
       # time, so a trigger naming a column absent from its own table type-checks
       # and applies cleanly, then aborts every write to that table. This suite
@@ -410,6 +457,39 @@ jobs:
           PGPASSWORD: postgres
           TEMPLATE: avz_ci_template
         run: bash scripts/run_db_suites.sh --exclude-legacy
+      # The whole-chain EXECUTE end state. 998_create_all_missing_tables.sql
+      # runs last lexically ('9' > '2') and blanket-GRANTs EXECUTE to
+      # authenticated, reversing earlier deliberate REVOKEs. That is invisible
+      # per-migration and only appears on a full replay - which is exactly what
+      # this job does. Fails on the 52 leaked functions, and also fails if an
+      # over-broad closure breaks a required public/authenticated flow.
+      - name: Privileged function exposure closure
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_privileged_function_exposure_closure.sql
+
+      # A paying customer must actually receive access. The
+      # subscription-activation trigger inserts the plan-level entitlement row;
+      # a stray `feature TEXT NOT NULL` from 998's shadow definition made that
+      # insert abort with 23502, so checkout succeeded and access was never
+      # granted. This writes through the real trigger and asserts the outcome.
+      - name: Subscription activation grants entitlement
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_subscription_entitlement_activation.sql
+
+      # The whole money journey in one place. Three separate defects (a missing
+      # payments.idempotency_key, a missing record_financial_audit, and a stray
+      # NOT NULL on business_entitlements.feature) each broke a different stage,
+      # so a customer could be charged and receive no access. This drives the
+      # real settlement path and asserts ledger + entitlement + idempotent replay.
+      - name: Verified payment reaches entitlement
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_verified_payment_entitlement_journey.sql
 
   edge-functions:
     name: Edge Functions Type Check
@@ -460,7 +540,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, closure-ledger, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020

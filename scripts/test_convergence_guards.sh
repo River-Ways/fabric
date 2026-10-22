@@ -66,8 +66,13 @@ from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS as repairs
 plan_out, approved_out = sys.argv[1], sys.argv[2]
 root = Path("supabase/migrations")
 approved = json.load(open("supabase/contract/convergence_plan.approved.json"))
+# The committed snapshot may already carry some repairs (it is reviewed against a
+# specific source state), so append only the ones it lacks. Appending blindly
+# would duplicate an entry and make the fixture fail with exit 4, which is a
+# validator rule about duplicates rather than anything this fixture is testing.
 for m in repairs:
-    approved["reviewed_apply_set"].append(m)
+    if m not in approved["reviewed_apply_set"]:
+        approved["reviewed_apply_set"].append(m)
     approved["migration_sha256"][m] = hashlib.sha256((root / m).read_bytes()).hexdigest()
 json.dump(approved, open(approved_out, "w"))
 json.dump({"reviewed_apply_set": approved["reviewed_apply_set"]}, open(plan_out, "w"))
@@ -177,10 +182,19 @@ expect_refusal "no backup acknowledgement" 3 $rc "$out"
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
 
 # 14. dry-run is read-only and exits 0
+# Compare before/after rather than asserting absence. A ledger left by an earlier
+# real run is legitimate state, so an existence check would make this guard pass
+# or fail based on what ran earlier in the session instead of on dry-run's
+# behaviour. Comparing hashes is also strictly stronger: it catches modification
+# of an existing ledger, not only creation of a new one.
+LEDGER=supabase/convergence_apply_ledger.txt
+ledger_state() { [ -f "$LEDGER" ] && sha256sum "$LEDGER" | cut -d' ' -f1 || echo ABSENT; }
+before=$(ledger_state)
 out=$(PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
 expect_code "dry run" 0 $rc
 printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || bad "dry run message missing"
-[ -f supabase/convergence_apply_ledger.txt ] && bad "dry run wrote a ledger" || ok "dry run wrote no ledger"
+after=$(ledger_state)
+[ "$before" = "$after" ] && ok "dry run left the ledger untouched ($after)" || bad "dry run modified the ledger ($before -> $after)"
 
 # 14b. the apply path itself refuses a stale plan
 out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$PWD/supabase/contract/convergence_plan.json" APPROVED_FILE="$PWD/supabase/contract/convergence_plan.approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
@@ -228,6 +242,40 @@ missing = [m for m in repairs if m not in reviewed]
 if missing:
     print("missing repairs:", missing); raise SystemExit(1)
 PY
+
+echo
+echo "-- planner: closure selection covers missing FUNCTIONS, not just signature drift --"
+
+# 17. CL-26 regression. The storage half of the export boundary lives in
+# `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql`, which
+# references the MISSING function `can_export_business_data` and is not itself a
+# probed object. When the closure rule matched SIGNATURE_DRIFT only, that file
+# was never selected: the reviewed set restored the data_exports table gate but
+# left the storage.objects export policy absent, and
+# tests/database/30_export_authorization.sql failed (exit 3) on a
+# production-equivalent database. Verified here so the rule cannot regress.
+python3 - <<'PY'
+import json, sys
+from pathlib import Path
+plan = json.loads(Path("supabase/contract/convergence_plan.json").read_text())
+sel = set(plan["reviewed_apply_set"])
+need = "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql"
+targets = plan["summary"].get("closure_targets", [])
+sys.exit(0 if (need in sel and "can_export_business_data" in targets) else 1)
+PY
+expect_code "storage export closure is selected for a missing function" 0 $?
+
+python3 - <<'PY'
+import json, sys
+from pathlib import Path
+# The rule must stay function-scoped: `business_branding` is a drifted TABLE and
+# also appears in two unrelated closure files, which must NOT be pulled in.
+plan = json.loads(Path("supabase/contract/convergence_plan.json").read_text())
+sel = set(plan["reviewed_apply_set"])
+bad = {"zz_rpc_tenant_guards_closure.sql", "zz_rpc_role_authorization_closure.sql"}
+sys.exit(0 if not (bad & sel) else 1)
+PY
+expect_code "closure rule does not over-reach on drifted table names" 0 $?
 
 echo
 echo "guards passed: $PASS | failed: $FAIL"

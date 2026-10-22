@@ -51,9 +51,16 @@ SELECT tests.activity_assert_true(
 );
 
 -- The assertions run after SET LOCAL ROLE authenticated, so that role needs
--- USAGE on this schema and EXECUTE on the helpers. They are deliberately NOT
--- SECURITY DEFINER: a definer helper would execute emit_platform_activity as
--- the owner and the authorization test would pass without proving anything.
+-- USAGE on this schema and EXECUTE on the helpers. Without this the suite fails
+-- at its first in-role assertion with "permission denied for schema tests" — a
+-- harness defect that looks exactly like the security regression the suite
+-- exists to catch, which is the worst possible failure mode for a security
+-- suite. The grants MUST precede the role switch: only the schema owner can
+-- grant them.
+--
+-- The helpers are deliberately NOT SECURITY DEFINER: a definer helper would
+-- execute emit_platform_activity as the owner and the authorization test would
+-- pass without proving anything.
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON FUNCTION tests.activity_assert_true(boolean, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION tests.activity_assert_denied(uuid) TO authenticated;
