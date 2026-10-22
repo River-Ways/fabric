@@ -8,8 +8,9 @@ No paid advertising until the single real-money payment test passes.
 | Field | Value |
 |---|---|
 | Branch | `reconcile/pre-ads-final-certification` |
-| Commit | `71537ec86ab653e63f9b62e744f1b56839f6437c` |
-| Tree | `ec9ac96c2b64daec68b3e7b048982f35a039efba` |
+| Verified commit | `71537ec8` (all gates below ran at this SHA) |
+| Branch head | `origin/reconcile/pre-ads-final-certification` — see PR #594 |
+| Verified tree | `ec9ac96c2b64daec68b3e7b048982f35a039efba` |
 | Migrations | 493 |
 | Migration inventory sha256 | `3f625e8a88f807e04cd7f2d856d3e7113ad6e8a415423650f881fa92bb8ec325` |
 | Lineage | `release/pre-ads-final-certification` @ `a31bba7b`, 71 commits ahead of PR #591 |
@@ -65,7 +66,11 @@ dead state: `Onboarding.tsx` read `avenize_oauth_pending`, which nothing writes 
 `AuthCallback` copies the provider name into user metadata, read first, and
 `lib/attribution.ts` purges the key on module load. Both audits now run locally.
 
-## Verification evidence (commit `71537ec8`)
+## Verification evidence (verified commit `71537ec8`)
+
+Commits after `71537ec8` on this branch touch documentation only, so the evidence
+below applies unchanged to the branch head. The authoritative SHA is the branch
+head recorded on PR #594.
 
 | Gate | Result |
 |---|---|
