@@ -357,6 +357,10 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_copilot_read_confidentiality.sql
 
+      - name: Tenant-guard NULL-contract authorization matrix (CL-49)
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_tenant_guard_null_contract.sql
+
       - name: Platform activity emitter security (payload sanitizer)
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_platform_activity_emitter_security.sql

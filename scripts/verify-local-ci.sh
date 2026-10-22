@@ -219,6 +219,11 @@ if [ "$WITH_DB" = "1" ]; then
         45_privileged_function_exposure_closure
         46_subscription_entitlement_activation
         47_verified_payment_entitlement_journey
+        # CL-49: the authorization matrix for the NULL-contract tenant guard.
+        # Asserts every affected group (own/other/nonexistent/anon) and the
+        # scheduler-forgery vectors, with a negative control that re-injects the
+        # original guard and fails.
+        48_tenant_guard_null_contract
         # Previously orphaned. `14_operational_business_graph_e2e` is the only
         # suite that exercises create_invoice() end-to-end; it was invoked by
         # nothing, so the P1 NULL-contract defect in the injected tenant guard
