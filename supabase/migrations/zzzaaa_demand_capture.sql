@@ -541,21 +541,33 @@ $$ LANGUAGE plpgsql;
 
 -- =============================================================
 -- Grants (anon needed only for the two token-resp RPCs)
--- =============================================================
-REVOKE ALL ON FUNCTION create_lead_request FROM PUBLIC;
-REVOKE ALL ON FUNCTION create_quote FROM PUBLIC;
-REVOKE ALL ON FUNCTION create_sales_order FROM PUBLIC;
+--
+-- Every grant is SIGNATURE-QUALIFIED. `REVOKE ... ON FUNCTION demand_funnel FROM
+-- PUBLIC` (bare name) is not a shorthand for "the one overload": PostgreSQL
+-- resolves the name to a single candidate and raises
+--
+--   ERROR: function name "demand_funnel" is not unique
+--
+-- as soon as a second overload exists. That aborts the file under
+-- ON_ERROR_STOP, so on a database carrying an older overload the canonical
+-- function is created by the CREATE above and then the file dies before it can
+-- grant anything -- the module ends up unreachable. A fresh database has only
+-- the overload this file just created, so the bare form passes there and the
+-- defect is invisible until an upgrade. Qualified grants cannot be ambiguous.
+REVOKE ALL ON FUNCTION create_lead_request(UUID, TEXT, TEXT, TEXT, UUID, NUMERIC, TEXT, NUMERIC, TEXT, JSONB) FROM PUBLIC;
+REVOKE ALL ON FUNCTION create_quote(UUID, TEXT, JSONB, UUID, NUMERIC, NUMERIC, TIMESTAMPTZ, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION create_sales_order(UUID, UUID, UUID, UUID, JSONB, NUMERIC, TEXT, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION transition_demand(TEXT, UUID, TEXT, TEXT) FROM PUBLIC;
-REVOKE ALL ON FUNCTION demand_funnel FROM PUBLIC;
-REVOKE ALL ON FUNCTION demand_revenue FROM PUBLIC;
-REVOKE ALL ON FUNCTION demand_pipeline FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION create_lead_request TO authenticated;
-GRANT EXECUTE ON FUNCTION create_quote TO authenticated;
-GRANT EXECUTE ON FUNCTION create_sales_order TO authenticated;
+REVOKE ALL ON FUNCTION demand_funnel(UUID, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC;
+REVOKE ALL ON FUNCTION demand_revenue(UUID, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC;
+REVOKE ALL ON FUNCTION demand_pipeline(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION create_lead_request(UUID, TEXT, TEXT, TEXT, UUID, NUMERIC, TEXT, NUMERIC, TEXT, JSONB) TO authenticated;
+GRANT EXECUTE ON FUNCTION create_quote(UUID, TEXT, JSONB, UUID, NUMERIC, NUMERIC, TIMESTAMPTZ, UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION create_sales_order(UUID, UUID, UUID, UUID, JSONB, NUMERIC, TEXT, UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION transition_demand(TEXT, UUID, TEXT, TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION demand_funnel TO authenticated;
-GRANT EXECUTE ON FUNCTION demand_revenue TO authenticated;
-GRANT EXECUTE ON FUNCTION demand_pipeline TO authenticated;
+GRANT EXECUTE ON FUNCTION demand_funnel(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+GRANT EXECUTE ON FUNCTION demand_revenue(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+GRANT EXECUTE ON FUNCTION demand_pipeline(UUID) TO authenticated;
 REVOKE ALL ON FUNCTION get_quote_by_token(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION respond_to_quote(TEXT, BOOLEAN) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION get_quote_by_token(TEXT) TO anon, authenticated;

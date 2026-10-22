@@ -122,19 +122,19 @@ end $$;
 -- Force an accounting-table exception after the RPC has attempted the
 -- subscription update and receipt insert; the entire ledger must remain pending.
 create or replace function pg_temp.reject_atomic_accounting_fixture()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $$
 begin
   if new.reference = 'atomic-closeout-test-force-rollback-20261021' then
     raise exception 'intentional atomic accounting rejection';
   end if;
   return new;
 end
-$;
+$$;
 create trigger reject_atomic_accounting_fixture
 before insert on public.payments for each row
 execute function pg_temp.reject_atomic_accounting_fixture();
 
-do $
+do $$
 declare
   v_business uuid := 'aaaacccc-0000-4000-8000-000000000001';
   v_reference text := 'atomic-closeout-test-force-rollback-20261021';
@@ -180,14 +180,14 @@ begin
     raise exception 'Prior active subscription was mutated by aborted settlement';
   end if;
   raise notice 'ATOMIC FAILURE ROLLBACK LOCAL TEST PASS';
-end $;
+end $$;
 
 drop trigger reject_atomic_accounting_fixture on public.payments;
 
 
 -- Conflicting idempotency-key data must never silently succeed just because
 -- ON CONFLICT DO NOTHING sees an already-used accounting key.
-do $
+do $$
 declare
   v_business uuid := 'aaaacccc-0000-4000-8000-000000000001';
   v_reference text := 'atomic-closeout-test-conflicting-accounting-20261021';
@@ -231,6 +231,6 @@ begin
     raise exception 'Receipt should have rolled back after conflicting accounting row';
   end if;
   raise notice 'CONFLICTING ACCOUNTING REPLAY TEST PASS';
-end $;
+end $$;
 
 rollback;

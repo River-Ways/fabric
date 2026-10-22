@@ -129,10 +129,12 @@ run_gate "anti-slop"            "anti-slop"            npm run avenize:anti-slop
 run_gate "design skill stack"   "design-skill-stack"   npm run avenize:design:skill-stack
 run_gate "agent harness"        "agent-harness"        node scripts/agent-harness-gate.mjs
 run_gate "ci burn budget"       "ci-burn"              node scripts/check-ci-burn-budget.mjs
+run_gate "local CI parity"      "local-ci-parity"      python3 scripts/check_local_ci_parity.py
 run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+run_gate "closure ledger ids"   "closure-ledger-ids"   npm run avenize:closure-ledger
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
@@ -214,11 +216,51 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_privileged_function_exposure_closure
+        46_subscription_entitlement_activation
+        47_verified_payment_entitlement_journey
+        # CL-49: the authorization matrix for the NULL-contract tenant guard.
+        # Asserts every affected group (own/other/nonexistent/anon) and the
+        # scheduler-forgery vectors, with a negative control that re-injects the
+        # original guard and fails.
+        48_tenant_guard_null_contract
+        # Previously orphaned. `14_operational_business_graph_e2e` is the only
+        # suite that exercises create_invoice() end-to-end; it was invoked by
+        # nothing, so the P1 NULL-contract defect in the injected tenant guard
+        # passed both a 66-gate local matrix and a green CI. `scripts/
+        # discover_database_suites.py` now fails the build if any suite on disk
+        # is invoked by nothing, and these are the runnable ones it found.
+        05_capture_attachment_e2e
+        05_global_business_structure_integrity
+        05_redteam_hardening
+        06_subscription_entitlement_attack_suite
+        07_payment_ledger_attack_suite
+        09_ads_live_readiness_readonly
+        14_operational_business_graph_e2e
+        36_platform_activity_emitter_security
+        37_payment_investigation_rpc_access
+        38_security_audit_integrity
+        39_platform_ops_dashboard_rpc_access
+        43_ads_paddle_readiness_readonly
+        43_copilot_read_confidentiality
       )
+      # Payment suites are the final workstream, so --pre-payment defers them as
+      # a group. Keeping them out of db_specs entirely (as before) meant
+      # `--with-db` silently never ran three suites ci.yml's database-tests job
+      # does run, so a local "0 FAIL" could not be compared to CI. Enumerate
+      # every suite ci.yml runs, and defer the payment ones together.
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
-        db_specs+=(06_payment_e2e_closeout)
+        db_specs+=(
+          06_payment_e2e_closeout
+          07_paystack_atomic_settlement
+          08_invoice_payment_constraint_alignment
+          42_paddle_atomic_settlement
+        )
       else
         skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:07_paystack_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:08_invoice_payment_constraint_alignment" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:42_paddle_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
       fi
       for spec in "${db_specs[@]}"; do
         run_gate "db:$spec" "db-$spec" \
