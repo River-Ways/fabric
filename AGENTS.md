@@ -6840,12 +6840,26 @@ placeholders unexpanded and the file died on a bare `syntax error at or near
 exits 0, and still executes the real checks when given inputs. Excluded from the
 tally so an unrun production certification is never counted as passing.
 
-### Governance baseline is 23/24, not 24/24
+### Governance: 23/24 was a misdiagnosis — the real P1 was security.dependency
 
-`avenize:governance:check` reports 95.8% (23/24), P0=0 P1=1, verdict RELEASE
-APPROVED. The single P1 is `edge.functions UNKNOWN`, which is present with and
-without this session's changes (verified by `git stash`). Reports quoting a
-clean 24/24 are not reproducible in this environment. `UNKNOWN` is not a pass.
+`avenize:governance:check` now reports **100.0% (24/24), P0-P4 all 0**. Two
+separate errors produced the earlier "23/24 with `edge.functions UNKNOWN`"
+reading:
+
+1. **`edge.functions UNKNOWN` was a tooling artifact, not a finding.**
+   `scripts/check_edge_functions.sh` needs deno. `verify-local-ci.sh` reports it
+   as BLOCKED ("deno not installed") when deno is absent, and governance
+   records UNKNOWN. With deno on PATH the gate passes **21/21**. `UNKNOWN` was
+   never a defect — it was an uninstalled dev tool, and it is wrong to report it
+   as the project's single P1.
+2. **The genuine P1 was `security.dependency`**, which the UNKNOWN masked.
+   `npm audit --omit=dev` found a critical dompurify 3.4.16 advisory, held in
+   place by an explicit `overrides` pin. Bumping it to `^3.4.17` cleared it.
+
+So the honest history is: the score was 23/24 for a real reason, the reason
+quoted was wrong, and both are now resolved. When a governance check reports
+UNKNOWN, install the tool and re-run before attributing a P1 to it — `UNKNOWN`
+is not a pass, and it is not a failure either.
 
 ## Convergence planner — the deadlock and how it was closed
 
