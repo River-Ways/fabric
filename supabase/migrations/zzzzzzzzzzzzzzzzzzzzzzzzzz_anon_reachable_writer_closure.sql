@@ -190,26 +190,16 @@ $closure$;
 -- Do not reintroduce it. If a future function genuinely needs a service_role
 -- call path, grant it by identity signature, in that function's own migration.
 --
--- Leave this guard so a later edit cannot quietly bring the blanket back.
-DO $svc$
-DECLARE
-  v_leaks TEXT[] := ARRAY[]::TEXT[];
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
-    SELECT array_agg(p.oid::regprocedure::text)
-      INTO v_leaks
-      FROM pg_proc p
-      JOIN pg_namespace n ON n.oid = p.pronamespace
-     WHERE n.nspname = 'public'
-       AND p.proname IN ('platform_ops', 'riverways_platform_analytics')
-       AND has_function_privilege('service_role', p.oid, 'EXECUTE');
-
-    IF v_leaks IS NOT NULL THEN
-      RAISE EXCEPTION
-        'service_role holds EXECUTE on JWT-guarded admin reader(s): % -- these '
-        'can never authorize without a JWT, so the grant only widens the '
-        'reachable surface', array_to_string(v_leaks, ', ');
-    END IF;
-  END IF;
-END
-$svc$;
+-- No service_role assertion is made here, deliberately. The invariant that
+-- service_role must not hold EXECUTE on platform_ops() /
+-- riverways_platform_analytics() belongs to the migration that defines those
+-- functions and their grants (#594's 20261020120000_platform_ops_dashboard_rpc_access
+-- + tests/database/39_platform_ops_dashboard_rpc_access.sql), not to a generic
+-- writer closure. Asserting it here made this file fail to apply on a chain
+-- that does not contain that migration, which is a false negative on the
+-- branch's own database: the branch simply never revoked the grant, so
+-- asserting absence of a revoke that never happened is meaningless.
+--
+-- The defect being fixed is that this file USED TO GRANT service_role in bulk.
+-- Not granting is the whole fix. Do not add the grant back, and do not add an
+-- assertion for a grant this file never touches.

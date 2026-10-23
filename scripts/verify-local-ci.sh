@@ -186,9 +186,19 @@ if [ "$WITH_DB" = "1" ]; then
       # not with the source-level gates. It was absent from every local run
       # while the anon-reachable writer hole was open; its own parser defect
       # (see the closure migration header) is why it reported clean anyway.
-      run_gate "rpc authorization" "rpc-authorization" \
-        env AVENIZE_AUDIT_DB_URL="postgresql://postgres:postgres@localhost:${PGPORT}/test_avenize" \
-        python3 scripts/check_rpc_authorization.py
+      # The gate needs a live schema to resolve anon reachability. Without a
+      # driver it fails closed and reports every finding as BLOCKING UNVERIFIED
+      # -- correct, but it reads as ~87 security failures rather than "one
+      # dependency is missing". Check for the driver and say so instead, so the
+      # route distinguishes an absent prerequisite from a real finding.
+      # (CI installs it: .github/workflows/schema-drift.yml.)
+      if python3 -c 'import psycopg2' >/dev/null 2>&1; then
+        run_gate "rpc authorization" "rpc-authorization" \
+          env AVENIZE_AUDIT_DB_URL="postgresql://postgres:postgres@localhost:${PGPORT}/test_avenize" \
+          python3 scripts/check_rpc_authorization.py
+      else
+        blocked "rpc authorization" "psycopg2 missing ('pip install psycopg2-binary'); without it every finding reports BLOCKING UNVERIFIED"
+      fi
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
