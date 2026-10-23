@@ -33,10 +33,16 @@ The result must be checked against the **100 identity keys**. Do not allow the e
 `scripts/generate_cl12_catalog_postapply_gate.py` consumes the **fresh confirmed-MISSING JSON** and the full `supabase/contract/production_contract.json`. It emits a **PG17 SQL assertion file only**, not a migration. It checks exact table/view kinds and RLS-on for tables; for functions it uses `pg_get_function_identity_arguments()` (including parameter names) and verifies expected overload counts. This catches the common `CREATE OR REPLACE` accident of adding a mismatched overload. It refuses missing manifest signatures, duplicate identities and wrong project reports, and excludes the 109 unknowns. Example:
 
 ```bash
+# Compute actual SHA-256 for both inputs; pin the exact source commit.
+sha256sum /secure/live-verification.json supabase/contract/production_contract.json
+
 python3 scripts/generate_cl12_catalog_postapply_gate.py \
   --verification /secure/live-verification.json \
   --contract supabase/contract/production_contract.json \
   --project-ref kgsgqvatyleetyquffya \
+  --source-commit <exact-full-40-character-repository-sha> \
+  --verification-sha256 <actual-64-character-verification-sha256> \
+  --contract-sha256 <actual-64-character-contract-sha256> \
   --output /secure/pg17-catalog-postapply.sql
 
 # PG17 replica only, AFTER applying the proposed plan:
