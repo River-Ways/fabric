@@ -463,6 +463,12 @@ case "$out" in
   *) bad "atomicity checker false-positives on a plpgsql body: $out" ;;
 esac
 
+# Strict production-equivalent authorization must survive all convergence edits.
+# Both positive and adversarial fixtures run without live credentials.
+out=$(python3 tests/test_strict_tenant_rpc_closure.py 2>&1); rc=$?
+expect_code "strict tenant authorization and 8 SQL RPC revokes" 0 "$rc"
+if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
