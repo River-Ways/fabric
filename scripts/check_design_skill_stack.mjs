@@ -71,6 +71,7 @@ const brandChecks = [
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
   ['Apple touch icon is a real 180x180 PNG', pngSize('public/apple-touch-icon.png', 180)],
   ['PWA icons are real PNGs', pngSize('public/icons/icon-192.png', 192) && pngSize('public/icons/icon-512.png', 512)],
+  ['tenant favicon fallback restores first-party Avenize icon', read('src/lib/BrandingContext.tsx').includes("branding.favicon_url || '/favicon.svg'")],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
