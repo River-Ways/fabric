@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core'
-import { readFileSync, mkdirSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 // Regenerate all first-party app raster assets from the *selected* four-panel
@@ -84,6 +84,17 @@ for (const [dir, [w,h]] of Object.entries(SPLASH)) {
   await render(`android/app/src/main/res/${dir}/splash.png`, w,h,
     centeredMark(icon,w,h))
 }
+
+// Capacitor iOS: same rounded lime-on-Obsidian mark at App Store size.
+// Splash references three density filenames; make all 2732px files identical
+// so the storyboard never falls back to the superseded blue brand artwork.
+await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',
+  1024, 1024, centeredMark(Math.round(1024 * .76), 1024, 1024))
+const iosSplashDir = 'ios/App/App/Assets.xcassets/Splash.imageset/'
+await render(iosSplashDir + 'splash-2732x2732.png',
+  2732, 2732, centeredMark(Math.round(2732 * .24), 2732, 2732))
+copyFileSync(iosSplashDir + 'splash-2732x2732.png', iosSplashDir + 'splash-2732x2732-1.png')
+copyFileSync(iosSplashDir + 'splash-2732x2732.png', iosSplashDir + 'splash-2732x2732-2.png')
 
 // Distinctive social card; no tracking assets or external network resources.
 const ogBody = `<div style="width:1200px;height:630px;background:${OBSIDIAN};padding:58px">
