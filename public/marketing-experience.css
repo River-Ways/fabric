@@ -154,3 +154,41 @@ body.av-static-marketing .site-footer a:focus-visible {
 @media(prefers-reduced-motion:reduce) {
   .avenize-home .home-nav *, body.av-static-marketing .site-header * {transition:none!important}
 }
+
+/* Reusable close-of-page conversion bridge for static feature/answer/pricing pages. */
+body.av-static-marketing .av-campaign-cta {
+  background:var(--avm-night);color:var(--avm-mist);
+  border-top:1px solid rgba(217,243,25,.22);
+  padding:clamp(42px,6vw,78px) 0;
+}
+body.av-static-marketing .av-campaign-cta-inner {
+  display:grid;grid-template-columns:minmax(0,1.6fr) auto;
+  align-items:center;gap:clamp(24px,5vw,70px);
+}
+body.av-static-marketing .av-campaign-eyebrow {
+  font-size:10px;font-weight:800;color:var(--avm-lime);letter-spacing:.16em;margin:0 0 13px;
+}
+body.av-static-marketing .av-campaign-cta h2 {
+  color:var(--avm-mist);font-size:clamp(29px,4vw,47px);letter-spacing:-.055em;
+  line-height:1.08;margin:0 0 14px;max-width:750px;
+}
+body.av-static-marketing .av-campaign-cta p:not(.av-campaign-eyebrow) {
+  color:var(--avm-muted);max-width:650px;font-size:15px;margin:0;
+}
+body.av-static-marketing .av-campaign-cta .av-campaign-cta-inner p:not(.av-campaign-eyebrow) {color:#CDD9C8}
+body.av-static-marketing .av-campaign-actions {display:flex;flex-direction:column;align-items:stretch;gap:12px}
+body.av-static-marketing .av-campaign-primary {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:12px;min-height:48px;padding:11px 20px;text-decoration:none;
+  color:var(--avm-night)!important;background:var(--avm-lime);font-weight:800;white-space:nowrap;
+}
+body.av-static-marketing .av-campaign-primary:hover {background:#EEFF4B}
+body.av-static-marketing .av-campaign-secondary {
+  color:var(--avm-mist);text-align:center;text-underline-offset:4px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+body.av-static-marketing .av-campaign-cta a:focus-visible {outline:2px solid var(--avm-lime);outline-offset:4px}
+@media(max-width:760px) {
+  body.av-static-marketing .av-campaign-cta-inner {grid-template-columns:1fr}
+  body.av-static-marketing .av-campaign-actions {flex-direction:row;flex-wrap:wrap}
+}
