@@ -15,6 +15,7 @@ const entry = read('src/styles/avenize.css')
 const source = read('src/components/MarketingFooter.tsx')
 const tests = [
   ['homepage carries canonical source logo', home.includes('src="/logo.svg"')],
+  ['homepage SEO title identifies Business OS category', home.includes('Business Operating System for CRM, Finance & Teams')],
   ['homepage links its standalone marketing stylesheet', home.includes('href="/marketing-experience.css"')],
   ['homepage has accessible mobile details and a skip link', home.includes('class="av-marketing-menu home-mobile-nav"') && home.includes('href="#main-content"') && home.includes('id="main-content"')],
   ['homepage leads with connected business value', home.includes('Run your business.') && home.includes('With everything connected.') && home.includes('Customers & CRM')],
