@@ -555,6 +555,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- get_events_in_range function
+DROP FUNCTION IF EXISTS get_events_in_range(uuid, timestamp with time zone, timestamp with time zone);
 CREATE OR REPLACE FUNCTION get_events_in_range(
   p_business_id UUID,
   p_start_date TIMESTAMPTZ,
@@ -1273,9 +1274,30 @@ ON CONFLICT DO NOTHING;
 -- ============================================
 -- ENABLE REALTIME (optional)
 -- ============================================
-ALTER PUBLICATION supabase_realtime ADD TABLE channels;
-ALTER PUBLICATION supabase_realtime ADD TABLE messages;
-ALTER PUBLICATION supabase_realtime ADD TABLE tasks;
+DO $pub$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (SELECT 1 FROM pg_publication_rel pr JOIN pg_class c ON c.oid=pr.prrelid
+                     JOIN pg_publication p ON p.oid=pr.prpubid
+                     WHERE p.pubname='supabase_realtime' AND c.oid = to_regclass('channels')) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE channels;
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $pub$;
+DO $pub$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (SELECT 1 FROM pg_publication_rel pr JOIN pg_class c ON c.oid=pr.prrelid
+                     JOIN pg_publication p ON p.oid=pr.prpubid
+                     WHERE p.pubname='supabase_realtime' AND c.oid = to_regclass('messages')) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE messages;
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $pub$;
+DO $pub$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (SELECT 1 FROM pg_publication_rel pr JOIN pg_class c ON c.oid=pr.prrelid
+                     JOIN pg_publication p ON p.oid=pr.prpubid
+                     WHERE p.pubname='supabase_realtime' AND c.oid = to_regclass('tasks')) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE tasks;
+  END IF;
+EXCEPTION WHEN others THEN NULL; END $pub$;
 
 -- ============================================
 -- Done!

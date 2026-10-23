@@ -1442,6 +1442,7 @@ BEGIN
   LIMIT 1;
 END;
 $function$;
+DROP FUNCTION IF EXISTS get_events_in_range(uuid, timestamp with time zone, timestamp with time zone);
 
 CREATE OR REPLACE FUNCTION public.get_events_in_range(p_start timestamp with time zone, p_end timestamp with time zone)
  RETURNS TABLE(id uuid, title text, description text, event_type text, start_time timestamp with time zone, end_time timestamp with time zone, all_day boolean, location text, status text, organizer_name text)

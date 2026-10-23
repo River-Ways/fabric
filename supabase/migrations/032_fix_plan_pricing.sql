@@ -95,7 +95,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
-GRANT EXECUTE ON FUNCTION grant_business_plan TO authenticated;
+GRANT EXECUTE ON FUNCTION grant_business_plan(UUID, TEXT, TEXT, DECIMAL, TEXT, TEXT, UUID) TO authenticated;
 
 
 -- ============================================

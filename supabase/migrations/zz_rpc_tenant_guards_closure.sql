@@ -1712,6 +1712,7 @@ BEGIN
 END;
 
 $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+DROP FUNCTION IF EXISTS record_analytics_event(uuid, uuid, text, text, text, text, text, jsonb, integer, text);
 
 CREATE OR REPLACE FUNCTION public.record_analytics_event(p_business_id UUID,
   p_user_id UUID,
