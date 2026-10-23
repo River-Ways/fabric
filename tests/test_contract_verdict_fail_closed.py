@@ -17,7 +17,12 @@ the caller explicitly opts in.
 from __future__ import annotations
 
 import importlib.util
+import io
+import json
+import os
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,3 +85,99 @@ class ContractVerdictTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ContractReportWriteGuardTests(unittest.TestCase):
+    """A probe that reached nothing must not overwrite real drift evidence.
+
+    `verification_report.json` is a committed input to
+    `scripts/plan_migration_convergence.py`. Writing an all-unknown report over a
+    real one reads as "0 missing, 0 drift" and would make the planner emit a
+    smaller, wrong plan -- the same false-clean the verdict guard closes, one
+    layer down.
+
+    These drive `main()` with only the network probes stubbed.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = _load()
+        contract = json.loads(cls.mod.CONTRACT_PATH.read_text(encoding="utf-8"))
+        cls.buckets = [o["name"] for o in contract.get("objects", []) if o.get("kind") == "bucket"]
+
+    def _run(self, out_path, argv_extra, probe):
+        module = self.mod
+        originals = (module.table_exists, module.rpc_status, module.request,
+                     module.edge_exists, module.browser_preflight_ok)
+        module.table_exists = lambda base, name, key: probe("table", name)
+        module.rpc_status = lambda base, name, key, sigs: (probe("function", name), None)
+        buckets = json.dumps([{"name": b} for b in self.buckets])
+        module.request = lambda *a, **k: (200, buckets)
+        module.edge_exists = lambda *a, **k: True
+        module.browser_preflight_ok = lambda *a, **k: (True, 200)
+        old_argv = module.sys.argv
+        old_env = {k: os.environ.get(k) for k in
+                   ("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY")}
+        os.environ["SUPABASE_URL"] = "https://example.invalid"
+        os.environ["SUPABASE_KEY"] = "test-key"
+        os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "test-service-key"
+        module.sys.argv = ["verify_production_contract.py", "--json", str(out_path), *argv_extra]
+        try:
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+                return module.main(), out.getvalue()
+        finally:
+            (module.table_exists, module.rpc_status, module.request,
+             module.edge_exists, module.browser_preflight_ok) = originals
+            module.sys.argv = old_argv
+            for k, v in old_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_an_unreachable_probe_refuses_to_overwrite_a_real_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / "verification_report.json"
+            real = {"target": "https://prod.supabase.co",
+                    "summary": {"ok": 529, "missing": 18, "drift": 1, "unknown": 10},
+                    "missing": [{"name": "x"}], "drift": [], "unknown": []}
+            target.write_text(json.dumps(real))
+            before = target.read_text()
+
+            code, _ = self._run(target, [], lambda *a, **k: None)
+
+            self.assertEqual(code, 2, "the guard must exit non-zero")
+            self.assertEqual(target.read_text(), before, "the real report must be untouched")
+
+    def test_an_unreachable_probe_still_writes_when_no_real_report_exists(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / "verification_report.json"
+            code, _ = self._run(target, [], lambda *a, **k: None)
+            self.assertEqual(code, 1, "the verdict is still BROKEN")
+            written = json.loads(target.read_text())
+            self.assertGreater(written["summary"]["unknown"], 0)
+
+    def test_opt_in_allows_recording_an_incomplete_probe(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / "verification_report.json"
+            real = {"target": "x", "summary": {"ok": 529, "missing": 0, "drift": 0, "unknown": 0}}
+            target.write_text(json.dumps(real))
+            code, _ = self._run(target, ["--allow-unreachable"], lambda *a, **k: None)
+            # The opt-in accepts the incomplete probe, so the verdict holds --
+            # but the report is still written, replacing the prior one.
+            self.assertEqual(code, 0)
+            written = json.loads(target.read_text())
+            # Only the stubbed bucket list resolves; every table and function
+            # came back unclassified.
+            self.assertEqual(written["summary"]["ok"], len(self.buckets))
+            self.assertGreater(written["summary"]["unknown"], 0)
+
+    def test_a_reachable_probe_writes_normally(self):
+        """The guard must not block the legitimate case it exists to protect."""
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / "verification_report.json"
+            code, _ = self._run(target, [], lambda *a, **k: False)
+            self.assertEqual(code, 1, "missing objects are a release blocker")
+            written = json.loads(target.read_text())
+            self.assertGreater(written["summary"]["missing"], 0)
+            self.assertEqual(written["summary"]["unknown"], 0)
