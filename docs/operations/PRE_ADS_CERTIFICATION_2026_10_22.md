@@ -1,7 +1,14 @@
 # Pre-Ads Payment Readiness — Certification Status (2026-10-22)
 
-**Decision: NO-GO for paid ads. Three of four owner authorizations still pending.**
+**Decision: NO-GO for paid ads. All four owner authorizations still pending.**
 No paid advertising until the single real-money payment test passes.
+
+Engineering and rehearsal prerequisites are now satisfied: the candidate is
+green locally (29 gates), the convergence blocker is cleared (29/29 reviewed
+migrations apply in rehearsal), and the fail-open verifiers are closed. What
+remains is owner-gated: a fresh live probe to re-derive the reviewed set,
+production deployment, and the single real payment. See "Owner authorization
+still required".
 
 ## Candidate identity
 
