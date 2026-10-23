@@ -85,6 +85,14 @@ class StrictTenantBoundary(unittest.TestCase):
     def test_reviewed_closure_enforces_live_boundary(self):
         self.assertEqual(validate(self.sql), [])
 
+    def test_test_adapter_uses_valid_dollar_quote_delimiters(self):
+        fixture = (ROOT / "tests/database/32_tenant_rpc_authorization.sql").read_text()
+        adapter = fixture.split(
+            "CREATE OR REPLACE FUNCTION tests.call_business_access_as_definer(", 1
+        )[1].split("GRANT USAGE ON SCHEMA tests", 1)[0]
+        self.assertIn("\nAS $$\nBEGIN\n", adapter)
+        self.assertIn("\nEND $$;", adapter)
+
     def test_missing_active_staff_predicate_fails(self):
         self.assertTrue(validate(self.sql.replace("s.is_active IS TRUE", "TRUE", 1)))
 
