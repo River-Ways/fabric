@@ -473,6 +473,7 @@
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
