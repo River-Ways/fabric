@@ -84,8 +84,18 @@ fi
 # A table can exist while a column the frontend reads does not (the "shadowed
 # shape" class). Object-level checks report such a table healthy, so probe the
 # columns the frontend actually selects/filters on as well.
-if python3 scripts/verify_production_columns.py > /tmp/avenize-column-check.txt 2>&1; then
+# Both a drift result (exit 1) and an inconclusive result (exit 2) fail closed,
+# but they are NOT the same finding and must not be reported as one: the probe
+# returns 2 when it reached no column at all (every read RLS-denied), which is a
+# credential gap, not schema drift. Reporting that as "column drift" sends the
+# operator to apply migrations that are already present.
+python3 scripts/verify_production_columns.py > /tmp/avenize-column-check.txt 2>&1
+col_rc=$?
+if [ "$col_rc" = "0" ]; then
   pass "Database columns" "no frontend-referenced column drift in production"
+elif [ "$col_rc" = "2" ]; then
+  cat /tmp/avenize-column-check.txt | tail -20
+  fail "Database columns" "inconclusive — the probe reached no column (needs SUPABASE_SERVICE_ROLE_KEY; not schema drift)"
 else
   cat /tmp/avenize-column-check.txt | tail -40; fail "Database columns" "column drift — see supabase/contract/column_drift_report.json"
 fi
