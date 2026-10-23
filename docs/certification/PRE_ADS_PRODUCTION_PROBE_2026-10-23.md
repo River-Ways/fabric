@@ -67,7 +67,7 @@ This is consistent with the payment history. Every transaction production has ev
 recorded failed:
 
 ```
-payment_transactions  31 rows, all status='failed'
+payment_transactions  31 rows, all status='failed' (30 abandoned, 1 failed, 0 success)
 subscription_payments  0
 payment_webhook_events 0
 subscription_invoices  0
