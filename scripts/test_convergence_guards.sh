@@ -80,6 +80,40 @@ PYEOF
 }
 build_valid_plan
 
+# Build a genuinely stale plan: the valid one with a security-critical repair
+# removed from both the plan and its snapshot. The fixtures below need a plan
+# that is internally consistent but omits a repair, so the validator's refusal is
+# specifically "missing security repairs" (exit 11) and not an approved-set
+# mismatch. Previously these fixtures pointed at the committed plan and relied on
+# it being stale; once the plan was regenerated to include the repairs they
+# stopped exercising anything.
+build_stale_plan() {
+  python3 - "$TMP/valid_plan.json" "$TMP/valid_approved.json" \
+             "$TMP/stale_plan.json" "$TMP/stale_approved.json" <<'PYEOF'
+import json, sys
+
+sys.path.insert(0, "scripts")
+from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS as repairs
+
+plan_in, approved_in, plan_out, approved_out = sys.argv[1:5]
+plan = json.load(open(plan_in))
+approved = json.load(open(approved_in))
+
+# Drop a repair that is actually present, from BOTH files, so the pair stays
+# self-consistent and only the omission is under test.
+victim = next((m for m in repairs if m in approved["reviewed_apply_set"]), None)
+if victim is None:
+    raise SystemExit("fixture error: the valid plan carries no security repair to remove")
+for doc in (plan, approved):
+    doc["reviewed_apply_set"] = [m for m in doc["reviewed_apply_set"] if m != victim]
+approved["migration_sha256"].pop(victim, None)
+json.dump(plan, open(plan_out, "w"))
+json.dump(approved, open(approved_out, "w"))
+print(f"stale fixture omits {victim}", file=sys.stderr)
+PYEOF
+}
+build_stale_plan
+
 VOUT=""
 run_validator() { # uses $TMP overrides via env
   VOUT=$(REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" 2>&1)
@@ -166,8 +200,8 @@ cp "$TMP/valid_plan.json" "$TMP/plan.json"
 run_validator; expect_code "valid pinned set" 0 $?
 
 # 11b. a plan that omits the security-critical repairs is stale, not approved
-cp supabase/contract/convergence_plan.json "$TMP/plan.json"
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp "$TMP/stale_plan.json" "$TMP/plan.json"
+cp "$TMP/stale_approved.json" "$TMP/approved.json"
 run_validator; expect_refusal "stale plan missing security repairs" 11 $? "$VOUT"
 
 echo "-- apply script: guard rails (no database contact) --"
@@ -197,7 +231,7 @@ after=$(ledger_state)
 [ "$before" = "$after" ] && ok "dry run left the ledger untouched ($after)" || bad "dry run modified the ledger ($before -> $after)"
 
 # 14b. the apply path itself refuses a stale plan
-out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$PWD/supabase/contract/convergence_plan.json" APPROVED_FILE="$PWD/supabase/contract/convergence_plan.approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$TMP/stale_plan.json" APPROVED_FILE="$TMP/stale_approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
 expect_refusal "apply path refuses stale plan" 11 $rc "$out"
 
 echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
