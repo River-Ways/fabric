@@ -37,6 +37,19 @@ where n.nspname = 'public'
   and p.proname in ('get_public_booking_context','get_public_booking_availability')
 order by p.proname;
 
+\echo '=== C2. Availability overload count (must be exactly 1) ==='
+-- A second overload of this name makes the frontend's three-argument call
+-- ambiguous and breaks the public booking page for every visitor. A name-only
+-- probe does not reveal this, so count the overloads explicitly. Any row other
+-- than the single three-argument signature below must be retired before deploy.
+select count(*) as overloads_present,
+       count(*) filter (where pg_get_function_identity_arguments(p.oid)
+         <> 'p_business_slug text, p_from timestamp with time zone, p_to timestamp with time zone') as stale_overloads,
+       coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text), '(none)') as signatures
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'get_public_booking_availability';
+
 \echo '=== D. Anonymous EXECUTE on the public booking write path (expect true) ==='
 select p.proname as rpc, has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute
 from pg_proc p
