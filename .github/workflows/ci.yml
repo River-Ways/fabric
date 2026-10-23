@@ -233,11 +233,17 @@ jobs:
           fail_ci_if_error: false
 
   database-tests:
-    name: Migrations Apply Clean
+    # Production is PostgreSQL 17.6; a PG15-only run is evidence for the wrong
+    # major version. Both legs must pass before this job is green.
+    name: Migrations Apply Clean (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['15', '17']
     services:
       postgres:
-        image: postgres:15
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
