@@ -108,6 +108,17 @@ CREATE FUNCTION public.record_financial_audit(
   p_metadata jsonb DEFAULT '{}'::jsonb
 ) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $fn$
   SELECT gen_random_uuid() $fn$;
+-- Match production's intended grant posture. 20260914172247 revokes this
+-- internal sink from client roles and grants it to service_role only; in this
+-- rehearsal it runs BEFORE the function exists, so its guarded REVOKE is a
+-- no-op and the default PUBLIC grant would otherwise survive. Leaving the
+-- default grant makes the fixture MORE permissive than production and trips the
+-- tenant closure's "still accepts p_business_id without a membership guard"
+-- assertion, which then rolls the whole closure back under --single-transaction.
+REVOKE EXECUTE ON FUNCTION public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb)
+  TO service_role;
 SQL
 echo "  recreated the drifted record_financial_audit(p_action)"
 
