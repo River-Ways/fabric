@@ -82,6 +82,7 @@ DROP POLICY IF EXISTS "Members can view channels" ON public.channels;
 DROP POLICY IF EXISTS "Staff can view business channels" ON public.channels;
 DROP POLICY IF EXISTS "Channels visible to members" ON public.channels;
 
+DROP POLICY IF EXISTS "channels_select" ON public.channels;
 CREATE POLICY channels_select ON public.channels
   FOR SELECT
   USING (public.can_access_channel(id));
@@ -90,6 +91,7 @@ CREATE POLICY channels_select ON public.channels
 -- Stop reading `channels` from a policy (that was the other half of the cycle).
 DROP POLICY IF EXISTS "Channel members visible" ON public.channel_members;
 
+DROP POLICY IF EXISTS "channel_members_select" ON public.channel_members;
 CREATE POLICY channel_members_select ON public.channel_members
   FOR SELECT
   USING (public.can_access_channel(channel_id));
@@ -99,11 +101,13 @@ DROP POLICY IF EXISTS "Messages visible" ON public.messages;
 DROP POLICY IF EXISTS "Messages send" ON public.messages;
 DROP POLICY IF EXISTS "Messages update own" ON public.messages;
 
+DROP POLICY IF EXISTS "messages_select" ON public.messages;
 CREATE POLICY messages_select ON public.messages
   FOR SELECT
   USING (public.can_access_channel(channel_id));
 
 -- Posting requires access to the channel *and* authorship as yourself.
+DROP POLICY IF EXISTS "messages_insert" ON public.messages;
 CREATE POLICY messages_insert ON public.messages
   FOR INSERT
   WITH CHECK (
@@ -111,6 +115,7 @@ CREATE POLICY messages_insert ON public.messages
     AND public.can_access_channel(channel_id)
   );
 
+DROP POLICY IF EXISTS "messages_update_own" ON public.messages;
 CREATE POLICY messages_update_own ON public.messages
   FOR UPDATE
   USING (
@@ -120,6 +125,7 @@ CREATE POLICY messages_update_own ON public.messages
 
 -- Delete: your own message, or an owner/admin/manager of the channel's business.
 -- `messages` had no DELETE policy at all, so delete was silently a no-op.
+DROP POLICY IF EXISTS "messages_delete" ON public.messages;
 CREATE POLICY messages_delete ON public.messages
   FOR DELETE
   USING (
@@ -138,6 +144,7 @@ CREATE POLICY messages_delete ON public.messages
 DROP POLICY IF EXISTS "Reactions add" ON public.message_reactions;
 DROP POLICY IF EXISTS "Reactions visible" ON public.message_reactions;
 
+DROP POLICY IF EXISTS "message_reactions_insert" ON public.message_reactions;
 CREATE POLICY message_reactions_insert ON public.message_reactions
   FOR INSERT
   WITH CHECK (
@@ -145,6 +152,7 @@ CREATE POLICY message_reactions_insert ON public.message_reactions
     AND public.can_react_to_message(message_id)
   );
 
+DROP POLICY IF EXISTS "message_reactions_select" ON public.message_reactions;
 CREATE POLICY message_reactions_select ON public.message_reactions
   FOR SELECT
   USING (public.can_react_to_message(message_id));

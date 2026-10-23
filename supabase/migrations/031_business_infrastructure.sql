@@ -508,41 +508,54 @@ ALTER TABLE cost_centers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cost_allocations ENABLE ROW LEVEL SECURITY;
 
 -- RLS policies (staff can only access their business's data)
+DROP POLICY IF EXISTS "Staff can access their business branches" ON branches;
 CREATE POLICY "Staff can access their business branches" ON branches
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access branch assignments" ON staff_branch_assignments;
 CREATE POLICY "Staff can access branch assignments" ON staff_branch_assignments
   FOR ALL USING (branch_id IN (SELECT id FROM branches WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
 
+DROP POLICY IF EXISTS "Staff can access payroll" ON payroll_runs;
 CREATE POLICY "Staff can access payroll" ON payroll_runs
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access payroll entries" ON payroll_entries;
 CREATE POLICY "Staff can access payroll entries" ON payroll_entries
   FOR ALL USING (payroll_run_id IN (SELECT id FROM payroll_runs WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
 
+DROP POLICY IF EXISTS "Staff can access loans" ON loans;
 CREATE POLICY "Staff can access loans" ON loans
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access loan repayments" ON loan_repayments;
 CREATE POLICY "Staff can access loan repayments" ON loan_repayments
   FOR ALL USING (loan_id IN (SELECT id FROM loans WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
 
+DROP POLICY IF EXISTS "Staff can access commissions" ON commissions;
 CREATE POLICY "Staff can access commissions" ON commissions
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access recurring expenses" ON recurring_expenses;
 CREATE POLICY "Staff can access recurring expenses" ON recurring_expenses
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access assets" ON assets;
 CREATE POLICY "Staff can access assets" ON assets
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access liabilities" ON liabilities;
 CREATE POLICY "Staff can access liabilities" ON liabilities
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access time entries" ON time_entries;
 CREATE POLICY "Staff can access time entries" ON time_entries
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access cost centers" ON cost_centers;
 CREATE POLICY "Staff can access cost centers" ON cost_centers
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Staff can access cost allocations" ON cost_allocations;
 CREATE POLICY "Staff can access cost allocations" ON cost_allocations
   FOR ALL USING (cost_center_id IN (SELECT id FROM cost_centers WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));

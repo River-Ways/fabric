@@ -33,8 +33,10 @@ CREATE TABLE IF NOT EXISTS entity_relationships (
 );
 
 ALTER TABLE entity_relationships ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "entity_relationships_viewable" ON entity_relationships;
 CREATE POLICY entity_relationships_viewable ON entity_relationships FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS "entity_relationships_managing" ON entity_relationships;
 CREATE POLICY entity_relationships_managing ON entity_relationships FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -108,8 +110,10 @@ CREATE TABLE IF NOT EXISTS business_ontology (
 );
 
 ALTER TABLE business_ontology ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "business_ontology_viewable" ON business_ontology;
 CREATE POLICY business_ontology_viewable ON business_ontology FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS "business_ontology_managing" ON business_ontology;
 CREATE POLICY business_ontology_managing ON business_ontology FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -171,8 +175,10 @@ CREATE TABLE IF NOT EXISTS data_quality_checks (
 );
 
 ALTER TABLE data_quality_checks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "dq_viewable" ON data_quality_checks;
 CREATE POLICY dq_viewable ON data_quality_checks FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS "dq_managing" ON data_quality_checks;
 CREATE POLICY dq_managing ON data_quality_checks FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -238,8 +244,10 @@ CREATE TABLE IF NOT EXISTS claims (
 );
 
 ALTER TABLE claims ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "claims_viewable" ON claims;
 CREATE POLICY claims_viewable ON claims FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS "claims_managing" ON claims;
 CREATE POLICY claims_managing ON claims FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 

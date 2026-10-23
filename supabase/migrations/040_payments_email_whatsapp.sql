@@ -45,8 +45,8 @@ CREATE TABLE IF NOT EXISTS payment_gateways (
   UNIQUE(business_id, provider)
 );
 
-CREATE INDEX idx_payment_gateways_business ON payment_gateways(business_id);
-CREATE INDEX idx_payment_gateways_active ON payment_gateways(is_active);
+CREATE INDEX IF NOT EXISTS idx_payment_gateways_business ON payment_gateways(business_id);
+CREATE INDEX IF NOT EXISTS idx_payment_gateways_active ON payment_gateways(is_active);
 
 -- ============================================
 -- PART 2: PAYMENTS
@@ -121,7 +121,7 @@ CREATE INDEX IF NOT EXISTS idx_payments_customer ON payments(customer_id);
 CREATE INDEX IF NOT EXISTS idx_payments_reference ON payments(reference);
 CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
 CREATE INDEX IF NOT EXISTS idx_payments_provider ON payments(provider);
-CREATE INDEX idx_payments_created ON payments(created_at);
+CREATE INDEX IF NOT EXISTS idx_payments_created ON payments(created_at);
 
 -- Payment Refunds
 CREATE TABLE IF NOT EXISTS payment_refunds (
@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS payment_refunds (
   metadata JSONB DEFAULT '{}'
 );
 
-CREATE INDEX idx_refunds_payment ON payment_refunds(payment_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_payment ON payment_refunds(payment_id);
 
 -- Payment Links (for sharing invoices)
 CREATE TABLE IF NOT EXISTS payment_links (
@@ -176,8 +176,8 @@ CREATE TABLE IF NOT EXISTS payment_links (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_payment_links_code ON payment_links(code);
-CREATE INDEX idx_payment_links_business ON payment_links(business_id);
+CREATE INDEX IF NOT EXISTS idx_payment_links_code ON payment_links(code);
+CREATE INDEX IF NOT EXISTS idx_payment_links_business ON payment_links(business_id);
 
 -- ============================================
 -- PART 3: EMAIL SYSTEM
@@ -237,12 +237,12 @@ CREATE TABLE IF NOT EXISTS emails (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_emails_business ON emails(business_id);
-CREATE INDEX idx_emails_status ON emails(status);
-CREATE INDEX idx_emails_template ON emails(template_id);
-CREATE INDEX idx_emails_entity ON emails(entity_type, entity_id);
-CREATE INDEX idx_emails_created ON emails(created_at);
-CREATE INDEX idx_emails_opened ON emails(opened_at) WHERE opened_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_emails_business ON emails(business_id);
+CREATE INDEX IF NOT EXISTS idx_emails_status ON emails(status);
+CREATE INDEX IF NOT EXISTS idx_emails_template ON emails(template_id);
+CREATE INDEX IF NOT EXISTS idx_emails_entity ON emails(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_emails_created ON emails(created_at);
+CREATE INDEX IF NOT EXISTS idx_emails_opened ON emails(opened_at) WHERE opened_at IS NOT NULL;
 
 -- Email Clicks (for tracking)
 CREATE TABLE IF NOT EXISTS email_clicks (
@@ -257,7 +257,7 @@ CREATE TABLE IF NOT EXISTS email_clicks (
   ip_address INET
 );
 
-CREATE INDEX idx_email_clicks_email ON email_clicks(email_id);
+CREATE INDEX IF NOT EXISTS idx_email_clicks_email ON email_clicks(email_id);
 
 -- Email Bounces
 CREATE TABLE IF NOT EXISTS email_bounces (
@@ -277,8 +277,8 @@ CREATE TABLE IF NOT EXISTS email_bounces (
   is_suppressed BOOLEAN DEFAULT FALSE
 );
 
-CREATE INDEX idx_email_bounces_email ON email_bounces(email);
-CREATE INDEX idx_email_bounces_suppressed ON email_bounces(is_suppressed) WHERE is_suppressed;
+CREATE INDEX IF NOT EXISTS idx_email_bounces_email ON email_bounces(email);
+CREATE INDEX IF NOT EXISTS idx_email_bounces_suppressed ON email_bounces(is_suppressed) WHERE is_suppressed;
 
 -- ============================================
 -- PART 4: WHATSAPP MESSAGES
@@ -337,12 +337,12 @@ CREATE TABLE IF NOT EXISTS whatsapp_messages (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_whatsapp_business ON whatsapp_messages(business_id);
-CREATE INDEX idx_whatsapp_recipient ON whatsapp_messages(recipient);
-CREATE INDEX idx_whatsapp_status ON whatsapp_messages(status);
-CREATE INDEX idx_whatsapp_entity ON whatsapp_messages(entity_type, entity_id);
-CREATE INDEX idx_whatsapp_contact ON whatsapp_messages(contact_id);
-CREATE INDEX idx_whatsapp_created ON whatsapp_messages(created_at);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_business ON whatsapp_messages(business_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_recipient ON whatsapp_messages(recipient);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_status ON whatsapp_messages(status);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_entity ON whatsapp_messages(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_contact ON whatsapp_messages(contact_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_created ON whatsapp_messages(created_at);
 
 -- WhatsApp Templates
 CREATE TABLE IF NOT EXISTS whatsapp_templates (
@@ -388,8 +388,8 @@ CREATE TABLE IF NOT EXISTS whatsapp_templates (
   UNIQUE(business_id, name)
 );
 
-CREATE INDEX idx_whatsapp_templates_business ON whatsapp_templates(business_id);
-CREATE INDEX idx_whatsapp_templates_status ON whatsapp_templates(status);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_templates_business ON whatsapp_templates(business_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_templates_status ON whatsapp_templates(status);
 
 -- WhatsApp Opt-ins (for legal compliance)
 CREATE TABLE IF NOT EXISTS whatsapp_optins (
@@ -419,8 +419,8 @@ CREATE TABLE IF NOT EXISTS whatsapp_optins (
   UNIQUE(business_id, phone)
 );
 
-CREATE INDEX idx_whatsapp_optins_phone ON whatsapp_optins(phone);
-CREATE INDEX idx_whatsapp_optins_consent ON whatsapp_optins(has_consent, opted_out) WHERE NOT opted_out;
+CREATE INDEX IF NOT EXISTS idx_whatsapp_optins_phone ON whatsapp_optins(phone);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_optins_consent ON whatsapp_optins(has_consent, opted_out) WHERE NOT opted_out;
 
 -- ============================================
 -- PART 5: NOTIFICATIONS
@@ -519,9 +519,13 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Auto-update updated_at
+DROP TRIGGER IF EXISTS update_payments_updated_at ON payments;
 CREATE TRIGGER update_payments_updated_at BEFORE UPDATE ON payments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_emails_updated_at ON emails;
 CREATE TRIGGER update_emails_updated_at BEFORE UPDATE ON emails FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_whatsapp_updated_at ON whatsapp_messages;
 CREATE TRIGGER update_whatsapp_updated_at BEFORE UPDATE ON whatsapp_messages FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_notifications_updated_at ON notifications;
 CREATE TRIGGER update_notifications_updated_at BEFORE UPDATE ON notifications FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Increment functions for tracking
@@ -567,59 +571,76 @@ ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_preferences ENABLE ROW LEVEL SECURITY;
 
 -- Payment Gateways - Only admins
+DROP POLICY IF EXISTS "Admins can manage payment gateways" ON payment_gateways;
 CREATE POLICY "Admins can manage payment gateways"
   ON payment_gateways FOR ALL
   USING (user_is_admin(business_id));
 
 -- Payments - Business staff can view
+DROP POLICY IF EXISTS "Business staff can view payments" ON payments;
 CREATE POLICY "Business staff can view payments"
   ON payments FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "System can insert payments" ON payments;
 CREATE POLICY "System can insert payments"
   ON payments FOR INSERT WITH CHECK (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can update payments" ON payments;
 CREATE POLICY "Admins can update payments"
   ON payments FOR UPDATE
   USING (user_is_admin(business_id));
 
 -- Emails - Business staff can view
+DROP POLICY IF EXISTS "Business staff can view emails" ON emails;
 CREATE POLICY "Business staff can view emails"
   ON emails FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "System can insert emails" ON emails;
 CREATE POLICY "System can insert emails"
   ON emails FOR INSERT WITH CHECK (user_in_business(business_id));
+DROP POLICY IF EXISTS "System can update emails" ON emails;
 CREATE POLICY "System can update emails"
   ON emails FOR UPDATE USING (TRUE);
 
 -- Email Clicks - Public (for tracking pixel)
+DROP POLICY IF EXISTS "Public can view email clicks" ON email_clicks;
 CREATE POLICY "Public can view email clicks"
   ON email_clicks FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "Public can insert email clicks" ON email_clicks;
 CREATE POLICY "Public can insert email clicks"
   ON email_clicks FOR INSERT WITH CHECK (TRUE);
 
 -- WhatsApp Messages
+DROP POLICY IF EXISTS "Business staff can view WhatsApp messages" ON whatsapp_messages;
 CREATE POLICY "Business staff can view WhatsApp messages"
   ON whatsapp_messages FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "System can insert WhatsApp messages" ON whatsapp_messages;
 CREATE POLICY "System can insert WhatsApp messages"
   ON whatsapp_messages FOR INSERT WITH CHECK (user_in_business(business_id));
+DROP POLICY IF EXISTS "Business staff can update WhatsApp messages" ON whatsapp_messages;
 CREATE POLICY "Business staff can update WhatsApp messages"
   ON whatsapp_messages FOR UPDATE
   USING (user_in_business(business_id));
 
 -- WhatsApp Templates
+DROP POLICY IF EXISTS "Business staff can view WhatsApp templates" ON whatsapp_templates;
 CREATE POLICY "Business staff can view WhatsApp templates"
   ON whatsapp_templates FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "Admins can manage WhatsApp templates" ON whatsapp_templates;
 CREATE POLICY "Admins can manage WhatsApp templates"
   ON whatsapp_templates FOR ALL
   USING (user_is_admin(business_id));
 
 -- WhatsApp Opt-ins
+DROP POLICY IF EXISTS "Business staff can view opt-ins" ON whatsapp_optins;
 CREATE POLICY "Business staff can view opt-ins"
   ON whatsapp_optins FOR SELECT
   USING (user_in_business(business_id));
+DROP POLICY IF EXISTS "System can insert opt-ins" ON whatsapp_optins;
 CREATE POLICY "System can insert opt-ins"
   ON whatsapp_optins FOR INSERT WITH CHECK (TRUE);
+DROP POLICY IF EXISTS "System can update opt-ins" ON whatsapp_optins;
 CREATE POLICY "System can update opt-ins"
   ON whatsapp_optins FOR UPDATE USING (TRUE);
 

@@ -56,10 +56,12 @@ CREATE TABLE IF NOT EXISTS public.vendors (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.vendors ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "vendors_business_all" ON public.vendors;
 CREATE POLICY "vendors_business_all" ON public.vendors
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_vendors_business ON public.vendors(business_id);
+DROP TRIGGER IF EXISTS vendors_updated_at ON public.vendors;
 CREATE TRIGGER vendors_updated_at BEFORE UPDATE ON public.vendors
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -85,12 +87,14 @@ CREATE TABLE IF NOT EXISTS public.purchase_orders (
   updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.purchase_orders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "po_business_all" ON public.purchase_orders;
 CREATE POLICY "po_business_all" ON public.purchase_orders
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_po_business ON public.purchase_orders(business_id);
 CREATE INDEX IF NOT EXISTS idx_po_status ON public.purchase_orders(status);
 CREATE INDEX IF NOT EXISTS idx_po_vendor ON public.purchase_orders(vendor_id);
+DROP TRIGGER IF EXISTS po_updated_at ON public.purchase_orders;
 CREATE TRIGGER po_updated_at BEFORE UPDATE ON public.purchase_orders
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -143,6 +147,7 @@ CREATE TABLE IF NOT EXISTS public.purchase_order_items (
 );
 ALTER TABLE public.purchase_order_items ENABLE ROW LEVEL SECURITY;
 -- Inherit visibility from the PO via a join policy.
+DROP POLICY IF EXISTS "po_items_business_all" ON public.purchase_order_items;
 CREATE POLICY "po_items_business_all" ON public.purchase_order_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM public.purchase_orders po
@@ -189,6 +194,7 @@ CREATE TABLE IF NOT EXISTS public.goods_receipts (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.goods_receipts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "gr_business_all" ON public.goods_receipts;
 CREATE POLICY "gr_business_all" ON public.goods_receipts
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
@@ -203,6 +209,7 @@ CREATE TABLE IF NOT EXISTS public.goods_receipt_lines (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.goods_receipt_lines ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "grl_business_all" ON public.goods_receipt_lines;
 CREATE POLICY "grl_business_all" ON public.goods_receipt_lines
   FOR ALL USING (
     EXISTS (SELECT 1 FROM public.goods_receipts gr
@@ -278,12 +285,14 @@ CREATE TABLE IF NOT EXISTS public.vendor_invoices (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.vendor_invoices ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "vi_business_all" ON public.vendor_invoices;
 CREATE POLICY "vi_business_all" ON public.vendor_invoices
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_vi_business ON public.vendor_invoices(business_id);
 CREATE INDEX IF NOT EXISTS idx_vi_status ON public.vendor_invoices(status);
 CREATE INDEX IF NOT EXISTS idx_vi_po ON public.vendor_invoices(po_id) WHERE po_id IS NOT NULL;
+DROP TRIGGER IF EXISTS vi_updated_at ON public.vendor_invoices;
 CREATE TRIGGER vi_updated_at BEFORE UPDATE ON public.vendor_invoices
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
