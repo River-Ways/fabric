@@ -134,6 +134,25 @@ SELECT tests.assert_call_denied(
   'missing JWT subject is denied, not trusted as a cron/service identity');
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000003');
 
+-- Temporarily deactivate this fixture member under the privileged test
+-- setup role, and verify active=false is DENIED despite valid JWT/membership.
+-- Restore fixture state before the remaining suite; outer ROLLBACK preserves DB.
+RESET ROLE;
+UPDATE public.staff SET is_active = false
+ WHERE user_id = 'a1000000-0000-0000-0000-000000000003'::uuid
+   AND business_id = 'a1111111-1111-1111-1111-111111111111'::uuid;
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('a1000000-0000-0000-0000-000000000003');
+SELECT tests.assert_call_denied(
+  'SELECT tests.call_business_access_as_definer(''a1111111-1111-1111-1111-111111111111'')',
+  'inactive staff cannot access own business despite valid JWT');
+RESET ROLE;
+UPDATE public.staff SET is_active = true
+ WHERE user_id = 'a1000000-0000-0000-0000-000000000003'::uuid
+   AND business_id = 'a1111111-1111-1111-1111-111111111111'::uuid;
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('a1000000-0000-0000-0000-000000000003');
+
 -- The 34 functions that call the helper must actually work now. Before the fix
 -- each of these raised `function public.assert_business_access(uuid) does not
 -- exist`, so reaching a normal result is itself the regression assertion.
