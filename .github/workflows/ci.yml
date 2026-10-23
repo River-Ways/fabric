@@ -408,6 +408,16 @@ jobs:
       # RPCs and the revoked admin helpers; the gate proves it for every
       # function the deny list declares, so a later migration cannot quietly
       # re-grant one. Both read the live database, not the migration text.
+      - name: Signup, XP and learning without the production-only defaults trigger
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_signup_without_defaults_trigger.sql
+
+      - name: Gamification RPC ambiguity (award_xp_with_streak, check_achievements)
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_gamification_rpc_ambiguity.sql
+
       - name: Tenant-guard NULL-contract authorization matrix (CL-49)
         env:
           PGPASSWORD: postgres

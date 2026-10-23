@@ -103,6 +103,30 @@ ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS business_id UUID REFERENCES b
 ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS learning_data JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS module_id TEXT;
 ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS module_name TEXT;
+
+-- ---------------------------------------------------------------------------
+-- module_id / module_name must stay NULLABLE.
+-- ---------------------------------------------------------------------------
+-- 998_create_all_missing_tables.sql declares these NOT NULL for a per-module
+-- learning-progress table, but that is a second, conflicting definition of
+-- user_learning. 037_analytics_events_system.sql creates the table that
+-- actually exists, with UNIQUE (user_id) — one personalisation row per user,
+-- not one per module — and it has no module columns at all. Production agrees:
+-- both columns are nullable there.
+--
+-- On a fresh chain the earlier repair pass
+-- (20261008200500_shadowed_column_repair.sql) finds an empty table, so its
+-- "no NULLs present, therefore safe to constrain" rule fires and sets NOT NULL.
+-- It cannot fire on production, which already had rows, which is why the two
+-- disagree. The result is that eventTracker.upsertLearningData() — which writes
+-- user_id, learning_data, top_features and last_learning_at and never supplies
+-- a module — fails on a freshly built database and works on production.
+--
+-- This file sorts after the repair pass, so dropping NOT NULL here is the
+-- correct place: it converges the fresh chain onto the production shape and
+-- leaves the app's write path valid.
+ALTER TABLE user_learning ALTER COLUMN module_id   DROP NOT NULL;
+ALTER TABLE user_learning ALTER COLUMN module_name DROP NOT NULL;
 ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS progress INTEGER DEFAULT 0;
 ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS completed BOOLEAN DEFAULT FALSE;
 ALTER TABLE user_learning ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
