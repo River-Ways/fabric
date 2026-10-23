@@ -25,6 +25,8 @@ const tests = [
   ['marketing normalizer respects existing anchors', normalize.includes('Preserve existing main IDs') && normalize.includes('main-content')],
   ['marketing stylesheet includes responsive navigation', marketingCSS.includes('@media(max-width:850px)') && marketingCSS.includes('av-marketing-menu')],
   ['marketing stylesheet supports keyboard navigation', marketingCSS.includes(':focus-visible') && marketingCSS.includes('av-marketing-skip:focus')],
+  ['marketing self-hosts canonical font', marketingCSS.includes('@font-face') && marketingCSS.includes('hanken-grotesk-latin-wght-normal.woff2') && normalize.includes('await copyFile(path.join(fontDir, fileName)')],
+  ['homepage and public routes use canonical favicon', home.includes('href="/favicon.svg"') && normalize.includes('href="/favicon.svg"')],
   ['signup does not load third-party stock images', !signup.includes('images.pexels.com') && signup.includes('av-signup-story')],
   ['login shares first-party card styling', login.includes('av-login-card') && login.includes('av-login-eyebrow')],
   ['app stylesheet imported after canonical layers', entry.includes('@import "./avenize-marketing-experience.css"')],
