@@ -6967,6 +6967,33 @@ the DOMPurify fix and the `998` blanket-grant closure.
    `lib/attribution.ts` purges the key on module load. Removed the dead read.
    Both audits now run locally as `security:browser-storage` / `security:public-surface`.
 
+4. **Stale availability overload (found by scanning every ref, not the three named
+   branches).** `security/hardening-mfa-cicd-storage` carries a second, divergent
+   implementation of the same booking repair that defines
+   `get_public_booking_availability(text, timestamptz, timestamptz, uuid)` with
+   `p_staff_id DEFAULT NULL`. The candidate defines the three-argument form the
+   contract registers and `PublicAppointments.tsx` calls. If the four-argument
+   overload is present in production, creating the three-argument version leaves
+   two candidates for the frontend's call and PostgreSQL refuses to choose —
+   `function public.get_public_booking_availability(unknown, timestamptz,
+   timestamptz) is not unique` — so the booking page fails for every visitor.
+   `create or replace` cannot repair this: it only replaces an identical argument
+   list, and the overloads differ in arity. Closed by retiring every overload of
+   that name whose identity arguments are not the registered signature, and
+   asserted by spec 49, which injects the overload, re-applies the real migration
+   through `\ir`, and checks the three-argument call resolves. Removing the
+   retirement step makes the assertion fail — verified. The migration was also made
+   idempotent: `services_authenticated_select` had no matching `drop`, so a re-run
+   as an emergency patch aborted partway through the revokes.
+
+### Reconciliation must scan every ref, not the named branches
+
+The directive named three branches; the outage-causing defect was on a fourth.
+Enumerate the union of migration filenames across **all** refs and diff it against
+the candidate — `git log --all --name-only -- 'supabase/migrations/*.sql'`. A
+name-only function probe also misses an overload; count `pg_proc` rows per name and
+compare identity arguments (section C2 of the preflight probe does this).
+
 ### Verification traps confirmed here
 
 - `check_migration_apply.py` refuses a non-empty database by design; drop and
@@ -6986,6 +7013,7 @@ the DOMPurify fix and the `998` blanket-grant closure.
 The account-level Actions runner outage still holds: 38/38 runs on the new branch
 fail with `steps=0` in ~2-5s, consistent with the documented 500+ consecutive
 failures and 0 successes since 2026-09-09. This is failure before runner
-allocation, so it is not a code signal. Local CI is the repo-designed substitute
-and is fully green here (25 gates PASS, database gate BLOCKED only on Docker —
-the 61 suites were run directly).
+allocation, so it is not a code signal. Local CI is the repo-designed substitute and is fully
+green here — **29 gates PASS, 0 BLOCKED**, database gate included, 61 DB suites
+passed, 1659 unit tests. Docker and PostgreSQL 17 are restorable inside the
+sandbox, so the database gate runs rather than reporting BLOCKED.
