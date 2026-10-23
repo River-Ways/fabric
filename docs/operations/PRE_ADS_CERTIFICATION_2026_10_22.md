@@ -50,13 +50,19 @@ the new `scripts/verify_production_contract_db.py`. Summary:
 | Field | Value |
 |---|---|
 | Branch | `reconcile/pre-ads-final-certification` |
-| Verified commit | `7ad17414` (all gates below ran at this SHA) |
+| Verified commit | `29625029` (all gates below ran at this SHA) |
+| Verified tree | `0c0e83c3ae62c7349e97156e7b72ed94ca8f93a6` |
+| Prior verified commit | `7ad17414` (tree `ec9ac96c…`) — superseded by the catalog probe and the merge |
 | Branch head | `origin/reconcile/pre-ads-final-certification` — see PR #594 |
-| Verified tree | `ec9ac96c2b64daec68b3e7b048982f35a039efba` |
-| Migrations | 493 |
-| Migration inventory sha256 | `3f625e8a88f807e04cd7f2d856d3e7113ad6e8a415423650f881fa92bb8ec325` |
+| Migrations | 494 |
 | Lineage | `release/pre-ads-final-certification` @ `a31bba7b`, 71 commits ahead of PR #591 |
 | Pull request | #594 (open, draft) |
+
+Gate counts on this head: **37/37 convergence guards**, 494/494 migrations apply
+cleanly on a fresh database, catalog probe controlled at 0 missing / 0 drift,
+reviewed-set coverage checker OK, 8/8 verifier negatives. The reviewed
+convergence set is **not** among the passing results — it aborts 7 of 30 against a
+production replica.
 
 `release/pre-ads-final-certification` was chosen as the base because it is newer
 and more complete than both `fix/org-unit-write-boundary-convergence` (`b33e87d7`)
