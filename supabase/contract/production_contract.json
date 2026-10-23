@@ -10751,7 +10751,7 @@
     {
       "kind": "function",
       "name": "submit_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023090000_timesheet_submit_guard_and_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
