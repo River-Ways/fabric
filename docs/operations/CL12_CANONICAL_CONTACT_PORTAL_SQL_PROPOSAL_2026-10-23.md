@@ -2,21 +2,21 @@
 
 **DRAFT / SOURCE-ONLY / NOT A MIGRATION / DO NOT APPLY DIRECTLY.**
 
-Project: Avenize Supabase \`kgsgqvatyleetyquffya\`. Source compared with live \`pg_get_functiondef\` on 2026-10-23. Branch base: PR #594, \`a363287574c45beaeae7f923ddb9fae15310acdb\`. This document does not alter the reviewed 30-file plan, its per-file SHA-256, or production. The actual additive migration must be generated via \`supabase migration new\`, reviewed with strict object/role provenance, included in one integrated convergence manifest and executed ONLY after the PG17 rehearsal, CL-21 restore proof and owner production-write approval.
+Project: Avenize Supabase `kgsgqvatyleetyquffya`. Source compared with live `pg_get_functiondef` on 2026-10-23. Branch base: PR #594, `a363287574c45beaeae7f923ddb9fae15310acdb`. This document does not alter the reviewed 30-file plan, its per-file SHA-256, or production. The actual additive migration must be generated via `supabase migration new`, reviewed with strict object/role provenance, included in one integrated convergence manifest and executed ONLY after the PG17 rehearsal, CL-21 restore proof and owner production-write approval.
 
 ## Definitive canonical choices
 
-\`docs/data/AVENIZE_CANONICAL_DATA_MODEL.md\` states \`customers = contacts (no separate table)\` (line 37) and forbids \`customers\` (line 64). Live PostgreSQL has \`contacts\` but not \`customers\`. Preserve the accepted \`p_entity_type='customer'\` API/stored discriminant, but resolve its identity against \`public.contacts\` in the **same business**. Do not create \`customers\` or silently remap to legacy \`clients\`.
+`docs/data/AVENIZE_CANONICAL_DATA_MODEL.md` states `customers = contacts (no separate table)` (line 37) and forbids `customers` (line 64). Live PostgreSQL has `contacts` but not `customers`. Preserve the accepted `p_entity_type='customer'` API/stored discriminant, but resolve its identity against `public.contacts` in the **same business**. Do not create `customers` or silently remap to legacy `clients`.
 
-\`public.app_config\` is absent, never defined by any migration, and is not an appropriate tenant row. The portal invite base is app configuration, enforced at the email Edge Function via \`APP_URL\` and HTTPS allowlisted host validation. Preserve the existing SQL RPC signature and authorization, but return the **relative** path \`/portal/invite/<token>\` from the SQL RPC rather than querying a nonexistent global relation. Do not add client-supplied base-url parameters or tenant-writable origin settings.
+`public.app_config` is absent, never defined by any migration, and is not an appropriate tenant row. The portal invite base is app configuration, enforced at the email Edge Function via `APP_URL` and HTTPS allowlisted host validation. Preserve the existing SQL RPC signature and authorization, but return the **relative** path `/portal/invite/<token>` from the SQL RPC rather than querying a nonexistent global relation. Do not add client-supplied base-url parameters or tenant-writable origin settings.
 
 ## SQL for review, not automatic application
 
-The following two \`CREATE OR REPLACE\` definitions are **minimal changes to the existing live function bodies**, not replacements of privilege rules. The intended future migration must also assert that the original signatures exist and preserve owner, SEC\-URITY DEFINER, search_path and effective EXECUTE grants.
+The following two `CREATE OR REPLACE` definitions are **minimal changes to the existing live function bodies**, not replacements of privilege rules. The intended future migration must also assert that the original signatures exist and preserve owner, SEC\-URITY DEFINER, search_path and effective EXECUTE grants.
 
 ### 1. Meeting→CRM
 
-\`\`\`sql
+```sql
 -- SQL review proposal. Never execute directly against production.
 CREATE OR REPLACE FUNCTION public.link_meeting_to_crm(
     p_meeting_id uuid,
@@ -63,11 +63,11 @@ BEGIN
     RETURN TRUE;
 END;
 $function$;
-\`\`\`
+```
 
 ### 2. Portal invitation generator
 
-\`\`\`sql
+```sql
 -- SQL review proposal. Never execute directly against production.
 CREATE OR REPLACE FUNCTION public.generate_portal_invitation(
     p_email text,
@@ -111,24 +111,26 @@ BEGIN
   RETURN QUERY SELECT v_invitation_id,v_token,v_url;
 END;
 $function$;
-\`\`\`
+```
 
-Both definitions deliberately retain existing \`SECURITY DEFINER\` behavior, signatures, role checks and membership checks; a future implementation must additionally verify *actual live ACL parity before/after* instead of granting EXECUTE to PUBLIC. Do **not** silently expand anonymous rights. A comment in SQL cannot replace a regression test.
+Both definitions deliberately retain existing `SECURITY DEFINER` behavior, signatures, role checks and membership checks; a future implementation must additionally verify *actual live ACL parity before/after* instead of granting EXECUTE to PUBLIC. Do **not** silently expand anonymous rights. A comment in SQL cannot replace a regression test.
 
 ## Frontend bug fixed on this draft branch
 
-\`src/pages/CustomerPortal.tsx\` previously passed \`invitation.id\` from the RPC output, but the SQL RPC returns \`invitation_id\`. It also sent \`base_url: window.location.origin\`; the Edge Function rejects any field except \`invitation_id\` and independently computes its APP_URL origin. The frontend now sends only the correct key, derives copyable links from the canonical \`https://app.avenize.com\` origin, and keeps the established email-failed/manual-copy fallback.
+`src/pages/CustomerPortal.tsx` previously passed `invitation.id` from the RPC output, but the SQL RPC returns `invitation_id`. It also sent `base_url: window.location.origin`; the Edge Function rejects any field except `invitation_id` and independently computes its APP_URL origin. The frontend now sends only the correct key, derives copyable links from the canonical `https://app.avenize.com` origin, and keeps the established email-failed/manual-copy fallback.
 
-**Separate outstanding route:** \`/portal/invite/:token\` is present in generated links and Cloudflare's public-SPA route list, but no matching React Router invitation-acceptance page/route was located in the inspected \`src/App.tsx\`. The Edge send service is also tied to the correct environment configuration and email provider. These are **not** certified working by this patch; acceptance/resend, invitation token use, expiry, tenant isolation and public routing need full E2E verification. Do not claim portal invitation customer journey PASS merely because email delivery returned 200.
+**Route implementation prepared on this branch:** `src/App.tsx` now registers the public `/portal/invite/:token` path before NotFound, and `src/pages/PortalInvitation.tsx` invokes the existing anonymous `accept_portal_invitation(text)` RPC only when the customer explicitly clicks Accept. This prevents link previewers from automatically redeeming tokens. The RPC returns the accepted invitation UUID or NULL; the UI handles invalid/expired/used links without exposing token text. Source regression tests now distinguish the create RPC's `invitation_id` from the resend row's `id`, and compare the UI origin with the sender's default `APP_URL` (not an actual production environment value).
+
+**Customer portal activation remains unproved:** the live `get_portal_invitation(text)` and `create_portal_session(uuid)` are not anonymous-callable. `accept_portal_invitation(text)` only marks the invitation accepted and **does not create a portal session**. The source-only route therefore prepares user-confirmed acceptance, not full authenticated portal access. A separately reviewed token-session design, deployment, production `APP_URL` alignment, replay protection, and browser E2E tests are required before claiming portal onboarding complete.
 
 ## Required PG17 production-shaped acceptance tests
 
-1. Existing same-business active staff member with allowed role creates an invitation; one row, correct business/staff IDs, \`invitation_id\` key, 64-character random token, relative \`/portal/invite/<token>\` URL.
+1. Existing same-business active staff member with allowed role creates an invitation; one row, correct business/staff IDs, `invitation_id` key, 64-character random token, relative `/portal/invite/<token>` URL.
 2. No login, inactive staff, wrong tenant and disallowed role fail with **no invitation row**; no wide grant or search_path privilege escalation.
-3. Service rejects requests containing \`base_url\`, credentials or any unknown field; email link uses allowlisted APP_URL, never sender-controlled Host/Origin.
-4. Meeting link with \`p_entity_type='customer'\` succeeds only for an existing same-business \`contacts.id\`; non-existent and cross-business IDs fail. \`lead\`, \`deal\`, and \`contact\` behavior remains unchanged. The stored legacy discriminant remains compatible with consumers.
-5. Compare pre-/post-\`pg_proc.proacl\`, ownership, \`prosecdef\`, SECURITY INVOKER / DEFINER and existing RLS policies. No \`customers\` or \`app_config\` relation is created.
-6. End-to-end load and acceptance of \`/portal/invite/:token\` at the configured application domain, including expiry/revocation and replay negative tests. Confirm actual email delivery and logging.
+3. Service rejects requests containing `base_url`, credentials or any unknown field; email link uses allowlisted APP_URL, never sender-controlled Host/Origin.
+4. Meeting link with `p_entity_type='customer'` succeeds only for an existing same-business `contacts.id`; non-existent and cross-business IDs fail. `lead`, `deal`, and `contact` behavior remains unchanged. The stored legacy discriminant remains compatible with consumers.
+5. Compare pre-/post-`pg_proc.proacl`, ownership, `prosecdef`, SECURITY INVOKER / DEFINER and existing RLS policies. No `customers` or `app_config` relation is created.
+6. End-to-end load and acceptance of `/portal/invite/:token` at the configured application domain, including expiry/revocation and replay negative tests. Confirm actual email delivery and logging.
 7. Run these controls within the **single checksum-pinned CL-12 candidate**, after integrating #602 audit, #604 tenant authorization, finance P0 and broader 100-object identity scope. CL-21 encrypted independent backup/restore is still a prerequisite to production apply. Real Paystack payment remains **LAST**.
 
 **Final: CL-12 OPEN P0; CL-21 OPEN P1; ads NO-GO. No production DDL/DML, grants, migrations or deploys performed.**
