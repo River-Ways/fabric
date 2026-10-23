@@ -3,9 +3,7 @@
  * Source and output checks for the Obsidian/Lime Avenize marketing experience.
  * Cheap/offline: no network, payments, credentials or test fixture database.
  */
-import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
 const read = p => readFileSync(p, 'utf8')
 const home = read('public/marketing/index.html')
 const normalize = read('scripts/normalize-marketing-shells.mjs')
