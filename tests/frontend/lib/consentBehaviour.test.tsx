@@ -57,10 +57,29 @@ describe('consent — observed gtag behaviour', () => {
   beforeEach(() => {
     localStorage.clear()
     delete (window as unknown as { gtag?: unknown }).gtag
+    delete (window as Window & { __avenizeGtmLoaded?: boolean }).__avenizeGtmLoaded
+    document.querySelectorAll('script[data-avenize-gtm]').forEach((script) => script.remove())
   })
 
   afterEach(() => {
     vi.useRealTimers()
+    delete (window as Window & { __avenizeGtmLoaded?: boolean }).__avenizeGtmLoaded
+    document.querySelectorAll('script[data-avenize-gtm]').forEach((script) => script.remove())
+  })
+
+  it('GTM: loads the owner-approved container only after analytics consent', () => {
+    renderConsentAndShowBanner()
+    expect(document.querySelector('script[data-avenize-gtm]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /reject all/i }))
+    expect(document.querySelector('script[data-avenize-gtm]')).toBeNull()
+  })
+
+  it('GTM: opt-in loads GTM-KJT3DL6K, not the superseded container', () => {
+    renderConsentAndShowBanner()
+    fireEvent.click(screen.getByRole('button', { name: /accept all/i }))
+    const script = document.querySelector('script[data-avenize-gtm]')
+    expect(script?.getAttribute('src')).toBe('https://www.googletagmanager.com/gtm.js?id=GTM-KJT3DL6K')
   })
 
   it('D2: a returning visitor who granted consent has it replayed to gtag on mount', () => {

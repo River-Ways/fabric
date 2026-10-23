@@ -35,7 +35,7 @@ export default function CookieConsent() {
     dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
     const script = document.createElement('script')
     script.async = true
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KJT3DL6K'
     script.dataset.avenizeGtm = 'true'
     document.head.appendChild(script)
     w.__avenizeGtmLoaded = true
