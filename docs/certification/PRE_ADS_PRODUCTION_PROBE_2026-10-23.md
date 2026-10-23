@@ -215,6 +215,76 @@ This matters beyond the one write: it means the chain used for CI and rehearsals
 was not equivalent to production, which is exactly the condition that makes an
 upgrade rehearsal unreliable.
 
+## Finding 5 — deploying the settlement function alone would not settle a payment
+
+Finding 1 is that `settle_verified_paystack_payment` is absent from production, so
+no charge can settle. Preparing to deploy it showed that adding the function is
+not sufficient by itself.
+
+The function writes three tables with an `ON CONFLICT` target:
+
+| Table | Conflict target |
+|---|---|
+| `payments` | `(business_id, idempotency_key)` |
+| `subscription_payments` | `(provider, provider_payment_id)` |
+| `business_subscriptions` | `(business_id)` |
+
+PostgreSQL refuses an `ON CONFLICT` whose target has no matching unique index:
+
+```
+ERROR: there is no unique or exclusion constraint matching the ON CONFLICT specification
+```
+
+This is a statement parse error, not a data condition. It fires on the first
+successful charge and cannot be worked around by retrying the webhook.
+
+Production is missing four unique indexes that this candidate adds:
+
+| Table | Columns | Predicate |
+|---|---|---|
+| `payments` | `(business_id, provider, provider_reference)` | `provider = 'paystack' AND provider_reference IS NOT NULL` |
+| `payments` | `(business_id, provider, provider_reference)` | `provider = 'paddle' AND provider_reference IS NOT NULL` |
+| `subscription_payments` | `(provider, provider_payment_id)` | `provider = 'paystack' AND provider_payment_id IS NOT NULL` |
+| `subscription_payments` | `(provider, provider_payment_id)` | `provider = 'paddle' AND provider_payment_id IS NOT NULL` |
+
+Consequence: the settlement insert into `subscription_payments` would abort on
+production even with the function deployed, and the payment would be recorded by
+Paystack but never become a subscription. This is the same class of failure as
+Finding 1 and it is a hard blocker for the real-payment test.
+
+Reproduced directly rather than inferred from the catalog: dropping the paystack
+arbiter on the candidate chain and running the function's own insert raises the
+error above. `tests/database/55_settlement_path_preconditions.sql` pins the
+preconditions, including a negative control that removes the paystack arbiter and
+shows the insert aborts. The suite is read-only, so it can be run against
+production to determine readiness.
+
+One detail that matters for how the check is written: a partial unique index only
+serves as an arbiter when its predicate is implied by the statement's `WHERE`.
+Because paystack and paddle indexes share a column list and differ only in
+predicate, a column-only catalog check would accept the paddle index as the
+arbiter for a paystack insert. The test therefore executes each statement and
+classifies the outcome, rather than inspecting `pg_indexes`.
+
+### Payments table drift
+
+The same comparison shows `payments` has drifted substantially. Production is
+missing 26 columns the candidate has, including most of the columns the
+settlement function writes (`method`, `description`, `status`,
+`allocation_status`, `paid_at`, `metadata` and others). Production also has five
+columns as `NOT NULL` that the candidate treats as nullable
+(`allocation_status`, `business_id`, `description`, `method`, `status`), and
+carries five columns the candidate does not
+(`business_subscriptions.billing_country_code`, `invoices.idempotency_key`,
+`invoices.issued_at`, `invoices.source_id`, `invoices.source_type`).
+
+Every column the settlement function writes was checked individually against
+production and is present, so the column drift is not itself the blocker. It is
+recorded because it confirms the two schemas diverged materially and because the
+production-only columns need a deliberate decision: `invoices.source_id` and
+`invoices.source_type` are absent from the candidate, so a naive migration must
+not be assumed to preserve them.
+
 ## Function drift
 
 Plpgsql function counts: production 594, candidate 625.
