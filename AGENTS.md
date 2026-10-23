@@ -7393,3 +7393,44 @@ where p.pronamespace = 'public'::regnamespace
 An injected-set count is not evidence of correctness; the *identity* of the set is.
 Any function a webhook, cron or trigger calls without a JWT must be excluded by
 name, and the exclusion must be asserted by a test.
+
+## A guard the *previous* pass added cannot be removed by editing only this one (2026-10-23)
+
+The closure above stops `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+from *adding* a guard to a JWT-less entry point, but it does not undo a guard an
+earlier migration already added. `20260916193000_security_business_rpc_authorization_hardening.sql`
+injected the same `PERFORM public.assert_business_access(p_business_id);` into every
+`SECURITY DEFINER` plpgsql function taking `p_business_id` that `authenticated` could
+then execute. One of them was `detect_customer_inactive`, whose body
+`detect_customer_inactive_all` is the entire `avenize-detect-customer-inactive` cron
+job (`0 2 * * *`). Production carries no guard there, and the pre-hardening base did
+not either, so editing only the closure left the job broken:
+
+```
+select public.detect_customer_inactive_all(90);   -- service_role, no JWT
+  chain -> ERROR: Authentication required (42501)
+  base  -> 0
+```
+
+Every other scheduled entry point was already clean:
+`compute_all_business_health`, `refresh_all_business_metrics`,
+`run_all_recommendation_rules` and `scan_all_business_data_quality` all returned
+normally. `detect_customer_inactive_all` was the single one the hardening broke, and
+nothing caught it because no test calls a cron entry point with an empty JWT — the
+symptom is a *silently missing* `CustomerInactive` event, not an error a user sees.
+
+The closure now carries a section **B2** that removes the guard, surgically: it drops
+only a `PERFORM public.assert_business_access(p_business_id);` that sits as the first
+statement after `BEGIN`, and raises rather than rewriting a function whose guard is
+interleaved with real logic. It runs for the four excluded names, so the exclusion
+list and the de-guard list cannot drift apart.
+
+`tests/database/52_tenant_guard_injection_scope.sql` GROUP 6 calls the cron entry
+point with `request.jwt.claims` empty and fails if it raises. Re-guarding the
+function by hand makes that assertion fire, so the test detects the defect rather
+than merely passing.
+
+**When you exclude a name from an injection pass, grep the history for other passes
+that inject the same thing.** An exclusion in the newest file is not a retraction of
+an older one; the only reliable check is the end state — call the entry point the way
+its real caller does, with no JWT, and see whether it returns.

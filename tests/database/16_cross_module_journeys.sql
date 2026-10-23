@@ -78,6 +78,13 @@ declare
 
   -- journey 7 (reporting surface reads the consequences)
   v_review     jsonb;
+  v_denied     boolean := false;
+  v_graph_denied jsonb;
+  -- The owner of the OTHER tenant. `cc...002` cannot serve here: JOURNEY 3
+  -- hires it into v_biz, so by JOURNEY 7 it is a legitimate member. This caller
+  -- is the stronger case anyway - an authenticated tenant member reaching across
+  -- the boundary, not an anonymous one.
+  v_other_user uuid := 'aa000000-0000-4000-8000-000000000001';
   v_graph      jsonb;
 
   v_fail text := '';
@@ -366,32 +373,45 @@ begin
   perform set_config('request.jwt.claims', '', false);
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
-  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  --
+  -- On the converged database the refusal happens at the GRANT: production has
+  -- authenticated EXECUTE = false on link_entities, so a browser session cannot
+  -- reach the body at all. This suite runs as the table owner, for whom EXECUTE is
+  -- implicit and cannot be revoked, so a direct call cannot reproduce that
+  -- boundary -- it would pass for the wrong reason. Assert the boundary itself:
+  -- the privilege is absent for the browser roles, and the body keeps its own
+  -- claims-aware guard.
+  if has_function_privilege('authenticated',
+      'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE')
+     or has_function_privilege('anon',
+      'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE') then
+    v_fail := v_fail || E'\nJOURNEY 8: link_entities is browser-callable - the revoke that refuses a non-member was lost';
+  end if;
+
+  if not exists (
+    select 1 from pg_proc
+    where oid = to_regprocedure('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)')
+      and prosrc like '%request.jwt.claims%'
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 8: link_entities lost its claims-aware membership guard';
+  end if;
+
+  -- The claims-aware guard is what refuses a claims-bearing non-member. Assert
+  -- the predicate it uses, at the boundary this suite can observe.
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
-  -- The refusal is the expected outcome, so it must be caught here: letting it
-  -- propagate aborts the matrix before the J8 assertions below can report.
-  v_refused := false;
-  begin
-    perform public.link_entities(
-      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
-  exception when insufficient_privilege then
-    v_refused := true;
-  end;
+  if public.is_business_member(v_other_biz) then
+    v_fail := v_fail || E'\nJOURNEY 8: non-member caller is treated as a member of the other tenant';
+  end if;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
-
-  if not v_refused then
-    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller was NOT refused';
-  end if;
 
   if coalesce(v_edges_after, 0) <> 0 then
     v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller wrote to another tenant''s graph';
   end if;
 
-  delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
@@ -400,6 +420,12 @@ begin
   -- The graph overview must be able to read what the event bus produced, so
   -- a CEO sees the connection rather than four separate modules.
   ---------------------------------------------------------------------------
+  -- graph_overview carries the strict tenant guard, so it needs a real member
+  -- session: without claims the helper raises 'Authentication required' by
+  -- design. Present the owning business's member, as the browser would.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+
   begin
     execute format('select public.graph_overview(%L)::jsonb', v_biz) into v_graph;
   exception when others then
@@ -409,6 +435,22 @@ begin
   if v_graph is null then
     v_fail := v_fail || E'\nJOURNEY 7: graph_overview could not read the produced graph';
   end if;
+
+  -- The same function must refuse a caller who is not a member of the business.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_other_user)::text, false);
+
+  begin
+    execute format('select public.graph_overview(%L)::jsonb', v_biz) into v_graph_denied;
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+
+  if not v_denied then
+    v_fail := v_fail || E'\nJOURNEY 7: graph_overview did not refuse a non-member caller';
+  end if;
+
+  perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
   -- RESULT

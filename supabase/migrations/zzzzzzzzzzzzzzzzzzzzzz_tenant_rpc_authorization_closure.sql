@@ -142,6 +142,27 @@ GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO service_role;
 -- Same shape as 20260916193000, now that the helper resolves. Idempotent: the
 -- `prosrc NOT ILIKE '%assert_business_access%'` filter skips anything already
 -- guarded, so re-applying this migration is a no-op.
+--
+-- ORDERING TRAP (2026-10-23). This block selects functions by
+-- `has_function_privilege('authenticated', ..., 'EXECUTE')`. The pass that
+-- REVOKEs that privilege from service-only functions lives in
+-- `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql`,
+-- which sorts AFTER this file. At this point the revokes have not run, so the
+-- predicate matches a transient SUPERSET: 118 functions instead of the 60 that
+-- production actually guards. The excess includes provider-webhook and cron
+-- entry points that are called with the service-role key and therefore have no
+-- JWT `sub`; the strict helper above refuses them, which would break settlement
+-- the moment this chain is converged onto production.
+--
+-- The injection therefore excludes the JWT-less entry points by name. Each name
+-- below has no JWT-bearing caller: it is reached only by an Edge Function using
+-- the service-role key, by pg_cron, or by the event bus, and none is
+-- browser-reachable at the end of the chain. Note that the over-injection count
+-- is NOT the defect by itself -- the pre-hardening chain also guards 118
+-- functions and passes. The defect is that the helper is now strict, so an
+-- over-injected JWT-less caller raises instead of no-opping.
+-- `tests/database/52_tenant_guard_injection_scope.sql` asserts the exclusion and
+-- the end-state non-callability, so a name added here without evidence fails.
 DO $$
 DECLARE
   r record;
@@ -160,6 +181,19 @@ BEGIN
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
       AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      AND p.proname NOT IN (
+        -- Provider webhooks (service-role key, no JWT sub).
+        'apply_verified_paddle_lifecycle',
+        -- pg_cron entry points (no JWT sub).
+        'detect_customer_inactive',
+        'has_open_recommendation',
+        -- The event bus. link_entities already carries its own claims-aware
+        -- guard, added by zzzzzzzzzz_link_entities_internal_callers.sql: a
+        -- server-side session with no JWT is allowed through, a browser session
+        -- must prove membership. The naive injection would overwrite that with
+        -- an unconditional auth.uid() test and re-break the graph.
+        'link_entities'
+      )
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
@@ -172,6 +206,76 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+
+-- ===========================================================================
+-- B2. Remove the guard from JWT-less entry points.
+-- ===========================================================================
+-- The exclusion in section B stops THIS file from adding a guard, but an earlier
+-- pass (`20260916193000_security_business_rpc_authorization_hardening.sql`)
+-- already added one to some of the same functions, and that file stays where it
+-- is. Once the helper became strict, those guards began to raise where they
+-- previously no-opped.
+--
+-- MEASURED on the converged chain (2026-10-23), service_role with no JWT:
+--   select public.detect_customer_inactive_all(90);
+--     chain -> ERROR: Authentication required (42501)
+--     base  -> 0
+-- `detect_customer_inactive_all` is the body of the `avenize-detect-customer-
+-- inactive` cron job (0 2 * * *). Production carries no guard on it, so a
+-- converged production would silently stop issuing CustomerInactive events.
+--
+-- The removal is surgical: the earlier passes insert exactly
+-- `PERFORM public.assert_business_access(p_business_id);` immediately after
+-- BEGIN. Only that one statement is dropped. A function whose guard is
+-- interleaved with other logic raises instead of being rewritten, so this pass
+-- cannot quietly gut a real boundary.
+DO $$
+DECLARE
+  r record;
+  d text;
+  needle text := 'PERFORM public.assert_business_access(p_business_id);';
+  npos integer;
+  bpos integer;
+BEGIN
+  FOR r IN
+    SELECT p.oid, p.proname
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'apply_verified_paddle_lifecycle',
+        'detect_customer_inactive',
+        'has_open_recommendation',
+        'link_entities'
+      )
+      AND p.prosrc ILIKE '%assert_business_access%'
+      AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
+  LOOP
+    SELECT pg_get_functiondef(r.oid) INTO d;
+
+      npos := strpos(d, needle);
+      bpos := strpos(lower(d), 'begin');
+
+      IF npos = 0 OR bpos = 0 THEN
+        RAISE EXCEPTION
+          'tenant rpc closure failed: % references the guard without the canonical injected statement; remove it by hand after a security review',
+          r.proname;
+      END IF;
+
+      -- The guard must be the first statement of the body. Anything else means a
+      -- human wrote it into the logic, which is not this pass's to remove.
+      IF substring(d FROM bpos + 5 FOR npos - (bpos + 5)) !~ '^\s*$' THEN
+        RAISE EXCEPTION
+          'tenant rpc closure failed: % carries a guard that is not the canonical injected statement; remove it by hand after a security review',
+          r.proname;
+      END IF;
+
+      d := overlay(d placing '' from npos for length(needle));
+      EXECUTE d;
+      RAISE NOTICE 'tenant rpc closure: removed the tenant guard from JWT-less entry point %', r.proname;
+  END LOOP;
+END $$;
+
 
 -- `get_alert_actions(uuid)` is a SQL-language SECURITY DEFINER function, so the
 -- body-injection pass above cannot reach it (there is no `BEGIN` to anchor on,
@@ -277,6 +381,19 @@ BEGIN
       AND p.proargnames @> ARRAY['p_business_id']::text[]
       AND p.prosrc !~* 'assert_business_access|is_business_member|auth\.uid\(\)|get_current_staff|has_business_role|export_authority_for_user'
       AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      -- Names skipped by the injection in section B. None is browser-reachable at
+      -- the end of the chain: section C/C2 above revokes client EXECUTE for some,
+      -- and ..._privileged_function_exposure_closure.sql (which sorts after this
+      -- file) revokes the rest. The guard is therefore not what protects them.
+      -- tests/database/52_tenant_guard_injection_scope.sql asserts that end-state
+      -- property for every name, so this skip cannot hide a genuinely
+      -- client-callable unguarded RPC.
+      AND p.proname NOT IN (
+        'apply_verified_paddle_lifecycle',
+        'detect_customer_inactive',
+        'has_open_recommendation',
+        'link_entities'
+      )
   ) THEN
     RAISE EXCEPTION
       'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard';
