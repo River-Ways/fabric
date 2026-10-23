@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 651,
+    "functions": 653,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5120,7 +5120,7 @@
     {
       "kind": "function",
       "name": "can_approve",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6237,7 +6237,7 @@
     {
       "kind": "function",
       "name": "decide_timesheet",
-      "defined_in": "20261008212000_timesheet_decision_guard_and_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9948,7 +9948,7 @@
     {
       "kind": "function",
       "name": "route_work",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10403,6 +10403,28 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "seed_authority_on_staff_change",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "seed_business_authority",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
       ]
@@ -13323,6 +13345,12 @@
       ""
     ],
     "seed_ai_roles": [
+      "p_business_id uuid"
+    ],
+    "seed_authority_on_staff_change": [
+      ""
+    ],
+    "seed_business_authority": [
       "p_business_id uuid"
     ],
     "seed_default_functional_roles": [

@@ -279,6 +279,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_notification_recipient_business.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_authority_graph_seed_and_escalation.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize

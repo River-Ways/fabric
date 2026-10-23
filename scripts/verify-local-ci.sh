@@ -239,6 +239,7 @@ if [ "$WITH_DB" = "1" ]; then
         50_cross_user_writer_and_xp_integrity
         51_time_entry_writer_repair
         52_notification_recipient_business
+        53_authority_graph_seed_and_escalation
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
