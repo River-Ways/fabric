@@ -42,7 +42,7 @@ export APP_URL='https://app.avenize.com'
 export E2E_EMAIL='...'
 export E2E_PASSWORD='...'
 
-bash scripts/apply_migrations_live.sh        # → Database/RPC gate
+bash scripts/apply_convergence_plan.sh       # → Database/RPC gate (reviewed set, fail-closed)
 bash scripts/deploy_edge_functions.sh       # → Email + all edge fns
 supabase secrets set ... --project-ref kgsgqvatyleetyquffya
 bash scripts/verify-production.sh          # → PRODUCTION READY

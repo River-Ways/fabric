@@ -105,7 +105,7 @@ edge-functions (deno check, `--node-modules-dir=none`) â†’ design-constitution â
 publishable URL+key from the deployed bundle; never requires a service-role key).
 
 **Standing deploy gate (user-credential-gated):** live DB migration apply
-(`scripts/apply_migrations_live.sh` with SUPABASE_DB_URL) + edge-function deploy
+(the reviewed convergence path: `plan_migration_convergence.py` -> `validate_convergence_plan.py` -> `apply_convergence_plan.sh`) + edge-function deploy
 (`scripts/deploy_edge_functions.sh` with correct per-function JWT policy) + secrets
 (PAYSTACK_SECRET_KEY, RESEND_API_KEY + EMAIL_FROM, RESEND_WEBHOOK_SECRET, APP_URL).
 Until then the frontend degrades gracefully and the production gate honestly FAILS.

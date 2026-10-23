@@ -267,7 +267,7 @@ robots.txt override. No credential is present in this environment (`env | grep
 | GitHub-hosted runners | **BLOCKED** | Actions allowance exhausted + $0 cap; `runner_id=0`, `steps=0` | Billing-cycle reset (free), or add a self-hosted runner on a machine you control, or add a payment method |
 | Hosted CI run of the full matrix | **BLOCKED** | same as above | Runs automatically once a runner is allocated |
 | Live production browser/E2E verification | **BLOCKED** | Cloudflare managed challenge 403 on app hosts | Cloudflare dashboard: exclude app hosts from managed challenge; disable managed robots.txt |
-| Live Supabase apply / edge deploy / payment smoke | **BLOCKED** | `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` not supplied | Provide the credentials, then run `scripts/apply_migrations_live.sh` + `scripts/deploy_edge_functions.sh` |
+| Live Supabase apply / edge deploy / payment smoke | **BLOCKED** | `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` not supplied | Provide the credentials, then run `scripts/apply_convergence_plan.sh` + `scripts/deploy_edge_functions.sh` |
 | Documents-reachable-from-record capability | **NOT RUN (backlog)** | #413 closed as not merge-ready (§9.3) | Re-implement on one design, prove on Postgres, regenerate manifest |
 
 ### 9.7 Reproducible zero-cost verification route (unchanged, still valid)

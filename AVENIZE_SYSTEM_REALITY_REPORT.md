@@ -130,7 +130,7 @@ functions → `SECURITY_REPAIR_REQUIRED` until the chain applies, 22 tables,
 
 | Blocker | Why | Needed credential/action |
 |---|---|---|
-| 218 live DB/RPC objects missing | migration chain not applied to live Supabase | `SUPABASE_DB_URL` → `scripts/apply_migrations_live.sh` |
+| 218 live DB/RPC objects missing | migration chain not applied to live Supabase | `SUPABASE_DB_URL` → `scripts/apply_convergence_plan.sh` |
 | 9 edge functions undeployed | edge deploys + secrets needed | `SUPABASE_ACCESS_TOKEN` + secrets → `scripts/deploy_edge_functions.sh`; email needs `RESEND_API_KEY`/`EMAIL_FROM`/`RESEND_WEBHOOK_SECRET`; AI/Capture need `OPENAI_API_KEY` |
 | E2E signup journey can't complete | email confirmation is on for the live project | `E2E_EMAIL`/`E2E_PASSWORD` (a vetted mailbox for the verify flow) |
 | Client Payment Gate FAIL | email rail missing (above) | resolves after `email-service` + `resend-webhook` deploy |

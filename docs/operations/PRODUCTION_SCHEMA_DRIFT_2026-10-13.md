@@ -118,7 +118,7 @@ Post-merge, `bash scripts/verify-local-ci.sh --pre-payment` on `main` =
 ## Repair plan (owner action)
 
 1. Apply the migration chain to production — the same path used for every prior
-   release: `scripts/apply_migrations_live.sh` with `SUPABASE_DB_URL` exported
+   release: `scripts/apply_convergence_plan.sh` with `SUPABASE_DB_URL` exported
    (Supabase Dashboard → Project Settings → Database → Connection string). The
    repair migrations (`20261008200500_shadowed_column_repair.sql`,
    `20261008103000_comment_attachments_and_mention_notifications.sql`,

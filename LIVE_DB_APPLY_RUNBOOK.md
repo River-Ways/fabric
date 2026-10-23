@@ -39,7 +39,7 @@ and backfills `businesses.slug` from the name.
 ```bash
 # Supabase Dashboard → Project Settings → Database → Connection string
 export SUPABASE_DB_URL='postgresql://postgres:<password>@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres'
-scripts/apply_migrations_live.sh
+scripts/apply_convergence_plan.sh
 ```
 
 The script applies all migrations in filename order, logs per-file OK/FAIL to
@@ -193,7 +193,7 @@ Overall production contract gate (CI `verify-production.sh`, HEAD 65f2c06):
 - The full 214-file chain applies CLEAN to fresh postgres:15 (verified
   locally 2026-08-27: 214/214 OK); the migration path itself is sound.
 - Live is stuck around `20260825160000`–`20260826190000` (partial): Step 1
-  (`apply_migrations_live.sh`) will reconcile the rest. Live DB apply +
+  (`apply_convergence_plan.sh`) will reconcile the rest. Live DB apply +
   Step 4 edge deploys + Step 5 gates are the ONLY remaining path to PRODUCTION
   READY. All are credential-gated (`SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`,
   plus secrets PAYSTACK_SECRET_KEY/RESEND_API_KEY/EMAIL_FROM/

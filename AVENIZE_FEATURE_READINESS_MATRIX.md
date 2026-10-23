@@ -57,7 +57,7 @@ Production column = live behavior of the deployed SPA + live Supabase
 
 | Gap | System responsible | Next action (automatic, no PO input) |
 |---|---|---|
-| 218 live DB/RPC objects missing | Supabase production DB | apply `scripts/apply_migrations_live.sh` when `SUPABASE_DB_URL` provided; all idempotent |
+| 218 live DB/RPC objects missing | Supabase production DB | apply the reviewed convergence set (`scripts/apply_convergence_plan.sh`) when `SUPABASE_DB_URL` is provided |
 | 9 edge functions undeployed | Supabase edge runtime | `scripts/deploy_edge_functions.sh` when `SUPABASE_ACCESS_TOKEN`+secrets provided |
 | Email rail missing | Resend | set `RESEND_API_KEY`/`EMAIL_FROM`/`RESEND_WEBHOOK_SECRET`; deploy both fns |
 | AI/Capture edge fns missing | OpenAI (optional) | set `OPENAI_API_KEY`; deploy fns |

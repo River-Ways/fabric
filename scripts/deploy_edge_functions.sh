@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy all Supabase edge functions to the live project.
 #
-# Runbook companion to apply_migrations_live.sh — run AFTER the migration
+# Runbook companion to apply_convergence_plan.sh — run AFTER the migration
 # chain is applied (functions reference tables/RPCs the chain creates).
 #
 # Required env:
@@ -53,10 +53,14 @@ for fn in $FUNCTIONS; do
     *" $fn "*) JWT_FLAG="" ;;
   esac
   echo "── deploying $fn ${JWT_FLAG:-(verify-jwt)}"
-  if supabase functions deploy "$fn" --project-ref "$PROJECT_REF" $JWT_FLAG 2>&1 | tail -2; then
+  # PIPESTATUS, not `$?`: `supabase ... | tail -2` reports TAIL's exit status, so
+  # a failed deploy was indistinguishable from a successful one. Capture the
+  # deploy's own status before anything else reads $?.
+  supabase functions deploy "$fn" --project-ref "$PROJECT_REF" $JWT_FLAG 2>&1 | tail -2
+  if [ "${PIPESTATUS[0]}" -eq 0 ]; then
     echo "   ok"
   else
-    echo "   FAILED"
+    echo "   FAILED (supabase exit ${PIPESTATUS[0]})"
     FAIL=1
   fi
 done

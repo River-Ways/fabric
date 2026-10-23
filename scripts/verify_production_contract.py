@@ -90,10 +90,16 @@ def rpc_status(base, name, key, signatures):
         lower = body.lower()
         if code == 404 and "not found" in lower:
             return False, None
-        # A non-schema error (400/401/403/409/500) means PostgREST resolved the
-        # function and began processing it. Business/RLS validation is not a
-        # schema-missing condition and must not be reported as missing.
+        # A non-schema error means PostgREST resolved the function and began
+        # processing it -- but ONLY when the request was actually processed.
+        # An access failure is not resolution evidence: a rejected API key or a
+        # denied grant returns 401/403 for ANY name, including one that does not
+        # exist, so reading those as "exists" certifies nonexistent objects.
+        # Business/RLS rejection (400/409/422) genuinely means the function was
+        # found and executed, so that still counts as present.
         if '"pgrst202"' not in lower and not ("no matches" in lower and "schema cache" in lower):
+            if code in (401, 403) or code >= 500:
+                return None, None
             return True, None
         saw_schema_miss = True
         # PGRST202 carries a `hint` naming a near-match. When it names THIS
@@ -133,12 +139,114 @@ def rpc_exists(base, name, key, signatures):
 
 
 def table_exists(base, name, key):
+    """Presence of a table, from the HTTP surface only.
+
+    Returns True / False / None (UNKNOWN). The distinction is load-bearing: an
+    ACCESS failure must never be read as evidence of existence.
+
+      code 0      transport failure                 -> UNKNOWN
+      404         PostgREST did not resolve it      -> False
+      401 / 403   the request was DENIED            -> UNKNOWN
+      5xx         server fault, not a resolution    -> UNKNOWN
+      400 / 409   PostgREST resolved the relation
+                  and rejected the request itself   -> True
+
+    The previous implementation returned True for everything that was not 404,
+    so a denied request (401) certified a table that may not exist. That is the
+    false pass this function now refuses to make. A caller that needs a
+    definitive answer must consult the catalog, not this probe.
+    """
     code, _ = request(f"{base}/rest/v1/{name}?limit=0", key, "HEAD")
     if code == 0:
         return None
     if code == 404:
         return False
+    if code in (401, 403) or code >= 500:
+        return None
     return True
+
+
+def _sql_literal(s: str) -> str:
+    """Quote a string for a SQL literal. Doubling the quote is the SQL-standard
+    escape and is what PostgreSQL expects; this is defence in depth, since the
+    names come from the committed contract manifest rather than user input."""
+    return "'" + str(s).replace("'", "''") + "'"
+
+
+def catalog_lookup(names_by_kind: dict) -> dict:
+    """Resolve object presence from pg_catalog. Independent evidence.
+
+    Returns {name: (verdict, detail)} where verdict is "PRESENT", "ABSENT", or
+    "UNAVAILABLE" when the catalog could not be consulted at all.
+
+    Why this exists: the HTTP probe cannot distinguish "the object is absent"
+    from "I was not allowed to ask". pg_catalog can, because it is queried
+    directly rather than through the PostgREST authorization layer. This is a
+    SEPARATE assurance result -- it does not overwrite the HTTP verdict, it
+    resolves what the HTTP verdict left UNKNOWN.
+
+    Deliberately requires SUPABASE_DB_URL and a working psql. When either is
+    missing it returns UNAVAILABLE for everything, which stays UNKNOWN. It never
+    guesses, and it never writes.
+    """
+    db_url = os.environ.get("SUPABASE_DB_URL")
+    if not db_url:
+        return {}
+    try:
+        import shutil
+        import subprocess
+        if not shutil.which("psql"):
+            return {}
+    except Exception:
+        return {}
+
+    tables = [n for n in names_by_kind.get("table", [])]
+    views = [n for n in names_by_kind.get("view", [])]
+    funcs = [n for n in names_by_kind.get("function", [])]
+    buckets = [n for n in names_by_kind.get("bucket", [])]
+
+    def arr(items):
+        return "ARRAY[" + ",".join(_sql_literal(i) for i in items) + "]::text[]"
+
+    parts = []
+    if tables or views:
+        rel = (tables or []) + (views or [])
+        parts.append(
+            f"select 'rel'||':'||relname from pg_class c "
+            f"join pg_namespace n on n.oid=c.relnamespace "
+            f"where n.nspname='public' and c.relname = any({arr(rel)})"
+        )
+    if funcs:
+        parts.append(
+            f"select 'fn'||':'||p.proname from pg_proc p "
+            f"join pg_namespace n on n.oid=p.pronamespace "
+            f"where n.nspname='public' and p.proname = any({arr(funcs)})"
+        )
+    if buckets:
+        parts.append(
+            f"select 'bk'||':'||id from storage.buckets where id = any({arr(buckets)})"
+        )
+    if not parts:
+        return {}
+
+    sql = " union all ".join(parts)
+    try:
+        proc = subprocess.run(
+            ["psql", db_url, "-tAq", "-v", "ON_ERROR_STOP=1", "-c", sql],
+            capture_output=True, text=True, timeout=120,
+        )
+    except Exception:
+        return {}
+    if proc.returncode != 0:
+        return {}
+
+    found = set(line.strip() for line in proc.stdout.splitlines() if line.strip())
+    out = {}
+    for kind, names in (("rel", (tables or []) + (views or [])),
+                        ("fn", funcs), ("bk", buckets)):
+        for n in names:
+            out[n] = ("PRESENT" if f"{kind}:{n}" in found else "ABSENT", "pg_catalog")
+    return out
 
 
 def edge_exists(base, name, key):
@@ -223,9 +331,20 @@ def main():
         objects = [o for o in objects if o.get("frontend_referenced") or o.get("backend_referenced")]
 
     results = {"ok": [], "missing": [], "drift": [], "unknown": []}
+
+    # Independent evidence layer. The HTTP probe above cannot tell "absent" from
+    # "not allowed to ask", so it leaves access-denied objects UNKNOWN. The
+    # catalog can answer definitively, and it is consulted as a SEPARATE result
+    # that resolves UNKNOWN -- it never overrides an HTTP verdict.
+    names_by_kind = {}
+    for obj in objects:
+        names_by_kind.setdefault(obj["kind"], []).append(obj["name"])
+    catalog = catalog_lookup(names_by_kind)
+    catalog_used = bool(catalog)
+
     for obj in objects:
         kind, name = obj["kind"], obj["name"]
-        entry = {"kind": kind, "name": name, "defined_in": obj["defined_in"], "security_sensitive": obj["security_sensitive"], "classification": None}
+        entry = {"kind": kind, "name": name, "defined_in": obj["defined_in"], "security_sensitive": obj["security_sensitive"], "classification": None, "evidence": "http"}
         drift = None
         if kind in ("table", "view"):
             exists = table_exists(base, name, key)
@@ -248,6 +367,17 @@ def main():
                     exists = None
         else:
             exists = None
+
+        if exists is None and catalog_used and name in catalog:
+            cverdict, cdetail = catalog[name]
+            entry["catalog"] = cverdict
+            entry["evidence"] = "pg_catalog"
+            if cverdict == "PRESENT":
+                # The HTTP layer could not reach a verdict (denied, or no
+                # service key); the catalog says the object is there.
+                exists = True
+            elif cverdict == "ABSENT":
+                exists = False
 
         if exists is True:
             if drift:

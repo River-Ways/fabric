@@ -19,7 +19,7 @@ degraded-mode behavior. We never fabricate a backup status we don't control.
 | Objective | Target | Mechanism |
 |---|---|---|
 | RPO (data) | Supabase PITR window | Supabase managed |
-| RTO (schema rebuild) | < 1 hour | `scripts/apply_migrations_live.sh` (two-pass, per-file report) |
+| RTO (schema rebuild) | < 1 hour | `scripts/apply_convergence_plan.sh` (reviewed set, sha256-pinned, fail-closed) |
 | RTO (frontend rollback) | < 10 minutes | Vercel redeploy of last-good deployment |
 | RTO (edge functions) | < 15 minutes | `scripts/deploy_edge_functions.sh` |
 
