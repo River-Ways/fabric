@@ -278,17 +278,51 @@ def main():
         edge_results.append(entry)
 
     failed = len(results["missing"]) + len(results["drift"])
-    report = {"target": base, "frontend_only": args.frontend_only, "summary": {"ok": len(results["ok"]), "missing": len(results["missing"]), "drift": len(results["drift"]), "unknown": len(results["unknown"]), "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]], "edge_functions_preflight_failed": preflight_failed}, "missing": results["missing"], "drift": results["drift"], "unknown": results["unknown"], "edge_functions": edge_results}
+    # An unclassified object is not a converged object. A probe that cannot
+    # decide whether an object exists has not established that it does, and
+    # treating that as a pass is how a green verdict coexists with a large
+    # absent-object count. Unknown therefore fails closed, unless the operator
+    # raises an explicit, recorded allowance for a named scope.
+    unknown_allowance = int(os.environ.get("CONTRACT_UNKNOWN_ALLOWANCE", "0"))
+    unknown_over = max(0, len(results["unknown"]) - unknown_allowance)
+    report = {
+        "target": base,
+        "frontend_only": args.frontend_only,
+        "include_backend": args.include_backend,
+        "contract_path": str(CONTRACT_PATH),
+        "unknown_allowance": unknown_allowance,
+        "scope_note": (
+            "frontend_referenced only" if args.frontend_only
+            else "frontend + backend-referenced" if args.include_backend
+            else "all contract objects"
+        ),
+        "summary": {
+            "checked": len(objects),
+            "ok": len(results["ok"]),
+            "missing": len(results["missing"]),
+            "drift": len(results["drift"]),
+            "unknown": len(results["unknown"]),
+            "unknown_over_allowance": unknown_over,
+            "edge_functions_missing": [e["name"] for e in edge_results if not e["deployed"]],
+            "edge_functions_preflight_failed": preflight_failed,
+        },
+        "missing": results["missing"],
+        "drift": results["drift"],
+        "unknown": results["unknown"],
+        "edge_functions": edge_results,
+    }
     Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.json_out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     print("Avenize Production Contract")
     print("─" * 28)
+    print(f"Target          : {base}")
+    print(f"Scope           : {report['scope_note']}")
     print(f"Objects checked : {len(objects)}")
     print(f"OK              : {len(results['ok'])}")
     print(f"Missing         : {len(results['missing'])}")
     print(f"Drift           : {len(results['drift'])}")
-    print(f"Unknown         : {len(results['unknown'])}")
+    print(f"Unknown         : {len(results['unknown'])} (allowance {unknown_allowance})")
     for e in edge_results:
         print(f"  edge {e['name']:<28} {'DEPLOYED' if e['deployed'] else 'MISSING'}")
     if results["missing"]:
@@ -304,8 +338,18 @@ def main():
     for e in edge_results:
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
-    verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
-    print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
+    verdict_ok = (failed == 0 and unknown_over == 0
+                  and all(e["deployed"] for e in edge_results) and not preflight_failed)
+    if verdict_ok:
+        verdict = "CONTRACT HOLDS"
+    elif failed == 0 and unknown_over > 0:
+        verdict = "BLOCKED -- unclassified objects"
+    else:
+        verdict = "CONTRACT BROKEN"
+    print(f"\nRESULT: {verdict}")
+    if unknown_over > 0:
+        print(f"  {unknown_over} object(s) could not be classified and are not counted as present.")
+        print("  Set CONTRACT_UNKNOWN_ALLOWANCE=<n> only with a recorded justification.")
     return 0 if verdict_ok else 1
 
 
