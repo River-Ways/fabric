@@ -46,6 +46,14 @@ const footer = `<footer class="site-footer av-marketing-footer"><div class="wrap
 <small>© ${new Date().getFullYear()} Avenize. The Business Operating System.</small>
 </div></footer>`
 
+const campaignCTA = `<section class="av-campaign-cta" aria-labelledby="av-campaign-cta-title">
+<div class="wrap av-campaign-cta-inner"><div>
+<p class="av-campaign-eyebrow">A CONNECTED BUSINESS, NOT ANOTHER SILO</p>
+<h2 id="av-campaign-cta-title">See the work. See the context. Move forward.</h2>
+<p>Bring your customers, finances, people and projects into one workspace designed for real teams.</p>
+</div><div class="av-campaign-actions"><a class="button av-campaign-primary" href="/signup">Create workspace <span aria-hidden="true">↗</span></a><a class="av-campaign-secondary" href="/features/crm">Explore the platform</a></div>
+</div></section>`
+
 let changed = 0
 const failures = []
 for (const file of pages) {
@@ -62,6 +70,9 @@ for (const file of pages) {
   }
   if (!/<main[^>]*\bid=/i.test(html) && /<main\b/i.test(html)) {
     html = html.replace(/<main\b/i, '<main id="main-content"')
+  } else if (/<main\b/i.test(html) && !/id=["']main-content["']/.test(html)) {
+    // Preserve existing main IDs and deep links; add a separate skip target.
+    html = html.replace(/<main\b/i, '<span id="main-content" tabindex="-1"></span><main')
   }
   if (!/<body[^>]*\bclass=/i.test(html)) {
     html = html.replace(/<body\b/i, '<body class="av-static-marketing"')
@@ -75,6 +86,10 @@ for (const file of pages) {
   } else {
     failures.push(`${file}: no main landmark to anchor the shared navigation`)
     continue
+  }
+  if (!html.includes('class="av-campaign-cta"')) {
+    if (!/<\/main>/i.test(html)) { failures.push(`${file}: missing </main> for conversion section`); continue }
+    html = html.replace(/<\/main>/i, `${campaignCTA}</main>`)
   }
   if (/<footer\b[\s\S]*?<\/footer>/i.test(html)) {
     html = html.replace(/<footer\b[\s\S]*?<\/footer>/i, footer)
