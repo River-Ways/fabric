@@ -266,6 +266,16 @@ export default function TimeTracking() {
       // Reuse the existing timesheet when there is one. Upserting `status:
       // 'draft'` unconditionally used to overwrite an approved week back to
       // draft (clearing its lock), so only create the row when it is missing.
+      // Never reset an existing row's status. This upsert used to carry
+      // `status: 'draft'`, so re-submitting an APPROVED week overwrote the
+      // approval back to draft and re-opened the locked basis. An approved
+      // week must be reopened by a manager first; the DB trigger refuses it
+      // too, but the client should not attempt it.
+      if (timesheet?.status === 'approved' || timesheet?.status === 'billed') {
+        showToast('This week is already approved. Ask a manager to reopen it before changing it.', 'error')
+        return
+      }
+
       let tsId = timesheet?.id ?? null
       if (!tsId) {
         const { data: ts, error: tsErr } = await supabase
@@ -289,7 +299,7 @@ export default function TimeTracking() {
       // are wrong, so stop rather than proceed.
       if (attachErr) throw attachErr
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: tsId, p_submitter_id: staff.id,
+        p_timesheet_id: tsId,
       })
       if (rpcErr) throw rpcErr
       showToast('Week submitted for approval', 'success')

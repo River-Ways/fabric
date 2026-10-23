@@ -86,6 +86,32 @@ COMMENT ON FUNCTION public.timesheet_is_locked(UUID) IS
 -- ---------------------------------------------------------------------------
 -- 3. Refuse entry writes against a locked timesheet
 -- ---------------------------------------------------------------------------
+-- Is the current caller allowed to move the lock/billing flags? A server-side
+-- session (trigger, cron, service role -- no auth.uid()) is trusted; a browser
+-- session must be an owner, admin or manager of the timesheet's business.
+CREATE OR REPLACE FUNCTION public.timesheet_lock_flags_are_privileged(p_business_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $fn$
+DECLARE
+  v_role TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN TRUE;   -- trusted server-side session
+  END IF;
+  SELECT s.role INTO v_role
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+  LIMIT 1;
+  RETURN COALESCE(v_role IN ('owner', 'admin', 'manager'), FALSE);
+END;
+$fn$;
+
 CREATE OR REPLACE FUNCTION public.timesheet_recompute_on_entry_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -93,20 +119,44 @@ SECURITY DEFINER
 SET search_path = public
 AS $fn$
 DECLARE
-  v_ts UUID;
+  v_old_ts UUID;
+  v_new_ts UUID;
 BEGIN
-  v_ts := COALESCE(NEW.timesheet_id, OLD.timesheet_id);
-  IF v_ts IS NULL THEN
-    RETURN COALESCE(NEW, OLD);
+  -- BOTH ends of the move matter. Checking only COALESCE(NEW, OLD) inspected
+  -- the DESTINATION, so reassigning an entry OFF a locked timesheet onto an
+  -- unlocked one (or detaching it to NULL) moved the hours out of an approved
+  -- basis and left the locked timesheet's stored total stale -- measured at
+  -- 120 with zero entries left. An approved total must never be silently
+  -- reduced, so the SOURCE is refused too.
+  v_old_ts := CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE OLD.timesheet_id END;
+  v_new_ts := CASE WHEN TG_OP = 'DELETE' THEN NULL ELSE NEW.timesheet_id END;
+
+  IF v_old_ts IS NOT NULL AND public.timesheet_is_locked(v_old_ts) THEN
+    RAISE EXCEPTION
+      'This timesheet is approved and locked. Reopen it before moving time entries out of it.'
+      USING ERRCODE = '42501';
   END IF;
 
-  IF public.timesheet_is_locked(v_ts) THEN
+  IF v_new_ts IS NOT NULL AND public.timesheet_is_locked(v_new_ts) THEN
     RAISE EXCEPTION
       'This timesheet is approved and locked. Reopen it before changing time entries.'
       USING ERRCODE = '42501';
   END IF;
 
-  PERFORM public.recompute_timesheet_totals(v_ts);
+  -- Recompute BOTH affected timesheets when an entry moved between them.
+  IF v_old_ts IS DISTINCT FROM v_new_ts THEN
+    IF v_old_ts IS NOT NULL THEN
+      PERFORM public.recompute_timesheet_totals(v_old_ts);
+    END IF;
+    IF v_new_ts IS NOT NULL THEN
+      PERFORM public.recompute_timesheet_totals(v_new_ts);
+    END IF;
+    RETURN COALESCE(NEW, OLD);
+  END IF;
+
+  IF v_new_ts IS NOT NULL THEN
+    PERFORM public.recompute_timesheet_totals(v_new_ts);
+  END IF;
   RETURN COALESCE(NEW, OLD);
 END;
 $fn$;
@@ -185,6 +235,32 @@ BEGIN
       NEW.locked_at := NULL;
     END IF;
   END IF;
+
+  -- The billing state is a ONE-WAY door. `mark_timesheet_billed` is the only
+  -- legitimate writer, and it is role-gated -- but the table-level UPDATE
+  -- privilege let a member of staff clear the flag directly and re-open a
+  -- billed basis for a second invoice. Enforced here so it holds regardless of
+  -- which grant path reached the row. Measured before this check: an
+  -- authenticated `staff` user cleared is_billed on their own timesheet.
+  IF NOT public.timesheet_lock_flags_are_privileged(NEW.business_id) THEN
+    IF COALESCE(OLD.is_billed, FALSE) AND NOT COALESCE(NEW.is_billed, FALSE) THEN
+      RAISE EXCEPTION
+        'A billed timesheet cannot be un-billed. This requires an owner, admin or manager.'
+        USING ERRCODE = '42501';
+    END IF;
+    IF OLD.billed_at IS NOT NULL AND NEW.billed_at IS NULL THEN
+      RAISE EXCEPTION
+        'The billing record on a timesheet cannot be cleared.'
+        USING ERRCODE = '42501';
+    END IF;
+    IF OLD.locked_at IS NOT NULL AND NEW.locked_at IS NULL
+       AND NEW.status NOT IN ('draft', 'reopened', 'rejected') THEN
+      RAISE EXCEPTION
+        'A locked timesheet cannot be unlocked directly. Reopen it instead.'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
   RETURN NEW;
 END;
 $fn$;

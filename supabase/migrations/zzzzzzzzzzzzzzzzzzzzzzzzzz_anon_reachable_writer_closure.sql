@@ -98,30 +98,47 @@ DECLARE
     'update_streak'
   ];
   v_fn TEXT;
+  v_sig TEXT;
   v_revoked INT := 0;
+  v_left INT;
 BEGIN
   FOREACH v_fn IN ARRAY v_fns LOOP
-    -- Enumerate the overloads so a future signature change cannot silently
-    -- leave one reachable. Guarded per statement: a function that does not
-    -- exist in this chain position must not abort the file.
-    BEGIN
-      EXECUTE format(
-        'REVOKE EXECUTE ON FUNCTION public.%I(%s) FROM PUBLIC, anon',
-        v_fn,
-        (SELECT string_agg(format_type(t, NULL), ', ' ORDER BY ord)
-           FROM unnest(COALESCE((
-                  SELECT p.proargtypes::oid[]
-                    FROM pg_proc p
-                    JOIN pg_namespace n ON n.oid = p.pronamespace
-                   WHERE n.nspname = 'public' AND p.proname = v_fn
-                   LIMIT 1), ARRAY[]::oid[])) WITH ORDINALITY AS a(t, ord))
-      );
-      v_revoked := v_revoked + 1;
-    EXCEPTION WHEN undefined_function THEN
-      RAISE NOTICE 'skip (absent in this chain position): %', v_fn;
-    END;
+    -- Enumerate EVERY overload, not one. The previous version selected a single
+    -- row with LIMIT 1, so with two overloads present only the first was
+    -- revoked and the other kept anon EXECUTE. Verified: verify_api_key has two
+    -- signatures, and the scanner now reports both by full signature.
+    -- Guarded per statement: a function absent at this chain position must not
+    -- abort the file.
+    FOR v_sig IN
+      SELECT p.oid::regprocedure::text
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public' AND p.proname = v_fn
+    LOOP
+      BEGIN
+        EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', v_sig);
+        v_revoked := v_revoked + 1;
+      EXCEPTION WHEN undefined_function OR undefined_object THEN
+        RAISE NOTICE 'skip (absent in this chain position): %', v_sig;
+      END;
+    END LOOP;
   END LOOP;
-  RAISE NOTICE 'anon EXECUTE revoked on % function(s)', v_revoked;
+
+  -- Fail closed: assert the outcome rather than trusting the loop. Any
+  -- overload still executable by anon is a hard error, because the whole point
+  -- of this file is that no unauthenticated caller can reach these writers.
+  SELECT count(*) INTO v_left
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.proname = ANY (v_fns)
+     AND has_function_privilege('anon', p.oid, 'EXECUTE');
+  IF v_left > 0 THEN
+    RAISE EXCEPTION
+      'anon EXECUTE still granted on % overload(s) after the revoke loop', v_left;
+  END IF;
+
+  RAISE NOTICE 'anon EXECUTE revoked on % signature(s); 0 remaining', v_revoked;
 END
 $closure$;
 

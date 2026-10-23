@@ -198,6 +198,12 @@ def strip_sql_comments(sql: str) -> str:
     return re.sub(r"--[^\n]*", " ", sql)
 
 
+def normalize_args(args: str) -> str:
+    """Normalize an argument list so a signature parsed from migration text
+    matches pg_get_function_identity_arguments()."""
+    return re.sub(r"\s+", " ", args).strip().lower()
+
+
 def collect_definitions() -> dict:
     """Return the LAST definition of each function (later files win), which is
     what the database actually ends up with."""
@@ -216,7 +222,12 @@ def collect_definitions() -> dict:
             # majority style in this repository.
             options = f"{header}\n{trailer}"
             secdef = "SECURITY DEFINER" in options.upper()
-            defs[name] = {
+            # Key by FULL SIGNATURE, not bare name. Two overloads of the same
+            # name can differ in SECURITY DEFINER and in authorization; keying
+            # by name kept only the last one seen, so an unreviewed overload
+            # escaped the audit entirely.
+            sig = f"{name}({normalize_args(args)})"
+            defs[sig] = {
                 "name": name,
                 "args": " ".join(args.split()),
                 "returns": " ".join(ret.split()),
@@ -256,13 +267,31 @@ def anon_reachable_from_db() -> dict | None:
             return None
     try:
         cur = conn.cursor()
+        # Per-signature, so each overload is assessed on its OWN grants. A
+        # name-level bool_or would mark every overload reachable as soon as
+        # one was, and a LIMIT 1 revoke would leave the rest executable.
+        cur.execute("""
+            SELECT p.proname || '(' || regexp_replace(
+                     pg_get_function_identity_arguments(p.oid), '\\s+', ' ', 'g') || ')' AS sig,
+                   has_function_privilege('anon', p.oid, 'EXECUTE') AS reachable
+            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public' AND p.prosecdef
+        """)
+        state: dict[str, bool] = {}
+        for sig, reachable in cur.fetchall():
+            state[sig] = reachable
+        # Name-level fallback, deliberately conservative (TRUE if ANY overload
+        # is reachable). If a signature fails to match the parser's form we
+        # must not report a function as LESS reachable than it really is.
         cur.execute("""
             SELECT p.proname, bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))
             FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public' AND p.prosecdef
             GROUP BY p.proname
         """)
-        return {name: reachable for name, reachable in cur.fetchall()}
+        for name, reachable in cur.fetchall():
+            state.setdefault(name, reachable)
+        return state
     except Exception:
         return None
     finally:
@@ -274,7 +303,8 @@ def analyze() -> list[dict]:
     anon_state = anon_reachable_from_db()
     findings: list[dict] = []
 
-    for name, d in sorted(defs.items()):
+    for sig, d in sorted(defs.items()):
+        name = d["name"]
         if not d["secdef"]:
             continue
         # Trigger functions are invoked by the database, not by a client over
@@ -290,7 +320,8 @@ def analyze() -> list[dict]:
 
         guarded = bool(GUARD_RE.search(body))
         # Effective anon reachability comes from the database when available.
-        anon_reachable = None if anon_state is None else anon_state.get(name, False)
+        anon_reachable = (None if anon_state is None
+                          else anon_state.get(sig, anon_state.get(name, False)))
 
         # Reachability by anon is not by itself a defect. Many writers are
         # technically anon-executable (approve_expense_claim is, per the
@@ -302,7 +333,7 @@ def analyze() -> list[dict]:
             if anon_reachable is None:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "UNVERIFIED",
                     "detail": "writes with no authorization check; anon "
@@ -311,7 +342,7 @@ def analyze() -> list[dict]:
             elif anon_reachable and name not in PREAUTH_ALLOWED:
                 findings.append({
                     "rule": "UNGUARDED_ANON_WRITER",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "P0",
                     "detail": "SECURITY DEFINER, executable by anon, writes "
@@ -322,7 +353,7 @@ def analyze() -> list[dict]:
             else:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "P1",
                     "detail": "SECURITY DEFINER writes with no authorization "
@@ -349,7 +380,7 @@ def analyze() -> list[dict]:
             if not verifies_actor:
                 findings.append({
                     "rule": "TRUSTED_ACTOR_PARAM",
-                    "function": name,
+                    "function": sig,
                     "file": d["file"],
                     "severity": "P1",
                     "detail": f"takes caller-supplied {actor_params[0]} and "
@@ -399,6 +430,15 @@ def main() -> int:
     # rather than a defect. P0 is the intersection that cannot be legitimate:
     # no session to resolve, no check to stop it, and reachable by anon.
     failing = [f for f in unallowed if f["severity"] == "P0"]
+    # FAIL CLOSED. An UNVERIFIED finding means a DB URL was supplied and
+    # reachability could NOT be read (driver missing, connection refused, bad
+    # credentials). Treating that as "not blocking" is the same fail-open shape
+    # as the original defect: the gate reports clean precisely when it cannot
+    # see. Verified: with psycopg2 absent and AVENIZE_AUDIT_DB_URL set, every
+    # finding came back UNVERIFIED and the gate still printed "no blocking".
+    if os.environ.get("AVENIZE_AUDIT_DB_URL"):
+        failing = [f for f in unallowed
+                   if f["severity"] in ("P0", "UNVERIFIED")]
     advisory = [f for f in unallowed if f["severity"] != "P0"]
 
     if args.json:
