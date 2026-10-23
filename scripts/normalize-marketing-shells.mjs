@@ -74,6 +74,12 @@ for (const file of pages) {
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) {
     html = html.replace(/<head([^>]*)>/i, '<head$1><meta name="viewport" content="width=device-width, initial-scale=1">')
   }
+  if (!/<link[^>]+rel=["']icon["']/i.test(html)) {
+    html = html.replace(/<\/head>/i, '<link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>')
+  }
+  if (!/<meta[^>]+name=["']theme-color["']/i.test(html)) {
+    html = html.replace(/<\/head>/i, '<meta name="theme-color" content="#0B0F0D"></head>')
+  }
   if (!/<link[^>]+href=["']\/discovery\.css["']/i.test(html)) {
     html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/discovery.css"></head>')
   }
