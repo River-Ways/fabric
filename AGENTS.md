@@ -6455,3 +6455,104 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-10-23): Ever Gauzy benchmark — timesheet lock bypasses, anon writer exposure, gate repair
+
+Studied Ever Gauzy (AGPL-3.0, **concepts only, no code copied**) against Avenize
+and closed real defects. Branch `fix/rpc-authorization-gate-and-writer-closure`
+(PR #601, 12 commits). Full report:
+`docs/engineering/EVER_GAUZY_AVENIZE_CLOSEOUT_2026-10-23.md`.
+
+### The class that produced every finding: capability that was wired up and did not run
+Not missing features — features that existed, were called, and failed silently.
+`submit_timesheet` raised `42702` on **every** call (a `RETURNS TABLE` output
+column shadowed the table column), so the totals recompute, the approvals row
+and the status change all rolled back together. The frontend called it and
+showed nothing wrong. **8 functions were dead this way, 6 anon-reachable.**
+
+### Two gate defects, both worse than the defects they hid
+1. `check_rpc_authorization.py` read only the function HEADER for
+   `SECURITY DEFINER`, so the trailing form was classified `SECURITY INVOKER`
+   and skipped. It saw **312 of 547** functions and reported `0 blocking`.
+2. It keyed definitions by BARE NAME, so only the last overload of a name was
+   audited, and `UNVERIFIED` did not block. With a DB URL supplied but
+   unreachable (missing `psycopg2`) every finding went advisory and it still
+   printed "no blocking".
+
+**A gate that cannot see the class it exists for is not a gate.** Both are now
+fixed: full-signature keying, and `UNVERIFIED` fails closed. Fixing them
+surfaced **5 more anon-reachable writers**, including `bootstrap_business`
+(creates a business + owner + staff row from a caller-supplied `password_hash`).
+
+### LESSONS (each cost real time this session)
+- **A blanket `GRANT ... TO service_role` in a late-sorting file silently
+  overrides a fail-closed invariant another branch just established.** #601's
+  closure file ended with `GRANT EXECUTE ON ALL FUNCTIONS ... TO service_role`,
+  which re-granted `platform_ops()` — whose `is_platform_admin()` guard needs a
+  JWT and can therefore never authorize `service_role`. It was **green on both
+  branches individually**; only the merged tree failed. Check whether a blanket
+  grant is even necessary: every revoke in that file named `FROM PUBLIC, anon`.
+- **A guard belongs in the file that OWNS the thing it guards.** The first fix
+  for the above *asserted* the absence of the grant — but the branch does not
+  contain #594's migration, never revoked it, and the assertion failed its own
+  apply (`Applied 471/472`). Not granting was the whole fix.
+- **`set search_path = ''` is inherited by nested calls.** Same trap as the
+  earlier session note; it is the reason a helper called from a hardened
+  SECURITY DEFINER function must schema-qualify every table.
+- **Do not infer "no runner" from a run conclusion.** Read `runner_id`/`steps`.
+  A job that fails before allocation reports `failure` identically.
+- **Verify third-party claims at source before writing them down.** Four claims
+  in the first draft of the closeout did not survive checking: Gauzy's
+  `ApprovalPolicy` is a catalog of approval *types* (no amount/scope field, so
+  Avenize's `business_approval_config` is the more capable of the two), the
+  org-chart relation is an `isManager` **flag** not a manager relation, the
+  timesheet entity path was wrong, and `edge functions` was recorded BLOCKED
+  when it PASSES — the binary was simply absent. All four are corrected in place
+  so the earlier versions cannot resurface.
+- **A missing prerequisite is not a finding.** The local route printed
+  `rpc authorization — 87 blocking` when `psycopg2` was absent. The gate was
+  right to fail closed; the *route* could not distinguish "one dependency
+  missing" from "87 security failures". It now reports BLOCKED with the install
+  command, as it already did for deno.
+- **Negative-control every new suite, and never reuse leftover rows.** `45`'s
+  first draft PASSED against the buggy function because a previous run had left
+  the timesheet submitted. A journey test that reuses residue cannot detect the
+  defect it exists for.
+- **Arguments in a dynamic probe must be cast to their DECLARED type.**
+  `nullif(repeat('x',1),null)` passes the text `'x'`, not NULL, so every
+  candidate failed resolution with `42883` and the probe reported a vacuous
+  "0 findings".
+
+### Verified (DB-backed, both trees)
+| Gate | Branch | Merged #594+#601 |
+|---|---|---|
+| Migrations, fresh `postgres:15` | **472/472** | **500/500** |
+| `verify-local-ci.sh --all` | **64 PASS / 0 FAIL / 0 BLOCKED** | **31 PASS / 0 FAIL / 0 BLOCKED** |
+| DB/RLS/security suites | all pass | **66 passed / 0 failed / 4 skipped** |
+| `tsc -b --noEmit` | 0 | 0 |
+| `vitest run` | pass | **1659/1659** (189 files) |
+| RPC authorization gate | 0 blocking | 0 blocking |
+
+Suites 48 (lock closure) and 49 (anon closure) are negative-tested — both fail
+when the defect is reintroduced. Environment gotchas this session: `unzip` and
+`postgresql-client` and `psycopg2` all had to be reinstalled after container
+resets; deno was extracted into the gitignored `.artifacts/deno/bin`, which
+`verify-local-ci.sh` already auto-detects; WebKit UX failures were missing OS
+libraries (`playwright install-deps webkit`), not a code signal.
+
+### BLOCKED (external — no code change closes these)
+1. **`GITHUB_TOKEN` returns 401** (verified against `/user` and the repo
+   endpoint). The 12 commits are committed locally and the tree is clean; the
+   push to PR #601 is blocked until the token refreshes.
+2. **`SUPABASE_DB_URL`** — the repairs are verified on fresh `postgres:15` but
+   production convergence needs the live apply.
+3. **GitHub Actions allocates no runner** (account-level) — CI cannot produce
+   evidence, so the local route above is the substitute.
+
+### NOT done (recorded, not silently accepted)
+`award_xp_with_streak` / `update_user_engagement` take `p_user_id` from the
+caller, so a signed-in user can write another user's XP/engagement record. Not
+reachable from the UI (both callers pass their own id) and the **anon** path is
+closed, but it is a real cross-user write. Fixing it means redeclaring the
+atomic XP/streak/level logic, which should not happen inside a pre-ads freeze
+without the owner of that function reviewing it.
