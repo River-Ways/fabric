@@ -3,7 +3,7 @@
 Status: **NO-GO for paid ads.** Two launch-blocking findings, both requiring owner
 decisions that no repository change can make.
 
-- Candidate: `e80c951b2737bd6dab8d3c8ebf6daf129dd2665b` (tree `fc73d043011b69ddfe5ecac74f1fa3febb37ea87`)
+- Candidate: `d8be11fc` (supersedes `e80c951b`; see the CL-49 port below)
 - Probe: read-only, `2026-10-23T15:05:36Z`, Supabase project via `SUPABASE_DB_URL`
 - Access mode: `default_transaction_read_only=on`, every statement a bare `SELECT`
 
@@ -156,9 +156,22 @@ function is re-guarded by hand.
 ## Verification performed
 
 - Chain build: `applied=495 failed=0`.
-- 28/28 suites that the required CI workflows run, all passing on the final
-  candidate, including `42_paddle_atomic_settlement`,
-  `16_cross_module_journeys` and `52_tenant_guard_injection_scope`.
+- 29/29 suites pass on the final candidate, including every suite the required CI
+  workflows run plus `42_paddle_atomic_settlement`, `16_cross_module_journeys`,
+  `52_tenant_guard_injection_scope` and the ported CL-49 matrix.
+- **CL-49 ported.** The owner-required NULL-contract authorization matrix existed
+  only on `fix/org-unit-write-boundary-convergence`, which is not an ancestor of
+  this candidate, so it was absent from the release candidate. It could not be
+  ported verbatim: it was written against the older `assert_business_access`, which
+  delegated to `is_business_member` and treated every JWT-less session as authorized
+  by design. This candidate's helper refuses a session with no `auth.uid()` before
+  membership is consulted — the very hole this workstream closes — so the one
+  assertion `cost_governor_rollup(explicit id) runs for service_role` encoded the
+  old behaviour and failed. It now asserts refusal, which is the correct end state.
+  The security-critical half passes unchanged: `create_invoice(NULL)` resolves to
+  the caller's own business, own id succeeds, and another tenant's id and a
+  nonexistent id are both refused. The negative control still fires.
+- CL-49 is wired into `ci.yml` so it cannot be dropped by omission again.
 - Negative control: re-guarding `detect_customer_inactive` makes the GROUP 6
   assertion fail, so the test detects the defect rather than passing vacuously.
 - `JOURNEY 7` non-member fixture corrected: it named `cc...002`, which JOURNEY 3
