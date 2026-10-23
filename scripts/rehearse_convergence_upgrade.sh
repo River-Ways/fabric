@@ -15,20 +15,37 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-C="${1:?usage: rehearse_convergence_upgrade.sh <container>}"
+C="${1:-}"
 PSQL="psql -U postgres -d avenize -q -v ON_ERROR_STOP=1"
+
+# Connection layer. The original harness drove a Docker container; that is not
+# always available, so REHEARSE_DB switches to a direct connection string. The
+# assertions and the drift recreation are identical either way, which is the
+# point: the evidence must not depend on how the database is reached.
+if [ -n "${REHEARSE_DB:-}" ]; then
+  [ -z "$C" ] && C="(direct)"
+  sql()      { psql "$REHEARSE_DB" -q -A -t -v ON_ERROR_STOP=1 -c "$1"; }
+  sqlstdin() { psql "$REHEARSE_DB" -q -v ON_ERROR_STOP=1 -f -; }
+  sqlfile()  { psql "$REHEARSE_DB" -q -v ON_ERROR_STOP=1 -f "$1"; }
+  MIGRATIONS_DIR="${MIGRATIONS_DIR:-supabase/migrations}"
+else
+  C="${C:?usage: rehearse_convergence_upgrade.sh <container> | REHEARSE_DB=<url>}"
+  sql()      { sudo -n docker exec "$C" sh -c "$PSQL -tAc \"$1\""; }
+  sqlstdin() { sudo -n docker exec -i "$C" sh -c "$PSQL -f -"; }
+  sqlfile()  { sudo -n docker exec "$C" sh -c "$PSQL -f $1"; }
+  MIGRATIONS_DIR="/tmp/migrations"
+fi
 
 fail=0
 note() { printf '  %s\n' "$*"; }
 check() { # check <label> <expected> <actual>
   if [ "$2" = "$3" ]; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s (expected %s, got %s)\n' "$1" "$2" "$3"; fail=1; fi
 }
-sql() { sudo -n docker exec "$C" sh -c "$PSQL -tAc \"$1\""; }
 
 echo "== 1. recreate the recorded production drift =="
 
 # 1a. drop the 16 drifted columns (6 tables) -- the plan's exact list.
-sudo -n docker exec -i "$C" sh -c "$PSQL -f -" <<'SQL' >/dev/null 2>&1
+sqlstdin <<'SQL' >/dev/null 2>&1
 ALTER TABLE public.activity_timeline  DROP COLUMN IF EXISTS entity_type;
 ALTER TABLE public.comments           DROP COLUMN IF EXISTS entity_type;
 ALTER TABLE public.business_branding  DROP COLUMN IF EXISTS address,
@@ -49,20 +66,30 @@ SQL
 echo "  dropped 16 columns across 6 tables"
 
 # 1b. recreate the recorded production EXPORT state. Dropping the objects alone
-# is not enough: production also carries the pre-closure 038 policies, which are
-# permissive (user_id only) and do not consult export authority. Without this the
-# rehearsal cannot detect that the reviewed set restores the table gate but not
-# the dependent storage.objects policy -- the CL-21 defect this step exists for.
-sudo -n docker exec -i "$C" sh -c "$PSQL -f -" <<'SQL' >/dev/null 2>&1
+# is not enough: production also carries the pre-closure 038 policy, which is
+# permissive (user_id only) and does not consult export authority. Without this
+# the rehearsal cannot detect that the reviewed set restores the table gate but
+# not the dependent storage.objects policy -- the CL-21 defect this step exists
+# for.
+#
+# The state below is read from live production, not assumed. Production has
+# exactly TWO data_exports policies -- "Users can create exports" (INSERT,
+# permissive) and "Users can view own exports" (SELECT). An earlier revision of
+# this file also created data_exports_insert/data_exports_update, which are
+# closure *outputs* and do not exist in production; that inflated the permissive
+# policy count to 2 and made the "drift exists" assertion unsatisfiable.
+sqlstdin <<'SQL' >/dev/null 2>&1
 DROP POLICY IF EXISTS data_exports_storage_read_current_authority ON storage.objects;
 DROP POLICY IF EXISTS "Users can read own data exports" ON storage.objects;
 CREATE POLICY "Users can read own data exports" ON storage.objects FOR SELECT TO authenticated
   USING (bucket_id='data-exports' and (storage.foldername(name))[1]=(select auth.uid())::text);
 DROP POLICY IF EXISTS data_exports_insert ON public.data_exports;
 DROP POLICY IF EXISTS data_exports_update ON public.data_exports;
-CREATE POLICY data_exports_insert ON public.data_exports FOR INSERT TO authenticated
+DROP POLICY IF EXISTS "Users can create exports" ON public.data_exports;
+DROP POLICY IF EXISTS "Users can view own exports" ON public.data_exports;
+CREATE POLICY "Users can create exports" ON public.data_exports FOR INSERT TO authenticated
   WITH CHECK (user_id = auth.uid());
-CREATE POLICY data_exports_update ON public.data_exports FOR UPDATE TO authenticated
+CREATE POLICY "Users can view own exports" ON public.data_exports FOR SELECT TO authenticated
   USING (user_id = auth.uid());
 DROP FUNCTION IF EXISTS public.can_export_scoped_data(uuid, text);
 SQL
@@ -73,7 +100,7 @@ echo "  recreated the permissive pre-closure export state"
 # dropped can_export_scoped_data/export_authority_for_user too, and CASCADE
 # removed the dependent storage.objects export policy -- which production HAS.
 # That manufactured a failure the reviewed set was not responsible for.
-sudo -n docker exec -i "$C" sh -c "$PSQL -f -" <<'SQL' >/dev/null 2>&1
+sqlstdin <<'SQL' >/dev/null 2>&1
 DROP TABLE IF EXISTS public.comment_attachments;
 DROP FUNCTION IF EXISTS public.can_export_business_data(uuid);
 DROP FUNCTION IF EXISTS public.demand_funnel(uuid);
@@ -86,7 +113,7 @@ SQL
 echo "  dropped the 8 recorded missing objects"
 
 # 1d. recreate the signature drift: a stale 3-arg save_meeting_decision.
-sudo -n docker exec -i "$C" sh -c "$PSQL -f -" <<'SQL' >/dev/null 2>&1
+sqlstdin <<'SQL' >/dev/null 2>&1
 DROP FUNCTION IF EXISTS public.save_meeting_decision(uuid, text, text, text);
 CREATE FUNCTION public.save_meeting_decision(p_meeting_id uuid, p_decision_text text, p_rationale text)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $fn$ SELECT NULL::void $fn$;
@@ -119,7 +146,7 @@ echo "  plan: $PLAN"
 n=0
 for m in $SET; do
   n=$((n+1))
-  if sudo -n docker exec "$C" sh -c "$PSQL -f /tmp/migrations/$m" >/tmp/reh_apply.log 2>&1; then
+  if sqlfile "$MIGRATIONS_DIR/$m" >/tmp/reh_apply.log 2>&1; then
     printf '  ok   [%2d] %s\n' "$n" "$m"
   else
     printf '  FAIL [%2d] %s\n' "$n" "$m"; tail -5 /tmp/reh_apply.log; fail=1
