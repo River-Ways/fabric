@@ -408,6 +408,11 @@ jobs:
       # RPCs and the revoked admin helpers; the gate proves it for every
       # function the deny list declares, so a later migration cannot quietly
       # re-grant one. Both read the live database, not the migration text.
+      - name: Tenant-guard NULL-contract authorization matrix (CL-49)
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_tenant_guard_null_contract.sql
+
       - name: Function privilege closure (settlement RPCs and admin helpers)
         env:
           PGPASSWORD: postgres
