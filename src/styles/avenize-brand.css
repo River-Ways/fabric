@@ -19,12 +19,13 @@
 
 
 :root {
-  --av-primary:var(--av-brand-navy); --av-primary-hover:#081833; --av-primary-active:#06142B; --av-primary-soft:rgba(11,31,68,.08); --av-primary-subtle:rgba(11,31,68,.04);
+  --av-primary:var(--av-brand-navy); --av-primary-hover:#222D19; --av-primary-active:#050705; --av-primary-soft:rgba(11,15,13,.08); --av-primary-subtle:rgba(11,15,13,.04);
   --av-surface:#FFFFFF; --av-surface-2:#F5F5F5; --av-surface-3:#EAEAEA; --av-surface-muted:#F7F7F8; --av-surface-elevated:#FFFFFF;
   --av-text:#111111; --av-text-secondary:#3F3F46; --av-text-muted:#71717A; --av-text-disabled:#A1A1AA;
   --av-border:#E4E4E7; --av-border-strong:#D4D4D8;
   --av-success:#157342; --av-success-soft:rgba(21,115,66,.08); --av-warning:#845400; --av-warning-soft:rgba(132,84,0,.08); --av-danger:#B3261E; --av-danger-soft:rgba(179,38,30,.08); --av-info:#3F3F46; --av-info-soft:rgba(63,63,70,.08);
-  --av-accent:var(--av-brand-gold); --av-accent-soft:rgba(212,175,55,.12); --av-gradient:linear-gradient(135deg,var(--av-brand-navy) 0%,var(--av-brand-gold) 100%);
+  /* Dark-green accent preserves legibility on white; neon-lime is for the identity mark. */
+  --av-accent:#4F6709; --av-accent-soft:rgba(79,103,9,.12); --av-gradient:linear-gradient(135deg,#0B0F0D 0%,#222D19 100%);
   /* Official Google OAuth brand colours, referenced by GoogleMark. Defined once
      here so the provider mark resolves through the design system like every
      other colour instead of inlining literals in the component. */
@@ -40,7 +41,7 @@
   --av-chrome-bg:#0B0B0B; --av-chrome-surface:#141414; --av-chrome-surface-hover:#1D1D1D; --av-chrome-text:#FFFFFF; --av-chrome-text-secondary:#C7C7C7; --av-chrome-border:rgba(255,255,255,.10);
   /* Semantic aliases consumed by components/pages. Declaring them here keeps
      every var(--av-*) reference resolvable instead of computing to nothing. */
-  --av-on-primary:var(--av-surface); --av-primary-contrast:var(--av-surface); --av-primary-soft-hover:rgba(11,31,68,.12);
+  --av-on-primary:var(--av-surface); --av-primary-contrast:var(--av-surface); --av-primary-soft-hover:rgba(11,15,13,.12);
   --av-border-subtle:var(--av-border); --av-surface-1:var(--av-surface); --av-bg:var(--av-surface);
   --av-text-tertiary:var(--av-text-muted); --av-text-faint:var(--av-text-disabled); --av-error:var(--av-danger);
   --av-radius-pill:var(--av-radius-full); --av-elevation-4:var(--av-shadow-lg); --av-info-bg:var(--av-info-soft);
