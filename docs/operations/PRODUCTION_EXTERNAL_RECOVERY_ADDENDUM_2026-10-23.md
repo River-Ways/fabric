@@ -41,6 +41,15 @@ The pre-apply checkbox in docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md r
 
 The previously reported bucket named **files** does not appear in the current live catalog. Do not coalesce **Avatar** and **avatars**; their IDs are distinct.
 
+### Live-to-migration storage drift (read-only reconciliation)
+
+The audited canonical chain declares 10 Storage buckets; production currently registers 12. Source comparison reports three out-of-band live buckets (\`announcements\`, \`Avatar\`, \`expense-receipts\`) and one source-declared bucket not present live (\`files\`): **10 + 3 - 1 = 12**. The first three are **not** safe to infer from schema-as-code and require live/provider configuration export before a disaster. Preserve bucket capitalization exactly.
+
+The missing \`files\` bucket is tied to an identified CL-12 deployment gap: the canonical file \`supabase/migrations/20261008103000_comment_attachments_and_mention_notifications.sql\` creates \`files\` via \`INSERT INTO storage.buckets ... ON CONFLICT\` and declares \`public.comment_attachments\`. A 2026-10-23 read-only production check independently confirms **both are absent**. Critically, the current **30-file approved convergence set does NOT include that migration**. Do **not** assume the reviewed apply will install them automatically, replay the file independently, or manufacture the bucket in production. Resolve the dependency as part of a revised, tested CL-12 convergence plan.
+
+At the same inspection checkpoint, \`SELECT\` metadata counts from \`storage.objects\` are **1** in \`avatars\`, **1** in \`meeting-captures\`, **0** in each other live bucket (total **2**). These counts do **not** prove the existence or recoverability of the corresponding object bytes. Validate via authorized Storage API export, checksums, and isolated restore. Keep bucket policies, RLS, object paths, body backups and ownership proof separate from catalog rows; do not "restore" blobs by editing \`storage.objects\` directly.
+
+
 ## 2. Actual backup entitlements and scope boundaries
 
 **Supabase Free:** The connected organization is Free. Official Supabase documentation states that automatic daily database backups and PITR are not included for Free plans. Thus the earlier claim "Supabase manages database backups and point-in-time recovery" is an unverified, currently unsupported recovery dependency. RPO and RTO must be set from a demonstrable **independent** backup regimen, not from a non-existent managed retention window.
