@@ -67,10 +67,10 @@ END $$;
 CREATE OR REPLACE FUNCTION tests.call_business_access_as_definer(p_business_id uuid)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 BEGIN
   PERFORM public.assert_business_access(p_business_id);
-END $;
+END $$;
 
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
