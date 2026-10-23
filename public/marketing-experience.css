@@ -2,6 +2,11 @@
    First-party marketing only. Never override customer workspace theme variables.
    Loaded after /discovery.css on all static public routes.
 */
+@font-face {
+  font-family:"Hanken Grotesk Variable";
+  font-style:normal;font-weight:100 900;font-display:swap;
+  src:url("/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2");
+}
 :root {
   --avm-night:#0B0F0D;
   --avm-dark:#192119;
