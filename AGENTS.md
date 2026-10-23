@@ -7071,3 +7071,42 @@ reconstruction is faithful and not a convenient fiction.
 before the chain, or 001 aborts on `gen_random_bytes`, `auth` schema and role
 grants. Those failures are bootstrap gaps, not migration defects; without the
 shim roughly 87/493 apply and the run is meaningless.
+
+## A guard that depends on the repo being broken is not a guard (2026-10-23)
+
+Two fixtures in `test_convergence_guards.sh` asserted that the committed
+convergence plan is rejected as stale (exit 11). They passed only because the
+committed plan *was* stale. Regenerating it — the fix — turned both green
+assertions into failures, because the validator now correctly returned 0 where
+the harness still expected 11.
+
+The guard suite reported `30 passed | 2 failed` and the effect was easy to
+misread as "the plan fix broke something". It was the opposite: the fixtures had
+never tested the rule, only the repository's incidental state.
+
+**Rule.** A negative fixture must construct the condition it asserts. If a test
+needs "a stale plan", build one — derive a valid plan and remove a required
+repair from the plan and its snapshot together, so the pair stays
+self-consistent and only the omission is under test. A fixture that points at
+the live artifact and expects it to be wrong is coupled to a bug: fixing the bug
+disarms the test, silently.
+
+**Generalisation.** This is the same failure as the fail-open verifier above,
+seen from the other side. There, a check that could not observe its target
+reported success. Here, a check that observed a known-bad target reported
+success, and stopped working when the target was fixed. Both leave a green gate
+that proves nothing.
+
+## Ordering preflight — "must pre-exist" is an assumption, not a check (2026-10-23)
+
+`check_convergence_order_dependencies.py` prints, for columns the reviewed set
+alters but does not create, `created outside the set — must pre-exist`. The
+script holds no database connection, so that line is an assumption. The rehearsal
+falsifies it for `teams.code` (created by `039_operations_backbone.sql`) and
+`staff.functional_role_id` (created by `027_functional_roles.sql`) — both
+referenced by a reviewed migration, both created only outside the set.
+
+Safe for the current apply set, which has 0 such columns (the 12 reported are
+whole-chain only). A real gap for the whole-chain path. Post-ads hardening: when
+a connection is available, verify against the target's `information_schema` and
+refuse rather than assume.
