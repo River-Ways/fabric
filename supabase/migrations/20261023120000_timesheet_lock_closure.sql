@@ -78,8 +78,18 @@ DECLARE
   v_caller public.staff;
   v_ts     public.timesheets;
 BEGIN
+  -- DELIBERATE, and the one place this file is stricter than
+  -- mark_timesheet_billed. Billing hours from a cron or service session is
+  -- fine (no human decision). REVERSING a billing record is a financial
+  -- correction, and an unattributed one is worse than none: it is an
+  -- unauditable reversal of the evidence an invoice was built from. So a
+  -- named actor is required here even though the same session may bill.
+  -- Verified: a no-JWT call is refused with this message while
+  -- mark_timesheet_billed still succeeds.
   IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'A signed-in user is required to correct a billing record'
+    RAISE EXCEPTION
+      'Correcting a billing record requires a signed-in owner or admin, so the '
+      'correction can be attributed in the audit trail'
       USING ERRCODE = '42501';
   END IF;
 
