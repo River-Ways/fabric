@@ -461,6 +461,7 @@
     "20261021001500_paystack_atomic_settlement.sql",
     "20261021003500_paddle_atomic_settlement.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    "20261023120000_security_audit_storage_closure.sql",
     "20261024000000_restore_production_only_trigger_behaviors.sql",
     "zzzaaa_demand_capture.sql",
     "zzzb_security_audit_log_bootstrap.sql",

@@ -70,6 +70,18 @@ PRESENT_EXTERNALLY = {
     "information_schema",
     "pg_catalog",
     "auth",
+    #   messages                          - migration 005_chat.sql; the live probe
+    #     reports it present (absent from verification_report.json's missing
+    #     objects). Read by zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_
+    #     closure.sql's can_react_to_message(). The creating migration predates
+    #     the bounded set and is deliberately not replayed.
+    "messages",
+    #   get_current_accessible_businesses - created by
+    #     20260817150000_multi_entity_foundation_v1.sql; the live probe reports
+    #     it present. Read by zz_rpc_role_authorization_closure.sql's
+    #     is_business_member(). Same reasoning: present, and its creator is
+    #     outside the bounded set.
+    "get_current_accessible_businesses",
 }
 
 READ_PATTERNS = (
@@ -159,6 +171,21 @@ def defined_objects(files: list[str]) -> set[str]:
     return out
 
 
+def cte_names(sql: str) -> set[str]:
+    """Names introduced by a WITH clause, which are not relations.
+
+    `WITH RECURSIVE walk AS (...) ... FROM walk` refers to the CTE, not to a
+    table. Without this the checker reports a phantom table that no migration
+    creates, and the reviewed set is refused for a dependency that does not
+    exist. Mirrors check_convergence_order_dependencies._cte_names.
+    """
+    return {
+        m.group(1).lower()
+        for m in re.finditer(r"(?:WITH|,)\s*(?:RECURSIVE\s+)?([a-z_][\w$]*)\s+AS\s*\(",
+                             sql, re.IGNORECASE)
+    }
+
+
 def sql_language_reads(files: list[str]) -> list[tuple[str, str, str]]:
     """(file, object_name, table) for tables read by SQL-language bodies."""
     found: list[tuple[str, str, str]] = []
@@ -178,10 +205,11 @@ def sql_language_reads(files: list[str]) -> list[tuple[str, str, str]]:
             if kind == "function" and not re.search(r"\blanguage\s+sql\b", st, re.I):
                 continue
             name = m.group(1)
+            ctes = cte_names(st)
             for p in READ_PATTERNS:
                 for mm in re.finditer(p, st, re.I):
                     t = mm.group(1).lower()
-                    if t not in SQL_KEYWORDS:
+                    if t not in SQL_KEYWORDS and t not in ctes:
                         found.append((f, f"{kind} {name}()", t))
     return found
 
