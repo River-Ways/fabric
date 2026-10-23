@@ -97,6 +97,13 @@ SECURITY_REPAIR_MIGRATIONS = (
     # migration 998's blanket grant, and this table holds pre-auth failed-login
     # addresses.
     "zzzb_security_audit_log_bootstrap.sql",
+    # Live production log_security_event is authenticated-only and throws
+    # 'Authentication required' for unauthenticated users. Merely adding its
+    # missing storage table does not repair pre-auth failed-login telemetry.
+    # This existing hardening migration restricts anon to login_failed with
+    # success=false and no user/business ID, sanitizes metadata, and grants
+    # narrowly scoped EXECUTE to anon. Never grant anon to the stale writer.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
 )
 
 
