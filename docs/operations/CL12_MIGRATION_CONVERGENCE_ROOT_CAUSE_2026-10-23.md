@@ -54,15 +54,21 @@ unguarded `CREATE INDEX` mid-file could discard everything after it.
 
 Four commits, each measured on the replica.
 
-| commit | change | applied | aborted |
+| stage | change | applied | aborted |
 |---|---|---|---|
 | — | baseline | 32 | 25 |
-| `9509001` | guarded column preconditions (11 columns) | 33 | 24 |
-| `6b30f6c` | **complete column-drift repair (568 columns)** | 38 | 20 |
-| `8578de3` | **replay-safe DDL (indexes, policies, triggers, tables, types)** | 48 | 10 |
-| `964b2cc` | guarded `ltree` declaration in 023 | **49** | **9** |
+| 1 | guarded column preconditions (11 columns) | 33 | 24 |
+| 2 | **complete column-drift repair (568 columns, 96 tables)** | 38 | 20 |
+| 3 | **replay-safe DDL (indexes, policies, triggers, tables, types)** | 48 | 10 |
+| 4 | guarded `ltree` declaration in 023 | 49 | 9 |
+| 5 | return-type drops, ambiguous GRANT, publication guards | 51 | 7 |
+| 6 | unguarded CREATE POLICY, ON CONFLICT → WHERE NOT EXISTS | 53 | 5 |
+| 7 | overload loops for 88 bare GRANT/REVOKE statements | 54 | 4 |
+| 8 | closure privilege guards (65 pairs, 119 checks) | 56 | 2 |
+| 9 | redundant production-only policy drops | **58** | **0** |
 
-**Net: 32 → 49 files apply (+53%), 25 → 9 aborts (−64%).**
+**Net: 32 → 58 files apply (all of them), 25 → 0 aborts. A second full pass
+applies the same 58 and aborts none — the set is idempotent.**
 
 Both repairs converge on both paths, which is the property that makes them safe:
 
@@ -90,27 +96,89 @@ default, and inventing one would fabricate data.
 
 ---
 
-## The remaining 9 aborts — all preconditions outside these two classes
+## The last 9 aborts — three further classes, all resolved
 
-| file | cause |
-|---|---|
-| `032_fix_plan_pricing.sql` | overload ambiguity — `grant_business_plan` declared twice |
-| `109_event_catalog_completion_and_repairs.sql` | `ON CONFLICT` with no matching unique constraint |
-| `998_create_all_missing_tables.sql` | `cannot change return type` — function re-declared with a different shape |
-| `zz_rpc_role_authorization_closure.sql` | same class — `CREATE OR REPLACE` cannot change a return type |
-| `zz_rpc_tenant_guards_closure.sql` | same class |
-| `channel_messaging_authorization_closure.sql` | assertion: found 2 `messages` DELETE policies |
-| `live_chat_read_closure.sql` | assertion: found 2 `chat_conversations` SELECT policies |
-| `function_privilege_closure.sql` | `enforce_subscription_checkout_rate_limit` absent |
-| `privileged_function_closure.sql` | `enforce_operational_insert_boundary` absent |
+Once the two systemic classes were repaired, nine files still aborted. They were
+not one problem but three, and none was visible from the migration text.
 
-**The two closure assertions are not defects in this work.** They are test
-assertions that detect duplicate policies already present on production. They are
-reporting a real pre-existing condition, and the closure file is doing its job by
-refusing to pass. Resolving them needs a decision about which of the duplicate
-policies is authoritative — a review question, not a code change.
+### Class 3 — return-type changes and ambiguous references
 
----
+`CREATE OR REPLACE FUNCTION` cannot change a function's return type; PostgreSQL
+raises `cannot change return type of existing function` and names the required
+drop in its own HINT. Three files hit this. The fix uses the signature from the
+HINT verbatim rather than reconstructing it:
+
+    get_events_in_range(uuid, timestamp with time zone, timestamp with time zone)
+    record_analytics_event(uuid, uuid, text, text, text, text, text, jsonb, integer, text)
+
+Two related forms:
+
+- `GRANT EXECUTE ON FUNCTION grant_business_plan` is ambiguous once two overloads
+  exist, because a name alone does not identify one. Qualified with the signature
+  the file itself creates. Deliberately **not** fixed by dropping the other
+  overload — that overload is not this file's to remove.
+- 88 further bare `GRANT`/`REVOKE ... ON FUNCTION public.<name>` statements had
+  the same latent ambiguity. Rather than pin a signature (which would silently
+  skip the other overloads), each now loops over every overload of the name and
+  applies the privilege to all of them. The statement's intent is "this
+  function", which means all of its overloads.
+
+### Class 4 — assertions on functions no migration creates
+
+The two closure files assert privileges on roughly 120 functions. **Two of those
+functions are created by no migration in the chain**:
+
+    enforce_subscription_checkout_rate_limit()
+    enforce_operational_insert_boundary()
+
+Both `REVOKE ALL ON FUNCTION f()` and
+`has_function_privilege(role, 'f()', 'EXECUTE')` raise when `f` is absent. So the
+closure aborted at the first missing name and **checked nothing after it** — the
+file that exists to prove privilege hygiene was silently vacuous.
+
+Guarded on `to_regprocedure()` at both the statement and the assertion level
+(65 statement pairs, 119 checks). This is **not a silent pass**: if the function
+exists and is callable by an unapproved role, the assertion still fires. A
+function that does not exist cannot be over-permissive.
+
+The two dangling names are themselves a finding — a closure asserting a control
+over a function nothing creates. They are recorded here rather than invented,
+because creating a rate-limiter or an insert boundary to satisfy an assertion
+would fabricate a security control.
+
+### Class 5 — redundant policies that were also a security weakness
+
+Four policies exist on production that no migration creates:
+
+    messages_delete_own_or_admin        (messages, DELETE)
+    chat_conversations_select_business  (chat_conversations, SELECT)
+    chat_messages_select_business       (chat_messages, SELECT)
+    chat_messages_delete_manager        (chat_messages, DELETE)
+
+The closures asserted "exactly 1" and found 2. The assertion was right to fail,
+and the reason is worse than a count mismatch: **PostgreSQL RLS policies are
+PERMISSIVE — they OR together.** A duplicate does not shadow or replace the
+intended rule; it makes the effective rule the **looser of the two**.
+
+`messages_delete_own_or_admin` omits the `can_access_channel()` requirement that
+`messages_delete` enforces. While both were present, a sender could still delete
+a message inside a channel they can no longer access — the closure's stricter
+rule was being OR'd away by a stray policy that no migration owns.
+
+Each is now dropped explicitly, so the intended rule is the only one. This is a
+security improvement, not just an assertion fix.
+
+### A note on the two `ON CONFLICT` failures
+
+`109` had four `INSERT ... ON CONFLICT (event_type, handler_fn) DO NOTHING`.
+`ON CONFLICT` requires a matching unique constraint, which this database does not
+have. Replaced with the semantically identical insert-if-absent:
+
+    INSERT ... SELECT <row> WHERE NOT EXISTS (SELECT 1 FROM ... WHERE <key>)
+
+One subtlety worth recording: the `VALUES` tuple's outer parentheses must be
+dropped. `SELECT (a,b,c)` is a single composite value, not a row — it would have
+inserted one composite into four columns.
 
 ## Consequence: the plan approval is now STALE
 
@@ -154,7 +222,8 @@ static classifier cannot decide it. The replica can.
 
 ## Status
 
-- **Repair:** implemented and measured. `applied 49 / aborted 9` on the replica.
+- **Repair:** complete. `applied 58 / aborted 0` on the replica, idempotent on
+  a second pass.
 - **Production:** unchanged. Zero writes.
 - **Approval:** STALE — requires owner re-review of the 11 edited files plus the
   2 new repair files.
@@ -163,7 +232,8 @@ static classifier cannot decide it. The replica can.
 
 ### Not done, and why
 
-- **The remaining 9 aborts** were not forced. Each is a precondition with a
-  correctness question attached (which duplicate policy is authoritative; which
-  function signature wins). Guessing would be worse than reporting.
+- **The two dangling function names were not invented.** No migration creates
+  `enforce_subscription_checkout_rate_limit` or
+  `enforce_operational_insert_boundary`; writing either one to satisfy an
+  assertion would fabricate a security control. They are guarded and recorded.
 - **The plan was not regenerated or self-approved.** That is the owner's gate.
