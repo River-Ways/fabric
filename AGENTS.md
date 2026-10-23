@@ -7185,3 +7185,62 @@ dependents; the sectioned dump does not). Match the server major version —
 PostgreSQL 17 dumps carry `transaction_timeout`, which PostgreSQL 15 rejects.
 Load the repo's `tests/database/ci_shim.sql` first for the Supabase roles
 (`anon`, `authenticated`, `service_role`) and the `auth`/`storage` schemas.
+
+## Two probes with different scopes are not two answers (2026-10-23)
+
+Two independent passes over production reported 18 missing objects and 132. Both
+were right. The REST probe filters to `frontend_referenced or backend_referenced`
+— 535 of the 1217 contract objects — while the catalog probe reads all 1217. Of
+the 132, 13 fall inside the REST scope and 119 outside it. The disagreement was
+scope, not measurement.
+
+When two verifiers disagree, compare their **object sets** before their counts.
+`scripts/verify_production_contract.py` and
+`scripts/verify_production_contract_db.py` answer different questions and both are
+kept; a reconciliation that picks one and discards the other loses whatever the
+other was measuring.
+
+## A plan is not convergent until it applies to the target's actual shape (2026-10-23)
+
+Rehearsing on a fresh chain cannot detect the dominant failure class here. On a
+fresh chain every object a migration creates is absent, so `CREATE TABLE` and
+`ALTER TABLE ADD COLUMN` succeed; on production the same statement aborts because
+its object partially exists.
+
+Apply the reviewed set to a replica built from production — sectioned
+`pg_dump --schema-only`, matching server major version, `ci_shim.sql` loaded first
+— and require it to apply with `ON_ERROR_STOP=1`. Measured on the merged 30-set:
+**7 of 30 abort**, on `teams.code`, `staff.functional_role_id`,
+`enforce_subscription_checkout_rate_limit`, `cost_governor_resolve_plan` and
+`is_business_member` — each confirmed absent from production directly, not
+inferred from the replica.
+
+Two rules follow:
+
+- Every statement in a convergence set must be idempotent or guarded.
+  `GRANT INSERT (name, code, ...) ON TABLE public.teams TO authenticated` aborts on
+  a missing column where `ADD COLUMN IF NOT EXISTS` or a guard would skip. An
+  unguarded `GRANT` is a hard dependency, and it is easy to overlook because the
+  statement reads as a permission change rather than a schema assumption.
+- A guard that aborts is not always a defect. `tenant_rpc_authorization_closure`
+  refuses to proceed while an authenticated SECURITY DEFINER RPC accepts
+  `p_business_id` without a membership guard. Repair the source, not the guard.
+
+## Merging parallel work: reconcile by scope, not by recency (2026-10-23)
+
+When two branches touch the same verifiers and plans, check whether they are
+complementary before choosing one. Here the catalog line and the bootstrap line
+both fixed real defects: one replaced status-based existence inference with a
+catalog read, the other created `security_audit_log` with its REVOKE in a single
+idempotent file. Neither was superseded.
+
+Where they genuinely overlapped — two `security_audit_log` bootstrap migrations —
+keep the more robust one and delete the other. The origin version used
+`ADD COLUMN IF NOT EXISTS` and so widens a pre-existing table; a plain
+`CREATE TABLE IF NOT EXISTS` silently keeps a wrong shape. Prefer the migration
+that is correct against an unknown starting state.
+
+When taking one side of a conflict in a long narrative document, re-read the other
+side's sections for references that break: taking origin's reconciliation document
+wholesale dropped the catalog section that the newly appended part referred to as
+"Part 2".
