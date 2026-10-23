@@ -106,6 +106,12 @@ if victim is None:
     raise SystemExit("fixture error: the valid plan carries no security repair to remove")
 for doc in (plan, approved):
     doc["reviewed_apply_set"] = [m for m in doc["reviewed_apply_set"] if m != victim]
+    # Keep the displayed count consistent with the list. The exit-12 invariant
+    # (CL-52) is checked BEFORE the exit-11 "missing security repairs" rule, so a
+    # fixture that drops an entry without adjusting the summary trips the count
+    # rule first and never exercises the omission it is built to test.
+    if isinstance(doc.get("summary"), dict):
+        doc["summary"]["reviewed_apply_migrations"] = len(doc["reviewed_apply_set"])
 approved["migration_sha256"].pop(victim, None)
 json.dump(plan, open(plan_out, "w"))
 json.dump(approved, open(approved_out, "w"))
@@ -186,9 +192,25 @@ PY
 run_validator; expect_refusal "path traversal entry" 9 $? "$VOUT"
 
 # 8. differs from approved snapshot
+#
+# Re-copy the real plan first: test 7 left the temp plan holding a single
+# traversal entry, so mutating it in place would test against a 1-entry set
+# rather than the reviewed one.
+#
+# Keep the SAME count and swap one entry for an unapproved one. The exit-12
+# count invariant (CL-52) is checked before the exit-5 approved-set diff and
+# compares BOTH documents' summaries against the plan's set length, so a
+# different-length fixture would trip the count rule and never reach the diff
+# rule this case exists to exercise. An equal-length swap isolates the diff.
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 python3 - "$TMP/plan.json" <<'PY'
 import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['20200101000000_evil.sql']
+p=json.load(open(sys.argv[1]))
+s=list(p['reviewed_apply_set'])
+s[0]='20200101000000_evil.sql'
+p['reviewed_apply_set']=s
+if isinstance(p.get('summary'), dict):
+    p['summary']['reviewed_apply_migrations'] = len(s)
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_refusal "unapproved entry" 5 $? "$VOUT"
