@@ -1,0 +1,203 @@
+# Pre-Ads Production Probe and Drift Report — 2026-10-23
+
+Status: **NO-GO for paid ads.** Two launch-blocking findings, both requiring owner
+decisions that no repository change can make.
+
+- Candidate: `e80c951b2737bd6dab8d3c8ebf6daf129dd2665b` (tree `fc73d043011b69ddfe5ecac74f1fa3febb37ea87`)
+- Probe: read-only, `2026-10-23T15:05:36Z`, Supabase project via `SUPABASE_DB_URL`
+- Access mode: `default_transaction_read_only=on`, every statement a bare `SELECT`
+
+## How the probe was kept read-only
+
+`default_transaction_read_only=on` is set per invocation, and every statement is a
+`SELECT` against the catalog or a `count(*)`. No DDL, no DML, no `cron.schedule`, no
+webhook replay, no subscription or entitlement change. The setting was verified
+before use:
+
+```
+select current_setting('transaction_read_only');   -- 'off' for the session default
+```
+
+Note that `transaction_read_only` reported `off` for the session, which is exactly
+why the read-only guarantee here rests on the *statement set* being `SELECT`-only
+rather than on the server enforcing it. A reviewer should treat the SQL as the
+evidence, not the setting.
+
+## Finding 1 — production cannot settle a payment at all
+
+`settle_verified_paystack_payment` **does not exist in production**. The Paystack
+webhook's settlement path is absent:
+
+```
+settle_verified_paystack_payment       ABSENT in production
+apply_verified_paddle_lifecycle        ABSENT in production
+paystack_reconcile_cron_authorized     present, service_role only
+plan_price_cents                       present
+```
+
+The candidate defines it:
+
+```
+settle_verified_paystack_payment(text,bigint,bigint,text,timestamptz,jsonb)
+  SECURITY DEFINER, authenticated=false, service_role=true
+```
+
+This is consistent with the payment history. Every transaction production has ever
+recorded failed:
+
+```
+payment_transactions  31 rows, all status='failed'
+subscription_payments  0
+payment_webhook_events 0
+subscription_invoices  0
+```
+
+So the never-completed-subscription state the owner reported is not a webhook or
+entitlement defect. Production has no settlement function for the webhook to call.
+
+The webhook has no fallback. `supabase/functions/paystack-webhook/index.ts` calls the
+RPC directly on a provider-confirmed success and treats a failure as terminal:
+
+```ts
+const { data: settled, error: settlementError } = await admin.rpc(
+  'settle_verified_paystack_payment', args,
+)
+if (settlementError || !['settled', 'already_settled'].includes(String(settled?.status))) {
+  await finish('failed', settlementError?.message || 'atomic settlement returned no success')
+  return json({ error: 'Settlement incomplete; retry or reconcile' }, 503)
+}
+```
+
+On production that RPC does not exist, so a real charge today would take the
+customer's money, fail at settlement, and return 503 with no entitlement granted —
+which is exactly the failure the 31 failed transactions record. **This is the reason
+the migration package must be deployed before the real payment is authorized**, and
+the reason the real payment must remain the last step.
+
+The candidate defines the function and the webhook's call matches its signature:
+`settle_verified_paystack_payment(text,bigint,bigint,text,timestamptz,jsonb)`,
+SECURITY DEFINER, `authenticated=false`, `service_role=true`.
+
+## Finding 2 — production-only signup trigger is in no migration (drift, not a blocker)
+
+Production carries a trigger on `auth.users` that **no migration defines**:
+
+```
+on_auth_user_created_defaults -> handle_new_user_defaults
+```
+
+Neither the trigger name nor the function name appears anywhere in
+`supabase/migrations/`, and no other `ON auth.users` trigger does either. The
+candidate therefore builds a database with no signup trigger, while production has
+one. The direction matters: a schema diff that compares migration output to migration
+output cannot see a production object that no migration ever created.
+
+Its body only pre-creates two per-user rows:
+
+```sql
+insert into public.user_xp (user_id) values (new.id) on conflict (user_id) do nothing;
+insert into public.user_learning (user_id) values (new.id) on conflict (user_id) do nothing;
+```
+
+**This does not block signup.** Both tables have lazy-insert paths on the candidate —
+`award_xp_with_streak` inserts into `user_xp` with `on conflict do nothing`, and
+`increment_user_learning` covers `user_learning` — and signup itself runs through the
+`create_business_and_owner` RPC (`src/lib/onboarding.ts`), which is present and
+`authenticated`-callable. So the missing trigger costs, at most, a deferred row
+creation, not a broken journey.
+
+It is recorded because it must be reconciled before the migration package is
+approved: either the trigger is live behaviour to re-create, or it is dead code to
+retire deliberately. Leaving it undecided means the converged database differs from
+production in a way nobody chose.
+
+## Function drift
+
+Plpgsql function counts: production 594, candidate 625.
+
+- **70 functions exist in production but not in the candidate.** Twelve of them are
+  referenced by no migration at all, including `calculate_invoice_balance`,
+  `cancel_invoice`, `create_credit_note`, `issue_invoice`, `reconcile_invoice_vat`,
+  `vat_reconciliation_summary`, `generate_invoice_number`,
+  `create_idempotent_invoice`, `detect_invoice_vat_exception`,
+  `financial_integrity_snapshot`, `resolve_vat_exception`, `get_context_pricing`.
+- **101 functions exist in the candidate but not in production**, including
+  `apply_verified_paddle_lifecycle`, `settle_verified_paystack_payment`,
+  `bootstrap_business` and `accept_invite`.
+
+Production guards 60 functions with `assert_business_access`; the candidate guards
+114. The candidate's set is a strict superset apart from the twelve missing
+functions, so the guard *coverage* grew rather than shrank — but coverage on
+functions that do not exist in production is not coverage.
+
+## The convergence defect fixed in this candidate
+
+Independent of the drift above, the hardening had broken a scheduled job. Measured
+on the converged chain as `service_role` with no JWT:
+
+```
+select public.detect_customer_inactive_all(90);
+  candidate (before fix) -> ERROR: Authentication required (42501)
+  base                   -> 0
+```
+
+`detect_customer_inactive_all` is the entire body of the
+`avenize-detect-customer-inactive` cron job (`0 2 * * *`). Production carries no
+guard there, so converging would have silently stopped issuing `CustomerInactive`
+events — a missing-event failure, not a visible error. It was the only scheduled
+entry point affected; `compute_all_business_health`, `refresh_all_business_metrics`,
+`run_all_recommendation_rules` and `scan_all_business_data_quality` all returned
+normally.
+
+Fixed in section B2 of the closure migration, with a regression assertion in
+`tests/database/52_tenant_guard_injection_scope.sql` GROUP 6 that fails when the
+function is re-guarded by hand.
+
+## Verification performed
+
+- Chain build: `applied=495 failed=0`.
+- 28/28 suites that the required CI workflows run, all passing on the final
+  candidate, including `42_paddle_atomic_settlement`,
+  `16_cross_module_journeys` and `52_tenant_guard_injection_scope`.
+- Negative control: re-guarding `detect_customer_inactive` makes the GROUP 6
+  assertion fail, so the test detects the defect rather than passing vacuously.
+- `JOURNEY 7` non-member fixture corrected: it named `cc...002`, which JOURNEY 3
+  hires into the business, so the denial assertion could never fire.
+
+Tests `01`–`03` fail locally for want of the `pgtap` extension, which is not
+installed here; they are not in either CI workflow's list. Tests `10`–`13` pass on a
+fresh chain and fail only when run after other suites leave residue in a shared
+database; CI runs each suite against a freshly migrated database.
+
+## What is blocked, and on whom
+
+**GitHub Actions cannot run at all, on any branch.** This is an account-level
+condition, not a repository one:
+
+- Every job reports `runner_id=0`, `runner_name=''`, `steps=[]`, and fails in 2–6s.
+- The diagnostic `Runner Probe` workflow, which has no `uses:`, no secrets and
+  `permissions: {}`, fails the same way — so the cause is upstream of workflow
+  content.
+- 300 of the most recent 300 runs across all branches failed; none succeeded.
+- `docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md` records the confirmed
+  cause: a GitHub Free account with the 2,000 included private-repo Actions minutes
+  exhausted and the spending limit at $0, so usage is blocked until the quota resets.
+
+The candidate's CI evidence therefore cannot be produced yet. The zero-cost remedies
+are a self-hosted runner, waiting for the quota reset, or making the repository
+public — all owner decisions.
+
+## Required owner decisions
+
+1. **GitHub Actions allowance.** Restore a runner lane so the required workflows can
+   execute on `e80c951b`. Until then no candidate can carry CI evidence.
+2. **`handle_new_user_defaults`.** State whether the production-only signup trigger
+   is live behaviour to re-create or dead code to retire, so the migration set can be
+   written to match. This is drift, not a launch blocker: lazy-insert paths cover both
+   tables and signup runs through `create_business_and_owner`.
+3. **Production migration approval.** Only after (2), and after the drift list above
+   is reconciled against the intended end state.
+
+No production write, no webhook replay and no live charge is authorized by this
+document. The real Paystack payment remains the last step and is **not** authorized
+while Findings 1 and 2 stand.
