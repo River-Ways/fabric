@@ -24,13 +24,25 @@ DECLARE
     'bootstrap_business','rsvp_event','award_xp_with_streak',
     'update_user_engagement','record_decision_learning'];
   -- Called by the application; must stay executable by a signed-in user.
+  -- Signatures the application actually invokes, as <name>/<type list>.
+  -- Name-only matching is too coarse: `bootstrap_business` has BOTH a live
+  -- 3-arg form (p_user_id DEFAULT auth.uid()) and a legacy 4-arg form taking a
+  -- p_password_hash that no caller uses. Requiring the legacy overload to stay
+  -- executable would keep a dead writer reachable, which is the opposite of
+  -- what this suite is for. The guarded form must stay callable; the dead form
+  -- may be revoked.
   v_app_fns   TEXT[] := ARRAY[
-    'award_xp_with_streak','update_user_engagement','record_decision_learning'];
+    'award_xp_with_streak',
+    'update_user_engagement',
+    'record_decision_learning',
+    'bootstrap_business/text,text,uuid'];
   v_sig       TEXT;
   v_anon_ok   BOOLEAN;
   v_auth_ok   BOOLEAN;
   v_checked   INT := 0;
   v_series    INT;
+  v_proname   TEXT;
+  v_types     TEXT;
 BEGIN
   FOR v_sig IN
     SELECT p.oid::regprocedure::text
@@ -41,8 +53,11 @@ BEGIN
     v_checked := v_checked + 1;
 
     SELECT has_function_privilege('anon', p.oid, 'EXECUTE'),
-           has_function_privilege('authenticated', p.oid, 'EXECUTE')
-      INTO v_anon_ok, v_auth_ok
+           has_function_privilege('authenticated', p.oid, 'EXECUTE'),
+           p.proname,
+           (SELECT string_agg(format_type(a, null), ',' ORDER BY ord)
+              FROM unnest(p.proargtypes) WITH ORDINALITY AS u(a, ord))
+      INTO v_anon_ok, v_auth_ok, v_proname, v_types
       FROM pg_proc p
       JOIN pg_namespace n ON n.oid = p.pronamespace
      WHERE n.nspname = 'public' AND p.oid::regprocedure::text = v_sig;
@@ -58,9 +73,13 @@ BEGIN
         format('PUBLIC can EXECUTE %s', v_sig));
     END IF;
 
-    -- Every listed function is reached by an authenticated user today, so a
-    -- revoke from `authenticated` would break a working path.
-    IF NOT v_auth_ok THEN
+    -- A function the application actually calls must stay executable by a
+    -- signed-in user, or the revoke closed a working path. The check is
+    -- per-signature: an overload no caller uses may be revoked.
+    IF NOT v_auth_ok
+       AND (v_proname = ANY (v_app_fns)
+            OR format('%s/%s', v_proname, v_types) = ANY (v_app_fns))
+    THEN
       v_failures := array_append(v_failures,
         format('authenticated can no longer EXECUTE %s (regression: a working '
                'path was closed)', v_sig));

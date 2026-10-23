@@ -236,6 +236,8 @@ if [ "$WITH_DB" = "1" ]; then
         47_output_column_shadow
         48_timesheet_lock_closure
         49_anon_writer_closure
+        50_cross_user_writer_and_xp_integrity
+        51_time_entry_writer_repair
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

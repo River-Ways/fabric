@@ -4503,7 +4503,7 @@
     {
       "kind": "function",
       "name": "add_manual_time_entry",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_time_entry_writer_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4547,7 +4547,7 @@
     {
       "kind": "function",
       "name": "advance_migration",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_residual_writer_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4910,7 +4910,7 @@
     {
       "kind": "function",
       "name": "award_xp_with_streak",
-      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10740,7 +10740,7 @@
     {
       "kind": "function",
       "name": "start_time_tracking",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_time_entry_writer_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11181,7 +11181,7 @@
     {
       "kind": "function",
       "name": "unlock_achievement",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11313,7 +11313,7 @@
     {
       "kind": "function",
       "name": "update_streak",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11368,7 +11368,7 @@
     {
       "kind": "function",
       "name": "update_user_engagement",
-      "defined_in": "20260902084834_fix_update_user_engagement_rpc_call.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11380,7 +11380,7 @@
     {
       "kind": "function",
       "name": "update_user_streak",
-      "defined_in": "037_analytics_events_system.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_cross_user_writer_and_xp_integrity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
