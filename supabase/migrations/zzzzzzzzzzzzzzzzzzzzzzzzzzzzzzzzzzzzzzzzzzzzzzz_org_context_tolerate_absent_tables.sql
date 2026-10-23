@@ -283,3 +283,72 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.get_org_chart() FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.get_org_chart() TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- get_org_chart(p_business_id uuid) -- the tenant-scoped overload. Same root
+-- cause, third instance.
+--
+-- The Session-33 tenant-guard generator produced this overload and it IS
+-- deployed, but its body was never executable. It joined
+--
+--     reporting_channels rc ON rc.staff_id = s.id
+--     reporting_assignments ra ON ra.channel_id = rc.channel_id
+--
+-- `reporting_channels` (023) has no `staff_id` column, and
+-- `reporting_assignments` is a PHANTOM: no migration in the chain ever creates
+-- it, so it is not even a contract object. It also read `staff.level`, which no
+-- migration adds. Postgres resolves all three at execution time, so the
+-- function was created cleanly and raised on first call by a member:
+--
+--     ERROR: column rc.staff_id does not exist
+--
+-- No caller passes an argument today (Organogram.tsx calls the zero-arg form),
+-- so it is latent -- but it is deployed, it is in the contract, and any
+-- business-scoped caller would hit it immediately. Repaired by deriving
+-- `reports_to` from the canonical `reporting_structure.manager_id`, exactly as
+-- the zero-arg overload does, and tolerating that table's absence.
+--
+-- The return shape is left EXACTLY as it was (`name`/`job_title`/`reports_to`),
+-- so an unknown caller cannot be broken by the repair; only the reads change.
+-- The guard keeps the generator's own convention (empty result for a
+-- non-member), which is fail-closed: no row is leaked either way.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_org_chart(p_business_id uuid)
+RETURNS TABLE(staff_id uuid, name text, email text, job_title text,
+              department text, role text, avatar_url text, reports_to uuid,
+              level integer)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs
+                 WHERE cs.business_id = p_business_id) THEN
+    RETURN;
+  END IF;
+
+  IF to_regclass('public.reporting_structure') IS NULL THEN
+    -- No reporting graph on this chain: an empty chart, not an error.
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT s.id, s.name, s.email, s.job_title, s.department, s.role, s.avatar_url,
+         rs.manager_id AS reports_to, rs.level
+  FROM public.reporting_structure rs
+  JOIN public.staff s ON s.id = rs.staff_id
+  WHERE rs.business_id = p_business_id
+    AND rs.is_active = TRUE
+  ORDER BY rs.level NULLS LAST, s.name;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_org_chart(uuid) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.get_org_chart(uuid) TO authenticated;
+
+COMMENT ON FUNCTION public.get_org_chart(uuid) IS
+  'Tenant-scoped org chart. Repaired 2026-10-16 (CL-53): the generator-produced '
+  'body joined a non-existent reporting_channels.staff_id column and the phantom '
+  'reporting_assignments table, so it raised on first call. Now derives '
+  'reports_to from reporting_structure.manager_id and tolerates its absence.';
+

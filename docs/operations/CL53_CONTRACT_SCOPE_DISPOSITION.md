@@ -1,6 +1,6 @@
 # CL-53 — Contract-scope disposition
 
-**Status: OPEN (P0). The two live defects are FIXED and verified; the scope question stays open.**
+**Status: OPEN (P0). The three live defects are FIXED and verified; the scope question stays open.**
 
 This document answers CL-53 with measurement instead of assertion: which
 canonical-contract objects the reviewed apply set restores, which remain absent
@@ -84,24 +84,61 @@ applied without the tables. It records only that they cannot currently raise.
 
 ## The live defects — FIXED and verified
 
-Both are the same defect: **a deployed function reads a table that does not
-exist.** Measured, there were **two** such functions, not one.
+All three are the same defect class: **a deployed function reads a table (or a
+column) that does not exist.** Measured, there were **three** such functions,
+not one. The third was found only after the classifier was made
+signature-aware — see "Why the third was missed" below.
 
 ```
-my_context()      ->  department_members    (unguarded)
-my_context()      ->  reporting_structure   (unguarded)
-get_org_chart()   ->  reporting_structure   (unguarded)
+my_context()                        ->  department_members    (unguarded)
+my_context()                        ->  reporting_structure   (unguarded)
+get_org_chart()                     ->  reporting_structure   (unguarded)
+get_org_chart(p_business_id uuid)   ->  reporting_channels.staff_id   (absent COLUMN)
+                                        reporting_assignments         (PHANTOM table)
+                                        staff.level                   (absent COLUMN)
 ```
 
 `my_context` is called from `src/lib/personalExperience.ts` (via
-`usePersonalContext`). `get_org_chart` is called from `src/pages/Organogram.tsx`.
-Neither has a `to_regclass` guard or an `EXCEPTION` handler, so each raises
-`42P01` rather than returning a partial result. Both consumers swallow the error
-(`if (error) return null`; an unchecked `.rpc()`), so the failure was silent:
-the personal context strip and the organogram both rendered **empty**.
+`usePersonalContext`). The zero-arg `get_org_chart` is called from
+`src/pages/Organogram.tsx`. Neither has a `to_regclass` guard or an `EXCEPTION`
+handler, so each raises `42P01` rather than returning a partial result. Both
+consumers swallow the error (`if (error) return null`; an unchecked `.rpc()`),
+so the failure was silent: the personal context strip and the organogram both
+rendered **empty**.
 
-`get_org_chart` is the more user-visible of the two — it is the organogram, and
-it is **frontend-referenced**, so it also appears in the CL-12 verifier scope.
+The zero-arg `get_org_chart` is the more user-visible of the two — it is the
+organogram, and it is **frontend-referenced**, so it also appears in the CL-12
+verifier scope.
+
+The tenant-scoped `get_org_chart(p_business_id uuid)` is a **different failure
+mode**: not a missing table but a non-existent *column*
+(`reporting_channels.staff_id`, which migration 023 never creates) and a
+*phantom* table (`reporting_assignments`, which **no migration in the chain
+creates** — it is not even a contract object). It is deployed and it raised
+`column rc.staff_id does not exist` on first call by a member. No caller passes
+an argument today, so it is latent rather than user-visible, but it is live and
+any business-scoped caller would hit it immediately.
+
+### Why the third was missed
+
+`supabase/contract/live_functions.txt` recorded function **names only**, and the
+liveness filter was `d["function"] in LIVE_FUNCTIONS`. A name-only verdict
+conflates overloads, so `get_org_chart` read as "live" for **both** signatures
+when only the one-arg overload is deployed. The probe also sent the *first*
+signature's parameter names, which is what made the conflation possible.
+
+Fixed on both sides, and the fix is what surfaced the defect:
+
+- `scripts/probe_live_functions.sh` now probes **every** signature and writes
+  `name(args)` lines, so liveness is per-overload.
+- `scripts/classify_contract_scope.py` gained `is_live(name, args)`, which
+  requires the specific overload to be live when the artifact pins signatures,
+  and groups `CREATE OR REPLACE` by signature (a later definition replaces only
+  the *same* signature — taking the last body across all overloads let a
+  zero-arg body stand in for the one-arg one).
+- The artifact now records `get_org_chart(p_business_id uuid)` and **not**
+  `get_org_chart()`, which is direct evidence that the overload Organogram calls
+  is absent live (`PGRST202`).
 
 ### The fix
 
@@ -112,7 +149,18 @@ which redefines `get_org_chart`; a timestamped file would be overwritten by it).
 Both functions contribute the optional org blocks only when the table exists,
 using the pattern already in the chain (`20261008200500_shadowed_column_repair.sql`
 guards `inventory_categories` the same way). Everything else in the context is
-still assembled. Deliberately avoided:
+still assembled.
+
+The tenant-scoped overload is repaired differently, because its defect is a bad
+*read*, not a missing table: it now derives `reports_to` from the canonical
+`reporting_structure.manager_id` (exactly as the zero-arg overload does) and
+tolerates that table's absence. Its **return shape is left byte-identical**
+(`name`/`job_title`/`reports_to`), so an unknown caller cannot be broken by the
+repair — only the reads change. The `reporting_assignments` join is removed
+outright: it referenced a table no migration creates, so there was nothing
+correct to join to.
+
+Deliberately avoided:
 
 - **`CASE`** — its branches compile together, so naming an absent table inside a
   `CASE` still raises. Only a runtime `IF` avoids the resolution.
@@ -130,16 +178,20 @@ distinguishable from "no reporting structure yet".
 | --- | --- |
 | Full chain on fresh `postgres:15` | **495/495 apply clean** |
 | Migration idempotency (re-apply) | exit 0 |
-| `tests/database/30_org_context_absent_table_tolerance.sql` | **PASS 4/4** |
-| — negative control (pre-fix body reinstalled) | raises `relation "reporting_structure" does not exist` |
+| `tests/database/30_org_context_absent_table_tolerance.sql` | **PASS 7/7** |
+| — negative control, zero-arg (pre-fix body reinstalled) | raises `relation "reporting_structure" does not exist` |
+| — negative control, one-arg (generator body reinstalled) | raises `column rc.staff_id does not exist` |
 | — non-member refusal preserved | raises `Unauthorized` |
-| Classifier live impact | **2 → 0** |
+| Classifier live impact | **3 → 0** |
 | Real suite runner discovery | `ok 30_org_context_absent_table_tolerance` |
 
-The suite's negative control is the point: with the pre-fix definition
-reinstalled it fails, so it demonstrably would have caught the original defect.
+The suite's two negative controls are the point: with the pre-fix definitions
+reinstalled it fails, so it demonstrably would have caught both original
+defects. The one-arg control covers a *different* failure mode (absent column +
+phantom table) than the zero-arg one (absent table), so neither control stands
+in for the other.
 
-Verified not-broken in the same pass, correcting two false positives from the
+Verified not-broken in the same pass, correcting three false positives from the
 first analysis:
 
 - `cost_governor` reads `customer_cost_ledger` / `provider_cost_catalog`, but
@@ -148,6 +200,20 @@ first analysis:
   definition matters.
 - `log_platform_error` reads `platform_error_ingest_limits` inside a
   `BEGIN … EXCEPTION` block, so it degrades rather than raises.
+
+And one that only the signature-aware classifier can classify correctly, which is
+why the correction mattered:
+
+- `update_user_engagement` is **live**, and `user_engagement` (the table its
+  repo definition reads) is **absent**. That looks like a fourth live defect
+  until the signature is checked: the deployed overload is
+  `(uuid, text, text, integer)` — the 4-arg compatibility function from
+  `20260902084834_fix_update_user_engagement_rpc_call.sql`, which delegates to
+  `record_analytics_event` and never touches `user_engagement`. The 5-arg body
+  that *does* read the table (`037_analytics_events_system.sql`) is **not
+  deployed**, and 037 is not in the reviewed apply set either, so applying the
+  set does not introduce it. `src/lib/eventTracker.ts:124` calls the 4-arg shape.
+  A name-only verdict cannot express this; `is_live(name, args)` can.
 
 ## Dependency closure
 
@@ -170,7 +236,7 @@ The mandate allows three classifications. Applying them on this evidence:
 | Restored by the set | 2 | **IN SCOPE, resolved** | created by the reviewed migrations |
 | No current consumer | 30 | **DEFERRED with obligation** | verified zero references in `src/`, `supabase/functions/`, and live function bodies; they are contract objects, so the obligation to restore them stands |
 | Dormant dependency | 10 | **DEFERRED with obligation** | as above, plus a latent break the moment their functions are deployed |
-| Live defect | 2 | **FIXED** | `my_context` + `get_org_chart` were deployed and raising; both fixed and regression-locked |
+| Live defect | 3 | **FIXED** | `my_context`, `get_org_chart()` and `get_org_chart(uuid)` were deployed and raising; all three fixed and regression-locked |
 
 The mandate is explicit that a legitimate out-of-scope classification needs
 documented product justification, a verified lack of current runtime/security
@@ -187,10 +253,11 @@ That would convert a measurable gap into an invisible one.
 
 ## Recommended closure path
 
-1. **Now (engineering, no product decision):** give `my_context` the same
-   tolerance the rest of the codebase uses — `to_regclass` guards around the
-   `reporting_structure` and `department_members` reads, so the function returns
-   the rest of the object instead of raising. This closes the only live defect.
+1. **Now (engineering, no product decision):** give `my_context` and both
+   `get_org_chart` overloads the same tolerance the rest of the codebase uses —
+   `to_regclass` guards around the `reporting_structure` and `department_members`
+   reads, and removal of the phantom `reporting_assignments` join — so each
+   returns a result instead of raising. This closes all three live defects.
 2. **Then (product decision):** classify the 40 deferred objects as
    *restore* or *retire*. Restore means extending the convergence set (or
    applying the defining migrations in a bounded, rehearsed package). Retire

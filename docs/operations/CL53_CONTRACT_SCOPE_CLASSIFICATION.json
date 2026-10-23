@@ -114,6 +114,7 @@
       "object": "budget_transactions",
       "unguarded_function_dependencies": [
         {
+          "args": "p_business_id uuid",
           "function": "intelligence_early_warnings",
           "migration": "zz_rpc_role_authorization_closure.sql"
         }
@@ -148,6 +149,7 @@
       "object": "cost_governor_limits",
       "unguarded_function_dependencies": [
         {
+          "args": "p_business_id uuid, p_provider_key text",
           "function": "cost_governor_limit_for",
           "migration": "20260824170000_cost_governor.sql"
         }
@@ -175,6 +177,7 @@
       "object": "customer_cost_ledger",
       "unguarded_function_dependencies": [
         {
+          "args": "p_business_id uuid, p_month date default null",
           "function": "cost_governor_compute_ledger",
           "migration": "20260824170000_cost_governor.sql"
         }
@@ -235,6 +238,7 @@
       "object": "escalation_paths",
       "unguarded_function_dependencies": [
         {
+          "args": "p_trigger_type text, p_entity_type text, -- 'task', 'ticket', 'deal' p_entity_id uuid, p_metadata jsonb default '{}'",
           "function": "trigger_escalation",
           "migration": "023_company_home_blocks.sql"
         }
@@ -284,6 +288,7 @@
       "object": "organogram_nodes",
       "unguarded_function_dependencies": [
         {
+          "args": "",
           "function": "sync_organogram",
           "migration": "023_company_home_blocks.sql"
         }
@@ -333,6 +338,7 @@
       "object": "provider_cost_catalog",
       "unguarded_function_dependencies": [
         {
+          "args": "p_business_id uuid, p_month date default null",
           "function": "cost_governor_compute_ledger",
           "migration": "20260824170000_cost_governor.sql"
         }
@@ -349,6 +355,7 @@
       "object": "provider_module_map",
       "unguarded_function_dependencies": [
         {
+          "args": "p_business_id uuid default null",
           "function": "cost_governor_rollup",
           "migration": "20260824170000_cost_governor.sql"
         }
@@ -376,18 +383,22 @@
       "object": "reporting_structure",
       "unguarded_function_dependencies": [
         {
+          "args": "p_staff_id uuid, p_manager_id uuid, p_position_title text, p_department text default null",
           "function": "set_reporting_manager",
           "migration": "20261008210000_reporting_manager_tenant_guard.sql"
         },
         {
+          "args": "p_staff_id uuid",
           "function": "get_direct_reports",
           "migration": "023_company_home_blocks.sql"
         },
         {
+          "args": "p_staff_id uuid",
           "function": "get_full_team",
           "migration": "023_company_home_blocks.sql"
         },
         {
+          "args": "",
           "function": "sync_organogram",
           "migration": "023_company_home_blocks.sql"
         }
@@ -404,10 +415,12 @@
       "object": "reporting_updates",
       "unguarded_function_dependencies": [
         {
+          "args": "p_channel_id uuid, p_date date",
           "function": "generate_reporting_update",
           "migration": "023_company_home_blocks.sql"
         },
         {
+          "args": "p_trigger_type text, p_entity_type text, -- 'task', 'ticket', 'deal' p_entity_id uuid, p_metadata jsonb default '{}'",
           "function": "trigger_escalation",
           "migration": "023_company_home_blocks.sql"
         }
@@ -486,14 +499,17 @@
       "object": "usage_meter_monthly",
       "unguarded_function_dependencies": [
         {
+          "args": "p_business_id uuid, p_provider_key text",
           "function": "cost_governor_limit_for",
           "migration": "20260824170000_cost_governor.sql"
         },
         {
+          "args": "p_business_id uuid default null",
           "function": "cost_governor_rollup",
           "migration": "20260824170000_cost_governor.sql"
         },
         {
+          "args": "p_business_id uuid, p_month date default null",
           "function": "cost_governor_compute_ledger",
           "migration": "20260824170000_cost_governor.sql"
         }
@@ -510,10 +526,17 @@
       "object": "user_engagement",
       "unguarded_function_dependencies": [
         {
+          "args": "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text default null, p_duration_seconds integer default null",
+          "function": "update_user_engagement",
+          "migration": "037_analytics_events_system.sql"
+        },
+        {
+          "args": "p_user_id uuid",
           "function": "update_user_streak",
           "migration": "037_analytics_events_system.sql"
         },
         {
+          "args": "p_user_id uuid, p_date date",
           "function": "update_daily_activity",
           "migration": "037_analytics_events_system.sql"
         }

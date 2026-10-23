@@ -65,31 +65,70 @@ def params_for(obj):
     return {n: None for n in names}
 
 
-def exists(obj):
-    name = obj["name"]
+def identity_args(sig: str) -> str:
+    """Normalise a signature to "name type, name type" for comparison."""
+    names = re.findall(
+        r"\b([a-z_][a-z0-9_]*)\s+(uuid|text|integer|int|bigint|numeric|boolean|bool|"
+        r"date|timestamptz|timestamp|jsonb|json|text\[\])", sig, re.I)
+    return ", ".join(f"{n} {t.lower()}" for n, t in names)
+
+
+def probe_sig(name, sig):
+    """Probe ONE overload. Returns its identity-args string, or None if absent.
+
+    PostgREST resolves a function by the NAMES of the supplied arguments, so an
+    empty body matches only a zero-arg function. Sending each signature's own
+    parameter names is what makes this overload-specific: `get_org_chart()` and
+    `get_org_chart(p_business_id uuid)` must be probed separately, or a
+    name-only verdict hides the fact that only one of them is deployed.
+    """
+    args = identity_args(sig) if sig else ""
+    body = {n: None for n in re.findall(r"\b([a-z_][a-z0-9_]*)\s+", args)}
     req = urllib.request.Request(
         f"{base}/rest/v1/rpc/{name}",
-        data=json.dumps(params_for(obj)).encode(),
+        data=json.dumps(body).encode(),
         headers={"apikey": key, "Authorization": f"Bearer {key}",
                  "Content-Type": "application/json"},
     )
     try:
         urllib.request.urlopen(req, timeout=20)
-        return name
+        return args
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", "replace")
-        # PGRST202 / "no matches" = the function does not exist under this name.
-        # Anything else -- 42501 permission denied, 42883, a constraint error --
-        # proves the function resolved and ran.
-        return None if ("no matches" in body or "PGRST202" in body) else name
+        raw = e.read().decode("utf-8", "replace")
+        # PGRST202 / "no matches" = this signature is not deployed. Anything
+        # else -- 42501 permission denied, 42883, a constraint error -- proves
+        # the overload resolved and ran.
+        if "no matches" in raw or "PGRST202" in raw:
+            return None
+        return args
     except Exception:
         return None
 
 
+def exists(obj):
+    """Probe EVERY overload; emit `name(args)` lines so liveness is per-signature.
+
+    A bare `name` line is emitted only when the contract records no signature at
+    all (so the classifier can stay permissive for it).
+    """
+    name = obj["name"]
+    sigs = obj.get("signatures") or [""]
+    found = []
+    for sig in sigs:
+        got = probe_sig(name, sig)
+        if got is not None:
+            found.append(got)
+    return (name, sorted(set(found)), bool(sigs and any(sigs)))
+
+
 with ThreadPoolExecutor(max_workers=5) as pool:
-    for name in pool.map(exists, fns):
-        if name:
-            print(name)
+    for name, sigs_found, had_sigs in pool.map(exists, fns):
+        if not sigs_found:
+            continue
+        for a in sigs_found:
+            # Pin the signature when we have one; the classifier uses it to tell
+            # `get_org_chart()` from `get_org_chart(p_business_id uuid)`.
+            print(f"{name}({a})" if (a or had_sigs) else name)
 PY
 
 mv "$TMP" "$OUT"

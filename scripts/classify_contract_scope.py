@@ -64,6 +64,35 @@ def strip_sql_comments(sql: str) -> str:
     return re.sub(r"--[^\n]*", " ", sql)
 
 
+def arg_list(sql: str, open_paren: int) -> str:
+    """Return the identity-argument text between `(` at open_paren and its match.
+
+    Used to attribute a body to a specific overload. Returns "" for a zero-arg
+    function, which is itself meaningful: `get_org_chart()` and
+    `get_org_chart(p_business_id uuid)` are different objects in production.
+    """
+    depth = 0
+    for i in range(open_paren, len(sql)):
+        ch = sql[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                raw = sql[open_paren + 1:i]
+                # Normalise to "name type, name type" with lowercased types.
+                parts = [p.strip() for p in raw.split(",") if p.strip()]
+                norm = []
+                for part in parts:
+                    toks = part.split()
+                    if len(toks) >= 2:
+                        norm.append(f"{toks[0]} {' '.join(toks[1:]).lower()}")
+                    else:
+                        norm.append(part.lower())
+                return ", ".join(norm)
+    return ""
+
+
 def function_bodies(sql: str):
     """Yield (name, body) for each CREATE FUNCTION, body bounded correctly.
 
@@ -74,6 +103,9 @@ def function_bodies(sql: str):
     """
     for m in re.finditer(CREATE_FN, sql, re.I):
         name = m.group(1)
+        # Capture this overload's argument list. A name alone cannot say which
+        # definition is live; get_org_chart has two and only one is deployed.
+        args = arg_list(sql, m.end() - 1)
         # Find the dollar-quote tag that opens the body.
         tail = sql[m.end():]
         q = re.search(r"\$[A-Za-z_0-9]*\$", tail)
@@ -84,7 +116,7 @@ def function_bodies(sql: str):
         end = tail.find(tag, start)
         if end < 0:
             continue
-        yield name, strip_sql_comments(tail[start:end])
+        yield name, args, strip_sql_comments(tail[start:end])
 
 APP_ROOTS = ("src/", "supabase/functions/")
 
@@ -95,6 +127,59 @@ APP_ROOTS = ("src/", "supabase/functions/")
 LIVE_FUNCTIONS: set[str] = set(
     (ROOT / "supabase" / "contract" / "live_functions.txt").read_text().split()
 ) if (ROOT / "supabase" / "contract" / "live_functions.txt").exists() else set()
+
+
+def is_live(name: str, args: str) -> bool:
+    """True when this NAME is live, and -- when the artifact pins signatures --
+    when this specific OVERLOAD is live.
+
+    Two guards, deliberately:
+      1. A name absent from the artifact is not live.
+      2. When the artifact records signatures for that name, an overload whose
+         args are not among them is NOT live. This is the check that catches
+         `get_org_chart()` (absent) vs `get_org_chart(p_business_id uuid)`
+         (present) -- a name-only verdict calls both live.
+    When the artifact records the name with NO signature (older format), stay
+    permissive: precision is added only where the evidence supports it.
+    """
+    if name not in LIVE_FUNCTIONS:
+        return False
+    sigs = live_names_with_args().get(name, set())
+    if not sigs:
+        return True
+    norm = args.strip().lower()
+    return any(norm == s.strip().lower() for s in sigs)
+
+
+def live_names_with_args() -> dict[str, set[str]]:
+    """Map each live function NAME to the identity-argument strings confirmed live.
+
+    `live_functions.txt` records NAMES only. That conflates overloads, and the
+    conflation hid a real defect: the probe sends the FIRST signature's
+    parameter names, so a name whose live overload is the *other* signature
+    still reads as "live". `get_org_chart` is exactly that -- the zero-arg
+    overload the app calls is absent, the one-arg overload is present, and the
+    name-only verdict said "live" for both.
+
+    The file is line-oriented: a bare name means "present, signature unknown";
+    `name(args)` (written by an updated probe) pins the signature. Unknown
+    signatures stay permissive so an older artifact does not create false
+    defects -- this only ever ADDS precision.
+    """
+    out: dict[str, set[str]] = {}
+    p = ROOT / "supabase" / "contract" / "live_functions.txt"
+    if not p.exists():
+        return out
+    for line in p.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"^([a-z0-9_]+)\s*\((.*)\)$", line)
+        if m:
+            out.setdefault(m.group(1), set()).add(m.group(2).strip())
+        else:
+            out.setdefault(line, set())
+    return out
 
 
 def read(p: pathlib.Path) -> str:
@@ -147,25 +232,36 @@ def main() -> int:
     # remove the dependency entirely (cost_governor was redefined as a stub that
     # no longer touches its cost tables), so resolve the WINNING definition
     # rather than the first one seen.
-    fn_defs: dict[str, list[tuple[str, str]]] = defaultdict(list)  # fn -> [(migration, body)]
-    for p in sorted(MIGRATIONS.glob("*.sql")):
-        for fn, body in function_bodies(read(p)):
-            fn_defs[fn].append((p.name, body))
+    # fn -> [(migration, signature, body)]; keyed by name, disambiguated by
+    # signature. `sig` not `args`: `args` is the argparse namespace in main().
+    fn_defs: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
+    for mig_path in sorted(MIGRATIONS.glob("*.sql")):
+        for fn, sig, body in function_bodies(read(mig_path)):
+            fn_defs[fn].append((mig_path.name, sig, body))
 
     fn_deps: dict[str, list[dict]] = defaultdict(list)
     for n in still_absent:
         for fn, defs in fn_defs.items():
-            winner_mig, winner_body = defs[-1]  # migrations are sorted; last wins
-            if not re.search(rf"\b{re.escape(n)}\b", winner_body):
-                continue
-            # Tolerated when the reference is guarded by to_regclass, or when the
-            # function catches its own errors -- an EXCEPTION handler means the
-            # caller gets a result rather than a `relation does not exist` raise.
-            stmts = [s for s in winner_body.split(";") if n in s]
-            guarded = any("to_regclass" in s for s in stmts)
-            tolerant = bool(re.search(r"EXCEPTION\s+WHEN", winner_body, re.I))
-            if not (guarded or tolerant):
-                fn_deps[n].append({"function": fn, "migration": winner_mig})
+            # Group by overload: a later CREATE OR REPLACE only replaces the
+            # SAME signature. Taking defs[-1] across all overloads would let a
+            # zero-arg body stand in for the one-arg one (the defect that hid
+            # the third live defect).
+            by_sig: dict[str, tuple[str, str]] = {}
+            for mig, sig, body in defs:
+                by_sig[sig] = (mig, body)
+            for sig, (winner_mig, winner_body) in by_sig.items():
+                if not re.search(rf"\b{re.escape(n)}\b", winner_body):
+                    continue
+                # Tolerated when the reference is guarded by to_regclass, or when
+                # the function catches its own errors -- an EXCEPTION handler means
+                # the caller gets a result rather than a `relation does not exist`
+                # raise.
+                stmts = [s for s in winner_body.split(";") if n in s]
+                guarded = any("to_regclass" in s for s in stmts)
+                tolerant = bool(re.search(r"EXCEPTION\s+WHEN", winner_body, re.I))
+                if not (guarded or tolerant):
+                    fn_deps[n].append(
+                        {"function": fn, "args": sig, "migration": winner_mig})
 
     rows = []
     for n in absent:
@@ -181,7 +277,7 @@ def main() -> int:
             # A dependency only bites if the depending function is itself live.
             # An absent function cannot raise: calling it fails at the RPC layer
             # first. So distinguish "would break" from "would break IF present".
-            live_deps = [d for d in deps if d["function"] in LIVE_FUNCTIONS]
+            live_deps = [d for d in deps if is_live(d["function"], d.get("args", ""))]
             rows.append({
                 "object": n, "kind": r["kind"], "defined_in": r["defined_in"],
                 "frontend_referenced": bool(r.get("frontend_referenced")),

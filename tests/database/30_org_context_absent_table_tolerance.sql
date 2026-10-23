@@ -92,6 +92,19 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS section 2b: get_org_chart returns 0 rows with reporting_structure absent';
 
+  -- The tenant-scoped overload has the SAME defect and is also deployed. Its
+  -- generator-produced body joined a non-existent reporting_channels.staff_id
+  -- column and the phantom reporting_assignments table, so it raised
+  -- `column rc.staff_id does not exist` on first call by a member. No caller
+  -- passes an argument today, so it is latent rather than user-visible, but it
+  -- must not raise.
+  SELECT count(*) INTO v_rows
+    FROM public.get_org_chart((SELECT business_id FROM public.get_current_staff() LIMIT 1));
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'FAIL get_org_chart(uuid): expected 0 rows, got %', v_rows;
+  END IF;
+  RAISE NOTICE 'PASS section 2c: get_org_chart(uuid) returns 0 rows with reporting_structure absent';
+
   -- ---------------------------------------------------------------- section 3
   -- Authorization unchanged: a non-member is refused explicitly, so "not a
   -- member" stays distinguishable from "no reporting structure yet".
@@ -147,6 +160,45 @@ BEGIN
       'missing reporting_structure -- this suite no longer tests the defect';
   END IF;
   RAISE NOTICE 'PASS section 4: negative control raises (the suite is meaningful)';
+
+  -- ---------------------------------------------------------------- section 5
+  -- NEGATIVE CONTROL for the tenant-scoped overload: reinstall the
+  -- generator-produced body and confirm it raises on the phantom join. This is
+  -- a *different* failure mode from section 4 -- not a missing table but a
+  -- non-existent COLUMN (reporting_channels.staff_id) and a table no migration
+  -- creates (reporting_assignments).
+  v_raised := false;
+  BEGIN
+    EXECUTE $ddl2$
+      CREATE OR REPLACE FUNCTION public.get_org_chart(p_business_id uuid)
+      RETURNS TABLE(staff_id uuid, name text, email text, job_title text,
+                    department text, role text, avatar_url text, reports_to uuid,
+                    level integer)
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f2$
+      BEGIN
+        RETURN QUERY
+        SELECT s.id, s.name, s.email, s.job_title, s.department, s.role,
+               s.avatar_url, ra.staff_id, COALESCE(s.level, 0)
+        FROM staff s
+        LEFT JOIN reporting_channels rc ON rc.staff_id = s.id
+        LEFT JOIN reporting_assignments ra
+               ON ra.channel_id = rc.channel_id AND ra.is_primary = TRUE
+        WHERE s.business_id = p_business_id AND s.is_active = TRUE;
+      END; $f2$;
+    $ddl2$;
+    PERFORM count(*) FROM public.get_org_chart(
+      (SELECT business_id FROM public.get_current_staff() LIMIT 1));
+  EXCEPTION
+    WHEN undefined_column THEN
+      v_raised := true;
+  END;
+  IF NOT v_raised THEN
+    RAISE EXCEPTION
+      'NEGATIVE CONTROL FAILED: the pre-fix get_org_chart(uuid) did not raise '
+      'on the phantom reporting_channels.staff_id / reporting_assignments join '
+      '-- this suite no longer tests the defect';
+  END IF;
+  RAISE NOTICE 'PASS section 5: one-arg negative control raises (the suite is meaningful)';
 
   RAISE NOTICE '--- CL-53 org-context tolerance: ALL CHECKS PASSED ---';
 END $$;
