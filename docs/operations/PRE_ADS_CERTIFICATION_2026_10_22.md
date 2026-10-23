@@ -44,6 +44,47 @@ Independent confirmation: `scripts/security/audit-public-surface.mjs` fails on t
 release base (`services:SELECT: anonymous privilege has not been explicitly
 revoked`) and passes with this fix.
 
+### 1b. A stale overload would have broken public booking on deploy (P0, found by reconciliation)
+
+Reconciling **every** ref in the repository — not only the three branches named in
+the directive — surfaced a second, divergent implementation of the same repair on
+`security/hardening-mfa-cicd-storage`. It defines:
+
+```sql
+get_public_booking_availability(text, timestamptz, timestamptz, uuid)  -- p_staff_id DEFAULT NULL
+```
+
+This candidate defines the **three-argument** form, which is what the contract
+registers and what `PublicAppointments.tsx` calls. If the four-argument overload is
+already present in production, creating the three-argument version leaves two
+candidates for the frontend's call, and PostgreSQL refuses to choose:
+
+```
+ERROR: function public.get_public_booking_availability(unknown,
+       timestamp with time zone, timestamp with time zone) is not unique
+```
+
+`create or replace` cannot repair this, because it only replaces a function with
+an identical argument list and the two differ in arity. The public booking page
+would fail for **every visitor** — a customer-journey outage introduced by the
+repair itself. This is precisely the CL-47 stale-overload class the directive
+names.
+
+Reproduced on a live database, then closed by retiring every overload of that name
+whose identity arguments are not the registered signature. The migration was also
+made idempotent: `services_authenticated_select` was created without a matching
+`drop`, so re-running the file as an emergency patch aborted partway through the
+revokes.
+
+Spec 49 now injects the stale overload, re-applies the real migration through
+`\ir`, and asserts the three-argument call resolves. **Negative control executed:**
+with the retirement step removed the assertion fails
+(`FAIL: the migration left 2 availability overloads`); with it, all ten checks pass.
+
+Note on why this matters for Action 2: the drift report must include
+`pg_proc` signatures for this name. A name-only probe would miss the overload and
+the deploy would break the booking page.
+
 ### 2. Account-deletion scheduler could never authenticate (P1)
 
 `20260929102500` scheduled a `pg_net` POST with `Authorization: Bearer <raw secret>`,
