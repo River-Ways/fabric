@@ -437,3 +437,103 @@ Unchanged in substance from Part 2, now with the dependency class named:
 4. Rehearsed to 0 missing / 0 drift on a production replica.
 5. `settle_verified_paystack_payment` present with correct grants.
 6. Then Phases 4 and 5 of the directive.
+
+---
+
+# Part 4 — Independent review findings, reproduced (2026-10-23)
+
+Two findings from independent review are confirmed, and one is worse than
+reported. Both are reproduced on a production-derived replica (533 tables,
+PostgreSQL 17), and both are verified against the live catalog.
+
+## Finding 1 — the closure would replace a working guard with a broken one
+
+`assert_business_access(uuid)` exists in production and enforces membership
+directly against `staff`:
+
+```sql
+IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING errcode='42501'; END IF;
+IF p_business_id IS NULL OR NOT EXISTS (
+  SELECT 1 FROM public.staff s
+  WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active = true
+) THEN RAISE EXCEPTION 'Not authorized' USING errcode='42501'; END IF;
+```
+
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` — **in the reviewed
+set** — replaces that body with one that delegates to
+`is_business_member(p_business_id)`. Production does not have
+`is_business_member`, and **no migration in the reviewed set creates it**. Its
+only definition in the repository is `zz_rpc_role_authorization_closure.sql`,
+which is **not in the set** and **not recorded as applied in production**.
+`has_business_role`, its sibling in the same file, is likewise absent.
+
+So the closure trades a working authorization boundary for a call to a function
+that does not exist. The reviewer's warning — "simply creating a permissive
+replacement function to satisfy the dependency would be unacceptable" — is the
+right constraint, and it is the tempting shortcut here.
+
+## Finding 2 — the intermediate state, captured
+
+The reviewer measured the closure's predicate against the **current live
+catalog** and found zero offending functions, correctly inferring that an earlier
+migration must introduce them. It does. Captured at the point of failure, by
+applying the set up to but not including the closure:
+
+- **72** SECURITY DEFINER functions are authenticated-callable, accept
+  `p_business_id`, and carry no membership guard.
+- The closure's injection pass guards **64** of them (128 functions now call
+  `assert_business_access`, up from 60).
+- **8 remain** and the assertion fires. All 8 are `LANGUAGE sql`, whose body
+  Postgres validates at CREATE, so the `pg_get_functiondef`/`overlay` injection
+  cannot rewrite them:
+
+  `company_tree`, `has_open_recommendation`, `intelligence_capacity`,
+  `intelligence_process_bottlenecks`, `intelligence_risk_anomalies`,
+  `recommendation_effectiveness`, `recursive_neighbors`, `resolve_canonical`
+
+On the **full chain** all 8 are guarded, by `zz_rpc_tenant_guards_closure.sql` and
+`zz_rpc_role_authorization_closure.sql` — both outside the set. That is exactly
+why a fresh-chain rehearsal passes and production does not: the fresh chain has
+the guard migrations the set omits.
+
+## The severity is worse than "the migration aborts"
+
+The abort is **not atomic**, and that is the finding that matters most. Applying
+the closure two ways on identical replicas:
+
+| apply path | after the failure |
+|---|---|
+| `--single-transaction` (`apply_convergence_plan.sh`) | original `staff`-table guard intact, 60 callers — **safe** |
+| plain `psql -f` (`check_migration_apply.py`) | `assert_business_access` **redefined to the missing helper**, 128 callers broken — **unsafe** |
+
+In the second case the file fails partway: the `CREATE OR REPLACE` at line 99
+commits, then the assertion at line 260 raises. The database is left with an
+authorization helper that cannot execute, reached by 128 callers. Every one of
+them now raises `function public.is_business_member(uuid) does not exist` instead
+of evaluating membership. That is fail-closed rather than fail-open — requests
+are denied, not permitted — but it is a **partial apply of a security migration**,
+which is the one outcome that must not occur.
+
+The plan must therefore be applied with per-file atomicity, and no plan member may
+be a security migration that can fail after its first committed statement.
+
+## What this changes
+
+- `zz_rpc_role_authorization_closure.sql` and `zz_rpc_tenant_guards_closure.sql`
+  must be evaluated for the set. `is_business_member` and the SQL-function guards
+  come from there, and the set cannot converge without them or an equivalent.
+- The closure must not be admitted while it redefines a live authorization
+  helper in terms of a function the target lacks. Either the helper is created
+  first, by a reviewed migration, or the closure is not part of this release.
+- A replacement `is_business_member` must be **semantically at least as strict**
+  as production's `assert_business_access`: active direct membership via `staff`.
+  The repository version additionally authorizes server-side sessions with no JWT
+  `sub` by design (cron, triggers, service role). That relaxation must be a
+  deliberate, reviewed decision, not a side effect of satisfying a dependency.
+- The rehearsal must assert **atomicity**, not only exit status: after a failed
+  file, the authorization helpers must be byte-identical to their pre-apply state.
+
+## Status
+
+Decision remains **NO-GO**. Both findings are independent of the 132-object and
+7-of-30 counts and are reproduced directly. No production write was performed.
