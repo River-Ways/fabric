@@ -6727,3 +6727,89 @@ No production deployment. All four migrations are unapplied to the live
 database, and the live database may differ from the rehearsal chain, so every
 claim above is against the chain, not production. No Gauzy source was copied
 (AGPL-3.0 — concepts only); this session added no dependency.
+
+## Session (2026-10-23): Approval chain was dead — authority_graph never seeded
+
+Found while verifying the timesheet lifecycle end to end against Ever Gauzy's
+timesheet/profitability model (concepts only; no AGPL code copied). Three
+PRE-EXISTING defects, all reachable on production, none covered by any suite.
+
+### The class: a gate with no data behind it
+`064` creates `authority_graph`; `can_approve` and `route_work` read it.
+NOTHING writes it. `route_work` only reads; the sole `INSERT` in the entire
+migration chain is inside the staff-offboarding transfer (which clones existing
+rows); no frontend code writes it (`GovernanceHub.tsx` reads for display); no
+trigger seeds it. Measured after the canonical onboarding RPC
+`create_business_and_owner`: **0 authority rows**. Production: **0 rows across
+38 businesses**.
+
+`enforce_approval_on_status_change` (BEFORE UPDATE ON approvals) calls
+`enforce_approval(..., p_blocking := TRUE)` on every transition into
+`approved`. With no authority row `can_approve` returns
+`'no matching authority'`, so the trigger RAISES. `submit_timesheet` succeeds
+(it writes the approvals row), then nobody — not even the owner — can approve:
+
+    ERROR:  Approval blocked: no matching authority
+    CONTEXT: ... enforce_approval_on_status_change() ... decide_timesheet()
+
+**Why it survived:** `46_timesheet_approval_lock.sql` drives the lifecycle with
+a direct `UPDATE timesheets SET status='approved'`, which never touches the
+`approvals` row the trigger hangs off. The approval path a real manager uses
+had zero coverage. LESSON: when a lifecycle RPC exists, test THROUGH it — a
+direct table UPDATE tests a different code path and can hide a dead gate.
+
+### Two more defects in the same chain
+2. **Self-grant escalation.** `authority_managing` (064) is `FOR ALL` with only
+   a membership predicate, no role check; 998 blanket-grants the table verbs to
+   `authenticated`. An ordinary `staff` member inserted
+   `approval_limit NULL` (= unlimited) for themselves and `can_approve` then
+   returned `can = true` for NGN 999,999,999. Reachable straight through
+   PostgREST.
+3. **The gate evaluated the wrong person.** The trigger resolves the actor from
+   `approval_actions.approver_id` and falls back to `NEW.requester_id`.
+   `decide_timesheet` never wrote an action row, so it evaluated the SUBMITTER's
+   authority, not the approver's — a permanent block even once authority
+   existed, plus no audit record of who decided.
+
+### Fix (zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authority_graph_seed_and_escalation_closure.sql)
+Sorts last (31 `z`s) — required, so its REVOKEs land after 998's blanket grant.
+`seed_business_authority()` + a `staff` trigger + a backfill seed one
+business-wide row (`entity_type = '*'`) per active owner/admin/manager;
+`can_approve`/`route_work` match the wildcard with an exact entity_type row
+taking precedence (per-type limits keep working); authority writes become
+owner/admin-only; `decide_timesheet` records the decision BEFORE the status
+flip; anon EXECUTE is revoked from the session-required time RPCs.
+
+### Gotchas worth remembering
+- **`REVOKE ... FROM anon` alone does not remove anon's EXECUTE.** Functions are
+  granted EXECUTE to PUBLIC by default and `anon` inherits it, so
+  `has_function_privilege('anon', ...)` stayed TRUE until the REVOKE also named
+  `PUBLIC`.
+- `approval_actions.action` allows `approve`/`reject`, while
+  `decide_timesheet` receives `approved`/`rejected` — the insert needs an
+  explicit map or the CHECK constraint rejects it.
+- A regression suite with fixed fixture emails is not usable as a negative
+  control: the second run dies on `users_email_key` and you cannot tell whether
+  the real assertion still fires. Generate unique addresses per run.
+
+### Verified
+Fresh `postgres:17`: **477/477** migrations apply clean; the new file re-applies
+idempotently. End to end: founder gets 1 authority row, ordinary staff 0; worker
+timer start/stop → submit → **owner approves** → timesheet `approved`+locked,
+approvals row `approved`, 1 `approval_actions` row attributed to the owner.
+Escalation retry → `permission denied for table authority_graph`, 0 rows,
+`can = false`. Outsider reads 0 rows. anon `false` / auth `true` on all five
+time RPCs. `tests/database/53_authority_graph_seed_and_escalation.sql` 13/13,
+**negative-tested** (revert the seeding → exactly the 6 expected failures;
+restore → 13/13). Neighbouring suites 45/46/48/51 all exit 0.
+`verify-local-ci.sh --all` → **68 PASS / 0 FAIL / 0 BLOCKED**. Unit
+**1372/1372** (147 files). Governance **RELEASE APPROVED, P0-P4 = 0**.
+
+### Standing blocker
+Push blocked: `GITHUB_TOKEN` → **401** on `api.github.com/user`. Commits are
+local on `fix/rpc-authorization-gate-and-writer-closure` (`2d1324c` fix,
+`5f842b4` docs), 20 ahead of `origin/main`. Production apply also pending
+(`SUPABASE_DB_URL` is read-only here) — until then production still has 0
+authority rows and approvals stay blocked.
+
+Report: `docs/engineering/APPROVAL_CHAIN_AUTHORIZATION_CLOSURE_2026-10-23.md`.
