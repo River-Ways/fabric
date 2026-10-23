@@ -6,12 +6,12 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #0B1F44;
-  --av-brand-gold: #D4AF37;
-  /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-navy: #0B1F44;
-  --av-mark-blue: #086CFF;
-  --av-mark-cyan: #0ED7FF;
+  /* First-party Avenize neon-lime mark. Neutral UI and customer themes remain independent. */
+  --av-brand-navy: #0B0F0D;
+  --av-brand-gold: #D9F319;
+  --av-mark-obsidian: #0B0F0D;
+  --av-mark-lime: #D9F319;
+  --av-mark-lime-soft: #D8F45B;
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;

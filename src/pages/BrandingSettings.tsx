@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
+  { name: 'Avenize Default', primary: '#0B0F0D', accent: '#4F6709', label: 'Obsidian + Lime' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
@@ -15,7 +15,7 @@ const PRESET_THEMES = [
 ]
 
 const FONT_OPTIONS = [
-  { value: 'default', label: 'System Default (Inter)' },
+  { value: 'default', label: 'Avenize Default (Hanken Grotesk)' },
   { value: 'inter', label: 'Inter' },
   { value: 'poppins', label: 'Poppins' },
   { value: 'roboto', label: 'Roboto' },
@@ -29,6 +29,21 @@ const RADIUS_OPTIONS = [
   { value: 'xl', label: 'Extra Large' },
   { value: '2xl', label: 'Round' },
 ]
+
+/** HTML color inputs need a six-digit hex value, not CSS var() or rgb(). */
+function toColorInputValue(color: string, fallback: string): string {
+  const value = color.trim()
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value
+  if (/^#[0-9a-f]{3}$/i.test(value)) return '#' + [...value.slice(1)].map(c => c + c).join('')
+  const rgb = value.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i)
+  if (rgb) {
+    const channels = rgb.slice(1, 4).map(Number)
+    if (channels.every(c => c >= 0 && c <= 255)) {
+      return '#' + channels.map(c => c.toString(16).padStart(2, '0')).join('')
+    }
+  }
+  return fallback
+}
 
 export default function BrandingSettings() {
   const { branding, loading, updateBranding, uploadLogo, resetBranding } = useBranding()
@@ -153,7 +168,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.primary_color}
+                    value={toColorInputValue(branding.primary_color, '#0B0F0D')}
                     onChange={(e) => updateBranding({ primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -172,7 +187,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.accent_color}
+                    value={toColorInputValue(branding.accent_color, '#4F6709')}
                     onChange={(e) => updateBranding({ accent_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -191,7 +206,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.background_color}
+                    value={toColorInputValue(branding.background_color, '#F5F5F0')}
                     onChange={(e) => updateBranding({ background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -209,7 +224,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.surface_color}
+                    value={toColorInputValue(branding.surface_color, '#FFFFFF')}
                     onChange={(e) => updateBranding({ surface_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -233,7 +248,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.dark_primary_color}
+                    value={toColorInputValue(branding.dark_primary_color, '#222D19')}
                     onChange={(e) => updateBranding({ dark_primary_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />
@@ -251,7 +266,7 @@ export default function BrandingSettings() {
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    value={branding.dark_background_color}
+                    value={toColorInputValue(branding.dark_background_color, '#0B0F0D')}
                     onChange={(e) => updateBranding({ dark_background_color: e.target.value })}
                     className="w-10 h-10 rounded-lg border cursor-pointer"
                   />

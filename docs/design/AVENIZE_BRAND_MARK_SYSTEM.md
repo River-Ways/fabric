@@ -1,47 +1,48 @@
-# Avenize Brand Mark System
+# Avenize brand mark system — selected neon-lime identity
 
-## Temporary canonical mark — October 2026
+**Selected reference:** October 2026 `Avenize Brand Identity Style Guide`, second logo
+shown in the logo reconciliation discussion. The selected identity is the rounded
+**four-part connected neon-lime symbol on Obsidian**, not the old stacked navy/blue
+mark and not the architectural A-frame.
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+## Canonical palette
 
-It uses three geometric planes:
+- Obsidian background: `#0B0F0D`
+- Electric Lime: `#D9F319`
+- Lime gradient: `#D8F45B` → `#D9F319` → `#EEFF4B`
+- Text on Obsidian: near-white `#F5F5F0`
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+The icon is a *logo*, not a permission model or tenant theme. The application's
+neutral UI text and controls retain accessible foreground contrast. Avoid using
+neon-lime as body text on white backgrounds.
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+## Source of truth and variants
 
-## Canonical mark colors
+The four connected panel path contours in `public/brand/avenize-mark.svg` must
+match `src/components/AvenizeMark.tsx` exactly. `scripts/check_design_skill_stack.mjs`
+enforces geometry and token parity.
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+- `AvenizeMark variant="brand"`: icon with Obsidian rounded tile for light app
+  headers, auth cards and navigation.
+- `variant="inverse"`: neon-lime only, for dark signup hero and marketing panels.
+- `variant="mono"`: currentColor only, accessible monochrome treatment.
+- `public/logo.svg`, `public/favicon.svg`: Obsidian tile + lime mark.
+- `public/brand/avenize-maskable.svg`: full-bleed dark canvas with mark inside
+  adaptive icon safe zone.
+- `public/apple-touch-icon.png`, `public/icons/icon-{192,512}.png`:
+  real matching raster assets, verified by size and signature.
+- `scripts/generate-mobile-assets.mjs`: regenerate native Android launchers,
+  splash art, and web icons after geometry changes; review results before merge.
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+## Guardrails
 
-## Variants
+All *first-party* Avenize surfaces must use the shared component or static logo
+assets. Do not inline old blue geometric paths or the 'A' letter as a substitute.
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+**Tenant branding remains customer-owned.** Never overwrite an uploaded
+`branding.logo_url`, `branding.logo_dark_url` or tenant theme just to update the
+first-party app identity.
 
-## Lockups
-
-The symbol can appear:
-
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
-
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
-
-## Implementation rule
-
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
-
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+No production, native store release, or paid-ads approval follows automatically
+from committing artwork. Verify small-size legibility, auth/navigation surfaces,
+manifest installation and social preview before deployment.

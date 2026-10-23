@@ -6,6 +6,9 @@
 :root {
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --av-identity-obsidian: #0B0F0D;
+  --av-identity-electric-lime: #D9F319;
+  --av-identity-lime-soft: #D8F45B;
 
   --av-primary: #111111;
   --av-primary-hover: #000000;
@@ -147,7 +150,7 @@ body {
 }
 
 ::selection {
-  background: rgba(17, 17, 17, 0.12);
+  background: rgba(217, 243, 25, 0.32);
   color: #111111;
 }
 

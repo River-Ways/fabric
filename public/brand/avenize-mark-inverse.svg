@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Avenize lime mark for dark surfaces</title>
+  <defs><linearGradient id="avenize-lime" x1="12" y1="85" x2="89" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="#D8F45B"/><stop offset=".45" stop-color="#D9F319"/><stop offset="1" stop-color="#EEFF4B"/></linearGradient></defs>
+  <path d="M2.8 43.5V40c0-3 1.2-5.4 3.3-7.5L30.4 8c2.5-2.6 4.8-3.6 6.8-3.2L45 13.1c2.6 2.7 3.5 5 3.5 8.4v10.2c0 5.2-4 8.8-9.1 8.8H9.2c-3 0-5.1.9-6.4 3Z" fill="url(#avenize-lime)"/>
+  <path d="M38.3 6.2c1.2-1.1 2.5-1.5 4.9-1.5h28.6c3.1 0 5 .9 7.4 3.3l12.5 12.9c2.4 2.4 3.2 4.9 3.2 8.4v25.8h-6.3c-3.2 0-5.7-1-8-3.3L37.2 8.6c-.8-.8-.5-1.5 1.1-2.4Z" fill="url(#avenize-lime)"/>
+  <path d="M7.7 43.6h12.4c4.1 0 6.4 1.1 9.1 3.8l7.3 7.5c2.8 2.9 3.6 5.2 3.6 9.3v29.4h-3.6c-4 0-6.2-.9-9-3.6L5.4 68.4c-2.2-2.1-3.1-4.3-3.1-7.6V49c0-3.4 2-5.4 5.4-5.4Z" fill="url(#avenize-lime)"/>
+  <path d="M52.8 41.5h10.5c4 0 6.2 1.2 9.1 4.1l20.3 20.5c2.4 2.5 3.3 4.8 3.3 7.9 0 4.8-3.3 7.3-8.1 7.5l-20.1.8c-4.2.2-6.9-1.1-9.9-4L46.2 65.9c-2.7-2.8-3.7-5.3-3.7-9v-5.4c0-6.1 4.1-10 10.3-10Z" fill="url(#avenize-lime)"/>
+</svg>

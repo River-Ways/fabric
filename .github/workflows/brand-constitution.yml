@@ -29,3 +29,9 @@ jobs:
           python-version: '3.12'
       - name: Enforce Avenize Brand Constitution
         run: python3 scripts/check_brand_constitution.py
+      # Node is preinstalled on ubuntu-24.04; no paid build service or extra
+      # setup action is needed for these source-level branding checks.
+      - name: Verify Web, Android, and iOS brand asset integrity
+        run: node scripts/check_brand_png_integrity.mjs
+      - name: Verify shared Avenize logo and UI identity
+        run: node scripts/check_design_skill_stack.mjs

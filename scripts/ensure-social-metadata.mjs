@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SITE = 'https://avenize.com'
-const DEFAULT_IMAGE = `${SITE}/og-image.png`
+const DEFAULT_IMAGE = `${SITE}/icons/icon-512.png`
 const LOCALE = 'en_US'
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -87,13 +87,13 @@ for (const file of await walk(root)) {
   if (!has(html, 'property=["\']og:title["\']')) add.push(['property', 'og:title', title])
   if (!has(html, 'property=["\']og:description["\']')) add.push(['property', 'og:description', description])
   if (!has(html, 'property=["\']og:image["\']')) add.push(['property', 'og:image', image])
-  if (!has(html, 'property=["\']og:image:width["\']')) add.push(['property', 'og:image:width', '1200'])
-  if (!has(html, 'property=["\']og:image:height["\']')) add.push(['property', 'og:image:height', '630'])
+  if (image === DEFAULT_IMAGE && !has(html, 'property=["\']og:image:width["\']')) add.push(['property', 'og:image:width', '512'])
+  if (image === DEFAULT_IMAGE && !has(html, 'property=["\']og:image:height["\']')) add.push(['property', 'og:image:height', '512'])
   if (!has(html, 'property=["\']og:image:alt["\']')) add.push(['property', 'og:image:alt', title])
 
   // Twitter reads Open Graph as a fallback, but the card type has no fallback —
   // without it there is no large-image preview on X at all.
-  if (!has(html, 'name=["\']twitter:card["\']')) add.push(['name', 'twitter:card', 'summary_large_image'])
+  if (!has(html, 'name=["\']twitter:card["\']')) add.push(['name', 'twitter:card', image === DEFAULT_IMAGE ? 'summary' : 'summary_large_image'])
   if (!has(html, 'name=["\']twitter:url["\']')) add.push(['name', 'twitter:url', url])
   if (!has(html, 'name=["\']twitter:title["\']')) add.push(['name', 'twitter:title', title])
   if (!has(html, 'name=["\']twitter:description["\']')) add.push(['name', 'twitter:description', description])
