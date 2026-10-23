@@ -51,6 +51,15 @@ END $$;
 -- ------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS auth;
 
+-- Supabase grants USAGE on the auth schema to the app roles, so a signed-in
+-- caller can invoke auth.uid() (and read auth.users) from a SECURITY INVOKER
+-- function. Bare Postgres does not, and the omission is not harmless: it makes
+-- every such function fail in CI with 42501 "permission denied for schema auth"
+-- while passing in production, which is the opposite of what a shim should do.
+-- No migration grants this (it is a platform default), so the shim supplies it.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+
+
 -- auth.uid() — Supabase returns the current session user's UUID. In
 -- production this reads from the JWT claim `sub`. Here we read from a
 -- settable GUC (`request.jwt.claims`) so RLS attack tests can switch users
