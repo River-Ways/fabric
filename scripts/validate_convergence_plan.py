@@ -35,6 +35,7 @@ Exit codes (all nonzero except the two success paths):
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
  12  plan or approval summary count does not equal the reviewed set
+ 13  the generated apply-set runbook is stale relative to the plan
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -285,6 +286,31 @@ def main() -> int:
                 "those repairs existed. Regenerate it against an approved source "
                 "state, re-review, and re-approve before applying.",
             )
+
+        # The apply-set runbook is a generated document. A generated document
+        # without a generator drifts into a hand-maintained one wearing a
+        # generated label -- which is how it came to describe a 23-migration set
+        # while the plan held 31, omitting the entire pre-ads security package.
+        # An operator following it would have applied 8 fewer migrations than
+        # were reviewed and approved. Checked here so the plan is never applied
+        # against a runbook that describes a different set.
+        runbook = ROOT / "docs" / "operations" / "CONVERGENCE_APPLY_SET_RUNBOOK.md"
+        gen = ROOT / "scripts" / "generate_apply_set_runbook.py"
+        if gen.exists() and runbook.exists():
+            import subprocess
+
+            proc = subprocess.run(
+                [sys.executable, str(gen), "--check"],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                raise Fail(
+                    13,
+                    "the generated apply-set runbook is stale relative to the plan "
+                    f"({proc.stderr.strip() or proc.stdout.strip()}). "
+                    "Run: python3 scripts/generate_apply_set_runbook.py",
+                )
 
         if not args.quiet:
             for m in set_:
