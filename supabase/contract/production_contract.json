@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -6753,6 +6753,17 @@
     },
     {
       "kind": "function",
+      "name": "enforce_timesheet_status_authorization",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enqueue_avenize_workflow",
       "defined_in": "20260909234000_thick_core_workflows.sql",
       "repairable": false,
@@ -8334,6 +8345,17 @@
     },
     {
       "kind": "function",
+      "name": "lock_timesheet_on_approval",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "log_audit_event",
       "defined_in": "012_custom_branding.sql",
       "repairable": false,
@@ -8484,6 +8506,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "mark_timesheet_billed",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid, p_by uuid"
       ]
     },
     {
@@ -9107,7 +9140,7 @@
     {
       "kind": "function",
       "name": "recompute_timesheet_totals",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10893,8 +10926,19 @@
     },
     {
       "kind": "function",
+      "name": "timesheet_is_locked",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "timesheet_recompute_on_entry_change",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12240,6 +12284,9 @@
     "enforce_tenant_insert_ownership": [
       ""
     ],
+    "enforce_timesheet_status_authorization": [
+      ""
+    ],
     "enqueue_avenize_workflow": [
       "p_business_id uuid, p_workflow_key text, p_reference_type text, p_reference_id uuid, p_input jsonb, p_idempotency_key text"
     ],
@@ -12677,6 +12724,9 @@
     "list_recordings": [
       "p_meeting_id uuid"
     ],
+    "lock_timesheet_on_approval": [
+      ""
+    ],
     "log_audit_event": [
       "p_action text, p_resource_type text, p_resource_id uuid, p_resource_name text, p_details jsonb"
     ],
@@ -12718,6 +12768,9 @@
     ],
     "mark_signature_viewed": [
       "p_token text"
+    ],
+    "mark_timesheet_billed": [
+      "p_timesheet_id uuid, p_by uuid"
     ],
     "market_intelligence": [
       "p_metric text, p_geography text"
@@ -13379,6 +13432,9 @@
     ],
     "sync_staff_active_flag": [
       ""
+    ],
+    "timesheet_is_locked": [
+      "p_timesheet_id uuid"
     ],
     "timesheet_recompute_on_entry_change": [
       ""
