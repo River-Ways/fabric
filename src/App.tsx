@@ -136,6 +136,7 @@ const LeadCapture = lazy(() => import('./pages/LeadCapture'))
 const Requests = lazy(() => import('./pages/Requests'))
 const SalesOrders = lazy(() => import('./pages/SalesOrders'))
 const QuotePortal = lazy(() => import('./pages/QuotePortal'))
+const PortalInvitation = lazy(() => import('./pages/PortalInvitation'))
 const Leads = lazy(() => import('./pages/Leads'))
 const Recruitment = lazy(() => import('./pages/Recruitment'))
 const People = lazy(() => import('./pages/People'))
@@ -432,6 +433,8 @@ function AppRoutes() {
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
         <Route path="/quote/:token" element={guarded(<QuotePortal />)} />
+        {/* Public token-based client invitation acceptance. No RequireAuth. */}
+        <Route path="/portal/invite/:token" element={guarded(<PortalInvitation />)} />
         {/* Builder/board dashboard — platform-operator surface (#19/#34).
             Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
             a business role. Requires a session to call the RPC. */}
