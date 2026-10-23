@@ -30,6 +30,7 @@
     "avenize:control-plane": "python3 scripts/avenize_control_plane.py",
     "avenize:security-audit": "python3 scripts/security_launch_audit.py",
     "avenize:brand:check": "python3 scripts/check_brand_constitution.py",
+    "avenize:marketing:check": "node scripts/check_marketing_experience.mjs",
     "avenize:ui:constitution": "python3 scripts/check_ui_constitution.py",
     "avenize:governance": "python3 scripts/governance/avenize_governance.py",
     "avenize:governance:check": "python3 scripts/governance/avenize_governance.py check",
