@@ -457,3 +457,34 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 .avenize-home .home-nav-cta{background-color:var(--avenize-obsidian)!important;color:var(--avenize-mist)!important;border:1px solid var(--avenize-obsidian)!important}
 .avenize-home .home-nav-cta:hover{background-color:#222D19!important;border-color:#222D19!important}
 .avenize-home :is(.home-brand,.home-nav-cta):focus-visible{outline:2px solid var(--avenize-obsidian);outline-offset:3px;box-shadow:0 0 0 5px rgba(217,243,25,.5)}
+
+/* Campaign identity: Avenize's selected Obsidian / Electric Lime visual language.
+   Scoped to the public hero; product previews remain light for legibility. */
+.avenize-home .home-hero{
+  background:radial-gradient(ellipse at 4% 12%,rgba(217,243,25,.13),transparent 42%),
+    radial-gradient(ellipse at 98% 86%,rgba(217,243,25,.09),transparent 40%),#0B0F0D;
+  border-bottom:1px solid rgba(217,243,25,.15);
+}
+.avenize-home .home-hero h1{color:#F5F5F0}
+.avenize-home .home-hero h1 span{color:#D9F319}
+.avenize-home .home-hero .eyebrow{color:#D6E0CC}
+.avenize-home .home-hero .eyebrow-dot{background:#D9F319;box-shadow:0 0 0 4px rgba(217,243,25,.18)}
+.avenize-home .home-hero .hero-lead{color:#D4DCCE!important}
+.avenize-home .home-hero .home-primary{
+  background:#D9F319!important;color:#0B0F0D!important;
+  border:1px solid #D9F319!important;box-shadow:0 9px 24px rgba(217,243,25,.13)!important;
+}
+.avenize-home .home-hero .home-primary:hover{background:#EEFF4B!important}
+.avenize-home .home-hero .home-secondary{background:transparent!important;color:#F5F5F0!important;border:1px solid rgba(245,245,240,.45)!important}
+.avenize-home .home-hero .home-secondary:hover{background:rgba(245,245,240,.09)!important}
+.avenize-home .home-hero .hero-reassurance,.avenize-home .home-hero .hero-bottom{color:#D4DCCE!important}
+.avenize-home .home-hero .hero-bottom-line{background:rgba(217,243,25,.24)}
+.avenize-home .product-brand-avatar,.avenize-home .relationship-brand-mark{
+  display:block;object-fit:contain;background:#0B0F0D;box-shadow:none;
+}
+.avenize-home .home-hero :is(.home-primary,.home-secondary):focus-visible{
+  outline:2px solid #D9F319;outline-offset:4px;box-shadow:0 0 0 6px rgba(11,15,13,.8)!important;
+}
+@media (prefers-reduced-motion:reduce){
+  .avenize-home .home-hero :is(.home-primary,.home-secondary){transition:none}
+}
