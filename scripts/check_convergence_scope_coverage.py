@@ -18,6 +18,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def _ident(obj: dict) -> tuple[str, str]:
@@ -37,8 +38,9 @@ def assess(plan: dict, report: dict, project_ref: str) -> list[str]:
     problems: list[str] = []
     target = report.get("target", "")
     # A report from another project is a hard refusal, never best-effort.
-    if not isinstance(target, str) or project_ref not in target:
-        problems.append(f"WRONG PROJECT: expected {project_ref}, report target={target!r}")
+    host = urlsplit(target).hostname if isinstance(target, str) else None
+    if host != f"{project_ref}.supabase.co":
+        problems.append(f"WRONG PROJECT: expected {project_ref}.supabase.co, report target={target!r}")
 
     try:
         missing = _report_objects(report, "missing")
@@ -112,7 +114,7 @@ def assess(plan: dict, report: dict, project_ref: str) -> list[str]:
         if x.get("issue") not in ("MISSING_OBJECT", "SIGNATURE_DRIFT"):
             continue
         if not isinstance(x.get("defined_in"), str) or not x["defined_in"]:
-            problems.append(f"UNMAPPED DEFINTION: {_ident(x)} has no defined_in")
+            problems.append(f"UNMAPPED DEFINITION: {_ident(x)} has no defined_in")
     return problems
 
 
