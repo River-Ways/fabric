@@ -290,9 +290,13 @@ Before any production DDL, require all of the following in the release record:
       extensions, and sequence state.
 - [ ] Recovery plan for Supabase Storage, Auth/provider configuration, Edge
       Functions, project configuration, and secrets is documented separately.
+      **CL-21 remains OPEN**; see the evidence-grounded draft
+      [external recovery addendum](./PRODUCTION_EXTERNAL_RECOVERY_ADDENDUM_2026-10-23.md).
+      The addendum is a planning document, NOT a proven restore or an approval.
 - [ ] The approved migration set and each migration SHA-256 match the committed
-      manifest; all 13 migrations have been re-reviewed against the current live
-      schema and any historical partial-apply state reconciled.
+      manifest; **every migration in the CURRENT reviewed set** has been
+      re-reviewed against the current live schema and any historical partial-apply
+      state reconciled. No count from an earlier report constitutes approval.
 - [ ] Export role matrix and cross-tenant denial tests pass on the isolated
       restored copy, including inactive staff and unauthorized roles.
 - [ ] A human release owner explicitly approves the production apply window.

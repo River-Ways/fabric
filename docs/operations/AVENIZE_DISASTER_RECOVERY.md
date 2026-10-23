@@ -1,5 +1,17 @@
 # AVENIZE DISASTER RECOVERY
 
+> **HISTORICAL / NOT AN EXECUTABLE PRODUCTION RECOVERY PLAN (2026-10-23).**
+> This v1.0 document predates the Cloudflare production cutover and current
+> Supabase PostgreSQL 17 state. The connected organization is on the **Free**
+> plan (no managed daily DB backups or PITR entitlement). Its Vercel rollback,
+> full-chain replay, RPO and RTO claims must **not** be used to authorize an
+> incident restore or production DDL. Use the
+> [Production DB Convergence Runbook](./PRODUCTION_DB_CONVERGENCE_RUNBOOK.md)
+> and its [CL-21 external recovery addendum](./PRODUCTION_EXTERNAL_RECOVERY_ADDENDUM_2026-10-23.md).
+> CL-21 remains **OPEN** until provider custody and isolated restore evidence
+> are signed off; legacy contents below are preserved as historical context.
+>
+
 **Version:** 1.0 (2026-08-24). Honest scoping: Supabase manages database backups and
 point-in-time recovery; Avenize owns the migration chain, deploy rollback, and
 degraded-mode behavior. We never fabricate a backup status we don't control.
