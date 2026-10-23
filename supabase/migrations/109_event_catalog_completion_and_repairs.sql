@@ -89,8 +89,12 @@ END $$;
 -- Register InventoryLow freshness handler if missing (it was in 058's seed
 -- but only for the originally-listed event types).
 INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('InventoryLow','handler_update_entity_freshness',10,'Refresh product freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+SELECT 'InventoryLow','handler_update_entity_freshness',10,'Refresh product freshness'
+WHERE NOT EXISTS (
+  SELECT 1 FROM business_event_handlers
+  WHERE event_type = 'InventoryLow'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 2. FIX EmployeeExited (staff uses `active` BOOLEAN, not `status`)
@@ -204,8 +208,12 @@ DO $$ BEGIN
 END $$;
 
 INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('CampaignConverted','handler_update_entity_freshness',10,'Refresh campaign freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+SELECT 'CampaignConverted','handler_update_entity_freshness',10,'Refresh campaign freshness'
+WHERE NOT EXISTS (
+  SELECT 1 FROM business_event_handlers
+  WHERE event_type = 'CampaignConverted'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 4. ADD ContractExpiring (scheduled detector, like CustomerInactive)
@@ -274,8 +282,12 @@ GRANT EXECUTE ON FUNCTION detect_contracts_expiring(INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION detect_contracts_expiring_all(INTEGER) TO authenticated;
 
 INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('ContractExpiring','handler_update_entity_freshness',10,'Refresh contract freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+SELECT 'ContractExpiring','handler_update_entity_freshness',10,'Refresh contract freshness'
+WHERE NOT EXISTS (
+  SELECT 1 FROM business_event_handlers
+  WHERE event_type = 'ContractExpiring'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 5. ADD PayrollDue (scheduled detector)
@@ -343,8 +355,12 @@ GRANT EXECUTE ON FUNCTION detect_payroll_due(INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION detect_payroll_due_all(INTEGER) TO authenticated;
 
 INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('PayrollDue','handler_update_entity_freshness',10,'Refresh payroll freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+SELECT 'PayrollDue','handler_update_entity_freshness',10,'Refresh payroll freshness'
+WHERE NOT EXISTS (
+  SELECT 1 FROM business_event_handlers
+  WHERE event_type = 'PayrollDue'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 6. pg_cron schedules for the detectors (best-effort if pg_cron absent)
