@@ -72,6 +72,10 @@ const brandChecks = [
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
   ['Apple touch icon is a real 180x180 PNG', pngSize('public/apple-touch-icon.png', 180)],
   ['PWA icons are real PNGs', pngSize('public/icons/icon-192.png', 192) && pngSize('public/icons/icon-512.png', 512)],
+  ['iOS asset generator follows the shared mark', read('scripts/generate-mobile-assets.mjs').includes('AppIcon-512@2x.png') && read('scripts/generate-mobile-assets.mjs').includes('splash-2732x2732.png')],
+  ['Avenize default color theme uses real hex values', read('src/pages/BrandingSettings.tsx').includes("primary: '#0B0F0D'") && read('src/pages/BrandingSettings.tsx').includes('toColorInputValue(branding.primary_color')],
+  ['login no longer uses blue first-party selection', !read('src/pages/Login.tsx').includes("primaryActive: '#2A5DB0'")],
+  ['all marketing pages share lime social fallback', read('scripts/ensure-social-metadata.mjs').includes('icons/icon-512.png') && !read('scripts/ensure-social-metadata.mjs').includes('og-image.png')],
   ['tenant favicon fallback restores first-party Avenize icon', read('src/lib/BrandingContext.tsx').includes("branding.favicon_url || '/favicon.svg'")],
   ['branding autosave uses fresh snapshot and workspace guard', read('src/lib/BrandingContext.tsx').includes('const snapshot = brandingRef.current') && read('src/lib/BrandingContext.tsx').includes('businessIdRef.current === targetBusiness')],
 ]
