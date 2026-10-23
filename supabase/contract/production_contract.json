@@ -10520,7 +10520,7 @@
     {
       "kind": "function",
       "name": "send_notification",
-      "defined_in": "013_notifications_calendar.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_business_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

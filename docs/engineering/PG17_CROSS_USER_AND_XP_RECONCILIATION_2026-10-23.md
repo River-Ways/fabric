@@ -282,6 +282,69 @@ the pre-existing definition raised a bare `raise exception`, and adding
 error at the call site. Reverted to the original form; only the output-column
 shadowing is repaired.
 
+
+## Session 2 (continued) — a second P0 found by testing the first fix
+
+While proving the `send_notification` revoke did not close a working path, the
+control test surfaced a defect that had nothing to do with the revoke.
+
+### P0 — mentioning a teammate made the whole comment fail
+
+    insert into public.comments(business_id, content, entity_type, entity_id,
+                                mentions, user_id) values (...);
+    ERROR:  Notification recipient is not a member of this business
+
+The **comment insert itself fails**, so a user cannot mention a colleague at all.
+
+`comments` carries `trg_notify_comment_mentions` → `notify_comment_mentions` →
+`send_notification`, and `send_notification` inserted only
+`(user_id, type, title, body, data, priority)` — no `business_id`. Meanwhile
+`enforce_notification_recipient_tenant` tests
+`exists (select 1 from staff where user_id = new.user_id and business_id =
+new.business_id)`. With `new.business_id` NULL that predicate is never true, so
+the guard raises 42501 and the transaction unwinds. `broadcast_notification` was
+broken the same way, and so was any other in-database caller.
+
+**The guard is correct and was not weakened.** `business_id` is now resolved from
+the **recipient's own staff membership**, which is the honest semantic: the
+function accepts no business parameter, so it must not be able to place a
+notification into one the recipient does not belong to. Two consequences are
+deliberate:
+
+- a caller-supplied `data->>'business_id'` is honoured **only** when the
+  recipient is a member of it — a caller cannot aim a notification at a foreign
+  business;
+- a recipient with no staff row at all is **refused** rather than written with a
+  NULL business, so the guard keeps its teeth instead of becoming vacuous.
+
+### Proof this was not caused by the residual-writer revoke
+
+Re-granting `EXECUTE` on `send_notification` to `authenticated` and repeating the
+comment insert reproduced the identical error. The failure is inside the function
+body, not at the permission check. The guard migration
+(`zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql`) is
+pre-existing on `main`.
+
+### Verified
+
+- `tests/database/52_notification_recipient_business.sql` — PASS. Five
+  assertions: mentioning a teammate produces a notification; the row carries the
+  recipient's real `business_id`; a recipient with no staff row is refused and
+  nothing is written; a cross-business aim is refused and nothing crosses the
+  boundary; `broadcast_notification` still reaches both members.
+  **NEGATIVE CONTROL: restoring the original body fails with the exact
+  production error.**
+- End-to-end: mention notification created (`business_id` populated),
+  cross-business aim refused, broadcast delivered to both members.
+- Migration chain re-verified: **476/476 apply cleanly** on fresh PostgreSQL 17.
+
+### The lesson that produced this
+
+The defect was found by running a **control** — "did my revoke break a caller?"
+— not by looking for notification bugs. The answer was no, and the control
+surfaced a different P0 in the same function. A fix verified only for the case
+it targets leaves the neighbouring case unexamined.
+
 ## Not claimed
 
 No production deployment is claimed. The migrations are unapplied to the live
