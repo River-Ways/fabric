@@ -168,6 +168,53 @@ approved: either the trigger is live behaviour to re-create, or it is dead code 
 retire deliberately. Leaving it undecided means the converged database differs from
 production in a way nobody chose.
 
+## Finding 3 — two gamification RPCs are broken on production, and one is
+## reachable from a launch-critical path
+
+Retiring the production-only trigger (Finding 2) required proving the XP and
+learning paths still work. Writing that proof found two functions that raise a
+PL/pgSQL ambiguity error on every call, because they declare `RETURNS TABLE` OUT
+parameters whose names collide with columns they select and carry no
+`#variable_conflict` directive:
+
+| Function | Error | Reached from |
+|---|---|---|
+| `award_xp_with_streak` | `column reference "xp_total" is ambiguous` | `src/lib/GamificationContext.tsx:270` (`awardXP`) |
+| `check_achievements` | `column reference "achievement_id" is ambiguous` | same `awardXP` path, achievement unlock |
+
+Both are confirmed present on production (same body, `prosecdef=true`). The caller
+catches the error and only `console.error`s it, so the failure is silent: no XP is
+awarded and no achievement unlocks, with no user-visible error. `award_xp_with_streak`
+was written specifically to replace a client-side read-modify-write that lost XP
+under concurrency, so the atomic path regressed the feature it was meant to repair.
+
+This is a P1, not a P0: it does not block signup, payment or subscription
+activation. It is recorded here because it was found while verifying a launch
+prerequisite and because it is broken on production right now.
+
+A scan of every plpgsql `RETURNS TABLE` function for the same collision without a
+conflict directive returned exactly these two, so no sibling function is silently
+broken the same way.
+
+## Finding 4 — fresh-deploy schema drift made learning tracking fail on a new database
+
+`user_learning.module_id` and `module_name` were `NOT NULL` on a freshly built
+chain and nullable on production. Two conflicting definitions of the table exist:
+`998_create_all_missing_tables.sql` declares them `NOT NULL` for a per-module
+progress table, while the table that actually exists comes from
+`037_analytics_events_system.sql`, which has `UNIQUE (user_id)` — one
+personalisation row per user — and no module columns.
+
+`20261008200500_shadowed_column_repair.sql` then sets `NOT NULL` only when it finds
+no NULLs present. That is true on an empty fresh table and false on production,
+which is why the two shapes diverged. `eventTracker.upsertLearningData()` writes
+`user_id`, `learning_data`, `top_features` and `last_learning_at` and never supplies
+a module, so the write failed on a fresh database and worked on production.
+
+This matters beyond the one write: it means the chain used for CI and rehearsals
+was not equivalent to production, which is exactly the condition that makes an
+upgrade rehearsal unreliable.
+
 ## Function drift
 
 Plpgsql function counts: production 594, candidate 625.
