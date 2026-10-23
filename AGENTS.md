@@ -7017,3 +7017,57 @@ allocation, so it is not a code signal. Local CI is the repo-designed substitute
 green here — **29 gates PASS, 0 BLOCKED**, database gate included, 61 DB suites
 passed, 1659 unit tests. Docker and PostgreSQL 17 are restorable inside the
 sandbox, so the database gate runs rather than reporting BLOCKED.
+
+## Fail-open verification — a probe that cannot answer has not passed (2026-10-23)
+
+Three verifiers in this repo shared the same defect class: a check that could not
+reach its target reported the target as healthy. Each was closed at the exit
+code, but the pattern recurs, so the rule is recorded here.
+
+**The pattern.** A classification function returns one of `ok` / `missing` /
+`drift` / `unknown`, and the verdict is computed from a subset that omits
+`unknown`. A probe whose key the endpoint refuses, that is rate-limited, or that
+times out then reports "nothing missing, nothing drifted" — a false-clean. The
+`unknown` bucket is not evidence of health; it is absence of evidence.
+
+**Instances closed:**
+
+| Verifier | Symptom | Fix |
+|---|---|---|
+| `verify_production_contract.py` | verdict read `missing + drift` only; an all-UNREACHABLE sweep printed `CONTRACT HOLDS` | unclassified blocks the verdict; `--allow-unreachable` is the recorded opt-out |
+| `verify_production_contract.py` (write) | wrote the report unconditionally, so a false-clean replaced real drift evidence | refuses to overwrite a real report when a minority of targets classified |
+| `verify_production_columns.py` | `ok=0, drift=0, unknown=all` read as "no drift" | refuses to write unless `--allow-inconclusive` |
+
+**Why the write guard matters as much as the verdict.** `verification_report.json`
+and `column_drift_report.json` are committed inputs to
+`plan_migration_convergence.py`. A false-clean written to disk does not just fail
+to detect a problem — it actively shrinks the convergence plan on the next run.
+Persisting a wrong answer is worse than printing one.
+
+**Rule.** When adding a verifier that classifies into a bucket set, the verdict
+must fail closed on every bucket that means "I could not tell", and any file that
+feeds the planner must refuse to be overwritten by an inconclusive run. An
+explicit opt-in flag is acceptable; a silent pass is not.
+
+**Test discipline.** Drive the real verdict and write-guard code paths, stubbing
+only the network probe. Then run the negative control: restore the old
+expression and confirm the tests fail. A test that passes both before and after
+the fix proves nothing. Both fixes here carry executed negative controls.
+
+## Convergence rehearsal must be derived from the current reports (2026-10-23)
+
+`rehearse_convergence_from_live.sh` builds its baseline from the committed drift
+reports rather than a hand-maintained list. This matters: PR #593 reported 8/23
+convergence migrations failing, but on the current candidate the same rehearsal
+passes 23/23 with all drift recovered. The difference is the baseline — a
+rehearsal that models a stale drift shape certifies a plan that is not the one
+that will be applied.
+
+Reconstructing the reports from the reviewed plan reproduces
+`column_drift_report.json` byte-identically, which is the evidence that the
+reconstruction is faithful and not a convenient fiction.
+
+**A fresh database needs the shim.** `tests/database/ci_shim.sql` must be applied
+before the chain, or 001 aborts on `gen_random_bytes`, `auth` schema and role
+grants. Those failures are bootstrap gaps, not migration defects; without the
+shim roughly 87/493 apply and the run is meaningless.

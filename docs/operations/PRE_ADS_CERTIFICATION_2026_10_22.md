@@ -8,7 +8,7 @@ No paid advertising until the single real-money payment test passes.
 | Field | Value |
 |---|---|
 | Branch | `reconcile/pre-ads-final-certification` |
-| Verified commit | `71537ec8` (all gates below ran at this SHA) |
+| Verified commit | `7ad17414` (all gates below ran at this SHA) |
 | Branch head | `origin/reconcile/pre-ads-final-certification` — see PR #594 |
 | Verified tree | `ec9ac96c2b64daec68b3e7b048982f35a039efba` |
 | Migrations | 493 |
@@ -107,7 +107,7 @@ dead state: `Onboarding.tsx` read `avenize_oauth_pending`, which nothing writes 
 `AuthCallback` copies the provider name into user metadata, read first, and
 `lib/attribution.ts` purges the key on module load. Both audits now run locally.
 
-## Verification evidence (verified commit `71537ec8`)
+## Verification evidence (verified commit `7ad17414`)
 
 Commits after `71537ec8` on this branch touch documentation only, so the evidence
 below applies unchanged to the branch head. The authoritative SHA is the branch
@@ -119,7 +119,9 @@ head recorded on PR #594.
 | Database suites | 61 passed / 0 failed |
 | Unit tests | 1659 passed |
 | Governance | 100% — RELEASE APPROVED (P0=0, P1=0) |
-| Local CI | **29 gates PASS, 0 BLOCKED** (database gate executed — see below) |
+| Local CI | **29 gates PASS, 0 FAIL, 0 BLOCKED** at `7ad17414` (database gate executed) |
+| Contract fail-closed suite | 12 tests pass; negative controls executed |
+| Production-derived rehearsal | **PASS** — 23/23 reviewed migrations applied, all drift recovered |
 | UX/Playwright | 42 passed, 34 skipped (auth-dependent, no Supabase env in sandbox) |
 | Pricing constitution | HOLDS |
 | Payment entrypoint audit | passed |
@@ -234,6 +236,85 @@ matter only if token entropy were ever weakened.
 
 Recommendation: fix in the post-ads hardening pass rather than widening this
 change set. Recorded here so it is not lost.
+
+## PR #593 reconciled: its 8/23 failures do not reproduce on this candidate
+
+PR #593 reported that 8 of 23 convergence migrations failed on a
+production-equivalent rehearsal, naming three root causes: `teams.code`,
+`staff.functional_role_id`, and `security_audit_log` vs `audit_logs`. That branch
+is CLOSED and its head is unreachable, so the claim was re-derived from the
+current candidate rather than trusted.
+
+**Content reconciliation (branch `release/pre-ads-final-certification` vs this
+candidate):** 0 migrations and 0 scripts are missing from the candidate. Four
+files differ, and in every case the candidate is strictly ahead:
+
+| File | PR #593 | Candidate |
+|---|---|---|
+| `scripts/security/audit-browser-storage.mjs` | no `cookie_consent` exemption | exemption present |
+| `scripts/validate_convergence_plan.py` | 7 closure migrations | 9, incl. public-booking + account-deletion closures |
+| `scripts/verify-production.sh` | column drift conflated with inconclusive probe | the two are reported separately |
+| `scripts/rehearse_convergence_from_live.sh` | (equivalent) | production-derived, not a fixed drift shape |
+
+No PR #593 repair was overwritten.
+
+**Production-derived rehearsal, re-run on this candidate.** The drift reports
+were reconstructed from the reviewed plan (target
+`kgsgqvatyleetyquffya.supabase.co`), a fresh `postgres:15` container was
+bootstrapped with `tests/database/ci_shim.sql`, and the full chain applied:
+
+- `493/493 migrations apply cleanly` on a fresh database.
+- The rehearsal recreates production's recorded drift (15 missing objects, 1
+  signature drift, 16 column drifts, plus the stale zero-arg `demand_funnel` and
+  the `record_financial_audit(p_action)` upgrade hazard), asserts the drift
+  exists, then applies **only** the 23-migration reviewed set.
+- Result: **REHEARSAL PASS** — 23/23 applied without abort, all 15 missing
+  objects and 16 drifted columns recovered, both upgrade hazards resolved
+  (`record_financial_audit` now `p_event_type`, `save_meeting_decision` 4-arg
+  present).
+
+**The three named root causes are present and correct on the candidate:**
+`teams.code` exists, `staff.functional_role_id` exists, and both `audit_logs`
+and `security_audit_log` exist. The 8/23 failure does not reproduce.
+
+The earlier failure is consistent with a rehearsal that modelled a *stale* drift
+shape. `rehearse_convergence_from_live.sh` derives its baseline from the current
+committed reports precisely so the plan that will actually be applied is the one
+rehearsed.
+
+## Fail-open contract verifier — closed (verdict and write)
+
+`scripts/verify_production_contract.py` computed its verdict from `missing +
+drift` only. `results["unknown"]` appeared in no exit condition, so a sweep that
+classified nothing — every object UNREACHABLE, e.g. a key the endpoint refuses —
+printed `CONTRACT HOLDS`. That is how a green contract gate coexisted with
+objects absent from production.
+
+The tracked `verification_report.json` demonstrated the condition: target
+`example.supabase.co`, `ok=0`, `unknown=558`. It is untracked, so no committed
+evidence was destroyed, but the gate could not have detected the difference.
+
+Closed in two layers:
+
+1. **Verdict** — unclassified objects block the verdict. `--allow-unreachable`
+   is the explicit, recorded opt-out. (Added upstream in `d35af59e`; equivalent
+   in intent to the fix developed here.)
+2. **Write guard** — the report is not written over a real one when the probe
+   classified a minority of its targets. `verification_report.json` is a
+   committed input to `plan_migration_convergence.py`, so a false-clean written
+   to disk would shrink the convergence plan on the next run. Mirrors the guard
+   already present in `verify_production_columns.py`.
+
+Twelve tests in `tests/test_contract_verdict_fail_closed.py`, driving the real
+verdict and write-guard paths with only the network probes stubbed. Negative
+controls executed: restoring the `missing + drift`-only expression fails the
+verdict tests, and disabling the write guard fails the guard tests.
+
+**Cross-check against the chain.** Comparing the 1207 non-bucket contract objects
+against the fully-migrated chain, 1206 resolve; the one exception is
+`track_event`, which no migration defines. That object is genuinely absent from
+the contract, not a false-clean — a distinction the old fail-open verdict could
+not draw.
 
 ## Owner authorization still required
 
