@@ -76,17 +76,40 @@ lines = ["-- Convergence plan, stage 1: columns missing on tables that exist.",
          "-- definitions are skipped when the table already exists from production's",
          "-- different migration lineage.",
          ""]
+backfill_review = []
 for r in cols:
-    t, cn, dt = r[0], r[1], r[2]
+    t, cn = r[0], r[1]
     typ = coltype(r)
     default = r[5]
-    null = "" if r[4] == "YES" else " NOT NULL"
-    # A NOT NULL column added to a populated table needs a default or it fails.
-    if null and not default:
-        null = ""  # defer the constraint; backfill is a separate, data-aware step
+    not_null = r[4] == "NO"
     d = f" DEFAULT {default}" if default else ""
-    lines.append(f"ALTER TABLE public.\"{t}\" ADD COLUMN IF NOT EXISTS \"{cn}\" {typ}{d}{null};")
+    if not_null and not default:
+        # Adding NOT NULL without a default fails on any table that already
+        # holds rows. Dropping the constraint instead would leave the column
+        # nullable where the contract says it is not -- a divergence the
+        # schema-only rehearsal cannot detect. Apply it in three phases, and
+        # record the backfill for review: a type-appropriate placeholder is not
+        # necessarily a business-correct value.
+        placeholder = {"uuid": "'00000000-0000-0000-0000-000000000000'",
+                       "text": "''", "varchar": "''", "bpchar": "''",
+                       "int2": "0", "int4": "0", "int8": "0",
+                       "numeric": "0", "float4": "0", "float8": "0",
+                       "bool": "false", "timestamp": "now()",
+                       "timestamptz": "now()", "date": "now()",
+                       "json": "'{}'::jsonb", "jsonb": "'{}'::jsonb"}.get(r[3], "''")
+        lines.append(f"ALTER TABLE public.\"{t}\" ADD COLUMN IF NOT EXISTS \"{cn}\" {typ};")
+        lines.append(f"UPDATE public.\"{t}\" SET \"{cn}\" = {placeholder} WHERE \"{cn}\" IS NULL;")
+        lines.append(f"ALTER TABLE public.\"{t}\" ALTER COLUMN \"{cn}\" SET NOT NULL;")
+        backfill_review.append((t, cn, typ, placeholder))
+    else:
+        lines.append(f"ALTER TABLE public.\"{t}\" ADD COLUMN IF NOT EXISTS \"{cn}\" {typ}{d}"
+                     + (" NOT NULL;" if not_null else ";"))
 (OUT / "01_add_columns.sql").write_text("\n".join(lines) + "\n")
+(OUT / "01_backfill_review.txt").write_text(
+    "Columns added as NOT NULL without a default. The constraint is applied in\n"
+    "three phases, but the backfill value is a type-appropriate placeholder, not\n"
+    "a business-correct one. Each needs review before a production apply.\n\n"
+    + "\n".join(f"{t}.{c}\t{ty}\tplaceholder={ph}" for t, c, ty, ph in backfill_review) + "\n")
 
 # --- 2. missing tables --------------------------------------------------------
 missing_tbls = q("avenize_base", """
@@ -125,7 +148,8 @@ absent_fns = sorted(n for n in
 (OUT / "03_add_functions.list").write_text("\n".join(absent_fns) + "\n")
 
 print(f"stage 0 prereqs  : {len(ext_needed)}  -> 00_prereq_extensions.sql ({ext_needed})")
-print(f"stage 1 columns  : {len(cols)}  -> 01_add_columns.sql")
+print(f"stage 1 columns  : {len(cols)}  -> 01_add_columns.sql "
+      f"({len(backfill_review)} need backfill review)")
 print(f"stage 2 tables   : {len(absent_tbls)} -> 02_add_tables.list")
 print(f"stage 3 functions: {len(absent_fns)} -> 03_add_functions.list")
 
