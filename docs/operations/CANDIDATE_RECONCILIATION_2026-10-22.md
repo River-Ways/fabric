@@ -176,3 +176,68 @@ whether one file is in the set — which is why it is now a required member.
   (needs owner-approved DB access), edge-function redeploy
   (`SUPABASE_ACCESS_TOKEN`), and the account-level GitHub Actions runner
   outage.
+
+
+## Upgrade rehearsal: re-run, and what it actually proves
+
+The rehearsal was **re-run independently on this candidate** rather than trusted
+from the PR body. Result: **23 of 23 reviewed migrations apply, 55 of 55
+assertions pass, 0 FAIL**. The "8 of 23 fail" headline on #593 described the
+state before the ordering fix landed; it no longer reproduces.
+
+The rehearsal is not a formality — it is the only check that builds a
+production-faithful baseline (drops the 16 recorded drifted columns, recreates
+the permissive pre-closure export policies, drops the 8 recorded missing
+objects) and then applies only the reviewed set. A fresh-chain apply cannot
+detect an upgrade defect, because a fresh chain never has the drift.
+
+## The apply is hard-blocked, and that is correct
+
+`validate_convergence_plan.py` **refuses the committed approved set** (exit 11):
+
+```
+reviewed set omits security-critical repair migration(s):
+  zz…_function_privilege_closure.sql
+  zz…_payment_entitlement_schema_closure.sql
+  zz…_create_audit_event_not_null_closure.sql
+  zz…_public_booking_tenant_isolation.sql
+  zz…_account_deletion_cron_auth_rpc_closure.sql
+  20261022090000_account_deletion_scheduler_auth_repair.sql
+```
+
+`apply_convergence_plan.sh` calls the validator first and exits non-zero before
+touching the database, so **nothing would be applied**. The plan being stale is
+therefore a blocker, not a live hazard — but it does mean the convergence path
+cannot run until the plan is regenerated.
+
+Regenerating is itself blocked:
+
+```
+$ python3 scripts/plan_migration_convergence.py
+REFUSED: drift reports are placeholders, not a live probe:
+  - verification_report target=https://example.supabase.co
+```
+
+The committed `verification_report.json` carries a placeholder target, so the
+generator correctly refuses to plan from it. A real regeneration needs a live
+probe with a key that can reach every object.
+
+## The ordering preflight has a blind spot, and it is the same one
+
+`check_convergence_order_dependencies.py` reports 12 columns altered by the set
+that the set does not create, under the heading:
+
+> `must pre-exist in the target`
+
+That is an **assumption, not a check**. It is true only if the target already
+has the object — and the whole premise of a convergence apply is that it does
+not. The rehearsal falsifies it: `teams.code`, `staff.functional_role_id` and
+`security_audit_log` are each referenced by a reviewed migration, and each is
+created only by a migration *outside* the set (`039_operations_backbone.sql`,
+`027_functional_roles.sql`, `999_security_fixes.sql`).
+
+The preflight passes today because the objects happen to exist on the fresh
+chain it inspects. On a production-faithful baseline they do not, which is
+exactly the shape the rehearsal caught. Converting that INFO line into a checked
+assertion requires a machine-readable record of what the target actually
+contains; that record does not exist in the repository yet.
