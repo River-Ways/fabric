@@ -119,6 +119,21 @@ run_validator() { # uses $TMP overrides via env
   VOUT=$(REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" 2>&1)
 }
 
+# Same, but with the Supabase credentials removed from the environment.
+#
+# The "live proof unavailable" case must not depend on how the shell was
+# invoked. The validator reads SUPABASE_URL/SUPABASE_KEY from the ambient
+# environment, so on a workstation that has exported them (a live-probe session
+# does) the probe runs for real, makes network calls, and the case either passes
+# for the wrong reason or hangs past the test runner's timeout. Observed
+# 2026-10-23: this harness passed 32/0 under a clean environment and timed out
+# under one that had self-calibrated credentials from the deployed bundle.
+run_validator_uncredentialed() {
+  VOUT=$(REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" \
+    env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_DB_URL \
+    python3 "$TMP/validate.py" "$@" 2>&1)
+}
+
 echo "-- validator: fail-closed modes --"
 
 # 1. JSON parse failure
@@ -151,7 +166,8 @@ PY
 run_validator; expect_refusal "empty set without live proof" 10 $? "$VOUT"
 
 # 5. empty set with --verify-live, but live probe cannot run (no creds)
-run_validator --verify-live; expect_refusal "empty set, live proof unavailable" 10 $? "$VOUT"
+run_validator_uncredentialed --verify-live
+expect_refusal "empty set, live proof unavailable" 10 $? "$VOUT"
 
 # 6. duplicates
 python3 - "$TMP/plan.json" <<'PY'

@@ -14,7 +14,7 @@ ok()  { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 
 # --- verify_live_db.sh: unreachable host must be inconclusive, not ok --------
-out=$(SUPABASE_URL="http://127.0.0.1:59999" SUPABASE_ANON_KEY="dummy" \
+out=$(env -u SUPABASE_KEY SUPABASE_URL="http://127.0.0.1:59999" SUPABASE_ANON_KEY="dummy" \
       PROBE_MAX_TIME=2 bash scripts/verify_live_db.sh 2>&1); rc=$?
 [ "$rc" -ne 0 ] && ok "unreachable host -> nonzero (exit $rc)" || bad "unreachable host returned 0"
 printf '%s' "$out" | grep -q "???.*unreachable" && ok "unreachable labeled inconclusive" || bad "unreachable not labeled"
@@ -49,15 +49,15 @@ PORT=$(head -1 "$LIESRV/port" 2>/dev/null | tr -dc '0-9')
 if [ -z "$PORT" ]; then
   bad "fixture server failed to start"
 else
-  out=$(SUPABASE_URL="http://127.0.0.1:$PORT" SUPABASE_ANON_KEY="dummy" \
+  out=$(env -u SUPABASE_KEY SUPABASE_URL="http://127.0.0.1:$PORT" SUPABASE_ANON_KEY="dummy" \
         PROBE_MAX_TIME=3 bash scripts/verify_live_db.sh 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "lying 404 server -> nonzero (exit $rc)" || bad "lying 404 server passed"
   printf '%s' "$out" | grep -q "FAIL" && ok "PGRST205 reported as FAIL" || bad "PGRST205 not reported"
 
-  out=$(APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh 2>&1); rc=$?
+  out=$(env -u SUPABASE_KEY -u SUPABASE_URL APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "non-SPA app host -> nonzero (exit $rc)" || bad "non-SPA host returned 0"
 
-  out=$(APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh --allow-unconfirmed 2>&1); rc=$?
+  out=$(env -u SUPABASE_KEY -u SUPABASE_URL APP_URL="http://127.0.0.1:$PORT" bash scripts/verify-production.sh --allow-unconfirmed 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "--allow-unconfirmed still fails real failures (exit $rc)" || bad "--allow-unconfirmed masked a real failure"
 fi
 
