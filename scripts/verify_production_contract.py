@@ -202,6 +202,14 @@ def main():
     # from production while every gate reported green.
     parser.add_argument("--include-backend", action="store_true",
                         help="also check RPCs referenced only by edge functions")
+    parser.add_argument(
+        "--allow-unreachable",
+        action="store_true",
+        help="Treat an UNREACHABLE object (endpoint never answered, so existence "
+        "is unknown) as acceptable. Off by default: a probe that cannot classify "
+        "an object has not shown it is healthy, and reporting CONTRACT HOLDS from "
+        "an incomplete probe is how a green gate coexists with absent objects.",
+    )
     args = parser.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -304,7 +312,26 @@ def main():
     for e in edge_results:
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
-    verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
+    unreachable = len(results["unknown"])
+    # An UNREACHABLE object is not a healthy one: the probe never got an answer,
+    # so it cannot say whether the object exists. Excluding it from the verdict
+    # lets a run that classified only part of the contract report CONTRACT
+    # HOLDS - which is how a green gate coexists with absent objects. Fail
+    # closed unless the caller explicitly accepts an incomplete probe.
+    unreachable_blocking = unreachable > 0 and not args.allow_unreachable
+    verdict_ok = (
+        failed == 0
+        and not unreachable_blocking
+        and all(e["deployed"] for e in edge_results)
+        and not preflight_failed
+    )
+    if unreachable_blocking:
+        print(
+            f"\n{unreachable} object(s) could not be classified (UNREACHABLE). An "
+            "unanswered probe is not evidence of health. Re-run with a key that "
+            "can reach every object, or pass --allow-unreachable to accept an "
+            "incomplete probe."
+        )
     print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
     return 0 if verdict_ok else 1
 
