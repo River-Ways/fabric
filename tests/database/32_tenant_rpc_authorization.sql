@@ -60,6 +60,18 @@ BEGIN
   RAISE NOTICE 'ok (allowed): %', p_description;
 END $$;
 
+-- Exercise the private service-owned helper via an isolated SECURITY DEFINER
+-- test adapter. Live production has *no direct authenticated EXECUTE* on the
+-- membership helper, so the regression must not weaken that boundary merely
+-- to test its behavior. The adapter is rolled back with this test transaction.
+CREATE OR REPLACE FUNCTION tests.call_business_access_as_definer(p_business_id uuid)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+END $;
+
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
@@ -95,16 +107,32 @@ SET LOCAL ROLE authenticated;
 -- ---------------------------------------------------------------------------
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000003');
 SELECT tests.assert_call_ok(
-  'SELECT public.assert_business_access(''a1111111-1111-1111-1111-111111111111'')',
+  'SELECT tests.call_business_access_as_definer(''a1111111-1111-1111-1111-111111111111'')',
   'a member passes the membership guard for their own business');
 
 SELECT tests.assert_call_denied(
-  'SELECT public.assert_business_access(''b1111111-1111-1111-1111-111111111111'')',
+  'SELECT tests.call_business_access_as_definer(''b1111111-1111-1111-1111-111111111111'')',
   'a member of business A is refused business B by the guard');
 
 SELECT tests.assert_call_denied(
-  'SELECT public.assert_business_access(NULL)',
+  'SELECT tests.call_business_access_as_definer(NULL)',
   'the guard refuses a NULL business id');
+
+-- Compare current least-privilege grants with the live production baseline.
+SELECT tests.assert_true(
+  NOT has_function_privilege('authenticated', 'public.assert_business_access(uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE'),
+  'direct client execution of assert_business_access remains revoked');
+SELECT tests.assert_true(
+  (SELECT prosecdef FROM pg_proc WHERE oid=to_regprocedure('public.assert_business_access(uuid)')),
+  'membership guard retains SECURITY DEFINER execution for privileged callers');
+
+-- No JWT subject is NOT an implicit service principal; the helper must deny.
+SELECT set_config('request.jwt.claims', '{}'::text, false);
+SELECT tests.assert_call_denied(
+  'SELECT tests.call_business_access_as_definer(''a1111111-1111-1111-1111-111111111111'')',
+  'missing JWT subject is denied, not trusted as a cron/service identity');
+SELECT tests.set_user('a1000000-0000-0000-0000-000000000003');
 
 -- The 34 functions that call the helper must actually work now. Before the fix
 -- each of these raised `function public.assert_business_access(uuid) does not
@@ -185,6 +213,34 @@ SELECT tests.assert_call_denied(
 SELECT tests.assert_call_denied(
   'SELECT public.verify_full_app_readiness()',
   'verify_full_app_readiness cannot be called by an authenticated user');
+
+-- ---------------------------------------------------------------------------
+-- GROUP 3b: the 8 SQL-language SECURITY DEFINER RPCs found at the
+-- production-shaped intermediate apply must not become client-callable.
+-- They were all inaccessible to authenticated in live production.
+-- ---------------------------------------------------------------------------
+DO $strict_sql_rpcs$
+DECLARE
+  sig text;
+BEGIN
+  FOREACH sig IN ARRAY ARRAY[
+    'public.company_tree(uuid,uuid)',
+    'public.has_open_recommendation(uuid,text,uuid)',
+    'public.intelligence_capacity(uuid)',
+    'public.intelligence_process_bottlenecks(uuid)',
+    'public.intelligence_risk_anomalies(uuid)',
+    'public.recommendation_effectiveness(uuid)',
+    'public.recursive_neighbors(uuid,text,uuid,integer)',
+    'public.resolve_canonical(uuid,text)'
+  ] LOOP
+    IF to_regprocedure(sig) IS NOT NULL AND (
+      has_function_privilege('authenticated',to_regprocedure(sig),'EXECUTE')
+      OR has_function_privilege('anon',to_regprocedure(sig),'EXECUTE')
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: unguarded SQL tenant RPC became client-callable: %', sig;
+    END IF;
+  END LOOP;
+END $strict_sql_rpcs$;
 
 -- ---------------------------------------------------------------------------
 -- GROUP 4: get_alert_actions no longer bypasses RLS via definer rights.
