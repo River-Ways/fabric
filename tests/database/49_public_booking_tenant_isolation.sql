@@ -17,6 +17,13 @@ delete from public.services where business_id in ('c1000000-0000-4000-8000-00000
 delete from public.staff where business_id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002');
 delete from public.businesses where id in ('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002');
 
+-- The CL-47 regression below injects a four-argument overload and then relies on
+-- the migration to retire it. If an earlier run aborted after the injection, the
+-- overload survives and every later run fails on an ambiguous call before it
+-- reaches the assertion that would explain why. Clear it here so the file is
+-- re-runnable, which is the property the rest of this cleanup already provides.
+drop function if exists public.get_public_booking_availability(text, timestamptz, timestamptz, uuid);
+
 insert into public.businesses (id, name, slug) values
  ('c1000000-0000-4000-8000-000000000001','CL48 Tenant A','cl48-tenant-a'),
  ('c1000000-0000-4000-8000-000000000002','CL48 Tenant B','cl48-tenant-b');
@@ -217,6 +224,93 @@ begin
     raise exception 'FAIL: tenant A member read % services from another tenant', v_leaked;
   end if;
   raise notice 'PASS: authenticated member reads their own tenant''s services and no others';
+end
+$do$;
+
+-- ---------------------------------------------------------------------------
+-- CL-47 stale-overload regression.
+--
+-- An earlier hardening branch shipped
+--   get_public_booking_availability(text, timestamptz, timestamptz, uuid)
+-- with p_staff_id DEFAULT NULL. Deploying the current three-argument version
+-- over a database that still carries that overload leaves two candidates for
+-- the frontend's three-argument call, and PostgreSQL refuses to choose:
+--   ERROR: function public.get_public_booking_availability(unknown, timestamptz,
+--          timestamptz) is not unique
+-- The public booking page then fails for every visitor.
+--
+-- This test injects that stale overload, re-applies the real repair migration
+-- (via \ir, so it is the migration that is exercised and not a copy of its
+-- logic), and proves the three-argument call resolves again. Delete the
+-- retirement step from the migration and this test fails.
+-- ---------------------------------------------------------------------------
+do $do$
+declare
+  v_overloads int;
+  v_result    int;
+begin
+  execute $sql$
+    create or replace function public.get_public_booking_availability(
+      p_business_slug text, p_start_time timestamptz, p_end_time timestamptz,
+      p_staff_id uuid default null)
+    returns table(start_time timestamptz, end_time timestamptz, status text, staff_id uuid)
+    language sql security definer set search_path = public as
+    $fn$ select a.start_time, a.end_time, a.status, a.staff_id
+         from public.appointments a where false $fn$
+  $sql$;
+
+  select count(*) into v_overloads
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = 'get_public_booking_availability';
+  if v_overloads <> 2 then
+    raise exception 'FAIL: expected 2 availability overloads after injection, found %', v_overloads;
+  end if;
+
+  -- The ambiguity must be real, otherwise the test proves nothing.
+  begin
+    execute $sql$
+      select count(*) from public.get_public_booking_availability('probe'::text, now(), now() + interval '1 day')
+    $sql$ into v_result;
+    raise exception 'FAIL: the ambiguous three-argument call resolved when it should not have';
+  exception
+    when ambiguous_function then
+      null;
+  end;
+  raise notice 'PASS: stale overload reproduced and the three-argument call is ambiguous';
+end
+$do$;
+
+-- Re-apply the actual repair migration. Its retirement step must remove the
+-- stale overload; nothing else in the file depends on the injected function.
+\ir ../../supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql
+
+do $do$
+declare
+  v_overloads int;
+  v_result    int;
+begin
+  select count(*) into v_overloads
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = 'get_public_booking_availability';
+  if v_overloads <> 1 then
+    raise exception 'FAIL: the migration left % availability overloads; the stale overload was not retired', v_overloads;
+  end if;
+
+  -- Resolution must now reach the scoped body. A bogus slug raises
+  -- "booking page not found" from inside it, which proves the call resolved.
+  begin
+    execute $sql$
+      select count(*) from public.get_public_booking_availability('probe'::text, now(), now() + interval '1 day')
+    $sql$ into v_result;
+    raise exception 'FAIL: the scoped function returned rows for a slug that does not exist';
+  exception
+    when ambiguous_function then
+      raise exception 'FAIL: three-argument call is still ambiguous after the migration';
+    when others then
+      null;
+  end;
+
+  raise notice 'PASS: the migration retired the stale overload; three-argument call resolves';
 end
 $do$;
 

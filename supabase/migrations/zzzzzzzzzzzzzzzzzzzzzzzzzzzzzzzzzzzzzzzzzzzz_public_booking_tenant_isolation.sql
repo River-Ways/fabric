@@ -49,6 +49,40 @@
 -- than any existing prefix) so nothing can re-grant after it.
 
 -- ---------------------------------------------------------------------------
+-- 0. Retire any superseded overload of the availability RPC.
+--
+-- An earlier hardening branch defined
+--   get_public_booking_availability(text, timestamptz, timestamptz, uuid)
+-- with p_staff_id DEFAULT NULL. If that overload is still present when the
+-- three-argument version below is created, PostgreSQL cannot resolve the
+-- frontend's call: it reports "function ... is not unique" and the public
+-- booking page fails outright. `create or replace` cannot fix this, because it
+-- only replaces a function with the identical argument list, and the two
+-- overloads differ in arity.
+--
+-- Retiring the four-argument form is therefore mandatory, not cosmetic: the
+-- three-argument signature below is the one the contract registers and the one
+-- PublicAppointments.tsx calls. Any other arity for this name is stale.
+-- ---------------------------------------------------------------------------
+do $retire$
+declare
+  fn record;
+begin
+  for fn in
+    select p.oid::regprocedure as signature
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'get_public_booking_availability'
+      and pg_get_function_identity_arguments(p.oid) <> 'p_business_slug text, p_from timestamp with time zone, p_to timestamp with time zone'
+  loop
+    raise notice 'retiring stale overload: %', fn.signature;
+    execute format('drop function %s', fn.signature);
+  end loop;
+end
+$retire$;
+
+-- ---------------------------------------------------------------------------
 -- 1. Public booking read path, parameterised by business slug.
 -- ---------------------------------------------------------------------------
 create or replace function public.get_public_booking_context(p_business_slug text)
@@ -190,6 +224,11 @@ drop policy if exists "clients_public_update" on public.clients;
 -- Signed-in members keep their membership-scoped reads; the blanket
 -- `{public}` predicate is replaced by an `authenticated` one with the same
 -- membership test and no `is_active` escape hatch.
+--
+-- The `drop if exists` is required for idempotency. This file may be re-run as
+-- an emergency patch, and `create policy` raises if the name is already taken,
+-- which would abort the re-run partway through the revokes below.
+drop policy if exists "services_authenticated_select" on public.services;
 create policy "services_authenticated_select" on public.services
   for select to authenticated
   using (business_id in (select business_id from public.get_current_staff()));
