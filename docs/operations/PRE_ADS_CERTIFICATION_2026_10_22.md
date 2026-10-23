@@ -203,6 +203,38 @@ since 2026-09-09, including on `main` and on a stock `dependency-review` job. It
 cannot be fixed from the codebase. Local CI is the repo-designed substitute and is
 green above.
 
+## Residual findings from the full-ref reconciliation
+
+Every ref in the repository was scanned, not only the three branches the directive
+names. 336 branches carry at least one migration this candidate does not. The
+large majority are superseded variants of the same work under different filenames
+(for example `20260909223000_production_rpc_surface_hardening.sql` exists on three
+branches that were abandoned in favour of the integrated chain). Two are worth
+recording.
+
+### Closed: the stale availability overload (see 1b)
+
+`security/hardening-mfa-cicd-storage` carries a second implementation of the same
+public-booking repair, with a four-argument availability RPC. This was a live
+outage risk and is now handled by the migration's overload retirement and asserted
+by spec 49.
+
+### Open, not launch-blocking: `accept_portal_invitation` lacks a token guard
+
+`security/production-hardening` hardens this function with a minimum token length
+and an `expires_at > now()` check. The candidate's definition
+(`016_customer_portal.sql:190`) has neither, and it is reachable by `anon`
+(verified live: `has_function_privilege('anon', ...) = true`).
+
+Assessed as defence in depth rather than a launch blocker: the tokens are 256-bit
+`gen_random_bytes(32)` hex, so they cannot be guessed or enumerated, and
+`portal_invitations` carries no `expires_at` column in this chain, so the expiry
+half of the divergent version does not apply as written. The missing guard would
+matter only if token entropy were ever weakened.
+
+Recommendation: fix in the post-ads hardening pass rather than widening this
+change set. Recorded here so it is not lost.
+
 ## Owner authorization still required
 
 1. **GitHub Actions billing** — confirm the spending limit is not $0 and the quota
