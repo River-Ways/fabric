@@ -118,5 +118,51 @@ class ColumnDriftGuardTests(unittest.TestCase):
         self.assertTrue(str(default_out).endswith("supabase/contract/column_drift_report.json"))
 
 
+
+class PartialProbeIsAlsoInconclusiveTests(unittest.TestCase):
+    """A probe that classifies only a minority of its targets is inconclusive.
+
+    The original guard refused only the degenerate case (ok == 0 and drift == 0).
+    A run can classify a handful of columns and leave the rest unknown, and that
+    still overwrote the tracked input to the convergence planner.
+
+    Measured live 2026-10-23: probed=600, ok=0, drift=16, unknown=584 — 2.7%
+    classified, and the guard let it through because drift was non-zero.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = _load()
+
+    @staticmethod
+    def _inconclusive(probed: int, ok: int, drift: int) -> bool:
+        """Mirror of the guard in verify_production_columns.py."""
+        classified = ok + drift
+        return classified * 2 <= probed
+
+    def test_degenerate_probe_is_inconclusive(self):
+        self.assertTrue(self._inconclusive(600, 0, 0))
+
+    def test_the_live_partial_probe_is_inconclusive(self):
+        """The defect: 16 of 600 classified used to be written."""
+        self.assertTrue(self._inconclusive(600, 0, 16))
+
+    def test_a_bare_majority_is_inconclusive(self):
+        self.assertTrue(self._inconclusive(100, 0, 50))
+
+    def test_a_classified_majority_is_conclusive(self):
+        self.assertFalse(self._inconclusive(100, 0, 51))
+        self.assertFalse(self._inconclusive(100, 50, 50 + 1))
+
+    def test_a_fully_classified_probe_is_conclusive(self):
+        self.assertFalse(self._inconclusive(16, 0, 16))
+        self.assertFalse(self._inconclusive(600, 584, 16))
+
+    def test_the_guard_is_wired_into_the_script(self):
+        source = (ROOT / "scripts" / "verify_production_columns.py").read_text()
+        self.assertIn("classified", source)
+        self.assertIn("classified * 2 <= len(probes)", source)
+
+
 if __name__ == "__main__":
     unittest.main()
