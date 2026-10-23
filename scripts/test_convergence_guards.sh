@@ -302,12 +302,21 @@ expect_code "storage export closure is selected for a missing function" 0 $?
 python3 - <<'PY'
 import json, sys
 from pathlib import Path
-# The rule must stay function-scoped: `business_branding` is a drifted TABLE and
-# also appears in two unrelated closure files, which must NOT be pulled in.
+# The closure rule must stay function-scoped. A drifted TABLE name must never
+# enter closure_targets: `business_branding` appears in two unrelated closure
+# files, and matching it by name would pull in migrations that restore nothing.
+#
+# Asserted on the artifact rather than on two filenames, because whether those
+# files are selected legitimately changes as production changes. What must not
+# change is that every closure target is a function.
 plan = json.loads(Path("supabase/contract/convergence_plan.json").read_text())
-sel = set(plan["reviewed_apply_set"])
-bad = {"zz_rpc_tenant_guards_closure.sql", "zz_rpc_role_authorization_closure.sql"}
-sys.exit(0 if not (bad & sel) else 1)
+contract = json.loads(Path("supabase/contract/production_contract.json").read_text())
+tables = {o["name"] for o in contract["objects"] if o["kind"] == "table"}
+targets = set(plan["summary"]["closure_targets"])
+leaked = sorted(targets & tables)
+if leaked:
+    print("closure_targets contains table name(s):", leaked)
+sys.exit(1 if leaked else 0)
 PY
 expect_code "closure rule does not over-reach on drifted table names" 0 $?
 
@@ -339,6 +348,48 @@ print(json.dumps({"reviewed_apply_set": [
 PY
 out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/safe_plan.json" 2>&1); rc=$?
 expect_code "order checker accepts the corrected order" 0 $rc
+
+# -- SQL-language body reading a table the set creates LATER must fail closed --
+# A SQL body is parsed at CREATE, so a forward reference aborts the apply. This
+# is the shape that hid the missing security_audit_log: zzzc_my_security_events
+# reads the table in a LANGUAGE sql body.
+python3 - >"$TMP/sqlbody_plan.json" <<'PY'
+import json
+print(json.dumps({"reviewed_apply_set": [
+    "zzzc_my_security_events.sql",
+    "zzzb0_security_audit_log_storage.sql",
+]}))
+PY
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/sqlbody_plan.json" 2>&1); rc=$?
+expect_code "order checker refuses a SQL body reading a later-created table" 1 $rc
+case "$out" in
+  *security_audit_log*) ok "order checker names the forward-referenced table" ;;
+  *) bad "order checker did not name security_audit_log" ;;
+esac
+
+# Corrected order -> must pass.
+python3 - >"$TMP/sqlbody_safe.json" <<'PY'
+import json
+print(json.dumps({"reviewed_apply_set": [
+    "zzzb0_security_audit_log_storage.sql",
+    "zzzc_my_security_events.sql",
+]}))
+PY
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/sqlbody_safe.json" 2>&1); rc=$?
+expect_code "order checker accepts the SQL body after its table" 0 $rc
+
+# The whole chain must stay clean, and the fix must be in the approved set.
+out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
+expect_code "full migration chain has no forward SQL-body reference" 0 $rc
+python3 - <<'PY' >"$TMP/hasfix"
+import json
+s = json.load(open("supabase/contract/convergence_plan.approved.json"))["reviewed_apply_set"]
+print("yes" if "zzzb0_security_audit_log_storage.sql" in s else "no")
+PY
+case "$(cat "$TMP/hasfix")" in
+  yes) ok "approved set creates security_audit_log before its readers" ;;
+  *) bad "approved set omits zzzb0_security_audit_log_storage.sql" ;;
+esac
 
 # The reviewed set and the whole chain must both be clean.
 out=$(python3 scripts/check_convergence_order_dependencies.py 2>&1); rc=$?

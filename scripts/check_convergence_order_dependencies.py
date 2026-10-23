@@ -70,6 +70,55 @@ RE_ADD_COL = re.compile(
     r"ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<col>[A-Za-z_][\w$]*)",
     re.IGNORECASE,
 )
+# LANGUAGE sql anywhere in a CREATE FUNCTION statement. Only SQL-language bodies
+# are validated at CREATE time; a plpgsql body resolves its relation names at
+# first CALL.
+RE_LANG_SQL = re.compile(r"\bLANGUAGE\s+sql\b", re.IGNORECASE)
+RE_FUNC = re.compile(r"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b", re.IGNORECASE)
+# Table reads/writes inside a function body. Deliberately conservative: a
+# `public.`-qualified name, or an unqualified one after a FROM/JOIN/INTO/UPDATE,
+# which is where a relation reference can appear.
+RE_TABLE_READ = re.compile(
+    r"""(?:\bFROM|\bJOIN|\bINTO|\bUPDATE|\bDELETE\s+FROM)\s+
+        (?P<tbl>public\.[A-Za-z_][\w$]*|[A-Za-z_][\w$]*)""",
+    re.IGNORECASE | re.VERBOSE,
+)
+# `EXTRACT(MONTH FROM x)`, `SUBSTRING(a FROM b)`, `TRIM(x FROM y)` and
+# `POSITION(a IN b)` all put a non-relation expression after FROM. Detected by
+# scanning back for the enclosing keyword, since the match starts at FROM.
+RE_NON_TABLE_FROM = re.compile(r"\b(?:EXTRACT|SUBSTRING|TRIM|OVERLAY)\s*\(", re.IGNORECASE)
+# `FROM public.staff s` / `JOIN staff AS s` — collect the alias so `FROM s.x`
+# (as EXTRACT leaves behind) is not mistaken for a relation.
+RE_TABLE_ALIAS = re.compile(
+    r"(?:\bFROM|\bJOIN)\s+(?:public\.)?(?P<tbl>[A-Za-z_][\w$]*)"
+    r"(?:\s+AS)?\s+(?P<alias>[a-z_][\w$]*)\b",
+    re.IGNORECASE,
+)
+SQL_KEYWORDS = frozenset({
+    "where", "on", "group", "order", "limit", "offset", "having", "union",
+    "join", "inner", "left", "right", "full", "cross", "lateral", "using",
+    "select", "and", "or", "not", "as", "set", "values", "returning",
+})
+
+
+def _aliases(sql: str) -> set[str]:
+    """Table aliases in the text, so alias.column is not read as a relation."""
+    out: set[str] = set()
+    for m in RE_TABLE_ALIAS.finditer(sql):
+        a = m.group("alias").lower()
+        if a not in SQL_KEYWORDS:
+            out.add(a)
+    return out
+
+
+RE_NON_TABLE = re.compile(r"^\s*(?:\(|select\b|values\b)", re.IGNORECASE)
+# Names that are never relations: schemas, and the relation-like words that
+# appear after FROM/JOIN in ordinary SQL.
+NOT_A_TABLE = frozenset({
+    "select", "values", "unnest", "generate_series", "lateral", "only",
+    "information_schema", "pg_catalog", "pg_temp", "auth", "storage",
+    "extensions", "vault", "net", "graphql", "realtime", "supabase_migrations",
+})
 
 
 def norm(name: str) -> str:
@@ -110,6 +159,84 @@ def split_statements(sql: str) -> list[str]:
     if buf:
         out.append("".join(buf))
     return [s for s in out if s.strip()]
+
+
+def _all_function_names() -> frozenset[str]:
+    """Every function name defined anywhere in the migration tree.
+
+    `FROM get_current_staff()` is a set-returning function, not a table, and
+    `FROM information_schema.columns` is a schema. Both would otherwise be
+    reported as table references. The function names are read from the tree once
+    so the check stays static and deterministic.
+    """
+    names: set[str] = set()
+    for p in MIGRATIONS.glob("*.sql"):
+        for m in RE_CREATE_FUNC_NAME.finditer(p.read_text(errors="replace")):
+            names.add(m.group("fn").lower())
+    return frozenset(names)
+
+
+RE_CREATE_FUNC_NAME = re.compile(
+    r"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?(?P<fn>[A-Za-z_][\w$]*)",
+    re.IGNORECASE,
+)
+
+
+def _cte_names(sql: str) -> set[str]:
+    """Names introduced by a WITH clause, which are not relations.
+
+    `WITH RECURSIVE walk AS (...)` followed by `FROM walk` refers to the CTE, not
+    to a table. Missing this reports a phantom table that no migration creates.
+    """
+    return {
+        m.group(1).lower()
+        for m in re.finditer(r"(?:WITH|,)\s*(?:RECURSIVE\s+)?([a-z_][\w$]*)\s+AS\s*\(",
+                             sql, re.IGNORECASE)
+    }
+
+
+def function_table_reads(sql: str, known_functions: frozenset[str] = frozenset()) -> set[str]:
+    """Return tables a SQL-language function body reads or writes.
+
+    A SQL-language body is parsed and its relations resolved at CREATE time, so a
+    body naming a table that does not yet exist aborts the migration with 42704
+    (`relation ... does not exist`). That is how the convergence set failed:
+    `zzzc_my_security_events.sql` is LANGUAGE sql and reads
+    `public.security_audit_log`, whose creator was in no apply set.
+
+    plpgsql bodies are deliberately NOT included. Postgres resolves relation
+    names inside a plpgsql body at first CALL, not at CREATE, so such a
+    dependency cannot abort an apply — it is a runtime failure. It is a real
+    defect class (production carries `log_security_event` without its table), but
+    it is not an ordering hazard, and reporting it here would conflate the two.
+    """
+    tables: set[str] = set()
+    for stmt in split_statements(sql):
+        if not RE_FUNC.search(stmt) or not RE_LANG_SQL.search(stmt):
+            continue
+        # Only the body matters; the signature can name parameter types freely.
+        body = stmt
+        aliases = _aliases(body) | _cte_names(body)
+        for m in RE_TABLE_READ.finditer(body):
+            raw = m.group("tbl")
+            if RE_NON_TABLE.match(raw):
+                continue
+            # `EXTRACT(MONTH FROM s.date_of_birth)` — the FROM belongs to the
+            # function call, and `s` is a table alias. Neither is a relation.
+            if RE_NON_TABLE_FROM.search(body[max(0, m.start() - 24):m.start()]):
+                continue
+            # A schema-qualified reference outside `public` is not a public table.
+            if "." in raw and not raw.lower().startswith("public."):
+                continue
+            name = norm(raw)
+            if name in NOT_A_TABLE or name in known_functions or name in aliases:
+                continue
+            # A bare name followed by `(` is a function call, not a relation.
+            tail = body[m.end():m.end() + 1]
+            if tail == "(" and not raw.lower().startswith("public."):
+                continue
+            tables.add(name)
+    return tables
 
 
 def reads(sql: str) -> tuple[set[tuple[str, str]], set[tuple[str, str]], set[tuple[str, str]]]:
@@ -169,19 +296,27 @@ def load_plan(path: Path) -> list[str]:
     raise SystemExit(f"{path}: unrecognised plan shape")
 
 
-def check(files: list[str], label: str) -> int:
+def check(files: list[str], label: str, target_tables: set[str] | None = None) -> int:
+    known_functions = _all_function_names()
     creates: dict[tuple[str, str], int] = {}
+    creates_table: dict[str, int] = {}
     reads_by_index: list[set[tuple[str, str]]] = []
+    body_reads_by_index: list[set[str]] = []
     guarded_total = 0
     for idx, name in enumerate(files):
         p = MIGRATIONS / name
         if not p.exists():
             print(f"FAIL  {label}: migration file absent: {name}", file=sys.stderr)
             return 1
-        adds, alters, guarded = reads(p.read_text(errors="replace"))
+        text = p.read_text(errors="replace")
+        adds, alters, guarded = reads(text)
         for pair in adds:
             creates.setdefault(pair, idx)
+        # Table-level creation index, for the SQL-body reference check below.
+        for m in RE_CREATE_TABLE.finditer(text):
+            creates_table.setdefault(norm(m.group("tbl")), idx)
         reads_by_index.append(alters)
+        body_reads_by_index.append(function_table_reads(text, known_functions))
         guarded_total += len(guarded)
 
     unsafe: list[str] = []
@@ -197,38 +332,112 @@ def check(files: list[str], label: str) -> int:
                     f"(index {creator} > {idx}) is what creates it"
                 )
 
+    # SQL-language function bodies referencing a table the set creates later.
+    # A SQL body is validated at CREATE, so this aborts the apply — the same
+    # class of hazard as ALTER-before-CREATE, and it was the shape that hid the
+    # missing security_audit_log: the referenced table was created by no file in
+    # the set at all, so nothing here pointed at it.
+    for idx, refs in enumerate(body_reads_by_index):
+        for tbl in sorted(refs):
+            creator = creates_table.get(tbl)
+            if creator is not None and creator > idx:
+                unsafe.append(
+                    f"{files[idx]} reads table {tbl} in a SQL-language body, but "
+                    f"{files[creator]} (index {creator} > {idx}) is what creates it"
+                )
+            elif creator is None:
+                info.append(
+                    f"{files[idx]} reads table {tbl} in a SQL-language body "
+                    f"(created outside the set — must pre-exist)"
+                )
+
     if unsafe:
         print(f"FAIL  {label}: {len(unsafe)} ordering dependency/dependencies unsafe", file=sys.stderr)
         for u in unsafe:
             print(f"        {u}", file=sys.stderr)
         return 1
+
+    # Live target check. Everything above is static: "created outside the set —
+    # must pre-exist" is an ASSUMPTION, and the script holds no database
+    # connection to test it. That assumption is exactly what hid this defect —
+    # `security_audit_log` was assumed present in production and was not. When a
+    # target is supplied, verify instead of assuming.
+    if target_tables is not None:
+        # Only tables the set does NOT create need to pre-exist. A table the set
+        # creates before its reader is already handled above, and re-flagging it
+        # here would make the check unusable on the very fix it demands.
+        must_preexist = sorted({
+            t
+            for refs in body_reads_by_index
+            for t in refs
+            if t not in creates_table
+        })
+        absent = [t for t in must_preexist if t not in target_tables]
+        if absent:
+            print(
+                f"FAIL  {label}: {len(absent)} table(s) read by a SQL-language body "
+                f"are absent from the target database:",
+                file=sys.stderr,
+            )
+            for t in absent:
+                print(f"        {t}", file=sys.stderr)
+            print(
+                "      These must be created by the set (ordered before their reader) "
+                "or already exist in the target.",
+                file=sys.stderr,
+            )
+            return 1
     print(
         f"ok    {label}: {len(files)} migrations, no unguarded ALTER-before-CREATE dependency"
         f" ({guarded_total} existence-guarded ALTER(s) excluded)"
     )
-    if info:
-        print(f"      {len(info)} column(s) altered that the set does not create (must pre-exist in the target):")
-        for i in info[:10]:
+    cols = [i for i in info if " alters " in i]
+    bodies = [i for i in info if "SQL-language body" in i]
+    if cols:
+        print(f"      {len(cols)} column(s) altered that the set does not create (must pre-exist in the target):")
+        for i in cols[:10]:
             print(f"        {i}")
-        if len(info) > 10:
-            print(f"        … and {len(info) - 10} more")
+        if len(cols) > 10:
+            print(f"        … and {len(cols) - 10} more")
+    if bodies:
+        print(f"      {len(bodies)} table reference(s) in SQL-language bodies resolved outside the set"
+              f"{' (verified against the target)' if target_tables is not None else ' (UNVERIFIED — pass --target-db to check)'}:")
+        for i in bodies[:10]:
+            print(f"        {i}")
+        if len(bodies) > 10:
+            print(f"        … and {len(bodies) - 10} more")
     return 0
+
+
+def target_table_names(dsn: str) -> set[str]:
+    """Read public table names from the target. Read-only, one catalog query."""
+    import subprocess
+    q = ("select table_name from information_schema.tables "
+         "where table_schema='public'")
+    r = subprocess.run(["psql", dsn, "-tAc", q], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"--target-db query failed: {r.stderr.strip()}")
+    return {ln.strip() for ln in r.stdout.splitlines() if ln.strip()}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", type=Path, default=APPROVED)
     ap.add_argument("--all", action="store_true", help="check the entire migration chain")
+    ap.add_argument("--target-db", metavar="DSN", default=None,
+                    help="verify 'must pre-exist' against this database instead of assuming it")
     args = ap.parse_args()
+
+    target = target_table_names(args.target_db) if args.target_db else None
 
     if args.all:
         files = sorted(p.name for p in MIGRATIONS.glob("*.sql"))
-        return check(files, "full chain")
+        return check(files, "full chain", target)
 
     if not args.plan.exists():
         print(f"FAIL  plan not found: {args.plan}", file=sys.stderr)
         return 1
-    return check(load_plan(args.plan), f"apply set ({args.plan.name})")
+    return check(load_plan(args.plan), f"apply set ({args.plan.name})", target)
 
 
 if __name__ == "__main__":

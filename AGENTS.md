@@ -7110,3 +7110,78 @@ Safe for the current apply set, which has 0 such columns (the 12 reported are
 whole-chain only). A real gap for the whole-chain path. Post-ads hardening: when
 a connection is available, verify against the target's `information_schema` and
 refuse rather than assume.
+
+## A REST status is not evidence of existence (2026-10-23)
+
+`verify_production_contract.py` infers existence from an HTTP status on a
+PostgREST endpoint. Any non-404 status counts as "present", and an RLS-locked
+table with no client policy answers **401**. Measured on production:
+`security_audit_log` and `audit_logs` both answer 401; only `audit_logs` exists.
+So the probe reported a non-existent table as present, and its
+`frontend_referenced=False` filter then excluded that table from the sweep — the
+absence was invisible twice over.
+
+The cost was concrete. Production carries `log_security_event` and
+`riverways_security_center` as plpgsql functions that reference the missing
+table; plpgsql resolves relation names at call time, so they exist and fail when
+called. The REST report said 18 objects were missing. A catalog probe says 132.
+
+**Use `scripts/verify_production_contract_db.py` for contract checks.** It reads
+`pg_catalog` over the read-only connection, where a row is existence and no RLS
+policy can hide a relation. It pins `default_transaction_read_only = on` so an
+accidental write fails with 25006. The REST probe remains useful only for
+Edge Functions and storage buckets, which are not catalog objects.
+
+### A probe must be controlled before it is trusted
+
+A probe that reports "everything missing" is as useless as one that reports
+"nothing missing". Run the new probe against a database carrying the full
+migration chain first; it must report 0 missing / 0 drift. Two real bugs surfaced
+only because of that control:
+
+- `pg_get_function_arguments` renders a DEFAULT, and a default can contain a
+  comma (`p_period_start date DEFAULT ((now())::date), p_period_end date`).
+  Splitting on `,` produced three fragments from two parameters and reported
+  spurious drift. Split at depth 0 only.
+- The hand-maintained manifest still lists objects a later migration removes on
+  purpose (`track_event`, dropped by `111_analytics_events_reconciliation.sql`).
+  Reporting those as MISSING creates an item that can never be repaired. Static
+  detection was unreliable — the overload closures drop specific signatures
+  inside guarded `do $$` blocks — so pass `--reference-dsn` and compare against a
+  database carrying the whole chain.
+
+## A ledger can disagree with the schema it describes (2026-10-23)
+
+Production records 480 of 494 migrations, with `023 037 038 039 040 045 046 056
+060 078 109 111 998 999` recorded zero times — yet production **has**
+`company_home_blocks`, which only `023` creates. Production is therefore neither
+"chain applied" nor "chain absent": it is a partial apply whose ledger does not
+describe it.
+
+Consequences to check before any convergence apply:
+
+- A migration that is unrecorded is **not** evidence its objects are absent. Drop
+  it from the reviewed set only after a catalog probe confirms its objects are
+  missing.
+- A migration that is recorded is **not** evidence it applied completely.
+- An apply set derived from a drift report inherits that report's blind spots. A
+  29-migration set built from the REST report became 75 once a catalog probe was
+  used, and 28 of those 75 abort on a production replica: `023` on
+  `relation "company_home_blocks" already exists`, `029` on
+  `column "description" of "feature_flags" does not exist`. Re-applying leniently
+  still leaves 51 objects missing.
+
+## Rehearse against a production replica, not a fresh chain (2026-10-23)
+
+A fresh-chain rehearsal cannot reproduce the failure mode that matters: on a
+fresh chain everything a migration creates is absent, so `CREATE TABLE` and
+`ALTER TABLE ADD COLUMN` succeed and the apply looks clean. On production the
+same migration aborts because its objects partially exist.
+
+Build the replica from production itself: `pg_dump --schema-only --section=pre-data`
+and `--section=post-data` separately (a single `--schema-only` dump orders
+statements so that tables referenced by FK and policies are created after their
+dependents; the sectioned dump does not). Match the server major version —
+PostgreSQL 17 dumps carry `transaction_timeout`, which PostgreSQL 15 rejects.
+Load the repo's `tests/database/ci_shim.sql` first for the Supabase roles
+(`anon`, `authenticated`, `service_role`) and the `auth`/`storage` schemas.

@@ -3,12 +3,47 @@
 **Decision: NO-GO for paid ads. All four owner authorizations still pending.**
 No paid advertising until the single real-money payment test passes.
 
-Engineering and rehearsal prerequisites are now satisfied: the candidate is
-green locally (29 gates), the convergence blocker is cleared (29/29 reviewed
-migrations apply in rehearsal), and the fail-open verifiers are closed. What
-remains is owner-gated: a fresh live probe to re-derive the reviewed set,
-production deployment, and the single real payment. See "Owner authorization
-still required".
+> **UPDATE 2026-10-23 — the decision is no longer "owner-gated only".**
+> A catalog-level probe of production found **132 missing objects**, not the 18
+> the REST probe reported, and applying the reviewed set to a production replica
+> **aborts 28 of 75 migrations**. Production holds a partial, unrecorded apply
+> and does not converge. A real payment would fail by construction. See
+> "Live production reconciliation (2026-10-23)" below before reading the rest of
+> this document: the sections that follow describe an earlier, understated
+> picture of production.
+
+Engineering prerequisites are satisfied locally: the candidate is green (37
+convergence guards), 494/494 migrations apply cleanly on a fresh database, and
+the fail-open verifiers are closed. What remains is a convergence plan that
+models production's actual state.
+
+## Live production reconciliation (2026-10-23)
+
+Full detail in `docs/operations/CANDIDATE_RECONCILIATION_2026-10-22.md` and in
+the new `scripts/verify_production_contract_db.py`. Summary:
+
+1. **The REST probe cannot see RLS-denied objects.** `table_exists()` treats any
+   non-404 status as "present", so an RLS-locked table answers 401 and is
+   reported as existing. Measured: `security_audit_log` and `audit_logs` both
+   answer 401; only the second exists. The `frontend_referenced=False` filter
+   then removed `security_audit_log` from the sweep. Absence was invisible twice.
+2. **A catalog probe gives the true number: 132 missing** (88 functions, 43
+   tables, 1 view), 5 signature drifts. Validated by a control that reports
+   0 missing / 0 drift on a full-chain database before being trusted.
+3. **Not a privilege artifact.** Connected as `postgres` (owner), so
+   `information_schema` is unfiltered, and `pg_class` confirms independently.
+4. **Production is a partial, unrecorded apply.** It has `company_home_blocks`
+   (created only by `023`) while `023` is unrecorded; 480 of 494 migrations are
+   recorded, with `023 037 038 039 040 045 046 056 060 078 109 111 998 999` all
+   at zero.
+5. **The reviewed set aborts 28 of 75 on a production replica.** Causes verified
+   directly against production, e.g. `023` aborts on
+   `relation "company_home_blocks" already exists` (production has it) and `029`
+   on `column "description" of "feature_flags" does not exist` (production
+   lacks it). Re-applying leniently still leaves 51 objects missing.
+6. **Payment consequence:** `settle_verified_paystack_payment` does not exist in
+   production, so a verified charge would not settle. The real-payment test
+   would consume a live charge only to fail.
 
 ## Candidate identity
 

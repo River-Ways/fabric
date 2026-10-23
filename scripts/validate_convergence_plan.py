@@ -80,6 +80,12 @@ SECURITY_REPAIR_MIGRATIONS = (
     # a privilege repair the drift probe cannot observe.
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    # Storage for the security event trail. The drift probe cannot observe it:
+    # `security_audit_log` carries frontend_referenced=False, so it is outside
+    # even the full sweep, and its absence is visible only indirectly — as a
+    # runtime failure of the plpgsql `log_security_event` and as a CREATE-time
+    # abort of the SQL-language `my_security_events` in this same set.
+    "zzzb0_security_audit_log_storage.sql",
 )
 
 
