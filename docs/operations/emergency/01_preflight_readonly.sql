@@ -1,0 +1,50 @@
+-- 01_preflight_readonly.sql — READ-ONLY detection of the public-booking leak.
+--
+-- Safe to run against production. Contains no DDL and no DML: every statement
+-- is a catalog read or a privilege query. Run as the restricted inspection role.
+--
+-- Interpretation: any non-empty result from A or B means the leak is LIVE in
+-- this database and the emergency patch is required.
+
+\echo '=== A. Anonymous table privileges on the booking surface (expect NONE) ==='
+select c.relname as table_name, p.priv as privilege
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+cross join lateral (values ('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER')) as p(priv)
+where n.nspname = 'public'
+  and c.relname in ('businesses','services','appointments','clients','staff','user_xp')
+  and has_table_privilege('anon', c.oid, p.priv)
+order by c.relname, p.priv;
+
+\echo '=== B. Cross-tenant public policies still present (expect NO ROWS) ==='
+select c.relname as table_name, pol.polname as policy_name,
+       pg_get_expr(pol.polqual, pol.polrelid) as using_expression
+from pg_policy pol
+join pg_class c on c.oid = pol.polrelid
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and pol.polname in ('services_business_select','appointments_public_select_by_ref')
+order by c.relname, pol.polname;
+
+\echo '=== C. Are the scoped replacement RPCs present? (expect 2 rows) ==='
+select p.proname as rpc,
+       pg_get_function_identity_arguments(p.oid) as signature,
+       p.prosecdef as is_security_definer,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('get_public_booking_context','get_public_booking_availability')
+order by p.proname;
+
+\echo '=== D. Anonymous EXECUTE on the public booking write path (expect true) ==='
+select p.proname as rpc, has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'book_appointment_by_slug';
+
+\echo '=== E. Tenants that would be exposed if A or B is non-empty ==='
+select count(distinct business_id) as businesses_with_appointments,
+       count(*) as appointment_rows,
+       count(*) filter (where notes is not null and notes <> '') as rows_with_notes
+from public.appointments;
