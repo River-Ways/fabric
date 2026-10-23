@@ -48,7 +48,13 @@ runf_lenient() { sudo -n docker exec -i "$C" sh -c "psql -U postgres -d $DB -q -
 
 MISSING=supabase/contract/verification_report.json
 COLS=supabase/contract/column_drift_report.json
-PLAN=supabase/contract/convergence_plan.json
+# Rehearse the plan that will ACTUALLY be applied. Production applies
+# `convergence_plan.approved.json` (sha256-pinned by approve_convergence_plan.py);
+# reading the unreviewed `convergence_plan.json` here meant the rehearsal could pass
+# on a set production would never run. Measured: removing a closure from the
+# unreviewed file still PASSED, while the same removal from the approved file
+# correctly FAILED.
+PLAN=supabase/contract/convergence_plan.approved.json
 for f in "$MISSING" "$COLS" "$PLAN"; do
   [ -f "$f" ] || { echo "FAIL: $f not found -- run verify-production.sh first"; exit 2; }
 done
@@ -67,6 +73,12 @@ for m in d.get("missing", []):
     n, k = m["name"], m["kind"]
     if k == "table":
         print(f"DROP TABLE IF EXISTS public.{n} CASCADE;")
+    elif k == "bucket":
+        # A bucket is a row in storage.buckets, not a relation or a function.
+        # Without this branch the generator fell through to the function path and
+        # emitted DROP FUNCTION for a bucket name, so the drift was never recreated
+        # and the recovery assertion below could not be trusted.
+        print(f"DELETE FROM storage.buckets WHERE id = '{n}';")
     else:
         # Drop by identity arguments so the exact overload goes, not the name.
         sig = m.get("signature") or m.get("identity_arguments")
@@ -171,6 +183,12 @@ for m in d.get("missing", []):
     if k == "table":
         print(f'check "{n} present" "1" "$(sql "select count(*) from information_schema.tables where table_schema=\'public\' and table_name=\'{n}\'")"')
         continue
+    if k == "bucket":
+        # storage.buckets, not pg_proc. The missing-kind branch previously treated
+        # a bucket as a function, so `files` was asserted with a pg_proc lookup and
+        # reported absent even when the bucket existed.
+        print(f'check "{n} present" "1" "$(sql "select count(*) from storage.buckets where id=\'{n}\'")"')
+        continue
     args = manifest.get(n)
     # The manifest records overloads as a LIST of argument strings and single
     # signatures as a plain string. Handle both, or a genuinely multi-overload
@@ -201,9 +219,14 @@ for m in d.get("missing", []):
             tl = raw_types(a)
             lit = ", ".join("'" + t.replace("'", "''") + "'" for t in tl)
             exprs.append(
-                "(select array_agg((t::regtype)::text order by ord) "
+                # COALESCE the two aggregates: a zero-argument function yields
+                # array_agg over an empty set, which is NULL, so `NULL = NULL` is
+                # NULL (not TRUE) and count(*) returned 0 — a correct apply was
+                # reported as a failure. Coalescing both sides to an empty array
+                # makes the zero-arg case compare equal, as it should.
+                "(select COALESCE(array_agg((t::regtype)::text order by ord), '{}'::text[]) "
                 "from unnest(p.proargtypes) with ordinality as u(t,ord)) "
-                "= (select array_agg((x::regtype)::text order by ord) "
+                "= (select COALESCE(array_agg((x::regtype)::text order by ord), '{}'::text[]) "
                 f"from unnest(array[{lit}]::text[]) with ordinality as u(x,ord))"
             )
         cond = " or ".join(exprs) if len(exprs) > 1 else exprs[0]

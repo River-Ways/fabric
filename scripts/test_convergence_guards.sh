@@ -165,9 +165,24 @@ cp "$TMP/valid_approved.json" "$TMP/approved.json"
 cp "$TMP/valid_plan.json" "$TMP/plan.json"
 run_validator; expect_code "valid pinned set" 0 $?
 
-# 11b. a plan that omits the security-critical repairs is stale, not approved
-cp supabase/contract/convergence_plan.json "$TMP/plan.json"
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+# 11b. a plan that omits the security-critical repairs is stale, not approved.
+# Construct the staleness explicitly. The earlier fixture copied the COMMITTED plan
+# and relied on it being stale; once the plan was regenerated to include every
+# repair the fixture stopped triggering and the guard silently degraded into a
+# no-op. Removing a repair from a known-good plan keeps the rule under test
+# regardless of the state of the committed artifacts.
+python3 - "$TMP/valid_approved.json" "$TMP/plan.json" "$TMP/approved.json" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts")
+from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS as repairs
+src, plan_out, approved_out = sys.argv[1], sys.argv[2], sys.argv[3]
+approved = json.load(open(src))
+drop = next(m for m in repairs if m in approved["reviewed_apply_set"])
+approved["reviewed_apply_set"] = [m for m in approved["reviewed_apply_set"] if m != drop]
+approved["migration_sha256"].pop(drop, None)
+json.dump(approved, open(approved_out, "w"))
+json.dump({"reviewed_apply_set": approved["reviewed_apply_set"]}, open(plan_out, "w"))
+PY
 run_validator; expect_refusal "stale plan missing security repairs" 11 $? "$VOUT"
 
 echo "-- apply script: guard rails (no database contact) --"
@@ -196,8 +211,9 @@ printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || b
 after=$(ledger_state)
 [ "$before" = "$after" ] && ok "dry run left the ledger untouched ($after)" || bad "dry run modified the ledger ($before -> $after)"
 
-# 14b. the apply path itself refuses a stale plan
-out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$PWD/supabase/contract/convergence_plan.json" APPROVED_FILE="$PWD/supabase/contract/convergence_plan.approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
+# 14b. the apply path itself refuses a stale plan. Same construction as 11b: build
+# a stale plan explicitly rather than depending on the committed plan being stale.
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
 expect_refusal "apply path refuses stale plan" 11 $rc "$out"
 
 echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"

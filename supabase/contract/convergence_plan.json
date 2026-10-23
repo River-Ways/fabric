@@ -16,7 +16,9 @@
     "zzzzzz_capture_emitter.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
-    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql"
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
   "closure_migration_set": [
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
@@ -24,8 +26,48 @@
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql"
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
+  ],
+  "derived_apply_set": [
+    "20260824200000_meeting_lifecycle_compliance.sql",
+    "20260914190000_harden_mass_assignment_column_privileges.sql",
+    "20261008200000_shadowed_schema_column_repair.sql",
+    "20261008200500_shadowed_column_repair.sql",
+    "20261010100000_email_events_processing_claim.sql",
+    "20261016120000_convergence_residual_column_repair.sql",
+    "20261020190000_atomic_goods_receipt_rpc.sql",
+    "20261020213000_atomic_purchase_order_save.sql",
+    "20261021001500_paystack_atomic_settlement.sql",
+    "20261021003500_paddle_atomic_settlement.sql",
+    "zzzaaa_demand_capture.sql",
+    "zzzc_my_security_events.sql",
+    "zzzzzz_capture_emitter.sql",
+    "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
+  ],
+  "forward_repair_set": [
+    "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
   "generated_from": {
     "column_drift_report": "supabase/contract/column_drift_report.json",
@@ -45,6 +87,18 @@
       ],
       "replay_safety": "NEEDS_REVIEW",
       "security_sensitive": false
+    },
+    {
+      "declares_tables_if_not_exists": [],
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+      "issue": "MISSING_OBJECT",
+      "kind": "function",
+      "name": "account_deletion_cron_authorized",
+      "reasons": [
+        "additive/idempotent (CREATE OR REPLACE / IF NOT EXISTS / ALTER ADD COLUMN)"
+      ],
+      "replay_safety": "SAFE",
+      "security_sensitive": true
     },
     {
       "declares_tables_if_not_exists": [],
@@ -106,6 +160,30 @@
       "name": "demand_funnel",
       "reasons": [
         "declares table(s) with CREATE TABLE IF NOT EXISTS (demand_activity, lead_requests, sales_orders) \u2014 a no-op when the table already exists"
+      ],
+      "replay_safety": "NEEDS_REVIEW",
+      "security_sensitive": true
+    },
+    {
+      "declares_tables_if_not_exists": [],
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "issue": "MISSING_OBJECT",
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "reasons": [
+        "contains destructive DDL: TRUNCATE"
+      ],
+      "replay_safety": "NEEDS_REVIEW",
+      "security_sensitive": true
+    },
+    {
+      "declares_tables_if_not_exists": [],
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "issue": "MISSING_OBJECT",
+      "kind": "function",
+      "name": "get_public_booking_context",
+      "reasons": [
+        "contains destructive DDL: TRUNCATE"
       ],
       "replay_safety": "NEEDS_REVIEW",
       "security_sensitive": true
@@ -219,6 +297,32 @@
       "security_sensitive": true
     },
     {
+      "declares_tables_if_not_exists": [],
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "issue": "MISSING_OBJECT",
+      "kind": "function",
+      "name": "staff_visible_birthdays",
+      "reasons": [
+        "additive/idempotent (CREATE OR REPLACE / IF NOT EXISTS / ALTER ADD COLUMN)"
+      ],
+      "replay_safety": "SAFE",
+      "security_sensitive": true
+    },
+    {
+      "declares_tables_if_not_exists": [
+        "comment_attachments"
+      ],
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "issue": "MISSING_OBJECT",
+      "kind": "bucket",
+      "name": "files",
+      "reasons": [
+        "declares table(s) with CREATE TABLE IF NOT EXISTS (comment_attachments) \u2014 a no-op when the table already exists"
+      ],
+      "replay_safety": "NEEDS_REVIEW",
+      "security_sensitive": false
+    },
+    {
       "declares_tables_if_not_exists": [
         "meeting_chat_messages"
       ],
@@ -265,8 +369,7 @@
         "website"
       ],
       "defined_in": [
-        "012_custom_branding.sql",
-        "022_business_branding.sql"
+        "012_custom_branding.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -277,8 +380,7 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "012_custom_branding.sql",
-        "022_business_branding.sql"
+        "012_custom_branding.sql"
       ]
     },
     {
@@ -306,8 +408,7 @@
         "name"
       ],
       "defined_in": [
-        "031_business_infrastructure.sql",
-        "039_operations_backbone.sql"
+        "031_business_infrastructure.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -318,8 +419,7 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "031_business_infrastructure.sql",
-        "039_operations_backbone.sql"
+        "031_business_infrastructure.sql"
       ]
     },
     {
@@ -382,6 +482,7 @@
     "20261020213000_atomic_purchase_order_save.sql",
     "20261021001500_paystack_atomic_settlement.sql",
     "20261021003500_paddle_atomic_settlement.sql",
+    "20261022090000_account_deletion_scheduler_auth_repair.sql",
     "zzzaaa_demand_capture.sql",
     "zzzc_my_security_events.sql",
     "zzzzzz_capture_emitter.sql",
@@ -392,23 +493,31 @@
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql"
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
   "summary": {
     "boundary_closure_migrations": 1,
     "boundary_closure_set": [
       "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql"
     ],
-    "bounded_replay_migrations": 14,
-    "closure_migrations": 7,
+    "bounded_replay_migrations": 16,
+    "closure_migrations": 10,
     "closure_targets": [
+      "account_deletion_cron_authorized",
       "apply_verified_paddle_lifecycle",
       "can_export_business_data",
       "can_export_scoped_data",
       "deactivate_org_unit",
       "demand_funnel",
+      "get_public_booking_availability",
+      "get_public_booking_context",
       "my_security_events",
       "post_goods_receipt",
       "reconcile_email_campaign",
@@ -418,19 +527,26 @@
       "save_meeting_decision",
       "settle_verified_paddle_subscription",
       "settle_verified_paystack_payment",
-      "staff_hr_sensitive"
+      "staff_hr_sensitive",
+      "staff_visible_birthdays"
     ],
     "column_drift_tables": 6,
-    "items": 22,
-    "missing_objects": 15,
+    "items": 27,
+    "missing_objects": 20,
     "repair_migrations": 4,
     "restricted_tables": [
       "announcements",
+      "appointments",
+      "businesses",
+      "clients",
       "comment_attachments",
       "departments",
-      "teams"
+      "services",
+      "staff",
+      "teams",
+      "user_xp"
     ],
-    "reviewed_apply_migrations": 23,
+    "reviewed_apply_migrations": 29,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
