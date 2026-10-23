@@ -16,6 +16,7 @@
     "20261021003500_paddle_atomic_settlement.sql": "c5400b998aa8b91bc3735ce5596c92a92180cfbfe10eef76b109d48925330886",
     "20261022090000_account_deletion_scheduler_auth_repair.sql": "9bcf264cb4beca1158c8d7178ca985affd73148ef13d3aeccb590f3aad703977",
     "zzzaaa_demand_capture.sql": "cec133caa553fb329d459cb1fbf9eec4160df509a463cdeb74eb7a17dd3d783e",
+    "zzzb_security_audit_log_bootstrap.sql": "bb27a664ae1de708421f8b83d0c6bc8b74c3e3e10eab00bcaa18f6185739fb1a",
     "zzzc_my_security_events.sql": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
     "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
@@ -47,6 +48,7 @@
     "20261021003500_paddle_atomic_settlement.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
     "zzzaaa_demand_capture.sql",
+    "zzzb_security_audit_log_bootstrap.sql",
     "zzzc_my_security_events.sql",
     "zzzzzz_capture_emitter.sql",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql",
@@ -70,14 +72,17 @@
     "boundary_closure_set": [
       "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql"
     ],
-    "bounded_replay_migrations": 14,
-    "closure_migrations": 9,
+    "bounded_replay_migrations": 16,
+    "closure_migrations": 10,
     "closure_targets": [
+      "account_deletion_cron_authorized",
       "apply_verified_paddle_lifecycle",
       "can_export_business_data",
       "can_export_scoped_data",
       "deactivate_org_unit",
       "demand_funnel",
+      "get_public_booking_availability",
+      "get_public_booking_context",
       "my_security_events",
       "post_goods_receipt",
       "reconcile_email_campaign",
@@ -90,16 +95,22 @@
       "staff_hr_sensitive"
     ],
     "column_drift_tables": 6,
-    "items": 22,
-    "missing_objects": 15,
+    "items": 25,
+    "missing_objects": 18,
     "repair_migrations": 4,
     "restricted_tables": [
       "announcements",
+      "appointments",
+      "businesses",
+      "clients",
       "comment_attachments",
       "departments",
-      "teams"
+      "services",
+      "staff",
+      "teams",
+      "user_xp"
     ],
-    "reviewed_apply_migrations": 29,
+    "reviewed_apply_migrations": 30,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [

@@ -3514,7 +3514,7 @@
     {
       "kind": "table",
       "name": "security_audit_log",
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false

@@ -114,6 +114,29 @@ def check_contract_manifest_deterministic() -> CheckResult:
     return CheckResult("PASS", detail={"regenerated": True})
 
 
+def check_reviewed_set_table_coverage() -> CheckResult:
+    """Every table a reviewed migration reads must exist when the set applies.
+
+    Production has `log_security_event` but not the `security_audit_log` table it
+    writes to. `zzzc_my_security_events.sql` (in the reviewed set) declares a
+    SQL-language function reading that table, and Postgres validates a SQL body
+    at CREATE time — so the apply aborted with
+    `relation "public.security_audit_log" does not exist`.
+
+    Two existing gates miss this class by construction: the order-dependency
+    preflight compares COLUMN dependencies and never asks whether a table exists;
+    the contract verifier compares a manifest built from FRONTEND references, so
+    a backend-only table no frontend query names is absent from it.
+    """
+    script = ROOT / "scripts/check_reviewed_set_table_coverage.py"
+    if not script.exists():
+        return CheckResult("FAIL", "P1", True, {"missing": str(script.name)})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unresolved_reads": out[-1200:]})
+    return CheckResult("PASS", detail={"checked": True})
+
+
 def check_frontend_contract_backed() -> CheckResult:
     # generate_contract_manifest.py exits 1 when a frontend reference lacks a
     # canonical definition (same guarantee as the CI contract-manifest job).
@@ -609,6 +632,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_contract_manifest_deterministic,
         "summary": "Production contract regenerates deterministically",
+    },
+    "supabase.reviewed_set.table_coverage": {
+        "layer": "supabase",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_reviewed_set_table_coverage,
+        "summary": "Reviewed migrations only read tables the set creates or that exist",
     },
     "supabase.contract.frontend": {
         "layer": "supabase",
