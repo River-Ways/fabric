@@ -387,3 +387,79 @@ assume.
 
 No production DDL, DML, webhook replay, subscription change or entitlement change
 has been performed or is authorized by this report.
+
+---
+
+# Direct production inspection — correction to the rehearsal's baseline (2026-10-23)
+
+Direct read-only metadata inspection of `kgsgqvatyleetyquffya` (PostgreSQL
+**17.6**; the rehearsal used 15) and an independent REST probe disagree with one
+statement above.
+
+## `security_audit_log` does NOT exist in production
+
+    GET  /rest/v1/security_audit_log -> 404   (absent from the schema cache)
+    HEAD /rest/v1/security_audit_log -> 404
+    GET  /rest/v1/staff              -> 401   (present, RLS-denied)
+
+The 401/404 pair is the discriminator: `staff` exists and is RLS-denied;
+`security_audit_log` is not in the schema cache at all. Direct catalog
+inspection independently reports the same.
+
+**Why the rehearsal disagreed.** The rehearsal asserts the table exists because
+it starts from the FULL chain and then removes objects. A full-chain database
+creates the table via `999_security_fixes.sql` / `zzz_auth_protocol_repair.sql`,
+so the assertion is true *of the rehearsal's database* and false of production.
+A rehearsal that models a superset of production cannot detect an object
+production is missing. That is the same class of error as the earlier
+stale-drift-shape failure described above, in the opposite direction.
+
+**Consequence the rehearsal could not see:** the reviewed set could not apply.
+`zzzc_my_security_events.sql` (in the set) declares a SQL-language function whose
+body reads the table, and Postgres validates a SQL body at CREATE time. Measured
+on postgres:17 with the production shape (full chain, then the table dropped):
+
+    28 applied / 1 failed   ->  ERROR: relation "public.security_audit_log" does not exist
+    30 applied / 0 failed   ->  with zzzb_security_audit_log_bootstrap.sql in the set
+
+## Why no gate caught it
+
+`security_audit_log` IS in the contract manifest, but with
+`frontend_referenced: false`. `verify_production_contract.py` probes contract
+objects that the frontend references, so this table was never probed. The
+order-dependency preflight compares COLUMN dependencies within the set and never
+asks whether a table exists at all. A backend-only table that no frontend query
+names fell between the two gates, and its absence stopped the apply.
+
+## Live consequence today
+
+`log_security_event` exists in production and inserts into the missing table with
+no exception guard. `Login.tsx` and `Signup.tsx` call it fire-and-forget, so every
+call raises and every failure is swallowed: no security event is recorded and
+nothing surfaces the loss. The failed-login audit trail is silently absent, and
+the rate-limit path (`check_auth_rate_limit` / `record_auth_failure`) shares the
+missing table.
+
+## What changed
+
+- `zzzb_security_audit_log_bootstrap.sql` creates the table and applies its
+  lockdown in one file. The lockdown must ship with the creation: the table holds
+  pre-auth failed-login addresses, and migration 998 blanket-grants
+  SELECT/INSERT/UPDATE/DELETE to `authenticated`, so a freshly created table
+  would be client-readable. No client policy is added — a pre-auth event cannot
+  be scoped to an owner who is not yet known.
+- `scripts/check_reviewed_set_table_coverage.py` closes the gap as a blocking P1
+  (`supabase.reviewed_set.table_coverage`). It inspects SQL-language bodies only
+  (plpgsql resolves names at execution) and requires every table they read to be
+  created in the set or named in a reviewed `PRESENT_EXTERNALLY` allowlist.
+  Negative-tested: removing the bootstrap makes it exit 1 naming the exact
+  dependency.
+- The reviewed set is 30 migrations; the approved plan is regenerated.
+
+## Effect on the release decision
+
+Unchanged and still **NO-GO**. This finding makes the apply set correct rather
+than making the product ready. The production contract remains broken
+(529 ok / 18 missing / 1 drift / 10 unknown) and no production write has been
+performed or authorized.
+
