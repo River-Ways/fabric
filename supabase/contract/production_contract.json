@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 648,
+    "functions": 651,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5724,6 +5724,17 @@
     },
     {
       "kind": "function",
+      "name": "correct_timesheet_billing",
+      "defined_in": "20261023120000_timesheet_lock_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "cost_governor",
       "defined_in": "20260910230000_harden_legacy_governance_rpc_contracts.sql",
       "repairable": false,
@@ -10926,6 +10937,17 @@
     },
     {
       "kind": "function",
+      "name": "timesheet_block_entry_delete_on_locked",
+      "defined_in": "20261023120000_timesheet_lock_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "timesheet_is_locked",
       "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
@@ -10933,6 +10955,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_timesheet_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "timesheet_lock_flags_are_privileged",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
       ]
     },
     {
@@ -11998,6 +12031,9 @@
     ],
     "copilot_daily_usage": [
       "p_business_id uuid"
+    ],
+    "correct_timesheet_billing": [
+      "p_timesheet_id uuid, p_reason text"
     ],
     "cost_governor": [
       "p_business_id uuid"
@@ -13433,8 +13469,14 @@
     "sync_staff_active_flag": [
       ""
     ],
+    "timesheet_block_entry_delete_on_locked": [
+      ""
+    ],
     "timesheet_is_locked": [
       "p_timesheet_id uuid"
+    ],
+    "timesheet_lock_flags_are_privileged": [
+      "p_business_id uuid"
     ],
     "timesheet_recompute_on_entry_change": [
       ""
