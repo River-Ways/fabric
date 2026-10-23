@@ -6670,9 +6670,60 @@ actually consulted. Both negative controls still fire.
 locally — 14 commits ahead of `origin/main`, working tree clean — but **PR #601
 could not be updated**. Needs a refreshed token.
 
+
+### Second P0 found by running a control (not by hunting bugs)
+
+Proving the `send_notification` revoke did not close a working path surfaced an
+unrelated P0 in the same function. Mentioning a teammate failed the WHOLE comment
+insert:
+
+    insert into public.comments(... mentions ...) values (...);
+    ERROR:  Notification recipient is not a member of this business
+
+`comments` → `trg_notify_comment_mentions` → `notify_comment_mentions` →
+`send_notification`, which inserted no `business_id`; the guard
+`enforce_notification_recipient_tenant` tests
+`exists (staff where user_id = new.user_id and business_id = new.business_id)`.
+`new.business_id` NULL makes that predicate never true → 42501 → transaction
+unwinds. `broadcast_notification` was broken identically, as was every other
+in-database caller.
+
+Fixed by resolving `business_id` from the RECIPIENT'S OWN staff membership. The
+guard was NOT weakened: a caller-supplied `data->>'business_id'` is honoured only
+when the recipient is a member of it, and a recipient with no staff row is
+refused rather than written with a NULL business.
+
+PROOF it is not from the revoke: re-granting `EXECUTE` to `authenticated` and
+repeating the insert reproduced the identical error — the failure is inside the
+body, not the permission check.
+
+`tests/database/52_notification_recipient_business.sql` — 5 assertions on both
+halves (flow works; boundary holds). Negative control: restoring the original
+body fails with the exact production error.
+
+### Final verified baseline
+
+- Fresh PostgreSQL 17: **476/476 migrations apply cleanly**; all 4 new
+  migrations idempotent on re-apply.
+- `scripts/verify-local-ci.sh --all` → **67 PASS / 0 FAIL / 0 BLOCKED**, exit 0.
+- Governance **100% (10/10), RELEASE APPROVED, P0–P4 = 0**.
+- Suites 48 / 49 / 50 / 51 / 52 — all PASS, each with a negative control.
+- tsc 0; vitest 1372/1372 (147 files); contract manifest deterministic.
+- 16 commits local, working tree clean. **PR #601 not updated — `GITHUB_TOKEN`
+  returns 401.**
+
+### The reusable lesson
+
+Both P0s in this session were invisible to a green suite: the timesheet suites
+inserted into `time_entries` directly instead of calling the RPCs the UI uses,
+and nothing exercised `send_notification` through its trigger. **Test the path
+the product takes, not the table underneath it.** The second P0 was found by
+running a control — "did my change break a caller?" — which is worth doing even
+when the answer is no.
+
 ### Not claimed
 
-No production deployment. All three migrations are unapplied to the live
+No production deployment. All four migrations are unapplied to the live
 database, and the live database may differ from the rehearsal chain, so every
 claim above is against the chain, not production. No Gauzy source was copied
 (AGPL-3.0 — concepts only); this session added no dependency.
