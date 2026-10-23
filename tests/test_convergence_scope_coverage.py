@@ -57,6 +57,14 @@ class ScopeGate(unittest.TestCase):
         report["target"] = "https://sbkgpisgkuhbalsxqkdr.supabase.co"
         self.assertTrue(any("WRONG PROJECT" in p for p in assess(plan, report, PROJECT)))
 
+    def test_wrong_project_with_expected_ref_only_in_query_fails(self):
+        plan, report = fixture()
+        report["target"] = (
+            "https://sbkgpisgkuhbalsxqkdr.supabase.co"
+            "?source=kgsgqvatyleetyquffya"
+        )
+        self.assertTrue(any("WRONG PROJECT" in p for p in assess(plan, report, PROJECT)))
+
     def test_report_count_does_not_match_array(self):
         plan, report = fixture()
         report["summary"]["missing"] = 100
