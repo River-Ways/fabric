@@ -7244,3 +7244,98 @@ When taking one side of a conflict in a long narrative document, re-read the oth
 side's sections for references that break: taking origin's reconciliation document
 wholesale dropped the catalog section that the newly appended part referred to as
 "Part 2".
+
+---
+
+## Session (2026-10-23): CL-12 migration convergence — 32/25 to 58/0, and two closure files that were silently vacuous
+
+Production-faithful replica work: make the approved convergence apply set apply
+against a database that already has production's shape. Baseline 32 applied /
+25 aborted; now **58/58 applied, 0 aborted**, idempotent on a second pass, with
+the full chain still **496/496 clean on a fresh database** — the guards make the
+chain tolerant of production's drift without weakening the fresh path.
+
+### The class that explains most aborts: CREATE TABLE IF NOT EXISTS is a silent no-op
+
+568 columns across 96 tables were declared inside `CREATE TABLE IF NOT EXISTS`
+blocks on tables that already existed on production under a different shape. The
+declaration silently did nothing, the column never landed, and a LATER migration
+referencing it aborted. This is the documented hazard class in this repo, now
+confirmed on production rather than inferred. The repair is additive
+`ADD COLUMN IF NOT EXISTS` ordered before the referencing files — not a
+re-ordering, and not a static-text fix. **A migration's replay safety is a
+property of the database it runs against, not of the migration file.**
+
+### Two closure files were SILENTLY VACUOUS (the most important finding)
+
+`..._function_privilege_closure.sql` and `..._privileged_function_exposure_closure.sql`
+assert privilege hygiene over ~120 functions. **Two of those functions are created
+by no migration in the chain** (`enforce_subscription_checkout_rate_limit()`,
+`enforce_operational_insert_boundary()`). Both `REVOKE ALL ON FUNCTION f()` and
+`has_function_privilege(role, 'f()', 'EXECUTE')` RAISE when `f` is absent — so
+each closure aborted at the first missing name and **checked nothing after it**.
+The file that exists to prove privilege hygiene was proving nothing.
+
+Guarded both statement pairs and assertions on `to_regprocedure()` (65 pairs,
+119 checks). This is not a silent pass: if the function EXISTS and is callable by
+an unapproved role, the assertion still fires. A function that does not exist
+cannot be over-permissive. The two dangling names were **guarded, not created** —
+writing a rate-limiter to satisfy an assertion would fabricate a security control.
+
+### Redundant policies were a SECURITY weakness, not a count mismatch
+
+Four policies exist on production that no migration creates
+(`messages_delete_own_or_admin`, `chat_conversations_select_business`,
+`chat_messages_select_business`, `chat_messages_delete_manager`). PostgreSQL RLS
+policies are **PERMISSIVE — they OR together**, so a duplicate does not shadow the
+intended rule; it makes the effective rule the **LOOSER of the two**.
+`messages_delete_own_or_admin` omits the `can_access_channel()` requirement, so a
+sender could still delete inside a channel they can no longer access. Each is
+dropped explicitly. Verified after: exactly one policy per command, `anon` holds
+NO grants (`permission denied`), so the `{public}` policy scope is inert.
+
+### Other replay classes
+
+- **Return-type changes:** `CREATE OR REPLACE FUNCTION` cannot change a return
+  type. PostgreSQL names the exact drop in its own HINT — use that signature
+  verbatim rather than reconstructing it.
+- **88 bare `GRANT/REVOKE ... ON FUNCTION public.<name>`** were ambiguous once
+  overloads existed. Fixed with a loop over `pg_proc` applying the privilege to
+  EVERY overload — the statement's intent is "this function", i.e. all overloads.
+  Pinning one signature would silently skip the others.
+- **`ON CONFLICT` needs a matching unique constraint**, absent here. Replaced with
+  `INSERT ... SELECT ... WHERE NOT EXISTS`. Subtlety: drop the outer parens on the
+  `VALUES` tuple — `SELECT (a,b,c)` is ONE composite value, not a row.
+
+### CORRECTION discipline: "pre-existing" is a claim that needs the same proof as any other
+
+My own session note recorded the 3 failing unit tests as "pre-existing — they
+reproduce at the session-start commit `04bf7b2`". A clean worktree disproved it:
+`convergencePlan` "strict subset" **PASSES** at `04bf7b2`. All three trace to ONE
+cause — the plan's `reviewed_apply_set` grew 31 → 58 during drift analysis. Only
+the `< 50` governance bound actually regressed.
+
+**A worktree at the exact baseline commit is the only honest way to call something
+pre-existing.** And the bound was deliberately NOT raised to accommodate the
+agent's own plan: it answers "how large a production change may the agent make
+without escalating?", so loosening it is self-serving. Left failing for the owner.
+
+### Verification environment traps (each produced a wrong reading first)
+
+- `check_migration_apply.py` **refuses a DB that already has `businesses`/`staff`**
+  by design. The first run dirtied the DB and every later run reported 407 bogus
+  failures. Recreate the container for each run.
+- The **CI shim must be applied first** or all ~400 migrations fail on
+  `auth` schema / `gen_random_bytes` / `get_current_staff` — environment, not code.
+- `docker exec ... -f /dev/stdin < file` did NOT apply the shim (auth schema
+  absent); `docker cp` then `-f /tmp/file` did. Verify the shim landed before
+  trusting any result.
+- The DB branch must not bind 5432 if a leftover container holds it.
+
+### State
+
+12 commits on `integrate/cl12-into-610`, tree clean. **Push BLOCKED**: the
+GITHUB_TOKEN is dead (40-char classic PAT, `HTTP 401` on `/user`, `ls-remote`
+prompts for a password). Approval **STALE** by design — the plan must be
+regenerated (my 2 new repair files are not in it), re-reviewed and re-approved by
+the owner. No production change; production freeze intact; advertising still NO-GO.
