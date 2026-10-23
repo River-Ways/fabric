@@ -10,6 +10,19 @@ set -u
 cd "$(dirname "$0")/.."
 
 PASS=0; FAIL=0
+
+# These verifiers read SUPABASE_URL *or* VITE_SUPABASE_URL
+# (see verify_production_contract.py) and take the key from a fallback chain
+# (SUPABASE_SERVICE_ROLE_KEY / SUPABASE_KEY / SUPABASE_ANON_KEY /
+# VITE_SUPABASE_ANON_KEY). Clear the whole family first: each probe below sets
+# only SUPABASE_URL for its child, so on a machine that has any of the others
+# exported the "offline fixture" probes silently fell through to a LIVE host.
+# Measured before this guard: the suite hung for 3m20s and failed the unit gate
+# with a 180s timeout; with a clean environment it passes in under a second.
+# CI has these unset, which is why the gate was green there while being
+# environment-dependent for everyone else.
+unset SUPABASE_URL VITE_SUPABASE_URL SUPABASE_KEY SUPABASE_ANON_KEY \
+      VITE_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY 2>/dev/null || true
 ok()  { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 
