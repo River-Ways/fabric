@@ -7600,3 +7600,34 @@ statements, so `authenticated` has `SELECT` on almost nothing and a test that re
 table as `authenticated` fails with `permission denied for table accounts`. That is a
 replica artifact, not production drift — do not report a missing grant without a dump
 that carries privileges.
+
+## Production is PostgreSQL 17, so a PG15 rehearsal is not the certification run (2026-10-24)
+
+Every CI database job runs `postgres:15`, but production reports 17.6. A PG15 pass is
+evidence for PG15 only. Rebuilding the same evidence on `postgres:17` is cheap and
+found no divergence here — 497/497 migrations apply, all 33 CI suites pass, and the
+32-migration reviewed set still recovers all recorded drift on a production-equivalent
+database — but the certification package must cite the 17 run, not the 15 one.
+
+Run the suite **inside** the container (`docker exec <c> psql -U postgres -d <db>`)
+rather than over a published host port. Connections to `localhost:<port>` in this
+sandbox do not reliably reach the container you started: a `postgres:17` container
+reporting 0 tables from inside answered as PostgreSQL 15.19 with 549 tables over
+`localhost`, which silently runs the suite against the wrong database and produces a
+confident, meaningless result. The container's own `psql` has no such ambiguity.
+
+## A `--no-privileges` replica cannot answer any ACL question; a CI-faithful build can (2026-10-24)
+
+The production-shape replica carried zero `GRANT` statements, so `authenticated` could
+read nothing and a test reading `accounts` failed with `permission denied` — an artifact,
+not drift. A CI-faithful build (shim + all migrations) carries 2072 `GRANT`s and shows
+the intended posture, which is worth asserting explicitly:
+
+- `authenticated` has `SELECT` on `accounts`, `businesses`, `business_entitlements`,
+  `invoices`, `journal_entries`, `payments`; `anon` has none of them.
+- `settle_verified_paystack_payment` is executable by **neither** `anon` nor
+  `authenticated` — only `service_role`, as its header claims.
+
+Rehearse backup and restore too: `pg_dump`/restore of the converged database preserved
+549 tables, 792 functions, 1092 policies, 308 triggers, 1382 indexes and 19 roles
+exactly, so a rollback path exists that does not depend on re-running migrations.
