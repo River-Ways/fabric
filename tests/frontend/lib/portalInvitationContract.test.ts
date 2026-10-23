@@ -49,7 +49,7 @@ describe('canonical portal invitation contract', () => {
 
   it('pins the frontend origin to the email service default (runtime APP_URL remains an ops gate)', () => {
     const uiOrigin = portal.match(/const PORTAL_APP_ORIGIN = '([^']+)'/)?.[1]
-    const serviceDefault = sender.match(/Deno\\.env\\.get\\('APP_URL'\\)\\|\\|'([^']+)'/)?.[1]
+    const serviceDefault = sender.match(/Deno\.env\.get\('APP_URL'\)\|\|'([^']+)'/)?.[1]
     expect(uiOrigin).toBe('https://app.avenize.com')
     expect(serviceDefault).toBe(uiOrigin)
     expect(sender).toContain("'app.avenize.com'")
