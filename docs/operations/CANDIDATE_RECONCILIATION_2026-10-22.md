@@ -241,3 +241,79 @@ chain it inspects. On a production-faithful baseline they do not, which is
 exactly the shape the rehearsal caught. Converting that INFO line into a checked
 assertion requires a machine-readable record of what the target actually
 contains; that record does not exist in the repository yet.
+
+
+## Live read-only verification, 2026-10-23
+
+Run against production with credentials self-calibrated from the deployed bundle
+(`app.avenize.com` serves `assets/index-CEYPXjZy.js` → `kgsgqvatyleetyquffya.supabase.co`).
+No writes.
+
+### Contract: BROKEN, and it now says so
+
+```
+ok 529 | missing 18 | drift 1 | unknown 10
+edge missing: maxkb-knowledge
+preflight failed: export-business-data
+RESULT: CONTRACT BROKEN
+```
+
+The 18 missing objects are **all deployment drift** — 17 functions and 1 table,
+every one of them defined in a committed migration and repaired by the reviewed
+convergence set:
+
+| missing | defined in |
+| --- | --- |
+| `comment_attachments` (table) | `20260825180000_live_gaps_repair.sql` |
+| `get_public_booking_availability`, `get_public_booking_context` | `zz…_public_booking_tenant_isolation.sql` |
+| `can_export_business_data`, `can_export_scoped_data` | export closure |
+| `settle_verified_paystack_payment`, `settle_verified_paddle_subscription` | atomic settlement |
+| `account_deletion_cron_authorized`, `apply_verified_paddle_lifecycle` | account deletion closure |
+| `demand_funnel`, `my_security_events`, `record_announcement_view`, `record_business_capture`, `reconcile_email_campaign`, `post_goods_receipt`, `save_draft_purchase_order`, `staff_hr_sensitive`, `deactivate_org_unit` | respective closures |
+
+This is the same set the convergence plan repairs, which is why the plan being
+stale matters: the repairs are correct, they simply have not been applied.
+
+One signature drift: `save_meeting_decision` — manifest wants 4 args
+(`p_meeting_id, p_decision_text, p_rationale, p_status`), live has 3
+(`p_decision_text, p_meeting_id, p_rationale`). This is CL-46, and the reviewed
+set contains its closure.
+
+The 10 unclassified objects are the edge functions plus anything the publishable
+key cannot reach. The probe reports them rather than ignoring them, which is the
+fix from this session: previously they were excluded from the verdict and this
+run would have printed `CONTRACT HOLDS` while 18 objects were absent.
+
+### Public site: coherent
+
+| route | status |
+| --- | --- |
+| `/`, `/pricing`, `/features/crm`, `/privacy`, `/terms`, `/login`, `/signup` | 200 |
+| `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/security.txt` | 200 |
+| `/about` | 404 — route does not exist; not a broken link (no sitemap entry) |
+
+**50 of 50 sitemap URLs return 200** (all checked, not sampled). No orphaned or
+dead public routes found.
+
+### Authentication: live and correct
+
+App-host routes all 200 (`/`, `/login`, `/signup`, `/auth/callback`, `/app`,
+`/onboarding`). OAuth initiate verified end to end at the provider boundary:
+
+```
+GET /auth/v1/authorize?provider=google&redirect_to=https://app.avenize.com/auth/callback
+→ 302 https://accounts.google.com/o/oauth2/v2/auth?...&state=7b6731fe-…
+```
+
+The provider is enabled, the redirect targets the canonical app host, and a PKCE
+`state` is issued. `resolveAuthRedirectOrigin` (src/lib/productionDomain.ts)
+returns the runtime origin first so the code verifier stays readable on the
+origin that started the flow — the documented cause of "PKCE code verifier not
+found in storage" is structurally avoided. Completing a real authenticated round
+trip still needs an interactive browser session and a test identity.
+
+### CI: still an allocation failure, not a code signal
+
+Sampled runs report `runner_id: null` with the job never executing. That is
+failure **before** runner allocation, so it cannot distinguish a passing test
+from a failing one. All code evidence in this document is local, not CI.
