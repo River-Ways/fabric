@@ -8,7 +8,7 @@ copy and experience checklist, not a production readiness claim.
   Obsidian. Use the real `/logo.svg` or React `AvenizeMark`, never a standalone
   letter `A`, a connected-A redesign or old blue stacked mark.
 - Obsidian `#0B0F0D`; Electric Lime `#D9F319`; Mist `#F5F5F0`.
-- Typeface: self-hosted Hanken Grotesk Variable. Bright lime belongs on dark
+- Typeface: self-hosted Hanken Grotesk Variable. Static public HTML copies the pinned Latin WOFF2 from the installed Fontsource package to `dist/fonts/` on build and uses a matching CSS `@font-face`; avoid a remote CDN. Bright lime belongs on dark
   hero/identity surfaces, not as small text on a white functional workspace.
 - Reduce animated decoration when `prefers-reduced-motion: reduce`.
 
