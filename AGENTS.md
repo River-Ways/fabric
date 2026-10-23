@@ -6556,3 +6556,123 @@ reachable from the UI (both callers pass their own id) and the **anon** path is
 closed, but it is a real cross-user write. Fixing it means redeclaring the
 atomic XP/streak/level logic, which should not happen inside a pre-ads freeze
 without the owner of that function reviewing it.
+
+## Session 65 (2026-10-23): Residual writers closed, and a P0 in time tracking
+
+Continuing the Gauzy-benchmark closeout on `fix/rpc-authorization-gate-and-writer-closure`
+(PR #601). The reviewer's challenge was specific and correct in spirit: the XP
+cross-user write had been recorded as fixed without reading the resolved
+function bodies. Re-verified here by reading `pg_proc.prosrc` and by executing.
+
+### The reviewer's challenge, closed with evidence (not a log line)
+
+All five overloads — `update_streak`, `update_user_streak`,
+`award_xp_with_streak`, and both `update_user_engagement` arities — carry a
+real guard, not a mention of `auth.uid()`:
+
+    if auth.uid() is null or p_user_id is distinct from auth.uid() then
+      raise exception 'Not authorized';
+
+Executed as `authenticated` with an attacker JWT: awarding 9999 XP to another
+user raises `Not authorized` at `award_xp_with_streak ... line 20 at RAISE`;
+the victim's `user_xp` row count stays **0**; `update_user_streak` on the
+victim raises at line 7; `anon` gets `permission denied for function`. Reading
+the body is what distinguishes a guard from a substring.
+
+### Residual writers — five, each read at source before choosing a remedy
+
+`advance_migration` was **guarded** (SECURITY DEFINER, browser-called from
+`MigrationPipeline.tsx`, resolved its row by primary key with no ownership test;
+`migration_jobs`' RLS policy is not in the path because SECURITY DEFINER
+bypasses it). Four were **revoked**:
+
+- `send_notification(...)` — inserted a notification for an arbitrary
+  `p_user_id`, so any authenticated user could push a phishing-shaped row into
+  anyone's bell. No browser caller; internal callers are themselves SECURITY
+  DEFINER. Verified `broadcast_notification` still reaches it.
+- `update_account_balances`, `update_sso_session` — no caller of any kind.
+- `bootstrap_business(4-arg)` — legacy `p_password_hash` overload; the live
+  3-arg form the app uses stays callable.
+
+Probe now reports GUARDED / REVOKED / NO-GUARD and fails only on NO-GUARD:
+**12 overloads, 0 NO-GUARD.**
+
+### P0 — both time-tracking write paths were dead
+
+    start_time_tracking('live timer', null, null)
+      ERROR: null value in column "start_time" ... violates not-null constraint
+    add_manual_time_entry('manual', now() - interval '1 hour', now(), true, '{}')
+      ERROR: null value in column "date" ... violates not-null constraint
+
+Not one row could be written. The live timer could never start, manual time
+could never be recorded, no timesheet could accumulate an entry, and
+`stop_time_tracking()` returned 0 because there was nothing to stop. **The four
+existing timesheet suites all passed**, because they insert into `time_entries`
+directly rather than through the RPCs the UI calls. A green suite proved the
+table, not the feature.
+
+Three NOT NULL columns were unpopulated: `start_time` (NOT NULL since 018), and
+`date` + `hours` (added NOT NULL by `20261008200500`, which applied NOT NULL
+only because it found zero NULL rows — true only because the table was empty).
+
+Populated rather than relaxed: `start_time` is the entry's start, `date` is that
+start's UTC day, `hours` is the worked duration. Nullable columns would permit
+time entries with no start time — the thing the constraint exists to prevent.
+
+### Two mistakes made here, both caught by executing rather than reading
+
+1. **The first index was over-broad.** Keyed on `status = 'active'` alone it
+   rejected a legitimate *finished* entry that `48_timesheet_lock_closure.sql`
+   builds deliberately. A running timer is precisely `status='active' AND
+   end_time IS NULL`; narrowed to that. The narrow predicate still closes the
+   race, because both racing inserts write `end_time = NULL`. Suite 51 now
+   asserts both directions.
+2. **`ilike '%date%'` also matches "update".** The idempotency guard therefore
+   matched any body containing `updated_at`, so the repair reported "left alone"
+   and did nothing while appearing idempotent. Switched to word-boundary regex
+   (`~ '\mdate\M'`). Same failure class as the earlier
+   `pg_get_function_identity_arguments` bug: a matcher that cannot distinguish
+   its target from a substring.
+
+Also restored `award_xp_with_streak`'s pre-existing bare `raise` — adding
+`errcode = 42501` had made an authorization failure indistinguishable from a
+domain error at the call site.
+
+### A pre-existing suite was over-broad, and it was right to fail
+
+`49_anon_writer_closure.sql` matched by **name only**. `bootstrap_business` has
+a live 3-arg form and a dead 4-arg form; requiring the dead one to stay
+executable would keep a dead writer reachable — the opposite of the suite's
+purpose. Now signature-precise, and its declared-but-unused `v_app_fns` is
+actually consulted. Both negative controls still fire.
+
+### Verified
+
+- Fresh PostgreSQL 17: **475/475 migrations apply cleanly** (472 before; +3).
+- Writer repair applied 3× consecutively — same notices, `left alone` on
+  re-apply (idempotent).
+- End-to-end as `authenticated`: timer starts → 1 active; second start → still
+  1; stop returns real minutes → 0 open; manual 90-minute entry writes
+  `hours = 1.50`; 0 rows missing a NOT NULL column; `anon` denied.
+- `tests/database/51_time_entry_writer_repair.sql` — PASS.
+  **NEGATIVE CONTROL: with the original bodies restored it fails with the exact
+  production error.**
+- Suites 48 / 49 / 50 / 51 — all PASS.
+- `scripts/verify-local-ci.sh --all` → **66 PASS / 0 FAIL / 0 BLOCKED**, exit 0.
+- Governance **100% (10/10), RELEASE APPROVED, P0–P4 = 0**.
+- tsc 0; vitest 1372/1372 (147 files); contract manifest deterministic (1210
+  objects).
+
+### Blocker (owner action)
+
+`GITHUB_TOKEN` returns **401** on `api.github.com/user` (retried twice; a
+`git ls-remote` also fell through to a password prompt). The work is committed
+locally — 14 commits ahead of `origin/main`, working tree clean — but **PR #601
+could not be updated**. Needs a refreshed token.
+
+### Not claimed
+
+No production deployment. All three migrations are unapplied to the live
+database, and the live database may differ from the rehearsal chain, so every
+claim above is against the chain, not production. No Gauzy source was copied
+(AGPL-3.0 — concepts only); this session added no dependency.
