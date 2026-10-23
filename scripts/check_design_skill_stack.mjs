@@ -19,6 +19,10 @@ const requiredFiles = [
   'public/logo.svg',
   'public/brand/avenize-mark.svg',
   'public/brand/avenize-mark-mono.svg',
+  'public/brand/avenize-maskable.svg',
+  'public/apple-touch-icon.png',
+  'public/icons/icon-192.png',
+  'public/icons/icon-512.png',
 ]
 
 for (const file of requiredFiles) {
@@ -53,11 +57,20 @@ const brandMark = read('src/components/AvenizeMark.tsx')
 const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const markPaths = [...read('public/brand/avenize-mark.svg').matchAll(/<path d="([^"]+)"/g)].map(m => m[1])
+const pngSize = (file, expected) => {
+  const buf = fs.readFileSync(path.join(root, file))
+  return buf.length >= 24 && buf.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
+    && buf.readUInt32BE(16) === expected && buf.readUInt32BE(20) === expected
+}
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
+  ['neon-lime Obsidian mark tokens', brandConstitution.includes('--av-mark-obsidian: #0B0F0D') && brandConstitution.includes('--av-mark-lime: #D9F319')],
+  ['web mark supports brand/inverse/mono variants', brandMark.includes("variant?: 'brand' | 'inverse' | 'mono'")],
+  ['React and SVG paths use same four-panel geometry', markPaths.length === 4 && markPaths.every(p => brandMark.includes(p))],
+  ['tile SVG uses Obsidian and lime', brandAsset.includes('#0B0F0D') && brandAsset.includes('#D9F319') && !brandAsset.includes('#086CFF')],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['Apple touch icon is a real 180x180 PNG', pngSize('public/apple-touch-icon.png', 180)],
+  ['PWA icons are real PNGs', pngSize('public/icons/icon-192.png', 192) && pngSize('public/icons/icon-512.png', 512)],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -104,10 +117,11 @@ if (!loginSemantics) failures.push('login-semantics')
 const indexHtml = read('index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
-  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
+  ['Apple touch icon matches raster asset', indexHtml.includes('sizes="180x180" href="/apple-touch-icon.png"')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
-  ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
+  ['PWA theme uses Obsidian', manifestJson.includes('"theme_color": "#0B0F0D"')],
+  ['PWA icon points to real 192 and 512 PNGs', manifestJson.includes('/icons/icon-192.png') && manifestJson.includes('/icons/icon-512.png')],
+  ['PWA maskable icon uses separate safe-zone SVG', manifestJson.includes('/brand/avenize-maskable.svg')],
 ]
 for (const [name, ok] of metadataChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' metadata: ' + name)
