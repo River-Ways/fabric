@@ -467,6 +467,10 @@ esac
 # Both positive and adversarial fixtures run without live credentials.
 out=$(python3 tests/test_strict_tenant_rpc_closure.py 2>&1); rc=$?
 expect_code "strict tenant authorization and 8 SQL RPC revokes" 0 "$rc"
+# The live database has an authenticated-only log_security_event writer.
+# A storage bootstrap alone cannot restore pre-auth failed-login events.
+out=$(python3 tests/test_auth_audit_convergence_guard.py 2>&1); rc=$?
+expect_code "secure anonymous audit writer closure" 0 "$rc"
 if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
 
 echo
