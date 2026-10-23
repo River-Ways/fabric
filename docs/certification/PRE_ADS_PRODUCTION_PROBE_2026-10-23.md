@@ -417,6 +417,56 @@ Fixed in section B2 of the closure migration, with a regression assertion in
 `tests/database/52_tenant_guard_injection_scope.sql` GROUP 6 that fails when the
 function is re-guarded by hand.
 
+## Non-charge payment verification, and what blocks the full rehearsal
+
+The real-money charge must be the last test, so the payment path was verified
+without charging anyone. The strongest evidence is the existing end-to-end suite,
+which drives the real service-role path — settlement, then the sync trigger, then
+entitlement — rather than calling the pieces separately, because the defects it
+was written for lived in the seams between them:
+
+```
+tests/database/47_verified_payment_entitlement_journey.sql
+  PASS: verified payment settles, activates entitlement, and replays idempotently
+
+tests/database/07_paystack_atomic_settlement.sql
+  ATOMIC PAYSTACK SETTLEMENT LOCAL TEST PASS
+  ATOMIC FAILURE ROLLBACK LOCAL TEST PASS
+  CONFLICTING ACCOUNTING REPLAY TEST PASS
+```
+
+Together these cover the Phase 4 non-charge requirements: settlement RPCs exist
+with correct privileges, duplicate delivery is idempotent, a failed settlement
+does not activate entitlements, a successful settlement activates exactly one
+entitlement, and ledger and audit rows reconcile. All pass on the candidate.
+
+### The rehearsal cannot be run faithfully in this environment
+
+The plan is to rehearse the exact migration on an isolated, production-equivalent
+database. That is not possible here, and the reason should be stated rather than
+worked around.
+
+Production's schema was captured read-only (`pg_dump --schema-only`, 537 tables,
+655 functions). Replaying it needs four external schemas the sandbox lacks:
+
+| Schema | Used for | Available here |
+|---|---|---|
+| `extensions` (PostGIS) | `geography`, `st_distance`, `st_setsrid`, `st_makepoint` on location columns and distance checks | **no** — `postgis` is not in `pg_available_extensions` |
+| `vault` | `vault.decrypted_secrets` for the reconciliation cron secret | no |
+| `storage` | `storage.buckets` in a bucket-health function | no |
+| `auth` | `auth.uid()`, `auth.users`, `auth.jwt` (584 and 79 references) | shimmed |
+
+PostGIS is load-bearing: `field_visits.customer_location` is
+`extensions.geography(Point,4326)` and several functions call `st_distance`. A
+rehearsal database without PostGIS cannot accept production's DDL, and stubbing
+PostGIS would change the behaviour under test.
+
+So the rehearsal is genuinely blocked on the environment, not on the repository,
+and it must be run where PostGIS is present — a Supabase branch database, or a
+local Postgres with PostGIS installed. Until then the migration plan is
+**unrehearsed against production's real shape**, and that is a NO-GO condition for
+Controlled Action 3.
+
 ## Verification performed
 
 - Chain build: `applied=495 failed=0`.
