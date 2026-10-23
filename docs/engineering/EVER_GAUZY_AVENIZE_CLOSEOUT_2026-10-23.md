@@ -58,6 +58,7 @@ Each was reproduced against a real database before being called a defect.
 
 | D9 | **Five more anon-reachable writers**, invisible until D1's fix was completed. The scanner keyed definitions by BARE NAME, so only the last overload of a name was audited, and `UNVERIFIED` did not block — so with a supplied-but-unreachable DB URL every finding went advisory and the gate still printed "no blocking". `psycopg2` was missing, which is what made it unreachable. | Gate after installing the driver: **5 blocking, exit 1** — `bootstrap_business` (creates a business + owner + staff row from caller-supplied `password_hash`), `rsvp_event`, `award_xp_with_streak`, `update_user_engagement`, `record_decision_learning` |
 | D8 | **#601's own closure file broke a fail-closed boundary #594 had just established.** Its trailing `GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role` re-granted `platform_ops()` / `riverways_platform_analytics()`, whose `is_platform_admin()` / `is_riverways_admin()` guards need a JWT and can therefore never authorize `service_role`. The file sorts after every other `zzz` migration, so the blanket silently won. | Suite 39 on the merged tree: `service_role must not hold EXECUTE on platform_ops()` — **green on both branches alone** |
+| D8b | **The first fix for D8 was itself a defect.** It replaced the blanket grant with an assertion that `service_role` holds no EXECUTE on those two functions. On this branch that migration does not exist, so the branch never revoked the grant and the assertion failed its own apply: `Applied 471/472`. | `check_migration_apply.py` on the branch DB after the first fix |
 
 D7 is listed deliberately. It was found by the fresh-chain gate, not by review.
 D8 and D9 are listed for the same reason: D8 was found by the **merge**, and D9
@@ -129,7 +130,7 @@ tests/database/46_timesheet_approval_lock.sql                             (D4)
 tests/database/47_output_column_shadow.sql                                (D5, D7)
 tests/database/48_timesheet_lock_closure.sql                              (F1, F2)
 tests/database/49_anon_writer_closure.sql                                 (D9)
-scripts/verify-local-ci.sh                                                (wire 3 suites)
+scripts/verify-local-ci.sh                                                (wire suites 48/49; driver check)
 supabase/contract/production_contract.json                                (regenerated)
 ```
 
@@ -141,7 +142,8 @@ Branch alone (`fix/rpc-authorization-gate-and-writer-closure`):
 
 | Gate | Result |
 |---|---|
-| Migrations, fresh `postgres:15` | **471/471 clean** |
+| Migrations, fresh `postgres:15` | **472/472 clean** |
+| `verify-local-ci.sh --all` | **64 PASS / 0 FAIL / 0 BLOCKED**, exit 0 |
 | TypeScript | 0 |
 | DB/RLS/security suites | 45, 46, 47, 48, 49 + the RLS/tenant/offboard set — **all pass** |
 | `rpc authorization` | 0 blocking, exit 0 (was 5 blocking) |
@@ -158,6 +160,14 @@ specs failed in 2ms with `Host system is missing dependencies to run browsers`
 while chromium passed. After `playwright install-deps webkit` the WebKit project
 passes (42 passed / 34 skipped) and the gate goes green. Recorded because "the
 UX gate failed" would otherwise read as a regression.
+
+The local route itself was repaired while doing this. It reported
+`rpc authorization — 87 blocking` when `psycopg2` was absent: the gate is
+correct (it fails closed, and an `UNVERIFIED` finding is *meant* to block), but
+the route could not tell "one prerequisite is missing" from "87 security
+failures". It now checks for the driver and reports BLOCKED with the install
+command, the same way it already handles deno. CI installs `psycopg2-binary`
+(`schema-drift.yml`); only the local route could mislead this way.
 
 `edge functions` **PASS** (21 passed / 0 failed) with deno 2.9.8 — installed
 into the gitignored `.artifacts/deno/bin`, which `verify-local-ci.sh` already
@@ -208,31 +218,38 @@ plainly because the distinction matters:
 |---|---|
 | Employee | Can actually submit a week. Cannot silently reset their own approved timesheet. Sees the waiting state instead of an action that would be refused. |
 | Manager | Approval is meaningful — the basis is frozen and the edit history is recorded. Approve/Reject gating now matches the server. |
-| Owner/Admin | 23 unauthenticated write paths closed. The authorization gate audits 100% of `SECURITY DEFINER` functions instead of 57%. |
-| Platform | The gate that failed to see this class now sees it, and a second gate covers the shadow class. |
+| Owner/Admin | 23 unauthenticated write paths closed (the 23 from D2, with D9's five closed as the gate was completed). The authorization gate keys by full signature, so every overload is evaluated — it previously saw 312 of the database's 547 `SECURITY DEFINER` functions, because it read only the function header and audited one overload per name. |
+| Platform | The gate that failed to see this class now sees it, and a second gate covers the shadow class. The local route no longer reports a missing driver as 87 security failures. |
 
 ## 9. Deferred until after ads certification
 
 - **`is_billed` has no consumer yet.** Payroll does not read timesheets
   (`grep` over the payroll migrations shows no read). The guard exists before
   the consumer, which is the correct order.
-- **Gauzy `ApprovalPolicy`** — route approvals by amount and scope rather than a
-  single manager.
+- **Gauzy `ApprovalPolicy`** — NOT deferred, because there is nothing to defer.
+  Checked at source (§1): the entity is a per-tenant catalog of approval
+  *types* (`name`, `description`, `approvalType`) with no amount or scope field.
+  Avenize already routes by amount via `business_approval_config` +
+  `is_approval_required` (auto-approve-below floor, per-category overrides,
+  sole-proprietor bypass), so Avenize is the more capable of the two. Listed
+  here rather than dropped so the earlier incorrect claim cannot resurface.
 - **Gauzy `EmployeeSetting`** — typed key/value per tenant instead of flat
-  columns.
+  columns. Studied; genuinely absent from Avenize, but no defect found this
+  session needed it, so it is deferred on value rather than on risk.
 - **Removal of the deprecated `intelligence_*` trio** — stamped DEPRECATED by
   migration 085 in favour of the 063 family. Repaired rather than deleted
   because the standing intent is one further release of callability.
 - **The `authenticated` member acting cross-tenant class** — separate from the
   anon-reachability closed here, and not claimed as fixed.
-- **~50 advisory findings** from the authorization gate: writers that require a
+- **93 advisory findings** from the authorization gate: writers that require a
   session and hold no in-body authorization expression. Listed for review, not
-  silently accepted.
+  silently accepted. The count is advisory-only; the gate reports **0 blocking**
+  on both this branch and the merged tree.
 
 ## 10. Remaining blockers requiring external action
 
 1. **Live database apply.** Verified on a fresh `postgres:15` —
-   **471/471 on this branch** and **500/500 on the #594+#601 combined tree** —
+   **472/472 on this branch** and **500/500 on the #594+#601 combined tree** —
    but production convergence still needs `SUPABASE_DB_URL`. Until then the live
    database does not carry these repairs.
 2. **Edge function deployment** — 11 of 12 functions and the provider secrets
@@ -250,8 +267,8 @@ plainly because the distinction matters:
 
 | Gate | Result |
 |---|---|
-| Migrations, fresh `postgres:15` | **500/500 applied cleanly** (471/471 on this branch alone) |
-| `scripts/verify-local-ci.sh --all` | **31 PASS / 0 FAIL / 0 BLOCKED** |
+| Migrations, fresh `postgres:15` | **500/500 applied cleanly** (472/472 on this branch alone) |
+| `scripts/verify-local-ci.sh --all` | **31 PASS / 0 FAIL / 0 BLOCKED**, exit 0 (64 PASS on this branch) |
 | DB/RLS/security suites | **66 passed / 0 failed / 4 skipped** |
 | `npx tsc -b --noEmit` | 0 errors |
 | `vitest run` | **1659/1659** (189 files) |
@@ -275,9 +292,28 @@ ever reach the unauthorized branch. #594's suite 39 asserts `service_role` does
 NOT hold EXECUTE on either; the closure file sorts after every other `zzz`
 migration, so the blanket silently won. Observed as
 `service_role must not hold EXECUTE on platform_ops()` on the merged tree —
-**green on both branches individually**. Replaced with an assertion that fails
-closed if the grant returns (negative-tested). This is the concrete value of the
-#594-vs-#601 reconciliation: a per-branch green would have shipped it.
+**green on both branches individually**.
+
+The fix is the **removal** of the grant. Every revoke in that file names
+`FROM PUBLIC, anon`; nothing in it touches `service_role`, and 998's blanket
+grant names `authenticated` only, so `service_role`'s EXECUTE survived the file
+untouched. The re-grant protected nothing and only widened the surface. Not
+granting is the whole fix.
+
+**D8b — the first attempt at D8 was itself a defect, and only the branch DB
+caught it.** The first fix replaced the blanket with an assertion that
+`service_role` holds no EXECUTE on those two functions. That invariant belongs
+to the migration which *defines* them (#594's `20261020120000`), and this branch
+does not contain it — so the branch never revoked the grant, and the assertion
+failed its own apply with `Applied 471/472`. A guard is only meaningful in the
+file that owns the thing it guards; asserting the absence of a revoke this file
+never performs is a false negative on any chain without that migration. Removed
+it, kept the self-contained `anon` assertion (that one is about a revoke this
+file *does* perform), and re-verified: **472/472** on the branch.
+
+That sequence is the concrete value of the #594-vs-#601 reconciliation: the
+merge found a defect neither branch could show, and the branch DB then caught a
+bad fix for it.
 
 **Paid-ads certification: NOT certified.** Certification is not a property of
 this branch. It requires the live apply, the edge deploys and the production
