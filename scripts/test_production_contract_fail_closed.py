@@ -46,6 +46,11 @@ class LegacyRunnerRetirementTests(unittest.TestCase):
         self.assertIn("retired", result.stderr.lower())
         self.assertIn("will not apply migrations", result.stderr.lower())
 
+    def test_edge_deploy_pipeline_preserves_cli_failure(self):
+        source = (ROOT / "scripts" / "deploy_edge_functions.sh").read_text()
+        self.assertIn("set -o pipefail", source)
+        self.assertIn('supabase functions deploy "$fn"', source)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
