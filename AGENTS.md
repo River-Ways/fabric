@@ -7244,3 +7244,57 @@ When taking one side of a conflict in a long narrative document, re-read the oth
 side's sections for references that break: taking origin's reconciliation document
 wholesale dropped the catalog section that the newly appended part referred to as
 "Part 2".
+
+## Session (2026-10-22): Rehearsing privilege-sensitive migrations — a schema-only dump is not production
+
+The most expensive mistake in this session was a rehearsal artifact that looked
+like a production defect, and the fix is a precondition rather than a code change.
+
+`pg_dump` without ACLs (a schema-only dump, or `--no-acl`) emits no `GRANT` or
+`REVOKE` statements. Restoring it leaves every function at the PostgreSQL default:
+`EXECUTE` to `PUBLIC`, which includes `authenticated`. Against production that
+over-granted `authenticated` EXECUTE on **250 functions**.
+
+This matters because migrations in this repository *select functions by privilege*.
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects a membership
+guard into every `SECURITY DEFINER` plpgsql function that `authenticated` can
+execute and that takes `p_business_id`. On the ACL-less replica that predicate
+matched **68** functions; on production it matches **2**. The pass therefore guarded
+payment, invoice and webhook internals that production never exposes, and the
+payment path failed on the replica in a way that does not reproduce in production.
+
+I reported that failure as a production defect. It was not. **Always verify replica
+privilege parity before trusting a rehearsal result.** `scripts/verify_replica_privilege_parity.py`
+compares `authenticated` EXECUTE across every `public` function between production
+and a replica, and can assert that a caller-supplied selection predicate returns the
+same signatures on both:
+
+```
+python3 scripts/verify_replica_privilege_parity.py \
+  --production "$SUPABASE_DB_URL" --replica "$REPLICA_DB_URL" \
+  --predicate-file supabase/contract/tenant_guard_injection_predicate.sql
+```
+
+It exits non-zero when the replica over- or under-grants, or when the predicate
+selects a different set. Prefer `pg_dump -Fc` plus `pg_restore` (which carry ACLs);
+when that is unavailable, generate `GRANT`/`REVOKE` from `pg_proc.proacl` via
+`has_function_privilege` and apply them, as the faithful replica did.
+
+Two related traps found the same day:
+
+- **A test that cannot parse asserts nothing.** `tests/database/32_tenant_rpc_authorization.sql`
+  used a lone `$` as its dollar-quote delimiter, so the file failed at parse time and
+  all 26 negative controls silently did not run. A negative control that never
+  executes looks exactly like a passing one. Confirm the assertion count, not the
+  exit code.
+- **Stale plan pins are a feature.** Editing a reviewed migration changes its
+  `migration_sha256` in `supabase/contract/convergence_plan.approved.json`.
+  `validate_convergence_plan.py` then exits **8** and `apply_convergence_plan.sh`
+  refuses to run. Do not regenerate the pin yourself to make the guard green — that
+  is the owner's re-approval, and silently re-pinning defeats the review.
+
+Also: `tests/database/` files run under plain `psql -f`, which is *not* wrapped in a
+single transaction, whereas the apply path uses `--single-transaction`. A file with
+an in-file `COMMIT` followed by a failable statement breaks that invariant —
+`scripts/check_apply_atomicity.py` detects it and is wired into
+`scripts/test_convergence_guards.sh`.
