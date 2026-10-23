@@ -97,6 +97,66 @@ SECURITY_REPAIR_MIGRATIONS = (
     # migration 998's blanket grant, and this table holds pre-auth failed-login
     # addresses.
     "zzzb_security_audit_log_bootstrap.sql",
+    # Entitlement-access repair, and a good example of why this list must be
+    # maintained by hand. Production carries a trigger the release candidate
+    # never attached:
+    #
+    #     on_business_created_defaults -> public.handle_new_business_defaults()
+    #
+    # which seeds business_entitlements, business_branding and a default 7.5%
+    # Nigeria VAT row when a business is created. Measured with
+    # scripts/probe_production_only_trigger_behavior.sql: production seeds
+    # 1/1/1, the candidate 0/0/0.
+    #
+    # No drift report can see this. The drift probe asks what the candidate
+    # declares and production lacks; here production has MORE than the
+    # candidate, so nothing is reported missing, and a plan built only from
+    # drift would apply cleanly and still leave every new customer without an
+    # entitlement row. get_effective_business_entitlement then returns
+    # {"authorized": false}, useToolAccess sets hasAccess false, and the
+    # customer is denied core navigation before reaching checkout.
+    #
+    # This file also repairs two dead functions the same investigation exposed:
+    # avenize_post_journal_entry selects a non-existent user_id from
+    # get_current_staff() (production raises on every call), and
+    # avenize_post_invoice_to_ledger assigns a whole row to a uuid and reads an
+    # absent invoices.issued_at column. Both repairs are idempotent and guarded
+    # on the signatures actually present.
+    #
+    # Idempotent on production: it re-creates a trigger production already has,
+    # inserts only absent default rows, and never modifies an existing plan.
+    "20261024000000_restore_production_only_trigger_behaviors.sql",
+    # The arbiter the Paystack settlement RPC needs, and the most direct
+    # illustration of the failure mode this list exists to prevent.
+    #
+    # 20261021001500_paystack_atomic_settlement.sql IS in the reviewed set. It
+    # installs settle_verified_paystack_payment, whose statement
+    #
+    #     insert into public.subscription_payments (...) 
+    #     on conflict (provider, provider_payment_id)
+    #       where provider = 'paystack' and provider_payment_id is not null
+    #     do nothing;
+    #
+    # infers a PARTIAL unique index. That index is created only by this companion
+    # file, which the plan did not contain at all. Applying the set without it
+    # installs a settlement function that cannot run: the first real charge
+    # aborts with SQLSTATE 42P10, `there is no unique or exclusion constraint
+    # matching the ON CONFLICT specification`, and retrying the webhook does not
+    # help. Entitlements would never activate, so the certification payment would
+    # fail on the one transaction the whole release is gated on.
+    #
+    # No drift report can see it. The probe compares columns, not indexes, so an
+    # absent index is invisible; the function itself is present and matches, which
+    # is why the set looked internally consistent and hash-verified while being
+    # unrunnable.
+    #
+    # Safe to apply: both indexes are created `if not exists`, and the file's own
+    # preflight (2026-10-21) plus a recheck on the production-shape replica found
+    # no duplicate provider references in either table, so neither index can fail
+    # to build. If duplicates did exist the index build would fail and the apply
+    # would abort, which is the correct fail-closed outcome rather than shipping a
+    # settlement path that cannot run.
+    "20261021000500_paystack_settlement_reference_uniqueness.sql",
 )
 
 

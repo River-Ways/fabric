@@ -7526,3 +7526,77 @@ Check the run's jobs via the API and read `runner_id`/`steps` before investigati
 the code at all. A self-hosted lane that previously succeeded and now sits queued
 with `runner_id=0` is a different fault — an offline runner, or one no longer
 subscribed to the requested labels — not a workflow bug.
+
+## Production has *more* than the candidate, and drift probes are one-directional (2026-10-24)
+
+A catalog comparison found 47 production triggers the candidate does not define. The
+drift reports cannot see any of them: `column_drift_report.json` and
+`verification_report.json` ask "what does the candidate declare that production
+lacks", so an object production has *extra* is invisible, and a plan built only from
+drift will apply cleanly and still lose behaviour.
+
+Two of the 47 carry real behaviour, and a name comparison cannot decide either:
+
+- `on_business_created_defaults -> handle_new_business_defaults` seeds
+  `business_entitlements`, `business_branding` and a default 7.5% Nigeria VAT row on
+  business creation. **Preserve it.** The candidate defines the function verbatim but
+  never attaches it, and neither business-creation RPC seeds the rows itself.
+  Measured: production 1/1/1, candidate 0/0/0. The consequence is a launch blocker
+  before checkout — with no entitlement row `get_effective_business_entitlement`
+  returns `{"authorized": false}` and `useToolAccess` denies core navigation.
+- `post_invoice_to_ledger` has never worked in production: it calls
+  `avenize_post_journal_entry`, which selects `user_id` from `get_current_staff()`,
+  a function that returns only `(id, business_id, role)`. Every invoice-to-`sent`
+  write aborts. **Retire it.** The candidate's replacement 7-arg RPC is attached to
+  nothing and nothing calls it.
+
+Decide a production-only object by probing its *effect* on a production-shaped
+replica (`scripts/probe_production_only_trigger_behavior.sql`), not by reading its
+body or its name.
+
+## The reviewed apply set can omit a companion migration the set itself depends on (2026-10-24)
+
+`20261021001500_paystack_atomic_settlement.sql` is in `reviewed_apply_set` and installs
+`settle_verified_paystack_payment`, whose `insert ... on conflict (provider,
+provider_payment_id) where provider = 'paystack' and provider_payment_id is not null`
+infers a *partial* unique index. That index is created only by
+`20261021000500_paystack_settlement_reference_uniqueness.sql`, which the plan did not
+contain at all — the two files are a named pair and the plan had one.
+
+Applying the set without it installs a settlement function that cannot run: the first
+real charge aborts with SQLSTATE `42P10`, and a webhook retry does not help. Since the
+whole release is gated on one real payment, this was the highest-severity gap found.
+
+The set looked internally consistent and hash-verified while being unrunnable, because
+the drift probe compares columns, not indexes. When adding a migration to
+`SECURITY_REPAIR_MIGRATIONS`, check for a companion file it names or depends on.
+
+## Regenerating the convergence plan locally is not a valid way to update it (2026-10-24)
+
+`plan_migration_convergence.py` reads `verification_report.json`, which is
+**gitignored** because it is a live production probe. Regenerating on a sandbox with a
+stale or absent report produced a 75-migration set against the committed 30. To add a
+migration to the reviewed set, edit `SECURITY_REPAIR_MIGRATIONS` in
+`scripts/validate_convergence_plan.py` **and** insert it into the committed
+`convergence_plan.json`, then re-run `approve_convergence_plan.py`. Never commit a
+wholesale regeneration.
+
+## A stale approval snapshot silently fails 7 guards, and looks like your change (2026-10-24)
+
+At clean HEAD, `bash scripts/test_convergence_guards.sh` reported 34 passed / 7 failed
+and `approve_convergence_plan.py --check` reported `APPROVAL STALE`. The cause predated
+this session: commit `e80c951b` changed
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` without regenerating
+`convergence_plan.approved.json`, so the pinned hash no longer matched.
+
+Before attributing a convergence failure to your own migration, stash your work and run
+the harness at clean HEAD. Fixing the snapshot (add the migration, re-approve) took the
+harness to 41 passed / 0 failed.
+
+## A `--no-privileges` dump cannot prove a grant gap (2026-10-24)
+
+The production-shape replica was built from a `pg_dump` containing zero `GRANT`
+statements, so `authenticated` has `SELECT` on almost nothing and a test that reads a
+table as `authenticated` fails with `permission denied for table accounts`. That is a
+replica artifact, not production drift — do not report a missing grant without a dump
+that carries privileges.

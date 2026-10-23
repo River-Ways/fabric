@@ -413,6 +413,21 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_signup_without_defaults_trigger.sql
 
+      # Preserves the one production-only trigger that carries behaviour, and
+      # proves the customer journey does not break before checkout. Test 53
+      # retires the auth.users defaults trigger after proving it redundant; this
+      # test does the opposite for on_business_created_defaults, because a
+      # missing entitlement row denies a new customer access.
+      - name: Business creation defaults and dead-function repair
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_business_defaults_and_dead_function_repair.sql
+
+      - name: Payment-path ON CONFLICT arbiter inventory
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_payment_arbiter_inventory.sql
+
       - name: Gamification RPC ambiguity (award_xp_with_streak, check_achievements)
         env:
           PGPASSWORD: postgres
