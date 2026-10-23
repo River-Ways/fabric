@@ -3824,91 +3824,707 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 -- REVOKE-only classes (Brain-poisoning vectors + cron fan-outs + admin helpers).
 -- Each guarded by a DO-block so re-application is idempotent even when a name
 -- was never created on a given DB.
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public._ensure_test_auth_user FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public._ensure_test_auth_user FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public._ensure_test_auth_user FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public._ensure_test_auth_user TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.compute_all_business_health FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.compute_all_business_health FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.compute_all_business_health FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.compute_all_business_health TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_contracts_expiring FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_contracts_expiring FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_contracts_expiring FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.detect_contracts_expiring TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_contracts_expiring_all FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_contracts_expiring_all FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_contracts_expiring_all FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.detect_contracts_expiring_all TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_customer_inactive FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_customer_inactive FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_customer_inactive FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.detect_customer_inactive TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_customer_inactive_all FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_customer_inactive_all FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_customer_inactive_all FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.detect_customer_inactive_all TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_payroll_due FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_payroll_due FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_payroll_due FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.detect_payroll_due TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_payroll_due_all FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_payroll_due_all FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.detect_payroll_due_all FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.detect_payroll_due_all TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_business_event FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_business_event FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_business_event FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.emit_business_event TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.evaluate_platform_alerts FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.evaluate_platform_alerts FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.evaluate_platform_alerts FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.evaluate_platform_alerts TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.execute_automation_action FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.execute_automation_action FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.execute_automation_action FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.execute_automation_action TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.grant_business_plan FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.grant_business_plan FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.grant_business_plan FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.grant_business_plan TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_derive_relationships FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_derive_relationships FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_derive_relationships FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.handler_derive_relationships TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_propagate_capture FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_propagate_capture FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_propagate_capture FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.handler_propagate_capture TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_update_entity_freshness FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_update_entity_freshness FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.handler_update_entity_freshness FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.handler_update_entity_freshness TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.process_business_event FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.process_business_event FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.process_business_event FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.process_business_event TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.refresh_all_business_metrics FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.refresh_all_business_metrics FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.refresh_all_business_metrics FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.refresh_all_business_metrics TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.reprocess_failed_automations FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.reprocess_failed_automations FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.reprocess_failed_automations FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.reprocess_failed_automations TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.run_all_recommendation_rules FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.run_all_recommendation_rules FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.run_all_recommendation_rules FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.run_all_recommendation_rules TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.run_due_automations FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.run_due_automations FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.run_due_automations FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.run_due_automations TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.scan_all_business_data_quality FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.scan_all_business_data_quality FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.scan_all_business_data_quality FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.scan_all_business_data_quality TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.seed_ai_roles FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.seed_ai_roles FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.seed_ai_roles FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.seed_ai_roles TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of _ensure_test_auth_user: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = '_ensure_test_auth_user' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of _ensure_test_auth_user: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = '_ensure_test_auth_user' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of _ensure_test_auth_user: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = '_ensure_test_auth_user' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of _ensure_test_auth_user: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = '_ensure_test_auth_user' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of compute_all_business_health: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'compute_all_business_health' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of compute_all_business_health: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'compute_all_business_health' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of compute_all_business_health: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'compute_all_business_health' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of compute_all_business_health: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'compute_all_business_health' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_contracts_expiring_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_contracts_expiring_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_customer_inactive_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_customer_inactive_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of detect_payroll_due_all: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'detect_payroll_due_all' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of emit_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'emit_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of emit_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'emit_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of emit_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'emit_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of emit_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'emit_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of evaluate_platform_alerts: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'evaluate_platform_alerts' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of evaluate_platform_alerts: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'evaluate_platform_alerts' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of evaluate_platform_alerts: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'evaluate_platform_alerts' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of evaluate_platform_alerts: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'evaluate_platform_alerts' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of execute_automation_action: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'execute_automation_action' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of execute_automation_action: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'execute_automation_action' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of execute_automation_action: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'execute_automation_action' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of execute_automation_action: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'execute_automation_action' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of grant_business_plan: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'grant_business_plan' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of grant_business_plan: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'grant_business_plan' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of grant_business_plan: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'grant_business_plan' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of grant_business_plan: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'grant_business_plan' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_derive_relationships: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_derive_relationships' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_derive_relationships: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_derive_relationships' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_derive_relationships: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_derive_relationships' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_derive_relationships: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_derive_relationships' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_propagate_capture: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_propagate_capture' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_propagate_capture: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_propagate_capture' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_propagate_capture: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_propagate_capture' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_propagate_capture: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_propagate_capture' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_update_entity_freshness: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_update_entity_freshness' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_update_entity_freshness: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_update_entity_freshness' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_update_entity_freshness: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_update_entity_freshness' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of handler_update_entity_freshness: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'handler_update_entity_freshness' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of process_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'process_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of process_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'process_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of process_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'process_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of process_business_event: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'process_business_event' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of refresh_all_business_metrics: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'refresh_all_business_metrics' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of refresh_all_business_metrics: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'refresh_all_business_metrics' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of refresh_all_business_metrics: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'refresh_all_business_metrics' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of refresh_all_business_metrics: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'refresh_all_business_metrics' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of reprocess_failed_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'reprocess_failed_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of reprocess_failed_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'reprocess_failed_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of reprocess_failed_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'reprocess_failed_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of reprocess_failed_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'reprocess_failed_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_all_recommendation_rules: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_all_recommendation_rules' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_all_recommendation_rules: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_all_recommendation_rules' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_all_recommendation_rules: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_all_recommendation_rules' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_all_recommendation_rules: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_all_recommendation_rules' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_due_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_due_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_due_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_due_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_due_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_due_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of run_due_automations: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'run_due_automations' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of scan_all_business_data_quality: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'scan_all_business_data_quality' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of scan_all_business_data_quality: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'scan_all_business_data_quality' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of scan_all_business_data_quality: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'scan_all_business_data_quality' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of scan_all_business_data_quality: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'scan_all_business_data_quality' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of seed_ai_roles: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'seed_ai_roles' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of seed_ai_roles: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'seed_ai_roles' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of seed_ai_roles: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'seed_ai_roles' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM anon', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;
+DO $priv$ DECLARE r record; BEGIN
+  -- Every overload of seed_ai_roles: a bare name is ambiguous once more than one
+  -- exists, and the statement's intent covers all of them.
+  FOR r IN SELECT oid::regprocedure AS sig FROM pg_proc
+            WHERE proname = 'seed_ai_roles' AND pronamespace = 'public'::regnamespace LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+EXCEPTION WHEN undefined_function THEN NULL; END $priv$;

@@ -19,18 +19,24 @@
 
 -- ---------- chat_conversations: SELECT ----------
 DROP POLICY IF EXISTS chat_conversations_select ON public.chat_conversations;
+-- Production also carries chat_conversations_select_business, created outside this
+-- chain. Both are permissive, so either one alone grants read; leaving both means
+-- the closure cannot assert a single authoritative SELECT rule. Drop the stray one.
+DROP POLICY IF EXISTS chat_conversations_select_business ON public.chat_conversations;
 CREATE POLICY chat_conversations_select ON public.chat_conversations
   FOR SELECT
   USING (public.is_business_member(business_id));
 
 -- ---------- chat_messages: SELECT + DELETE ----------
 DROP POLICY IF EXISTS chat_messages_select ON public.chat_messages;
+DROP POLICY IF EXISTS chat_messages_select_business ON public.chat_messages;
 CREATE POLICY chat_messages_select ON public.chat_messages
   FOR SELECT
   USING (public.is_business_member(business_id));
 
 -- Destructive: dispatch roles of the conversation's business only.
 DROP POLICY IF EXISTS chat_messages_delete ON public.chat_messages;
+DROP POLICY IF EXISTS chat_messages_delete_manager ON public.chat_messages;
 CREATE POLICY chat_messages_delete ON public.chat_messages
   FOR DELETE
   USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));

@@ -126,6 +126,12 @@ CREATE POLICY messages_update_own ON public.messages
 -- Delete: your own message, or an owner/admin/manager of the channel's business.
 -- `messages` had no DELETE policy at all, so delete was silently a no-op.
 DROP POLICY IF EXISTS "messages_delete" ON public.messages;
+-- Production also carries a redundant DELETE policy created outside this chain.
+-- Policies are permissive (OR'd), so the duplicate makes the effective rule the
+-- LOOSER of the two: it omits the can_access_channel() requirement, so a sender
+-- could still delete inside a channel they can no longer access. Drop it, so the
+-- intended rule is the only one — which is also what the assertion below requires.
+DROP POLICY IF EXISTS "messages_delete_own_or_admin" ON public.messages;
 CREATE POLICY messages_delete ON public.messages
   FOR DELETE
   USING (
