@@ -60,15 +60,38 @@ function setThemeVariables(branding: Branding) {
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null)
-  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { if (mounted) setLoading(false); return }; businessIdRef.current = staff.business_id; setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
+  const { staff } = useAuth(); const [branding, setBranding] = useState<Branding>(DEFAULT_BRANDING); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null); const saveTimeoutRef = useRef<Timeout | null>(null); const businessIdRef = useRef<string | null>(null); const brandingRef = useRef<Branding>(DEFAULT_BRANDING)
+  useEffect(() => { let mounted = true; const loadBranding = async () => { if (!staff?.business_id) { businessIdRef.current = null; if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); brandingRef.current = DEFAULT_BRANDING; if (mounted) { setBranding(DEFAULT_BRANDING); setLoading(false) }; return }; businessIdRef.current = staff.business_id; if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); setLoading(true); try { const { data, error } = await supabase.from('business_branding').select('*').eq('business_id', staff.business_id).maybeSingle(); if (error && !['PGRST116','404','406'].includes(error.code || '')) console.warn('Branding not available:', error.message); if (!mounted) return; if (data) { let socialLinks = data.social_links; if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks) } catch { socialLinks = {} } }; setBranding({ ...DEFAULT_BRANDING, ...data, social_links: socialLinks || {} }) } else setBranding(DEFAULT_BRANDING) } catch (err) { if (mounted) setError('Failed to load branding'); console.error('Error loading branding:', err) } finally { if (mounted) setLoading(false) } }; void loadBranding(); return () => { mounted = false } }, [staff?.business_id])
+  useEffect(() => { brandingRef.current = branding }, [branding])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); // A tenant favicon must not remain in the shared app tab after switching
   // to a business without a custom favicon or resetting customer branding.
   let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']")
   if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }
   favicon.href = branding.favicon_url || '/favicon.svg'; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
-  const saveBranding = useCallback(async () => { if (!businessIdRef.current) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessIdRef.current, ...branding, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [branding])
-  const updateBranding = useCallback(async (updates: Partial<Branding>) => { setBranding(prev => ({ ...prev, ...updates })); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500) }, [saveBranding])
+  // Always save the latest edit, not branding captured by the previous render.
+  const saveBranding = useCallback(async () => {
+    const targetBusiness = businessIdRef.current
+    if (!targetBusiness) return
+    const snapshot = brandingRef.current
+    setSaving(true); setError(null)
+    try {
+      const { error } = await supabase.from('business_branding').upsert({ business_id: targetBusiness, ...snapshot, updated_at: new Date().toISOString() })
+      if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') }
+    } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') }
+    finally { setSaving(false) }
+  }, [])
+  const updateBranding = useCallback(async (updates: Partial<Branding>) => {
+    const targetBusiness = businessIdRef.current
+    if (!targetBusiness) return
+    const next = { ...brandingRef.current, ...updates }
+    brandingRef.current = next
+    setBranding(next)
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+    saveTimeoutRef.current = setTimeout(() => {
+      // Switching workspaces must never write the prior tenant's branding.
+      if (businessIdRef.current === targetBusiness) void saveBranding()
+    }, 500)
+  }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
     if (!businessIdRef.current) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
@@ -81,7 +104,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
+  const resetBranding = useCallback(async () => { if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
     // Supabase resolves with { error }; the try/catch that used to be here could
     // never fire, so a failed delete left the stored branding in place while the
     // UI showed the defaults — it reappeared on the next load.
