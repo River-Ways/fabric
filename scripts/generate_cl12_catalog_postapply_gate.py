@@ -21,6 +21,7 @@ manifest explicitly or add a separately reviewed normalization rule.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -175,12 +176,31 @@ def main() -> int:
     p.add_argument("--verification", required=True, type=Path)
     p.add_argument("--contract", required=True, type=Path)
     p.add_argument("--project-ref", required=True)
+    p.add_argument("--source-commit", required=True)
+    p.add_argument("--verification-sha256", required=True)
+    p.add_argument("--contract-sha256", required=True)
     p.add_argument("--output", required=True, type=Path)
     args = p.parse_args()
     try:
+        if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
+            raise ValueError("source commit must be an exact 40-hex SHA")
+        for label, path, expected in (
+            ("verification", args.verification, args.verification_sha256),
+            ("contract", args.contract, args.contract_sha256),
+        ):
+            if not re.fullmatch(r"[0-9a-f]{64}", expected):
+                raise ValueError(f"{label} expected SHA-256 must be 64 lowercase hex")
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != expected:
+                raise ValueError(f"{label} SHA-256 mismatch, expected {expected}, got {actual}")
         report = json.loads(args.verification.read_text(encoding="utf-8"))
         contract = json.loads(args.contract.read_text(encoding="utf-8"))
-        source = generate(report, contract, args.project_ref)
+        source = (
+            f"-- Pinned source commit: {args.source_commit}\n"
+            f"-- Live verification SHA-256: {args.verification_sha256}\n"
+            f"-- Canonical contract SHA-256: {args.contract_sha256}\n"
+            + generate(report, contract, args.project_ref)
+        )
         if args.output.resolve() in (args.verification.resolve(), args.contract.resolve()):
             raise ValueError("refusing to overwrite an input artifact")
         args.output.parent.mkdir(parents=True, exist_ok=True)
