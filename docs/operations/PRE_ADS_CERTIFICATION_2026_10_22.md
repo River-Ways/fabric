@@ -316,6 +316,54 @@ against the fully-migrated chain, 1206 resolve; the one exception is
 the contract, not a false-clean — a distinction the old fail-open verdict could
 not draw.
 
+## Convergence apply blocker — cleared (was hard-blocking)
+
+The committed convergence plan was **stale**: generated before six security
+repairs existed. `validate_convergence_plan.py` refused it (exit 11, naming the
+omitted repairs) and `apply_convergence_plan.sh` exited before touching the
+database. Nothing would have been applied — correct fail-closed behaviour, but a
+hard blocker: the convergence path could not run at all.
+
+Regenerated from the reconstructed production drift reports. The reviewed set
+goes **23 → 29 migrations**, a strict superset (6 added, 0 removed):
+
+| Added migration | What it repairs |
+|---|---|
+| `zzzz…_function_privilege_closure.sql` | privileged function exposure |
+| `zzzz…_payment_entitlement_schema_closure.sql` | payment entitlement schema |
+| `zzzz…_create_audit_event_not_null_closure.sql` | audit-event nullability |
+| `zzzz…_public_booking_tenant_isolation.sql` | **the P0 cross-tenant booking leak** |
+| `zzzz…_account_deletion_cron_auth_rpc_closure.sql` | deletion-scheduler RPC auth |
+| `20261022090000_account_deletion_scheduler_auth_repair.sql` | deletion-scheduler auth |
+
+Re-approved with per-migration sha256. `validate_convergence_plan.py` now exits 0;
+`check_convergence_order_dependencies.py` reports no unguarded ALTER-before-CREATE
+dependency across the 29.
+
+**Two harness fixtures had to be repaired as a consequence.** They asserted the
+committed plan is rejected as stale, and passed only because it *was* stale. Once
+regenerated they stopped exercising anything — the validator returned 0 where the
+harness expected 11. They now build an explicit stale fixture (a valid plan with
+one repair removed from plan and snapshot together). That is the better test: it
+no longer depends on an unrelated property of the repository. Negative control
+executed (valid → rc=0, stale → rc=11). Guards: 32 passed, 0 failed.
+
+### The ordering preflight's "must pre-exist" line is an assumption, not a check
+
+`check_convergence_order_dependencies.py` prints, for columns the set alters but
+does not create, "created outside the set — must pre-exist". That is an
+*assumption*: the script has no database connection and cannot verify it. The
+rehearsal falsifies it for `teams.code` and `staff.functional_role_id` — each
+altered by a reviewed migration, each created only by `039_operations_backbone.sql`
+and `027_functional_roles.sql`, both outside the set.
+
+This is safe **for this set**: the apply set itself has 0 such columns (the 12
+reported are whole-chain only), so nothing in the reviewed set depends on the
+assumption. It remains a real gap for the whole-chain path, and is recorded as a
+post-ads hardening item: the preflight should verify against the target's
+`information_schema` when a connection is available, and refuse rather than
+assume.
+
 ## Owner authorization still required
 
 1. **GitHub Actions billing** — confirm the spending limit is not $0 and the quota
