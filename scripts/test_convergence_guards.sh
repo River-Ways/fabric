@@ -373,7 +373,7 @@ python3 - >"$TMP/sqlbody_plan.json" <<'PY'
 import json
 print(json.dumps({"reviewed_apply_set": [
     "zzzc_my_security_events.sql",
-    "zzzb0_security_audit_log_storage.sql",
+    "zzzb_security_audit_log_bootstrap.sql",
 ]}))
 PY
 out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/sqlbody_plan.json" 2>&1); rc=$?
@@ -387,7 +387,7 @@ esac
 python3 - >"$TMP/sqlbody_safe.json" <<'PY'
 import json
 print(json.dumps({"reviewed_apply_set": [
-    "zzzb0_security_audit_log_storage.sql",
+    "zzzb_security_audit_log_bootstrap.sql",
     "zzzc_my_security_events.sql",
 ]}))
 PY
@@ -400,11 +400,11 @@ expect_code "full migration chain has no forward SQL-body reference" 0 $rc
 python3 - <<'PY' >"$TMP/hasfix"
 import json
 s = json.load(open("supabase/contract/convergence_plan.approved.json"))["reviewed_apply_set"]
-print("yes" if "zzzb0_security_audit_log_storage.sql" in s else "no")
+print("yes" if "zzzb_security_audit_log_bootstrap.sql" in s else "no")
 PY
 case "$(cat "$TMP/hasfix")" in
   yes) ok "approved set creates security_audit_log before its readers" ;;
-  *) bad "approved set omits zzzb0_security_audit_log_storage.sql" ;;
+  *) bad "approved set omits zzzb_security_audit_log_bootstrap.sql" ;;
 esac
 
 # The reviewed set and the whole chain must both be clean.

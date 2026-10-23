@@ -317,3 +317,89 @@ trip still needs an interactive browser session and a test identity.
 Sampled runs report `runner_id: null` with the job never executing. That is
 failure **before** runner allocation, so it cannot distinguish a passing test
 from a failing one. All code evidence in this document is local, not CI.
+
+---
+
+# Part 3 — Merge of the two lines, and the plan that still does not converge (2026-10-23)
+
+Two lines of work ran against the same production database and reached different
+numbers. Part 2 is the catalog line; the bootstrap line (commits `75b0ebaf`
+through `64abdb07`) is the other. Both are correct for what they measure, and
+neither supersedes the other, so they are merged rather than chosen.
+
+## Why the numbers differ: scope, not correctness
+
+| | REST probe | catalog probe |
+|---|---|---|
+| objects checked | 535 (`frontend_referenced` or `backend_referenced`) | 1217 (all) |
+| reported missing | 18 | 132 |
+| measurement | HTTP status on a PostgREST endpoint | `pg_catalog` row |
+
+Of the 132 the catalog probe reports, **13 are inside** the REST probe's scope and
+**119 are outside** it. The REST probe is not wrong about the 13; it is silent
+about the 119. Neither figure is a superset of the other's meaning, so both
+probes are kept.
+
+The `security_audit_log` disagreement is the sharpest case and is now settled:
+the table is **absent** from production. The bootstrap line proved it two ways —
+direct metadata inspection and `GET /rest/v1/security_audit_log -> 404` — and the
+catalog probe agrees (`pg_class` has no such row). My earlier reading of a 401 as
+"present" was wrong for this object: the REST probe never checked it at all,
+because `frontend_referenced=False` excluded it from the sweep.
+
+## What the merge keeps
+
+- `verify_production_contract_db.py` — catalog read, `default_transaction_read_only = on`, `--reference-dsn` for deliberately-dropped objects.
+- `--target-db` in the ordering checker — verifies a SQL-body table dependency against the real target instead of assuming it.
+- `zzzb_security_audit_log_bootstrap.sql` — **theirs, kept.** Creates the table and its REVOKE together and widens an existing table additively. My `zzzb0_security_audit_log_storage.sql` is **dropped**: it used a plain `CREATE TABLE IF NOT EXISTS`, which leaves a pre-existing table under the wrong shape. Theirs is strictly more robust.
+- `check_reviewed_set_table_coverage.py` and `test_convergence_set_table_self_sufficiency.py` — theirs, kept.
+
+## Neither plan converges production
+
+The merged 30-migration set was applied to a production replica built from a
+sectioned `pg_dump --schema-only` of the live database (PostgreSQL 17 to match
+17.6). It aborts **7 of 30**. Each cause was then verified **directly against
+production**, so none is a replica artifact:
+
+| assumed by the set | in production |
+|---|---|
+| `teams.code` | **absent** (production has `business_id color created_at department_id id is_active name`) |
+| `staff.functional_role_id` | **absent** |
+| `enforce_subscription_checkout_rate_limit()` | **absent** |
+| `cost_governor_resolve_plan(uuid)` | **absent** |
+| `is_business_member(uuid)` | **absent** |
+
+The failure mode is the same class the bootstrap line found for
+`security_audit_log`, repeated across the set: it assumes helpers and columns that
+production does not have. Several are unguarded rather than conditional —
+
+```sql
+GRANT INSERT (name, code, color, department_id, description)
+  ON TABLE public.teams TO authenticated;
+```
+
+aborts on a column that is not there, where `... IF NOT EXISTS` or a guard would
+skip. `zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql` aborts on the same
+`teams.code`, and `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql`
+on the missing rate-limit function.
+
+A third abort is a **guard working correctly**, and should not be "fixed":
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` raises
+
+> tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still
+> accepts `p_business_id` without a membership guard
+
+That is a real authorization finding the set is refusing to paper over. It needs
+the offending RPC named and repaired, not the guard relaxed.
+
+## What is required before a real payment
+
+Unchanged in substance from Part 2, now with the dependency class named:
+
+1. A convergence plan whose every member resolves its dependencies — columns,
+   helper functions and tables — against production, not against a fresh chain.
+2. Every statement idempotent or guarded, so a re-apply skips rather than aborts.
+3. The tenant-RPC authorization finding resolved at its source.
+4. Rehearsed to 0 missing / 0 drift on a production replica.
+5. `settle_verified_paystack_payment` present with correct grants.
+6. Then Phases 4 and 5 of the directive.
