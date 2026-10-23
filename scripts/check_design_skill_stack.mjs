@@ -76,6 +76,11 @@ const brandChecks = [
   ['Avenize default color theme uses real hex values', read('src/pages/BrandingSettings.tsx').includes("primary: '#0B0F0D'") && read('src/pages/BrandingSettings.tsx').includes('toColorInputValue(branding.primary_color')],
   ['login no longer uses blue first-party selection', !read('src/pages/Login.tsx').includes("primaryActive: '#2A5DB0'")],
   ['all marketing pages share lime social fallback', read('scripts/ensure-social-metadata.mjs').includes('icons/icon-512.png') && !read('scripts/ensure-social-metadata.mjs').includes('og-image.png')],
+  ['marketing has no letterform placeholder', !read('public/marketing/index.html').includes('<span class="product-avatar" aria-hidden="true">A</span>') && !read('public/marketing/index.html').includes('<span class="center-mark">A</span>')],
+  ['public hero uses Obsidian/lime and readable text', read('public/discovery.css').includes('.avenize-home .home-hero h1{color:#F5F5F0}') && read('public/discovery.css').includes('.avenize-home .home-hero h1 span{color:#D9F319}')],
+  ['legacy blue and gold base palette retired', !read('src/styles/avenize-brand.css').includes('#081833') && read('src/styles/avenize-brand.css').includes('--av-accent:#4F6709')],
+  ['marketing/social text receives neutral typeface', read('public/avenize-bootstrap.css').includes('Hanken Grotesk Variable') && read('public/discovery.css').includes('Hanken Grotesk Variable')],
+
   ['tenant favicon fallback restores first-party Avenize icon', read('src/lib/BrandingContext.tsx').includes("branding.favicon_url || '/favicon.svg'")],
   ['branding autosave uses fresh snapshot and workspace guard', read('src/lib/BrandingContext.tsx').includes('const snapshot = brandingRef.current') && read('src/lib/BrandingContext.tsx').includes('businessIdRef.current === targetBusiness')],
 ]
