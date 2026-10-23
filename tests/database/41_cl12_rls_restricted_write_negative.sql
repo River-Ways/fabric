@@ -39,6 +39,9 @@ BEGIN
         RAISE EXCEPTION 'CL-12 baseline must have RLS enabled and zero policies (rls=%, policies=%)',
             v_has_rls, v_policy_count;
     END IF;
+    IF NOT has_schema_privilege('authenticated', 'public', 'USAGE') THEN
+        RAISE EXCEPTION 'CL-12 ACL-shaped replica missing authenticated public schema USAGE';
+    END IF;
     IF has_table_privilege('authenticated', v_oid, 'INSERT') THEN
         RAISE EXCEPTION 'CL-12 baseline unexpectedly already grants authenticated INSERT';
     END IF;
