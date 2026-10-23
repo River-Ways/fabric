@@ -120,9 +120,10 @@ policies is authoritative — a review question, not a code change.
 APPROVAL STALE: the reviewed set or a migration hash changed — re-review
 ```
 
-That is the guardrail working exactly as designed. Fourteen migration files were
-edited, so their SHA-256 hashes changed, and the approval — which covers the file
-set and per-file hashes — correctly refuses to validate.
+That is the guardrail working exactly as designed. Eleven migration files were
+edited (and two repair migrations added), so their SHA-256 hashes changed, and
+the approval — which covers the file set and per-file hashes — correctly refuses
+to validate.
 
 **The plan also does not yet include the two new repair files** (`030`, `0300`);
 they must enter the reviewed set when it is regenerated.
@@ -155,7 +156,7 @@ static classifier cannot decide it. The replica can.
 
 - **Repair:** implemented and measured. `applied 49 / aborted 9` on the replica.
 - **Production:** unchanged. Zero writes.
-- **Approval:** STALE — requires owner re-review of the 14 edited files plus the
+- **Approval:** STALE — requires owner re-review of the 11 edited files plus the
   2 new repair files.
 - **Paid-ads gate:** unchanged. Still NO-GO until convergence is applied and
   verified against production.
