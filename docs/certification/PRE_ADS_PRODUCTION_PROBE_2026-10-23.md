@@ -296,7 +296,7 @@ generated reproducibly by `scripts/reconcile-production-objects.sh` and saved as
 | Functions | 792 | 655 |
 | Distinct function names | 750 | 641 |
 | Triggers | 307 | 265 |
-| Unique indexes | — | — |
+| Unique indexes | 729 | 719 |
 
 Production has **72 function names** and **47 triggers** the candidate does not.
 The count is less important than which are load-bearing, so the script answers
