@@ -1,58 +1,71 @@
 import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { readFileSync, mkdirSync, existsSync } from 'node:fs'
+import { dirname } from 'node:path'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
-
-const source = readFileSync('public/logo.svg', 'utf8')
-const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
-
-const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
-const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
-
-function svgPage(innerContent, size, markScale, ground, rounded) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
-    </linearGradient>
-  </defs>
-  ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
-</svg>`
+// Regenerate all first-party app raster assets from the *selected* four-panel
+// lime symbol. NEVER source from tenant-provided business branding.
+const OBSIDIAN = '#0B0F0D'
+const LIME = '#D9F319'
+const MIST = '#F5F5F0'
+const markSVG = readFileSync('public/brand/avenize-mark.svg', 'utf8')
+if (!markSVG.includes('avenize-lime') || !markSVG.includes('#D9F319')) {
+  throw new Error('Cannot generate branding assets from an unexpected logo source')
 }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+const candidates = [
+  process.env.CHROMIUM_PATH,
+  '/usr/bin/chromium',
+  '/usr/bin/google-chrome',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+].filter(Boolean)
+const executablePath = candidates.find(p => existsSync(p))
+if (!executablePath) throw new Error('Set CHROMIUM_PATH to an installed Chromium/Chrome/Edge executable')
 
-async function render(html, out, w, h, transparent) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
-  const p = await ctx.newPage()
-  await p.setContent(html)
-  await p.waitForTimeout(300)
-  await p.screenshot({ path: out, omitBackground: !!transparent })
-  await ctx.close()
-  console.log('  wrote', out)
+const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
+async function render(out, width, height, body, transparent = false) {
+  mkdirSync(dirname(out), { recursive: true })
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
+  try {
+    const page = await ctx.newPage()
+    await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
+      *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+      body{font-family:"Hanken Grotesk Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+      .mark{display:block;flex:none}.mark svg{display:block;width:100%;height:100%}
+    </style></head><body>${body}</body></html>`)
+    await page.screenshot({ path: out, omitBackground: transparent })
+    console.log('wrote', out)
+  } finally {
+    await ctx.close()
+  }
+}
+function centeredMark(iconPixels, width, height, background = OBSIDIAN, radius = 0) {
+  const style = [
+    `width:${width}px;height:${height}px;display:flex;align-items:center;justify-content:center`,
+    background ? `background:${background}` : '',
+    radius ? `border-radius:${radius}px` : '',
+  ].filter(Boolean).join(';')
+  return `<div style="${style}"><span class="mark" style="width:${iconPixels}px;height:${iconPixels}px">${markSVG}</span></div>`
 }
 
-console.log('Legacy square launcher icons')
-for (const [dpi, size] of Object.entries(SIZES)) {
+// Web app, PWA, and Apple install icon
+for (const [name, size] of [['public/apple-touch-icon.png', 180], ['public/icons/icon-192.png', 192], ['public/icons/icon-512.png', 512]]) {
+  await render(name, size, size, centeredMark(Math.round(size * 0.74), size, size))
+}
+
+// Android launcher raster assets: adaptive foreground must fit into safe zone.
+const DPI = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
+const FG = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
+for (const [dpi, size] of Object.entries(DPI)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
-  const svg = svgPage(inner, size, 1.045, GROUND, false)
-  // rounded variant for ic_launcher_round
-  const svgRound = svgPage(inner, size, 1.045, GROUND, true)
-  await render(svg, `${dir}/ic_launcher.png`, size, size, false)
-  await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
-  // adaptive foreground: transparent, mark inside the 66% safe zone
-  const fg = svgPage(inner, FG_SIZES[dpi], 0.70, null, false)
-  await render(fg, `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
+  await render(`${dir}/ic_launcher.png`, size, size, centeredMark(Math.round(size * .74), size, size))
+  await render(`${dir}/ic_launcher_round.png`, size, size, centeredMark(Math.round(size * .74), size, size, OBSIDIAN, size / 2))
+  const fgSize = FG[dpi]
+  await render(`${dir}/ic_launcher_foreground.png`, fgSize, fgSize,
+    centeredMark(Math.round(fgSize * .52), fgSize, fgSize, null), true)
 }
 
-console.log('Splash screens')
+// Splash art preserves the selected Obsidian + neon identity in all orientations.
 const SPLASH = {
   'drawable': [480, 320],
   'drawable-land-mdpi': [480, 320],
@@ -66,16 +79,20 @@ const SPLASH = {
   'drawable-port-xxhdpi': [960, 1600],
   'drawable-port-xxxhdpi': [1280, 1920],
 }
-for (const [dir, [w, h]] of Object.entries(SPLASH)) {
-  const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
-  const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
-    </svg></body>`
-  await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
+for (const [dir, [w,h]] of Object.entries(SPLASH)) {
+  const icon = Math.round(Math.min(w,h)*.29)
+  await render(`android/app/src/main/res/${dir}/splash.png`, w,h,
+    centeredMark(icon,w,h))
 }
-await b.close()
-console.log('done')
+
+// Distinctive social card; no tracking assets or external network resources.
+const ogBody = `<div style="width:1200px;height:630px;background:${OBSIDIAN};padding:58px">
+ <div style="width:1084px;height:514px;border:2px solid #233025;border-radius:38px;display:flex;align-items:center;position:relative">
+ <div style="position:absolute;left:-1px;top:0;bottom:0;width:11px;background:${LIME};border-radius:6px"></div>
+ <span class="mark" style="width:250px;height:250px;margin-left:72px">${markSVG}</span>
+ <div style="margin-left:42px"><div style="font-size:96px;font-weight:750;letter-spacing:-3px;color:${MIST};line-height:1.15">Avenize</div>
+ <div style="font-size:28px;letter-spacing:1px;color:#AEB5AC;margin-top:10px">THE BUSINESS OPERATING SYSTEM</div></div>
+ </div></div>`
+await render('public/og-image.png', 1200, 630, ogBody)
+await browser.close()
+console.log('Avenize neon-lime identity assets generated')
