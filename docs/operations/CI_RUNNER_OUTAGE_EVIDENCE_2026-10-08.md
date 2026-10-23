@@ -236,3 +236,53 @@ The repository cannot resolve this. In the GitHub UI:
 Do not treat a red CI badge as a code signal while allocation is failing. Every
 job in the window reports `runner_id=0` and `steps=0` — the workflow never
 executed.
+
+---
+
+## Re-confirmation 2026-10-23 (candidate `c0b323f1`)
+
+The outage persists on the pre-ads certification branch. Every job reports
+`runner_id=0` with `steps=0`, so no workflow has executed — the red checks are
+not code signals.
+
+| Dispatch | Result |
+|---|---|
+| `runner-probe.yml` on `fix/pre-ads-strict-tenant-authorization-20261023`, 15:55 | `failure`, `runner_id=0`, `runner_name=''`, **0 steps**, 3 s |
+| Same probe, 15:56 | identical |
+| `free-self-hosted-certification.yml`, 15:56, revision pinned to `c0b323f1…` | stayed `queued` **> 4 min**, `runner_id=0`, **0 steps**, then cancelled |
+
+All 18 jobs of the `CI` workflow and both jobs of `Avenize Chain Verification` on
+this branch report `runner_id=0`, `steps=0`.
+
+### The self-hosted lane is a separate, narrower problem
+
+The self-hosted workflow is worth distinguishing from the hosted-runner outage,
+because its history shows it working and then stopping:
+
+| Run | Branch | Runner | Steps | Result |
+|---|---|---|---|---|
+| 2026-10-20 10:06 | `fix/certification-powershell-shell` | `runner_id=21` | 13 | **success** |
+| 2026-10-20 09:41 | `main` | `runner_id=21` | 15 | failure (ran) |
+| 2026-10-20 19:51 | `main` | `runner_id=21` | 1 | failure (ran) |
+| 2026-10-21 11:03 | `integrate/pre-ads-closure` | — | 0 | no jobs recorded |
+| 2026-10-23 08:50 | `main` | `runner_id=0` | 0 | cancelled |
+| 2026-10-23 15:56 | this branch | `runner_id=0` | 0 | queued, cancelled |
+
+`runner_id=21` with 13 steps on 2026-10-20 is proof the owner's Windows machine
+did register and execute work. The lane has since stopped picking jobs up at all.
+That is a different failure from the hosted-runner quota: a self-hosted runner
+that is offline, or that is no longer subscribed to the
+`[self-hosted, Windows, X64, avenize-free]` label, produces exactly this queued
+signature. It cannot be distinguished from repository side, and the owner should
+check whether that machine is running and its runner service is started before
+the certification lane is relied on.
+
+### Consequence for this release
+
+CI cannot supply the required independent execution evidence while allocation is
+failing. The database verification for this candidate was therefore performed
+locally instead: a full chain rebuild (`applied=496 failed=0`) plus the 30 suites
+`ci.yml` runs, all passing. That is real execution evidence, but it is
+self-reported and not a substitute for CI — the owner decision on whether to
+accept it, or to wait for allocation to recover, is recorded in the certification
+document.
