@@ -285,6 +285,96 @@ production-only columns need a deliberate decision: `invoices.source_id` and
 `invoices.source_type` are absent from the candidate, so a naive migration must
 not be assumed to preserve them.
 
+## Finding 6 — production-only objects, and which of them are load-bearing
+
+The candidate and production diverged materially. The full comparison is
+generated reproducibly by `scripts/reconcile-production-objects.sh` and saved as
+`PRODUCTION_RECONCILIATION_2026-10-23.md`. Counts:
+
+| Object | Candidate | Production |
+|---|---|---|
+| Functions | 792 | 655 |
+| Distinct function names | 750 | 641 |
+| Triggers | 307 | 265 |
+| Unique indexes | — | — |
+
+Production has **72 function names** and **47 triggers** the candidate does not.
+The count is less important than which are load-bearing, so the script answers
+that question directly rather than only listing objects.
+
+### What the comparison rules out
+
+Every RPC the application and Edge Functions call — 288 distinct names extracted
+from `src/` and `supabase/functions/` — resolves against the candidate. **None is
+missing.** So the production-only functions are not load-bearing for the app:
+they are superseded implementations, dead code, or features outside this release.
+
+Fourteen RPCs the app calls are new in this release and absent from production,
+which is expected and confirms the candidate is a strict superset on the paths
+the app uses:
+
+`account_deletion_cron_authorized`, `can_export_business_data`,
+`can_export_scoped_data`, `deactivate_org_unit`,
+`get_public_booking_availability`, `get_public_booking_context`,
+`my_security_events`, `post_goods_receipt`, `reconcile_email_campaign`,
+`record_announcement_view`, `record_business_capture`,
+`save_draft_purchase_order`, `staff_hr_sensitive`, `staff_visible_birthdays`.
+
+### The triggers that do need a decision
+
+A missing trigger is a behavioural divergence, not just an absent object:
+production performs work on write that the candidate will not. Two stand out.
+
+**`post_invoice_to_ledger` on `invoices`.** Production fires this on every
+invoice write. The candidate does not define a function by that name at all; it
+has `avenize_post_invoice_to_ledger` instead. So production auto-posts invoices to
+the ledger via a trigger, and the candidate's invoice ledger posting is reached
+differently. Because the settlement path updates `invoices` (`amount_paid`,
+`balance`, `status`), this needs a deliberate decision about whether the trigger
+is retired, renamed, or preserved — it must not be dropped by accident.
+
+**`on_business_created_defaults` on `businesses`.** Production seeds defaults on
+business creation through this trigger, whose function
+`handle_new_business_defaults` *is* present in the candidate but is not wired to
+a trigger there. Business creation is on the paid-ads signup path, so whether the
+candidate seeds the same defaults through a different route needs confirming
+before deployment.
+
+The remaining production-only triggers are the `evt_canonical_*`,
+`graph_canonical_*` and `audit_canonical_*` families on canonical tables
+(`leads`, `quotes`, `projects`, `tasks`, `sales_orders`, `purchase_orders`,
+`payroll_records`, `goods_receipts`, `resource_allocations`, `lead_requests`),
+plus `enforce_*_state` guards on the demand tables. These maintain derived
+canonical/audit state; whether they are superseded or simply unwired has to be
+established rather than assumed.
+
+### Two authorization-relevant index differences
+
+`platform_admins` differs in shape between the two databases: production is
+`(user_id PK, role, is_active, created_at, updated_at, email, label)`, the
+candidate is `(id PK, email NOT NULL UNIQUE, label, created_at)`. Both are
+created with `CREATE TABLE IF NOT EXISTS`, so **production keeps its own shape**
+and the candidate's definition is a no-op there. `is_platform_admin()` is
+byte-identical on both sides and matches on email, which both shapes carry, and
+no code or migration reads `platform_admins.id`, `.role` or `.is_active`. So this
+difference is benign — but it must not be "corrected" by a migration, because
+dropping production's `role` and `is_active` would destroy operator metadata.
+
+`staff` carries a production-only constraint that the candidate lacks:
+`staff_user_business_unique UNIQUE (user_id, business_id)` (plus
+`staff_user_id_unique_nonnull`). The candidate has only
+`UNIQUE (business_id, user_id)`. The difference is that production's partial
+indexes also permit a staff row with a NULL `business_id`, subject to one row per
+user. This is authorization-adjacent — it constrains how many memberships a user
+can hold — so it needs an explicit decision rather than being silently dropped.
+
+### Consequence
+
+None of this blocks the real-payment test by itself, and none of it is a
+regression: these are pre-existing divergences between the candidate and
+production. It does mean the migration package must state a disposition for each
+class above, and that convergence cannot be verified by "the migration ran".
+
 ## Function drift
 
 Plpgsql function counts: production 594, candidate 625.
