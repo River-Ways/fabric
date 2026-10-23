@@ -78,7 +78,7 @@ head recorded on PR #594.
 | Database suites | 61 passed / 0 failed |
 | Unit tests | 1659 passed |
 | Governance | 100% — RELEASE APPROVED (P0=0, P1=0) |
-| Local CI | 25 gates PASS; database gate BLOCKED on Docker (suites run directly) |
+| Local CI | **29 gates PASS, 0 BLOCKED** (database gate executed — see below) |
 | UX/Playwright | 42 passed, 34 skipped (auth-dependent, no Supabase env in sandbox) |
 | Pricing constitution | HOLDS |
 | Payment entrypoint audit | passed |
@@ -88,6 +88,53 @@ Both new database suites carry a **negative control that was executed**: with th
 privilege restored the suite fails (`FAIL: anon still holds privileges:
 appointments:SELECT`), and with the fix it passes. Evidence under
 `.artifacts/local-ci/`.
+
+### Database gate closed — local CI is now fully green
+
+The database gate was previously BLOCKED because this sandbox had lost both
+Docker and the Postgres client after a reset. Both were restored (PostgreSQL 17
+and the Docker daemon), so the gate now executes for real:
+
+```
+PASS   ci_shim
+PASS   migrations apply
+PASS   db:all-suites-isolated
+PASS   db:24_sso_provider_lookup_return
+...
+RESULT: PASS — every executed gate passed.   (29 PASS, 0 BLOCKED)
+suites: 61 passed | 0 failed | 4 skipped
+```
+
+`migrations apply` passing is the strongest statement available about the
+candidate: all 493 migrations apply cleanly, in order, on a fresh database.
+
+### The P0 leak was reproduced, then closed, in a rehearsal
+
+Rather than trusting the repair, the vulnerability was reproduced end to end on
+a database whose chain stops immediately before the fix file — the state
+production is in:
+
+1. Two tenants seeded with services and appointments.
+2. As `anon` with no authentication, `select count(*) from public.appointments`
+   returned rows from **both** businesses, including tenant B's private service
+   name and appointment notes.
+3. Applying **only** the repair file closed it: `permission denied for table
+   appointments`, and `anon` holds **zero** table privileges on the booking
+   surface.
+4. Spec 49 then passed all eight checks on the patched database, including the
+   functional positives: an anonymous visitor still retrieves the named tenant's
+   booking context and completes a booking through the scoped RPC
+   (`APT-8F0717AC`), while remaining unable to enumerate any table.
+
+### Read-only inspection tooling is ready and verified
+
+`docs/operations/emergency/` holds the deployable artefacts. The restricted role
+`avenize_readonly_inspection` carries `default_transaction_read_only = on` on the
+role itself and `NOBYPASSRLS`. Verified against a live database: all six direct
+writes are refused, and a write through the `SECURITY DEFINER` booking RPC is
+refused too, while reads and aggregate exposure counts succeed. The probes were
+run against both a vulnerable and a repaired database, so the negative control
+shows the leak is actually detected rather than assumed.
 
 ## Payment readiness verified without a charge
 
