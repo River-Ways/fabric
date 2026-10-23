@@ -522,7 +522,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 30,
+    "reviewed_apply_migrations": 31,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
