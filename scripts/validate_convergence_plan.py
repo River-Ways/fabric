@@ -34,6 +34,7 @@ Exit codes (all nonzero except the two success paths):
   8  a migration's sha256 does not match the approved hash
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
+ 12  plan or approval summary count does not equal the reviewed set
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -230,6 +231,24 @@ def main() -> int:
         approved_set = approved.get("reviewed_apply_set")
         if not isinstance(approved_set, list) or any(not isinstance(x, str) for x in approved_set):
             raise Fail(6, "approved snapshot has no valid `reviewed_apply_set`")
+
+        # A checksum-approved list is not trustworthy if either document's
+        # own displayed count describes a different package. Historical test
+        # fixtures without a summary remain supported; any supplied summary
+        # MUST agree with the actual list (never accept a stale count).
+        for label, document in (("plan", plan), ("approved snapshot", approved)):
+            if "summary" in document:
+                summary = document["summary"]
+                if not isinstance(summary, dict):
+                    raise Fail(12, f"{label} summary must be an object")
+                reported = summary.get("reviewed_apply_migrations")
+                if type(reported) is not int or reported != len(set_):
+                    raise Fail(
+                        12,
+                        f"{label} summary.reviewed_apply_migrations={reported!r} "
+                        f"but reviewed_apply_set has {len(set_)} entries. "
+                        "Rebuild, review and reapprove the package; do not apply.",
+                    )
 
         if set_ != approved_set:
             added = [x for x in set_ if x not in approved_set]
