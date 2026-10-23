@@ -467,6 +467,11 @@ esac
 # Both positive and adversarial fixtures run without live credentials.
 out=$(python3 tests/test_strict_tenant_rpc_closure.py 2>&1); rc=$?
 expect_code "strict tenant authorization and 8 SQL RPC revokes" 0 "$rc"
+# Backend-only dependency: the security event reader may never be approved
+# without its storage table, even when plan and approval hashes agree.
+out=$(python3 tests/test_audit_storage_convergence_guard.py 2>&1); rc=$?
+expect_code "security audit storage dependency guards" 0 "$rc"
+
 if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
 
 echo

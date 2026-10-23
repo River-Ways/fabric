@@ -64,6 +64,12 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
 # consistent, hash-verified, and missing the security work. A plan that omits
 # any of these must not be treated as an approved apply set.
 SECURITY_REPAIR_MIGRATIONS = (
+    # Required backend-only storage dependency of log_security_event() and
+    # my_security_events(). The live database lacks the table even though the
+    # writer RPC exists. A function-only report cannot discover this dependency.
+    # The bounded apply must bootstrap storage BEFORE creating the SQL reader,
+    # and must not replay zzz_auth_protocol_repair (auth/onboarding blast radius).
+    "20261023120000_security_audit_storage_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
