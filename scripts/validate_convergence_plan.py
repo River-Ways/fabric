@@ -68,6 +68,18 @@ SECURITY_REPAIR_MIGRATIONS = (
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    # Cross-tenant read/write leak on the public booking surface: 043 shipped
+    # `services_business_select USING (... OR is_active = TRUE)` and
+    # `appointments_public_select_by_ref USING (booking_reference IS NOT NULL)`,
+    # predicates that hold for EVERY role. Measured on a fresh replay: anon reads
+    # 2 services and 2 appointments across 2 tenants, other customers' notes
+    # included. Drift reports cannot see it (the tables exist and are healthy),
+    # so like the four above it must be unioned in explicitly.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    # Account-deletion scheduler auth repair + its RPC closure. Same class:
+    # a privilege repair the drift probe cannot observe.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+    "20261022090000_account_deletion_scheduler_auth_repair.sql",
 )
 
 
