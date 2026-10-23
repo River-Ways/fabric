@@ -5,8 +5,20 @@
  * this runs after build so each Cloudflare-served HTML route has the same
  * navigation, footer, viewport, language, and shared design stylesheet.
  */
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile, copyFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
+
+// Share the pinned Fontsource package with standalone HTML pages. Unlike
+// React, these pages do not import Vite's compiled font CSS at runtime.
+const fontDir = 'node_modules/@fontsource-variable/hanken-grotesk/files'
+const fileName = 'hanken-grotesk-latin-wght-normal.woff2'
+const fontFiles = await readdir(fontDir).catch(() => [])
+if (!fontFiles.includes(fileName)) {
+  console.error('FAIL marketing font: pinned Hanken Grotesk Latin variable file not found')
+  process.exit(1)
+}
+await mkdir('dist/fonts', { recursive: true })
+await copyFile(path.join(fontDir, fileName), path.join('dist/fonts', fileName))
 
 const roots = [
   'dist/pricing',
