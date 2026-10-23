@@ -3,7 +3,28 @@
 Status: **NO-GO for paid ads.** Two launch-blocking findings, both requiring owner
 decisions that no repository change can make.
 
-- Candidate: `d8be11fc` (supersedes `e80c951b`; see the CL-49 port below)
+## Candidate identity
+
+Two SHAs appear in this package and the distinction matters.
+
+| Role | SHA | Tree | Contents |
+|---|---|---|---|
+| **Code candidate** (what CI must certify) | `d8be11fc35e6acfba0f462fc21a5864205aa5f62` | `ade82528cf867c4653c9dc83a223dec5ca474f5c` | migrations, tests, workflows |
+| **Evidence tip** (this document) | `3b2d3c3487db684a2012774032634fae9aa004f6` | `933e1002a0f6d6bd6de0ecb621ea2bd7d741c6a7` | code candidate + this file |
+
+The delta between them is documentation only, and that is verifiable rather than
+asserted:
+
+```
+git diff --name-only d8be11fc..3b2d3c34
+  docs/certification/PRE_ADS_PRODUCTION_PROBE_2026-10-23.md
+```
+
+One file, documentation. So the verification results below were produced on code
+tree `ade82528`, which is byte-identical to the code in the evidence tip. When CI
+runs, it must run on `3b2d3c34` (or later) and its result applies to code tree
+`ade82528` unless a later commit changes a non-documentation path.
+
 - Probe: read-only, `2026-10-23T15:05:36Z`, Supabase project via `SUPABASE_DB_URL`
 - Access mode: `default_transaction_read_only=on`, every statement a bare `SELECT`
 
@@ -69,10 +90,46 @@ if (settlementError || !['settled', 'already_settled'].includes(String(settled?.
 ```
 
 On production that RPC does not exist, so a real charge today would take the
-customer's money, fail at settlement, and return 503 with no entitlement granted —
-which is exactly the failure the 31 failed transactions record. **This is the reason
-the migration package must be deployed before the real payment is authorized**, and
-the reason the real payment must remain the last step.
+customer's money, fail at settlement, and return 503 with no entitlement granted.
+**This is the reason the migration package must be deployed before the real payment
+is authorized**, and the reason the real payment must remain the last step.
+
+### The 31 historical failures are NOT explained by this
+
+An earlier draft of this document claimed the 31 failed transactions recorded
+"exactly this failure". That claim was wrong, and the correction matters because it
+changes what is and is not proven.
+
+`finish()` in the webhook only writes `payment_webhook_events`. It never sets
+`payment_transactions.status = 'failed'`. The only path that marks a transaction
+failed is a **provider-confirmed** terminal failure (`charge.failed` with status
+`failed`/`abandoned`/`reversed`/`cancelled`). So a settlement error could not have
+produced those rows. The production metadata confirms it:
+
+```
+status      count  paystack_status  gateway_response
+failed        29   abandoned        The transaction was not completed
+failed         1   abandoned        Awaiting Transfer
+failed         1   failed           Denied by Fraud System.
+success        0   -                -
+```
+
+And 29 of the 31 are test-harness artifacts, not customers:
+
+```
+test=true, test_reason=e2e@example.com_reserved_identity   29
+```
+
+**Zero rows ever reached `success`.** The settlement function was therefore never
+invoked on production — it could not have been, since nothing got far enough. The
+31 failures are 29 abandoned reserved-identity e2e attempts, 1 abandoned awaiting
+transfer, and 1 fraud-denied charge. They say nothing about settlement.
+
+What is proven is narrower and still sufficient to block the charge: the function
+is absent, and the webhook's success path calls it with no fallback. The first
+charge that actually succeeds will fail at settlement. That is an argument about the
+code path, not about the historical data, and it is why this finding stands on its
+own rather than needing the 31 rows as corroboration.
 
 The candidate defines the function and the webhook's call matches its signature:
 `settle_verified_paystack_payment(text,bigint,bigint,text,timestamptz,jsonb)`,
