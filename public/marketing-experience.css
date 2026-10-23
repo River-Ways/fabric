@@ -1,0 +1,156 @@
+/* Avenize marketing experience • Obsidian / Electric Lime • October 2026
+   First-party marketing only. Never override customer workspace theme variables.
+   Loaded after /discovery.css on all static public routes.
+*/
+:root {
+  --avm-night:#0B0F0D;
+  --avm-dark:#192119;
+  --avm-lime:#D9F319;
+  --avm-lime-soft:#D8F45B;
+  --avm-mist:#F5F5F0;
+  --avm-ink:#172018;
+  --avm-muted:#515D53;
+  --avm-line:#DCE4D7;
+  --avm-round:18px;
+}
+.av-marketing-skip {
+  position:absolute;left:12px;top:-100px;z-index:99;padding:12px 18px;
+  background:var(--avm-lime);color:var(--avm-night);font-weight:750;
+  border:2px solid var(--avm-night);border-radius:10px;text-decoration:none;
+}
+.av-marketing-skip:focus {top:8px}
+body.av-static-marketing {
+  background:var(--avm-mist);color:var(--avm-ink);
+  font-family:"Hanken Grotesk Variable",Inter,system-ui,-apple-system,sans-serif;
+}
+body.av-static-marketing .site-header {
+  position:relative;background:var(--avm-night);color:var(--avm-mist);
+  border-bottom:1px solid rgba(217,243,25,.22);
+}
+body.av-static-marketing .site-header .navin {min-height:78px;align-items:center;flex-direction:row;gap:20px}
+body.av-static-marketing .site-brand {
+  display:inline-flex;align-items:center;gap:11px;color:var(--avm-mist)!important;
+  font-size:14px;letter-spacing:.135em;line-height:1.1;font-weight:800;text-decoration:none;
+}
+body.av-static-marketing .site-brand img {width:38px;height:38px;flex:none;border-radius:10px}
+body.av-static-marketing .site-brand span {display:flex;flex-direction:column;gap:5px}
+body.av-static-marketing .site-brand small {font-size:8px;letter-spacing:.12em;color:#C9D4C6;font-weight:600}
+body.av-static-marketing .site-navlinks {margin-left:auto;gap:clamp(10px,2vw,27px);align-items:center}
+body.av-static-marketing .site-navlinks a {
+  color:var(--avm-mist);text-decoration:none;font-size:13px;
+  display:inline-flex;align-items:center;min-height:44px;
+}
+body.av-static-marketing .site-navlinks a:hover {color:var(--avm-lime)}
+body.av-static-marketing .site-navlinks .site-header-cta {
+  background:var(--avm-lime);color:var(--avm-night)!important;
+  font-size:13px;padding:10px 17px;border-radius:11px;font-weight:750;
+  box-shadow:none;border:1px solid var(--avm-lime);
+}
+body.av-static-marketing .site-navlinks .site-header-cta:hover {background:#EEFF4B;color:var(--avm-night)!important}
+.av-marketing-menu {display:none;position:relative;margin-left:auto}
+.av-marketing-menu summary {
+  cursor:pointer;list-style:none;border:1px solid rgba(245,245,240,.42);
+  border-radius:11px;padding:10px 16px;min-height:44px;
+  display:flex;align-items:center;font-weight:650;color:var(--avm-mist);
+}
+.av-marketing-menu summary::-webkit-details-marker {display:none}
+.av-marketing-menu[open] summary {background:rgba(217,243,25,.12);border-color:var(--avm-lime)}
+.av-marketing-menu nav {
+  position:absolute;right:0;top:calc(100% + 12px);width:min(315px,88vw);
+  display:grid;gap:2px;padding:12px;border:1px solid rgba(217,243,25,.3);
+  border-radius:14px;background:var(--avm-night);
+  box-shadow:0 18px 32px rgba(0,0,0,.4);z-index:40;
+}
+.av-marketing-menu nav a {
+  display:flex;align-items:center;min-height:44px;border-radius:9px;
+  color:var(--avm-mist);text-decoration:none;padding:8px 12px;font-weight:600;
+}
+.av-marketing-menu nav a:hover {background:#263323}
+.av-marketing-menu nav a.button {background:var(--avm-lime);color:var(--avm-night)!important;margin-top:5px}
+body.av-static-marketing .hero.wrap {
+  padding-top:clamp(46px,6vw,94px);padding-bottom:64px;
+}
+body.av-static-marketing .hero.wrap > .eyebrow,
+body.av-static-marketing .hero.wrap > p.eyebrow {
+  color:#4F6709;font-size:12px;font-weight:800;letter-spacing:.15em;
+}
+body.av-static-marketing .hero.wrap > h1 {
+  max-width:860px;font-size:clamp(37px,5.6vw,69px);
+  font-weight:730;color:var(--avm-night);line-height:1.035;letter-spacing:-.055em;
+}
+body.av-static-marketing .hero.wrap > p:not(.eyebrow) {
+  color:var(--avm-muted);font-size:clamp(16px,2vw,19px);max-width:740px;
+}
+body.av-static-marketing .hero .card,
+body.av-static-marketing .hero .panel {
+  background:#FFF;border:1px solid var(--avm-line);border-radius:var(--avm-round);
+  box-shadow:0 10px 35px rgba(11,15,13,.035);
+}
+body.av-static-marketing .hero .card h2 {font-size:clamp(19px,2vw,24px);color:var(--avm-night)}
+body.av-static-marketing .hero a:not(.button) {color:#3B5407;text-underline-offset:3px}
+body.av-static-marketing .hero .button,
+body.av-static-marketing .hero .card a[href="/signup"] {
+  display:inline-flex;justify-content:center;align-items:center;
+  min-height:44px;padding:11px 17px;border-radius:11px;
+  background:var(--avm-night);color:var(--avm-mist)!important;
+  text-decoration:none;font-weight:700;border:1px solid var(--avm-night);
+}
+body.av-static-marketing .hero .button:hover,
+body.av-static-marketing .hero .card a[href="/signup"]:hover {background:var(--avm-dark)}
+body.av-static-marketing .site-footer {
+  background:var(--avm-night);color:var(--avm-mist);border-top:1px solid rgba(217,243,25,.2);
+  padding:55px 0 36px;
+}
+body.av-static-marketing .site-footer-inner {gap:20px 34px;align-items:center}
+body.av-static-marketing .site-footer-inner p,
+body.av-static-marketing .site-footer-inner>small {color:#CCD6C9}
+body.av-static-marketing .site-footer-inner nav a {color:#E2E9DD;min-height:38px;display:inline-flex;align-items:center}
+body.av-static-marketing .site-footer-inner nav a:hover {color:var(--avm-lime)}
+body.av-static-marketing :is(a,button,summary,input,select):focus-visible {
+  outline:3px solid #9FAF0B;outline-offset:4px;
+}
+body.av-static-marketing .site-header :is(a,summary):focus-visible,
+body.av-static-marketing .site-footer a:focus-visible {
+  outline-color:var(--avm-lime);
+}
+/* Homepage: signature campaign appearance, without hiding the product mockup. */
+.avenize-home .home-nav {background:var(--avm-night);color:var(--avm-mist);border-bottom:1px solid rgba(217,243,25,.18)}
+.avenize-home .home-nav .navin {border-bottom:0}
+.avenize-home .home-nav .home-brand {color:var(--avm-mist)}
+.avenize-home .home-nav .home-brand small {color:#C9D4C6}
+.avenize-home .home-nav .navlinks {color:var(--avm-mist)}
+.avenize-home .home-nav .navlinks a:not(.button) {color:var(--avm-mist)}
+.avenize-home .home-nav .navlinks a:not(.button):hover {color:var(--avm-lime)}
+.avenize-home .home-nav .home-nav-cta {background:var(--avm-lime)!important;color:var(--avm-night)!important;border-color:var(--avm-lime)!important}
+.avenize-home .home-nav .home-nav-cta:hover {background:#EEFF4B!important}
+.avenize-home .home-mobile-nav {display:none}
+.avenize-home .home-hero .hero-moment-tags {display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
+.avenize-home .home-hero .hero-moment-tags span {
+  border:1px solid rgba(217,243,25,.28);border-radius:999px;
+  background:rgba(217,243,25,.055);color:#E6EFDF;
+  padding:7px 11px;font-size:11px;letter-spacing:.02em;
+}
+.avenize-home .home-hero .hero-reassurance {line-height:1.5}
+.avenize-home .home-hero .hero-actions a {min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+.avenize-home .home-footer {background:var(--avm-night);color:#DFE8D9}
+.avenize-home .home-footer .home-brand,.avenize-home .home-footer a {color:#F5F5F0}
+.avenize-home .home-footer .home-brand small {color:#BAC9B3}
+.avenize-home .home-footer nav a:hover {color:var(--avm-lime)}
+.avenize-home .home-footer .footer-row {border-color:rgba(217,243,25,.2)}
+@media(max-width:850px) {
+  body.av-static-marketing .site-navlinks,.avenize-home .home-nav .navlinks {display:none}
+  .av-marketing-menu,.avenize-home .home-mobile-nav {display:block}
+  .avenize-home .home-mobile-nav {position:relative;margin-left:auto;z-index:20}
+  body.av-static-marketing .site-header .navin {min-height:68px}
+  .avenize-home .home-nav .navin {min-height:68px}
+}
+@media(max-width:560px) {
+  body.av-static-marketing .site-header .navin {flex-direction:row;align-items:center}
+  body.av-static-marketing .site-brand {font-size:12px;letter-spacing:.1em}
+  body.av-static-marketing .site-brand small {font-size:7px}
+  body.av-static-marketing .site-footer-inner {align-items:flex-start}
+  .avenize-home .home-hero .hero-moment-tags {gap:6px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .avenize-home .home-nav *, body.av-static-marketing .site-header * {transition:none!important}
+}
