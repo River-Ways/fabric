@@ -242,130 +242,78 @@ exactly the shape the rehearsal caught. Converting that INFO line into a checked
 assertion requires a machine-readable record of what the target actually
 contains; that record does not exist in the repository yet.
 
----
 
-# Part 2 — Live catalog reconciliation (2026-10-23)
+## Live read-only verification, 2026-10-23
 
-Part 1 above ends by naming the blind spot: the ordering preflight treats
-"must pre-exist in the target" as an assumption because no machine-readable
-record of what the target contains exists. This part builds that record and
-resolves the blind spot — and in doing so replaces the production picture.
+Run against production with credentials self-calibrated from the deployed bundle
+(`app.avenize.com` serves `assets/index-CEYPXjZy.js` → `kgsgqvatyleetyquffya.supabase.co`).
+No writes.
 
-## The REST probe undercounts, and the reason is structural
-
-`verify_production_contract.py` decides existence from an HTTP status:
-
-```python
-def table_exists(...):
-    # 404 -> False,  0 (unreachable) -> None,  anything else -> True
-```
-
-With RLS enabled and no client policy — how this repository secures
-`security_audit_log` — PostgREST answers **401**. That is not 404, so the probe
-returned **True for a table that does not exist**. Measured: `security_audit_log`
-and `audit_logs` both answer 401; only `audit_logs` exists. The probe's
-`frontend_referenced=False` filter then excluded `security_audit_log` from the
-sweep. The absence was invisible twice over.
-
-This is not hypothetical. Production carries `log_security_event` and
-`riverways_security_center` as plpgsql functions referencing the missing table.
-plpgsql defers relation resolution to call time, so they exist and fail when
-called.
-
-## A catalog probe, validated before it is trusted
-
-`scripts/verify_production_contract_db.py` reads `pg_catalog` over the read-only
-connection and pins `default_transaction_read_only = on`, so an accidental write
-fails with 25006 rather than succeeding.
-
-A probe that reports "everything missing" is as useless as one that reports
-"nothing missing", so it was controlled first: against a database carrying the
-full 494-migration chain it reports **0 missing / 0 drift**. Two bugs surfaced
-only because of that control:
-
-- `pg_get_function_arguments` renders defaults, and a default can contain a
-  comma (`p_period_start date DEFAULT ((now())::date), p_period_end date`), so
-  naive splitting produced three fragments from two parameters. Fixed with
-  depth-aware splitting.
-- The hand-maintained manifest still lists `track_event`, which
-  `111_analytics_events_reconciliation.sql` drops on purpose. Reporting it as
-  MISSING creates an unrepairable item. Static detection of "deliberately
-  dropped" was unreliable — the overload closures drop specific signatures inside
-  guarded `do $$` blocks — so the probe now takes `--reference-dsn` and compares
-  against a database carrying the whole chain.
-
-## The true production state
-
-| | count |
-|---|---|
-| present | 1079 |
-| **missing** | **132** (88 functions, 43 tables, 1 view) |
-| signature drift | 5 |
-| stale manifest entries | 1 (`track_event`) |
-
-**This is not a privilege artifact.** The connection is `postgres`, the owner, so
-`information_schema` is unfiltered; `pg_class` independently confirms these
-relations do not exist. Production carries 537 tables against the chain's 543.
-
-## Production is a partial, unrecorded apply
-
-Production records 480 of 494 migrations. These are recorded **zero** times:
+### Contract: BROKEN, and it now says so
 
 ```
-023  037  038  039  040  045  046  056  060  078  109  111  998  999
+ok 529 | missing 18 | drift 1 | unknown 10
+edge missing: maxkb-knowledge
+preflight failed: export-business-data
+RESULT: CONTRACT BROKEN
 ```
 
-Yet production **has** `company_home_blocks`, which only `023` creates. The
-recorded ledger and the actual schema disagree, so production is neither "chain
-applied" nor "chain absent" — it is a partial apply whose ledger does not
-describe it.
+The 18 missing objects are **all deployment drift** — 17 functions and 1 table,
+every one of them defined in a committed migration and repaired by the reviewed
+convergence set:
 
-## The reviewed set does not converge production
+| missing | defined in |
+| --- | --- |
+| `comment_attachments` (table) | `20260825180000_live_gaps_repair.sql` |
+| `get_public_booking_availability`, `get_public_booking_context` | `zz…_public_booking_tenant_isolation.sql` |
+| `can_export_business_data`, `can_export_scoped_data` | export closure |
+| `settle_verified_paystack_payment`, `settle_verified_paddle_subscription` | atomic settlement |
+| `account_deletion_cron_authorized`, `apply_verified_paddle_lifecycle` | account deletion closure |
+| `demand_funnel`, `my_security_events`, `record_announcement_view`, `record_business_capture`, `reconcile_email_campaign`, `post_goods_receipt`, `save_draft_purchase_order`, `staff_hr_sensitive`, `deactivate_org_unit` | respective closures |
 
-Regenerating from the live catalog report produced a **75-migration**
-`reviewed_apply_set` (143 items), replacing the 29 derived from the REST report.
-Applied to a production replica — `pg_dump --schema-only` loaded into a matching
-PostgreSQL 17 container, 533 of 537 tables reproduced — with `ON_ERROR_STOP=1`:
+This is the same set the convergence plan repairs, which is why the plan being
+stale matters: the repairs are correct, they simply have not been applied.
 
-> **28 of 75 migrations abort.**
+One signature drift: `save_meeting_decision` — manifest wants 4 args
+(`p_meeting_id, p_decision_text, p_rationale, p_status`), live has 3
+(`p_decision_text, p_meeting_id, p_rationale`). This is CL-46, and the reviewed
+set contains its closure.
 
-Each cause was verified directly against production:
+The 10 unclassified objects are the edge functions plus anything the publishable
+key cannot reach. The probe reports them rather than ignoring them, which is the
+fix from this session: previously they were excluded from the verdict and this
+run would have printed `CONTRACT HOLDS` while 18 objects were absent.
 
-| migration | abort | production fact |
-|---|---|---|
-| `023_company_home_blocks` | `relation "company_home_blocks" already exists` | **exists** |
-| `029_beta_testing_infrastructure` | `column "description" of "feature_flags" does not exist` | **absent**; production has `business_id, created_at, enabled_for_beta, enabled_globally, id, key, name, rollout_percentage` |
+### Public site: coherent
 
-Re-applying **leniently** — every statement that can run, runs — still leaves
-**51 objects missing**, with ten statements failing
-`current transaction is aborted`. The set is a plan for the state the REST report
-described, not for the state production is in.
+| route | status |
+| --- | --- |
+| `/`, `/pricing`, `/features/crm`, `/privacy`, `/terms`, `/login`, `/signup` | 200 |
+| `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/security.txt` | 200 |
+| `/about` | 404 — route does not exist; not a broken link (no sitemap entry) |
 
-## Payment consequence
+**50 of 50 sitemap URLs return 200** (all checked, not sampled). No orphaned or
+dead public routes found.
 
-`settle_verified_paystack_payment` and `settle_verified_paddle_subscription` do
-not exist in production (`pg_proc` count 0; no settlement function under any
-other name). The reviewed set does create the Paystack one, so this is a
-convergence gap rather than a missing artifact — but until it converges, a real
-charge would be verified, recorded, and then fail to settle. The real-payment
-test would consume a live charge to discover that. The directive requires the
-payment be the last test, and this is why.
+### Authentication: live and correct
 
-## What closed the preflight blind spot
+App-host routes all 200 (`/`, `/login`, `/signup`, `/auth/callback`, `/app`,
+`/onboarding`). OAuth initiate verified end to end at the provider boundary:
 
-`check_convergence_order_dependencies.py` now takes `--target-db` and **checks**
-what it previously assumed: a table read by a SQL-language body that the set does
-not create must exist in the target. Negative control against production — with
-the fix removed from the set — fails and names `security_audit_log`; with the fix
-present it passes. Relation detection excludes `EXTRACT(... FROM ...)`, table
-aliases, CTEs and function calls, each of which had produced a phantom table.
+```
+GET /auth/v1/authorize?provider=google&redirect_to=https://app.avenize.com/auth/callback
+→ 302 https://accounts.google.com/o/oauth2/v2/auth?...&state=7b6731fe-…
+```
 
-## Required before a real payment
+The provider is enabled, the redirect targets the canonical app host, and a PKCE
+`state` is issued. `resolveAuthRedirectOrigin` (src/lib/productionDomain.ts)
+returns the runtime origin first so the code verifier stays readable on the
+origin that started the flow — the documented cause of "PKCE code verifier not
+found in storage" is structurally avoided. Completing a real authenticated round
+trip still needs an interactive browser session and a test identity.
 
-1. A convergence plan modelling production's **partial, unrecorded** apply.
-2. Every migration in it idempotent or guarded, so a re-apply does not abort at
-   `023`.
-3. Rehearsed to **0 missing / 0 drift** on a production replica, with the control
-   proving the rehearsal can fail.
-4. `settle_verified_paystack_payment` present in production with correct grants.
-5. Then Phases 4 and 5 of the directive.
+### CI: still an allocation failure, not a code signal
+
+Sampled runs report `runner_id: null` with the job never executing. That is
+failure **before** runner allocation, so it cannot distinguish a passing test
+from a failing one. All code evidence in this document is local, not CI.

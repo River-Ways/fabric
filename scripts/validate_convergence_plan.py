@@ -80,12 +80,23 @@ SECURITY_REPAIR_MIGRATIONS = (
     # a privilege repair the drift probe cannot observe.
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
-    # Storage for the security event trail. The drift probe cannot observe it:
-    # `security_audit_log` carries frontend_referenced=False, so it is outside
-    # even the full sweep, and its absence is visible only indirectly — as a
-    # runtime failure of the plpgsql `log_security_event` and as a CREATE-time
-    # abort of the SQL-language `my_security_events` in this same set.
-    "zzzb0_security_audit_log_storage.sql",
+    # Bootstrap + lockdown for `security_audit_log`, which production does not
+    # have even though `log_security_event` (and `record_auth_failure`) exist and
+    # write to it. Confirmed by direct read-only inspection and an independent
+    # REST probe: GET /rest/v1/security_audit_log -> 404 while GET /rest/v1/staff
+    # -> 401. The table has three creators in the chain and none is in this set,
+    # so without this file the set cannot create it.
+    #
+    # Load-bearing, not cosmetic: `zzzc_my_security_events.sql` (also in this
+    # set) declares a SQL-language function reading the table, and Postgres
+    # validates a SQL body at CREATE time. Measured on postgres:17 with the
+    # production shape: without this file that migration aborts with
+    # `relation "public.security_audit_log" does not exist`; with it the whole
+    # set applies 30/30. The table and its REVOKE ship together because a
+    # freshly created table is otherwise reachable by any authenticated user via
+    # migration 998's blanket grant, and this table holds pre-auth failed-login
+    # addresses.
+    "zzzb_security_audit_log_bootstrap.sql",
 )
 
 
