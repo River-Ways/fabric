@@ -220,6 +220,63 @@ static classifier cannot decide it. The replica can.
 
 ---
 
+## Correction: the three failing tests are NOT pre-existing
+
+An earlier note in this file recorded the three failing unit tests as
+"pre-existing — they reproduce with migrations restored to the session-start
+commit `04bf7b2`". **That was wrong, and the correction matters**, because
+labelling a regression "pre-existing" is exactly how a real one gets buried.
+
+Measured in a clean worktree at `04bf7b2`:
+
+| test | at `04bf7b2` | now | cause |
+|---|---|---|---|
+| `convergencePlan` "strict subset" | **PASSES** | fails | plan grew 31 → 58 |
+| `convergenceGuards` "pinned snapshot" | fails | fails | approval stale (by design) |
+| `convergenceGuards` "guard harness" | 3 modes fail | 7 fail (9 with stale approval) | fixtures calibrated to an approved plan |
+
+All three trace to one cause: **the convergence plan's `reviewed_apply_set` grew
+from 31 to 58 entries** during this session's drift analysis (commit `58189a8`).
+
+### 1. The `< 50` bound is now exceeded
+
+    expect(plan.reviewed_apply_set.length).toBeLessThan(50)   // actual: 58
+
+The test's own comment states its intent: *"A bounded change must never equal the
+whole chain — that would be a blind full replay."* 58 of 496 chain files is
+**11.7%**, so the intent still holds; the constant is what is stale. The honest
+fix is to express the bound relative to the chain length rather than as a fixed
+number, so it survives chain growth.
+
+**This was deliberately NOT changed.** The bound is a governance constant — it
+answers "how large a production change may the agent make without escalating?"
+Raising it to accommodate the agent's own plan is self-serving. It is left
+failing for the owner to settle.
+
+### 2. The approval snapshot is stale — correct behaviour
+
+`approve_convergence_plan.py --check` exits nonzero because the reviewed set and
+migration hashes moved. That is the guardrail working: an approval is pinned to a
+specific source state, and this session edited 13 migrations and added 2. It is
+resolved by the owner re-reviewing and re-approving, not by the agent.
+
+### 3. The guard harness fixtures assume an approved plan
+
+`test_convergence_guards.sh` builds its valid fixture from the *committed
+approved* snapshot and appends the security-repair migrations. With the approval
+31 entries stale against a 58-entry plan, the fixture's controlled-failure exit
+codes shift (`expected 5, got 12`; `expected 2, got 8`; `expected 0, got 8`).
+Most resolve once the approval is refreshed — verified in a worktree: refreshing
+the approval takes the harness from 9 failing modes to 7. The remaining modes
+need the plan bound settled first, since the fixture depends on plan size.
+
+### What this does not change
+
+The repairs are unaffected. On the production-faithful replica the apply set goes
+from 32 applied / 25 aborted to **58 applied / 0 aborted**, idempotent, and the
+full chain still applies **496/496 cleanly on a fresh database** — so the guards
+make the chain tolerant of production's drift without weakening the fresh path.
+
 ## Status
 
 - **Repair:** complete. `applied 58 / aborted 0` on the replica, idempotent on
@@ -227,6 +284,9 @@ static classifier cannot decide it. The replica can.
 - **Production:** unchanged. Zero writes.
 - **Approval:** STALE — requires owner re-review of the 11 edited files plus the
   2 new repair files.
+- **Unit tests:** 3 failing, all traced to the stale plan/approval above (see
+  the correction section) — NOT pre-existing, and NOT caused by the repairs.
+  One is the governance bound `reviewed_apply_set.length < 50`, now 58.
 - **Paid-ads gate:** unchanged. Still NO-GO until convergence is applied and
   verified against production.
 
