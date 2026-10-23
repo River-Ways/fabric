@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 658,
+    "functions": 662,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4811,7 +4811,7 @@
     {
       "kind": "function",
       "name": "avenize_close_fiscal_period",
-      "defined_in": "20260910002000_thick_core_transactional_posting_v1.sql",
+      "defined_in": "20261023120000_finance_actor_attribution_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4855,23 +4855,25 @@
     {
       "kind": "function",
       "name": "avenize_post_invoice_to_ledger",
-      "defined_in": "20260910003000_thick_core_invoice_posting_v1.sql",
+      "defined_in": "20261024000000_restore_production_only_trigger_behaviors.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_business_id uuid, p_invoice_id uuid, p_receivable_account_id uuid, p_revenue_account_id uuid, p_tax_account_id uuid, p_wht_account_id uuid, p_idempotency_key text"
+        "p_business_id uuid, p_invoice_id uuid, p_receivable_account_id uuid, p_revenue_account_id uuid, p_tax_account_id uuid, p_wht_account_id uuid, p_idempotency_key text",
+        "%s"
       ]
     },
     {
       "kind": "function",
       "name": "avenize_post_journal_entry",
-      "defined_in": "20260910004000_thick_core_fix_transaction_idempotency_scope.sql",
+      "defined_in": "20261024000000_restore_production_only_trigger_behaviors.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_business_id uuid, p_entry_date date, p_description text, p_lines jsonb, p_reference text, p_source_type text, p_source_id uuid, p_currency text, p_idempotency_key text"
+        "p_business_id uuid, p_entry_date date, p_description text, p_lines jsonb, p_reference text, p_source_type text, p_source_id uuid, p_currency text, p_idempotency_key text",
+        "%s"
       ]
     },
     {
@@ -4888,7 +4890,7 @@
     {
       "kind": "function",
       "name": "avenize_reconcile_bank_account",
-      "defined_in": "20260910002000_thick_core_transactional_posting_v1.sql",
+      "defined_in": "20261023120000_finance_actor_attribution_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4932,7 +4934,7 @@
     {
       "kind": "function",
       "name": "award_xp_with_streak",
-      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_gamification_rpc_ambiguity_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5286,7 +5288,7 @@
     {
       "kind": "function",
       "name": "check_achievements",
-      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_gamification_rpc_ambiguity_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6798,6 +6800,17 @@
     },
     {
       "kind": "function",
+      "name": "enforce_timesheet_status_authorization",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enqueue_avenize_workflow",
       "defined_in": "20260909234000_thick_core_workflows.sql",
       "repairable": false,
@@ -7385,7 +7398,7 @@
     {
       "kind": "function",
       "name": "get_full_team",
-      "defined_in": "023_company_home_blocks.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7718,7 +7731,7 @@
     {
       "kind": "function",
       "name": "get_time_entries_range",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8039,7 +8052,7 @@
     {
       "kind": "function",
       "name": "intelligence_capacity",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8083,7 +8096,7 @@
     {
       "kind": "function",
       "name": "intelligence_process_bottlenecks",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8094,7 +8107,7 @@
     {
       "kind": "function",
       "name": "intelligence_risk_anomalies",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8401,6 +8414,17 @@
     },
     {
       "kind": "function",
+      "name": "lock_timesheet_on_approval",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "log_audit_event",
       "defined_in": "012_custom_branding.sql",
       "repairable": false,
@@ -8551,6 +8575,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "mark_timesheet_billed",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid, p_by uuid"
       ]
     },
     {
@@ -9185,7 +9220,7 @@
     {
       "kind": "function",
       "name": "recompute_timesheet_totals",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9463,7 +9498,7 @@
     {
       "kind": "function",
       "name": "record_outcome",
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9474,7 +9509,7 @@
     {
       "kind": "function",
       "name": "record_recommendation_outcome",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10224,7 +10259,7 @@
     {
       "kind": "function",
       "name": "said_vs_used",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10906,7 +10941,7 @@
     {
       "kind": "function",
       "name": "submit_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023090000_timesheet_submit_guard_and_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11048,8 +11083,19 @@
     },
     {
       "kind": "function",
+      "name": "timesheet_is_locked",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_timesheet_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "timesheet_recompute_on_entry_change",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261023100000_timesheet_approval_lock_and_billing.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11873,10 +11919,12 @@
       "p_business_id uuid, p_product_id uuid, p_location_id uuid, p_movement_type text, p_quantity numeric, p_unit_cost numeric, p_reference_type text, p_reference_id uuid"
     ],
     "avenize_post_invoice_to_ledger": [
-      "p_business_id uuid, p_invoice_id uuid, p_receivable_account_id uuid, p_revenue_account_id uuid, p_tax_account_id uuid, p_wht_account_id uuid, p_idempotency_key text"
+      "p_business_id uuid, p_invoice_id uuid, p_receivable_account_id uuid, p_revenue_account_id uuid, p_tax_account_id uuid, p_wht_account_id uuid, p_idempotency_key text",
+      "%s"
     ],
     "avenize_post_journal_entry": [
-      "p_business_id uuid, p_entry_date date, p_description text, p_lines jsonb, p_reference text, p_source_type text, p_source_id uuid, p_currency text, p_idempotency_key text"
+      "p_business_id uuid, p_entry_date date, p_description text, p_lines jsonb, p_reference text, p_source_type text, p_source_id uuid, p_currency text, p_idempotency_key text",
+      "%s"
     ],
     "avenize_post_stock_reconciliation": [
       "p_reconciliation_id uuid"
@@ -12408,6 +12456,9 @@
     "enforce_tenant_insert_ownership": [
       ""
     ],
+    "enforce_timesheet_status_authorization": [
+      ""
+    ],
     "enqueue_avenize_workflow": [
       "p_business_id uuid, p_workflow_key text, p_reference_type text, p_reference_id uuid, p_input jsonb, p_idempotency_key text"
     ],
@@ -12851,6 +12902,9 @@
     "list_recordings": [
       "p_meeting_id uuid"
     ],
+    "lock_timesheet_on_approval": [
+      ""
+    ],
     "log_audit_event": [
       "p_action text, p_resource_type text, p_resource_id uuid, p_resource_name text, p_details jsonb"
     ],
@@ -12892,6 +12946,9 @@
     ],
     "mark_signature_viewed": [
       "p_token text"
+    ],
+    "mark_timesheet_billed": [
+      "p_timesheet_id uuid, p_by uuid"
     ],
     "market_intelligence": [
       "p_metric text, p_geography text"
@@ -13577,6 +13634,9 @@
     ],
     "sync_staff_active_flag": [
       ""
+    ],
+    "timesheet_is_locked": [
+      "p_timesheet_id uuid"
     ],
     "timesheet_recompute_on_entry_change": [
       ""

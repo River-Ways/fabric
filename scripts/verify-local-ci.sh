@@ -184,6 +184,14 @@ if [ "$WITH_DB" = "1" ]; then
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
+      # The RPC authorization gate needs a live schema, so it belongs here and
+      # not with the source-level gates. It was absent from every local run
+      # while the anon-reachable writer hole was open; its own parser defect
+      # (see the closure migration header) is why it reported clean anyway.
+      run_gate "rpc authorization" "rpc-authorization" \
+        env AVENIZE_AUDIT_DB_URL="postgresql://postgres:postgres@localhost:${PGPORT}/test_avenize" \
+        python3 scripts/check_rpc_authorization.py
+
       # Same runner CI uses, so local and CI coverage cannot drift apart again.
       # Previously this enumerated 33 suites by name while CI enumerated 25;
       # both lists silently excluded suites that were added later. The runner
