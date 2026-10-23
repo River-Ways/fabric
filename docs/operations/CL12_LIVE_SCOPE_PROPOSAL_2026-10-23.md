@@ -51,3 +51,12 @@ Nine user-supplied public-API 404/PGRST202 results were independently cross-chec
 A green `validate_convergence_plan.py` establishes *pinned-file consistency*, **not** complete production scope. A green `psql` session establishes *successful statements*, **not** required contract convergence. A green RLS flag is not isolation until authenticated, table-granted own-tenant access works and cross-tenant access is denied by RLS.
 
 **CL-12 remains OPEN — P0; CL-21 remains OPEN — P1; paid-ads remains NO-GO.** This proposal has not applied migrations, run production DDL/DML, changed GitHub release branches or authorized a payment.
+
+## 2026-10-23 follow-up: exact identity scope and non-missing UNREACHABLE
+
+The owner subsequently measured **20/100** named missing objects in the 30-file selected set (functions 18/56, tables 2/43, views 0/1) and **100/100** in a regenerated **58-file** proposal. Hence **80 confirmed missing objects lack a declarer in the old selected files**. The older numeric shortcut `100 - 18 = 82` was **not** identity coverage and is withdrawn. The **109 UNREACHABLE** items comprise **99 function endpoints and 10 Storage buckets**, which the REST probe could not classify. No one should count them missing: compare functions against full `pg_proc` signatures and buckets against `storage.buckets` by exact ID, then log the resolved result individually.
+
+The foundational replay review is recorded separately in `docs/operations/CL12_FOUNDATIONAL_MIGRATION_REPLAY_REVIEW_2026-10-23.md`. It inspects ten high-impact source migrations and chooses **targeted forward repairs**, rather than automatically replaying older broad DDL and privilege changes. The other fourteen defining source files and their object mappings must be obtained from the exact owner's identity-coverage report; the regenerated 58-file proposal remains uncommitted/unapproved.
+
+`scripts/check_convergence_identity_coverage.py` adds an **offline source-definition-to-plan identity coverage gate**, bound to a live report, proposed plan, project ID and full source commit. It requires a separately generated and fingerprinted definition inventory and cannot establish parsing correctness, replay safety, successful execution or restored authorization on its own. The draft source tests include the **20/100 vs 100/100** negative/positive case; they are authored, **not represented as executed in CI**. The original `check_convergence_scope_coverage.py` continues to reject unclassified REST unknowns for release purposes, not to relabel them as missing.
+
