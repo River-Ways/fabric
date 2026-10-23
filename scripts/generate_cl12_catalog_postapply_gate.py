@@ -135,6 +135,38 @@ def generate(report: dict, contract: dict, project_ref: str) -> str:
         "  RAISE NOTICE 'CL-12 identity/signature catalog gate passed. ACL/behavior still unverified.';",
         "END $cl12_catalog$;",
     ])
+    # A correct signature must not coexist with a previously unreviewed extra
+    # overload. CREATE OR REPLACE with changed arg types can add a new one.
+    func_names = sorted({name for kind, name, _ in rows if kind == "function"})
+    if func_names:
+        sql[-2:-2] = [
+            "  FOR obj IN",
+            "    SELECT name, count(*) AS expected_count FROM (VALUES",
+            *[
+                "      (" + sqlq(name) + ")" + ("," if i < len(func_names) - 1 else "")
+                for i, name in enumerate(func_names)
+            ],
+            "    ) AS f(name)",
+            "    JOIN (VALUES",
+            *[
+                "      (" + sqlq(name) + ", " + sqlq(sig) + ")" +
+                ("," if i < len([(k, n, a) for k, n, a in rows if k == "function"]) - 1 else "")
+                for i, (_, name, sig) in enumerate(
+                    [(k, n, a) for k, n, a in sorted(rows) if k == "function"]
+                )
+            ],
+            "    ) AS expected(name, identity_args) USING (name)",
+            "    GROUP BY name",
+            "  LOOP",
+            "    SELECT count(*) INTO total_found",
+            "      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace",
+            "      WHERE n.nspname='public' AND p.proname=obj.name;",
+            "    IF total_found <> obj.expected_count THEN",
+            "      RAISE EXCEPTION 'CL-12 extra/missing public.% function overload (expected %, got %)',",
+            "        obj.name,obj.expected_count,total_found;",
+            "    END IF;",
+            "  END LOOP;",
+        ]
     return "\n".join(sql) + "\n"
 
 
