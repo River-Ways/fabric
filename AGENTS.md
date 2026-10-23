@@ -7250,10 +7250,17 @@ wholesale dropped the catalog section that the newly appended part referred to a
 The most expensive mistake in this session was a rehearsal artifact that looked
 like a production defect, and the fix is a precondition rather than a code change.
 
-`pg_dump` without ACLs (a schema-only dump, or `--no-acl`) emits no `GRANT` or
-`REVOKE` statements. Restoring it leaves every function at the PostgreSQL default:
-`EXECUTE` to `PUBLIC`, which includes `authenticated`. Against production that
-over-granted `authenticated` EXECUTE on **250 functions**.
+`pg_dump --no-acl` emits no `GRANT` or `REVOKE` statements. Restoring such a dump
+leaves every function at the PostgreSQL default: `EXECUTE` to `PUBLIC`, which
+includes `authenticated`. Against production that over-granted `authenticated`
+EXECUTE on **250 functions**.
+
+The flag that strips ACLs is `--no-acl`, not `--schema-only`. Measured directly:
+`pg_dump --schema-only` of this repository's chain emits **2451** `GRANT`/`REVOKE`
+lines and of production **3434**; adding `--no-acl` drops both to **0**. So a
+sectioned `pg_dump --schema-only` is a faithful carrier of privileges, and the
+replica only diverged because it was restored without them. Blame the specific
+export/restore step, never `--schema-only` in general.
 
 This matters because migrations in this repository *select functions by privilege*.
 `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects a membership
@@ -7298,3 +7305,91 @@ single transaction, whereas the apply path uses `--single-transaction`. A file w
 an in-file `COMMIT` followed by a failable statement breaks that invariant —
 `scripts/check_apply_atomicity.py` detects it and is wired into
 `scripts/test_convergence_guards.sh`.
+
+## Actor columns do not share a contract — resolve each against its own constraint (2026-10-23)
+
+Three finance functions selected `user_id` from `public.get_current_staff()`, which
+returns `(id, business_id, role)`. Every call raised **42703**, so invoice issuance
+(`post_invoice_to_ledger` -> `avenize_post_journal_entry`) was dead. The repair is
+per-caller, because the three actor columns have three different contracts:
+
+| column | contract | correct value |
+|---|---|---|
+| `journal_entries.posted_by` | FK to `staff(id)`, validated | the acting **staff** id |
+| `avenize_fiscal_periods.closed_by` | no FK | `auth.uid()` |
+| `avenize_bank_reconciliations.reconciled_by` | no FK | `auth.uid()` |
+
+`staff.id` and `auth.users.id` are different uuids (all 38 staff rows carry
+`user_id`, none equals `id`). A single substitution is therefore wrong in one
+direction or the other: using `auth.uid()` for `posted_by` violates
+`journal_entries_posted_by_fkey` (23503, verified as a negative control), and using
+a staff id for `closed_by`/`reconciled_by` diverges from the sibling columns that
+already do it the other way (`payments.reconciled_by`, `vat_records.reconciled_by`,
+`platform_incidents.closed_by`). Read the constraint and the siblings; do not
+assume the actor columns agree.
+
+Three further defects sat behind the first, each of which fails on its own once the
+actor column is fixed. This is why a single-pass fix under-reports:
+
+- `journal_entries.entry_number` is NOT NULL with no default and no trigger, and the
+  INSERT omitted it (**23502**). It was masked because 42703 is raised while
+  *planning* the INSERT, before the NOT NULL check at *execution*. The working
+  analogue `create_journal_entry_with_lines` supplies the value inline rather than
+  through `get_next_entry_number()`, which reads an unscoped `business_id` from
+  `get_current_staff()` and computes `MAX+1` without a lock — both misattributing
+  and race-prone, so it is recorded rather than adopted.
+- `avenize_reconcile_bank_account` assigned `difference`, which is
+  `generated always as (statement_closing_balance - ledger_closing_balance)`
+  (**428C9**).
+- The same function set `status='exception'`, which
+  `avenize_bank_reconciliations_status_check` rejects (**23514**); `'exception'`
+  is the vocabulary of the *separate* table `avenize_reconciliation_runs`
+  (`('open','matched','exception','closed')`). Nothing reads
+  `avenize_bank_reconciliations.status` expecting it. The intent is kept with an
+  allowed value, and a mismatch no longer leaves a stale `reconciled`.
+
+**Fix the first error and re-run; do not stop at the first symptom.** A 42703 in a
+plpgsql body hides every later constraint in the same statement.
+
+## A shim that is stricter than production inverts the point of CI (2026-10-23)
+
+`tests/database/ci_shim.sql` created the `auth` schema but never granted `USAGE` on
+it. Production grants `USAGE` to the app roles as a Supabase platform default, and
+no migration does, so the omission is invisible in review. The effect is the
+opposite of what a shim is for: every SECURITY INVOKER function that calls
+`auth.uid()` passed in production and failed in CI with **42501 permission denied
+for schema auth** — a green-to-red failure that teaches reviewers to ignore the
+suite. When a shim stands in for platform behaviour, enumerate the platform
+defaults it must reproduce, not just the objects it must create.
+
+## A guard injected by privilege can break the very path it protects (2026-10-23)
+
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects
+`assert_business_access(p_business_id)` into `SECURITY DEFINER` plpgsql functions
+that take `p_business_id` and are `authenticated`-executable. The helper is strict:
+a session with no `auth.uid()` is refused. That is correct for the 60 functions
+production guards, all of which are user-facing.
+
+It is wrong for a provider webhook. `paystack-webhook` and `paddle-webhook` call
+their settlement RPCs with the **service-role** key and no JWT `sub`, so
+`auth.uid()` is NULL by design. On the integrated candidate the injection reached
+**118** functions where production guards **60**, and the excess includes
+`apply_verified_paddle_lifecycle` and `update_subscription_from_webhook` — both
+`service_role`-only in production, both now unreachable by the webhook that calls
+them. `tests/database/42_paddle_atomic_settlement.sql` and
+`16_cross_module_journeys.sql` fail with `Authentication required`, and both pass
+on the pre-hardening base, so the regression is introduced by the hardening.
+
+Compare the injected set against production before trusting it:
+
+```sql
+-- on production (read-only) and on the candidate, then diff
+select p.proname from pg_proc p
+where p.pronamespace = 'public'::regnamespace
+  and p.prosrc ilike '%assert_business_access%'
+  and p.proname <> 'assert_business_access' order by 1;
+```
+
+An injected-set count is not evidence of correctness; the *identity* of the set is.
+Any function a webhook, cron or trigger calls without a JWT must be excluded by
+name, and the exclusion must be asserted by a test.
