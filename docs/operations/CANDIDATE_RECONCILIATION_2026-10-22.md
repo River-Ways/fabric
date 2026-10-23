@@ -320,6 +320,40 @@ from a failing one. All code evidence in this document is local, not CI.
 
 ---
 
+# Part 2 — Live catalog reconciliation (2026-10-23)
+
+The REST probe undercounts, and the reason is structural. `table_exists()` treats
+any non-404 HTTP status as "present", so an RLS-locked table with no client policy
+answers 401 and is reported as existing; the `frontend_referenced=False` filter
+then removed `security_audit_log` from the sweep entirely, making the absence
+invisible twice over. (The bootstrap line reached the correct answer for that
+object by a different route: `GET /rest/v1/security_audit_log -> 404`.)
+
+`scripts/verify_production_contract_db.py` reads `pg_catalog` instead, over the
+read-only connection, and pins `default_transaction_read_only = on` so an
+accidental write fails with 25006. It was controlled against a database carrying
+the full 494-migration chain, which must report 0 missing / 0 drift before it is
+trusted against production. Two bugs surfaced only because of that control:
+
+- `pg_get_function_arguments` renders DEFAULTs, and a default can contain a comma
+  (`p_period_start date DEFAULT ((now())::date), p_period_end date`), so naive
+  splitting produced three fragments from two parameters. Split at depth 0 only.
+- The hand-maintained manifest lists objects a later migration removes on purpose
+  (`track_event`, dropped by `111_analytics_events_reconciliation.sql`). Reporting
+  those as MISSING creates an item that can never be repaired. Hence
+  `--reference-dsn`, which compares against a database carrying the whole chain.
+
+Against production the catalog probe reports **132 missing** (88 functions, 43
+tables, 1 view) and 5 signature drifts. This is not a privilege artifact: the
+connection is `postgres`, the owner, so `information_schema` is unfiltered, and
+`pg_class` confirms independently. Production carries 537 tables against the
+chain's 543.
+
+Production is also a **partial, unrecorded apply**: it records 480 of 494
+migrations, with `023 037 038 039 040 045 046 056 060 078 109 111 998 999` all at
+zero, yet it has `company_home_blocks`, which only `023` creates. The ledger and
+the schema disagree, so a plan derived from either alone is unsound.
+
 # Part 3 — Merge of the two lines, and the plan that still does not converge (2026-10-23)
 
 Two lines of work ran against the same production database and reached different
