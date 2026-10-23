@@ -165,12 +165,51 @@ $closure$;
 -- the scanner's P0 set and this migration cannot drift apart.
 
 -- ---------------------------------------------------------------------------
--- Ensure the service role keeps EXECUTE (Edge Functions + pg_cron paths).
+-- The service role needs no re-grant here, and must NOT get a blanket one.
 -- ---------------------------------------------------------------------------
+-- An earlier revision of this file did
+--   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+-- which was wrong twice over:
+--
+--   1. It was gratuitous. Every revoke above names `FROM PUBLIC, anon` only --
+--      nothing here ever touches service_role, and 998's blanket grant names
+--      authenticated only, so service_role's EXECUTE survives this file
+--      untouched. The re-grant protected nothing.
+--   2. It actively BROKE a fail-closed boundary. platform_ops() and
+--      riverways_platform_analytics() authorize through is_platform_admin() /
+--      is_riverways_admin(), which read auth.uid() from the JWT. A service_role
+--      caller carries no JWT, so the guard can only ever return its
+--      "unauthorized" branch -- EXECUTE can never lead to an authorized call.
+--      tests/database/39_platform_ops_dashboard_rpc_access.sql asserts that
+--      service_role does NOT hold EXECUTE on either function, and this file
+--      sorts after every other zzz closure, so the blanket grant silently won.
+--      Observed: suite 39 failed with "service_role must not hold EXECUTE on
+--      platform_ops()". Removing the blanket restores the invariant and suite
+--      39 passes.
+--
+-- Do not reintroduce it. If a future function genuinely needs a service_role
+-- call path, grant it by identity signature, in that function's own migration.
+--
+-- Leave this guard so a later edit cannot quietly bring the blanket back.
 DO $svc$
+DECLARE
+  v_leaks TEXT[] := ARRAY[]::TEXT[];
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
-    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+    SELECT array_agg(p.oid::regprocedure::text)
+      INTO v_leaks
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.proname IN ('platform_ops', 'riverways_platform_analytics')
+       AND has_function_privilege('service_role', p.oid, 'EXECUTE');
+
+    IF v_leaks IS NOT NULL THEN
+      RAISE EXCEPTION
+        'service_role holds EXECUTE on JWT-guarded admin reader(s): % -- these '
+        'can never authorize without a JWT, so the grant only widens the '
+        'reachable surface', array_to_string(v_leaks, ', ');
+    END IF;
   END IF;
 END
 $svc$;
