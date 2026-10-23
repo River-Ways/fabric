@@ -363,6 +363,12 @@ expect_code "approved apply set has no unsafe ordering" 0 $rc
 out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
 expect_code "full migration chain has no unsafe ordering" 0 $rc
 
+# Backend-only dependency: the security event reader may never be approved
+# without its storage table, even when plan and approval hashes agree.
+out=$(python3 tests/test_audit_storage_convergence_guard.py 2>&1); rc=$?
+expect_code "security audit storage dependency guards" 0 "$rc"
+if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
