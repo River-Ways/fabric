@@ -7,6 +7,10 @@ const icons = [
   ['public/apple-touch-icon.png', 180],
   ['public/icons/icon-192.png', 192],
   ['public/icons/icon-512.png', 512],
+  ['ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024],
+  ['ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png', 2732],
+  ['ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-1.png', 2732],
+  ['ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-2.png', 2732],
 ]
 function crc32(bytes) {
   let c = 0xffffffff
