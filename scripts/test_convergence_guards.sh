@@ -414,6 +414,55 @@ expect_code "approved apply set has no unsafe ordering" 0 $rc
 out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
 expect_code "full migration chain has no unsafe ordering" 0 $rc
 
+
+# A migration applied with --single-transaction must not contain transaction
+# control. An in-file COMMIT ends the wrapping transaction, so a statement after
+# it survives a later failure — measured: 1 row present after the error with the
+# inner COMMIT, 0 without. This is the mechanism by which the tenant-RPC closure
+# would leave `assert_business_access` redefined to a helper that does not exist,
+# reached by 128 callers.
+out=$(python3 scripts/check_apply_atomicity.py 2>&1); rc=$?
+expect_code "approved apply set is safe to apply atomically" 0 $rc
+
+# Negative control: the checker must actually detect transaction control, or the
+# guard above is asserting that a no-op returns zero.
+mkdir -p "$TMP/atom"
+# The hazard is a *failable statement after* the in-file COMMIT — that statement
+# runs outside the wrapping transaction and survives a later failure. A trailing
+# COMMIT with nothing after it is only advisory, so the fixture must put a
+# statement after it or the control asserts nothing.
+printf 'BEGIN;\ncreate table t(x int);\nCOMMIT;\ninsert into t values (1);\n' > "$TMP/atom/bad.sql"
+out=$(python3 -c "
+import sys; sys.path.insert(0, 'scripts')
+from pathlib import Path
+from check_apply_atomicity import scan
+print([f for f in scan(Path('$TMP/atom/bad.sql')) if f[1] == 'blocking'])
+" 2>&1)
+case "$out" in
+  *statement-after-commit*) ok "atomicity checker detects a statement after an in-file COMMIT" ;;
+  *) bad "atomicity checker missed in-file transaction control: $out" ;;
+esac
+
+# And it must NOT flag a plpgsql END; inside a dollar-quoted body, or the check
+# reports 30-odd false positives on the chain and gets ignored.
+cat > "$TMP/atom/ok.sql" <<'SQLEOF'
+CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  RETURN;
+END;
+$$;
+SQLEOF
+out=$(python3 -c "
+import sys; sys.path.insert(0, 'scripts')
+from pathlib import Path
+from check_apply_atomicity import scan
+print(scan(Path('$TMP/atom/ok.sql')))
+" 2>&1)
+case "$out" in
+  "[]") ok "atomicity checker ignores plpgsql END inside a body" ;;
+  *) bad "atomicity checker false-positives on a plpgsql body: $out" ;;
+esac
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

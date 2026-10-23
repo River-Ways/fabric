@@ -533,6 +533,30 @@ be a security migration that can fail after its first committed statement.
 - The rehearsal must assert **atomicity**, not only exit status: after a failed
   file, the authorization helpers must be byte-identical to their pre-apply state.
 
+### Atomicity, checked rather than assumed
+
+`scripts/check_apply_atomicity.py` makes the apply path's invariant enforceable.
+It flags two things:
+
+- **Blocking** — a failable statement after an in-file `COMMIT` (that statement
+  runs outside the wrapping transaction), and any statement that cannot run in a
+  transaction at all (`CREATE INDEX CONCURRENTLY`, `VACUUM`, `ALTER TYPE ... ADD
+  VALUE`, `CREATE/DROP DATABASE`, `ALTER SYSTEM`).
+- **Advisory** — trailing `BEGIN;`/`COMMIT;` with nothing after it. This is
+  behaviour-neutral under `--single-transaction` (psql warns and proceeds), and
+  `zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql` has exactly that shape.
+  Removing it would change a reviewed migration's pinned sha256, so it is reported
+  and not failed.
+
+Scanning all 494 migrations: **0 blocking, 18 advisory**, every advisory a trailing
+`BEGIN;`/`COMMIT;`. The checker is wired into `test_convergence_guards.sh` with two
+negative controls — one asserting it detects a statement after an in-file COMMIT,
+one asserting it does not flag a plpgsql `END;` inside a dollar-quoted body, which
+was a 30-finding false positive in the first cut.
+
+Verified on the reviewed set after the change: **40/40 convergence guards**, 8/8
+verifier negatives, reviewed-set coverage OK, 6/6 self-sufficiency tests.
+
 ## Status
 
 Decision remains **NO-GO**. Both findings are independent of the 132-object and
