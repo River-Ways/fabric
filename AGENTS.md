@@ -7434,3 +7434,95 @@ than merely passing.
 that inject the same thing.** An exclusion in the newest file is not a retraction of
 an older one; the only reliable check is the end state — call the entry point the way
 its real caller does, with no JWT, and see whether it returns.
+
+---
+
+## Building a production-equivalent database for migration rehearsal
+
+The local CI chain (`avz_chain`) is **not** a valid rehearsal target for a
+production migration. It is built by replaying `supabase/migrations` from empty, so
+it reflects the candidate's intent, not production's actual shape. Two things
+differ in practice: production carries objects the candidate never creates, and
+where a table is defined twice the chain and production can end up with different
+column nullability. Always rehearse against production's real shape.
+
+Production's schema can be captured read-only and replayed:
+
+```bash
+PGOPTIONS='-c default_transaction_read_only=on' \
+  pg_dump --schema-only --no-owner --no-privileges --schema=public "$SUPABASE_DB_URL" \
+  > /tmp/prod_schema.sql
+```
+
+Four external schemas are needed before the public replay will load:
+
+- `auth`, `storage`, `private` — dump these from the local chain, which already
+  shims them: `pg_dump --schema-only --schema=auth --schema=storage --schema=private avz_chain`
+- `extensions` — production uses PostGIS (`geography`, `st_distance`,
+  `st_setsrid`, `st_makepoint`) and `gen_random_bytes` lives here
+- `vault` — a stub table is enough (`create table vault.decrypted_secrets(name text, decrypted_secret text)`)
+
+Also create the Supabase roles first (`anon`, `authenticated`, `service_role`,
+`authenticator`, `supabase_admin`, `supabase_auth_admin`,
+`supabase_storage_admin`); 807 `GRANT`/`POLICY` statements fail without them.
+
+**PostGIS and mount namespaces.** Installing `postgresql-17-postgis-3` with
+`sudo` puts the extension where your shell can see it but the sandbox's Postgres
+server cannot: the server runs in a different mount namespace, so
+`pg_available_extensions` stays empty and `create extension postgis` reports
+"control file ... No such file or directory". Confirm with
+`sudo ls /proc/<postmaster-pid>/root/usr/share/postgresql/17/extension/`. The fix
+is to `initdb` your own cluster in your own namespace and start it on another
+port; PostGIS is then visible and `create extension postgis schema extensions`
+works.
+
+Verify parity before trusting the rehearsal — table, function, trigger and unique
+index counts should match production exactly.
+
+## `ON CONFLICT` needs an arbiter, and the failure is a parse error
+
+PostgreSQL refuses an `ON CONFLICT` whose target has no matching unique index:
+
+```
+ERROR:  there is no unique or exclusion constraint matching the ON CONFLICT specification
+```
+
+This is a **statement parse error**, not a data condition. It fires on the first
+successful write and retrying does not help. So deploying a settlement or
+idempotent-write function is not sufficient on its own — the unique indexes its
+`ON CONFLICT` targets require must exist too. Check both, or a payment can be
+recorded by the provider and never become a subscription.
+
+A partial unique index only arbitrates when its predicate is **implied by the
+statement's `WHERE`**. This schema pairs paystack and paddle indexes that share a
+column list and differ only in predicate, so a column-only catalog check will
+wrongly accept the paddle index as the arbiter for a paystack insert. Test
+arbiters by **executing the statement**, not by inspecting `pg_indexes`.
+
+## Migration ledgers can be almost entirely disjoint between lineages
+
+Do not assume `supabase_migrations.schema_migrations` is a reliable basis for
+"apply what production has not recorded". In this repository production records
+480 applied versions, all 14-digit timestamps, while the candidate has 325
+timestamp-style migrations of which only **63** appear in the ledger; 417 ledger
+versions match no candidate file at all. The lineages are disjoint by version
+identity even where effects coincide — a migration absent from the ledger can
+still have been applied by a differently-named one. Plan convergence from actual
+object state, not from the ledger.
+
+## Replaying a migration chain over a populated schema is not idempotent
+
+Applying all candidate migrations to a production-shaped database produced 125
+failures, dominated by `policy "X" for table "Y" already exists` (68) and
+`relation/type/trigger already exists` (17). These are not defects — they are
+proof that the chain is not re-runnable over an existing schema. Do not read a
+red migration run against a populated database as a code failure.
+
+## Separating a CI infrastructure outage from a code failure
+
+`runner_id=0` with `steps=0` on every job means no workflow executed: the failure
+is upstream of workflow content, so red checks carry no signal about the code.
+Check the run's jobs via the API and read `runner_id`/`steps` before investigating
+the code at all. A self-hosted lane that previously succeeded and now sits queued
+with `runner_id=0` is a different fault — an offline runner, or one no longer
+subscribed to the requested labels — not a workflow bug.
