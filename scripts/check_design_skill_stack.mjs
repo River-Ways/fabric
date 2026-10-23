@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 
 const root = process.cwd()
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
@@ -127,6 +128,13 @@ const metadataChecks = [
 for (const [name, ok] of metadataChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' metadata: ' + name)
   if (!ok) failures.push('metadata:' + name)
+}
+
+// Image dimensions alone are insufficient: validate PNG CRC and deflate stream.
+try {
+  execFileSync(process.execPath, ['scripts/check_brand_png_integrity.mjs'], { cwd: root, stdio: 'inherit' })
+} catch {
+  failures.push('brand:decoded-png-integrity')
 }
 
 if (failures.length) {
