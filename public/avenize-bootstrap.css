@@ -1,4 +1,4 @@
-body { margin: 0; font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: #ffffff; }
+body { margin: 0; font-family: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: #F5F5F0; }
 #root { min-height: 100vh; }
-#avenize-download-link { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: inline-flex; align-items: center; padding: 11px 15px; border-radius: 999px; background: #111111; color: #fff; text-decoration: none; font: 600 14px/1 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+#avenize-download-link { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: inline-flex; align-items: center; padding: 11px 15px; border-radius: 999px; background: #111111; color: #fff; text-decoration: none; font: 600 14px/1 'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
 @media (max-width: 640px) { #avenize-download-link { right: 14px; bottom: 14px; } }
