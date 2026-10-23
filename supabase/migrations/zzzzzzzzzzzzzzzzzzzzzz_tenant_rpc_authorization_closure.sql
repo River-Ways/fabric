@@ -1,3 +1,12 @@
+-- LIVE PRODUCTION OVERRIDE (2026-10-23): the history below describes an
+-- earlier fresh-chain gap. Direct pg_catalog inspection confirms that production
+-- ALREADY has a functional assert_business_access(uuid) with auth.uid() and
+-- active direct staff membership. It must NOT be replaced by a helper that
+-- trusts a missing JWT subject or expands group-inherited membership.
+-- This reviewed closure preserves the live rule and denies eight SQL-language
+-- RPCs that are not client-callable in production. All changes must run via
+-- per-file --single-transaction and be reapproved against the live schema.
+--
 -- Tenant RPC authorization closure: restore the missing guard and close the
 -- cross-tenant RPC leaks it left behind.
 --
