@@ -1,3 +1,10 @@
+-- ltree powers the organogram hierarchy column below. Guarded so a
+-- database without the extension still applies the rest of the file.
+DO $ext$ BEGIN
+  CREATE EXTENSION IF NOT EXISTS ltree;
+EXCEPTION WHEN others THEN NULL;
+END $ext$;
+
 -- Company Home Page Builder
 -- Enables businesses to create/edit a customizable company home page
 
