@@ -30,8 +30,21 @@ async function walk(dir) {
 }
 for (const root of roots) await walk(root)
 
-const header = `<header class="nav site-header"><div class="wrap navin"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><nav class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
-const footer = `<footer class="site-footer"><div class="wrap site-footer-inner"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><p>One connected place for customers, money, people and work.</p><nav aria-label="Footer navigation"><a href="/features/crm">Platform</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© 2026 Avenize. All rights reserved.</small></div></footer>`
+const header = `<header class="nav site-header av-marketing-header">
+<a class="av-marketing-skip" href="#main-content">Skip to content</a>
+<div class="wrap navin">
+<a class="brand site-brand" href="/" aria-label="Avenize home"><img src="/logo.svg" width="38" height="38" alt="" aria-hidden="true"><span>AVENIZE<small>BUSINESS OPERATING SYSTEM</small></span></a>
+<nav class="navlinks site-navlinks" aria-label="Main navigation">
+<a href="/features/crm">Platform</a><a href="/features/projects">How it works</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Create workspace <span aria-hidden="true">↗</span></a>
+</nav>
+<details class="av-marketing-menu"><summary>Menu</summary><nav aria-label="Mobile navigation"><a href="/features/crm">Platform</a><a href="/features/projects">How it works</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/login">Sign in</a><a class="button" href="/signup">Create workspace</a></nav></details>
+</div></header>`
+const footer = `<footer class="site-footer av-marketing-footer"><div class="wrap site-footer-inner">
+<a class="brand site-brand" href="/" aria-label="Avenize home"><img src="/logo.svg" width="38" height="38" alt="" aria-hidden="true"><span>AVENIZE<small>BUSINESS OPERATING SYSTEM</small></span></a>
+<p>One connected place for customers, money, people and work.</p>
+<nav aria-label="Footer navigation"><a href="/features/crm">CRM</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+<small>© ${new Date().getFullYear()} Avenize. The Business Operating System.</small>
+</div></footer>`
 
 let changed = 0
 const failures = []
@@ -43,6 +56,15 @@ for (const file of pages) {
   }
   if (!/<link[^>]+href=["']\/discovery\.css["']/i.test(html)) {
     html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/discovery.css"></head>')
+  }
+  if (!/<link[^>]+href=["']\/marketing-experience\.css["']/i.test(html)) {
+    html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/marketing-experience.css"></head>')
+  }
+  if (!/<main[^>]*\bid=/i.test(html) && /<main\b/i.test(html)) {
+    html = html.replace(/<main\b/i, '<main id="main-content"')
+  }
+  if (!/<body[^>]*\bclass=/i.test(html)) {
+    html = html.replace(/<body\b/i, '<body class="av-static-marketing"')
   }
   if (/<header\b[\s\S]*?<\/header>/i.test(html)) {
     html = html.replace(/<header\b[\s\S]*?<\/header>/i, header)
@@ -62,7 +84,7 @@ for (const file of pages) {
     failures.push(`${file}: missing body close for shared footer`)
     continue
   }
-  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html)) {
+  if (!html.includes('class="nav site-header av-marketing-header"') || !html.includes('class="site-footer av-marketing-footer"') || !html.includes('href="/marketing-experience.css"') || !html.includes('id="main-content"')) {
     failures.push(`${file}: shared shell contract was not satisfied`)
     continue
   }
