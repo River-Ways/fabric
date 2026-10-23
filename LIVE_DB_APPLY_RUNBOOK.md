@@ -34,23 +34,28 @@ legacy rows don't block it), grants the table to `authenticated`, backfills
 `staff.active` from legacy `is_active` (deactivated users stay deactivated),
 and backfills `businesses.slug` from the name.
 
-## Step 1 — apply the chain (needs DB credentials; cannot be done from CI)
+## Step 1 — production apply is currently blocked
 
-```bash
-# Supabase Dashboard → Project Settings → Database → Connection string
-export SUPABASE_DB_URL='postgresql://postgres:<password>@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres'
-scripts/apply_migrations_live.sh
-```
+**Do not run `scripts/apply_migrations_live.sh`. It is retired and exits
+nonzero without connecting to or modifying production.** Its former behavior
+replayed the entire historical migration directory, allowed partial commits,
+retried partially committed files, and could exit zero after failures.
 
-The script applies all migrations in filename order, logs per-file OK/FAIL to
-`supabase/migration_apply_report.txt`, and runs a second pass for failures
-caused by ordering. Everything is idempotent — re-running is safe. Any file
-that still fails after pass 2 needs manual review (the report contains the
-Postgres error for each); expect a small number of failures where the
-hand-built live schema diverged from what an early migration assumes
-(e.g. an object created out-of-band with a different shape). Those are
-resolved case-by-case — do NOT force-drop live objects without checking
-their data first.
+The only eligible future path is the reviewed, pinned convergence workflow:
+1. Complete an independently verified encrypted backup and isolated restore,
+   including Storage object bytes (CL-21).
+2. Collect fresh read-only production contract and column-drift evidence.
+3. Generate and review the exact bounded migration set, dependencies, and
+   checksums; reconcile CL-12/CL-53 scope before approval.
+4. Rehearse that exact set on the durable PostgreSQL 17/PostGIS environment
+   with production-faithful ACLs and non-superuser RLS tests.
+5. Obtain explicit production-write authorization.
+6. Use `scripts/validate_convergence_plan.py` and
+   `scripts/apply_convergence_plan.sh` only after every prerequisite passes.
+
+Do not use a historical glob, retry a partially committed migration, or infer
+production success from a process exit code alone. Production remains frozen
+until the owner authorizes the reviewed change.
 
 ## Step 2 — verify
 
