@@ -363,6 +363,12 @@ expect_code "approved apply set has no unsafe ordering" 0 $rc
 out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
 expect_code "full migration chain has no unsafe ordering" 0 $rc
 
+# The live database has an authenticated-only log_security_event writer.
+# A storage bootstrap alone cannot restore pre-auth failed-login events.
+out=$(python3 tests/test_auth_audit_convergence_guard.py 2>&1); rc=$?
+expect_code "secure anonymous audit writer closure" 0 "$rc"
+if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
