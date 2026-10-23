@@ -7,6 +7,12 @@ import {
   FileText, MessageSquare, FolderKanban, CheckCircle2
 } from 'lucide-react'
 
+// The invitation service is authoritative for email delivery. Display/copy links
+// use the same fixed Avenize app origin, never an arbitrary current page origin.
+const PORTAL_APP_ORIGIN = 'https://app.avenize.com'
+const portalInviteUrl = (token: string): string =>
+  new URL(`/portal/invite/${encodeURIComponent(token)}`, PORTAL_APP_ORIGIN).toString()
+
 type Invitation = {
   id: string
   email: string
@@ -99,11 +105,19 @@ export default function CustomerPortal() {
       showToast('Failed to create invitation', 'error')
     } else {
       const invitation = data[0]
-      const { error: emailError } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id, base_url: window.location.origin } })
-      setNewInvitation({ token: invitation.token, url: `${window.location.origin}/portal/invite/${invitation.token}` })
-      if (emailError) showToast('Invitation created, but email delivery failed. Copy the link and send it manually.', 'error')
-      else showToast('Invitation created and email sent.', 'success')
-      await loadData()
+      if (!invitation?.invitation_id || !invitation?.token) {
+        showToast('Invitation service returned an incomplete response.', 'error')
+      } else {
+        // The RPC returns 'invitation_id', not 'id'. The Edge Function accepts
+        // exactly invitation_id and derives APP_URL from its allowlisted env.
+        const { error: emailError } = await supabase.functions.invoke('portal-invitation-send', {
+          body: { invitation_id: invitation.invitation_id },
+        })
+        setNewInvitation({ token: invitation.token, url: portalInviteUrl(invitation.token) })
+        if (emailError) showToast('Invitation created, but email delivery failed. Copy the link and send it manually.', 'error')
+        else showToast('Invitation created and email sent.', 'success')
+        await loadData()
+      }
     }
     setSaving(false)
   }
@@ -114,7 +128,7 @@ export default function CustomerPortal() {
   }
 
   const resendInvitation = async (invitation: Invitation) => {
-    const { error } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id, base_url: window.location.origin } })
+    const { error } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id } })
     if (error) { showToast('Email delivery failed. Copy the invitation link and send it manually.', 'error'); return }
     showToast('Invitation email sent.', 'success')
   }
@@ -131,7 +145,7 @@ export default function CustomerPortal() {
   }
 
   const copyLink = (token: string) => {
-    const url = `${window.location.origin}/portal/invite/${token}`
+    const url = portalInviteUrl(token)
     navigator.clipboard.writeText(url)
     showToast('Link copied!', 'success')
   }
