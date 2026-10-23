@@ -7351,7 +7351,7 @@
     {
       "kind": "function",
       "name": "get_full_team",
-      "defined_in": "023_company_home_blocks.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7662,7 +7662,7 @@
     {
       "kind": "function",
       "name": "get_time_entries_range",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7983,7 +7983,7 @@
     {
       "kind": "function",
       "name": "intelligence_capacity",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8027,7 +8027,7 @@
     {
       "kind": "function",
       "name": "intelligence_process_bottlenecks",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8038,7 +8038,7 @@
     {
       "kind": "function",
       "name": "intelligence_risk_anomalies",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9396,7 +9396,7 @@
     {
       "kind": "function",
       "name": "record_outcome",
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9407,7 +9407,7 @@
     {
       "kind": "function",
       "name": "record_recommendation_outcome",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10146,7 +10146,7 @@
     {
       "kind": "function",
       "name": "said_vs_used",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
