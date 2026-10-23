@@ -99,6 +99,7 @@ is_instrument() {
 fixture_for() {
   case "$1" in
     05_global_business_structure_integrity) echo "tests/database/fixtures/00_two_organization_seed.sql" ;;
+    52_tenant_guard_injection_scope) echo "tests/database/fixtures/00_tenant_guard_actor_seed.sql" ;;
     *) echo "" ;;
   esac
 }

@@ -150,10 +150,39 @@ $closure$;
 -- ---------------------------------------------------------------------------
 -- Ensure the service role keeps EXECUTE (Edge Functions + pg_cron paths).
 -- ---------------------------------------------------------------------------
+-- The blanket grant is what keeps the Edge Function and pg_cron callers working
+-- without enumerating them here. It must not, however, hand service_role the
+-- routines that 20260909235900_production_security_surface_followup.sql revoked
+-- from the API roles on purpose: those carry an is_platform_admin() /
+-- is_riverways_admin() gate, and service_role holds no JWT, so the gate can
+-- never authorize it and no caller uses that role. tests/database/
+-- 39_platform_ops_dashboard_rpc_access.sql asserts that end state and fails if
+-- this grant reaches them.
 DO $svc$
+DECLARE
+  r record;
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
     GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+
+    FOR r IN
+      SELECT p.oid::regprocedure AS signature
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND (
+          p.proname IN (
+            '_governance_guard',
+            'log_governance_event',
+            'platform_ops',
+            'riverways_platform_analytics',
+            'riverways_payment_investigation'
+          )
+          OR p.proname LIKE 'platform_admin_%'
+        )
+    LOOP
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM service_role', r.signature);
+    END LOOP;
   END IF;
 END
 $svc$;

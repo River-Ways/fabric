@@ -420,23 +420,47 @@ $fn$;
 -- ---------------------------------------------------------------------------
 -- 998_create_all_missing_tables.sql grants EXECUTE on every function and sorts
 -- earlier, so the revoke belongs in a late file.
+--
+-- The two groups below differ deliberately. `tenant_rpcs` are the SQL-language
+-- tenant readers that zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql
+-- keeps client-unreachable: it revokes client EXECUTE because a caller-supplied
+-- `p_business_id` cannot be guarded by the injection those files rely on.
+-- Re-granting `authenticated` here would undo that revoke, which is a security
+-- regression — tests/database/32_tenant_rpc_authorization.sql fails on exactly
+-- that. Repairing their bodies (this file's purpose) does not make them
+-- client-safe: no frontend code calls any of the three.
+--
+-- `readers` are application-facing readers that were client-callable before this
+-- file and must stay so.
 DO $revoke$
 DECLARE
   fn TEXT;
-BEGIN
-  FOREACH fn IN ARRAY ARRAY[
+  readers TEXT[] := ARRAY[
     'get_full_team(uuid)',
     'get_time_entries_range(date,date)',
-    'intelligence_capacity(uuid)',
-    'intelligence_process_bottlenecks(uuid)',
-    'intelligence_risk_anomalies(uuid)',
     'said_vs_used(uuid)',
     'record_outcome(uuid,jsonb)',
     'record_recommendation_outcome(uuid,jsonb)'
-  ] LOOP
+  ];
+  tenant_rpcs TEXT[] := ARRAY[
+    'intelligence_capacity(uuid)',
+    'intelligence_process_bottlenecks(uuid)',
+    'intelligence_risk_anomalies(uuid)'
+  ];
+BEGIN
+  FOREACH fn IN ARRAY readers LOOP
     BEGIN
       EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM anon, PUBLIC', fn);
       EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO authenticated', fn);
+    EXCEPTION WHEN undefined_function THEN
+      RAISE NOTICE 'skip (not present): %', fn;
+    END;
+  END LOOP;
+
+  FOREACH fn IN ARRAY tenant_rpcs LOOP
+    BEGIN
+      EXECUTE format(
+        'REVOKE ALL ON FUNCTION public.%s FROM anon, PUBLIC, authenticated', fn);
     EXCEPTION WHEN undefined_function THEN
       RAISE NOTICE 'skip (not present): %', fn;
     END;
