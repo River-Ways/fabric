@@ -7244,3 +7244,62 @@ When taking one side of a conflict in a long narrative document, re-read the oth
 side's sections for references that break: taking origin's reconciliation document
 wholesale dropped the catalog section that the newly appended part referred to as
 "Part 2".
+
+## Session (2026-10-23): A name-only liveness filter understated CL-53 by one defect
+
+CL-53 recorded "2 live defects". That number was produced by a filter that could
+not express the thing it was measuring.
+
+### The blind spot
+
+`supabase/contract/live_functions.txt` listed function **names**, and the
+classifier tested `d["function"] in LIVE_FUNCTIONS`. Overloads are different
+functions that share a name, so `get_org_chart` read as live for **both**
+signatures when only `get_org_chart(p_business_id uuid)` is deployed. The probe
+compounded it by sending only the *first* signature's parameter names.
+
+Making liveness signature-aware surfaced a **third** live defect: the deployed
+one-arg overload joins `reporting_channels.staff_id` (a column 023 never
+creates), `reporting_assignments` (**a phantom table — no migration in the chain
+creates it**, so it is not even a contract object), and `staff.level` (also never
+added). It raised `column rc.staff_id does not exist` on first call by a member.
+Latent only because no caller passes an argument today.
+
+Fixed on both sides, and the fix is what found it:
+`probe_live_functions.sh` probes every signature and writes `name(args)`;
+`classify_contract_scope.py` gained `is_live(name, args)` and groups
+`CREATE OR REPLACE` **by signature** — a later definition replaces only the
+*same* signature, so a zero-arg body could previously stand in for the one-arg
+one. Unknown signatures stay **permissive**, so an older artifact cannot invent
+defects.
+
+### The same correction removed a false positive
+
+`update_user_engagement` is live and `user_engagement` (the table its repo
+definition reads) is absent — which looks like a fourth defect until the
+signature is checked. The **deployed** overload is the 4-arg compatibility
+function from `20260902084834_fix_update_user_engagement_rpc_call.sql`, which
+delegates to `record_analytics_event` and never touches the table. The 5-arg body
+that does read it (`037`) is neither deployed nor in the reviewed apply set.
+
+LESSON: **a name-only liveness check is not a liveness check.** When a probe
+records a function's existence, it must record the signature, and the consumer
+must match on the signature. Otherwise the result is not "mostly right" — it is
+wrong in a direction that hides deployed defects and, once tightened carelessly,
+would equally invent them.
+
+### Verification discipline that held
+
+The repaired migration leaves the one-arg **return shape byte-identical** (only
+the reads change), so an unknown caller cannot be broken by a repair whose
+contract was never documented. The suite carries **two** negative controls, one
+per failure mode (absent table vs absent column + phantom table), so neither
+stands in for the other — 7/7 PASS, and it passes via the real suite runner on a
+freshly built 495-migration template, not only by direct psql.
+
+Governance was reported as "100% (12/12)" in the PR body. That was a **subset**
+run. The honest full-gate number is **96.2% (25/26), P1=1** (`units.pass`), and
+that failure is **pre-existing** — verified byte-identical on a stashed pristine
+tree (`guards passed: 39 | failed: 3` with and without the change). Reporting a
+subset as the whole gate is the same class of error as the name-only filter:
+a measurement that cannot express what it claims to measure.
