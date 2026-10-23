@@ -7303,3 +7303,86 @@ that failure is **pre-existing** — verified byte-identical on a stashed pristi
 tree (`guards passed: 39 | failed: 3` with and without the change). Reporting a
 subset as the whole gate is the same class of error as the name-only filter:
 a measurement that cannot express what it claims to measure.
+
+### Resolution (same session, later): `units.pass` was two real fixture defects — "pre-existing" is not a disposition
+
+The note above closed with "that failure is pre-existing". The owner rejected that
+framing, correctly: **"pre-existing is still a failure in this candidate."** A
+gate that fails in the artifact under review is a failure of that artifact, and
+"it failed before too" changes nothing for the person deciding whether to ship.
+Investigating it properly found two genuine defects — neither in the code under
+test, both in fixtures.
+
+**Defect 1 — fixtures tripped the rule they were written to test.**
+`scripts/test_convergence_guards.sh` had 3 failures. The CL-52 count invariant
+(validator **exit 12**) is checked *before* the exit-5 approved-set diff and the
+exit-11 missing-repair rule, and it compares both documents' `summary` counts
+against the plan's set length. Three fixtures mutated `reviewed_apply_set`
+without keeping `summary.reviewed_apply_migrations` consistent, so exit 12 fired
+first and the intended rule was never reached. Fixed by keeping the displayed
+count consistent (and re-copying the real plan before the unapproved-entry case,
+which had been inheriting the preceding test's 1-entry traversal fixture).
+
+**The validator was NOT changed.** Exit-12 semantics stay locked by
+`tests/test_cl12_plan_summary_invariant.py` (7/7), so the gate was not weakened
+to get a green suite. Negative control: reverting only the stale-plan fixture fix
+reproduces exactly the two original failures (`expected 11, got 12`) → causation
+confirmed. Result **39/3 → 42/0**.
+
+**Defect 2 — the verifier-negative suite was not hermetic (the bigger find).**
+`scripts/test_verifier_negatives.sh` took **576s** and its vitest harness allowed
+**180s**, so it failed as a timeout — which looked like a slow/hanging test, not
+a leak. Root cause: every invocation scrubbed `SUPABASE_URL`/`SUPABASE_KEY` with
+`env -u`, but `verify-production.sh` and `verify_production_contract.py` resolve
+their target as `SUPABASE_URL` **or** `VITE_SUPABASE_URL`. On any machine that
+exported the Vite build variables (this workstation does), the suite kept
+pointing at the **real** project and probed **535 contract objects over a live
+network**. The script's own header says it never touches production.
+
+Fix: scrub both spellings in every invocation. **576s → 1s, still 8/0.** This is a
+correctness fix, not just speed — the suite now actually exercises the local
+fixture it constructs. (`verify_live_db.sh` has a strict key check so it was
+unaffected; the two that *do* fall back to `VITE_*` were the slow ones, which is
+why only they blew the budget.)
+
+**Lessons.**
+- **"Pre-existing" is not a disposition.** It explains why a failure is not a
+  *regression*; it does not make the artifact releasable. Triage it.
+- **A timeout is a symptom.** 576s past a 180s cap read as "slow test". The cause
+  was a non-hermetic suite silently hitting production. Measure the leak, don't
+  raise the timeout.
+- **A test that builds a fixture and then ignores it is not a test.** Scrub every
+  spelling of every variable the code under test consults, not just the ones you
+  remember — `env -u X` does nothing about `VITE_X`.
+- **When a fixture fails, first ask whether the fixture is legal.** Three guards
+  were "failing" because their setup violated an earlier invariant. Checking rule
+  *ordering* before assuming a validator bug is what located it in one pass.
+
+Result: `avenize:governance` **100% (26/26) RELEASE APPROVED, P0–P4 = 0**;
+vitest **1659/1659 (189 files)**. Commit `0769d443`.
+
+### CL-53 — per-object restore-or-retire dossier (commit `98d6f31d`)
+
+The remaining CL-53 question was answered with one disposition per object rather
+than a count (`docs/operations/CL53_RESTORE_OR_RETIRE_DOSSIER.md`), generated
+from the measurement. **`LIVE_DEFECT = 0`** across the 42 still-absent objects:
+11 `DORMANT` (referenced only by functions that are also absent → paired
+disposition: restore table *with* its dependent function, or retire both) and 31
+`NO_CURRENT_CONSUMER` (retire-or-plan, owned by the feature). Zero are frontend-
+or app-referenced.
+
+Two adversarial checks make the zero trustworthy, and the second one is worth
+remembering:
+- The reviewed apply set defines **none** of the 13 dependent functions, so
+  applying it cannot convert a dormant pair into a live defect.
+- `update_user_engagement` **is** live while `user_engagement` is absent — the
+  exact shape that hid the third defect (`get_org_chart()` absent vs
+  `get_org_chart(uuid)` present). It is **not** a defect: the live overload is the
+  **4-argument** one (`20260902084834_fix_update_user_engagement_rpc_call.sql`)
+  whose body never references the table; the 5-argument overload that does read it
+  (037) is not live. The signature-aware `is_live()` returned the right answer — a
+  name-only comparison would have manufactured a false `LIVE_DEFECT`.
+
+**Lesson: run the adversarial check on your own classifier before trusting its
+zero.** Finding a plausible fourth defect and then disproving it is what makes
+"0 live defects" a measurement rather than an assertion.
