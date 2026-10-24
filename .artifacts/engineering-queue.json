@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-10-24T19:05:08.285411+00:00",
+  "generated_by": "owner-directed dispatch",
+  "note": "Ranked by severity, customer impact, dependency order. Top item is the next task.",
+  "tasks": [
+    {
+      "rank": 1,
+      "issue": 596,
+      "severity": "P0",
+      "title": "ads gate: bootstrap missing security_audit_log in reviewed plan",
+      "why": "Only remaining P0 with no implementing PR. #614 is verified in PR #617; #622 is in PRs #624/#625.",
+      "directive": "Do NOT blindly create security_audit_log. First determine whether avenize_audit_events is the intended canonical audit store, trace every caller, and decide whether the correct repair is to restore a compatible table, adapt the logging implementation, or support the existing schema lineage. Add regression tests for pre-authentication logging, authenticated events, privilege boundaries, and failure handling. Isolated branch, draft PR, request independent review. No production credentials needed; no production changes authorized.",
+      "existing_pr_check": "none found as of this run - verify before starting"
+    },
+    {
+      "rank": 2,
+      "issue": 618,
+      "severity": "P1",
+      "title": "coverage checker defaults to the wrong set",
+      "existing_pr_check": "PR #619 already implements this - do not duplicate; verify instead"
+    },
+    {
+      "rank": 3,
+      "issue": 622,
+      "severity": "P0",
+      "title": "contract gate does not run on release branches",
+      "existing_pr_check": "PRs #624 (release base) and #625 (reconcile base) implement this - do not duplicate"
+    },
+    {
+      "rank": 4,
+      "issue": 614,
+      "severity": "P0",
+      "title": "convergence-plan provenance",
+      "existing_pr_check": "PR #617 implements this; verified complete. Do not duplicate."
+    }
+  ]
+}
