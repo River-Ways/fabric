@@ -7783,3 +7783,49 @@ current failure. Say that plainly rather than dressing it as a save.
 (`runner_id=0`, `steps=0`). Failure precedes runner allocation, so
 `conclusion: failure` carries no code signal. Local evidence remains the only
 proof until the quota resets.
+
+## Session (2026-10-16, cont.): CL-62 review — the gate passed locally and failed in CI
+
+Reviewing the branch at its **true** head (`c5c48206`, not the `5c0f2f8b` I last
+pushed — a parallel session had added a commit) surfaced a defect in **my own CI
+wiring**, and it is the most instructive one of the session.
+
+`verify_convergence_reproducible.py` binds the approved plan to the commit the
+probe ran against and exits 13 when that commit is not in history
+(`git merge-base --is-ancestor`). The artifact is committed *after* the probe, so
+its candidate is always behind HEAD. I wired the job but left the checkout at the
+default `fetch-depth: 1` — a depth-1 clone cannot resolve the candidate, so the
+gate failed **for a wiring reason while reporting a provenance reason**.
+
+**Why I missed it:** my worktree is a full clone, so it passed locally.
+
+### The rule
+**A gate that passes on a full-history checkout says nothing about the same gate
+on a shallow CI checkout.** When a check walks the commit graph (`merge-base`,
+`rev-list`, blame), checkout depth is part of the check's *contract*, not an
+environment detail. Verify CI wiring in a `--depth 1` clone, not the dev
+worktree. Reproduce the failure (exit 13 shallow, exit 0 full) before accepting
+or rejecting the claim.
+
+### Reviewing a moving branch
+Re-check the head before reviewing. `ls-remote` showed `c5c48206` while my local
+ref said `5c0f2f8b`. Reviewing the superseded SHA would have reviewed the wrong
+revision and missed the wiring defect entirely.
+
+### What the review confirmed, adversarially
+- **Apply set unchanged:** `reviewed_apply_set` base=32 head=32 **IDENTICAL**
+  across both edited JSON files. The PR edits only metadata. This is the check
+  that matters — those files determine what reaches production.
+- **Tamper resistance holds:** forging `summary.missing` -> exit 12 (self-hash);
+  forging `candidate_sha` *with a recomputed self-hash* -> exit 13 (history). The
+  second proves the history binding, not just the hash, is load-bearing.
+- **Empty-set fail-open is guarded upstream:** the checker passes an empty set,
+  but `SET` comes from the validator's stdout, which permits empty only with
+  independent live proof. Traced rather than assumed.
+- **Fixture change did not weaken refusals:** the refusal test still asserts
+  `returncode == 11`.
+
+### Standing discipline
+When a review claim arrives from another session, reproduce it before accepting
+*or* rejecting. Here the claim was correct; the reproduction (shallow -> 13, full
+-> 0) is what made it evidence rather than an assertion.

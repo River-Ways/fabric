@@ -2884,3 +2884,106 @@ rescue.
 
 **IMPLEMENTED + TESTED, NOT DEPLOYED.** Verification tooling; no runtime surface.
 CL-12 (live convergence, needs `SUPABASE_DB_URL`) is unchanged. **Advertising: NO-GO.**
+
+## CL-62 review — independent verification at the true PR head — REVIEWED, findings recorded
+
+**Reviewed SHA: `c5c48206`**, not `5c0f2f8b`. The branch moved after my last push:
+a parallel session added one commit on top of mine. Reviewing `5c0f2f8b` would
+have reviewed a superseded revision, so the review targets the actual head.
+
+### Finding 1 (P1, FIXED by the parallel commit) — my CI wiring was broken
+
+`verify_convergence_reproducible.py` binds the approved plan to the commit the
+probe ran against and **exits 13** when that commit is not in history
+(`provenance_artifacts.assert_candidate_in_history` ->
+`git merge-base --is-ancestor`). The artifact is committed *after* the probe, so
+its candidate is always behind HEAD. The `convergence-plan-guards` job I wired
+left its checkout at the default `fetch-depth: 1`, so a depth-1 checkout cannot
+resolve the candidate and the gate fails **for a wiring reason while reporting a
+provenance reason**.
+
+**Reproduced independently, not accepted on assertion:**
+
+| Environment | `git cat-file -t <candidate>` | repro gate |
+|---|---|---|
+| `--depth 1` clone | `fatal: could not get object info` | **exit 13** |
+| full clone | resolves | **exit 0** |
+
+The fix (`fetch-depth: 0` on that job's checkout) is correct and complete — one
+checkout covers all three steps. Verified the other two steps pass even when
+shallow, so no step is left stranded, and the `unittest` list needs no history
+(51 tests pass in a shallow clone).
+
+**Why I missed it:** my worktree is a full clone, so the gate passed locally.
+The environment differed from CI in exactly the one dimension that mattered. A
+local green on a full-history checkout is not evidence about a shallow CI
+checkout.
+
+### Finding 2 (verified, no defect) — the apply set is unchanged
+
+The PR edits `convergence_plan.approved.json` and `convergence_plan.json`, which
+determine what reaches production. The edits are **metadata only** (provenance
+binding, `generated_from`, and additional `defined_in` sources). Checked
+programmatically against the base:
+
+    reviewed_apply_set: base=32 head=32 IDENTICAL
+
+No migration scope change. The approval now pins the probe artifact
+(`probe_artifact_sha256`, `candidate_sha`, `candidate_tree_sha`).
+
+### Finding 3 (adversarial, no hole) — CL-61's tamper resistance holds
+
+Attacked the committed artifact directly rather than trusting the design:
+
+| Attack | Result |
+|---|---|
+| Forge `summary.missing` → 0 | **exit 12** — self-hash mismatch, "evidence was modified after capture" |
+| Forge `candidate_sha` to an invented commit **and recompute the self-hash** | **exit 13** — not in history |
+
+The second matters most: recomputing the hash defeats a self-hash-only scheme,
+and the history binding is what catches it. A fabricated candidate cannot be
+made to pass.
+
+### Finding 4 (adversarial, no hole) — empty-set fail-open is guarded upstream
+
+`check_reviewed_set_table_coverage.py` returns 0 on an empty set. Traced the
+apply path: `SET` comes from `validate_convergence_plan.py --verify-live`
+stdout, **not** the file directly, and that validator permits an empty set only
+with independent live proof. Confirmed the validator emits exactly the approved
+set (32 == 32, IDENTICAL), so the checker's input matches what is applied.
+
+### Finding 5 (verified, not weakened) — the fixture change preserves refusals
+
+`test_auth_audit_convergence_guard.py` now builds a genuinely bound approval via
+`tests/_provenance_fixture.py`. The refusal test still asserts
+`returncode == 11`; the fixture only supplies binding for the *passing* case.
+The guard was not softened to accommodate the new validator.
+
+### Verification at `c5c48206` (full clone, CI-equivalent)
+
+| Check | Result |
+|---|---|
+| `test_convergence_guards.sh` | 46 passed, 0 failed |
+| `test_convergence_provenance_controls.py` | 8/8 |
+| `verify_convergence_reproducible.py` | **exit 0**, REPRODUCIBLE |
+| `validate_convergence_plan.py` | rc=0 |
+| CI unittest (7 suites) | **51 tests OK** |
+| apply set vs base | **IDENTICAL** |
+| negative control (remove `fetch-depth: 0`) | test **FAILS** — non-vacuous |
+| tree | CLEAN |
+
+### Lesson recorded
+
+**A gate that passes locally on a full-history checkout says nothing about the
+same gate on a shallow CI checkout.** When a check walks the commit graph
+(`merge-base`, `rev-list`, blame), the checkout depth is part of the check's
+contract, not an environment detail. Verify the gate in the environment it runs
+in — for CI wiring, that means a `--depth 1` clone, not the dev worktree.
+
+### Status
+
+**Reviewed at `c5c48206`.** Two defects found across the branch: mine (wrong
+input document, CL-62) and my wiring (shallow checkout, Finding 1) — both now
+fixed. The apply set is unchanged and tamper resistance holds. **NOT MERGED** —
+merge is a separate authorization. **Advertising: NO-GO**; live convergence
+(CL-12) remains blocked on `SUPABASE_DB_URL`.
