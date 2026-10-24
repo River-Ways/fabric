@@ -2689,3 +2689,117 @@ is now index **31**, i.e. **after** the injector at index **19**.
 NOT DEPLOYED** - production writes prohibited under the active freeze. The 42
 CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
 
+
+## CL-61 — Convergence plan provenance was circular (issue #614) — CLOSED (code+test), NOT DEPLOYED
+
+**Severity: P1** (verification-integrity). **Branch** `fix/issue-614-convergence-provenance`
+→ **PR #617**.
+
+### The defect
+
+The plan's primary input, `supabase/contract/verification_report.json`, is
+**gitignored**. The approved apply set — the exact migrations to run against
+production — therefore could not be re-derived from the committed tree. The only
+fallback, `reconstruct_convergence_reports.py`, rebuilt the report **from the
+plan**:
+
+```
+plan  ──►  report  ──►  plan
+```
+
+Evidence derived from its own output proves nothing. A green check on a
+hand-carried artifact does not show the approved scope came from trustworthy
+evidence, and nothing failed if the report was stale, hand-edited, or captured
+against a different project. This is the class the mandate names: a gate that
+reports green while the property it claims to check is unverifiable.
+
+The issue also reported "20 missing objects" against the plan's 18. **The "20"
+was stale** — both `convergence_plan.json` and `convergence_plan.approved.json`
+say `missing_objects=18, items=25, reviewed=32`. No code change was needed for
+the count.
+
+### The fix
+
+One direction only, artifact committed:
+
+```
+live probe ──► probe_artifact.json (committed) ──► plan ──► approval ──► validation
+```
+
+Bound to the candidate commit's **presence in history**, not tree equality —
+committing the artifact changes the tree, so tree equality could never hold.
+
+### Three real defects found while verifying
+
+1. **Capture ran at the wrong scope.** Probing the full 1217-object manifest
+   reported **100 missing** vs the committed 18. The difference was scope, not
+   drift: the contract is defined at frontend **OR** edge-function-referenced
+   objects (**558**), which `--include-backend` selects. Unfixed, capture would
+   have written evidence inflating the plan ~5×.
+2. **The planner crashed instead of refusing** on an artifact path outside the
+   repo (`relative_to(ROOT)` → `ValueError`). Tests and operators legitimately
+   use a scratch directory. An unhandled `ValueError` and a deliberate refusal
+   are indistinguishable by exit code — exactly the ambiguity `expect_refusal`
+   exists to prevent. Fixed with `artifact_label()`.
+3. **`--allow-inconclusive` needed a justification, not a bypass.** With only
+   the publishable key most columns answer `42501`, so `ok=0`. The refusal is
+   correct and left intact; it is safe here because PostgREST validates the
+   select list against the schema **before** RLS, so a missing column is `42703`
+   regardless of read permission. The read-only probe reproduces all 16
+   committed drifts exactly. Credential mode is recorded in the artifact.
+
+### Verification (executed)
+
+Captured live, read-only, publishable key self-calibrated from the deployed
+bundle (no secret, no writes):
+
+```
+missing=18  signature_drift=1  unknown=10  column_drift_tables=16  edge_missing=1
+```
+
+Identical to the evidence the current plan was built from — now independently
+reproducible from the committed tree.
+
+| Check | Result |
+|---|---|
+| planner from artifact alone | reviewed set **identical** (32) |
+| `validate_convergence_plan.py` | rc=0 |
+| `verify_convergence_reproducible.py` | REPRODUCIBLE |
+| `test_convergence_provenance_controls.py` | **8/8** (positive + 7 mutations) |
+| `test_convergence_guards.sh` | **46 passed, 0 failed** (was 38/4) |
+| 4 unittest suites | **34 tests OK** |
+| plan determinism (regen → diff) | empty |
+
+**Adversarial controls** — one per closure criterion, each asserted *refused*,
+plus a positive control so a guard that refuses everything cannot pass:
+
+| # | Mutation | Expected |
+|---|---|---|
+| 1 | tampered finding | self-hash mismatch |
+| 2 | absent artifact | exit 11, no circular fallback |
+| 3 | swapped project | placeholder rejected |
+| 4 | stale candidate | not in history |
+| 5 | dropped security repair | refused by name |
+| 6 | changed migration | hash binding refuses |
+| 7 | changed manifest | manifest binding refuses |
+
+The 4 previously-failing shell guards fed raw drift reports the planner no
+longer reads; rewritten for the artifact contract (15/15b/15c/16/17), each
+preserving its original intent.
+
+### Evidence discipline
+
+- **Implemented:** 7 scripts + committed artifact + tests (in tree, PR #617).
+- **Passed:** the table above (each named check observed locally).
+- **Deployed:** **not claimed** — verification-tooling change, no runtime surface.
+- **CI:** all checks red, but **failure occurs before runner allocation**
+  (24/24 jobs `runner=''`, `steps=0`; 0/30 runs succeeded repo-wide). This is the
+  documented account-level runner outage (CL-13), **not a code signal**. Local
+  evidence is the only available proof until the quota resets.
+
+### Status
+
+**IMPLEMENTED + TESTED, NOT DEPLOYED.** Production writes prohibited under the
+active freeze. This closes the **provenance** blocker only; the **live
+convergence** blocker (CL-12, needs `SUPABASE_DB_URL`) is unchanged and still
+gates the advertising decision. **Advertising: NO-GO.**
