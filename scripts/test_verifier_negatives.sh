@@ -5,9 +5,28 @@
 # touching production: the verifiers are pointed at a throwaway local HTTP
 # server. A probe that cannot be completed must never be reported as a pass.
 #
+# HERMETICITY: this suite must not be able to reach a live project. It sources
+# scripts/lib/hermetic_env.sh, refuses to start if any Supabase environment name
+# points at a non-loopback host, and scrubs every spelling for each invocation.
+# See that file for why both halves are required.
+#
 # Usage: bash scripts/test_verifier_negatives.sh
 set -u
 cd "$(dirname "$0")/.."
+
+# shellcheck source=scripts/lib/hermetic_env.sh
+. scripts/lib/hermetic_env.sh
+
+# Drop every Supabase name, then verify the drop held. `neutralize` handles the
+# common case (a developer or CI job that exported the Vite build variables);
+# `assert_hermetic` is the backstop that catches a spelling the list misses. A
+# suite that silently probes production is worse than one that fails, because it
+# looks green.
+neutralize_supabase_env
+if ! assert_hermetic; then
+  echo "negative checks aborted: environment is not hermetic" >&2
+  exit 1
+fi
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
@@ -23,9 +42,8 @@ bad() { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 # instead of the local fixture. That made the suite non-hermetic (it contacted a
 # live database despite the header claiming otherwise) and slow — 535 contract
 # objects over a real network took ~9 minutes, past the harness's own timeout, so
-# the failure looked like a hang. Scrub both spellings everywhere.
-SCRUB=(env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_ANON_KEY -u SUPABASE_SERVICE_ROLE_KEY
-       -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY)
+# the failure looked like a hang. `$SCRUB` (from hermetic_env.sh) neutralizes
+# every spelling.
 
 out=$("${SCRUB[@]}" SUPABASE_URL="http://127.0.0.1:59999" SUPABASE_ANON_KEY="dummy" \
       PROBE_MAX_TIME=2 bash scripts/verify_live_db.sh 2>&1); rc=$?

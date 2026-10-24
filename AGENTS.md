@@ -7386,3 +7386,170 @@ remembering:
 **Lesson: run the adversarial check on your own classifier before trusting its
 zero.** Finding a plausible fourth defect and then disproving it is what makes
 "0 live defects" a measurement rather than an assertion.
+
+### Session (2026-10-23, continued): CL-53 dispositions recorded + hermeticity made fail-closed
+
+Two of the owner's five post-checkpoint priorities, done in this order because
+both are credential-free. Production writes remain prohibited; every probe was
+read-only.
+
+**Priority 1 — CL-53 disposition recorded (`761ece21`).**
+`scripts/record_cl53_dispositions.py` emits `docs/operations/CL53_DISPOSITIONS.json`:
+42 rows, 11 `RESTORE_PAIRED`, 31 `RETIRE_SAFE`, **42 `owner_decision: PENDING`**,
+grouped by owning area. The engineering determination says what the evidence
+supports; the product owner says what should happen. Writing `PENDING` is the
+deliverable — silently retiring or restoring schema converts a measured gap into
+an unmeasured one.
+
+Two rows carry a **load-bearing guard**: `reporting_structure` and
+`department_members` are read by the LIVE functions `my_context` and
+`get_org_chart`, kept safe only by the `to_regclass` guards in
+`zzz…_org_context_tolerate_absent_tables.sql`. Reverting a guard without
+restoring the table re-introduces the live defect, so the record names the
+pairing per row.
+
+**The recorder had the same class of bug it was built to explain.** Its first
+version detected guarded readers with a regex over whole migration files and
+reported **4** guarded rows — wrongly claiming `get_org_chart` reads
+`inventory_categories`, a name that appears only in a `DO` block. Reusing the
+classifier's own `function_bodies()` parser dropped it to the true **2** and
+cleared `usage_meter_monthly` (the live `cost_governor` is a stub that does not
+read it; the three overloads that do are all absent).
+**Lesson: when a second tool explains a first tool's output, parse with the
+first tool's parser.** A weaker reimplementation disagreed with the very
+measurement it annotated — the name-only-liveness error again, caught this time
+before it shipped.
+
+`tests/frontend/lib/cl53Dispositions.test.ts` (5) locks coverage, PENDING, the
+determination vocabulary, summary agreement, and determinism. Negative-tested:
+injecting a silent `RETIRE` fails 2 tests.
+
+**Priority 2 — hermeticity is now fail-closed (`scripts/lib/hermetic_env.sh`).**
+The owner required the corrected negative suite to *remain* hermetic and to fail
+closed. A scrub list alone is a promise; the helper adds enforcement:
+
+- `neutralize_supabase_env` unsets **every** spelling (`SUPABASE_URL`,
+  `SUPABASE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), so a developer or CI job that
+  exported the Vite build variables can still run the suite instead of being
+  spuriously blocked.
+- `assert_hermetic` then **refuses** if any URL-valued name points off-loopback —
+  the backstop for a spelling the neutralize list misses.
+- `SCRUB` (`env -u` for every name) is exported for per-case fixtures.
+
+Wired into `test_verifier_negatives.sh` and `test_convergence_guards.sh`.
+Verified: negatives **8/0 in 1.1s** with a live `VITE_SUPABASE_URL` exported;
+guards **42/0**. `convergenceGuards.test.ts` grew to **18** tests locking both
+halves — including that the suite stays green under a live VITE_ var, and that
+`assert_hermetic` returns `REFUSED` for `https://example.supabase.co`.
+
+**Two accuracy corrections I made to my own work, because the first claim was
+too strong:**
+1. I first wrote that the convergence-guard suite *had* been leaking to
+   production. It had not: `probe_convergence_state.py` reads its key only from
+   `SUPABASE_KEY`/`SUPABASE_SERVICE_ROLE_KEY`, so a VITE_-only environment
+   already failed closed on the missing key. That scrub is hardening, not a leak
+   fix, and the comment now says so.
+2. The **proven** leak is narrower and it is the one that caused the 576s:
+   `verify_production_contract.py` and `verify_production_columns.py` each accept
+   `VITE_SUPABASE_URL` **and** `VITE_SUPABASE_ANON_KEY`, so a VITE_-only
+   environment reaches production through both. Confirmed by reading the
+   fallback chains, not inferred.
+
+**Lesson: distinguish "this shape could leak" from "this path did leak."** Both
+changes are worth keeping, but only one of them is evidence, and reporting the
+other as evidence would be the same overstatement this work exists to remove.
+
+### Session (2026-10-24): CL-53 — the injector overrides self-guarded RPCs, so the graph was unreachable
+
+The last recorded CL-53 blocker was a **symptom** ("scope, not count"). This
+session found the mechanism behind it and closed the *repair* migration that was
+drafted but failing to build.
+
+**The defect, stated once.** Two tenant-guard injectors add an unconditional
+`PERFORM public.assert_business_access(p_business_id);` as the first statement of
+every SECURITY DEFINER plpgsql function taking `p_business_id`:
+
+* `20260916193000_security_business_rpc_authorization_hardening.sql`
+* `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+
+Their skip-lists cover `assert_business_access`, `is_business_member` and
+`auth.uid()` — but **not** `get_current_staff()`, `request.jwt.claims` or
+`is_scheduler_context()`. `assert_business_access` resolves the caller through
+`auth.uid()`, so for a trigger, a pg_cron job, a service-role edge function or a
+webhook — none of which carry a JWT — the injected guard **raises** before the
+body can run. The guard is therefore strictly *stricter* than the function's own
+contract: it can only reject callers the body would have handled.
+
+**MEASURED blast radius** (fresh 495-migration chain, postgres:15): **111**
+injected functions. 101 already carry their own membership guard (80 via
+`get_current_staff()`, 6 scheduler-aware, the rest `is_riverways_admin()` /
+`is_platform_admin()`); a further 5 are reachable **only** by the service role.
+
+**Three reproduced consequences:** `link_entities` (the relationship graph became
+unreachable from the event bus — the P0 `zzzzzzzz_link_entities_internal_callers.sql`
+had fixed), `apply_verified_paddle_lifecycle` (a Paddle lifecycle webhook could
+never settle), `graph_overview` (its own guard returns `{"authorized": false}`;
+the injected guard raised instead).
+
+**The fix — caller-class-aware, not a delete.** Rewrite the injected line to run
+the membership check **only when verified claims are present**:
+
+```sql
+IF (coalesce(nullif(current_setting('request.jwt.claims', true), ''),
+              '{}')::jsonb->>'sub') IS NOT NULL THEN
+  PERFORM public.assert_business_access(p_business_id);
+END IF;
+```
+
+Not forgeable from a browser (PostgREST sets the claim from the verified JWT),
+and a genuine server session defers to the function's own guard. A bare delete
+was rejected: the conditional keeps defence in depth if `authenticated` is ever
+re-granted, and matches the `save_meeting_decisions` precedent.
+
+**The safety rule that makes it sound.** `anon` is the only role that can call
+without a JWT, so *convert* iff the body has its own signal **or** `anon` holds
+no EXECUTE; *keep the unconditional guard* iff `anon` **can** call it and the
+body has no signal. That is why `diagnose_business` and `is_approval_required`
+still carry the blanket guard (converting them would open a cross-tenant hole),
+while 108 converted.
+
+**Two bugs in my own migration, both caught by running it, not reading it.**
+1. The sentinel must include the **leading newline** — the injector overlays
+   `BEGIN` with `BEGIN\n  PERFORM …`. Matching on `'BEGIN\n'` alone rewrote
+   **0** functions while reporting success. Lesson: an "I rewrote N" notice is a
+   claim to verify, not evidence.
+2. My first assertion was **inverted**: it flagged any `anon`-callable
+   signal-less function, which includes pre-existing unguarded functions I never
+   touch (`log_security_event`, `said_vs_used`, …). Replaced with a **pre/post
+   snapshot** of the genuinely protected set, so the invariant asserts only that
+   *my rewrite removed nothing*.
+
+**A false alarm I disproved rather than reported.** An anon probe against
+`diagnose_business` returned *ALLOWED*, which looks like a leak. It is not: the
+function has an outer `EXCEPTION WHEN OTHERS` that swallows the `42501` and
+returns `{"diagnoses": [], "error": true}` — the raise happens before any read,
+and the same behaviour reproduces on HEAD with the injector present. **Confirm a
+"leak" against HEAD before claiming a regression.**
+
+**Also fixed: a real gate was red on the branch.** `closure-ledger-ids` failed on
+`### CL-53 update — …` (a branch-only heading): the checker treats a heading
+starting with an ID as a second *defining* heading unless it is a recognized
+qualifier. Renamed to the ledger's own convention, `## Update 2026-10-23 — CL-53: …`.
+No checker change was needed — the ledger already documents that form.
+
+**Verified.** Fresh 495-migration chain: **495/495 apply, 0 failed**; repair
+idempotent (re-apply `rewrote 0`, contract still verified). Guard populations:
+**3 unconditional / 108 conditional** — the 3 are the 2 intentionally protected
+(`diagnose_business`, `is_approval_required`) plus `run_scenario_rehearsal`
+(SECURITY **INVOKER**, out of scope). `db:16_cross_module_journeys` **PASS** (J7
+reporting surface readable, J8 internal allowed + non-member refused);
+`db:42_paddle_atomic_settlement` **PASS**; full runner **62 passed / 0 failed /
+4 skipped**; `verify-local-ci.sh --with-db` **PASS**; hermeticity suites
+`test_convergence_guards` **42/0** and `test_verifier_negatives` **8/0** (the
+latter with a live `VITE_SUPABASE_URL` exported).
+
+**Still blocked, unchanged:** production writes are prohibited (freeze), so this
+is IMPLEMENTED + TESTED locally, **not** DEPLOYED. The 42 CL-53 objects remain
+`owner_decision: PENDING`; advertising stays **NO-GO**.
+

@@ -20,6 +20,23 @@
 set -u
 cd "$(dirname "$0")/.."
 
+# shellcheck source=scripts/lib/hermetic_env.sh
+. scripts/lib/hermetic_env.sh
+
+# Hermetic by construction. `validate_convergence_plan.py --verify-live` shells
+# out to probe_convergence_state.py, which resolves its URL as SUPABASE_URL *or*
+# VITE_SUPABASE_URL. Neutralizing every spelling is defensive hardening rather
+# than a proven leak fix here: that probe reads its KEY only from SUPABASE_KEY /
+# SUPABASE_SERVICE_ROLE_KEY (not VITE_SUPABASE_ANON_KEY), so a VITE_-only
+# environment already fails closed on the missing key. The scrub is still worth
+# doing — it is the same shape that DID leak in test_verifier_negatives.sh, and
+# it costs nothing to keep both suites consistent.
+neutralize_supabase_env
+if ! assert_hermetic; then
+  echo "convergence guard suite aborted: environment is not hermetic" >&2
+  exit 1
+fi
+
 PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
@@ -136,7 +153,7 @@ run_validator() { # uses $TMP overrides via env
 # under one that had self-calibrated credentials from the deployed bundle.
 run_validator_uncredentialed() {
   VOUT=$(REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" \
-    env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_DB_URL \
+    "${SCRUB[@]}" -u SUPABASE_DB_URL \
     python3 "$TMP/validate.py" "$@" 2>&1)
 }
 
