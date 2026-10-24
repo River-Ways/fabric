@@ -30,7 +30,11 @@ object is not counted as its own dependency. The count fell from 11 to 2. **A
 substring scan would have manufactured 9 dependencies that do not exist** and
 sent the primary developer chasing them.
 
-## Finding 1 — `log_security_event` is broken on live production (P1)
+## Finding 1 — `log_security_event` is inoperative on live (P1)
+
+**Characterisation matters here: this is a control that does not work, not an
+exposure.** The `anon` path is *denied* — the control fails **closed**. No
+unauthorized caller can write an audit record.
 
 `public.log_security_event` fails for **every** caller, in two distinct layers.
 Both verified by invocation inside rolled-back transactions using the real
@@ -38,15 +42,16 @@ signature (`p_event_type text, p_user_id uuid DEFAULT NULL, … p_success boolea
 
 | Caller | Result |
 |---|---|
-| `anon` | `ERROR: permission denied for function log_security_event` |
+| `anon` | `ERROR: permission denied for function log_security_event` — fails **closed** |
 | `authenticated` | `ERROR: relation "public.security_audit_log" does not exist` |
 
-Layer 1 is a grant problem: `anon` has **no** EXECUTE. Layer 2 is a missing
-object: the function body's INSERT targets `public.security_audit_log`, which
-does not exist in **any** schema on live (checked; only `audit_logs`,
-`webauthn_audit_log`, `platform_admin_audit_logs`, `governance_audit_log`,
-`sso_audit_log`, `decision_audit_log` exist). The INSERT is unconditional — the
-function has no fallback branch and no `to_regclass` guard.
+Layer 1 is a grant gap: `anon` has **no** EXECUTE, which is correct
+least-privilege and is **not** a vulnerability. Layer 2 is a missing object: the
+function body's INSERT targets `public.security_audit_log`, which does not exist
+in **any** schema on live (checked; only `audit_logs`, `webauthn_audit_log`,
+`platform_admin_audit_logs`, `governance_audit_log`, `sso_audit_log`,
+`decision_audit_log` exist). The INSERT is unconditional — no fallback branch, no
+`to_regclass` guard.
 
 ```sql
 -- executed verbatim by the live function, line 12
@@ -79,27 +84,29 @@ the approved set or repoint the INSERT at an existing audit sink. This is a
 security-control gap, not merely a missing object, and should be resolved before
 the ads gate independently of the wider convergence question.
 
-## Finding 1b — brute-force protection is inactive on live (P2)
+## Finding 1b — brute-force protection: CORRECTED, not a defect
 
-Found while checking whether the same file had a second dependency. It does:
+> **This finding was wrong as first written and is corrected here.** See
+> `SECURITY_CONTROL_TRACE_CORRECTION_2026-10-24.md` for the full trace.
 
-| RPC | anon | authenticated | service_role |
+I originally reported that login brute-force limiting "is not enforcing". That
+inference was invalid: I reasoned from revoked grants plus the absence of an
+`src/` caller, without tracing the server-side path — the exact mistake the
+review warned against.
+
+| Path | Exists | Caller | Works |
 |---|---|---|---|
-| `check_auth_rate_limit` | **false** | **false** | true |
-| `record_auth_failure` | **false** | **false** | true |
-| `reset_auth_rate_limit` | **false** | **false** | true |
+| `consume_auth_rate_limit` | yes | `_shared/passkey-rate-limit.ts` via the `webauthn` edge function, `service_role` | **yes** |
+| `check_auth_rate_limit` / `record_auth_failure` / `reset_auth_rate_limit` | yes | none — not in `src/` (tests only), no edge function, DB function, trigger or cron job | n/a |
 
-All three are revoked from the roles a browser can hold. A pre-auth caller cannot
-execute them at all (`ERROR: permission denied for function check_auth_rate_limit`).
-`authSecurity.ts` treats any error as "unavailable" and returns
-`failOpenVerdict()`, so login proceeds.
+`consume_auth_rate_limit` throttles correctly (`t,t,f,f,f`, lockout at the limit)
+and **fails closed** (503) on error or bad input. The revoked grants are correct
+least-privilege, not a vulnerability. The three client helpers are **unused
+capability** — dead code with tests, never wired into a login flow.
 
-This is a deliberate, documented fail-open design — availability over lockout —
-and the code handles it correctly. But the effect on production is that **login
-brute-force limiting is not enforcing**; only Supabase's built-in throttle
-applies. That is worth an explicit decision rather than being discovered as a
-side effect: either grant EXECUTE to `anon` (the check is pre-auth by design), or
-record that the platform throttle is the intended control.
+**Do not grant EXECUTE on the client helpers to `anon`.** There is no caller and
+no defect; that change would widen the surface for no benefit.
+
 
 ## Finding 2 — `builder_dashboard` calls an absent function (P3, latent)
 
