@@ -30,13 +30,13 @@ The Avenize constitutions, canonical tokens, shared components and interaction c
 
 - Upstream: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 - Use for product-specific pattern exploration, typography, palettes, responsive layout, accessibility, interaction design and chart guidance.
-- Recommended project-local installation command (run from the repository root, after the security gate below):
+- Recommended project-local installation command (run from the repository root, after the security gate below; let the CLI target the active coding agent):
 
 ```bash
-npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max --agent codex
+npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max
 ```
 
-- Verify that the installer placed the skill under the agent's project skill directory and that its required data/scripts were installed. A copied `SKILL.md` alone is not equivalent to the full searchable skill.
+- If the CLI prompts for an agent or scope, choose the active coding agent and project scope. Verify that the installer placed the skill under the agent's project skill directory and that its required data/scripts were installed. A copied `SKILL.md` alone is not equivalent to the full searchable skill.
 
 ### 3. Awesome Claude Design — visual-system reference collection
 
@@ -49,10 +49,10 @@ npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max --agen
 
 - Upstream: https://github.com/kylezantos/design-motion-principles
 - Use when adding, changing or auditing transitions, micro-interactions, hover/press feedback, enter/exit states or scroll motion.
-- Recommended project-local installation command (run only after the security gate below):
+- Recommended project-local installation command (run only after the security gate below; let the CLI target the active coding agent):
 
 ```bash
-npx skills add kylezantos/design-motion-principles --skill design-motion-principles --agent codex
+npx skills add kylezantos/design-motion-principles --skill design-motion-principles
 ```
 
 - Motion must serve state, cause/effect, orientation or feedback; high-frequency productivity actions should remain fast. Respect `prefers-reduced-motion` and verify keyboard/touch behavior.
