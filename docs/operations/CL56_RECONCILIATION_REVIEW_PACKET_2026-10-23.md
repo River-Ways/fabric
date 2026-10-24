@@ -118,3 +118,31 @@ silently and only a live re-probe plus an empirical apply test exposed it.
    `security_audit_log`**, so this class of defect is detectable.
 
 No production writes were made. The live probe was read-only HTTP.
+
+## 7. Follow-up: the dependency gap is already guarded on the primary branch
+
+After the decisions were taken, I verified (rather than assumed) that
+`scripts/check_reviewed_set_table_coverage.py` — added in `e0e3bf87`, registered
+as blocking governance check `supabase.reviewed_set.table_coverage` — already
+closes the defect class reported here. It inspects `language sql` bodies (the
+only ones validated at CREATE time) and requires every table they read to be
+created in the set or listed in a reviewed `PRESENT_EXTERNALLY` allowlist.
+
+Confirmed by running it in a detached worktree against the primary branch's own
+plan with `zzzb_security_audit_log_bootstrap.sql` removed:
+
+```
+UNRESOLVED READS (a SQL body is validated at CREATE time):
+  zzzc_my_security_events.sql: function my_security_events() reads
+  'security_audit_log', which the set does not create and which is not in
+  PRESENT_EXTERNALLY
+```
+
+Restoring the migration returns `OK`. The gate fails closed on exactly this
+omission. So the *dependency* half is closed; the *provenance* half (#614) is
+not — the guard consumes a gitignored report that cannot be re-derived from the
+committed tree.
+
+This means recommendation 4 in section 6 (re-probe and re-derive) is the only
+part still outstanding, and it is the part that matters for independent
+verification.
