@@ -8,8 +8,27 @@ on:
   # job runs, so the first signal is a red main rather than a blocked PR. Every
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
+  # Cover the release integration branches, not only `main`.
+  #
+  # Issue #622. The `convergence-plan-guards` job lives in this workflow, and
+  # that job verifies the convergence plan/approval — which are edited on the
+  # pre-ads release branches, not on `main`. With `branches: [main]` the job
+  # never runs on any PR that changes those files (the release PRs target
+  # `release/pre-ads-combined` or `reconcile/pre-ads-final-certification`), so
+  # the gate was green by absence: a check that cannot run cannot fail, and it
+  # certifies nothing.
+  #
+  # Every job in this workflow is read-only verification (verified: no deploy,
+  # no write, no migration application, no secrets beyond the default token),
+  # so running them pre-merge on a release branch does not widen the security
+  # surface. It does spend Actions minutes on release PRs; on this account
+  # runners are not currently allocated, so that cost is deferred, not avoided.
+  # Deliberately explicit rather than a silent widening of shared scope.
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - 'release/pre-ads-*'
+      - 'reconcile/pre-ads-*'
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -38,9 +57,28 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      # The convergence guards themselves. Without these, editing a guard does
+      # not run the guard — the same green-by-absence shape as the branch
+      # filter above, one level down.
+      - 'scripts/verify_convergence_reproducible.py'
+      - 'scripts/test_convergence_provenance_controls.py'
+      - 'scripts/provenance_artifacts.py'
+      - 'scripts/capture_probe_artifact.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/check_apply_atomicity.py'
+      - 'tests/test_*.py'
       - 'supabase/functions/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    # `main` keeps the post-merge gate. The pre-ads branches are added for the
+    # same reason as the pull_request trigger: the convergence guards live here
+    # and the convergence files are edited there.
+    branches:
+      - main
+      - 'fix/continuous-operationalization-*'
+      - 'release/pre-ads-*'
+      - 'reconcile/pre-ads-*'
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -69,6 +107,15 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      - 'scripts/verify_convergence_reproducible.py'
+      - 'scripts/test_convergence_provenance_controls.py'
+      - 'scripts/provenance_artifacts.py'
+      - 'scripts/capture_probe_artifact.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/check_apply_atomicity.py'
+      - 'tests/test_*.py'
       - 'supabase/functions/**'
 
 concurrency:
@@ -306,4 +353,5 @@ jobs:
             tests.test_contract_verdict_fail_closed \
             tests.test_convergence_set_table_self_sufficiency \
             tests.test_coverage_check_reads_approved \
-            tests.test_convergence_provenance_ci_history
+            tests.test_convergence_provenance_ci_history \
+            tests.test_ci_trigger_coverage

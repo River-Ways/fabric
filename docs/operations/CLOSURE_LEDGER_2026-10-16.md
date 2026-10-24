@@ -2987,3 +2987,67 @@ input document, CL-62) and my wiring (shallow checkout, Finding 1) — both now
 fixed. The apply set is unchanged and tamper resistance holds. **NOT MERGED** —
 merge is a separate authorization. **Advertising: NO-GO**; live convergence
 (CL-12) remains blocked on `SUPABASE_DB_URL`.
+
+## Session (2026-10-16, cont.): #622 — the gate could only fire where it does not exist
+
+Verifying issue #622's trigger-gap claim surfaced a sharper fact than the issue
+states, so the reproduction mattered.
+
+### The claim, and what verification actually showed
+
+#622 says the guards job does not run on release-branch PRs because
+`branches: [main]`. Verified true, and confirmed by **timeline and job list**
+rather than by reading the filter:
+
+- The workflow ran on this branch at **15:41 and 15:48** — both `pull_request`
+  events on `head_sha` `6b18b082` / `010bf93e`, and both ran 9 jobs
+  **including `convergence-plan-guards`**.
+- The last such run is `15:48:16Z`; commit `c69684a8` is `15:51:34Z`. The
+  workflow has not run on this branch since. GitHub evaluates the trigger from
+  **the base branch's** workflow file, so the run appeared only while the PR
+  target was still `main`; after retargeting to `release/pre-ads-combined`,
+  nothing.
+- `changes` shows the run carried `pull_requests: [(617, 'release/pre-ads-combined')]`
+  — the PR the trigger then stopped matching.
+
+**The sharper fact:** `main` does not contain the `convergence-plan-guards` job at
+all. `git show origin/main:.github/workflows/schema-drift.yml` lists 8 jobs;
+the release branch lists 9. The job was added on the release branch. With
+`branches: [main]` the gate could only fire in the one repository state that
+does not contain it. A check that cannot run cannot fail.
+
+### A second instance the issue missed
+
+The `paths:` filter did not list the guard scripts themselves —
+`verify_convergence_reproducible.py`, `test_convergence_provenance_controls.py`,
+`provenance_artifacts.py`, `capture_probe_artifact.py`,
+`test_convergence_guards.sh`, `check_reviewed_set_table_coverage.py`. **Editing a
+guard did not run the guard.** Same green-by-absence shape as the branch filter,
+one level down. Both fixed.
+
+### Scope
+
+Widened `pull_request.branches` to `[main, 'release/pre-ads-*',
+'reconcile/pre-ads-*']` and mirrored it on `push`; added 12 paths including
+`tests/test_*.py`. Enumerated the jobs first and confirmed every one is
+read-only (no deploy, no `psql -f` against a live host, no secrets beyond the
+default token) before widening — the mirror of #622's own caution against
+silently broadening shared workflow scope.
+
+### Guard + non-vacuity
+
+`tests/test_ci_trigger_coverage.py` (5 tests) parses the trigger as text (the
+repo ships no YAML dep and CI runs `python3 -m unittest`). Negative control:
+restoring the pre-fix trigger **fails 3 of 5**. Wired into the
+`convergence-plan-guards` job; CI list now 8 suites / 56 tests.
+
+One parser bug worth remembering: my first `listed_under()` stopped at the first
+`#` inside a list, so it silently verified only entries *above* the comment —
+the exact false-pass the test exists to catch. A list parser must skip comments
+or it reports a partial list as the whole.
+
+### Verified (full clone)
+
+56 tests OK (was 51) · guards 46/0 · controls 8/8 · reproducible exit 0 ·
+validate rc=0 · YAML valid, 9 jobs · approved set **IDENTICAL** to base ·
+negative control fails. Not merged; production frozen; **ads NO-GO**.
