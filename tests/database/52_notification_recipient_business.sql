@@ -125,12 +125,15 @@ BEGIN
   END IF;
 
   -- --------------------------------------- 5. broadcast still reaches members
+  -- broadcast_notification is a service-role-only internal: both
+  -- zz_rpc_role_authorization_closure.sql and the function-privilege closure
+  -- revoke it from anon/authenticated, and 04_rls_attack_suite.sql asserts an
+  -- authenticated caller is DENIED. This suite is about recipient resolution
+  -- (the fan-out must reach both members of the business and nothing across the
+  -- tenant boundary), not about who may invoke it, so drive it as the owner --
+  -- the same way the server-side caller does.
   DELETE FROM public.notifications WHERE user_id IN (v_author, v_recip);
-  SET ROLE authenticated;
-  PERFORM set_config('request.jwt.claims',
-    json_build_object('sub', v_author, 'role', 'authenticated')::text, TRUE);
   PERFORM public.broadcast_notification(v_biz, 'broadcast_type', 'Title', 'Body');
-  RESET ROLE;
 
   SELECT count(*) INTO v_n
     FROM public.notifications

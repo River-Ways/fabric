@@ -435,8 +435,14 @@ BEGIN
     'record_recommendation_outcome(uuid,jsonb)'
   ] LOOP
     BEGIN
+      -- Close the anon/PUBLIC default only. Do NOT re-grant `authenticated` here:
+      -- 998_create_all_missing_tables.sql already blanket-grants authenticated
+      -- (and sorts earlier), while later closure files deliberately REVOKE it
+      -- from functions that have no browser caller (intelligence_capacity,
+      -- intelligence_process_bottlenecks, intelligence_risk_anomalies). A GRANT
+      -- at this position would override those closures and re-open the very
+      -- surface they close -- the merge with PR #610 proved exactly that.
       EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM anon, PUBLIC', fn);
-      EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO authenticated', fn);
     EXCEPTION WHEN undefined_function THEN
       RAISE NOTICE 'skip (not present): %', fn;
     END;
