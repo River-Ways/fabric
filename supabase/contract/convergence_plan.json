@@ -80,7 +80,9 @@
     "added": [
       "00000000000000_pre_convergence_prerequisites.sql",
       "20261020183000_harden_goods_receipt_integrity.sql",
-      "20261008213000_observer_exception_scan_schedule.sql"
+      "20261008213000_observer_exception_scan_schedule.sql",
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql",
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql"
     ],
     "approved_by": "pending owner review (Controlled Action 3)",
     "reason": "The on-disk drift reports are stale relative to the curated plan: regenerating with plan_migration_convergence.py expands the set from 34 to 62 and pulls in 998_create_all_missing_tables.sql and 999_security_fixes.sql, whose blanket GRANT EXECUTE ON ALL FUNCTIONS reverses earlier deliberate REVOKEs. The curated 34 was therefore preserved and three reviewed files unioned in."
@@ -493,6 +495,8 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
@@ -539,7 +543,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 37,
+    "reviewed_apply_migrations": 39,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [

@@ -227,6 +227,47 @@ SECURITY_REPAIR_MIGRATIONS = (
     # production-shape replica: without it the set applies 33/34; with it, 39/39.
     "00000000000000_pre_convergence_prerequisites.sql",
 
+    # ---- INJECTOR DAMAGE REPAIR ------------------------------------------
+    # The tenant-guard injector in this set writes
+    # `PERFORM public.assert_business_access(p_business_id);` as the FIRST
+    # statement of every affected function. On a function whose p_business_id is
+    # `DEFAULT NULL` and for which NULL is a meaningful value, that guard is
+    # strictly stricter than the function's own contract and converts a
+    # legitimate call into a hard 42501.
+    #
+    # Measured on production, read-only: create_invoice declares
+    # `p_business_id uuid DEFAULT NULL` and ALREADY carries the injected guard,
+    # so the NULL contract is broken there today, not hypothetically. A member
+    # calling create_invoice without an explicit business id is denied.
+    #
+    # This file is the owner-required repair (CL-49). It rewrites the guard per
+    # function group -- NULL resolves to the caller's own business for group_a,
+    # to system/admin scope for group_b, and is removed where it would turn a
+    # graceful no-op into a failure -- then asserts that no function's own
+    # authorization decision is overridden by the injected guard.
+    #
+    # It must sort after the injector, which its zzz-prefix guarantees, and it is
+    # idempotent: it skips any function whose text no longer contains the
+    # sentinel, so re-applying it is a no-op.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql",
+
+    # ---- SECOND-GRANULARITY INVOICE NUMBER ----------------------------------
+    # create_invoice is the only invoice path that builds its default number
+    # from to_char(NOW(),'YYMMDDHHMISS'). The partial unique index
+    # invoices_business_number_idx (business_id, invoice_number) then rejects
+    # the second invoice a business creates in the same second -- a double
+    # submit, a retry, or two staff invoicing at once is enough. Reproduced on
+    # the production-shape replica after convergence, on the primary
+    # "create an invoice" journey.
+    #
+    # The closure repoints the default at generate_invoice_number(v_bid), the
+    # sequence-backed generator the sibling path create_idempotent_invoice
+    # already uses. A caller-supplied p_invoice_number still wins.
+    #
+    # It sorts after every other closure so it sees create_invoice in its final
+    # shape, and it fails closed if the legacy timestamp expression survives.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql",
+
 
 )
 

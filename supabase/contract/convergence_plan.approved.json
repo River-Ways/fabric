@@ -4,7 +4,7 @@
     "verification_report": "supabase/contract/verification_report.json"
   },
   "migration_sha256": {
-    "00000000000000_pre_convergence_prerequisites.sql": "99e1115c98910246f114b3737b7d25e202840c16553bee01590149366e3b9a9d",
+    "00000000000000_pre_convergence_prerequisites.sql": "15712f3183f6cb20dee8163d7ae33ec31829ef3186170710d414bba793f1f51c",
     "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
     "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
     "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
@@ -39,6 +39,8 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql": "63913fc5022f87a22a4a75cc67b3319f30a74f8e5f29e698594d799b54b28f95",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql": "b3580b9abdf08e4bdb6b0b4055b4870bd1a30da7df8723ea0dc32c71fc673152",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql": "e8fdcb1134067d01d958ae0c3bd96fe6277e2fdfe664230e9f34d53720053da5",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql": "6d5d2f6a9336476b2879b6087a90141e0f6cafda45e2aab0ab6d1737129a3f4e",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql": "fdf587b0984d3bc51f98987a0d5d1fa40a7c2e06b5457087d598ee2a206ca62f",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql": "06b2627fdd7f615cf1f1ad50b80cba8be723622e408f70876bc0f1d91453ca94",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9"
   },
@@ -78,6 +80,8 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
@@ -124,7 +128,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 37,
+    "reviewed_apply_migrations": 39,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
