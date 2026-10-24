@@ -65,7 +65,7 @@ repository's own schema definition.
 | 13 | `998_create_all_missing_tables.sql` | `inventory.category_id` | 0 | 0 | ADD COLUMN |
 | 14 | `zzz..._org_unit_lifecycle_closure.sql` | `teams.code` | 0 | 0 | ADD COLUMN |
 | 15 | `zzz..._staff_directory_field_privacy.sql` | `staff.functional_role_id` | 0 | **38** | ADD COLUMN **nullable**, or backfill first |
-| 16 | `zzz..._rls_policy_closure.sql` | `approvals.approval_id` | 0 | 0 | **Not a column** — see below |
+| 16 | `zzz..._rls_policy_closure.sql` | `approval_actions` — missing **9 of 11** columns | see below | 0 | ADD 9 COLUMNS — see below |
 
 ### Two entries need care, not a blind `ADD COLUMN`
 
@@ -79,27 +79,46 @@ exists. The repair must add the column additively and decide whether the REVOKE
 should proceed at all while `027` is out of scope — this is a **scope decision for
 the owner**, not a mechanical fix.
 
-**#16 `approvals.approval_id` — not a missing column.** Production's `approvals`
-table uses `id`. The closure file's policy at line 111 references `aa.approval_id`,
-which does not exist anywhere. `039_operations_backbone.sql` defines
-`approval_id` on *other* tables (`approval_actions`, `approval_decisions`) as a
-reference **to** `approvals(id)`. So this is a **column-name error in a
-security-closure file I edited last session**, not a schema gap. Fixing it means
-correcting the reference to `aa.id` — and re-reviewing that policy's logic, since a
-wrong column may mean the policy never enforced what it claimed.
+**#16 `approval_actions` is missing 9 of its 11 chain columns — not a missing
+`approvals` column, and not a column-name error.** I initially mis-attributed this
+and the correction matters:
+
+- Production's `approvals` uses `id` (12 columns, complete). It is NOT the problem.
+- Production's `approval_actions` has only `id, business_id, created_at`. The chain
+  (`039_operations_backbone.sql:250`) defines 11 columns including
+  `approval_id UUID NOT NULL REFERENCES approvals(id)`, `step INTEGER NOT NULL`,
+  `approver_id UUID REFERENCES staff(id)`, `action TEXT NOT NULL CHECK (...)`,
+  `comment`, `signature_url`, `signed_at`, `ip_address`, `user_agent`.
+- The failing statement is the policy's `aa.approval_id = a.id`, which is a
+  **correct join** to `approvals(id)`. The closure file is not wrong; the table is
+  missing the column.
+- Same root class as the other 15, and the largest instance: 9 columns, not 1. A
+  blind single `ADD COLUMN` would not clear it.
+- **Security consequence.** `approval_actions` is the approval engine's action
+  ledger. On production it cannot record an approver, a step, an action, a comment
+  or a signature — every write that supplies those fails. 0 rows, so no historical
+  loss. But the separation-of-duties trail this closure exists to protect has had
+  nowhere to be written. That is a finding in its own right, separate from the halt.
+- Row count 0, so the `NOT NULL` columns can be added directly.
 
 ## Corrections to earlier claims
 
 - **"18 migration failures" is imprecise.** It is 16 real + 2 replica artifacts.
 - **"several absent columns" understated it.** All 16 are individually accounted
-  for above, with production evidence per row.
+  for above, with production evidence per row. The largest single gap is
+  `approval_actions` at 9 missing columns, not 1.
+- **I corrected my own mis-attribution.** My first draft of this inventory called
+  `approvals.approval_id` a column-name error in the closure file I edited. That was
+  wrong. `approvals` is complete; `approval_actions` is missing 9 columns; the
+  closure's `aa.approval_id = a.id` is a correct join. The closure file is not at
+  fault. I checked the actual production column list before letting the claim stand.
 - The previous session's **"58/58 applied, 0 aborts" remains retracted.** The
   documented rehearsal recreates drift on a full-chain database where these modern
   shapes exist, so 15 of 16 aborts cannot occur there.
 
 ## What this changes about the repair
 
-Repairing these is **not** "add a few columns". For 15 of 16 the object is absent
+Repairing these is **not** "add a few columns". For 15 of 16 the column is absent
 from the repository's schema definition entirely, so the repair is to make the
 column's creation idempotent and additive at the point of use — the established
 pattern already used for `business_events.updated_at` and the `zzzz` reconcile
@@ -113,8 +132,9 @@ mechanics:
 1. `staff.functional_role_id` — depends on `027`, which is outside the plan and the
    approval. Add the column additively and keep the privacy REVOKE, or defer the
    whole file?
-2. `approvals.approval_id` — correct the column reference, and re-verify the policy
-   actually enforces the intended control.
+2. `approval_actions` — 9 columns missing. Add them additively (row count 0, so
+   `NOT NULL` is safe), then verify the closure policy enforces what it claims.
+   No column-name correction is needed: the closure file is correct.
 
 ## Trigger controls (P1, unchanged)
 
