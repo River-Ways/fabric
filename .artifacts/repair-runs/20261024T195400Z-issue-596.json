@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-10-24T19:54:00Z",
+  "candidate_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "issue_id": 596,
+  "mode": "DEDUP_VERIFY",
+  "verdict": "ALREADY_FIXED_ON_BASE__PR_599_SUPERSEDED__NO_NEW_CODE",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0"},
+  "runs": [
+    {"cmd": "python3 tests/test_convergence_set_table_self_sufficiency.py", "rev": "a363287 (base tip)", "exit_code": 0},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "rev": "a363287 (base tip)", "exit_code": 0},
+    {"cmd": "python3 tests/test_audit_storage_convergence_guard.py", "rev": "9fc9a46 (PR599 head)", "exit_code": 0},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "rev": "9fc9a46 (PR599 head)", "exit_code": 0},
+    {"cmd": "mutation of SECURITY_REPAIR_MIGRATIONS + guard tests", "rev": "9fc9a46", "exit_code": 1, "note": "proves guard non-vacuous"}
+  ],
+  "blocked": ["production metadata probe (no authorization)", "disposable-Postgres rehearsal (no DB in sandbox)"]
+}

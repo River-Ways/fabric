@@ -2,9 +2,13 @@
   "issue": 596,
   "run_id": "automation-b-20261024T194401Z",
   "claimed_at": "2026-10-24T19:47:00Z",
-  "status": "in_progress",
+  "completed_at": "2026-10-24T19:54:00Z",
+  "status": "completed",
   "branch": "verification-only",
   "base": "reconcile/pre-ads-final-certification",
   "mode": "DEDUP_VERIFY",
-  "note": "Queue rank 1. PR #599 already implements this issue. This run verifies PR #599 head 9fc9a46f rather than writing a competing fix."
+  "pr": 599,
+  "pr_verdict": "SUPERSEDED",
+  "evidence_path": ".artifacts/verification-596.json",
+  "note": "Verified PR #599 and found issue #596 is already fully implemented on its base branch (reconcile/pre-ads-final-certification) via zzzb_security_audit_log_bootstrap.sql, which is a strictly more robust fix than PR #599's competing migration. PR #599 is dirty and superseded. No new code written. Human action: close PR #599."
 }

@@ -1,0 +1,59 @@
+{
+  "issue": 596,
+  "mode": "DEDUP_VERIFY",
+  "run_id": "automation-b-20261024T194401Z",
+  "candidate_sha_at_clone": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "generated_at": "2026-10-24T19:53:00Z",
+  "verdict": "COMPLETE_FOR_ISSUE_596_ON_BASE_BRANCH__PR_599_SUPERSEDED",
+  "pr_under_verification": {
+    "number": 599,
+    "head": "9fc9a46f94c7ee9bb8cdb5819c35a38178773585",
+    "branch": "fix/pre-ads-audit-storage-closure-20261023",
+    "base_ref": "reconcile/pre-ads-final-certification",
+    "base_sha_recorded_at_pr": "0120b36332acde7231e6761fc877adc9fa3998a6",
+    "mergeable": false,
+    "mergeable_state": "dirty"
+  },
+  "superseding_state": {
+    "base_tip": "a363287574c45beaeae7f923ddb9fae15310acdb",
+    "base_tip_ahead_of_pr599_by": 10,
+    "base_tip_behind_pr599_by": 5,
+    "base_added_file": "supabase/migrations/zzzb_security_audit_log_bootstrap.sql",
+    "note": "The PR's base branch moved ahead and already landed a competing, strictly more robust implementation of the same fix. PR #599 adds a second migration (20261023120000_security_audit_storage_closure.sql) creating the same object, which is why it is dirty."
+  },
+  "canonical_store_decision": {
+    "question": "Is security_audit_log genuinely required, or is avenize_audit_events the canonical audit store?",
+    "answer": "security_audit_log IS the canonical security-event store. avenize_audit_events is a SEPARATE business/transactional audit store.",
+    "evidence": [
+      "supabase/migrations/zzz_auth_protocol_repair.sql:203 CREATE OR REPLACE FUNCTION public.log_security_event ... :221 INSERT INTO public.security_audit_log",
+      "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql:46 writer -> security_audit_log",
+      "supabase/migrations/20260916181000_security_redteam_closure.sql:34-45 writer -> security_audit_log",
+      "supabase/migrations/20260903150000_production_contract_reconciliation.sql:56 writer -> security_audit_log",
+      "supabase/migrations/zzzc_my_security_events.sql reader selects from public.security_audit_log",
+      "src/pages/SecuritySettings.tsx consumes my_security_events"
+    ],
+    "conclusion": "Creating the table is the correct repair. It is NOT a name disagreement."
+  },
+  "acceptance_criteria": {
+    "req1_idempotent_narrow_migration_rls_revoke": "SOURCE-CONFIRMED on base (zzzb_security_audit_log_bootstrap.sql)",
+    "req2_validate_convergence_plan_fail_closed": "TEST-CONFIRMED on base (SECURITY_REPAIR_MIGRATIONS includes bootstrap; guards pass)",
+    "req3_hash_pinned_approved_plan_includes_bootstrap": "SOURCE-CONFIRMED on base (reviewed_apply_set contains zzzb_security_audit_log_bootstrap.sql)",
+    "req4_production_shaped_rehearsal": "UNRESOLVED (BLOCKED: no PostgreSQL/Supabase in sandbox)",
+    "req5_live_post_deploy_verification": "UNRESOLVED (BLOCKED: no production authorization)",
+    "req6_keep_ads_gate_NO_GO": "SOURCE-CONFIRMED (no certification declared)"
+  },
+  "commands": [
+    {"cmd": "python3 tests/test_convergence_set_table_self_sufficiency.py", "cwd": "base a363287", "exit": 0, "result": "Ran 6 tests OK"},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "cwd": "base a363287", "exit": 0, "result": "guards passed: 40 | failed: 0"},
+    {"cmd": "python3 tests/test_audit_storage_convergence_guard.py", "cwd": "PR599 9fc9a46", "exit": 0, "result": "Ran 3 tests OK"},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "cwd": "PR599 9fc9a46", "exit": 0, "result": "guards passed: 33 | failed: 0"},
+    {"cmd": "mutation: remove audit migration from SECURITY_REPAIR_MIGRATIONS then run guard tests", "exit": 1, "result": "FAILED (failures=1, errors=1) -> guard is NON-VACUOUS"}
+  ],
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0"},
+  "not_verified": [
+    "Live production metadata probe (requires authorization) - UNRESOLVED",
+    "Disposable-Postgres production-shaped drop/recreate rehearsal - BLOCKED, no database in sandbox",
+    "Whether the base branch will be merged to main by a human - outside agent authority"
+  ],
+  "recommendation": "Close PR #599 as superseded by zzzb_security_audit_log_bootstrap.sql already landed on reconcile/pre-ads-final-certification. Human action required (agent may not merge or close)."
+}
