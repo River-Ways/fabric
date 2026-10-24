@@ -8007,3 +8007,102 @@ account-level runner outage, not a code signal.
 **Status:** IMPLEMENTED + TESTED + PUSHED, **NOT DEPLOYED** (freeze). Advertising
 **NO-GO**.
 
+
+---
+
+## Session (2026-10-23): Integrated-tree verification — two authorization defects that existed only in the merge
+
+Continued the pre-ads closeout. Auth restored (GitHub API 200 after a refreshed
+token). Merged the approval-chain repair with PR #610, then verified the
+**integrated** tree rather than either branch.
+
+### The finding that mattered
+
+Merging two green branches produced **two authorization defects that existed in
+neither branch alone**. Neither branch's own report could have caught them, which
+is the whole argument for verifying the merge.
+
+I built each tree on an independent fresh `postgres:17` database and measured
+separately, so attribution came from observation, not from reading the diff:
+mine `9f0a8ed` = 477/477, PR #610 `48edfbf` = 496/496, merged `e46cfdd` = 507/507.
+
+**Defect 1 — a late GRANT re-opened three deliberately closed functions.**
+My `zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql` (27-`z`) repaired
+eight functions and, as part of that, re-granted EXECUTE to `authenticated` on all
+eight. Three of them are deliberately revoked by PR #610's
+`20260909231000_production_authenticated_rpc_surface_hardening.sql`
+(`intelligence_capacity`, `intelligence_process_bottlenecks`,
+`intelligence_risk_anomalies`), and `tests/test_strict_tenant_rpc_closure.py`
+asserts they stay closed. Because the 27-`z` file sorts later in the chain, the
+GRANT silently overrode the closure. Measured ACL for
+`intelligence_risk_anomalies`: mine=yes, PR #610=no, merged=yes.
+
+The GRANT was also **redundant** — `998_create_all_missing_tables.sql` already
+blanket-grants `authenticated` and sorts earlier. Removing it keeps the file's
+real purpose (closing the `anon`/`PUBLIC` default) without reopening what the
+closure protects.
+
+**Defect 2 — a suite drove a service-role-only RPC as an authenticated user.**
+`tests/database/52_notification_recipient_business.sql` called
+`broadcast_notification` under `SET ROLE authenticated`. Both
+`zz_rpc_role_authorization_closure.sql` and PR #610's function-privilege closure
+revoke it, and `04_rls_attack_suite.sql` asserts an authenticated caller is
+DENIED. The suite's subject is recipient resolution, not the caller gate, so it
+now calls the function as the owner — as the server-side caller does.
+
+### Post-fix posture (fresh full chain, 507/507)
+
+`intelligence_capacity` / `intelligence_process_bottlenecks` /
+`intelligence_risk_anomalies` → auth=no (PR #610's intent restored).
+`said_vs_used` / `record_recommendation_outcome` → auth=yes (real browser callers
+in `src/lib/businessOS.ts` preserved). `broadcast_notification` → auth=no,
+service_role=yes. Both halves matter: closing the first group must not close the
+second.
+
+### Verified on the integrated tree
+
+`bash scripts/verify-local-ci.sh --all` → **PASS, 32 PASS / 0 FAIL / 0 BLOCKED,
+exit 0**. Migrations 507/507 clean; database suites 71 passed / 0 failed / 4
+skipped; unit 1668/1668 across 190 files; contract manifest deterministic
+(regeneration → no diff); governance contracts PASS.
+
+Suite 53 extended to 15 assertions and still discriminates: reverting the seeding
+produces exactly the six expected failures (1, 2, 6, 7, 8, 9); restoring returns
+15/15. The two new assertions are the ones a reviewer asked for — **14** PUBLIC
+is revoked, not only `anon` (functions are granted to PUBLIC by default and anon
+inherits it, so a REVOKE naming only anon leaves the anon check true while PUBLIC
+still exposes the function), and **15** every recorded `approval_actions.action`
+is inside the CHECK vocabulary (the RPC receives `approved`/`rejected` while the
+constraint allows `approve`/`reject`, so the mapping is load-bearing).
+
+### Environment notes
+
+- `psql` was absent after an env reset; `apt-get install postgresql-client`
+  restored it (17.x).
+- The Docker daemon is not running after an env reset — start it with
+  `sudo -n dockerd > /tmp/dockerd.log 2>&1 &`, then use `sudo -n docker`.
+- **A leftover container holding the port silently blocks the DB gate.**
+  `verify-local-ci.sh --with-db` starts its own `avenize-local-ci-pg`; if another
+  container already binds that port the gate reports
+  `Bind for 0.0.0.0:55501 failed: port is already allocated` and every `db:*`
+  suite is BLOCKED. Clear stale containers before the matrix.
+- WebKit UX failures were the missing system-library prerequisite, not a code
+  defect: `sudo npx playwright install-deps webkit` then re-run. UX then passes
+  in both chromium and Mobile Safari.
+- `scripts/verify-local-ci.sh` reports `rpc authorization` as BLOCKED without
+  `psycopg2`; `pip install psycopg2-binary` clears it.
+
+### Deliverables
+
+- `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_output_column_shadow_closure.sql`
+  — removed the `authenticated` re-grant.
+- `tests/database/52_notification_recipient_business.sql` — owner-driven call.
+- `tests/database/53_authority_graph_seed_and_escalation.sql` — 15 assertions.
+- `docs/engineering/INTEGRATED_TREE_VERIFICATION_AND_AUTHZ_RECONCILIATION_2026-10-23.md`.
+- PR #616 (draft) `integrate/pre-ads-authz-closeout` → `reconcile/pre-ads-final-certification`.
+  Contains all of PR #610 (`84c67830` verified an ancestor), 0 behind base.
+
+### Production
+
+**Frozen.** No live DB apply, no edge deploy, no secrets. The live apply stays
+user-credential-gated.
