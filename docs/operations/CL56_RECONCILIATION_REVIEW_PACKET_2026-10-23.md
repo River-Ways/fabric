@@ -46,6 +46,10 @@ This branch's plan contains `zzzc_my_security_events.sql` but **no creator of
 **Applying this branch's plan to production would abort.** Merging it would
 reintroduce exactly the defect the primary developer fixed in `e0e3bf87`.
 
+Re-runnable proof: `bash scripts/reproduce_convergence_prerequisite_defect.sh`
+(postgres:17, with a control that shows the function creates once the table
+exists). Verified locally: exit 0, both the failure and the control confirmed.
+
 ### Why the 71-assertion rehearsal did not catch it
 
 The rehearsal recreates drift by *dropping* the objects the live report names
