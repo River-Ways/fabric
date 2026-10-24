@@ -32,7 +32,7 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql": "9701bded034fafb7923af85842dea61e578a62ea1bedf134e529d93c4840ec87",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql": "23751ec0689014c4da4c5fcc436e9640c04475f69fc951c6f9b3fd61da909e7b",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql": "daff1959fa8103741b5d6de67c6c91b9a9777ae343873ac2e294a43b7c9fa7a5",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql": "167e26360d76c101904a66ee190594122d12c959ded1dd34e7a395c0d6a39387",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql": "9f75215eb89d4a655dbda0d09a9d98d4f85262c357ac8e49da42d0ae8f80c7aa",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql": "63913fc5022f87a22a4a75cc67b3319f30a74f8e5f29e698594d799b54b28f95",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql": "b3580b9abdf08e4bdb6b0b4055b4870bd1a30da7df8723ea0dc32c71fc673152",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql": "e8fdcb1134067d01d958ae0c3bd96fe6277e2fdfe664230e9f34d53720053da5",
