@@ -215,13 +215,28 @@ def build_artifact(report: dict, columns: dict) -> dict:
     return artifact
 
 
+def artifact_label(path: Path | None = None) -> str:
+    """A display label for the artifact path, safe when it lies outside ROOT.
+
+    `relative_to(ROOT)` raises ValueError for a path outside the repository
+    (tests and operators legitimately point PROBE_ARTIFACT_FILE at a scratch
+    directory), and an unhandled ValueError reads as a crash rather than a
+    refusal. Fall back to the absolute path.
+    """
+    p = (path or PROBE_ARTIFACT).resolve()
+    try:
+        return str(p.relative_to(ROOT))
+    except ValueError:
+        return str(p)
+
+
 def load_artifact(path: Path | None = None) -> dict:
     """Load and integrity-check the committed probe artifact. Fails closed."""
     p = path or PROBE_ARTIFACT
     if not p.exists():
         raise ProvenanceError(
             EXIT_ARTIFACT_MISSING,
-            f"probe artifact not found: {p.relative_to(ROOT)}. Planning refuses to "
+            f"probe artifact not found: {artifact_label(p)}. Planning refuses to "
             "run without committed, independently reproducible evidence. Capture it "
             "with scripts/capture_probe_artifact.py against the live project.",
         )

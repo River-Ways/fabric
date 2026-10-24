@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from provenance_artifacts import (  # noqa: E402
     PROBE_ARTIFACT,
     ProvenanceError,
+    artifact_label,
     assert_candidate_in_history,
     load_artifact,
 )
@@ -379,7 +380,7 @@ def build_plan(artifact: dict) -> dict:
 
     plan = {
         "generated_from": {
-            "probe_artifact": str(PROBE_ARTIFACT.relative_to(ROOT)),
+            "probe_artifact": artifact_label(),
             "probe_artifact_sha256": artifact["artifact_sha256"],
             "candidate_sha": artifact["candidate_sha"],
             "candidate_tree_sha": artifact["candidate_tree_sha"],
