@@ -7110,3 +7110,69 @@ Safe for the current apply set, which has 0 such columns (the 12 reported are
 whole-chain only). A real gap for the whole-chain path. Post-ads hardening: when
 a connection is available, verify against the target's `information_schema` and
 refuse rather than assume.
+
+## Avenize: production convergence and verification notes
+
+Learned during the pre-ads convergence work (Oct 2026). Read this before touching
+migrations or the convergence plan.
+
+### The contract verifies tables by name only
+
+`supabase/contract/production_contract.json` records table entries with **no
+`columns` key**. A fresh install therefore reports 1217/1217 "OK" while differing
+from production on 2005 columns. Use
+`scripts/verify_column_contract.py` for column-level checks; the name-level
+contract cannot detect this class of drift.
+
+Measured, fresh 494-migration build vs production: 1401 columns the chain
+declares that production lacks, 604 columns production has that the chain never
+declares. Worst offenders: `notification_preferences` (49),
+`business_branding` (39), `events` (32).
+
+### A fresh-install rehearsal does not certify an upgrade
+
+The reviewed 29-migration bounded apply set passes a fresh install and **aborts**
+against a production-shaped database, on the second file, with
+`column "code" of relation "teams" does not exist`. Always rehearse against a
+production-shaped restore, not just a clean build.
+
+Current result: 22 of 29 apply, 7 fail, reproduced identically twice.
+
+### The shadowed-column repair generator has a blind spot
+
+`shadowed_column_repair` keys on **duplicate** `CREATE TABLE IF NOT EXISTS`
+declarations. `teams` is declared exactly once
+(`039_operations_backbone.sql:48`), so the generator never flags it - even though
+production's `teams` came from an older definition and lacks `code`, `lead_id`,
+`description` and `updated_at`. A single `CREATE TABLE IF NOT EXISTS` against a
+pre-existing table is a silent no-op.
+
+### Verify schema-scoped claims carefully
+
+Two false positives I produced, both from checking the wrong scope:
+
+- `lifecycle_configuration` is a Supabase platform column on `storage.buckets`.
+  It is not a `public` object. A `table_schema = 'public'` query misses it and
+  reports a phantom gap.
+- Frontend scans must strip join syntax. `select('*, staff:staff(id, full_name)')`
+  is an embedded join, not a column list on the outer table. Compare against a
+  **post**-apply snapshot, not pre-apply production.
+
+### Known open defects
+
+- `staff.functional_role_id`: production `staff` does not have it; the frontend
+  selects it via `STAFF_DIRECTORY_COLUMNS` in `AuthContext.tsx`, `People.tsx` and
+  `StaffProfile.tsx`, on `main` too. Production models the relationship through
+  the `staff_functional_roles` and `functional_role_tools` join tables. Needs an
+  owner decision: add the column with a backfill, or read through the join.
+- `teams.{code,lead_id,description,updated_at}`: `Departments.tsx` writes `code`
+  and `description`; no migration adds `teams.code`. The failing migrations only
+  `GRANT` on it.
+
+### CI
+
+Workflows trigger only on push to `main`/`develop` or `pull_request` targeting
+`main`. A branch push runs **nothing**. To get CI evidence, open a PR into
+`main`. When Actions minutes are exhausted, jobs fail with an empty
+`runner_name`, an empty `runner_group_name`, zero steps and a 3-7 second
+duration - that is a runner-allocation failure, not a code failure.
