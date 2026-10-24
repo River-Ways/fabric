@@ -199,7 +199,18 @@ The readiness loop was also fixed: it previously fell through silently, so a
 container that never became ready produced confusing downstream errors instead
 of an environment failure (`exit 2`).
 
-## 9. Handoff: the checker's default input (item 4)
+## 9. Handoff: the checker's default input — tracked as #618
+
+Split out as a separate actionable finding (**#618**) rather than left inside
+#614, because it is a different defect:
+
+| Issue | Question |
+|---|---|
+| #614 | Can an independent reviewer regenerate the exact approved set from retained, trustworthy evidence? |
+| #618 | Does the blocking dependency checker inspect the exact set production is authorized to apply? |
+
+#618 matters even while the two plan files are identical, because if they diverge
+the gate can validate the wrong set and still return a passing result.
 
 `scripts/check_reviewed_set_table_coverage.py` line 52 defaults to
 `supabase/contract/convergence_plan.json`, the **unapproved** sibling. A
@@ -225,6 +236,46 @@ safeguard, but it is a separate control running at a different time. It does not
 make it safe for a blocking check to default to the wrong file, because the two
 gates can disagree at the moment the checker runs. The rehearsal script had the
 identical shape and was fixed the same way.
+
+### Measured exit codes (true codes, captured without a pipeline)
+
+With the approved set made to differ from the unapproved one (approved 29,
+unapproved 30):
+
+| Invocation | Exit | Verdict |
+|---|---|---|
+| governance's invocation (no `--plan`, reads unapproved) | **0** | `OK` — misses it |
+| same checker with `--plan .../convergence_plan.approved.json` | **1** | names the unresolved read |
+| `validate_convergence_plan.py` (plan vs approved) | **5** | `reviewed set differs from the approved snapshot` |
+
+The checker is capable of catching the defect and does catch it when pointed at
+the approved plan. The default defeats it.
+
+### Second defect in the same script: it fails open on an ambiguous input
+
+`main()` does `json.loads(Path(args.plan).read_text())` with no validation, and
+`check()` returns no problems for an empty list:
+
+| Input | Exit | Verdict |
+|---|---|---|
+| missing file | 1 | `FileNotFoundError` (closed, but a traceback) |
+| JSON without `reviewed_apply_set` | 1 | `KeyError` (closed, but a traceback) |
+| `{"reviewed_apply_set": []}` | **0** | `reviewed set: 0 migrations` / `OK` — **fails open** |
+
+`validate_convergence_plan.py` already models the correct behaviour for this
+exact ambiguity (exit 10: `cannot distinguish 'converged' from 'plan failed to
+build'`), so the checker is inconsistent with an established precedent in the
+same subsystem.
+
+### Severity, stated precisely
+
+This is a **gate-integrity issue, not a live exposure**:
+`apply_convergence_plan.sh` line 57 runs
+`validate_convergence_plan.py --verify-live` before applying, which exits 5 on
+divergence and 10 on an empty set, so the apply path is protected. The defect is
+that a blocking pre-flight gate can report PASS while evaluating an input
+production is not authorized to apply — the same shape as the rehearsal-script
+defect, which makes it a recurring pattern rather than a one-off.
 
 ## 10. Scope of the upstream fix — what it does NOT establish
 
