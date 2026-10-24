@@ -6,15 +6,36 @@
   "verified_pr_head": "c5c482068f329387c6652f1222d0b7154f96fae1",
   "pr_head_before_this_run": "5c0f2f8b4c3de80f716be522fb7464950121977d",
   "candidate_sha_at_clone": "19ab766caaa02ce6f5bd78696a328b428f47030e",
-  "verdict": "COMPLETE_FOR_ISSUE_614_AFTER_ONE_GAP_FIXED",
+  "verdict": "COMPLETE_FOR_ISSUE_614_AFTER_ONE_GAP_FIXED__CRITERION_6_STILL_CI_BLOCKED",
   "criteria": {
-    "1_storage_findings_honest": {"status": "SOURCE-CONFIRMED", "note": "buckets labelled UNREACHABLE; column_probe_summary {drift:16,ok:0,probed:600,unknown:584}"},
-    "2_no_circular_fallback": {"status": "TEST-CONFIRMED", "note": "reconstruct_convergence_reports.py retired exit=20; planner load_artifact fails closed (11/12)"},
-    "3_self_hash": {"status": "TEST-CONFIRMED", "note": "artifact self-hash 917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d matches; raw file sha256 85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9"},
-    "4_plan_reproduces": {"status": "TEST-CONFIRMED", "note": "fresh checkout: 32 migrations byte-identical, exit 0, no creds/writes"},
-    "5_adversarial_controls": {"status": "TEST-CONFIRMED", "note": "PASS=8 FAIL=0; real subprocess execution, no mocks; P1 exit=8, P2 exit=20, P3b exit=12, P3c exit=11"},
-    "6_ci_wiring": {"status": "GAP_FOUND_AND_FIXED", "note": "convergence-plan-guards ran verify_convergence_reproducible.py but with default fetch-depth:1; gate exits 13 on a valid artifact. Fixed: fetch-depth:0 + regression test wired into job unittest list."},
-    "7_gitignore_defect": {"status": "UNRESOLVED_BY_DESIGN", "note": "verification_report.json still gitignored at .gitignore:32; the fix makes the report unnecessary rather than tracked. probe_artifact.json is tracked and not ignored."}
+    "1_storage_findings_honest": {
+      "status": "SOURCE-CONFIRMED",
+      "note": "buckets labelled UNREACHABLE; column_probe_summary {drift:16,ok:0,probed:600,unknown:584}"
+    },
+    "2_no_circular_fallback": {
+      "status": "TEST-CONFIRMED",
+      "note": "reconstruct_convergence_reports.py retired exit=20; planner load_artifact fails closed (11/12)"
+    },
+    "3_self_hash": {
+      "status": "TEST-CONFIRMED",
+      "note": "artifact self-hash 917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d matches; raw file sha256 85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9"
+    },
+    "4_plan_reproduces": {
+      "status": "TEST-CONFIRMED",
+      "note": "fresh checkout: 32 migrations byte-identical, exit 0, no creds/writes"
+    },
+    "5_adversarial_controls": {
+      "status": "TEST-CONFIRMED",
+      "note": "PASS=8 FAIL=0; real subprocess execution, no mocks; P1 exit=8, P2 exit=20, P3b exit=12, P3c exit=11"
+    },
+    "6_ci_wiring": {
+      "status": "GAP_FOUND_AND_FIXED",
+      "note": "TWO GAPS. (a) FIXED: convergence-plan-guards checkout was fetch-depth:1; gate exited 13 on a valid artifact. Fixed in c5c48206 + regression test. (b) UNRESOLVED (issue #622): schema-drift.yml pull_request trigger is branches:[main] only, so NO job runs on PR #617 (base release/pre-ads-combined). Check runs total=0. Criterion 6 is satisfied on a clean local checkout but NOT in CI until the trigger is widened."
+    },
+    "7_gitignore_defect": {
+      "status": "UNRESOLVED_BY_DESIGN",
+      "note": "verification_report.json still gitignored at .gitignore:32; the fix makes the report unnecessary rather than tracked. probe_artifact.json is tracked and not ignored."
+    }
   },
   "gap_evidence": {
     "description": "Shallow checkout cannot resolve the artifact candidate commit",
@@ -38,5 +59,32 @@
     "python3 scripts/test_convergence_provenance_controls.py  exit=0 (PASS=8 FAIL=0)",
     "python3 -m unittest <7 modules incl. new>  exit=0 (51 tests)"
   ],
-  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "git": "2.47.3"}
+  "tool_versions": {
+    "python3": "3.13.15",
+    "node": "v24.21.0",
+    "git": "2.47.3"
+  },
+  "follow_up_issue": 622,
+  "findings": [
+    {
+      "id": "GAP-A",
+      "severity": "high",
+      "status": "FIXED",
+      "detail": "shallow checkout (fetch-depth:1) made provenance gate exit 13 on a valid artifact",
+      "fix_commit": "c5c482068f329387c6652f1222d0b7154f96fae1"
+    },
+    {
+      "id": "GAP-B",
+      "severity": "critical",
+      "status": "UNRESOLVED_NEEDS_HUMAN",
+      "detail": "schema-drift.yml pull_request trigger branches:[main]; PR #617 base release/pre-ads-combined => zero jobs run",
+      "tracked_by": 622
+    },
+    {
+      "id": "NOTE-C",
+      "severity": "info",
+      "status": "UNRESOLVED",
+      "detail": "branch protection API returns 403; could not confirm whether convergence-plan-guards is a required check on main"
+    }
+  ]
 }

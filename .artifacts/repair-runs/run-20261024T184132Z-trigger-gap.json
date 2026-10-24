@@ -1,0 +1,19 @@
+{
+  "stage": "automation-B-repair-loop",
+  "timestamp_utc": "2026-10-24T18:40Z",
+  "candidate_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "issue_id": 614,
+  "pr_id": 617,
+  "follow_up_issue": 622,
+  "action": "second wiring finding: schema-drift.yml pull_request trigger is branches:[main] only, so the convergence-plan-guards job never runs on PR #617 (base release/pre-ads-combined). Reported on PR #617 and filed issue #622. NOT fixed here: widening a shared 20-job workflow trigger is a release-process/CI-policy decision requiring human review.",
+  "evidence": {
+    "trigger_block": ".github/workflows/schema-drift.yml lines 11-12 branches:[main]",
+    "pr617_base": "release/pre-ads-combined",
+    "check_runs_total_count": 0,
+    "paths_already_match": ".github/workflows/**",
+    "branch_protection_api": "403 Resource not accessible by integration"
+  },
+  "authority_check": "Within authority to report and file issue. Outside authority to change release-branch gating policy.",
+  "safety_boundary": "No production writes, no merge, no credential use.",
+  "tool_versions": {"python3": "3.13.15", "git": "2.47.3"}
+}
