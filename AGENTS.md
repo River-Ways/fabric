@@ -7435,3 +7435,96 @@ claim exits 1; un-parenthesising one line exits 1.
 Still blocked and unchanged: the 3 failing tests need the owner's re-approval of the
 grown plan (58 entries, 11 edited migrations + 2 new repair files). Production freeze
 holds; 0 production writes. Advertising remains NO-GO.
+
+## Session (2026-10-23, second): the reviewed convergence plan does not converge production
+
+The owner held NO-GO and asked for the exact failing tests, an approved-plan input
+analysis, an independent production probe, and a rehearsal modelling the real
+missing-object baseline. Doing that produced a finding stronger than the one asked
+for: **the approved plan halts on its second file.**
+
+### The decisive measurement
+
+Replica built from production itself, read-only, then the plan applied with the real
+script's semantics (`ON_ERROR_STOP=1 --single-transaction`, halt on first failure):
+
+    1. 20260824200000_meeting_lifecycle_compliance.sql             OK
+    2. 20260914190000_harden_mass_assignment_column_privileges.sql FAIL
+       ERROR: column "code" of relation "teams" does not exist
+    HALTED after 1/31.
+
+`20261021001500_paystack_atomic_settlement.sql` and
+`20261021003500_paddle_atomic_settlement.sql` are positions **9 and 10** — behind the
+halt. Measured after the run: `settle_verified_paystack_payment` = **0**. The owner's
+item 2 was right, and the mechanism is not "not yet applied" but "never reached".
+
+### 18 of 58 reviewed migrations abort on production's schema
+
+Verified by direct `information_schema` query against **production** — not the replica,
+which has its own infidelities. Absent on production (count 0), so real:
+`teams.code`, `performance_reviews.business_id`, `staff.functional_role_id`,
+`approvals.approval_id`, `assets.branch_id`, `documents.metadata`,
+`claims.actual_outcome`, `inventory.quantity`, `inventory.category_id`,
+`emails.template_id`, `staff_assignments.department_id`, `staff_benefits.staff_id`,
+`user_activity_daily.activity_date`, `maintenance_records.completed_date`,
+`meeting_captures.creator_id`. One case (`999` → relation `invites`) IS a replica
+artifact and is excluded.
+
+Class is the documented one: production tables were hand-built to older shapes,
+`CREATE TABLE IF NOT EXISTS` is a silent no-op, and a later statement in the same file
+references the column that was never added. `023` is clearest: production's
+`performance_reviews` has 7 columns; the chain defines 36.
+
+### Why the earlier "58/58, 0 aborts" claim was wrong
+
+`rehearse_convergence_from_live.sh` recreates drift on a **full-chain** database. There
+the modern table shapes exist, so 17 of the 18 aborts cannot occur. Run as documented it
+reports "applied 58 migrations" with one unrelated failure. A plan that converges a
+chain-built database is not evidence about a database that was not.
+
+**LESSON (the general one):** a rehearsal must be built from the artefact under test,
+not from the same generator that produced the candidate. Recreating "drift" on top of a
+chain replay tests the plan against the chain's own assumptions — the exact assumptions
+that are false in production. `pg_dump --schema-only` from production is cheap, read-only,
+and is the only faithful starting point.
+
+**LESSON (replica discipline):** a schema dump is not a perfect clone. Mine lacked
+`invites` (production has it) and had extra tables. So verify each *cause* against
+production directly before reporting it; use the replica only to discover *which*
+statements fail.
+
+### CI produced no evidence on this candidate — two independent reasons
+
+1. `ci.yml` triggers on push to `main`/`develop`/`fix/continuous-operationalization-*`
+   and on PRs to `main`. This branch is `integrate/cl12-into-610`, no PR. GitHub API:
+   **0 workflow runs** for SHA `e8c5ac33`. So "CI ran on the final SHA" is false.
+2. The runner outage is still active: recent runs on other branches show
+   `runner_id=0`, `steps=0` — failure before runner allocation.
+
+### Checked and NOT a finding
+
+RLS coverage is complete: production 537/537, replica 533/533. An apparent 548→541 drop
+was the replica's extra tables being replaced. Recorded so it is not re-raised.
+
+### Verified
+
+- Final candidate `e8c5ac33`, remote == local, tree clean.
+- Payment functions on production: all three **ABSENT** (`pg_proc` probe, independent of
+  the closure guard). On a full chain: present, SECURITY DEFINER, `anon=f`,
+  `authenticated=f`, `service_role=t`.
+- The 2 trigger controls: on a full chain present and correctly attached; ABSENT after
+  the plan, because their migrations are outside the set.
+- Plan delta vs approval: 58 vs 31 entries; 27 added, 3 content-changed.
+  **2 of the 3 content changes pre-dated my commit; 1 is mine** (the closure I edited).
+- Convergence guards 33 passed / 9 failed, unchanged; tsc clean; unit 1656/3 (same 3).
+- Report: `docs/operations/CL12_APPROVED_PLAN_DOES_NOT_CONVERGE_PRODUCTION_2026-10-23.md`.
+- Production freeze held: SELECT / information_schema / `pg_dump --schema-only` only.
+
+### What is required before a release candidate exists
+
+1. Repair the 17 real aborts additively — add the missing column or guard the
+   referencing statement, in the failing file. Do not widen the plan to route around them.
+2. Re-run the rehearsal **from production's schema**, require 0 aborts, and verify the
+   three payment functions land PRESENT and correctly privileged.
+3. Add a trigger kind to the plan and verifier; decide explicitly on the two controls.
+4. Re-approve the plan as a scope change, then get CI to run on the candidate.
