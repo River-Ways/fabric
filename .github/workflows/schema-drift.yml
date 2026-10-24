@@ -38,6 +38,9 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/test_convergence_guards.sh'
       - 'supabase/functions/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*']
@@ -69,6 +72,9 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/test_convergence_guards.sh'
       - 'supabase/functions/**'
 
 concurrency:

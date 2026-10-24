@@ -464,5 +464,86 @@ case "$out" in
 esac
 
 echo
+echo "-- reviewed-set coverage check: must inspect the APPROVED set (issue #618) --"
+# The check is blocking (supabase.reviewed_set.table_coverage) and governance
+# invokes it with no --plan, so its default decides which set is validated. It
+# defaulted to the UNAPPROVED plan while production applies the approved one; a
+# divergence meant the gate could validate one set while production applied
+# another and still report PASS. Mirrored tree with DELIBERATELY divergent plans.
+mkdir -p "$TMP/cov/scripts" "$TMP/cov/supabase/contract"
+cp scripts/check_reviewed_set_table_coverage.py "$TMP/cov/scripts/"
+ln -s "$PWD/supabase/migrations" "$TMP/cov/supabase/migrations"
+python3 - "$TMP/cov" <<'PYEOF'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+approved = json.loads(Path("supabase/contract/convergence_plan.approved.json").read_text())
+divergent = json.loads(json.dumps(approved))
+boot = "zzzb_security_audit_log_bootstrap.sql"
+assert boot in approved["reviewed_apply_set"], "fixture premise: bootstrap is approved"
+divergent["reviewed_apply_set"] = [f for f in divergent["reviewed_apply_set"] if f != boot]
+(root / "supabase/contract/convergence_plan.approved.json").write_text(json.dumps(approved))
+(root / "supabase/contract/convergence_plan.json").write_text(json.dumps(divergent))
+PYEOF
+
+out=$(python3 "$TMP/cov/scripts/check_reviewed_set_table_coverage.py" 2>&1); rc=$?
+if [ "$rc" = "0" ] && printf '%s' "$out" | grep -q "30 migrations"; then
+  ok "coverage check reads the APPROVED set when plans diverge (exit 0, 30 migrations)"
+else
+  bad "coverage check read the wrong set: expected the approved 30 (exit 0), got exit $rc: $out"
+fi
+
+# The check itself must still work: pointed at the divergent set it must report
+# the unresolved read. A fix that blunts the check would pass the case above.
+out=$(python3 "$TMP/cov/scripts/check_reviewed_set_table_coverage.py" \
+        --plan "$TMP/cov/supabase/contract/convergence_plan.json" 2>&1); rc=$?
+if [ "$rc" = "1" ] && printf '%s' "$out" | grep -q "security_audit_log"; then
+  ok "coverage check still reports the unresolved read on the divergent set (exit 1)"
+else
+  bad "coverage check no longer detects the defect: exit $rc: $out"
+fi
+
+# Fail-closed inputs. "Nothing to check" is not "everything passed": an empty set
+# cannot be distinguished from a plan that failed to build.
+echo '{"reviewed_apply_set": []}' > "$TMP/cov/empty.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/empty.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses an EMPTY set (was exit 0/OK)" 2 "$rc" "$out"
+
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/nope.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses a MISSING plan file" 2 "$rc" "$out"
+
+printf '{not json' > "$TMP/cov/bad.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/bad.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses MALFORMED JSON" 2 "$rc" "$out"
+
+echo '{"summary": {}}' > "$TMP/cov/nokey.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/nokey.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses a plan with NO reviewed_apply_set (was KeyError)" 2 "$rc" "$out"
+
+# The set must be the one AUTHORISED for the candidate, not merely some JSON that
+# exists: a migration whose content drifted from its approved pin is not the set
+# that was reviewed.
+python3 - "$TMP/cov/drifted.json" <<'PYEOF'
+import json, sys
+from pathlib import Path
+d = json.loads(Path("supabase/contract/convergence_plan.approved.json").read_text())
+d["migration_sha256"][d["reviewed_apply_set"][0]] = "0" * 64
+Path(sys.argv[1]).write_text(json.dumps(d))
+PYEOF
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/drifted.json" 2>&1); rc=$?
+if [ "$rc" = "3" ] && printf '%s' "$out" | grep -q "sha256 differs"; then
+  ok "coverage check refuses a set whose files drifted from their approved pins (exit 3)"
+else
+  bad "coverage check accepted sha256 drift: exit $rc: $out"
+fi
+
+out=$(python3 scripts/check_reviewed_set_table_coverage.py 2>&1); rc=$?
+if [ "$rc" = "0" ] && printf '%s' "$out" | grep -q "OK"; then
+  ok "coverage check passes on the real approved set (exit 0)"
+else
+  bad "coverage check failed on the real approved set: exit $rc: $out"
+fi
+
+echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

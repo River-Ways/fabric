@@ -37,11 +37,34 @@ deliberately small — a new entry is a decision, not a formality. Adding a tabl
 to it asserts "production has this table"; the alternative is to add the
 creating migration to the reviewed set.
 
-Exit 0 = every SQL-language read resolves. Exit 1 = at least one does not.
+WHICH SET IS INSPECTED
+----------------------
+The approved plan is the set production is AUTHORISED to apply, so that is what
+this check reads by default. An earlier version defaulted to the unapproved
+`convergence_plan.json`; because `scripts/governance/checks.py` invokes the
+script with no `--plan`, the gate inspected whichever file happened to sit at
+the unapproved path. If the two ever diverged, the gate could validate one set
+while production applied another and still report PASS. The sibling
+`check_convergence_order_dependencies.py` already defaults to the approved plan;
+this now matches that convention.
+
+FAIL-CLOSED INPUT HANDLING
+--------------------------
+"Nothing to check" is not "everything passed". A missing, unreadable, malformed,
+structurally wrong or EMPTY set is a refusal, never a pass — an empty set means
+the plan failed to build, which is not the same as a converged database. The
+same distinction is modelled by `validate_convergence_plan.py` exit 10.
+
+Exit codes:
+  0  every SQL-language read resolves (non-empty set)
+  1  at least one read does not resolve
+  2  the plan is missing, unreadable, malformed, structurally wrong or empty
+  3  a migration named in the set is absent, or its sha256 differs from the pin
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -49,7 +72,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "supabase" / "migrations"
-PLAN = ROOT / "supabase" / "contract" / "convergence_plan.json"
+APPROVED = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
 
 # Base objects production already has. Each is read by a migration that runs
 # there today, so its presence is established rather than assumed.
@@ -199,15 +222,117 @@ def check(files: list[str]) -> list[str]:
     return problems
 
 
+def load_plan(path: Path) -> tuple[list[str], dict[str, str], str | None]:
+    """Read and validate the plan. Returns (files, sha256_pins, error).
+
+    `error` is a human-readable refusal or None. Every structural problem is a
+    refusal, never a pass: an empty or unreadable set means the plan failed to
+    build, which is not the same as a converged database.
+    """
+    if not path.exists():
+        return [], {}, (
+            f"plan not found: {path}\n"
+            f"  The approved set is the one production is authorised to apply. "
+            f"If convergence is already complete, verify with "
+            f"`validate_convergence_plan.py --verify-live`."
+        )
+    try:
+        raw = path.read_text()
+    except OSError as exc:
+        return [], {}, f"plan could not be read: {path} ({exc})"
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return [], {}, f"plan is not valid JSON: {path} ({exc})"
+
+    if not isinstance(data, dict):
+        return [], {}, (
+            f"plan must be a JSON object, got {type(data).__name__}: {path}"
+        )
+
+    files = data.get("reviewed_apply_set")
+    if files is None:
+        return [], {}, (
+            f"plan has no 'reviewed_apply_set' key: {path}\n"
+            f"  Present keys: {sorted(data.keys())}"
+        )
+    if not isinstance(files, list):
+        return [], {}, (
+            f"'reviewed_apply_set' must be a list, got {type(files).__name__}: {path}"
+        )
+    if not files:
+        return [], {}, (
+            f"reviewed set is EMPTY: {path}\n"
+            f"  An empty set is refused rather than reported as OK — it cannot be "
+            f"distinguished from a plan that failed to build. If the database is "
+            f"genuinely converged, prove it with "
+            f"`validate_convergence_plan.py --verify-live`."
+        )
+    bad = [f for f in files if not isinstance(f, str) or not f.endswith(".sql")]
+    if bad:
+        return [], {}, (
+            f"'reviewed_apply_set' must contain only migration filenames; "
+            f"unexpected entries: {bad[:5]}"
+        )
+
+    pins = data.get("migration_sha256")
+    if pins is not None and not isinstance(pins, dict):
+        return [], {}, (
+            f"'migration_sha256' must be an object when present, "
+            f"got {type(pins).__name__}: {path}"
+        )
+    return files, (pins or {}), None
+
+
+def verify_against_disk(files: list[str], pins: dict[str, str]) -> list[str]:
+    """Refuse a set whose migrations are absent or do not match their pin.
+
+    This binds the check to the set that was actually reviewed: a plan whose
+    files drifted on disk is not the authorised set, so checking its SQL bodies
+    would prove nothing about what production applies.
+    """
+    problems: list[str] = []
+    for f in files:
+        p = MIGRATIONS / f
+        if not p.exists():
+            problems.append(f"{f}: named in the set but missing from {MIGRATIONS}")
+            continue
+        pin = pins.get(f)
+        if pin is None:
+            continue
+        actual = hashlib.sha256(p.read_bytes()).hexdigest()
+        if actual != pin:
+            problems.append(
+                f"{f}: sha256 differs from the approved pin "
+                f"(approved {pin[:12]}…, on disk {actual[:12]}…)"
+            )
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--plan", default=str(PLAN))
+    ap.add_argument(
+        "--plan",
+        default=str(APPROVED),
+        help="plan JSON to inspect (default: the APPROVED plan)",
+    )
     args = ap.parse_args()
 
-    plan = json.loads(Path(args.plan).read_text())
-    files = plan["reviewed_apply_set"]
-    problems = check(files)
+    files, pins, err = load_plan(Path(args.plan))
+    if err:
+        print(f"REFUSED: {err}")
+        return 2
 
+    drift = verify_against_disk(files, pins)
+    if drift:
+        print("REFUSED: the set does not match the approved snapshot on disk:")
+        for d in drift:
+            print(f"  {d}")
+        print("\nRe-review and regenerate convergence_plan.approved.json.")
+        return 3
+
+    problems = check(files)
     print(f"reviewed set: {len(files)} migrations")
     print(f"SQL-language reads checked: {len(sql_language_reads(files))}")
     if problems:
