@@ -7176,3 +7176,67 @@ Workflows trigger only on push to `main`/`develop` or `pull_request` targeting
 `main`. When Actions minutes are exhausted, jobs fail with an empty
 `runner_name`, an empty `runner_group_name`, zero steps and a 3-7 second
 duration - that is a runner-allocation failure, not a code failure.
+
+## Convergence and contract verification (2026-10-24)
+
+### Check the evidence's provenance before trusting its conclusion
+`supabase/contract/column_drift_report.json` records
+`_provenance: reconstructed from the committed convergence plan, NOT a live probe`
+and `probed: 16`. The convergence plan was validated against a file rebuilt from
+the plan itself. `verification_report.json` is the same shape of problem:
+`missing: 0` beside `unknown: 556`.
+
+Before treating a report as evidence, read how it was produced. A check that
+derives its expected values from the thing it is checking proves nothing. Prefer
+measurement over reconstruction.
+
+### `CREATE TABLE IF NOT EXISTS` is the main source of column drift here
+Tables that predate the migration declaring their full shape get a silent no-op,
+so later columns are never added. Confirmed instances: `teams` (7 live columns vs
+11 declared in `039_operations_backbone.sql`), `announcements` (8 vs 14),
+`comments`, `activity_timeline`, `leave_requests`, `cost_centers` and more.
+93 frontend column references are absent from production as a result; 90 of them
+are declared in the chain.
+
+### Distinguish "declared in the chain" from "declared nowhere"
+When a column is missing from production, the first question is whether any
+migration declares it. If yes, it is a convergence gap and additive
+`ADD COLUMN IF NOT EXISTS` fixes it. If no migration declares it, either the
+chain is incomplete or the frontend is wrong, and that needs an owner decision,
+not a guess. `scripts/audit_frontend_contract.py` reports both and splits them.
+
+### Audit the frontend contract, not just the migration runner
+A migration can apply cleanly and still leave the application broken, because the
+apply set does not reference the columns the frontend needs at runtime. Two
+separate checks: does the apply set run, and does the frontend's column contract
+hold. Run `scripts/audit_frontend_contract.py` against a production column
+inventory; it exits 1 on any gap, so it can gate CI.
+
+### Verify environment-specific failures against live production before calling them defects
+`vault.secrets` and `storage.buckets.lifecycle_configuration` exist in production
+but not in the schema-only restore, so migrations referencing them abort in
+rehearsal and will apply in production. Assuming the opposite direction produced
+an earlier false positive. Check the live database read-only
+(`SET default_transaction_read_only = on`) before attributing a failure.
+
+### Test a restore's fidelity before drawing conclusions from it
+`docker cp` of the dump silently failed once, producing a database that looked
+right and was not. Verify the table count (545) after every restore.
+
+### Scope scans to the right depth
+A name-level function scan missed signature drift: production's 7-argument
+`record_audit` takes `p_entity_id text` where the chain defines `uuid`. Re-scan
+at signature level with `to_regprocedure` when a closure REVOKEs a specific
+signature.
+
+### Regex over a shared codebase needs exclusions, or it reports fiction
+The first pass flagged `staff.description` in `People.tsx`, but the statement
+selects `functional_roles.description`, and it flagged `user_agent` from
+`LeadCapture.tsx`, which writes `metadata: { user_agent: ... }`. Resolve embedded
+relations, aliases and nested literals. A false positive in a gap report is as
+damaging as a missed one.
+
+### The MSW lesson from the earlier branch convergence
+A test that passes alone and fails in the full suite can be a shared-state or
+test-isolation defect. Fix the cause, do not raise the timeout or relax the
+assertion, and keep a negative control that fails before the fix.
