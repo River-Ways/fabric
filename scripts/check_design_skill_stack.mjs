@@ -10,6 +10,7 @@ const requiredFiles = [
   'components.json',
   'docs/design/AVENIZE_DESIGN_SKILL_STACK.md',
   'docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md',
+  'docs/design/AVENIZE_DESIGN_SKILL_SETUP.md',
   '.agents/skills/avenize-design-intelligence/SKILL.md',
   'scripts/check_design_intelligence.mjs',
   'src/components/PremiumMotion.tsx',
@@ -30,13 +31,14 @@ for (const file of requiredFiles) {
 const stack = read('docs/design/AVENIZE_DESIGN_SKILL_STACK.md')
 const matrix = read('docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md')
 const intelligence = read('.agents/skills/avenize-design-intelligence/SKILL.md')
+const setup = read('docs/design/AVENIZE_DESIGN_SKILL_SETUP.md')
 const motion = read('src/components/PremiumMotion.tsx')
 const loginSurface = read('src/pages/Login.tsx')
 const components = read('components.json')
 const states = read('src/components/AvenizeState.tsx')
 const constitution = read('AVENIZE-DESIGN-CONSTITUTION.md')
 
-for (const lens of ['Impeccable','UI/UX Pro Max','Emil Kowalski','shadcn/ui','interaction-design','interface-design','web-design-guidelines']) {
+for (const lens of ['Impeccable','Taste Skill','UI/UX Pro Max','Awesome Claude Design','Design Motion Principles','Design MD Chrome','Emil Kowalski','shadcn/ui','interaction-design','interface-design','web-design-guidelines']) {
   const ok = stack.includes(lens) && matrix.includes(lens) && intelligence.includes(lens)
   console.log((ok ? 'PASS' : 'FAIL') + ' lens: ' + lens)
   if (!ok) failures.push('lens:' + lens)
@@ -62,6 +64,21 @@ const brandChecks = [
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
   if (!ok) failures.push('brand:' + name)
+}
+
+
+const externalSkillChecks = [
+  ['UI/UX Pro Max source recorded', setup.includes('nextlevelbuilder/ui-ux-pro-max-skill')],
+  ['Awesome Claude Design source recorded', setup.includes('VoltAgent/awesome-claude-design')],
+  ['Design Motion Principles source recorded', setup.includes('kylezantos/design-motion-principles')],
+  ['Design MD Chrome source recorded', setup.includes('bergside/design-md-chrome')],
+  ['third-party SkillSpector gate documented', setup.includes('SkillSpector') && setup.includes('Do not install if SkillSpector is unavailable')],
+  ['manual-only Chrome extension handling documented', setup.includes('Install it manually only if needed') && setup.includes('not an Avenize runtime dependency')],
+  ['activation routing exists', stack.includes('## Activation routing') && intelligence.includes('## Activation routing')],
+]
+for (const [name, ok] of externalSkillChecks) {
+  console.log((ok ? 'PASS' : 'FAIL') + ' external skill: ' + name)
+  if (!ok) failures.push('external-skill:' + name)
 }
 
 const shadcnChecks = [
