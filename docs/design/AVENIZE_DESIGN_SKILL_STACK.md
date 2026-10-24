@@ -16,7 +16,7 @@ Avenize constitutions and tokens remain authoritative. External skills are revie
 | Lens/tool | Primary use | Avenize output |
 |---|---|---|
 | Impeccable | Visual critique, polish, hierarchy, consistency | Concrete cleanup/refinement findings |
-| UI/UX Pro Max | Pattern, typography, UX and product-pattern exploration | Candidate principles normalized into Avenize tokens/components |
+| UI/UX Pro Max | Searchable UI/UX patterns, typography, palette, responsive, accessibility, interaction and chart guidance | Candidate principles normalized into Avenize tokens/components; install only after SkillSpector review |
 | Emil Kowalski | Motion, timing, easing, interaction quality | Purposeful motion states with reduced-motion behavior |
 | shadcn/ui | Component composition and implementation patterns | Avenize-native components, never an imported second visual identity |
 | interaction-design | Affordances, feedback, transitions, state behavior | Explicit interaction/state contracts |
@@ -26,9 +26,7 @@ Avenize constitutions and tokens remain authoritative. External skills are revie
 | **Chisel** | Structured prompt architecture and explicit success criteria | Repeatable agent tasks with objective definition-of-done |
 | **Reticle** | Runtime perception and assertion against the actual running app | Evidence that the shipped UI behaves/looks as intended |
 | **NVIDIA SkillSpector** | Pre-install security/supply-chain scanning for agent skills | Install gate for prompt injection, exfiltration, privilege, MCP/tool poisoning and dependency risk |
-
 | Taste Skill | Distinctive art direction and anti-generic redesigns; use the local Avenize copy for eligible pages | Avenize-native design decisions with real-browser review |
-| UI/UX Pro Max | Searchable UI/UX patterns, typography, palette, responsive, accessibility, interaction and chart guidance | Candidate patterns normalized into Avenize tokens/components; install only after SkillSpector review |
 | Awesome Claude Design | Public `DESIGN.md` reference collection for exploring design-system directions | Extract principles only; never import another product's identity wholesale |
 | Design Motion Principles | Context-aware motion creation and audit, frequency gate, reduced-motion and performance checks | Purposeful motion using Avenize motion tokens; install only after SkillSpector review |
 | Design MD Chrome | Optional Chrome extension to extract reference-site styles into `DESIGN.md` / `SKILL.md` | Reviewed reference artifact; manual browser install only, never an Avenize runtime dependency |
@@ -79,7 +77,6 @@ A UI change is not considered visually closed from source review alone. Verifica
 ## Skill security rule
 
 The requested third-party resources are catalogued in `docs/design/AVENIZE_DESIGN_SKILL_SETUP.md`. Listing a resource does not mean it has been installed. Do not bypass the pre-install SkillSpector review for UI/UX Pro Max or Design Motion Principles. Design MD Chrome is a manually installed optional browser extension, not a runtime dependency.
-
 
 NVIDIA SkillSpector is a **pre-install gate**, not a replacement for sandboxing or normal application security.
 
