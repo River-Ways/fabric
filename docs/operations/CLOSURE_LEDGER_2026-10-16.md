@@ -116,6 +116,21 @@ Re-measuring surfaced a **third** live defect: the deployed `get_org_chart(p_bus
 
 `tests/database/30_org_context_absent_table_tolerance.sql` now **7/7 PASS with two negative controls** (zero-arg = absent table; one-arg = absent column + phantom table) and passes via the real suite runner on a freshly built 495-migration template. Classifier live impact **3 → 0**; governance **RELEASE APPROVED (100%)**. Advertising gate unchanged: **NO-GO**.
 
+## Update 2026-10-24 — CL-53: the injector overrode self-guarded RPCs (graph unreachable)
+
+The previous entries measured *which* contract objects are absent. This one found the **mechanism** that made them matter: the two tenant-guard injectors (`20260916193000_security_business_rpc_authorization_hardening.sql`, `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`) add an **unconditional** `PERFORM public.assert_business_access(p_business_id);` as the first statement of every SECURITY DEFINER plpgsql function taking `p_business_id`. Their skip-lists omit `get_current_staff()`, `request.jwt.claims` and `is_scheduler_context()`, so a function that already resolves its own caller is re-guarded with a check **strictly stricter** than its contract — `assert_business_access` resolves through `auth.uid()`, and a trigger, pg_cron job, service-role edge function or webhook carries no JWT, so it **RAISES** before the body runs.
+
+**MEASURED** (fresh 495-migration chain): **111** injected functions; **101** already carry their own membership guard (80 `get_current_staff()`, 6 scheduler-aware, rest `is_riverways_admin()`/`is_platform_admin()`); **5** are service-role-only. Three reproduced consequences: `link_entities` (relationship graph unreachable from the event bus — re-broke the P0 fixed by `zzzzzzzz_link_entities_internal_callers.sql`), `apply_verified_paddle_lifecycle` (Paddle lifecycle webhook could never settle), `graph_overview` (raised instead of returning `{"authorized": false}`).
+
+**Fix** — `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql` rewrites the injected line into a **caller-class-aware** guard that runs the membership check only when verified claims are present (`request.jwt.claims->>'sub' IS NOT NULL`). Not forgeable from a browser; a genuine server session defers to the function's own, more precise guard. A bare delete was rejected so the check survives a future re-grant.
+
+**Safety rule.** `anon` is the only role that can call without a JWT: *convert* iff the body has its own signal **or** `anon` holds no EXECUTE; *keep the unconditional guard* iff `anon` can call it and the body has no signal. That is why `diagnose_business` and `is_approval_required` retain the blanket guard — converting them would open a cross-tenant hole.
+
+**Verified.** Chain **495/495 applies clean** on fresh postgres:15; repair **idempotent** (re-apply `rewrote 0`, contract still asserted). Guard populations **3 unconditional / 108 conditional** (the 3 = the 2 intentionally protected + `run_scenario_rehearsal`, SECURITY **INVOKER**, out of scope). `db:16_cross_module_journeys` **PASS** (J7 reporting surface readable; J8 internal allowed, non-member refused); `db:42_paddle_atomic_settlement` **PASS**; full runner **62 passed / 0 failed / 4 skipped**; `verify-local-ci.sh --with-db` **PASS**; hermeticity `test_convergence_guards` **42/0**, `test_verifier_negatives` **8/0**.
+
+**Status: IMPLEMENTED + TESTED (local), NOT DEPLOYED** — production writes are prohibited under the active freeze. The 42 CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
+
+
 ## Deployment re-verification (2026-10-16)
 
 The earlier CL-11 evidence recorded `index-C6N7v6Cb.js`, which is a calibrated
