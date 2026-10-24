@@ -1,0 +1,42 @@
+{
+  "task": "TASK-614-VERIFY",
+  "issue": 614,
+  "pr_under_verification": 617,
+  "pr_base": "release/pre-ads-combined",
+  "verified_pr_head": "c5c482068f329387c6652f1222d0b7154f96fae1",
+  "pr_head_before_this_run": "5c0f2f8b4c3de80f716be522fb7464950121977d",
+  "candidate_sha_at_clone": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "verdict": "COMPLETE_FOR_ISSUE_614_AFTER_ONE_GAP_FIXED",
+  "criteria": {
+    "1_storage_findings_honest": {"status": "SOURCE-CONFIRMED", "note": "buckets labelled UNREACHABLE; column_probe_summary {drift:16,ok:0,probed:600,unknown:584}"},
+    "2_no_circular_fallback": {"status": "TEST-CONFIRMED", "note": "reconstruct_convergence_reports.py retired exit=20; planner load_artifact fails closed (11/12)"},
+    "3_self_hash": {"status": "TEST-CONFIRMED", "note": "artifact self-hash 917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d matches; raw file sha256 85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9"},
+    "4_plan_reproduces": {"status": "TEST-CONFIRMED", "note": "fresh checkout: 32 migrations byte-identical, exit 0, no creds/writes"},
+    "5_adversarial_controls": {"status": "TEST-CONFIRMED", "note": "PASS=8 FAIL=0; real subprocess execution, no mocks; P1 exit=8, P2 exit=20, P3b exit=12, P3c exit=11"},
+    "6_ci_wiring": {"status": "GAP_FOUND_AND_FIXED", "note": "convergence-plan-guards ran verify_convergence_reproducible.py but with default fetch-depth:1; gate exits 13 on a valid artifact. Fixed: fetch-depth:0 + regression test wired into job unittest list."},
+    "7_gitignore_defect": {"status": "UNRESOLVED_BY_DESIGN", "note": "verification_report.json still gitignored at .gitignore:32; the fix makes the report unnecessary rather than tracked. probe_artifact.json is tracked and not ignored."}
+  },
+  "gap_evidence": {
+    "description": "Shallow checkout cannot resolve the artifact candidate commit",
+    "artifact_candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "candidate_is_ancestor_of_head": true,
+    "commits_between": 8,
+    "depth1_exit": 13,
+    "full_history_exit": 0,
+    "stderr": "REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history. Re-probe the candidate before approving."
+  },
+  "not_verified": [
+    "CI execution of the fixed job: GitHub Actions cannot allocate runners on this account (runner_id=0, steps=0). The fix is TEST-CONFIRMED locally and by shallow-vs-full simulation, NOT CI-confirmed.",
+    "PR #617 check runs total = 0.",
+    "Whether the planner emits a plan byte-identical to the committed plan was checked, but no production probe was re-run (no production authorization)."
+  ],
+  "authorization": "No production changes made. No merge. Draft PR only.",
+  "commands": [
+    "python3 -m unittest tests.test_convergence_provenance_ci_history  (before fix exit=1, after exit=0)",
+    "bash scripts/test_convergence_guards.sh  exit=0 (46 passed | 0 failed)",
+    "python3 scripts/verify_convergence_reproducible.py  depth1 exit=13 / full-history exit=0",
+    "python3 scripts/test_convergence_provenance_controls.py  exit=0 (PASS=8 FAIL=0)",
+    "python3 -m unittest <7 modules incl. new>  exit=0 (51 tests)"
+  ],
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "git": "2.47.3"}
+}

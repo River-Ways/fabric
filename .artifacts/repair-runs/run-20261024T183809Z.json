@@ -1,0 +1,22 @@
+{
+  "stage": "automation-B-repair-loop",
+  "timestamp_utc": "2026-10-24T18:26Z",
+  "candidate_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "pr_head_verified": "5c0f2f8b4c3de80f716be522fb7464950121977d",
+  "pr_head_after_fix": "c5c482068f329387c6652f1222d0b7154f96fae1",
+  "issue_id": 614,
+  "pr_id": 617,
+  "action": "verified PR #617 against issue #614 criteria; found and fixed one CI-wiring gap; pushed to the SAME PR branch (dedup rule); no new PR",
+  "commands_and_exits": [
+    {"cmd": "python3 -m unittest tests.test_convergence_provenance_ci_history", "before_fix_exit": 1, "after_fix_exit": 0},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "detail": "guards passed: 46 | failed: 0"},
+    {"cmd": "python3 scripts/verify_convergence_reproducible.py (depth-1)", "exit": 13},
+    {"cmd": "python3 scripts/verify_convergence_reproducible.py (fetch-depth:0)", "exit": 0},
+    {"cmd": "python3 scripts/test_convergence_provenance_controls.py", "exit": 0, "detail": "PASS=8 FAIL=0"},
+    {"cmd": "python3 -m unittest <7 convergence modules>", "exit": 0, "detail": "Ran 51 tests OK"}
+  ],
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "git": "2.47.3"},
+  "limits_respected": {"repair_attempts_used": 1, "max": 3, "identical_consecutive_failures": 0},
+  "ci_status": "INFRASTRUCTURE-BLOCKED (runner_id=0, steps=0). No workflow execution claimed.",
+  "files_changed": [".github/workflows/schema-drift.yml", "tests/test_convergence_provenance_ci_history.py"]
+}
