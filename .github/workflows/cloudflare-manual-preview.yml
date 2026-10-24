@@ -98,15 +98,16 @@ jobs:
           if ($logo.StatusCode -ne 200 -or $logo.Content -notmatch '<svg') {
             throw "Preview logo smoke test failed."
           }
-          @"
+          $summary = @"
           ## Avenize isolated Cloudflare marketing preview
-          - Source SHA: `ca39d1a10c459e928fb41057d51b9aa8b63b7c93`
+          - Source SHA: ca39d1a10c459e928fb41057d51b9aa8b63b7c93
           - Preview URL: $url
           - Homepage: HTTP $($home.StatusCode), expected headline present
           - Marketing CSS: HTTP $($css.StatusCode), Obsidian/Lime token present
           - Logo: HTTP $($logo.StatusCode)
           - Production Worker and custom domains: untouched
-          "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          "@
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
