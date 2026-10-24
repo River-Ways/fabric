@@ -7649,3 +7649,80 @@ account-level runner outage, not a code signal.
 **Status:** IMPLEMENTED + TESTED + PUSHED, **NOT DEPLOYED** (freeze). Advertising
 **NO-GO**.
 
+
+---
+
+## Session (2026-10-16): Issue #614 — convergence plan provenance made independently reproducible
+
+The approved apply set could not be re-derived from the committed tree. Its
+primary input, `supabase/contract/verification_report.json`, is **gitignored**,
+and the only fallback (`reconstruct_convergence_reports.py`) rebuilt the report
+**from the plan** — `plan → report → plan`. Evidence derived from its own output
+proves nothing: nothing failed if the report was stale, hand-edited, or captured
+against a different project. PR #617 (base `release/pre-ads-combined`).
+
+### The fix, and the one design decision that mattered
+One direction only: `live probe → probe_artifact.json (committed) → plan →
+approval → validation`. The artifact is self-hashed and bound to the candidate
+commit's **presence in git history**, not tree equality — committing the artifact
+changes the tree, so tree equality could never hold and would have been
+permanently unreachable. (Same trap as any "hash of HEAD" guard.)
+
+### Three real defects found only by running it
+1. **Capture ran at the wrong scope.** Full 1217-object manifest → **100 missing**
+   vs the committed 18. The difference was scope, not drift: the contract is
+   frontend **OR** edge-function-referenced (**558**), selected by
+   `--include-backend`. Unfixed, capture would have written evidence inflating
+   the plan ~5×. A number that disagrees with a committed number is a scope
+   question before it is a drift question.
+2. **Crash instead of refusal.** `build_plan` labelled the artifact with
+   `PROBE_ARTIFACT.relative_to(ROOT)` → `ValueError` for any path outside the
+   repo. Tests and operators legitimately use a scratch dir. An unhandled
+   `ValueError` and a deliberate refusal are **indistinguishable by exit code** —
+   exactly the ambiguity `expect_refusal` exists to prevent. The guard suite
+   caught it as "exit 1 but CRASHED — traceback, not a refusal". Fixed with
+   `artifact_label()`.
+3. **`--allow-inconclusive` was justified, not bypassed.** With only the
+   publishable key most columns answer `42501`, so `ok=0`. That refusal is
+   correct and was left intact; it is safe here because PostgREST validates the
+   select list against the schema **before** RLS, so a missing column is `42703`
+   regardless of read permission. Verified: the read-only probe reproduces all
+   16 committed drifts exactly. The credential mode is recorded in the artifact —
+   an inconclusive probe must not be silently promoted to evidence.
+
+### Test-hygiene lessons
+- **Four shell guards were passing for the wrong reason.** They fed raw drift
+  reports the planner no longer reads; they only started failing once the
+  planner ignored that input. A guard that feeds a retired input is not testing
+  the system — it is testing its own fixture. Rewritten for the artifact
+  contract (15/15b/15c/16/17), each preserving its original intent.
+- **`dict(os.environ, REPO_ROOT=..., **bound_env)` raises** when both set the
+  same key. Use `env = dict(...); env.update(bound_env)`.
+- **A mutation matrix needs a positive control.** Seven refusals prove nothing
+  if the guard refuses everything; the unmutated chain must still validate.
+- **`build_bound_approval(tmp_path, filenames)`** in `tests/_provenance_fixture.py`
+  returns `(fields, env)`; both must be applied or the approval is unbound
+  (exit 15).
+
+### CI status — read allocation, not conclusions
+Every check red. Verified from **allocation evidence**: 24/24 jobs
+`runner_name=''`, `steps=0`; 0 allocated; 0/30 runs succeeded repo-wide. Failure
+occurs **before runner allocation**, so `conclusion: failure` carries no
+information about the code. This is the documented account-level runner outage
+(CL-13). Local evidence is the only proof available until the quota resets.
+
+### Evidence tier — state it, never blur it
+- **Implemented:** 7 scripts + committed artifact + tests (in tree).
+- **Passed:** 46/46 shell guards, 8/8 controls, REPRODUCIBLE, validate rc=0,
+  55 Python tests, 24 TS tests, plan deterministic.
+- **Deployed:** **not claimed** — verification tooling, no runtime surface.
+
+This closes the **provenance** blocker only. The **live-convergence** blocker
+(CL-12, needs `SUPABASE_DB_URL`) is unchanged. **Advertising: NO-GO.**
+
+### PR-scope lesson
+Opened against `main` while the branch was based on `release/pre-ads-combined` →
+a **280-file, +33,860** diff of pre-existing release work. That is the kind of
+diff a reviewer skips, and skipping it is how an unrelated regression ships.
+Always confirm `git diff --name-only <intended-base>...HEAD` matches the
+workstream before opening.
