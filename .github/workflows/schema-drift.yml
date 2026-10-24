@@ -280,6 +280,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # The provenance gate binds the approved plan to the commit the probe
+          # ran against and refuses (exit 13) if that commit is not in history.
+          # The artifact is committed after the probe, so its candidate is always
+          # behind HEAD and a depth-1 checkout cannot resolve it - the gate would
+          # fail for a wiring reason while reporting a provenance reason.
+          fetch-depth: 0
       - name: Verify the convergence apply path fails closed
         run: bash scripts/test_convergence_guards.sh
       - name: Verify convergence provenance is independently reproducible
@@ -298,4 +305,5 @@ jobs:
             tests.test_column_drift_report_guard \
             tests.test_contract_verdict_fail_closed \
             tests.test_convergence_set_table_self_sufficiency \
-            tests.test_coverage_check_reads_approved
+            tests.test_coverage_check_reads_approved \
+            tests.test_convergence_provenance_ci_history
