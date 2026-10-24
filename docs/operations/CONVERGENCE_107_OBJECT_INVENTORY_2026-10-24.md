@@ -168,21 +168,34 @@ that a rehearsal must account for.
 migration that applies on 15 and fails on 17 (or vice versa) would otherwise
 only be discovered in production.
 
-## Risk carried forward — channel-policy replacement
+## Risk carried forward — channel-policy replacement: WITHDRAWN
 
-`can_access_channel` is in the absent set. The approved closure
-`zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql` **is** in the
-approved set and recreates the policies on `channels`, `channel_members` and
-`messages` in terms of `can_access_channel`. Live currently enforces those
-tables with `is_channel_member` (`prosecdef=true`, verified no recursion).
+> **Corrected.** I originally wrote that
+> `zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql` is in the
+> approved set and would replace live's working policies. **It is not in the
+> approved set** — verified: `channel-related files in approved set: NONE`. The
+> approved apply therefore does not touch the channel policies, and the
+> regression risk I raised does not apply. See
+> `CHANNEL_POLICY_RISK_WITHDRAWN_2026-10-24.md`.
 
-So the apply will: create `can_access_channel`, then replace working policies
-with policies that depend on it. If the new function has a defect — wrong
-`search_path`, missing `SECURITY DEFINER`, a policy that reads a table it also
-governs — the replacement can introduce the recursion the original closure was
-written to remove. **"The function exists" is not evidence.** Post-apply the
-policies must be exercised with positive and negative tests across multiple
-users and tenants.
+Live enforces `channels` / `channel_members` / `messages` with
+`is_channel_member` (`prosecdef=true`, verified no recursion), and zero live
+policies reference `can_access_channel`. The private-channel leak the closure's
+header describes is **not** present in the current live policy set.
+
+What the isolated PG17 rehearsal did find: that closure is **not
+self-contained**. It is `LANGUAGE sql`, so its body resolves at `CREATE` time,
+and it calls `is_business_member` — which exists on live as **0 functions** and
+is defined only in `zz_rpc_role_authorization_closure.sql`, itself outside the
+approved set. Applied against live's catalog it fails:
+
+```
+ERROR:  function public.is_channel_member(uuid) does not exist
+```
+
+That blocks the closure specifically, not the approved apply. It belongs in the
+105-object disposition.
+
 
 ## Exit-criteria status
 
