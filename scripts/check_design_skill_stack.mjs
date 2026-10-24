@@ -12,6 +12,7 @@ const requiredFiles = [
   'docs/design/AVENIZE_DESIGN_SKILL_CAPABILITY_MATRIX.md',
   'docs/design/AVENIZE_DESIGN_SKILL_SETUP.md',
   '.agents/skills/avenize-design-intelligence/SKILL.md',
+  '.agents/skills/taste-skill/SKILL.md',
   'scripts/check_design_intelligence.mjs',
   'src/components/PremiumMotion.tsx',
   'src/components/ui/avenize-primitives.tsx',
