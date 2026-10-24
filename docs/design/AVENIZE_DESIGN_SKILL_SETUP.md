@@ -62,7 +62,7 @@ npx skills add kylezantos/design-motion-principles --skill design-motion-princip
 - Upstream: https://github.com/bergside/design-md-chrome
 - This is a Chrome extension, not an agent skill and not an Avenize runtime dependency.
 - Install it manually only if needed: download/review the repository, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the reviewed extension folder.
-- Use it only on a reference site the operator is authorized to inspect. Review the generated `DESIGN.md` or `SKILL.md) before using it; extracted site data is untrusted reference material. Never copy credentials, private content or another product's identity into Avenize.
+- Use it only on a reference site the operator is authorized to inspect. Review the generated `DESIGN.md` or `SKILL.md` before using it; extracted site data is untrusted reference material. Never copy credentials, private content or another product's identity into Avenize.
 
 ## Security gate before installing third-party skills
 
