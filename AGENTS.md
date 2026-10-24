@@ -7726,3 +7726,60 @@ a **280-file, +33,860** diff of pre-existing release work. That is the kind of
 diff a reviewer skips, and skipping it is how an unrelated regression ships.
 Always confirm `git diff --name-only <intended-base>...HEAD` matches the
 workstream before opening.
+
+## Session (2026-10-16, cont.): CL-62 — a blocking checker was reading planner output
+
+`check_reviewed_set_table_coverage.py` is the P1 gate that stops a migration
+whose SQL-language body reads a table the set never creates (the
+`security_audit_log` failure). It defaulted to `convergence_plan.json` —
+**planner output** — while the set actually applied comes from
+`convergence_plan.approved.json`. Planner output is inert until a separate
+approval pins it, and **a migration can be approved without appearing in the
+plan**: `reviewed_apply_set` went **31 -> 32** when the CL-53 repair was
+registered. `apply_convergence_plan.sh` invoked the checker with no `--plan`, so
+production validated the plan while applying the approval.
+
+### The generalisable lesson
+**A checker must read the same document as the action it guards.** When a gate
+and the thing it gates resolve their input from different places, the gate can
+pass a set the action would reject — and nothing fails, because both inputs are
+"valid". Trace the input to its source before trusting a green gate.
+
+### Why the existing test was blind
+`CoverageCheckIsWired` asserts exit 0 on the real repo. Plan and approval hold
+**identical** sets today, so both inputs produce the same verdict and a
+wrong-input bug is invisible. The test proved the script runs, not that it reads
+the right file — the same class as a guard that feeds a retired input (four
+shell guards were passing for that reason in the #614 work).
+
+**Write the discriminating test, not the agreeing one.** A test that exercises a
+case where both candidates agree cannot detect that the wrong one was used.
+
+### Fix pattern
+- Default to the applied document; honour the same env override
+  (`APPROVED_FILE`) the apply path uses.
+- Absent/malformed input is **INCONCLUSIVE (exit 2)**, never a silent fallback.
+  A fallback to the wrong-but-valid document reintroduces the blind spot quietly.
+- Distinguish the failure modes at the call site, so a production apply reports
+  the real cause instead of blaming table dependencies.
+
+### Non-vacuity discipline (repeated, and it keeps paying)
+Run the new test against the **pre-fix** code before believing it. Here **5 of 9
+failed pre-fix**, 9/9 post-fix. A regression test that passes both ways proves
+nothing about the fix.
+
+### Wired, not just written
+`tests.test_convergence_set_table_self_sufficiency` (6 tests) existed but **no CI
+job ran it**. Extended the `convergence-plan-guards` job to run it plus the new
+suite. A test that never runs is not a gate.
+
+### Honest scope
+Today's verdict is **unchanged** (32 migrations, 12 SQL-language reads, exit 0) —
+plan and approval agree. This removes a **latent** divergence; it rescues no
+current failure. Say that plainly rather than dressing it as a save.
+
+### CI — re-confirmed from allocation evidence
+40 runs sampled: **0 successes, 0 runners allocated**, across every workflow
+(`runner_id=0`, `steps=0`). Failure precedes runner allocation, so
+`conclusion: failure` carries no code signal. Local evidence remains the only
+proof until the quota resets.
