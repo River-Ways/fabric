@@ -297,3 +297,94 @@ make the chain tolerant of production's drift without weakening the fresh path.
   `enforce_operational_insert_boundary`; writing either one to satisfy an
   assertion would fabricate a security control. They are guarded and recorded.
 - **The plan was not regenerated or self-approved.** That is the owner's gate.
+
+## Correction — the "dangling function names" claim was wrong
+
+An earlier note in this document said two guarded function names had "no migration
+that creates them". That was **false**, and the method behind it is worth recording
+because it is the same mistake the closure comments themselves contained.
+
+The search was case-sensitive (`grep 'CREATE FUNCTION f'`). Most migrations in this
+repository write `create or replace function public.f`. The lowercase form did not
+match, so real functions looked fictional.
+
+Re-measured case-insensitively over `supabase/migrations/*.sql`:
+
+| Claim | Measured |
+|---|---|
+| Functions carrying "no migration in this chain may create it" | **65** |
+| Of those, actually created by a migration | **65 (100%)** |
+| Genuinely dangling | **0** |
+
+The guard was right; the reason printed next to it was wrong. Corrected in
+`8ad11ab`, with `scripts/check_closure_comment_claims.py` wired into `ci.yml` so the
+claim is re-derived from the repository rather than trusted.
+
+## Are the missing functions genuinely optional?
+
+The guard's purpose is to skip privilege assertions for objects absent from a
+*partial* apply set. That is only safe if nothing the application calls is skipped
+without a separate existence check. Measured, not assumed.
+
+Of the 65 guarded functions, **18 are referenced by application code** (`src/**` or
+`supabase/functions/**`). Cross-checked against production (read-only):
+
+- 15 of 18 are **PRESENT** on production — the guard skips them, correctly.
+- 3 of 18 are **ABSENT**:
+  - `apply_verified_paddle_lifecycle`
+  - `settle_verified_paddle_subscription`
+  - `settle_verified_paystack_payment`
+
+These three are payment-settlement functions, so absence matters. Two facts settle
+it:
+
+1. Their defining migrations (`20261021003500_paddle_atomic_settlement.sql`,
+   `20261021001500_paystack_atomic_settlement.sql`) **are in the reviewed apply
+   set** (positions 26/27, before the closure at 50). Applying the plan creates them.
+2. The separate existence check **exists and fires**. `verify_production_contract.py`
+   reports all three as `SECURITY_REPAIR_REQUIRED` in the missing list, and the
+   contract manifest covers all 18 application-required functions (18/18).
+
+So the guard does not replace the existence check; both run. The one caveat, which
+belongs to the owner and not to this session: the privilege closure now says "not in
+this apply set" for the 45 functions whose defining migration is genuinely outside
+the plan. That is accurate today. If the plan grows to include one of them, the
+comment goes stale — which is exactly what the new guard catches.
+
+## Real gap for owner review — the plan does not track triggers
+
+`convergence_plan.json` carries items of three kinds only: `table` (49), `view` (1),
+`function` (58). There is **no trigger kind**, and neither the contract generator nor
+the production verifier emits triggers.
+
+Measured consequence: the chain contains **71 trigger-attached functions**, and **0**
+of them are represented in the plan. Two are security controls absent on production
+whose defining migrations are not in the apply set:
+
+- `enforce_subscription_checkout_rate_limit` — BEFORE INSERT on `payment_transactions`
+  (`20260914195000`)
+- `reject_goods_receipt_mutation` — integrity guard on goods receipts (`20261020183000`)
+
+A third, `scan_all_business_exceptions` (`20261008213000`), is absent and is a
+scheduled scan rather than a trigger.
+
+This is **not** remediated here. Adding migrations to the reviewed apply set is the
+owner's approval decision, and silently expanding it to make a gate pass is the exact
+self-serving move this session refused when it declined to raise the `<50` bound in
+`convergencePlan.test.ts`. Recorded for the owner to decide: either extend the plan
+and refresh the approval, or accept that these two controls land only on a full chain
+replay.
+
+## What was fixed this session (`8ad11ab`)
+
+- 65 closure comments corrected to state the true reason.
+- 119 unreachable failure messages repaired: `v_bad` is `text[]`, so
+  `v_bad || 'msg'` raised `malformed array literal` instead of naming the offending
+  function. Now raises
+  `function privilege closure failed: run_system_health_audit(uuid) executable by anon`.
+- `scripts/check_closure_comment_claims.py` + a `ci.yml` step, negative-tested for
+  both defects.
+
+Verified: fresh chain **496/496** clean; convergence guards **33 passed / 9 failed**,
+identical to the pre-change baseline (the 9 are the stale-approval failures); `tsc`
+clean; unit **1656 passed / 3 failed** — the same 3 stale-plan failures.
