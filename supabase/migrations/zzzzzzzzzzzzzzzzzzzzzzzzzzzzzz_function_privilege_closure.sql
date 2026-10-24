@@ -179,8 +179,19 @@ GRANT EXECUTE ON FUNCTION verify_webhook_dispatch_secret(text) TO service_role;
 -- ---------------------------------------------------------------------------
 REVOKE ALL ON FUNCTION accept_invite(text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION accept_invite(text,text) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION accept_invite(text,uuid,text,text,text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION accept_invite(text,uuid,text,text,text) TO authenticated, service_role;
+-- accept_invite(text,uuid,text,text,text) is defined in 001_initial_schema.sql, which
+-- the convergence apply-set deliberately omits. Production was hand-managed and its
+-- accept_invite carries the (text,text) signature only, so an unguarded REVOKE aborts
+-- the file on the live shape. Guarded on to_regprocedure, matching the pattern the
+-- sibling closure files already use: where the overload exists the revoke still
+-- applies unchanged, and where it does not the file proceeds instead of aborting.
+DO $$
+BEGIN
+  IF to_regprocedure('public.accept_invite(text,uuid,text,text,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.accept_invite(text,uuid,text,text,text) FROM PUBLIC, anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.accept_invite(text,uuid,text,text,text) TO authenticated, service_role';
+  END IF;
+END $$;
 REVOKE ALL ON FUNCTION create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid,uuid) FROM PUBLIC, anon;
@@ -193,8 +204,26 @@ REVOKE ALL ON FUNCTION objective_progress(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION objective_progress(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb) TO authenticated, service_role;
+-- record_audit's 7-argument variant is defined in 038_critical_infrastructure.sql, which
+-- the convergence apply-set omits. Production was hand-managed and its variant declares
+-- p_entity_id as text; the chain's declares uuid. An unguarded REVOKE aborts the file on
+-- the live shape. Both spellings are guarded on to_regprocedure, so whichever variant a
+-- database actually carries is revoked and re-granted, and neither shape aborts the file.
+DO $$
+DECLARE
+  v_sig text;
+BEGIN
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)',
+    'public.record_audit(uuid,uuid,text,text,text,jsonb,jsonb)'
+  ]
+  LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE 'REVOKE ALL ON FUNCTION ' || v_sig || ' FROM PUBLIC, anon';
+      EXECUTE 'GRANT EXECUTE ON FUNCTION ' || v_sig || ' TO authenticated, service_role';
+    END IF;
+  END LOOP;
+END $$;
 REVOKE ALL ON FUNCTION run_business_health_audit(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION run_business_health_audit(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION run_system_health_audit(uuid) FROM PUBLIC, anon;
@@ -536,7 +565,8 @@ BEGIN
     IF has_function_privilege('anon', 'accept_invite(text,text)', 'EXECUTE') THEN
       v_bad := v_bad || 'accept_invite(text,text) executable by ' || 'anon';
     END IF;
-    IF has_function_privilege('anon', 'accept_invite(text,uuid,text,text,text)', 'EXECUTE') THEN
+    IF to_regprocedure('public.accept_invite(text,uuid,text,text,text)') IS NOT NULL
+       AND has_function_privilege('anon', 'accept_invite(text,uuid,text,text,text)', 'EXECUTE') THEN
       v_bad := v_bad || 'accept_invite(text,uuid,text,text,text) executable by ' || 'anon';
     END IF;
     IF has_function_privilege('anon', 'create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid)', 'EXECUTE') THEN
@@ -557,7 +587,8 @@ BEGIN
     IF has_function_privilege('anon', 'record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb)', 'EXECUTE') THEN
       v_bad := v_bad || 'record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) executable by ' || 'anon';
     END IF;
-    IF has_function_privilege('anon', 'record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)', 'EXECUTE') THEN
+    IF to_regprocedure('public.record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)') IS NOT NULL
+       AND has_function_privilege('anon', 'record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)', 'EXECUTE') THEN
       v_bad := v_bad || 'record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb) executable by ' || 'anon';
     END IF;
     IF has_function_privilege('anon', 'run_business_health_audit(uuid)', 'EXECUTE') THEN

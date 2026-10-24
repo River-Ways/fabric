@@ -172,6 +172,61 @@ SECURITY_REPAIR_MIGRATIONS = (
     # narrowly scoped EXECUTE to anon. Never grant anon to the stale writer.
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
 
+    # ---- DEFINING MIGRATIONS THE CLOSURES REVOKE -------------------------
+    # A closure in this set revokes EXECUTE on functions that production never
+    # had, because their defining migrations were excluded from the plan. The
+    # REVOKE then aborts the closure file part-way, and psql continues to the
+    # next statement, so the file reports failure while every statement after
+    # the abort is skipped silently. Measured on the production-shape replica
+    # with the plan as reviewed (34 files): function_privilege_closure raises
+    # five errors and stops closing the remaining surface.
+    #
+    # zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql declares
+    #
+    #     REVOKE ALL ON FUNCTION reject_goods_receipt_mutation() ...
+    #     REVOKE ALL ON FUNCTION scan_all_business_exceptions() ...
+    #
+    # Neither function exists on production. The first is defined by
+    # 20261020183000_harden_goods_receipt_integrity.sql, the second by
+    # 20261008213000_observer_exception_scan_schedule.sql. Both defining files
+    # were absent from the plan, so the closure could not complete.
+    #
+    # The verification report already names both as security-sensitive and
+    # missing/unreachable, so these are not hand-discovered: they are the
+    # report's own findings, unioned in for the same reason as the entries
+    # above. Applying them is what lets the closure reach its own verification
+    # block instead of aborting before it.
+    "20261020183000_harden_goods_receipt_integrity.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
+
+    # ---- CONVERGENCE PREREQUISITE ----------------------------------------
+    # Must sort before every closure. The plan is built from what production
+    # LACKS, but four of the in-set aborts are caused by what the closures
+    # ASSUME and production never had:
+    #
+    #   * teams.code / lead_id / description / updated_at, staff.functional_role_id
+    #     and the announcements target columns. The chain declares these tables
+    #     with CREATE TABLE IF NOT EXISTS, which is a silent no-op on a database
+    #     where the table already exists under a narrower shape, so production
+    #     never received the columns and org-unit closure aborts with 42703.
+    #   * is_business_member -- the JWT-less server-session bypass. The tenant
+    #     guard injector in this set rewrites emit_business_event to call
+    #     assert_business_access, which raises 42501 when auth.uid() IS NULL.
+    #     Only zz_rpc_role_authorization_closure.sql defines the bypass, and that
+    #     file is not in the set, so after convergence every INSERT into payments,
+    #     invoices, business_subscriptions and 31 other tables fails with
+    #     'Authentication required'. That is why production has never completed a
+    #     successful subscription transaction.
+    #   * enforce_subscription_checkout_rate_limit, and the membership-guarded
+    #     emit_business_event whose body names is_business_member so the injector's
+    #     exclusion predicate leaves it alone.
+    #
+    # The file is idempotent and guarded on to_regclass/to_regprocedure, applies
+    # cleanly to an empty database and re-applies cleanly to a fully migrated one,
+    # and fails closed if any prerequisite is still missing. Measured on the
+    # production-shape replica: without it the set applies 33/34; with it, 39/39.
+    "00000000000000_pre_convergence_prerequisites.sql",
+
 
 )
 

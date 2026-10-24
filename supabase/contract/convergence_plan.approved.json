@@ -4,12 +4,15 @@
     "verification_report": "supabase/contract/verification_report.json"
   },
   "migration_sha256": {
+    "00000000000000_pre_convergence_prerequisites.sql": "99e1115c98910246f114b3737b7d25e202840c16553bee01590149366e3b9a9d",
     "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
     "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
     "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
     "20261008200500_shadowed_column_repair.sql": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
+    "20261008213000_observer_exception_scan_schedule.sql": "e162decfb718ebc853189ebeee3eebaa4c82958a1e761a035bb9c93361c1139e",
     "20261010100000_email_events_processing_claim.sql": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
     "20261016120000_convergence_residual_column_repair.sql": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",
+    "20261020183000_harden_goods_receipt_integrity.sql": "e947345619f54bd1b1808c8d61909e1954f16b61e2e809f0476ada963b559c26",
     "20261020190000_atomic_goods_receipt_rpc.sql": "e276a89819136e4d1cf44e7691748183c3043aa6ad2a516287e5362c17215507",
     "20261020213000_atomic_purchase_order_save.sql": "63542fc7c50182ee9091a3220c4afe14f0c7c48d6fb5ff7aef74eef6f654b059",
     "20261021000500_paystack_settlement_reference_uniqueness.sql": "2fe2c40ffe27913e1d41094186a5e32655b182ca1824a97696c116e808671ab7",
@@ -31,7 +34,7 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql": "183ef10e5a5fe438e182cf9191ab5aa3d1923cd218f50235292dcae5179e66d5",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql": "9701bded034fafb7923af85842dea61e578a62ea1bedf134e529d93c4840ec87",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql": "23751ec0689014c4da4c5fcc436e9640c04475f69fc951c6f9b3fd61da909e7b",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql": "daff1959fa8103741b5d6de67c6c91b9a9777ae343873ac2e294a43b7c9fa7a5",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql": "fbed3a7a0a23d79dc11d9092b458062c68994aa97d0dd349170c257b1106d5f4",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql": "9f75215eb89d4a655dbda0d09a9d98d4f85262c357ac8e49da42d0ae8f80c7aa",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql": "63913fc5022f87a22a4a75cc67b3319f30a74f8e5f29e698594d799b54b28f95",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql": "b3580b9abdf08e4bdb6b0b4055b4870bd1a30da7df8723ea0dc32c71fc673152",
@@ -40,12 +43,15 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9"
   },
   "reviewed_apply_set": [
+    "00000000000000_pre_convergence_prerequisites.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
     "20261008200500_shadowed_column_repair.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
     "20261010100000_email_events_processing_claim.sql",
     "20261016120000_convergence_residual_column_repair.sql",
+    "20261020183000_harden_goods_receipt_integrity.sql",
     "20261020190000_atomic_goods_receipt_rpc.sql",
     "20261020213000_atomic_purchase_order_save.sql",
     "20261021000500_paystack_settlement_reference_uniqueness.sql",
@@ -118,7 +124,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 32,
+    "reviewed_apply_migrations": 37,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
