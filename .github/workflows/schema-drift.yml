@@ -282,3 +282,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify the convergence apply path fails closed
         run: bash scripts/test_convergence_guards.sh
+      - name: Verify convergence provenance is independently reproducible
+        # Issue #614. The plan's evidence used to be a gitignored file, and the
+        # only fallback reconstructed it FROM the plan - a circular chain that
+        # cannot show the approved scope came from trustworthy evidence. These
+        # two steps prove the committed artifact alone re-derives the plan, and
+        # that each way of breaking that binding is refused.
+        run: |
+          python3 scripts/verify_convergence_reproducible.py
+          python3 scripts/test_convergence_provenance_controls.py
+      - name: Run convergence provenance unit tests
+        run: |
+          python3 -m unittest tests.test_cl12_plan_summary_invariant \
+            tests.test_auth_audit_convergence_guard \
+            tests.test_column_drift_report_guard \
+            tests.test_contract_verdict_fail_closed
