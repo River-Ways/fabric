@@ -6455,3 +6455,75 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-10-24): Design-skill workflow PR #623 — the docs did not render, and the install command was invented
+
+Reviewed the draft PR that wires Taste Skill, UI/UX Pro Max, Awesome Claude
+Design, Design Motion Principles and Design MD Chrome into the design workflow.
+The routing/intent was sound; three real defects sat between the document and
+what it claimed. All fixed on the PR branch (`a7673fc`).
+
+### The class: documentation that asserts a state the artifact does not have
+Same family as the Session-64 "capability the running system did not have",
+but for prose. Nothing in `check_design_skill_stack.mjs` caught any of these,
+because every check was `includes('<name>')` — presence, not structure.
+
+1. **Both tables were split by a blank line.** The five new rows were appended
+   after an empty line, so they rendered as literal pipe text with NO header
+   (GitHub needs the header row contiguous). The gate passed because all five
+   names were present somewhere in the file. Found by walking each `|` line and
+   checking whether the nearest preceding non-blank line is also a table row.
+2. **`UI/UX Pro Max` was added as a second row in each table** although a row
+   already existed — two contradictory entries for one skill (one said
+   "Added reference-family contract", the other "not verified installed").
+   Merge into the existing row; do not append a parallel one.
+3. **The install command was invented.** The setup doc documented
+   `npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max`.
+   Upstream documents NO `npx skills add` form (verified: `grep 'npx skills'`
+   on the upstream README returns nothing). Upstream's supported path is
+   `npm install -g ui-ux-pro-max-cli` + `uipro init`, or the Claude Code
+   plugin marketplace. A generic skills-add would also have skipped the
+   required `data/` catalogs and `scripts/` helpers, so it would "succeed" and
+   still not install the skill. Design Motion Principles genuinely DOES use
+   `npx skills add kylezantos/design-motion-principles` (no `--skill` flag).
+   LESSON: **fetch the upstream README and check the command exists** before
+   writing installation instructions. A wrong command is worse than none
+   because it looks authoritative.
+   Also stale: "Seven named review lenses" after four were added; and an
+   unbalanced backtick in the security-gate list.
+
+### Guards added (both negative-tested)
+`scripts/check_design_skill_stack.mjs` now fails if (a) any markdown table in
+the three docs is split by a blank line, or (b) the install instructions drift
+from the upstream-documented commands. Reintroducing either defect exits 1.
+
+### Security review — completed as far as this environment allows
+Licences are MIT across all five. `ui-ux-pro-max-skill` has **no root
+`package.json`, so no install lifecycle hooks**; its 108 Python scripts are
+standard-library only with no network calls (some `child_process.execFileSync`
+in brand/design-system helpers). `design-motion-principles` is 22 Markdown/HTML
+files, no scripts at all. **SkillSpector is unavailable here** (no binary, no
+`skillspector` on npm), so per the stack's own rule 3 the two third-party agent
+skills remain **uninstalled** — the review record in
+`docs/design/AVENIZE_DESIGN_SKILL_SETUP.md` captures the evidence and what is
+outstanding; it is explicitly not a substitute for the scan.
+
+### Verified
+`check_design_skill_stack` PASS, `check_design_intelligence` PASS,
+`check_design_constitution` PASS (63 files vs baseline 125), anti-slop PASS,
+`tsc -b --noEmit` clean, lint 0 errors, **unit 1372/1372**,
+`verify-local-ci.sh` **21 PASS / 0 FAIL / 1 BLOCKED** (edge functions: deno
+absent locally). PR body updated with the defect table, the review evidence and
+the verification list. Draft left as draft (the user did not ask for review).
+
+NOTE: a `FAIL: accessible-name debt GREW` line appears in the unit output but
+the suite reports 1372 passed — it is a deliberate negative control inside
+`tests/frontend/lib/accessibleButtonNames.test.ts` (it injects an unnamed
+button, asserts the gate fails, then deletes the probe). Do not read it as a
+regression.
+
+### Blocker (unchanged)
+GitHub Actions still cannot allocate runners: every job on this push is
+`runner_name: ''`, `steps: 0`, failing in ~3s — pre-allocation, the documented
+account-level condition. So "all checks red" is not a code signal; the local
+route above is the evidence. CI itself has not run for this change.
