@@ -7553,3 +7553,17 @@ latter with a live `VITE_SUPABASE_URL` exported).
 is IMPLEMENTED + TESTED locally, **not** DEPLOYED. The 42 CL-53 objects remain
 `owner_decision: PENDING`; advertising stays **NO-GO**.
 
+**The negative control that makes the PASS trustworthy.** On a second fresh
+495-migration database I re-injected the pre-fix unconditional guard into
+`link_entities` and `graph_overview` and re-ran `db:16`: it fails with exactly
+`ERROR: Authentication required` (exit 3). Restoring the repair makes it pass.
+So `db:16` PASS measures *this fix* rather than a fixture coincidence — the same
+discipline the CL-53 row demands of every closure.
+
+**Push blocked (external).** The `GITHUB_TOKEN` in this environment returns
+`401 Bad credentials` on `/user` (token present, length 40, `ghu_` prefix) and
+`git ls-remote` fails with "Invalid username or token". Commits are safe locally
+on `release/pre-ads-combined` (0 behind `origin/main`). The smallest unblock is
+a refreshed GitHub token; nothing else is required.
+
+
