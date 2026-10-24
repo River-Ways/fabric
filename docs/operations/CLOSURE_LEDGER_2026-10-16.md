@@ -128,6 +128,8 @@ The previous entries measured *which* contract objects are absent. This one foun
 
 **Verified.** Chain **495/495 applies clean** on fresh postgres:15; repair **idempotent** (re-apply `rewrote 0`, contract still asserted). Guard populations **3 unconditional / 108 conditional** (the 3 = the 2 intentionally protected + `run_scenario_rehearsal`, SECURITY **INVOKER**, out of scope). `db:16_cross_module_journeys` **PASS** (J7 reporting surface readable; J8 internal allowed, non-member refused); `db:42_paddle_atomic_settlement` **PASS**; full runner **62 passed / 0 failed / 4 skipped**; `verify-local-ci.sh --with-db` **PASS**; hermeticity `test_convergence_guards` **42/0**, `test_verifier_negatives` **8/0**.
 
+**Discriminating negative control (the reason the PASS is trustworthy).** On a second fresh 495-migration database, the pre-fix unconditional guard was re-injected into `link_entities` and `graph_overview` and `db:16` re-run: it fails with exactly `ERROR: Authentication required` (exit 3). Restoring the repair makes it pass. So `db:16` PASS is a measurement of this fix, not a coincidence of the fixture — the same discipline the CL-53 row demands.
+
 **Status: IMPLEMENTED + TESTED (local), NOT DEPLOYED** — production writes are prohibited under the active freeze. The 42 CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
 
 
