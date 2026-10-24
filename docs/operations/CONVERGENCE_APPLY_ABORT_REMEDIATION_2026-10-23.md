@@ -100,14 +100,50 @@ the reviewed set.
 
 Live cron is unaffected: 13 jobs, 0 call a missing function.
 
+## Recommendation: six hardening migrations the set omits
+
+The abort was triggered by six signatures that are absent on production and absent
+from the reviewed set. Each has a defining migration in the tree:
+
+| Function | Defining migration | Replay safety |
+|---|---|---|
+| `enforce_subscription_checkout_rate_limit` | `20260914195000_harden_payment_checkout_rate_limit.sql` | SAFE |
+| `enforce_operational_insert_boundary` | `20260914192000_harden_insert_system_fields_v1.sql` | SAFE |
+| `enforce_tenant_insert_ownership` | `20260914190000_harden_mass_assignment_column_privileges.sql` | SAFE |
+| `reject_goods_receipt_mutation` | `20261020183000_harden_goods_receipt_integrity.sql` | SAFE |
+| `run_platform_health_check` | `20260921100000_pg_cron_platform_health_check.sql` | SAFE |
+| `scan_all_business_exceptions` | `20261008213000_observer_exception_scan_schedule.sql` | SAFE |
+
+Two matter for this release beyond hygiene: `enforce_subscription_checkout_rate_limit`
+is the DB-backed serialized rate limit on the checkout ledger, and
+`enforce_operational_insert_boundary` / `enforce_tenant_insert_ownership` block
+system-field and mass-assignment tampering. None has a live trigger today, so their
+absence is latent, not active.
+
+**This is a recommendation, not a change.** Expanding the reviewed set is a scope
+change: it alters the number and identity of migrations the owner must approve. Per
+the recorded trap, adding one means editing `SECURITY_REPAIR_MIGRATIONS` in
+`scripts/validate_convergence_plan.py`, inserting it into the committed
+`convergence_plan.json`, then re-approving — never a wholesale regeneration. That
+decision belongs with the owner at Action 3, not with this fix.
+
+The fix above is deliberately orthogonal: it makes the apply set work whether or not
+these six are added, so the owner can decide on scope without the abort blocking the
+decision.
+
 ## Release posture
 
 * **Fixed:** the apply-set abort — a hard P0 that would have halted production
   convergence mid-sequence.
-* **Unchanged:** the bounded residual (72 uncalled objects) and the missing
-  checkout rate-limit enforcement remain, exactly as the residual-gap note
-  describes. The payment path is covered; the uncovered security-sensitive objects
-  are still uncovered and are still a separate, reviewed second wave.
+* **Unchanged:** the bounded residual and the missing checkout rate-limit
+  enforcement remain, exactly as the residual-gap note describes. The payment path
+  is covered; the uncovered security-sensitive objects are still uncovered and are
+  still a separate, reviewed second wave.
+
+  The rehearsal measures the residual directly: **72 objects** remain absent after
+  applying the reviewed set. The residual-gap note records 79 from the committed
+  report, which counts only what a publishable-key probe can name. The two numbers
+  describe the same gap at different resolutions; neither is a regression.
 * **NO-GO stands.** The apply abort is no longer a blocker. The following are:
 
   1. **Action 2 not yet performed.** No owner-authorized read-only production probe

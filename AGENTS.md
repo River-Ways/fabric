@@ -7631,3 +7631,28 @@ the intended posture, which is worth asserting explicitly:
 Rehearse backup and restore too: `pg_dump`/restore of the converged database preserved
 549 tables, 792 functions, 1092 policies, 308 triggers, 1382 indexes and 19 roles
 exactly, so a rollback path exists that does not depend on re-running migrations.
+
+## A guard that exists in the emitted test but not the emitted migration proves nothing (2026-10-25)
+
+`scripts/audit_privileged_function_exposure.py` emits two artefacts from the same
+`leaks` list: the closure migration (`--emit-sql`) and its regression test
+(`--emit-test`). The test guarded every target with `to_regprocedure(...) IS NULL THEN
+CONTINUE`. The migration's REVOKE loop did too. Only the migration's *self-check* loop
+did not — it called `has_function_privilege(role, target, 'EXECUTE')` directly.
+
+That call does not return false for an absent signature; it **raises**
+`UndefinedFunction` and aborts the whole migration. On a production shape where six of
+the 52 targets are absent, migration 29 of 34 aborted, so the payment settlement RPCs
+were never installed — while the test that guards this exact file passed, because the
+test had the guard the migration lacked.
+
+The lesson generalises: when a generator emits both a migration and a test, diff the
+two. A guard present in one and absent in the other is invisible to CI, because CI runs
+the test. `check_migration_apply.py` also cannot see it — the abort only happens on a
+shape where the signature is *absent*, which the fresh-chain build does not reproduce.
+Only a rehearsal that first recreates live drift exercises it.
+
+Reproduce with `bash scripts/rehearse_convergence_from_live.sh <container> <db>` after
+building the chain (`ci_shim.sql` then `check_migration_apply.py`); an
+`applied 34 migrations` line is not success, because the apply loop is not
+`ON_ERROR_STOP` — read the per-migration `ok`/`FAIL` lines.
