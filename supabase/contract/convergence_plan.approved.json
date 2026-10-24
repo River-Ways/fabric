@@ -1,40 +1,29 @@
 {
   "generated_from": {
+    "note": "Regenerated on the reconcile/final-candidate branch after the convergence rehearsal on a production restore (545 tables).",
     "column_drift_report": "supabase/contract/column_drift_report.json",
     "verification_report": "supabase/contract/verification_report.json"
   },
-  "migration_sha256": {
-    "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
-    "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
-    "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
-    "20261008200500_shadowed_column_repair.sql": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
-    "20261010100000_email_events_processing_claim.sql": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
-    "20261016120000_convergence_residual_column_repair.sql": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",
-    "20261020190000_atomic_goods_receipt_rpc.sql": "e276a89819136e4d1cf44e7691748183c3043aa6ad2a516287e5362c17215507",
-    "20261020213000_atomic_purchase_order_save.sql": "63542fc7c50182ee9091a3220c4afe14f0c7c48d6fb5ff7aef74eef6f654b059",
-    "20261021001500_paystack_atomic_settlement.sql": "737245609157857c04ec142e84384cc9a858d13de7d4cf5771e04c1d76508517",
-    "20261021003500_paddle_atomic_settlement.sql": "c5400b998aa8b91bc3735ce5596c92a92180cfbfe10eef76b109d48925330886",
-    "20261022090000_account_deletion_scheduler_auth_repair.sql": "9bcf264cb4beca1158c8d7178ca985affd73148ef13d3aeccb590f3aad703977",
-    "zzzaaa_demand_capture.sql": "cec133caa553fb329d459cb1fbf9eec4160df509a463cdeb74eb7a17dd3d783e",
-    "zzzc_my_security_events.sql": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
-    "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
-    "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
-    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "f3b0fb29bbe1b9568c9193fe6fc76e678c97f0acf29ddf7033ab1ec921370a3e",
-    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "5eb757dbda816de568c2c2e52b8f19ea0081a45d34ef8eb3b1062eb57386dc4f",
-    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
-    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "bfe0d0893f31b646a1fefad01ca27c69b361a48050aa7416b96b1076bbd4cc50",
-    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql": "183ef10e5a5fe438e182cf9191ab5aa3d1923cd218f50235292dcae5179e66d5",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql": "23751ec0689014c4da4c5fcc436e9640c04475f69fc951c6f9b3fd61da909e7b",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql": "daff1959fa8103741b5d6de67c6c91b9a9777ae343873ac2e294a43b7c9fa7a5",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql": "167e26360d76c101904a66ee190594122d12c959ded1dd34e7a395c0d6a39387",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql": "63913fc5022f87a22a4a75cc67b3319f30a74f8e5f29e698594d799b54b28f95",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql": "b3580b9abdf08e4bdb6b0b4055b4870bd1a30da7df8723ea0dc32c71fc673152",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql": "e8fdcb1134067d01d958ae0c3bd96fe6277e2fdfe664230e9f34d53720053da5",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql": "06b2627fdd7f615cf1f1ad50b80cba8be723622e408f70876bc0f1d91453ca94",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9"
+  "candidate": "ea79c8b68d86883bcae4acd769dccc8c20b2d4ce",
+  "rehearsal": {
+    "database": "postgres 17 + PostGIS, restored from prod_schema.sql (545 tables)",
+    "result": "28 of 29 applied; the one failure is vault.secrets, which EXISTS in production and is absent only from the schema-only restore",
+    "verified_effective": "29 of 29",
+    "plan_targets_verified_present_after_apply": 22
   },
+  "prerequisite_migration": "20261024000000_convergence_prerequisites.sql",
+  "defining_migrations_added": [
+    "20260914192000_harden_insert_system_fields_v1.sql",
+    "20260921100000_pg_cron_platform_health_check.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
+    "20261020183000_harden_goods_receipt_integrity.sql"
+  ],
   "reviewed_apply_set": [
+    "20261024000000_convergence_prerequisites.sql",
+    "20260914192000_harden_insert_system_fields_v1.sql",
+    "20260921100000_pg_cron_platform_health_check.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
+    "20261020183000_harden_goods_receipt_integrity.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
@@ -64,6 +53,52 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
+  ],
+  "migration_sha256": {
+    "20261024000000_convergence_prerequisites.sql": "d01f95e6f42beccb2975a62a5ae6b806be4aa7bab718e596591876f7ac09f3a3",
+    "20260914192000_harden_insert_system_fields_v1.sql": "b959ca09018b7b894617230198a9c8ded8ec04dea2b5aeac0d104ca8d714815c",
+    "20260921100000_pg_cron_platform_health_check.sql": "6786d1a7e32857f7d0a34e27864f8cdacb561c8e42b11c75fb3466aaf6d5dfd0",
+    "20261008213000_observer_exception_scan_schedule.sql": "e162decfb718ebc853189ebeee3eebaa4c82958a1e761a035bb9c93361c1139e",
+    "20261020183000_harden_goods_receipt_integrity.sql": "e947345619f54bd1b1808c8d61909e1954f16b61e2e809f0476ada963b559c26",
+    "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
+    "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
+    "20261008200000_shadowed_schema_column_repair.sql": "05014448ea798bf517dd17fa71f1f56f6ce4bab126d0f63af1ada1dfe712a41c",
+    "20261008200500_shadowed_column_repair.sql": "56fc57c88f1275bd534371e192b2745a4e840e6e6bd92afe0a925f04238af9b2",
+    "20261010100000_email_events_processing_claim.sql": "f07a1581a3a2c0d0ac3c2387084da2976f2cb11a9cd0c1954a3397f48f9201db",
+    "20261016120000_convergence_residual_column_repair.sql": "60606e9de6e1f73d0c53faba806ee491d67b0e818f02536c2225d4af282a1d15",
+    "20261020190000_atomic_goods_receipt_rpc.sql": "e276a89819136e4d1cf44e7691748183c3043aa6ad2a516287e5362c17215507",
+    "20261020213000_atomic_purchase_order_save.sql": "63542fc7c50182ee9091a3220c4afe14f0c7c48d6fb5ff7aef74eef6f654b059",
+    "20261021001500_paystack_atomic_settlement.sql": "737245609157857c04ec142e84384cc9a858d13de7d4cf5771e04c1d76508517",
+    "20261021003500_paddle_atomic_settlement.sql": "c5400b998aa8b91bc3735ce5596c92a92180cfbfe10eef76b109d48925330886",
+    "20261022090000_account_deletion_scheduler_auth_repair.sql": "9bcf264cb4beca1158c8d7178ca985affd73148ef13d3aeccb590f3aad703977",
+    "zzzaaa_demand_capture.sql": "cec133caa553fb329d459cb1fbf9eec4160df509a463cdeb74eb7a17dd3d783e",
+    "zzzc_my_security_events.sql": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
+    "zzzzzz_capture_emitter.sql": "4a4344ee69e45e275fabe1385397bd75352ec3f10a20939818e878e8c4559d5d",
+    "zzzzzzz_live_schema_reconcile_docs_comments.sql": "2ec938a33893eed1986200da74d7acde2042dcb3e25fbd219ae9dee03da3fc48",
+    "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "f3b0fb29bbe1b9568c9193fe6fc76e678c97f0acf29ddf7033ab1ec921370a3e",
+    "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "5eb757dbda816de568c2c2e52b8f19ea0081a45d34ef8eb3b1062eb57386dc4f",
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "70bba3431f8b4587333b6e0b03e407e42df1729cde43b00950c7b1385ffc3d97",
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "bfe0d0893f31b646a1fefad01ca27c69b361a48050aa7416b96b1076bbd4cc50",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql": "183ef10e5a5fe438e182cf9191ab5aa3d1923cd218f50235292dcae5179e66d5",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql": "23751ec0689014c4da4c5fcc436e9640c04475f69fc951c6f9b3fd61da909e7b",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql": "4a5c7c88031e8cbf0c5adc315b029796f4f75b2e672abbeacef8c3bd203ba312",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql": "167e26360d76c101904a66ee190594122d12c959ded1dd34e7a395c0d6a39387",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql": "63913fc5022f87a22a4a75cc67b3319f30a74f8e5f29e698594d799b54b28f95",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql": "b3580b9abdf08e4bdb6b0b4055b4870bd1a30da7df8723ea0dc32c71fc673152",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql": "e8fdcb1134067d01d958ae0c3bd96fe6277e2fdfe664230e9f34d53720053da5",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql": "06b2627fdd7f615cf1f1ad50b80cba8be723622e408f70876bc0f1d91453ca94",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9"
+  },
+  "excluded_false_positives": [
+    {
+      "object": "storage.buckets.lifecycle_configuration",
+      "reason": "Supabase platform column present in production; lost by the schema-only restore."
+    },
+    {
+      "object": "vault.secrets",
+      "reason": "Supabase-managed schema present in production (verified read-only: vault.secrets, vault.decrypted_secrets); absent only from the restore. 20261022090000 aborts on it in rehearsal but will apply in production."
+    }
   ],
   "summary": {
     "boundary_closure_migrations": 1,
@@ -99,11 +134,13 @@
       "departments",
       "teams"
     ],
-    "reviewed_apply_migrations": 29,
+    "reviewed_apply_migrations": 34,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
       "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql"
-    ]
+    ],
+    "prerequisite_migrations": 1,
+    "defining_migrations_added": 4
   }
 }
