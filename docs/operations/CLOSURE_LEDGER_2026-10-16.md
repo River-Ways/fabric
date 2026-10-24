@@ -102,6 +102,36 @@ such as "negative control" and "re-confirmed" repeat an ID deliberately).
 | CL-46 | P1 | Applying the migration chain to live would **ABORT** at `record_financial_audit`: live has `p_action`, the repo declares `p_event_type`, and `CREATE OR REPLACE FUNCTION` cannot rename a parameter (`cannot change name of input parameter`) | IMPLEMENTED + TESTED (apply blocked) | live probe: repo names→`PGRST202`, live names→`42501`; postgres:15 with the live shape simulated: bare `CREATE OR REPLACE` aborts, the guarded DROP-then-CREATE converges and is idempotent, ACLs stay `anon=f auth=f svc=t` |
 | CL-49 | **P0** | `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects a **raising** `assert_business_access(p_business_id)` into every SECURITY DEFINER function taking that parameter. 17 of them declare it `DEFAULT NULL` and treat NULL as "the caller's own business" (or as the scheduler/admin path). The guard evaluates before the body, so the parameter's documented NULL contract became unreachable: `create_invoice(p_business_id => NULL)` — **the call `src/pages/FinanceNigeria.tsx` actually makes** — raised NOT_AUTHORIZED. Also defeated the pg_cron scheduler escape hatch in the 7 Business-Brain refresh functions, so the Brain could never refresh in production | **IMPLEMENTED + TESTED** (new forward-only closure migration, chain 487/487, idempotent ×2) | `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql`; pre-existing on `origin/main` (commit `5c8b50ca`), NOT introduced by this branch. Fresh postgres:15 full chain **487/487 applied, 0 failed**; closure idempotent (`corrected 0` on re-apply); `db:14_operational_business_graph_e2e` PASS (was failing at `scan_exceptions`); `is_scheduler_context()` proven unforgeable from a browser (returns FALSE whenever JWT claims are present; PostgREST always sets anon/authenticated) |
 | CL-50 | P1 | **66 gates could not see CL-49** because the only suite exercising `create_invoice` end-to-end (`14_operational_business_graph_e2e`) was invoked by nothing. `check_local_ci_parity.py` compares CI against the local runner, so a suite in **neither** is invisible to it — discovery must start from the filesystem | **IMPLEMENTED + TESTED** | `scripts/discover_database_suites.py` (negative-tested: an unwired suite → exit 1; removal → exit 0), wired into `ci.yml`; 14 previously-orphaned runnable suites added to `verify-local-ci.sh` `db_specs`; 5 genuinely unrunnable suites recorded in `tests/database/suite_manifest.json` with classification + unblock path (was 36 orphans, now 0 unrecorded) |
+| CL-51 | P1 | The two stacked security repairs (#602 pre-auth audit writer, #604 strict tenant authorization) were each internally approved, but **neither approval can carry into a combined package**: #604 changes a migration whose SHA-256 is pinned in #602's manifest (`bfe0d089…`→`30bca937…`), so the validator refuses the merged tree `rc=8`. Carrying either approval forward would certify an unreviewed tree | **IMPLEMENTED + TESTED** (rehearsed, NOT applied) | `release/pre-ads-combined` (PR #610): validator `rc=8` on the un-regenerated merge → `rc=0` after re-approval **on the combined tree** (31 migrations / 31 hashes); registry is a **union** of 9 (#604 carried but did not register `zzzz…_security_audit_integrity.sql`); guard conflict resolved by keeping **both** blocks (additive, neither supersedes). Production-shaped rehearsal on PG17 carrying the recorded drift: **PASS, 67 checks / 0 fail**, 31/31 applied under `--single-transaction`; guards **42/0**. Both properties hold simultaneously: #602 anon failed-login recorded **1 row** (nested `refresh_token` dropped, `user_id=NULL`), #604 no-JWT caller **denied**. Two rehearsal defects found and closed: (a) the `record_financial_audit(p_action)` drift was **never modelled**, so the guarded DROP in `zzzz…_financial_audit_sink_definition.sql` was unproven — now modelled and asserted (renamed → `p_event_type`, single overload, `p_action` gone); (b) the first fixture used PostgreSQL's **default** grant (more permissive than production, where `20260914172247` revokes it), which tripped the tenant closure and, under `--single-transaction`, **rolled the entire closure file back** leaving `assert_business_access` absent — a **fixture** defect, not a product defect, recorded because the failure mode is a silent full-file rollback |
+| CL-52 | P1 | An approval snapshot can be **checksum-valid yet describe a different package**: the combined plan carried `summary.reviewed_apply_migrations=30` while `reviewed_apply_set` held **31**. Both fields derive from the same `reviewed` variable in `plan_migration_convergence.py`, so they cannot disagree when generated — the divergence was inherited from parent `63eb29d8`, which added `zzzz…_security_audit_integrity.sql` to the set **by hand** (+2/−1 lines) because the generator **fail-closed refuses to run offline** (`REFUSED: drift reports are placeholders… verification_report missing`). A checksum over a list says nothing about a count the same document displays. **Same root cause, second symptom:** `CONVERGENCE_APPLY_SET_RUNBOOK_2026-10-22.md` declared the plan its source of truth ("regenerate, do not hand-edit") but **no generator was ever committed**, so it drifted to a **23**-migration set — omitting the entire pre-ads security package (`security_audit_integrity`, `payments_ledger_column_closure`). An operator following it would have applied **8 fewer** migrations than were reviewed and approved | **IMPLEMENTED + TESTED** (adopted from #611; runbook generator added) | `scripts/validate_convergence_plan.py` **exit code 12** when either the plan's or the approved snapshot's `summary.reviewed_apply_migrations` disagrees with `len(reviewed_apply_set)`; historical fixtures without a summary stay supported. 7/7 regression tests pass; corrected 30→31 and re-approved (`rc=0`). **Exit code 13** when the generated runbook is stale — negative-tested (stale → `rc=13`, regenerate → `rc=0`). `scripts/generate_apply_set_runbook.py` regenerates the runbook from the plan and **measures** the destructive-DDL audit instead of asserting it; DB-dependent evidence is emitted as the exact command that measures it, never invented. The dated snapshot is replaced by a stub naming the 8 omitted migrations. **The count defect was in-effect cosmetic** — all three critical migrations (`financial_audit_sink_definition`, `security_audit_integrity`, `tenant_rpc_authorization_closure`) were verified present in the set — **but the runbook defect was not**, since it directed an operator to apply a different package. Both are genuine approval-integrity defects: the same mechanism could equally have hidden a *removed* migration |
+| CL-53 | **P0** | **Scope, not count, is the real CL-12 blocker.** Measured to completion 2026-10-16 with two new read-only probes (`scripts/probe_full_contract_catalog.py`, `scripts/probe_live_functions.sh`): the canonical contract declares **549 tables/views**, of which **44 are absent live** (1 frontend-referenced — `comment_attachments` — plus 43 not referenced by `src/` or `supabase/functions/`), and **17 frontend-referenced functions are absent**. Total measured absent: **61 objects**. The reviewed 31-set **creates only 2 of the 44** (`comment_attachments`, `security_audit_log`), so **42 tables/views stay absent after it is applied**. The set repairs measured *drift*; it is not a contract-convergence package. **Why absent:** `PGRST205` (not `401`), so genuinely absent, not revoked — their defining migrations are *partially* applied (039: 24 present/13 absent; 023: 4/5; 038: 10/4; 040: 7/4; 037: 1/3). No migration drops them. **Dependency closure:** none of the 44 is hard-depended on by the set — the apparent references are a comment (`zzz…_tenant_rpc_authorization_closure`) and a `to_regclass` guard (`20261008200500`). Of the 42 still absent, **2 had live impact** and **40 are DORMANT/NO_CURRENT_CONSUMER** (an unguarded read by a function that is itself absent cannot raise) | **PARTIALLY RESOLVED** — live defects fixed; scope disposition documented, not closed | **Fixed (2 live defects, both the same root cause — a deployed function reading an absent table):** `my_context()` read `reporting_structure` + `department_members` and `get_org_chart()` read `reporting_structure`, all unguarded with no `EXCEPTION` handler, so each raised `42P01`. Both consumers swallow the error (`personalExperience.ts` returns null; `Organogram.tsx` ignores it), so the personal context strip and the organogram rendered **empty with no error shown**. Fixed by `zzz…z_org_context_tolerate_absent_tables.sql` (47 z's — sorts last, after the `zzzzzzzzzz` file that redefines `get_org_chart`): optional org blocks are contributed only when the table exists. Authorization is unchanged (non-member still gets the explicit raise). **Verified:** migration chain **495/495 applies clean** on fresh postgres:15 + idempotent; `tests/database/30_org_context_absent_table_tolerance.sql` **PASSES 4/4 with a built-in NEGATIVE CONTROL** (reinstalling the pre-fix body reproduces `ERROR: relation "reporting_structure" does not exist`), discovered and run by the real runner. Classifier now reports **live impact 0**. **Not closed:** the 40 deferred objects have verified zero current runtime dependency but **no product justification** for deferral — a contract object with no consumer may belong to an undeployed feature, and this measurement cannot tell deliberate-unused from incomplete-rollout. That is a product decision, so CL-53 stays OPEN. **Do not delete the objects from the contract to make a gate green.** Disposition + reproduce steps: `docs/operations/CL53_CONTRACT_SCOPE_DISPOSITION.md` |
+
+## Update 2026-10-23 — CL-53: third live defect + signature-aware liveness
+
+The CL-53 row above records "2 had live impact". That figure was measured with a **name-only** liveness filter and is now known to be **understated** — the true count is **3**.
+
+`supabase/contract/live_functions.txt` recorded function *names*, so `get_org_chart` read as live for **both** overloads when only the one-arg overload is deployed. Fixed on both sides: `scripts/probe_live_functions.sh` now probes every signature and writes `name(args)` lines, and `scripts/classify_contract_scope.py` gained `is_live(name, args)` plus per-signature grouping of `CREATE OR REPLACE` (a later definition replaces only the *same* signature, so a zero-arg body could previously stand in for the one-arg one).
+
+Re-measuring surfaced a **third** live defect: the deployed `get_org_chart(p_business_id uuid)` joined a non-existent column (`reporting_channels.staff_id`), the **phantom** table `reporting_assignments` — which no migration in the chain creates, so it is not even a contract object — and `staff.level`, also never added. It raised `column rc.staff_id does not exist` on first call by a member; latent only because no caller passes an argument today. Repaired in the same migration (derives `reports_to` from canonical `reporting_structure.manager_id`; return shape left byte-identical).
+
+`tests/database/30_org_context_absent_table_tolerance.sql` now **7/7 PASS with two negative controls** (zero-arg = absent table; one-arg = absent column + phantom table) and passes via the real suite runner on a freshly built 495-migration template. Classifier live impact **3 → 0**; governance **RELEASE APPROVED (100%)**. Advertising gate unchanged: **NO-GO**.
+
+## Update 2026-10-24 — CL-53: the injector overrode self-guarded RPCs (graph unreachable)
+
+The previous entries measured *which* contract objects are absent. This one found the **mechanism** that made them matter: the two tenant-guard injectors (`20260916193000_security_business_rpc_authorization_hardening.sql`, `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`) add an **unconditional** `PERFORM public.assert_business_access(p_business_id);` as the first statement of every SECURITY DEFINER plpgsql function taking `p_business_id`. Their skip-lists omit `get_current_staff()`, `request.jwt.claims` and `is_scheduler_context()`, so a function that already resolves its own caller is re-guarded with a check **strictly stricter** than its contract — `assert_business_access` resolves through `auth.uid()`, and a trigger, pg_cron job, service-role edge function or webhook carries no JWT, so it **RAISES** before the body runs.
+
+**MEASURED** (fresh 495-migration chain): **111** injected functions; **101** already carry their own membership guard (80 `get_current_staff()`, 6 scheduler-aware, rest `is_riverways_admin()`/`is_platform_admin()`); **5** are service-role-only. Three reproduced consequences: `link_entities` (relationship graph unreachable from the event bus — re-broke the P0 fixed by `zzzzzzzz_link_entities_internal_callers.sql`), `apply_verified_paddle_lifecycle` (Paddle lifecycle webhook could never settle), `graph_overview` (raised instead of returning `{"authorized": false}`).
+
+**Fix** — `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql` rewrites the injected line into a **caller-class-aware** guard that runs the membership check only when verified claims are present (`request.jwt.claims->>'sub' IS NOT NULL`). Not forgeable from a browser; a genuine server session defers to the function's own, more precise guard. A bare delete was rejected so the check survives a future re-grant.
+
+**Safety rule.** `anon` is the only role that can call without a JWT: *convert* iff the body has its own signal **or** `anon` holds no EXECUTE; *keep the unconditional guard* iff `anon` can call it and the body has no signal. That is why `diagnose_business` and `is_approval_required` retain the blanket guard — converting them would open a cross-tenant hole.
+
+**Verified.** Chain **495/495 applies clean** on fresh postgres:15; repair **idempotent** (re-apply `rewrote 0`, contract still asserted). Guard populations **3 unconditional / 108 conditional** (the 3 = the 2 intentionally protected + `run_scenario_rehearsal`, SECURITY **INVOKER**, out of scope). `db:16_cross_module_journeys` **PASS** (J7 reporting surface readable; J8 internal allowed, non-member refused); `db:42_paddle_atomic_settlement` **PASS**; full runner **62 passed / 0 failed / 4 skipped**; `verify-local-ci.sh --with-db` **PASS**; hermeticity `test_convergence_guards` **42/0**, `test_verifier_negatives` **8/0**.
+
+**Discriminating negative control (the reason the PASS is trustworthy).** On a second fresh 495-migration database, the pre-fix unconditional guard was re-injected into `link_entities` and `graph_overview` and `db:16` re-run: it fails with exactly `ERROR: Authentication required` (exit 3). Restoring the repair makes it pass. So `db:16` PASS is a measurement of this fix, not a coincidence of the fixture — the same discipline the CL-53 row demands.
+
+**Status: IMPLEMENTED + TESTED (local), NOT DEPLOYED** — production writes are prohibited under the active freeze. The 42 CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
+
 
 ## Deployment re-verification (2026-10-16)
 
@@ -2605,3 +2635,57 @@ this, which is how it was found (`edge_functions_preflight_failed:
 3. **CL-33** - Actions runner allocation (account-level).
 
 Full detail: `docs/operations/PRODUCTION_RECONCILIATION_PROBE_2026-10-22.md`.
+
+## Update 2026-10-24 (later) - CL-53: the repair was in the chain but NOT in the apply set
+
+The CL-53 fix (`zzz..._internal_caller_guard_restoration.sql`) sorts **last** in
+the migration chain, so a fresh replay converges. That is necessary but **not
+sufficient**: production is not a fresh replay, it is a **reviewed apply set**,
+and the repair was absent from it.
+
+**Measured.** `supabase/contract/convergence_plan.approved.json`
+`reviewed_apply_set` held **31** migrations. The file that **creates** the defect
+- `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` - is at index
+**19** of that set. The repair was in **no** plan set (`reviewed`, `derived`,
+`repair`, `forward_repair`, `closure`, `bounded_replay`, `boundary_closure`).
+Consequence: applying the approved set **installs the defect the set is meant to
+close** - the graph is left unreachable from the event bus and the Paddle
+webhook cannot settle, on the very database the set is converging.
+
+**Root cause (the same class the file already documents).** The plan generator
+derives `reviewed_apply_set` purely from **drift reports**. This defect is
+invisible to every drift report: each function exists and is healthy; the defect
+is only observable by **calling** the function from a JWT-less session. The
+repository already has the mechanism for exactly this class -
+`SECURITY_REPAIR_MIGRATIONS` in `scripts/validate_convergence_plan.py`, whose own
+comment states the generator "will happily return a set that is internally
+consistent, hash-verified, and missing the security work". The repair had simply
+never been registered there.
+
+**Fix.** Registered the repair in `SECURITY_REPAIR_MIGRATIONS` (+ the mirrored
+fallback tuple in `plan_migration_convergence.py`), regenerated the plan from a
+**live read-only probe**, reviewed the diff, re-approved the snapshot, and
+regenerated the apply-set runbook. `reviewed_apply_set`: **31 -> 32**; the repair
+is now index **31**, i.e. **after** the injector at index **19**.
+
+**Verified.**
+- `validate_convergence_plan.py` **rc=0** (it correctly refused at rc=12 while
+  the approval snapshot said 31 and the set held 32 - the fail-closed guard
+  working, not an obstacle).
+- `check_convergence_order_dependencies.py` **rc=0**.
+- Live read-only probe: **529 ok / 18 missing / 1 drift** (target
+  `kgsgqvatyleetyquffya`); regenerated plan reports `missing_objects: 18`.
+- Fresh 495-migration chain: exactly **2** unconditional guards survive, both
+  the documented load-bearing ones (`diagnose_business`, `is_approval_required`)
+  - both `anon`-callable with no authorization signal of their own, which is the
+  safety rule's "keep" branch. The other 109 convertible functions were rewritten.
+- **Negative control re-run at the pushed SHA `48edfbf0`**: pre-fix guard
+  reinstalled -> `db:16` fails `ERROR: Authentication required` (exit 3); repair
+  -> PASS. Discriminating, not coincidental.
+- Full local CI at the pushed SHA: **30 PASS / 0 FAIL**; DB suites **62 passed /
+  0 failed / 4 skipped** (`16_cross_module_journeys` ok, `42_paddle_atomic_settlement` ok).
+
+**Status: IMPLEMENTED + TESTED (local), pushed to `release/pre-ads-combined`,
+NOT DEPLOYED** - production writes prohibited under the active freeze. The 42
+CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
+

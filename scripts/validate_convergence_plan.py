@@ -34,6 +34,8 @@ Exit codes (all nonzero except the two success paths):
   8  a migration's sha256 does not match the approved hash
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
+ 12  plan or approval summary count does not equal the reviewed set
+ 13  the generated apply-set runbook is stale relative to the plan
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -97,6 +99,32 @@ SECURITY_REPAIR_MIGRATIONS = (
     # migration 998's blanket grant, and this table holds pre-auth failed-login
     # addresses.
     "zzzb_security_audit_log_bootstrap.sql",
+    # Live production log_security_event is authenticated-only and throws
+    # 'Authentication required' for unauthenticated users. Merely adding its
+    # missing storage table does not repair pre-auth failed-login telemetry.
+    # This existing hardening migration restricts anon to login_failed with
+    # success=false and no user/business ID, sanitizes metadata, and grants
+    # narrowly scoped EXECUTE to anon. Never grant anon to the stale writer.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
+    # Restores internal-caller reachability for the RPCs that the tenant-guard
+    # injectors over-guarded. `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+    # IS in this set, and it injects an UNCONDITIONAL
+    # `PERFORM public.assert_business_access(p_business_id)` as the first
+    # statement of every SECURITY DEFINER plpgsql function taking
+    # `p_business_id`. That helper resolves the caller through `auth.uid()`, so
+    # for a trigger, pg_cron job, service-role edge function or webhook (no JWT)
+    # the injected guard RAISES before the body runs — the function's own,
+    # usually more precise, membership guard is never reached.
+    #
+    # Drift reports cannot see this: every function exists and is healthy, and
+    # the defect is only observable by CALLING the function from a JWT-less
+    # session. Measured on a fresh 495-migration chain: 111 functions were
+    # injected, 101 of which already carried their own guard. Reproduced
+    # consequences include `link_entities` (the relationship graph becomes
+    # unreachable from the event bus) and `apply_verified_paddle_lifecycle`
+    # (a Paddle lifecycle webhook can never settle). Applying this set WITHOUT
+    # this file therefore INSTALLS the defect the set is meant to close.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql",
 )
 
 
@@ -224,6 +252,24 @@ def main() -> int:
         if not isinstance(approved_set, list) or any(not isinstance(x, str) for x in approved_set):
             raise Fail(6, "approved snapshot has no valid `reviewed_apply_set`")
 
+        # A checksum-approved list is not trustworthy if either document's
+        # own displayed count describes a different package. Historical test
+        # fixtures without a summary remain supported; any supplied summary
+        # MUST agree with the actual list (never accept a stale count).
+        for label, document in (("plan", plan), ("approved snapshot", approved)):
+            if "summary" in document:
+                summary = document["summary"]
+                if not isinstance(summary, dict):
+                    raise Fail(12, f"{label} summary must be an object")
+                reported = summary.get("reviewed_apply_migrations")
+                if type(reported) is not int or reported != len(set_):
+                    raise Fail(
+                        12,
+                        f"{label} summary.reviewed_apply_migrations={reported!r} "
+                        f"but reviewed_apply_set has {len(set_)} entries. "
+                        "Rebuild, review and reapprove the package; do not apply.",
+                    )
+
         if set_ != approved_set:
             added = [x for x in set_ if x not in approved_set]
             removed = [x for x in approved_set if x not in set_]
@@ -259,6 +305,31 @@ def main() -> int:
                 "those repairs existed. Regenerate it against an approved source "
                 "state, re-review, and re-approve before applying.",
             )
+
+        # The apply-set runbook is a generated document. A generated document
+        # without a generator drifts into a hand-maintained one wearing a
+        # generated label -- which is how it came to describe a 23-migration set
+        # while the plan held 31, omitting the entire pre-ads security package.
+        # An operator following it would have applied 8 fewer migrations than
+        # were reviewed and approved. Checked here so the plan is never applied
+        # against a runbook that describes a different set.
+        runbook = ROOT / "docs" / "operations" / "CONVERGENCE_APPLY_SET_RUNBOOK.md"
+        gen = ROOT / "scripts" / "generate_apply_set_runbook.py"
+        if gen.exists() and runbook.exists():
+            import subprocess
+
+            proc = subprocess.run(
+                [sys.executable, str(gen), "--check"],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                raise Fail(
+                    13,
+                    "the generated apply-set runbook is stale relative to the plan "
+                    f"({proc.stderr.strip() or proc.stdout.strip()}). "
+                    "Run: python3 scripts/generate_apply_set_runbook.py",
+                )
 
         if not args.quiet:
             for m in set_:

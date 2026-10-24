@@ -2,6 +2,45 @@
 -- Run on a disposable migrated database:
 -- psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/38_security_audit_integrity.sql
 BEGIN;
+
+-- Positive control: the deliberately narrow anonymous login-failure path must
+-- actually write an audit row. The entire suite rolls back its fixture data.
+DO $allowed$
+DECLARE
+  v_user_id uuid;
+  v_success boolean;
+  v_metadata jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role', 'anon', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  PERFORM public.log_security_event(
+    'login_failed',
+    NULL,
+    'security-audit-allowlist@example.invalid',
+    NULL, NULL, NULL,
+    '{"reason":"bad-password","nested":{"refresh_token":"must-drop","note":"keep"}}'::jsonb,
+    FALSE
+  );
+
+  SELECT user_id, success, metadata
+    INTO v_user_id, v_success, v_metadata
+    FROM public.security_audit_log
+   WHERE email = 'security-audit-allowlist@example.invalid'
+     AND event_type = 'login_failed'
+   ORDER BY created_at DESC LIMIT 1;
+
+  IF NOT FOUND OR v_user_id IS NOT NULL OR v_success IS DISTINCT FROM FALSE
+     OR v_metadata #>> '{nested,refresh_token}' IS NOT NULL
+     OR v_metadata #>> '{nested,note}' IS DISTINCT FROM 'keep' THEN
+    RAISE EXCEPTION 'TEST FAIL: permitted anonymous failed-login event was not safely stored';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+END
+$allowed$;
+
 DO $test$
 DECLARE
   v_def text := pg_get_functiondef('public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)'::regprocedure);

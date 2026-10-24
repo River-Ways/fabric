@@ -7475,7 +7475,7 @@
     {
       "kind": "function",
       "name": "get_org_chart",
-      "defined_in": "zzzzzzzzzz_reconcile_broken_zero_arg_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_org_context_tolerate_absent_tables.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8602,7 +8602,7 @@
     {
       "kind": "function",
       "name": "my_context",
-      "defined_in": "20260827000000_personal_experience_layer.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_org_context_tolerate_absent_tables.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
