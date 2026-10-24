@@ -1,115 +1,116 @@
-# CL-56 reconciliation — review packet (2026-10-23)
+# CL-56 reconciliation — review packet (2026-10-23, corrected)
 
-For the primary developer. **Do not apply to production from this packet.**
-Branch `reconcile/pre-ads-final-fail-closed`, commit `61098556`.
+Branch `reconcile/pre-ads-final-fail-closed`, commits `61098556` + `81585c7f`.
+**SUPERSEDED — do not merge this branch's plan. See section 1.**
 
-## 1. What is proposed for review
+## 1. DECISIVE FINDING: this branch's plan would FAIL to apply
 
-| File | Change |
-|---|---|
-| `scripts/rehearse_convergence_from_live.sh` | 3 defects: plan-file selection, zero-arg overload comparison, `kind=bucket` handling |
-| `scripts/test_convergence_guards.sh` | 2 guards used the committed plan as their stale fixture |
-| `supabase/contract/convergence_plan.json` | 23 -> 29 migrations, 15 -> 19 targets |
-| `supabase/contract/convergence_plan.approved.json` | re-approved, sha256 pins regenerated |
-| `docs/operations/CONVERGENCE_PLAN_COVERAGE_DEFECT_2026-10-23.md` | the CL-56 write-up |
+After fetching the primary developer's branch
+(`reconcile/pre-ads-final-certification`, head `a3632875`, 25 commits ahead of
+the point this branch forked from), a direct comparison shows this branch is
+superseded — and worse, its plan is harmful.
 
-## 2. Reconciliation against the competing apply-set
+The primary branch's plan is a **strict superset** of this one:
 
-`docs/operations/CONVERGENCE_APPLY_SET_2026-10-22.json` lists 23 migrations. The
-current plan is a **strict superset**: 6 added, **0 removed**. The 6 additions are
-exactly the security repairs the 10-22 document predates:
+| | this branch | primary branch |
+|---|---|---|
+| reviewed migrations | 29 | **30** |
+| missing objects | 20 | **18** |
+| in theirs, not mine | — | `zzzb_security_audit_log_bootstrap.sql` |
+| in mine, not theirs | *(none)* | — |
+
+That one addition is not cosmetic. `zzzc_my_security_events.sql` is in **both**
+plans. It is a `language sql` function whose body reads
+`public.security_audit_log`:
+
+```sql
+language sql security definer set search_path = '' stable
+as $$ select e.id from public.security_audit_log e where ... $$;
+```
+
+Postgres validates a SQL-language function body at CREATE time. Production does
+not have that table (the primary developer confirmed this by read-only metadata
+inspection and REST probe). **Proven empirically on postgres:17**, not reasoned:
 
 ```
-+ 20261022090000_account_deletion_scheduler_auth_repair.sql
-+ zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql
-+ zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql
-+ zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql
-+ zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql
-+ zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql
+create function public.my_security_events(p_limit integer default 50) ...
+ERROR:  relation "public.security_audit_log" does not exist
+LINE 4: as $$ select e.id from public.security_audit_log e limit 1 $$
 ```
 
-All 6 are present in `reviewed_apply_set` **and** hash-pinned. Verified by
-recomputing each sha256 against the file on disk.
+This branch's plan contains `zzzc_my_security_events.sql` but **no creator of
+`security_audit_log`** — all three chain creators
+(`999_security_fixes.sql`, `zzz_auth_protocol_repair.sql`,
+`20260901000000_security_canonical_tables.sql`) are outside its reviewed set.
 
-## 3. Provenance weakness the reviewer must weigh
+**Applying this branch's plan to production would abort.** Merging it would
+reintroduce exactly the defect the primary developer fixed in `e0e3bf87`.
 
-The plan is derived from `supabase/contract/verification_report.json`, which is
-**gitignored** and therefore not reproducible from the repository. Its only
-in-repo regeneration path, `scripts/reconstruct_convergence_reports.py`, reads
-`convergence_plan.json` itself — plan -> report -> plan. That is circular, and
-the script's own docstring says so:
+### Why the 71-assertion rehearsal did not catch it
 
-> This is NOT a substitute for a live probe. Reconstructed reports must be
-> replaced by a fresh `scripts/probe_convergence_state.py` run before the set is
-> applied to production.
+The rehearsal recreates drift by *dropping* the objects the live report names
+missing. `security_audit_log` is never named — it is not in the contract
+(`production_contract.json` carries 0 tables under the probed key) and the
+verifier never probes it, so it never enters the plan and is never dropped. The
+rehearsal base was a full 493/493 chain, which **already contains the table**
+via `zzz_auth_protocol_repair.sql`. So the rehearsal could not detect its
+absence from the plan.
 
-**Consequence:** the 29-migration set cannot be re-derived from the committed
-tree alone. It must be re-derived from a fresh live probe against the final
-candidate, then re-reviewed and re-approved. Treat the current pins as valid
-only for the tree state they were taken from.
+That is a base-fidelity gap, and it is the reason a green rehearsal did not
+imply an appliable plan.
 
-## 4. Live probe, re-run read-only (self-calibrated from `app.avenize.com`)
+## 2. Disposition of the three rehearsal fixes
 
-| | Count |
-|---|---|
-| Objects ok | 10 |
-| Missing | 18 |
-| Signature drift | 1 |
-| Unreachable/unknown | 529 |
-| Edge functions missing | 1 |
+The primary branch did **not** modify `rehearse_convergence_from_live.sh`
+(byte-identical to the fork point). So the three defects are still present
+there — but all three are **latent**, not manifest, on its current data:
 
-The plan records 20 missing objects; the live probe reports 18. The two
-differences are `files` and `staff_visible_birthdays`:
+| # | Defect | Status on primary branch | Severity |
+|---|---|---|---|
+| 1 | rehearses `convergence_plan.json` while production applies `convergence_plan.approved.json` | **still real** | latent — the two files are currently identical (30 each), so it only bites when they diverge between regeneration and re-approval |
+| 2 | zero-arg functions compared with bare `array_agg` (`NULL = NULL` is NULL) | still present, **latent** | all 18 missing objects have arguments, so it cannot fire today |
+| 3 | `kind=bucket` falls through to the function path | still present, **latent** | no bucket in the current missing set |
 
-- `files` — direct probe returns **HTTP 200**, so the bucket is present. The
-  probe's bucket check does not observe it.
-- `staff_visible_birthdays` — direct probe returns **HTTP 404 / PGRST202**,
-  so it is genuinely absent from the live schema cache.
+**Only defect 1 is worth porting**, and as a small surgical change to the
+primary branch's script — not as this branch's plan.
 
-Both are covered by the plan, so this does not narrow coverage. It does mean
-**the plan's missing-object count and the live probe disagree by 2**, and the
-counts should not be quoted interchangeably. `demand_funnel` appears in the plan
-but not the fresh probe, consistent with its zero-arg overload having been
-retired by CL-47.
+## 3. The guard fix is redundant
 
-**The live probe result was obtained during this session. It is not a committed
-artifact and will go stale.**
+`scripts/test_convergence_guards.sh` on the primary branch (468 lines) already
+solves the fixture problem with a `build_stale_plan()` helper that deletes a
+present security repair from *both* plan files so only the omission is under
+test. That is the same by-construction approach, implemented independently and
+more thoroughly. No change needed from this branch.
 
-## 5. Two corrections to my own earlier report
+## 4. Corrections to my earlier report
 
-Recorded so the reviewer does not inherit overstated claims:
+1. **"Plan regeneration is deterministic" was a false positive.** The planner
+   was exiting **2 (REFUSED — placeholder reports)** and writing nothing; a
+   refusal also produces no diff. Determinism was never demonstrated.
+2. **"The plan's 6 added security repairs close the CL-56 gap" was incomplete.**
+   The 6 repairs are correctly present and hash-pinned, but the plan is missing a
+   *different* required migration, which is worse than the gap I reported.
+3. **The 71-assertion rehearsal was not sufficient evidence**, for the
+   base-fidelity reason in section 1.
 
-1. **"Plan regeneration is deterministic" was a false positive.** The check
-   compared the file before and after `plan_migration_convergence.py` and saw no
-   diff. But the planner was exiting **2 (REFUSED — placeholder reports)** and
-   writing nothing, which also produces no diff. Determinism was never
-   demonstrated. The correct statement: *the planner refuses to regenerate from
-   the committed placeholder reports at all.*
-2. **The rehearsal's 71 assertions are real, but the plan they were rehearsed
-   against has the provenance weakness in section 3.** The rehearsal proves the
-   29 files apply cleanly and recover the recorded drift on a production-shaped
-   clone. It does not prove the 29-file set is the complete set for the live
-   database at apply time.
+## 5. Provenance defect (issue #614) — unaffected and still open
 
-Also noted: during investigation I briefly overwrote
-`convergence_plan.json` and `column_drift_report.json` by running the planner
-against the refreshed report. Both were restored with `git checkout --` and
-verified byte-identical to HEAD. The working tree is clean.
+Independent of the above: the plan derives from
+`supabase/contract/verification_report.json`, which is **gitignored**, and its
+only in-repo regeneration path (`reconstruct_convergence_reports.py`) reads the
+plan itself — plan -> report -> plan. The set cannot be re-derived from the
+committed tree. This branch does not fix that, and its plan is a further
+demonstration of why the defect matters: a non-reproducible plan drifted
+silently and only a live re-probe plus an empirical apply test exposed it.
 
-## 6. What is NOT established
+## 6. Recommended action
 
-- No production write of any kind. The live probe is read-only HTTP.
-- No backup/restore rehearsal.
-- No integration with the other convergence work on the same candidate.
-- The corrected plan is not applied, and the deployed booking/tenant-isolation
-  journeys are unverified against live.
+1. **Do not merge this branch.** Its plan is superseded and would abort.
+2. Port only **defect 1** (the `PLAN=` line) to the primary branch, if wanted.
+3. Close issue #614 by binding the plan to committed, candidate-bound probe
+   evidence — the fix must make the plan reproducible without reading itself.
+4. Re-probe read-only against the final integrated candidate, regenerate,
+   re-approve, and re-run the rehearsal **on a production-shaped base that lacks
+   `security_audit_log`**, so this class of defect is detectable.
 
-## 7. Requested review
-
-1. Confirm the three rehearsal fixes are correct, especially that the approved
-   plan is the right file to rehearse.
-2. Confirm the two guard fixtures now test the rule rather than the repo state.
-3. Decide whether the provenance weakness in section 3 blocks integration, or
-   whether a fresh probe + re-approval on the integrated candidate is sufficient.
-4. Regenerate the plan from the final verification report after integration and
-   confirm all 6 security repairs survive.
+No production writes were made. The live probe was read-only HTTP.
