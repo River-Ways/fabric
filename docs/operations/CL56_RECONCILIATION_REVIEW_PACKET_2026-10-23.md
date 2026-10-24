@@ -146,3 +146,99 @@ committed tree.
 This means recommendation 4 in section 6 (re-probe and re-derive) is the only
 part still outstanding, and it is the part that matters for independent
 verification.
+
+## 8. Classification of the runtime reproducer (regression evidence, not a gate)
+
+`scripts/reproduce_convergence_prerequisite_defect.sh` is retained and classified
+as a **regression reproducer**. It is deliberately NOT wired as a release gate.
+
+The two mechanisms establish different things and neither replaces the other:
+
+| Mechanism | What it proves |
+|---|---|
+| `check_reviewed_set_table_coverage.py` (blocking, `supabase.reviewed_set.table_coverage`) | the reviewed set CONTAINS the prerequisite that SQL bodies need at creation time |
+| `reproduce_convergence_prerequisite_defect.sh` (this branch) | PostgreSQL actually REJECTS the migration when the prerequisite is absent, and ACCEPTS it when present |
+
+A static check asserts; it cannot demonstrate engine behaviour. The static
+checker is the correct blocking control. The runtime script is regression
+evidence for one specific failure mode.
+
+### No existing test provides equivalent runtime evidence
+
+Checked, rather than assumed. `tests/test_convergence_set_table_self_sufficiency.py`
+invokes the static checker through `subprocess.run` — it never starts
+PostgreSQL. `tests/frontend/lib/convergenceGuards.test.ts` asserts against
+migration SOURCE TEXT with regexes (`expect(src).toMatch(/psql .../)`); it
+inspects strings, not behaviour. No test on the primary branch starts a
+database for this defect class, so the runtime fact was previously unproven.
+
+### Isolation
+
+The script only creates and removes its own disposable container. It never reads
+`SUPABASE_DB_URL`, never contacts production, and never applies the convergence
+plan. It requires no credentials.
+
+### Audit against the four required properties
+
+| Property | Status |
+|---|---|
+| Deterministic | **Verified** — two consecutive runs produced byte-identical output, both exit 0 |
+| Cleans up its disposable database | **Verified** — `trap cleanup EXIT`; 0 matching containers after each run |
+| PostgreSQL version pinned or explicitly resolved | **Fixed** — was the floating `postgres:17`; now pinned to `postgres:17.6`, the exact patch production reports, and the version under test is printed in the output |
+| Nonzero if either expected outcome is missing | **Fixed** — was exit 0 on a missing control; now both branches set `rc=1` |
+
+Two defects were found by auditing rather than assuming, and both were
+negative-tested:
+
+- breaking the expected error string -> exit 1 with
+  `FAIL expected 'relation "public.security_audit_log" does not exist'`
+- breaking the control's table creation -> exit 1 with
+  `FAIL the control did not create cleanly`
+
+The readiness loop was also fixed: it previously fell through silently, so a
+container that never became ready produced confusing downstream errors instead
+of an environment failure (`exit 2`).
+
+## 9. Handoff: the checker's default input (item 4)
+
+`scripts/check_reviewed_set_table_coverage.py` line 52 defaults to
+`supabase/contract/convergence_plan.json`, the **unapproved** sibling. A
+governance check should not silently inspect an input production does not apply.
+This file exists only on the primary branch, so the fix is handed over rather
+than applied here.
+
+Proposed one-line change, validated in a disposable worktree at `a3632875`:
+
+```python
+-PLAN = ROOT / "supabase" / "contract" / "convergence_plan.json"
++PLAN = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
+```
+
+Verified to matter. With the two plan files forced to diverge (approved 30, unapproved 29):
+
+- **without** the change the checker reads the unapproved set and reports on a set
+  production never applies;
+- **with** the change it reads the approved set.
+
+The `validate_convergence_plan.py` equality gate (exit 5 on divergence) is a real
+safeguard, but it is a separate control running at a different time. It does not
+make it safe for a blocking check to default to the wrong file, because the two
+gates can disagree at the moment the checker runs. The rehearsal script had the
+identical shape and was fixed the same way.
+
+## 10. Scope of the upstream fix — what it does NOT establish
+
+Confirmed: the upstream checker catches the demonstrated missing-table
+dependency, and it is correctly registered as blocking. That does **not**
+establish that every dependency class is covered. Specifically unverified:
+
+- functions and views written in `plpgsql` (names resolve at execution, so the
+  CREATE-time rule does not apply — a different failure mode at first call);
+- column-level prerequisites inside SQL bodies (the existing
+  `check_convergence_order_dependencies.py` covers columns WITHIN the set, but
+  the interaction with externally-present tables is not demonstrated);
+- types, extensions and operators read by SQL bodies;
+- trigger and policy bodies, which are validated at a different time.
+
+The demonstrated class is closed. The adjacent classes are not shown to be, and
+should not be assumed closed on the strength of this one example.
