@@ -7656,3 +7656,43 @@ Reproduce with `bash scripts/rehearse_convergence_from_live.sh <container> <db>`
 building the chain (`ci_shim.sql` then `check_migration_apply.py`); an
 `applied 34 migrations` line is not success, because the apply loop is not
 `ON_ERROR_STOP` — read the per-migration `ok`/`FAIL` lines.
+
+## A guard that RAISES where the body returns an envelope breaks the body's own contract (2026-10-25)
+
+The CL-49 NULL-contract closure injected `assert_business_access` for a
+*supplied* business id in `group_a`. `assert_business_access` raises `42501`.
+But `create_invoice` and `record_invoice_payment` are written to answer a
+refusal with an envelope — `{"ok":false,"error":"NOT_AUTHORIZED"}` — and the
+CL-49 authorization matrix asserts exactly that envelope for a foreign id and
+for a nonexistent id. The injected guard fired before the body could answer, so
+the closure failed the matrix written to verify it.
+
+The lesson generalises: before injecting a guard into an existing function,
+read what the function does with an unauthorized input today. If it returns a
+structured refusal, a guard that raises is strictly stricter than the contract
+and converts a handled outcome into a 500. Gate the guard to the case the body
+cannot handle — here, only NULL, where there is nothing to return an envelope
+about. NULL still fails closed: a caller with no staff row resolves the subquery
+to NULL and the check denies.
+
+## A closure that calls a production-only object is not self-sufficient (2026-10-25)
+
+`create_invoice` was repointed at `public.generate_invoice_number(v_bid)` to end
+a same-second invoice-number collision. That generator and the
+`public.invoice_number_seq` sequence it draws from resolve on production but are
+defined *nowhere in the repository chain* — a full 504-migration replay creates
+neither. The closure would have applied on production and aborted on any fresh
+build, and the validator's fail-closed check for a missing generator would have
+misfired on production for the opposite reason.
+
+A closure must define every object it depends on. Reproduce production's exact
+definition (probe `pg_get_functiondef` and `pg_sequence` rather than guessing),
+and guard creation so a live sequence is never rewound — reissuing an invoice
+number that already exists on a real invoice is worse than the collision being
+fixed. Mirror production's grants, including the revokes: the generator is
+`service_role`-only on production, so re-granting it to `authenticated` in the
+closure would widen the surface it exists to protect.
+
+Corollary: verify a "fail-closed" check actually fires by re-injecting the
+defect. A guard whose trigger condition cannot be met reports success and proves
+nothing.
