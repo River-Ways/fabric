@@ -1,6 +1,6 @@
 # Avenize Design Skill Capability Matrix
 
-Review date: 2026-10-03
+Review date: 2026-10-24
 Scope: current web + mobile product design system and implementation governance.
 
 External skills are used as lenses, not as competing design systems. Avenize constitutions remain authoritative.
@@ -15,6 +15,12 @@ External skills are used as lenses, not as competing design systems. Avenize con
 | interface-design | hierarchy, density, layout, relationship visibility, component consistency | Strong: visual system, relationship flow, density tokens, card primitives | Mobile authentication still used a stale brand mark | Replaced legacy A mark with canonical native Avenize mark |
 | web-design-guidelines | semantic HTML, accessibility, responsive behavior, focus, touch, reduced motion | Partial/strong: axe dependency, UX tests, focus styles, reduced-motion CSS | No consolidated design-skill gate and evidence contract | Added consolidated gate + explicit evidence requirements |
 
+| Taste Skill | Art direction and anti-generic page/redesign workflow | Present as an Avenize-local skill at `.agents/skills/taste-skill/SKILL.md` | Local copy is not assumed to match current upstream; preserve Avenize adaptations | Use the local skill for eligible marketing pages; review upstream changes before updating |
+| UI/UX Pro Max | Searchable design intelligence for product type, layout, typography, accessibility, interaction and charts | Existing design-stack references only; full skill not verified installed | Runtime skill/data/scripts are not confirmed present | Install project-locally after required SkillSpector review; verify all expected files |
+| Awesome Claude Design | `DESIGN.md` design-system reference collection | Public repository available as a reference | No project-specific reference selected yet | Choose relevant principles, then normalize them into Avenize tokens; do not copy identity |
+| Design Motion Principles | Purposeful motion creation/audit and motion accessibility | Avenize has local motion tokens and a custom motion component | External skill not verified installed | Install after SkillSpector review; audit frequency, reduced motion, keyboard/touch and performance |
+| Design MD Chrome | Extract reference-site design signals into `DESIGN.md` / `SKILL.md` | Optional external browser tool | Extension not installed or verified | Manual operator install only; review output as untrusted reference material |
+
 ## Implementation status
 
 ### Now enforced
@@ -25,6 +31,8 @@ External skills are used as lenses, not as competing design systems. Avenize con
 - Mobile-first requirement.
 - Reduced-motion requirement.
 - Browser verification requirement.
+- Explicit activation routing for Taste Skill, UI/UX Pro Max, Awesome Claude Design, Design Motion Principles and Design MD Chrome.
+- Honest distinction between a reference, an installed skill, and a manually installed browser extension.
 - Accessibility and interaction-state requirements.
 - Evidence requirement for closeout.
 
