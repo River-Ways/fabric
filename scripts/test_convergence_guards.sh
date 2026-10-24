@@ -464,5 +464,155 @@ case "$out" in
 esac
 
 echo
+echo "-- reviewed-set coverage check: must inspect the APPROVED set (issue #618) --"
+# The full input-integrity suite runs here so it actually EXECUTES in CI.
+# No workflow runs tests/*.py today — check_test_discovery.py cross-checks only
+# vitest paths — so a Python suite is discovered but never run. Invoking it from
+# this script, which the convergence-plan-guards job does run, closes that.
+if python3 -m unittest tests.test_coverage_checker_input_integrity \
+     > "$TMP/suite.out" 2>&1; then
+  ok "coverage checker input-integrity suite ($(sed -n 's/^Ran \([0-9]*\) tests.*/\1/p' "$TMP/suite.out") tests)"
+else
+  bad "coverage checker input-integrity suite failed"
+  tail -6 "$TMP/suite.out" | sed 's/^/      /'
+fi
+# The check is blocking (supabase.reviewed_set.table_coverage) and governance
+# invokes it with no --plan, so its default decides which set is validated. It
+# defaulted to the UNAPPROVED plan while production applies the approved one; a
+# divergence meant the gate could validate one set while production applied
+# another and still report PASS. Mirrored tree with DELIBERATELY divergent plans.
+mkdir -p "$TMP/cov/scripts" "$TMP/cov/supabase/contract"
+cp scripts/check_reviewed_set_table_coverage.py "$TMP/cov/scripts/"
+ln -s "$PWD/supabase/migrations" "$TMP/cov/supabase/migrations"
+python3 - "$TMP/cov" <<'PYEOF'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+approved = json.loads(Path("supabase/contract/convergence_plan.approved.json").read_text())
+divergent = json.loads(json.dumps(approved))
+boot = "zzzb_security_audit_log_bootstrap.sql"
+assert boot in approved["reviewed_apply_set"], "fixture premise: bootstrap is approved"
+divergent["reviewed_apply_set"] = [f for f in divergent["reviewed_apply_set"] if f != boot]
+(root / "supabase/contract/convergence_plan.approved.json").write_text(json.dumps(approved))
+(root / "supabase/contract/convergence_plan.json").write_text(json.dumps(divergent))
+PYEOF
+
+out=$(python3 "$TMP/cov/scripts/check_reviewed_set_table_coverage.py" 2>&1); rc=$?
+if [ "$rc" = "0" ] && printf '%s' "$out" | grep -q "30 migrations"; then
+  ok "coverage check reads the APPROVED set when plans diverge (exit 0, 30 migrations)"
+else
+  bad "coverage check read the wrong set: expected the approved 30 (exit 0), got exit $rc: $out"
+fi
+
+# The check itself must still work: pointed at the divergent set it must report
+# the unresolved read. A fix that blunts the check would pass the case above.
+out=$(python3 "$TMP/cov/scripts/check_reviewed_set_table_coverage.py" \
+        --plan "$TMP/cov/supabase/contract/convergence_plan.json" 2>&1); rc=$?
+if [ "$rc" = "1" ] && printf '%s' "$out" | grep -q "security_audit_log"; then
+  ok "coverage check still reports the unresolved read on the divergent set (exit 1)"
+else
+  bad "coverage check no longer detects the defect: exit $rc: $out"
+fi
+
+# Fail-closed inputs. "Nothing to check" is not "everything passed": an empty set
+# cannot be distinguished from a plan that failed to build.
+echo '{"reviewed_apply_set": []}' > "$TMP/cov/empty.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/empty.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses an EMPTY set (was exit 0/OK)" 2 "$rc" "$out"
+
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/nope.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses a MISSING plan file" 2 "$rc" "$out"
+
+printf '{not json' > "$TMP/cov/bad.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/bad.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses MALFORMED JSON" 2 "$rc" "$out"
+
+echo '{"summary": {}}' > "$TMP/cov/nokey.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/nokey.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses a plan with NO reviewed_apply_set (was KeyError)" 2 "$rc" "$out"
+
+# The set must be the one AUTHORISED for the candidate, not merely some JSON that
+# exists: EVERY migration must be bound to reviewed content. An absent pin used to
+# be skipped, so a migration could be added to the set without review and still
+# pass. validate_convergence_plan.py already refuses this (exit 8); the coverage
+# check now agrees.
+python3 - "$TMP/cov/nopin.json" <<'PYEOF'
+import json, sys
+from pathlib import Path
+d = json.loads(Path("supabase/contract/convergence_plan.approved.json").read_text())
+d["migration_sha256"].pop(d["reviewed_apply_set"][0])
+Path(sys.argv[1]).write_text(json.dumps(d))
+PYEOF
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/nopin.json" 2>&1); rc=$?
+if [ "$rc" = "3" ] && printf '%s' "$out" | grep -q "no sha256 pin"; then
+  ok "coverage check refuses an UNPINNED migration (was skipped, exit 0/OK)"
+else
+  bad "coverage check skipped an unpinned migration: exit $rc: $out"
+fi
+
+# A pin that is not 64 lowercase hex cannot bind content. Uses a REAL migration
+# filename so the malformed-pin rule is what fires, not the absent-file rule.
+python3 - "$TMP/cov/badpin.json" <<'PYEOF'
+import json, sys
+from pathlib import Path
+d = json.loads(Path("supabase/contract/convergence_plan.approved.json").read_text())
+first = d["reviewed_apply_set"][0]
+d["reviewed_apply_set"] = [first]
+d["migration_sha256"] = {first: "not-a-hash"}
+Path(sys.argv[1]).write_text(json.dumps(d))
+PYEOF
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/badpin.json" 2>&1); rc=$?
+if [ "$rc" = "3" ] && printf '%s' "$out" | grep -q "malformed sha256 pin"; then
+  ok "coverage check refuses a MALFORMED sha256 pin (exit 3)"
+else
+  bad "coverage check accepted a malformed pin: exit $rc: $out"
+fi
+
+echo '{"reviewed_apply_set": ["a.sql"]}' > "$TMP/cov/nopinmap.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/nopinmap.json" 2>&1); rc=$?
+expect_refusal "coverage check refuses a plan with NO migration_sha256 map" 2 "$rc" "$out"
+
+# An entry is a bare FILENAME, never a path. Accepting a path let the check be
+# pointed at a file outside supabase/migrations and parse it as though it were a
+# migration. Mirrors validate_convergence_plan.py exit 9.
+echo '{"reviewed_apply_set": ["../../../../etc/passwd.sql"], "migration_sha256": {}}' > "$TMP/cov/trav.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/trav.json" 2>&1); rc=$?
+if [ "$rc" = "2" ] && printf '%s' "$out" | grep -q "bare migration filenames"; then
+  ok "coverage check refuses a PATH TRAVERSAL entry as bad input (exit 2)"
+else
+  bad "coverage check accepted a traversal entry: exit $rc: $out"
+fi
+
+echo '{"reviewed_apply_set": ["sub/dir.sql"], "migration_sha256": {}}' > "$TMP/cov/sep.json"
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/sep.json" 2>&1); rc=$?
+if [ "$rc" = "2" ] && printf '%s' "$out" | grep -q "bare migration filenames"; then
+  ok "coverage check refuses a path-separator entry as bad input (exit 2)"
+else
+  bad "coverage check accepted a separator entry: exit $rc: $out"
+fi
+
+# A migration whose CONTENT changed after review is not the set that was reviewed.
+python3 - "$TMP/cov/drifted.json" <<'PYEOF'
+import json, sys
+from pathlib import Path
+d = json.loads(Path("supabase/contract/convergence_plan.approved.json").read_text())
+d["migration_sha256"][d["reviewed_apply_set"][0]] = "0" * 64
+Path(sys.argv[1]).write_text(json.dumps(d))
+PYEOF
+out=$(python3 scripts/check_reviewed_set_table_coverage.py --plan "$TMP/cov/drifted.json" 2>&1); rc=$?
+if [ "$rc" = "3" ] && printf '%s' "$out" | grep -q "sha256 differs"; then
+  ok "coverage check refuses a set whose files drifted from their approved pins (exit 3)"
+else
+  bad "coverage check accepted sha256 drift: exit $rc: $out"
+fi
+
+out=$(python3 scripts/check_reviewed_set_table_coverage.py 2>&1); rc=$?
+if [ "$rc" = "0" ] && printf '%s' "$out" | grep -q "OK"; then
+  ok "coverage check passes on the real approved set (exit 0)"
+else
+  bad "coverage check failed on the real approved set: exit $rc: $out"
+fi
+
+echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

@@ -30,7 +30,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MIG = ROOT / "supabase" / "migrations"
-PLAN = ROOT / "supabase" / "contract" / "convergence_plan.json"
+# The APPROVED plan is the set production is authorised to apply, so the
+# assertions below must be made against it. Reading the unapproved sibling was
+# the same wrong-input defect fixed in the coverage checker (issue #618).
+PLAN = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
 
 BOOTSTRAP = "zzzb_security_audit_log_bootstrap.sql"
 DEPENDENT = "zzzc_my_security_events.sql"

@@ -9,7 +9,11 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    # The release branch is where convergence is actually applied, so these
+    # gates must run on its PRs too. Widening the trigger ADDS runs; it does
+    # not rename or remove any job, so existing required-check configuration
+    # stays valid.
+    branches: [main, 'reconcile/pre-ads-final-certification']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -38,6 +42,10 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'tests/**'
       - 'supabase/functions/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*']
@@ -69,6 +77,10 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'tests/**'
       - 'supabase/functions/**'
 
 concurrency:
