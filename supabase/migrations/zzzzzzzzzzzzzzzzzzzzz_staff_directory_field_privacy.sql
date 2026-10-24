@@ -79,7 +79,7 @@ REVOKE SELECT ON public.staff FROM anon;
 GRANT SELECT (
   id, business_id, user_id, name, email, role, created_at, updated_at,
   full_name, job_title, active, is_active, phone, department, avatar_url,
-  functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies,
+  is_beta_tester, onboarding_completed, bio, hobbies,
   location, pronouns, active_role, member_kind
 ) ON public.staff TO authenticated;
 
