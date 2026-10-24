@@ -20,6 +20,23 @@
 set -u
 cd "$(dirname "$0")/.."
 
+# shellcheck source=scripts/lib/hermetic_env.sh
+. scripts/lib/hermetic_env.sh
+
+# Hermetic by construction. `validate_convergence_plan.py --verify-live` shells
+# out to probe_convergence_state.py, which resolves its URL as SUPABASE_URL *or*
+# VITE_SUPABASE_URL. Neutralizing every spelling is defensive hardening rather
+# than a proven leak fix here: that probe reads its KEY only from SUPABASE_KEY /
+# SUPABASE_SERVICE_ROLE_KEY (not VITE_SUPABASE_ANON_KEY), so a VITE_-only
+# environment already fails closed on the missing key. The scrub is still worth
+# doing — it is the same shape that DID leak in test_verifier_negatives.sh, and
+# it costs nothing to keep both suites consistent.
+neutralize_supabase_env
+if ! assert_hermetic; then
+  echo "convergence guard suite aborted: environment is not hermetic" >&2
+  exit 1
+fi
+
 PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
@@ -106,6 +123,12 @@ if victim is None:
     raise SystemExit("fixture error: the valid plan carries no security repair to remove")
 for doc in (plan, approved):
     doc["reviewed_apply_set"] = [m for m in doc["reviewed_apply_set"] if m != victim]
+    # Keep the displayed count consistent with the list. The exit-12 invariant
+    # (CL-52) is checked BEFORE the exit-11 "missing security repairs" rule, so a
+    # fixture that drops an entry without adjusting the summary trips the count
+    # rule first and never exercises the omission it is built to test.
+    if isinstance(doc.get("summary"), dict):
+        doc["summary"]["reviewed_apply_migrations"] = len(doc["reviewed_apply_set"])
 approved["migration_sha256"].pop(victim, None)
 json.dump(plan, open(plan_out, "w"))
 json.dump(approved, open(approved_out, "w"))
@@ -130,7 +153,7 @@ run_validator() { # uses $TMP overrides via env
 # under one that had self-calibrated credentials from the deployed bundle.
 run_validator_uncredentialed() {
   VOUT=$(REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" \
-    env -u SUPABASE_URL -u SUPABASE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_DB_URL \
+    "${SCRUB[@]}" -u SUPABASE_DB_URL \
     python3 "$TMP/validate.py" "$@" 2>&1)
 }
 
@@ -186,9 +209,25 @@ PY
 run_validator; expect_refusal "path traversal entry" 9 $? "$VOUT"
 
 # 8. differs from approved snapshot
+#
+# Re-copy the real plan first: test 7 left the temp plan holding a single
+# traversal entry, so mutating it in place would test against a 1-entry set
+# rather than the reviewed one.
+#
+# Keep the SAME count and swap one entry for an unapproved one. The exit-12
+# count invariant (CL-52) is checked before the exit-5 approved-set diff and
+# compares BOTH documents' summaries against the plan's set length, so a
+# different-length fixture would trip the count rule and never reach the diff
+# rule this case exists to exercise. An equal-length swap isolates the diff.
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 python3 - "$TMP/plan.json" <<'PY'
 import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['20200101000000_evil.sql']
+p=json.load(open(sys.argv[1]))
+s=list(p['reviewed_apply_set'])
+s[0]='20200101000000_evil.sql'
+p['reviewed_apply_set']=s
+if isinstance(p.get('summary'), dict):
+    p['summary']['reviewed_apply_migrations'] = len(s)
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_refusal "unapproved entry" 5 $? "$VOUT"
@@ -462,6 +501,16 @@ case "$out" in
   "[]") ok "atomicity checker ignores plpgsql END inside a body" ;;
   *) bad "atomicity checker false-positives on a plpgsql body: $out" ;;
 esac
+
+# Strict production-equivalent authorization must survive all convergence edits.
+# Both positive and adversarial fixtures run without live credentials.
+out=$(python3 tests/test_strict_tenant_rpc_closure.py 2>&1); rc=$?
+expect_code "strict tenant authorization and 8 SQL RPC revokes" 0 "$rc"
+# The live database has an authenticated-only log_security_event writer.
+# A storage bootstrap alone cannot restore pre-auth failed-login events.
+out=$(python3 tests/test_auth_audit_convergence_guard.py 2>&1); rc=$?
+expect_code "secure anonymous audit writer closure" 0 "$rc"
+if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
 
 echo
 echo "guards passed: $PASS | failed: $FAIL"

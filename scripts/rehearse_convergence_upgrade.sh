@@ -93,6 +93,35 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $fn$ SELECT N
 SQL
 echo "  recreated the stale 3-arg save_meeting_decision"
 
+# 1e. recreate the second live signature drift: record_financial_audit names its
+# fourth parameter `p_action`, while the canonical contract says `p_event_type`.
+# This matters because CREATE OR REPLACE *cannot* rename an input parameter --
+# PostgreSQL raises 42P13 "cannot change name of input parameter" and the whole
+# migration aborts. The repair therefore depends on the guarded DROP in
+# zzzz..._financial_audit_sink_definition.sql. Without modelling the drift here
+# that branch is never exercised and the rehearsal cannot prove the repair.
+sudo -n docker exec -i "$C" sh -c "$PSQL -f -" <<'SQL' >/dev/null 2>&1
+DROP FUNCTION IF EXISTS public.record_financial_audit(uuid, text, uuid, text, jsonb, jsonb, jsonb);
+CREATE FUNCTION public.record_financial_audit(
+  p_business_id uuid, p_entity_type text, p_entity_id uuid,
+  p_action text, p_before jsonb, p_after jsonb,
+  p_metadata jsonb DEFAULT '{}'::jsonb
+) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $fn$
+  SELECT gen_random_uuid() $fn$;
+-- Match production's intended grant posture. 20260914172247 revokes this
+-- internal sink from client roles and grants it to service_role only; in this
+-- rehearsal it runs BEFORE the function exists, so its guarded REVOKE is a
+-- no-op and the default PUBLIC grant would otherwise survive. Leaving the
+-- default grant makes the fixture MORE permissive than production and trips the
+-- tenant closure's "still accepts p_business_id without a membership guard"
+-- assertion, which then rolls the whole closure back under --single-transaction.
+REVOKE EXECUTE ON FUNCTION public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb)
+  TO service_role;
+SQL
+echo "  recreated the drifted record_financial_audit(p_action)"
+
 echo
 echo "== 2. assert the drift exists (a rehearsal that cannot fail proves nothing) =="
 check "activity_timeline.entity_type absent" "0" "$(sql "select count(*) from information_schema.columns where table_schema='public' and table_name='activity_timeline' and column_name='entity_type'")"
@@ -102,6 +131,7 @@ check "comment_attachments absent"          "0" "$(sql "select count(*) from inf
 check "can_export_business_data absent"     "0" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='can_export_business_data'")"
 check "save_meeting_decision 4-arg absent"  "0" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='save_meeting_decision' and pg_get_function_identity_arguments(p.oid) like '%p_status%'")"
 check "save_meeting_decision 3-arg present" "1" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='save_meeting_decision' and pg_get_function_identity_arguments(p.oid) not like '%p_status%'")"
+check "record_financial_audit drift present (p_action)" "1" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='record_financial_audit' and pg_get_function_arguments(p.oid) like '%p_action%'")"
 check "storage export policy absent"        "0" "$(sql "select count(*) from pg_policies where schemaname='storage' and policyname='data_exports_storage_read_current_authority'")"
 check "data_exports INSERT policy permissive" "1" "$(sql "select count(*) from pg_policies where schemaname='public' and tablename='data_exports' and cmd='INSERT' and with_check not like '%can_export%'")"
 if [ "$fail" -ne 0 ]; then echo "DRIFT NOT RECREATED -- rehearsal is invalid"; exit 2; fi
@@ -146,6 +176,10 @@ check "record_business_capture present"       "1" "$(sql "select count(*) from p
 check "staff_hr_sensitive present"            "1" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='staff_hr_sensitive'")"
 check "save_meeting_decision 4-arg present"   "1" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='save_meeting_decision' and pg_get_function_identity_arguments(p.oid) like '%p_status%'")"
 check "no ambiguous 3-arg overload remains"   "0" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='save_meeting_decision' and pg_get_function_identity_arguments(p.oid) not like '%p_status%'")"
+# The rename repair: exactly one overload, carrying the canonical parameter name.
+check "record_financial_audit renamed to p_event_type" "1" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='record_financial_audit' and pg_get_function_arguments(p.oid) like '%p_event_type%'")"
+check "record_financial_audit single overload"         "1" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='record_financial_audit'")"
+check "record_financial_audit p_action fully gone"     "0" "$(sql "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='record_financial_audit' and pg_get_function_arguments(p.oid) like '%p_action%'")"
 
 echo
 echo "== 5. export authorization must be installed AND enforce denials =="

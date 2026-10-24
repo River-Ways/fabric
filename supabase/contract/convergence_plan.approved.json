@@ -23,9 +23,10 @@
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql": "f3b0fb29bbe1b9568c9193fe6fc76e678c97f0acf29ddf7033ab1ec921370a3e",
     "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "5eb757dbda816de568c2c2e52b8f19ea0081a45d34ef8eb3b1062eb57386dc4f",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "1ecd4510a200447031256eb6e966a792d1d08cb45604822b7f097aa75e145519",
-    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "bfe0d0893f31b646a1fefad01ca27c69b361a48050aa7416b96b1076bbd4cc50",
+    "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "30bca937bc86c2b80d92185103a22fa018ff14417fb451e3c9bb6b3d8866070d",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql": "183ef10e5a5fe438e182cf9191ab5aa3d1923cd218f50235292dcae5179e66d5",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql": "9701bded034fafb7923af85842dea61e578a62ea1bedf134e529d93c4840ec87",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql": "23751ec0689014c4da4c5fcc436e9640c04475f69fc951c6f9b3fd61da909e7b",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql": "daff1959fa8103741b5d6de67c6c91b9a9777ae343873ac2e294a43b7c9fa7a5",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql": "167e26360d76c101904a66ee190594122d12c959ded1dd34e7a395c0d6a39387",
@@ -33,7 +34,8 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql": "b3580b9abdf08e4bdb6b0b4055b4870bd1a30da7df8723ea0dc32c71fc673152",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql": "e8fdcb1134067d01d958ae0c3bd96fe6277e2fdfe664230e9f34d53720053da5",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql": "06b2627fdd7f615cf1f1ad50b80cba8be723622e408f70876bc0f1d91453ca94",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9"
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql": "c1207d22bf445393c63ad70e1560a5e7966967786c3802d4de61dceee9c61c34"
   },
   "reviewed_apply_set": [
     "20260824200000_meeting_lifecycle_compliance.sql",
@@ -58,6 +60,7 @@
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
@@ -65,7 +68,8 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql"
   ],
   "summary": {
     "boundary_closure_migrations": 1,
@@ -110,7 +114,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 30,
+    "reviewed_apply_migrations": 32,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
