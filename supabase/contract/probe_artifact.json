@@ -1,0 +1,1840 @@
+{
+  "artifact_sha256": "5fce99bce1fb1e1cfdb2cb6f21b0108a96e88cff10b5a62d798f872fd5ce14ef",
+  "candidate_sha": "f5ac1dddf936314caf6bf80c2ccc6517441d795d",
+  "candidate_tree_sha": "8bb22aaef10f035607cb1193db5e66093ccecaec",
+  "captured_at": "2026-10-24T15:20:07Z",
+  "column_drift": [
+    {
+      "column": "entity_type",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "activity_timeline"
+    },
+    {
+      "column": "address",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "custom_name",
+      "defined_in": "012_custom_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "custom_tagline",
+      "defined_in": "012_custom_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "email",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "phone",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "website",
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "business_branding"
+    },
+    {
+      "column": "entity_type",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "comments"
+    },
+    {
+      "column": "code",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "cost_centers"
+    },
+    {
+      "column": "name",
+      "defined_in": "031_business_infrastructure.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "cost_centers"
+    },
+    {
+      "column": "action",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "details",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "entity_id",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "entity_type",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "lead_id",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "demand_activity"
+    },
+    {
+      "column": "deleted_at",
+      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
+      "kind": "DEPLOYMENT_DRIFT",
+      "table": "meeting_captures"
+    }
+  ],
+  "column_probe_mode": "publishable_read_only",
+  "column_probe_summary": {
+    "drift": 16,
+    "ok": 0,
+    "probed": 600,
+    "unknown": 584
+  },
+  "edge_functions": [
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "api-gateway"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "ask-avenize"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "campaign-send"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "capture-process"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "discovery-source-ingest"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "dispatch-webhook-deliveries"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "dispatch-webhooks"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "email-service"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "execute-automation"
+    },
+    {
+      "browser_preflight": false,
+      "deployed": true,
+      "http": 405,
+      "name": "export-business-data"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": false,
+      "http": null,
+      "name": "maxkb-knowledge"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paddle-checkout"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paddle-verify"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paddle-webhook"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "parse-intent"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-initialize"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-plan-catalog-sync"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "paystack-reconcile"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-reconcile-cron"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-verify"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "paystack-webhook"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "platform-health-check"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 204,
+      "name": "portal-invitation-send"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "process-account-deletions"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "resend-webhook"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-adjudicate"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-approval"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "sarah-decision"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "sarah-delegate"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-execute"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "sarah-plan"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "sarah-specialist-run"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "subscription-checkout"
+    },
+    {
+      "browser_preflight": null,
+      "deployed": true,
+      "http": null,
+      "name": "subscription-management"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 204,
+      "name": "transcribe-meeting"
+    },
+    {
+      "browser_preflight": true,
+      "deployed": true,
+      "http": 200,
+      "name": "webauthn"
+    }
+  ],
+  "missing": [
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "037_analytics_events_system.sql",
+      "kind": "table",
+      "name": "analytics_summary",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "table",
+      "name": "api_usage",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "approval_templates",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "asset_assignments",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "asset_depreciation",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "attendance_settings",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "attendance_summary",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "booking_conflicts",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "budget_allocations",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "budget_transactions",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "kind": "table",
+      "name": "comment_attachments",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "031_business_infrastructure.sql",
+      "kind": "table",
+      "name": "cost_allocations",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "table",
+      "name": "cost_governor_limits",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "table",
+      "name": "currency_balances",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "table",
+      "name": "customer_cost_ledger",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "table",
+      "name": "department_members",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "table",
+      "name": "email_bounces",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "table",
+      "name": "email_clicks",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "email_variables",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "table",
+      "name": "escalation_paths",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "037_analytics_events_system.sql",
+      "kind": "table",
+      "name": "feature_adoption",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "998_create_all_missing_tables.sql",
+      "kind": "table",
+      "name": "inventory_categories",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "leave_request_history",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "table",
+      "name": "organogram_nodes",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "kind": "table",
+      "name": "platform_error_ingest_limits",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "property_enquiries",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "property_inspections",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "table",
+      "name": "provider_cost_catalog",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "table",
+      "name": "provider_module_map",
+      "security_sensitive": false
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "table",
+      "name": "rate_limits",
+      "security_sensitive": true
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "table",
+      "name": "reporting_structure",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "table",
+      "name": "reporting_updates",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "table",
+      "name": "resource_availability",
+      "security_sensitive": false
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
+      "kind": "table",
+      "name": "security_audit_log",
+      "security_sensitive": true
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "031_business_infrastructure.sql",
+      "kind": "table",
+      "name": "staff_branch_assignments",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "032_fix_plan_pricing.sql",
+      "kind": "table",
+      "name": "staff_documents",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "998_create_all_missing_tables.sql",
+      "kind": "table",
+      "name": "ticket_comments",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "table",
+      "name": "usage_meter_monthly",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "037_analytics_events_system.sql",
+      "kind": "table",
+      "name": "user_engagement",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "038_critical_infrastructure.sql",
+      "kind": "table",
+      "name": "validation_rules",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "kind": "table",
+      "name": "vendor_invoices",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "table",
+      "name": "whatsapp_optins",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "table",
+      "name": "whatsapp_templates",
+      "security_sensitive": false
+    },
+    {
+      "classification": "AUTO_REPAIR_SAFE",
+      "defined_in": "054_maintenance_unification.sql",
+      "kind": "view",
+      "name": "unified_maintenance",
+      "security_sensitive": false
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+      "kind": "function",
+      "name": "account_deletion_cron_authorized",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261021003500_paddle_atomic_settlement.sql",
+      "kind": "function",
+      "name": "apply_verified_paddle_lifecycle",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
+      "kind": "function",
+      "name": "avenize_post_stock_reconciliation",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_access_channel",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "kind": "function",
+      "name": "can_act_on_approval",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_export_business_data",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_export_scoped_data",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_manage_handoff",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "kind": "function",
+      "name": "can_react_to_message",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "999_security_fixes.sql",
+      "kind": "function",
+      "name": "check_api_key_usage",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "function",
+      "name": "cost_governor_compute_ledger",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "function",
+      "name": "cost_governor_limit_for",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "function",
+      "name": "cost_governor_resolve_plan",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "kind": "function",
+      "name": "cost_governor_rollup",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "kind": "function",
+      "name": "deactivate_org_unit",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzaaa_demand_capture.sql",
+      "kind": "function",
+      "name": "demand_funnel",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "kind": "function",
+      "name": "detect_contracts_expiring",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "kind": "function",
+      "name": "detect_contracts_expiring_all",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "kind": "function",
+      "name": "detect_payroll_due",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "kind": "function",
+      "name": "detect_payroll_due_all",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "kind": "function",
+      "name": "export_authority_for_user",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "function",
+      "name": "generate_property_slug",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "function",
+      "name": "generate_reporting_update",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "999_security_fixes.sql",
+      "kind": "function",
+      "name": "get_auth_error_message",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "function",
+      "name": "get_direct_reports",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "function",
+      "name": "get_full_team",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "kind": "function",
+      "name": "get_public_booking_context",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "kind": "function",
+      "name": "has_business_role",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "function",
+      "name": "increment",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "function",
+      "name": "increment_email_clicks",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "function",
+      "name": "increment_email_opens",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "kind": "function",
+      "name": "intelligence_cashflow_forecast",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "kind": "function",
+      "name": "intelligence_early_warnings",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "kind": "function",
+      "name": "intelligence_sales_performance",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "kind": "function",
+      "name": "is_business_member",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
+      "kind": "function",
+      "name": "list_recordings",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzc_my_security_events.sql",
+      "kind": "function",
+      "name": "my_security_events",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261020190000_atomic_goods_receipt_rpc.sql",
+      "kind": "function",
+      "name": "post_goods_receipt",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "kind": "function",
+      "name": "reconcile_email_campaign",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "kind": "function",
+      "name": "record_announcement_view",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzz_capture_emitter.sql",
+      "kind": "function",
+      "name": "record_business_capture",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "060_context_graph_ontology_trust.sql",
+      "kind": "function",
+      "name": "record_outcome",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "kind": "function",
+      "name": "riverways_account_deletion_queue",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
+      "kind": "function",
+      "name": "sanitize_security_audit_metadata",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261020213000_atomic_purchase_order_save.sql",
+      "kind": "function",
+      "name": "save_draft_purchase_order",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261008210000_reporting_manager_tenant_guard.sql",
+      "kind": "function",
+      "name": "set_reporting_manager",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261021003500_paddle_atomic_settlement.sql",
+      "kind": "function",
+      "name": "settle_verified_paddle_subscription",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "20261021001500_paystack_atomic_settlement.sql",
+      "kind": "function",
+      "name": "settle_verified_paystack_payment",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "kind": "function",
+      "name": "staff_hr_sensitive",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "function",
+      "name": "trigger_escalation",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "037_analytics_events_system.sql",
+      "kind": "function",
+      "name": "update_daily_activity",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "037_analytics_events_system.sql",
+      "kind": "function",
+      "name": "update_user_streak",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "kind": "function",
+      "name": "usage_module_adoption",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "function",
+      "name": "user_in_business",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SECURITY_REPAIR_REQUIRED",
+      "defined_in": "999_security_fixes.sql",
+      "kind": "function",
+      "name": "validate_invite_token",
+      "security_sensitive": true
+    }
+  ],
+  "probe_version": "1",
+  "project_ref": "kgsgqvatyleetyquffya",
+  "schema": "avenize.convergence.probe_artifact",
+  "signature_drift": [
+    {
+      "classification": "SIGNATURE_DRIFT",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "drift": {
+        "live_params": "p_action, p_after, p_before, p_business_id, p_entity_id, p_entity_type, p_metadata",
+        "manifest": [
+          "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
+        ]
+      },
+      "kind": "function",
+      "name": "record_financial_audit",
+      "security_sensitive": true
+    },
+    {
+      "classification": "SIGNATURE_DRIFT",
+      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
+      "drift": {
+        "live_params": "p_decision_text, p_meeting_id, p_rationale",
+        "manifest": [
+          "p_meeting_id uuid, p_decision_text text, p_rationale text, p_status text"
+        ]
+      },
+      "kind": "function",
+      "name": "save_meeting_decision",
+      "security_sensitive": true
+    }
+  ],
+  "summary": {
+    "column_drift_tables": 16,
+    "edge_functions_missing": [
+      "maxkb-knowledge"
+    ],
+    "edge_functions_preflight_failed": [
+      "export-business-data"
+    ],
+    "missing": 100,
+    "signature_drift": 2,
+    "unknown": 109
+  },
+  "target": "https://kgsgqvatyleetyquffya.supabase.co",
+  "unknown": [
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261020183000_harden_goods_receipt_integrity.sql",
+      "kind": "function",
+      "name": "apply_goods_receipt",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "046_missing_table_backfill.sql",
+      "kind": "function",
+      "name": "approval_requests_update",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260909115925_operational_hardening_20260909120000.sql",
+      "kind": "function",
+      "name": "assert_posted_journal_entry_balanced",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "kind": "function",
+      "name": "audit_procurement_event",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "044_property_vertical_completion.sql",
+      "kind": "function",
+      "name": "audit_property_commission",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "056_trigger_based_audit_logging.sql",
+      "kind": "function",
+      "name": "audit_row_change",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "kind": "function",
+      "name": "audit_signature_event",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "095_risk_register.sql",
+      "kind": "function",
+      "name": "br_set_risk_score",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "kind": "function",
+      "name": "cancel_account_deletion",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260818160000_ebitda_automation_idempotency.sql",
+      "kind": "function",
+      "name": "check_deal_automations",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "007_automations.sql",
+      "kind": "function",
+      "name": "check_invoice_automations",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "007_automations.sql",
+      "kind": "function",
+      "name": "check_staff_automations",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "007_automations.sql",
+      "kind": "function",
+      "name": "check_task_automations",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "999_security_fixes.sql",
+      "kind": "function",
+      "name": "cleanup_expired_rate_limits",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_confidentiality_posture.sql",
+      "kind": "function",
+      "name": "confidentiality_posture",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzz_auth_protocol_repair.sql",
+      "kind": "function",
+      "name": "create_default_channel",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "006_knowledge_base.sql",
+      "kind": "function",
+      "name": "create_default_kb_space",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "kind": "function",
+      "name": "current_visible_approval_ids",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "kind": "function",
+      "name": "data_exports_default_owner",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzaaa_demand_capture.sql",
+      "kind": "function",
+      "name": "demand_notify",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "kind": "function",
+      "name": "emit_business_lifecycle_event",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "kind": "function",
+      "name": "emit_campaign_converted",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "090_event_catalog_completion.sql",
+      "kind": "function",
+      "name": "emit_deal_lost",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "090_event_catalog_completion.sql",
+      "kind": "function",
+      "name": "emit_deal_won",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008120000_repair_inventory_low_field_resolution.sql",
+      "kind": "function",
+      "name": "emit_inventory_low",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "090_event_catalog_completion.sql",
+      "kind": "function",
+      "name": "emit_invoice_overdue",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "059_event_emitter_triggers.sql",
+      "kind": "function",
+      "name": "emit_payment_received",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "090_event_catalog_completion.sql",
+      "kind": "function",
+      "name": "emit_project_delayed",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "kind": "function",
+      "name": "emit_staff_event",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "059_event_emitter_triggers.sql",
+      "kind": "function",
+      "name": "emit_staff_joined",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "090_event_catalog_completion.sql",
+      "kind": "function",
+      "name": "emit_task_completed",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "070_enforcement_gate.sql",
+      "kind": "function",
+      "name": "enforce_approval_on_status_change",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260819080000_businesses_structural_immutability.sql",
+      "kind": "function",
+      "name": "enforce_business_structural_immutability",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260819090000_discovery_intelligence.sql",
+      "kind": "function",
+      "name": "enforce_content_quality_gate",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
+      "kind": "function",
+      "name": "enforce_notification_recipient_tenant",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
+      "kind": "function",
+      "name": "enforce_operational_insert_boundary",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260822150000_payment_provider_ledger.sql",
+      "kind": "function",
+      "name": "enforce_payment_transaction_transition",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260819060000_staff_role_immutability.sql",
+      "kind": "function",
+      "name": "enforce_staff_role_immutability",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914195000_harden_payment_checkout_rate_limit.sql",
+      "kind": "function",
+      "name": "enforce_subscription_checkout_rate_limit",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "kind": "function",
+      "name": "enforce_tenant_insert_ownership",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260902093000_meeting_capture_media_handoff.sql",
+      "kind": "function",
+      "name": "enqueue_meeting_capture_media",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260818170000_business_approval_config.sql",
+      "kind": "function",
+      "name": "ensure_business_approval_config",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260826190000_auth_data_contract_self_healing.sql",
+      "kind": "function",
+      "name": "ensure_business_organization",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260925144315_ensure_scheduled_automation_first_run.sql",
+      "kind": "function",
+      "name": "ensure_scheduled_automation_first_run",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
+      "kind": "function",
+      "name": "expire_recordings",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008201000_notification_fanout_type_repair.sql",
+      "kind": "function",
+      "name": "fanout_email_event",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "kind": "function",
+      "name": "generate_po_number",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "kind": "function",
+      "name": "guard_handoff_status_transition",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
+      "kind": "function",
+      "name": "handle_new_business_defaults",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
+      "kind": "function",
+      "name": "is_scheduler_context",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "084_task_management_enhancements.sql",
+      "kind": "function",
+      "name": "maintain_task_actual_hours",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "kind": "function",
+      "name": "notify_comment_mentions",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "099_intelligence_notifications.sql",
+      "kind": "function",
+      "name": "notify_critical_recommendation",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
+      "kind": "function",
+      "name": "notify_email_channel",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "026_job_types.sql",
+      "kind": "function",
+      "name": "on_business_created",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260924210420_metric_target_governance.sql",
+      "kind": "function",
+      "name": "propagate_metric_target",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261005080000_canonical_email_app_host.sql",
+      "kind": "function",
+      "name": "queue_payment_lifecycle_email",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261005080000_canonical_email_app_host.sql",
+      "kind": "function",
+      "name": "queue_subscription_lifecycle_email",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261020213000_atomic_purchase_order_save.sql",
+      "kind": "function",
+      "name": "recalc_po_total",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260925002050_staff_offboarding_active_configuration_continuity.sql",
+      "kind": "function",
+      "name": "reconcile_staff_offboarding_active_configuration",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261020183000_harden_goods_receipt_integrity.sql",
+      "kind": "function",
+      "name": "reject_goods_receipt_mutation",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260921100000_pg_cron_platform_health_check.sql",
+      "kind": "function",
+      "name": "run_platform_health_check",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "kind": "function",
+      "name": "sanitize_comment_mentions",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008213000_observer_exception_scan_schedule.sql",
+      "kind": "function",
+      "name": "scan_all_business_exceptions",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260820210000_native_meetings.sql",
+      "kind": "function",
+      "name": "set_avenize_meeting_room",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "008_support_tickets.sql",
+      "kind": "function",
+      "name": "set_first_response",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "kind": "function",
+      "name": "set_operational_intelligence_cases_updated_at",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260101000004_gap_fill_modules.sql",
+      "kind": "function",
+      "name": "set_updated_at",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "kind": "function",
+      "name": "staff_visible_birthdays",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260902102000_restore_7_day_trial.sql",
+      "kind": "function",
+      "name": "start_trial_on_new_entitlement",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260817110000_presence_field_schema.sql",
+      "kind": "function",
+      "name": "sync_business_location_point",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260822010000_contacts_name_sync.sql",
+      "kind": "function",
+      "name": "sync_contact_name",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_departments_duplicate_column_guard.sql",
+      "kind": "function",
+      "name": "sync_department_duplicate_columns",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260821170000_payment_entitlement_sync.sql",
+      "kind": "function",
+      "name": "sync_entitlement_from_subscription",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260817110000_presence_field_schema.sql",
+      "kind": "function",
+      "name": "sync_field_visit_point",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260925143900_bridge_legacy_attendance_writer.sql",
+      "kind": "function",
+      "name": "sync_legacy_attendance_writer",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260822030000_notifications_message_body_sync.sql",
+      "kind": "function",
+      "name": "sync_notification_message",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "023_company_home_blocks.sql",
+      "kind": "function",
+      "name": "sync_organogram",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260822050000_payments_missing_columns.sql",
+      "kind": "function",
+      "name": "sync_payment_aliases",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
+      "kind": "function",
+      "name": "sync_staff_active_flag",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "055_timesheets_approval_cycle.sql",
+      "kind": "function",
+      "name": "timesheet_recompute_on_entry_change",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "kind": "function",
+      "name": "touch_account_deletion_requests",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "046_missing_table_backfill.sql",
+      "kind": "function",
+      "name": "touch_conversation_on_message",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "kind": "function",
+      "name": "touch_email_events_updated_at",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "048_quotes_table.sql",
+      "kind": "function",
+      "name": "touch_quotes_updated_at",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "zz_live_console_drift_reconciliation.sql",
+      "kind": "function",
+      "name": "touch_workspace_selections_updated_at",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "kind": "function",
+      "name": "trigger_deal_automation",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "kind": "function",
+      "name": "trigger_task_automation",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "029_beta_testing_infrastructure.sql",
+      "kind": "function",
+      "name": "update_feature_flag_timestamp",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "function",
+      "name": "update_property_status",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
+      "kind": "function",
+      "name": "update_subsidiary_profile_timestamp",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "046_missing_table_backfill.sql",
+      "kind": "function",
+      "name": "update_updated_at",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "kind": "function",
+      "name": "update_updated_at_column",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260101000007_usage_telemetry.sql",
+      "kind": "function",
+      "name": "usage_cross_business_adoption",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "kind": "function",
+      "name": "validate_customer_success_action_tenant_links",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "kind": "function",
+      "name": "validate_customer_success_tenant_links",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
+      "kind": "function",
+      "name": "validate_finance_global_dimensions",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260927031925_global_business_structure_parent_integrity_v1.sql",
+      "kind": "function",
+      "name": "validate_global_business_structure_links",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "kind": "function",
+      "name": "validate_resource_allocation_tenant_links",
+      "security_sensitive": true
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "046_missing_table_backfill.sql",
+      "kind": "bucket",
+      "name": "avatars",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260822135000_brand_assets_bucket.sql",
+      "kind": "bucket",
+      "name": "brand-assets",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "kind": "bucket",
+      "name": "capture-attachments",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "kind": "bucket",
+      "name": "data-exports",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "1001_documents_storage_bucket.sql",
+      "kind": "bucket",
+      "name": "documents",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "kind": "bucket",
+      "name": "files",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260820210000_native_meetings.sql",
+      "kind": "bucket",
+      "name": "meeting-captures",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "kind": "bucket",
+      "name": "meeting-recordings",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "20260819025000_receipt_ocr.sql",
+      "kind": "bucket",
+      "name": "receipts",
+      "security_sensitive": false
+    },
+    {
+      "classification": "UNREACHABLE",
+      "defined_in": "082_schema_drift_repair.sql",
+      "kind": "bucket",
+      "name": "signatures",
+      "security_sensitive": false
+    }
+  ]
+}

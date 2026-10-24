@@ -70,7 +70,12 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         verify_path = Path(td) / "verification_report.json"
         col_path = Path(td) / "column_drift_report.json"
-        _run("verify_production_contract.py", verify_path)
+        # `--include-backend` is the scope the contract is defined at: objects the
+        # frontend OR an edge function actually references. Probing the full
+        # manifest instead would report every unreferenced object as "missing"
+        # (observed: 100 vs 18) and inflate the plan with objects the application
+        # never uses.
+        _run("verify_production_contract.py", verify_path, "--include-backend")
         _run("verify_production_columns.py", col_path, *col_extra)
 
         report = json.loads(verify_path.read_text())
