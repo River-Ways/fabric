@@ -55,11 +55,22 @@ structurally wrong or EMPTY set is a refusal, never a pass — an empty set mean
 the plan failed to build, which is not the same as a converged database. The
 same distinction is modelled by `validate_convergence_plan.py` exit 10.
 
+AUTHORISATION BINDING
+---------------------
+Every migration in the set must carry a valid sha256 pin matching the file on
+disk. The set is only authorised if each member is bound to the content that was
+reviewed, so an absent pin is a refusal rather than a skip — otherwise adding a
+migration without pinning it would slip past the check. Entries must be bare
+migration filenames; a path (absolute, relative or containing a separator) is
+refused so the check cannot be pointed outside supabase/migrations. Both rules
+mirror validate_convergence_plan.py (exit 8 and exit 9 respectively).
+
 Exit codes:
-  0  every SQL-language read resolves (non-empty set)
+  0  every SQL-language read resolves (non-empty, fully pinned set)
   1  at least one read does not resolve
   2  the plan is missing, unreadable, malformed, structurally wrong or empty
-  3  a migration named in the set is absent, or its sha256 differs from the pin
+  3  the set is not bound to reviewed content: a migration is absent, unpinned,
+     has a malformed pin, resolves outside the tree, or its sha256 differs
 """
 from __future__ import annotations
 
@@ -73,6 +84,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "supabase" / "migrations"
 APPROVED = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
+
+# A set entry is a bare migration FILENAME, never a path. Mirrors the guard in
+# validate_convergence_plan.py (exit 9 there) so both scripts agree on shape. The
+# character class excludes '/' and '\\', which is what makes traversal and
+# directory escapes impossible; the resolve() check in verify_against_disk is
+# defence in depth behind it.
+NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 # Base objects production already has. Each is read by a migration that runs
 # there today, so its presence is established rather than assumed.
@@ -269,38 +288,70 @@ def load_plan(path: Path) -> tuple[list[str], dict[str, str], str | None]:
             f"genuinely converged, prove it with "
             f"`validate_convergence_plan.py --verify-live`."
         )
-    bad = [f for f in files if not isinstance(f, str) or not f.endswith(".sql")]
+    bad = [f for f in files if not isinstance(f, str) or not NAME_RE.match(f)]
     if bad:
         return [], {}, (
-            f"'reviewed_apply_set' must contain only migration filenames; "
-            f"unexpected entries: {bad[:5]}"
+            f"'reviewed_apply_set' entries must be bare migration filenames "
+            f"matching {NAME_RE.pattern}; unexpected entries: {bad[:5]}\n"
+            f"  A path (absolute, relative or containing a separator) is refused "
+            f"here so the check cannot be pointed outside supabase/migrations."
         )
 
     pins = data.get("migration_sha256")
-    if pins is not None and not isinstance(pins, dict):
+    if pins is None:
         return [], {}, (
-            f"'migration_sha256' must be an object when present, "
+            f"plan has no 'migration_sha256' pins: {path}\n"
+            f"  Without pins the set is not bound to reviewed content, so "
+            f"checking its SQL bodies would not prove anything about what "
+            f"production applies."
+        )
+    if not isinstance(pins, dict):
+        return [], {}, (
+            f"'migration_sha256' must be an object, "
             f"got {type(pins).__name__}: {path}"
         )
-    return files, (pins or {}), None
+    return files, pins, None
 
 
 def verify_against_disk(files: list[str], pins: dict[str, str]) -> list[str]:
-    """Refuse a set whose migrations are absent or do not match their pin.
+    """Refuse a set whose migrations are absent, unpinned or pinned to other content.
 
-    This binds the check to the set that was actually reviewed: a plan whose
-    files drifted on disk is not the authorised set, so checking its SQL bodies
-    would prove nothing about what production applies.
+    Every migration in the set must carry a valid sha256 pin. An absent or
+    malformed pin is a refusal, not a skip: the set is only authorised if each
+    member is bound to the content that was reviewed. This mirrors
+    validate_convergence_plan.py exit 8 ("approved snapshot has no sha256 for
+    {m}"), so the two scripts agree on what "pinned" means.
     """
     problems: list[str] = []
+    root = MIGRATIONS.resolve()
     for f in files:
-        p = MIGRATIONS / f
+        # Shape is re-asserted here because this function is the one that reads
+        # from disk; a caller passing an unchecked list cannot escape the tree.
+        if not NAME_RE.match(f):
+            problems.append(f"{f!r}: not a bare migration filename")
+            continue
+
+        p = (MIGRATIONS / f)
         if not p.exists():
             problems.append(f"{f}: named in the set but missing from {MIGRATIONS}")
             continue
+        if not p.resolve().is_relative_to(root):
+            problems.append(f"{f}: resolves outside {MIGRATIONS}")
+            continue
+
         pin = pins.get(f)
         if pin is None:
+            problems.append(
+                f"{f}: no sha256 pin — every migration in the set must be bound "
+                f"to the content that was reviewed"
+            )
             continue
+        if not isinstance(pin, str) or not SHA256_RE.match(pin):
+            problems.append(
+                f"{f}: malformed sha256 pin {pin!r} (expected 64 lowercase hex)"
+            )
+            continue
+
         actual = hashlib.sha256(p.read_bytes()).hexdigest()
         if actual != pin:
             problems.append(

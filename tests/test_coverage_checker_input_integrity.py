@@ -166,33 +166,154 @@ class FailClosedInput(unittest.TestCase):
 
 
 class AuthorisationBinding(unittest.TestCase):
-    """The set must be the one authorised for the candidate, not just any JSON."""
+    """The set must be the one authorised for the candidate, not just any JSON.
+
+    A set is only authorised if EVERY member is bound to the content that was
+    reviewed. Skipping an unpinned migration would let one be added to the set
+    without review and still pass, which is the defect this class pins down.
+    """
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="coverage-pins-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def test_sha256_drift_is_refused(self):
+    def plan(self, name: str, mutate) -> Path:
         data = json.loads(APPROVED.read_text())
-        target = data["reviewed_apply_set"][0]
-        data["migration_sha256"][target] = "0" * 64
-        p = self.tmp / "drifted.json"
+        mutate(data)
+        p = self.tmp / name
         p.write_text(json.dumps(data))
-        r = run(SCRIPT, "--plan", str(p))
+        return p
+
+    def test_missing_pin_is_refused(self):
+        """Was a SKIP: an unpinned migration passed with exit 0 / OK."""
+        def drop(data):
+            data["migration_sha256"].pop(data["reviewed_apply_set"][0])
+        r = run(SCRIPT, "--plan", str(self.plan("nopin.json", drop)))
+        self.assertEqual(r.returncode, EXIT_PIN_DRIFT,
+                         "an unpinned migration must be refused, not skipped:\n"
+                         + r.stdout + r.stderr)
+        self.assertIn("no sha256 pin", r.stdout)
+
+    def test_absent_pin_map_is_refused(self):
+        """A set with no pins at all is unbound, so nothing can be proven."""
+        def drop_all(data):
+            del data["migration_sha256"]
+        r = run(SCRIPT, "--plan", str(self.plan("nopins.json", drop_all)))
+        self.assertEqual(r.returncode, EXIT_BAD_INPUT, r.stdout + r.stderr)
+        self.assertIn("migration_sha256", r.stdout)
+
+    def test_pin_map_of_wrong_type_is_refused(self):
+        def bad(data):
+            data["migration_sha256"] = ["not", "a", "map"]
+        r = run(SCRIPT, "--plan", str(self.plan("badmap.json", bad)))
+        self.assertEqual(r.returncode, EXIT_BAD_INPUT, r.stdout + r.stderr)
+
+    def test_malformed_pin_is_refused(self):
+        """A pin that is not 64 lowercase hex proves nothing about content."""
+        for label, value in (("short", "abc"), ("nonhex", "z" * 64),
+                             ("upper", "A" * 64), ("empty", "")):
+            with self.subTest(pin=label):
+                def mutate(data, v=value):
+                    data["migration_sha256"][data["reviewed_apply_set"][0]] = v
+                r = run(SCRIPT, "--plan", str(self.plan(f"pin-{label}.json", mutate)))
+                self.assertEqual(r.returncode, EXIT_PIN_DRIFT,
+                                 f"a {label} pin must be refused:\n" + r.stdout)
+                self.assertIn("malformed sha256 pin", r.stdout)
+
+    def test_sha256_drift_is_refused(self):
+        def drift(data):
+            data["migration_sha256"][data["reviewed_apply_set"][0]] = "0" * 64
+        r = run(SCRIPT, "--plan", str(self.plan("drifted.json", drift)))
         self.assertEqual(r.returncode, EXIT_PIN_DRIFT,
                          "a set whose files drifted must be refused:\n"
                          + r.stdout + r.stderr)
         self.assertIn("sha256 differs", r.stdout)
 
     def test_absent_migration_is_refused(self):
-        data = json.loads(APPROVED.read_text())
-        data["reviewed_apply_set"] = data["reviewed_apply_set"] + [
-            "20990101000000_does_not_exist.sql"]
-        p = self.tmp / "absent.json"
-        p.write_text(json.dumps(data))
-        r = run(SCRIPT, "--plan", str(p))
+        def add(data):
+            data["reviewed_apply_set"] = data["reviewed_apply_set"] + [
+                "20990101000000_does_not_exist.sql"]
+        r = run(SCRIPT, "--plan", str(self.plan("absent.json", add)))
         self.assertEqual(r.returncode, EXIT_PIN_DRIFT, r.stdout + r.stderr)
         self.assertIn("missing from", r.stdout)
+
+
+class PathShape(unittest.TestCase):
+    """An entry is a bare filename, never a path.
+
+    A set entry is joined onto supabase/migrations and read. If a path were
+    accepted, the check could be pointed at a file outside the tree and its SQL
+    parsed as though it were a migration. The character class in NAME_RE is what
+    forbids this; these tests pin it down.
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="coverage-path-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def plan(self, name: str, entries: list) -> Path:
+        data = json.loads(APPROVED.read_text())
+        data["reviewed_apply_set"] = entries
+        data["migration_sha256"] = {e: "0" * 64 for e in entries}
+        p = self.tmp / name
+        p.write_text(json.dumps(data))
+        return p
+
+    def test_traversal_and_separators_are_refused(self):
+        for label, entry in (
+            ("relative-traversal", "../../../../etc/passwd.sql"),
+            ("subdirectory", "sub/dir.sql"),
+            ("absolute", "/etc/passwd.sql"),
+            ("backslash", "sub\\dir.sql"),
+        ):
+            with self.subTest(entry=label):
+                r = run(SCRIPT, "--plan", str(self.plan(f"{label}.json", [entry])))
+                self.assertEqual(r.returncode, EXIT_BAD_INPUT,
+                                 f"{label} must be refused as bad input:\n"
+                                 + r.stdout + r.stderr)
+                self.assertIn("bare migration filenames", r.stdout)
+
+    def test_a_separator_free_odd_name_is_not_a_traversal(self):
+        """`..sql` is a filename, not a path: it must be refused as absent.
+
+        It carries no separator, so it cannot escape the tree — joining it
+        yields a file literally named `..sql` inside supabase/migrations. The
+        shape guard must not claim it as traversal; the absent-migration rule
+        catches it instead.
+        """
+        r = run(SCRIPT, "--plan", str(self.plan("odd.json", ["..sql"])))
+        self.assertEqual(r.returncode, EXIT_PIN_DRIFT, r.stdout + r.stderr)
+        self.assertNotIn("bare migration filenames", r.stdout)
+        self.assertIn("missing from", r.stdout)
+
+    def test_traversal_cannot_read_outside_the_tree(self):
+        """The concrete exposure: a real file outside supabase/migrations.
+
+        Before the shape guard this entry was joined, found to exist, read and
+        its SQL parsed — the check reported on a file that is not a migration.
+        """
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        (outside / "evil.sql").write_text(
+            "create function public.evil() returns void language sql as $$ "
+            "select 1 from secret_table $$;")
+        entry = "../../../" + str(outside.relative_to(self.tmp.parent)) + "/evil.sql"
+        r = run(SCRIPT, "--plan", str(self.plan("escape.json", [entry])))
+        self.assertEqual(r.returncode, EXIT_BAD_INPUT, r.stdout + r.stderr)
+        self.assertNotIn("secret_table", r.stdout,
+                         "the checker must not read or parse the outside file")
+
+    def test_a_plain_filename_is_still_accepted(self):
+        """The guard must not reject legitimate entries."""
+        data = json.loads(APPROVED.read_text())
+        first = data["reviewed_apply_set"][0]
+        p = self.tmp / "plain.json"
+        p.write_text(json.dumps({
+            "reviewed_apply_set": [first],
+            "migration_sha256": {first: data["migration_sha256"][first]},
+        }))
+        r = run(SCRIPT, "--plan", str(p))
+        self.assertNotIn("bare migration filenames", r.stdout)
 
     def test_approved_set_on_disk_satisfies_its_own_pins(self):
         """The real approved plan must pass — the pins are not stale."""
