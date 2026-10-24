@@ -14,6 +14,8 @@ import {
   clearSupabaseLocalStorage,
   deleteIndexedDatabase,
 } from './sbStorageSelfHeal'
+import { clearPendingVerification } from './signupVerificationRecovery'
+import { clearPendingInvite } from './pendingInvite'
 
 export type UserRole = 'owner' | 'admin' | 'manager' | 'team_lead' | 'staff'
 
@@ -402,6 +404,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     clearModuleAccessCache()
     clearExperienceContextCache()
+    // Pending records are scoped to the account that created them. Clearing on
+    // every sign-out stops a half-finished signup or invite from the previous
+    // account resurfacing for whoever signs in next on this browser.
+    clearPendingVerification()
+    clearPendingInvite()
     if (userId) clearMfaVerified(userId)
   }, [])
 

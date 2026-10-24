@@ -94,61 +94,34 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
-
-      let bizError: { message: string } | null = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
+      // The public booking surface is RPC-scoped: an anonymous visitor holds no
+      // table privilege on businesses/services/staff/appointments. The slug is
+      // required, because a public visitor has no tenant and the only safe way
+      // to identify one is the business they are booking.
+      if (!slug) {
+        setError('This booking link is missing its business. Please use the link the business shared with you.')
+        setLoading(false)
+        return
       }
 
-      if (bizError) {
+      const { data: context, error: contextError } = await supabase
+        .rpc('get_public_booking_context', { p_business_slug: slug })
+
+      if (contextError || !context) {
         setError('We could not load this booking page right now. Please try again shortly.')
         setLoading(false)
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
-        .from('services')
-        .select('*')
-        .order('name')
-
-      if (servicesData) {
-        setServices(servicesData)
+      const ctx = context as {
+        business?: Record<string, unknown> | null
+        services?: Service[]
+        staff?: Staff[]
       }
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
+      setBusiness(ctx.business ?? null)
+      if (ctx.services) setServices(ctx.services)
+      if (ctx.staff) setStaffMembers(ctx.staff)
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
@@ -176,21 +149,20 @@ export default function PublicAppointmentsPage() {
     const dayStart = new Date(dateStr + 'T00:00:00')
     const dayEnd = new Date(dateStr + 'T23:59:59')
 
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
-
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
+    // Availability comes from a bounded, business-scoped SECURITY DEFINER RPC.
+    // The anon role holds no SELECT on appointments, so it cannot read other
+    // tenants' bookings -- and the RPC returns only occupancy, never client
+    // identity or notes.
+    const { data: booked } = await supabase.rpc('get_public_booking_availability', {
+      p_business_slug: business.slug,
+      p_from: dayStart.toISOString(),
+      p_to: dayEnd.toISOString(),
+    })
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      (booked || []).some((b: { start_time: string; end_time: string; status: string; staff_id?: string | null }) => {
         if (b.status === 'cancelled') return false
+        if (form.staff_id && b.staff_id && b.staff_id !== form.staff_id) return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
         return slotStart < be && bs < slotEnd

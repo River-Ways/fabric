@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 653,
+    "functions": 667,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -1861,7 +1861,7 @@
       "defined_in": "045_purchase_vendor_workflow.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -1869,7 +1869,7 @@
       "defined_in": "045_purchase_vendor_workflow.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -3157,7 +3157,7 @@
       "defined_in": "045_purchase_vendor_workflow.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -3514,7 +3514,7 @@
     {
       "kind": "table",
       "name": "security_audit_log",
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false
@@ -4447,6 +4447,17 @@
     },
     {
       "kind": "function",
+      "name": "account_deletion_cron_authorized",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_secret text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "account_deletion_retention_check",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
       "repairable": false,
@@ -4558,12 +4569,23 @@
     {
       "kind": "function",
       "name": "apply_goods_receipt",
-      "defined_in": "045_purchase_vendor_workflow.sql",
+      "defined_in": "20261020183000_harden_goods_receipt_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "apply_verified_paddle_lifecycle",
+      "defined_in": "20261021003500_paddle_atomic_settlement.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_subscription_id text, p_status text, p_cancel_at_period_end boolean, p_cancelled_at timestamptz, p_next_billing_at timestamptz, p_occurred_at timestamptz"
       ]
     },
     {
@@ -4800,7 +4822,7 @@
     {
       "kind": "function",
       "name": "avenize_create_audit_event",
-      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5134,7 +5156,7 @@
       "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
       ]
@@ -5145,9 +5167,10 @@
       "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "signatures": [
-        "p_business_id uuid"
+        "p_business_id uuid",
+        "p_business_id uuid, p_entity_type text"
       ]
     },
     {
@@ -5599,6 +5622,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_period_start date, p_period_end date"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "confidentiality_posture",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_confidentiality_posture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -6202,6 +6236,17 @@
     },
     {
       "kind": "function",
+      "name": "deactivate_org_unit",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_unit_id uuid, p_unit_type text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "deactivate_staff",
       "defined_in": "20260914172144_security_harden_staff_lifecycle_authority_v1.sql",
       "repairable": false,
@@ -6589,7 +6634,7 @@
     {
       "kind": "function",
       "name": "emit_platform_activity",
-      "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7452,7 +7497,7 @@
     {
       "kind": "function",
       "name": "get_org_chart",
-      "defined_in": "zzzzzzzzzz_reconcile_broken_zero_arg_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_org_context_tolerate_absent_tables.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7536,6 +7581,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_from timestamptz, p_to timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_context",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
       ]
     },
     {
@@ -8401,7 +8468,7 @@
     {
       "kind": "function",
       "name": "log_security_event",
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8579,7 +8646,7 @@
     {
       "kind": "function",
       "name": "my_context",
-      "defined_in": "20260827000000_personal_experience_layer.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_org_context_tolerate_absent_tables.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8930,6 +8997,17 @@
     },
     {
       "kind": "function",
+      "name": "post_goods_receipt",
+      "defined_in": "20261020190000_atomic_goods_receipt_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_po_id uuid, p_staff_id uuid, p_lines jsonb, p_notes text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "pricing_opportunities",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "repairable": false,
@@ -9107,7 +9185,7 @@
     {
       "kind": "function",
       "name": "recalc_po_total",
-      "defined_in": "045_purchase_vendor_workflow.sql",
+      "defined_in": "20261020213000_atomic_purchase_order_save.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9168,6 +9246,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_campaign_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reconcile_invoice_payment",
+      "defined_in": "20261021002500_invoice_payment_constraint_fix.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_invoice_id uuid"
       ]
     },
     {
@@ -9329,6 +9418,17 @@
     },
     {
       "kind": "function",
+      "name": "record_financial_audit",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "record_heartbeat",
       "defined_in": "021_monitoring.sql",
       "repairable": false,
@@ -9352,7 +9452,7 @@
     {
       "kind": "function",
       "name": "record_invoice_payment",
-      "defined_in": "20261003000003_security_redteam_invoice_tenant_guard.sql",
+      "defined_in": "20261021002500_invoice_payment_constraint_fix.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9491,6 +9591,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reject_goods_receipt_mutation",
+      "defined_in": "20261020183000_harden_goods_receipt_integrity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9838,7 +9949,7 @@
     {
       "kind": "function",
       "name": "riverways_assign_account_type",
-      "defined_in": "20260821160000_riverways_account_management.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10212,12 +10323,23 @@
     {
       "kind": "function",
       "name": "sanitize_platform_payload",
-      "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_activity_emitter_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         "p_payload jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sanitize_security_audit_metadata",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_metadata jsonb"
       ]
     },
     {
@@ -10251,6 +10373,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_attachment_id uuid, p_transcript text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "save_draft_purchase_order",
+      "defined_in": "20261020213000_atomic_purchase_order_save.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_staff_id uuid, p_po_id uuid, p_vendor_id uuid, p_expected_date date, p_notes text, p_lines jsonb"
       ]
     },
     {
@@ -10658,6 +10791,28 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "settle_verified_paddle_subscription",
+      "defined_in": "20261021003500_paddle_atomic_settlement.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_transaction_id text, p_price_id text, p_subtotal_cents int8, p_discount_cents int8, p_tax_cents int8, p_total_cents int8, p_paid_at timestamptz, p_subscription_id text, p_customer_id text, p_next_billing_at timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "settle_verified_paystack_payment",
+      "defined_in": "20261021001500_paystack_atomic_settlement.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_reference text, p_requested_amount_cents int8, p_gross_amount_cents int8, p_currency text, p_paid_at timestamptz, p_provider_metadata jsonb"
       ]
     },
     {
@@ -11705,6 +11860,9 @@
     "accept_portal_invitation": [
       "p_token text"
     ],
+    "account_deletion_cron_authorized": [
+      "p_secret text"
+    ],
     "account_deletion_retention_check": [
       "p_request_id uuid"
     ],
@@ -11737,6 +11895,9 @@
     ],
     "apply_goods_receipt": [
       ""
+    ],
+    "apply_verified_paddle_lifecycle": [
+      "p_business_id uuid, p_subscription_id text, p_status text, p_cancel_at_period_end boolean, p_cancelled_at timestamptz, p_next_billing_at timestamptz, p_occurred_at timestamptz"
     ],
     "approval_requests_update": [
       ""
@@ -11896,7 +12057,8 @@
       "p_business_id uuid"
     ],
     "can_export_scoped_data": [
-      "p_business_id uuid"
+      "p_business_id uuid",
+      "p_business_id uuid, p_entity_type text"
     ],
     "can_manage_handoff": [
       "p_business_id uuid, p_from_staff_id uuid, p_to_staff_id uuid"
@@ -12020,6 +12182,9 @@
     ],
     "compute_ebitda": [
       "p_business_id uuid, p_period_start date, p_period_end date"
+    ],
+    "confidentiality_posture": [
+      ""
     ],
     "confirm_plan_payment": [
       "p_reference text"
@@ -12187,6 +12352,9 @@
     ],
     "db_schema_version": [
       ""
+    ],
+    "deactivate_org_unit": [
+      "p_unit_id uuid, p_unit_type text"
     ],
     "deactivate_staff": [
       "p_staff_id uuid, p_reason text"
@@ -12557,6 +12725,12 @@
     ],
     "get_pricing_tiers": [
       ""
+    ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_from timestamptz, p_to timestamptz"
+    ],
+    "get_public_booking_context": [
+      "p_business_slug text"
     ],
     "get_public_profile": [
       "p_business_id uuid"
@@ -12940,6 +13114,9 @@
     "platform_ops": [
       ""
     ],
+    "post_goods_receipt": [
+      "p_po_id uuid, p_staff_id uuid, p_lines jsonb, p_notes text"
+    ],
     "pricing_opportunities": [
       "p_business_id uuid"
     ],
@@ -13006,6 +13183,9 @@
     "reconcile_email_campaign": [
       "p_campaign_id uuid"
     ],
+    "reconcile_invoice_payment": [
+      "p_invoice_id uuid"
+    ],
     "reconcile_staff_offboarding_active_configuration": [
       ""
     ],
@@ -13050,6 +13230,9 @@
     ],
     "record_discovery_referral": [
       "p_business_id uuid, p_source text, p_medium text, p_campaign text, p_content_url text, p_referrer text, p_landing_path text, p_entity_type text, p_entity_id uuid"
+    ],
+    "record_financial_audit": [
+      "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_event_type text, p_before jsonb, p_after jsonb, p_metadata jsonb"
     ],
     "record_heartbeat": [
       "p_heartbeat_id uuid"
@@ -13096,6 +13279,9 @@
     ],
     "register_for_event": [
       "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
+    ],
+    "reject_goods_receipt_mutation": [
+      ""
     ],
     "reject_receipt": [
       "p_receipt_id uuid"
@@ -13296,6 +13482,9 @@
     "sanitize_platform_payload": [
       "p_payload jsonb"
     ],
+    "sanitize_security_audit_metadata": [
+      "p_metadata jsonb"
+    ],
     "save_business_branding": [
       "p_branding jsonb"
     ],
@@ -13304,6 +13493,9 @@
     ],
     "save_capture_transcript": [
       "p_attachment_id uuid, p_transcript text"
+    ],
+    "save_draft_purchase_order": [
+      "p_business_id uuid, p_staff_id uuid, p_po_id uuid, p_vendor_id uuid, p_expected_date date, p_notes text, p_lines jsonb"
     ],
     "save_meeting_action": [
       "p_meeting_id uuid, p_action_text text, p_assignee_id uuid, p_due_date date, p_priority text"
@@ -13415,6 +13607,12 @@
     ],
     "set_updated_at": [
       ""
+    ],
+    "settle_verified_paddle_subscription": [
+      "p_transaction_id text, p_price_id text, p_subtotal_cents int8, p_discount_cents int8, p_tax_cents int8, p_total_cents int8, p_paid_at timestamptz, p_subscription_id text, p_customer_id text, p_next_billing_at timestamptz"
+    ],
+    "settle_verified_paystack_payment": [
+      "p_reference text, p_requested_amount_cents int8, p_gross_amount_cents int8, p_currency text, p_paid_at timestamptz, p_provider_metadata jsonb"
     ],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
@@ -13729,7 +13927,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13820,8 +14017,6 @@
       "forecast_integrity",
       "functional_role_tools",
       "functional_roles",
-      "goods_receipt_lines",
-      "goods_receipts",
       "heartbeats",
       "incidents",
       "invites",
@@ -13905,7 +14100,6 @@
       "property_commissions",
       "property_owners",
       "property_sales",
-      "purchase_order_items",
       "purchase_orders",
       "purchase_requests",
       "quotes",
@@ -14002,6 +14196,8 @@
       "business_value_ledger",
       "can_access_marketplace",
       "can_access_module",
+      "can_export_business_data",
+      "can_export_scoped_data",
       "cancel_subscription",
       "capacity_intelligence",
       "cascade_board_objective",
@@ -14045,6 +14241,7 @@
       "current_business_health",
       "current_metrics",
       "data_quality_findings",
+      "deactivate_org_unit",
       "decide_human_decision",
       "decide_timesheet",
       "decisions_feed",
@@ -14093,6 +14290,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_context",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
@@ -14139,6 +14338,7 @@
       "open_recommendations",
       "owner_intelligence",
       "platform_ops",
+      "post_goods_receipt",
       "pricing_opportunities",
       "process_bottleneck_intelligence",
       "profitability_by_segment",
@@ -14207,6 +14407,7 @@
       "run_system_health_audit",
       "said_vs_used",
       "save_capture_transcript",
+      "save_draft_purchase_order",
       "save_meeting_action",
       "save_meeting_decision",
       "scan_data_quality",

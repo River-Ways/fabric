@@ -47,9 +47,57 @@ CT_INE = re.compile(r"create\s+table\s+if\s+not\s+exists\s+(?:public\.)?(\w+)", 
 
 RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2}
 
+# Single source of truth, shared with validate_convergence_plan.py. Duplicating
+# the list is what let the generator omit the repairs while the validator
+# refused them — the two disagreed and no regenerated plan could ever pass.
+try:
+    from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS
+except ImportError:  # pragma: no cover - script run outside scripts/
+    SECURITY_REPAIR_MIGRATIONS = (
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    )
+
+# Migrations that carry an UPGRADE hazard the contract verifier CANNOT observe.
+#
+# The verifier probes from the client role, so it only sees what anon/authenticated
+# can reach. record_financial_audit is a REVOKE'd internal sink: anon gets 42501
+# whether the function is absent, correct, or carrying a stale parameter name, so
+# it never enters the drift report. But live holds it as
+# `(p_business_id, p_entity_type, p_entity_id, p_action, ...)` while the repo
+# declares `p_event_type`, and `CREATE OR REPLACE FUNCTION` cannot rename a
+# parameter — it raises `cannot change name of input parameter "p_action"` and
+# ABORTS the apply mid-chain. Only an upgrade hits it; a fresh database is clean.
+#
+# Hand-maintained by necessity, not by preference: no client-role probe can see
+# this class. Each entry must state the hazard it addresses, and adding one
+# requires the same review as any other migration.
+UPGRADE_HAZARD_MIGRATIONS: set[str] = {
+    # Live parameter is p_action; repo declares p_event_type. Drops the stale
+    # signature (guarded) before re-creating the canonical one.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+}
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text())
+
+
+def _rel(path: Path) -> str:
+    """Path relative to ROOT, or the path as-is when it lies outside ROOT.
+
+    The report paths are overridable by env var, and the guard tests point them
+    at a temp directory. A bare `relative_to` raises there, so the generator
+    crashed with a traceback and exit 1 — which the "empty plan" guard test
+    happened to read as a pass. Recording the path honestly is both correct and
+    what makes that test exercise the refusal it names.
+    """
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
 
 
 def migration_path(name: str) -> Path:
@@ -194,22 +242,126 @@ def build_plan() -> dict:
                 repair_migrations.add(f.name)
                 break
 
-    # Overload/signature closures: files that resolve a recorded signature drift.
+    # Authorization/overload closures: a file named *closure* that references an
+    # object the plan RESTORES.
+    #
+    # The original rule matched only SIGNATURE_DRIFT, so a closure file that also
+    # installs the dependent policy/guard for a MISSING function was never pulled
+    # in. Measured consequence: the `data_exports` table gate was restored while
+    # the dependent `storage.objects` export policy -- defined in
+    # `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql`, which
+    # references the missing `can_export_business_data` and is not itself a probed
+    # object -- was left in place. The scoped-export journey then failed
+    # `tests/database/30_export_authorization.sql` (exit 3) on a
+    # production-equivalent database. CL-21 ("applying the set closes export
+    # authorization") was therefore not true as written.
+    #
+    # Scope is deliberately narrow: function-shaped items only. Matching table
+    # names produces false positives -- `business_branding` appears in two
+    # unrelated closure files (`zz_rpc_tenant_guards_closure`,
+    # `zz_rpc_role_authorization_closure`), which would add files that do not
+    # restore anything the plan lost.
+    closure_targets = {
+        it["name"] for it in items
+        if it["issue"] == "SIGNATURE_DRIFT"
+        or (it["issue"] == "MISSING_OBJECT" and it["kind"] == "function")
+    }
     closure_migrations: set[str] = set()
-    for it in items:
-        if it["issue"] == "SIGNATURE_DRIFT":
-            for f in MIGRATIONS.glob("*.sql"):
-                if "closure" in f.name and it["name"] in f.read_text(errors="ignore"):
-                    closure_migrations.add(f.name)
+    if closure_targets:
+        for f in MIGRATIONS.glob("*.sql"):
+            if "closure" not in f.name:
+                continue
+            text = f.read_text(errors="ignore")
+            if any(name in text for name in closure_targets):
+                closure_migrations.add(f.name)
+
+    # Table-privilege re-assertion closures.
+    #
+    # A reviewed migration that RESTRICTS table-level client privileges is not
+    # self-sufficient in a partial apply. Migration filenames sort lexically and
+    # '9' sorts after '2', so `998_create_all_missing_tables.sql` line 839
+    # re-grants everything AFTER any dated migration:
+    #
+    #     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+    #       TO authenticated;
+    #
+    # In the full chain that silently reverses the restriction, so the app works
+    # by accident and the boundary is never actually in force. In a partial set
+    # it is the reverse: 998 never runs, the restriction holds, and the app's
+    # real write payloads fail. Measured on `20260914190000_harden_mass_
+    # assignment_column_privileges.sql`: on the drift-recovered database
+    # Organization/Departments create, edit and delete returned
+    # `permission denied for table departments`, and
+    # tests/database/37_departments_duplicate_column_guard.sql failed.
+    #
+    # Rule: for every table a reviewed migration revokes privileges on, pull in
+    # the `*closure*` migrations that ALSO revoke on that table. Those are the
+    # files that re-assert the boundary after 998 and supply the compliant write
+    # path (a guarded lifecycle RPC) the app needs. Derived from the tree, so a
+    # future restriction is covered without editing this list by hand.
+    #
+    # This is NOT the table-name matching CL-26 rejected. That rule compared
+    # bare identifiers and false-positived on `business_branding`, which appears
+    # in `zz_rpc_tenant_guards_closure` / `zz_rpc_role_authorization_closure`
+    # merely because those files re-declare a function that mentions it. This
+    # rule requires an actual `REVOKE ... ON TABLE <name>` statement, so a file
+    # that does not restrict the table's privileges cannot match. Verified: the
+    # derived set contains only the org-unit closure (restricted_tables =
+    # departments, teams, announcements), not the RPC-guard closures.
+    restricted_tables: set[str] = set()
+    for name in set(replayable) | set(repair_migrations):
+        text = (MIGRATIONS / name).read_text(errors="ignore")
+        for m in re.finditer(
+            r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?(?=\s|;|,|$)",
+            text, re.IGNORECASE,
+        ):
+            restricted_tables.add(m.group(1).lower())
+
+    boundary_closure_migrations: set[str] = set()
+    if restricted_tables:
+        for f in MIGRATIONS.glob("*.sql"):
+            if "closure" not in f.name:
+                continue
+            text = f.read_text(errors="ignore")
+            for m in re.finditer(
+                r"REVOKE\s+[^;]*?\bON\s+TABLE\s+(?:public\.)?\"?(\w+)\"?(?=\s|;|,|$)",
+                text, re.IGNORECASE,
+            ):
+                if m.group(1).lower() in restricted_tables:
+                    boundary_closure_migrations.add(f.name)
+                    break
+
+    # Forward repairs close a privilege-escalation, entitlement or
+    # audit-integrity defect. They are invisible to this generator by
+    # construction: `items` is built from what the drift reports observed, and a
+    # repair fixes code the drift never mentioned. Omitting them yields a plan
+    # that is internally consistent, hash-verifiable and missing the security
+    # work, so they are unioned in explicitly rather than derived.
+    forward_repairs = {m for m in SECURITY_REPAIR_MIGRATIONS if (MIGRATIONS / m).exists()}
+
+    # `derived` is what the reports justify; `reviewed` adds the repairs that no
+    # report can justify. The two are tracked separately because the empty-set
+    # refusal below must key on `derived`: unioning the repairs into the set
+    # tested there would make it permanently non-empty and silently mask stale
+    # or placeholder reports.
+    derived = replayable | repair_migrations | closure_migrations
 
     # The reviewed, ordered command: every migration that must be applied and
     # nothing else. Filename order IS dependency order for this chain.
-    reviewed = sorted(replayable | repair_migrations | closure_migrations)
+    # Both mechanisms are needed and neither subsumes the other:
+    #   * forward_repairs / boundary_closure_migrations are invisible to the
+    #     drift reports by construction;
+    #   * UPGRADE_HAZARD_MIGRATIONS are invisible to a client-role probe, which
+    #     cannot see a REVOKE'd internal sink at all.
+    hazards = {f for f in UPGRADE_HAZARD_MIGRATIONS if (MIGRATIONS / f).exists()}
+    reviewed = sorted(
+        derived | forward_repairs | boundary_closure_migrations | hazards
+    )
 
     plan = {
         "generated_from": {
-            "verification_report": str(VERIFY.relative_to(ROOT)),
-            "column_drift_report": str(COLDRIFT.relative_to(ROOT)),
+            "verification_report": _rel(VERIFY),
+            "column_drift_report": _rel(COLDRIFT),
         },
         "summary": {
             "items": len(items),
@@ -219,12 +371,21 @@ def build_plan() -> dict:
             "bounded_replay_migrations": len(replayable),
             "repair_migrations": len(repair_migrations),
             "closure_migrations": len(closure_migrations),
+            "closure_targets": sorted(closure_targets),
+            "boundary_closure_migrations": len(boundary_closure_migrations),
+            "boundary_closure_set": sorted(boundary_closure_migrations),
+            "restricted_tables": sorted(restricted_tables),
             "reviewed_apply_migrations": len(reviewed),
+            "upgrade_hazard_migrations": len(hazards),
+            "upgrade_hazard_set": sorted(hazards),
         },
         "reviewed_apply_set": reviewed,
+        "derived_apply_set": sorted(derived),
+        "forward_repair_set": sorted(forward_repairs),
         "bounded_replay_set": sorted(replayable),
         "repair_migration_set": sorted(repair_migrations),
         "closure_migration_set": sorted(closure_migrations),
+        "boundary_closure_migration_set": sorted(boundary_closure_migrations),
         "targeted_repair_tables": sorted(repair_tables),
         "items": items,
     }
@@ -260,11 +421,13 @@ def main() -> int:
 
     plan = build_plan()
 
-    # Fail closed: an empty plan means "nothing to do", which cannot be
-    # distinguished from "the reports were empty/stale". Overwriting a reviewed
-    # plan with a degenerate one would delete the approved apply set and the
-    # operator would then apply nothing while believing convergence was done.
-    if not plan.get("reviewed_apply_set"):
+    # Fail closed: an empty derived plan means "nothing to do", which cannot be
+    # distinguished from "the reports were empty/stale". Keyed on `derived`, not
+    # `reviewed` — the forward repairs are always in `reviewed`, so testing that
+    # would make this guard permanently unreachable. Overwriting a reviewed plan
+    # with a degenerate one would delete the approved apply set and the operator
+    # would then apply nothing while believing convergence was done.
+    if not plan.get("derived_apply_set"):
         print("REFUSED: derived plan is empty — nothing to converge this run.", file=sys.stderr)
         print(f"Refusing to overwrite {OUT.name}; inspect the reports and plan manually.", file=sys.stderr)
         return 1
@@ -308,7 +471,7 @@ def main() -> int:
         for t in plan["targeted_repair_tables"]:
             print(f"  {t}")
     print()
-    print(f"written: {OUT.relative_to(ROOT)}")
+    print(f"written: {_rel(OUT)}")
     return 0
 
 

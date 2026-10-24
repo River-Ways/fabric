@@ -286,3 +286,15 @@ jobs:
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+
+  convergence-plan-guards:
+    # These scripts were referenced in this workflow's path filters but no job
+    # ever ran them, so the fail-closed convergence path was never exercised in
+    # CI. The guards build disposable fixtures (no database, no network) and
+    # assert every failure mode exits nonzero — including a plan that is
+    # internally consistent but omits the security-critical repair migrations.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify the convergence apply path fails closed
+        run: bash scripts/test_convergence_guards.sh

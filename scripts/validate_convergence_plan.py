@@ -34,6 +34,8 @@ Exit codes (all nonzero except the two success paths):
   8  a migration's sha256 does not match the approved hash
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
+ 12  plan or approval summary count does not equal the reviewed set
+ 13  the generated apply-set runbook is stale relative to the plan
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -56,6 +58,55 @@ PLAN = Path(os.environ.get("PLAN_FILE", str(ROOT / "supabase" / "contract" / "co
 APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json")))
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
+
+# Forward repair migrations that close a privilege-escalation, entitlement or
+# audit-integrity defect. The plan generator builds `reviewed_apply_set` purely
+# from production drift reports, so it cannot see a repair that fixes code the
+# drift never mentions — it will happily return a set that is internally
+# consistent, hash-verified, and missing the security work. A plan that omits
+# any of these must not be treated as an approved apply set.
+SECURITY_REPAIR_MIGRATIONS = (
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    # Cross-tenant read/write leak on the public booking surface: 043 shipped
+    # `services_business_select USING (... OR is_active = TRUE)` and
+    # `appointments_public_select_by_ref USING (booking_reference IS NOT NULL)`,
+    # predicates that hold for EVERY role. Measured on a fresh replay: anon reads
+    # 2 services and 2 appointments across 2 tenants, other customers' notes
+    # included. Drift reports cannot see it (the tables exist and are healthy),
+    # so like the four above it must be unioned in explicitly.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    # Account-deletion scheduler auth repair + its RPC closure. Same class:
+    # a privilege repair the drift probe cannot observe.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql",
+    "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    # Bootstrap + lockdown for `security_audit_log`, which production does not
+    # have even though `log_security_event` (and `record_auth_failure`) exist and
+    # write to it. Confirmed by direct read-only inspection and an independent
+    # REST probe: GET /rest/v1/security_audit_log -> 404 while GET /rest/v1/staff
+    # -> 401. The table has three creators in the chain and none is in this set,
+    # so without this file the set cannot create it.
+    #
+    # Load-bearing, not cosmetic: `zzzc_my_security_events.sql` (also in this
+    # set) declares a SQL-language function reading the table, and Postgres
+    # validates a SQL body at CREATE time. Measured on postgres:17 with the
+    # production shape: without this file that migration aborts with
+    # `relation "public.security_audit_log" does not exist`; with it the whole
+    # set applies 30/30. The table and its REVOKE ship together because a
+    # freshly created table is otherwise reachable by any authenticated user via
+    # migration 998's blanket grant, and this table holds pre-auth failed-login
+    # addresses.
+    "zzzb_security_audit_log_bootstrap.sql",
+    # Live production log_security_event is authenticated-only and throws
+    # 'Authentication required' for unauthenticated users. Merely adding its
+    # missing storage table does not repair pre-auth failed-login telemetry.
+    # This existing hardening migration restricts anon to login_failed with
+    # success=false and no user/business ID, sanitizes metadata, and grants
+    # narrowly scoped EXECUTE to anon. Never grant anon to the stale writer.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
+)
 
 
 def _rel(path: Path) -> str:
@@ -182,6 +233,24 @@ def main() -> int:
         if not isinstance(approved_set, list) or any(not isinstance(x, str) for x in approved_set):
             raise Fail(6, "approved snapshot has no valid `reviewed_apply_set`")
 
+        # A checksum-approved list is not trustworthy if either document's
+        # own displayed count describes a different package. Historical test
+        # fixtures without a summary remain supported; any supplied summary
+        # MUST agree with the actual list (never accept a stale count).
+        for label, document in (("plan", plan), ("approved snapshot", approved)):
+            if "summary" in document:
+                summary = document["summary"]
+                if not isinstance(summary, dict):
+                    raise Fail(12, f"{label} summary must be an object")
+                reported = summary.get("reviewed_apply_migrations")
+                if type(reported) is not int or reported != len(set_):
+                    raise Fail(
+                        12,
+                        f"{label} summary.reviewed_apply_migrations={reported!r} "
+                        f"but reviewed_apply_set has {len(set_)} entries. "
+                        "Rebuild, review and reapprove the package; do not apply.",
+                    )
+
         if set_ != approved_set:
             added = [x for x in set_ if x not in approved_set]
             removed = [x for x in approved_set if x not in set_]
@@ -207,6 +276,41 @@ def main() -> int:
             if got != want:
                 raise Fail(8, f"sha256 mismatch for {m}: approved {want[:12]}… got {got[:12]}… "
                               "— the file changed after review")
+
+        missing_repairs = [m for m in SECURITY_REPAIR_MIGRATIONS if m not in set_]
+        if missing_repairs:
+            raise Fail(
+                11,
+                "reviewed set omits security-critical repair migration(s): "
+                f"{missing_repairs}. The plan is stale — it was generated before "
+                "those repairs existed. Regenerate it against an approved source "
+                "state, re-review, and re-approve before applying.",
+            )
+
+        # The apply-set runbook is a generated document. A generated document
+        # without a generator drifts into a hand-maintained one wearing a
+        # generated label -- which is how it came to describe a 23-migration set
+        # while the plan held 31, omitting the entire pre-ads security package.
+        # An operator following it would have applied 8 fewer migrations than
+        # were reviewed and approved. Checked here so the plan is never applied
+        # against a runbook that describes a different set.
+        runbook = ROOT / "docs" / "operations" / "CONVERGENCE_APPLY_SET_RUNBOOK.md"
+        gen = ROOT / "scripts" / "generate_apply_set_runbook.py"
+        if gen.exists() and runbook.exists():
+            import subprocess
+
+            proc = subprocess.run(
+                [sys.executable, str(gen), "--check"],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                raise Fail(
+                    13,
+                    "the generated apply-set runbook is stale relative to the plan "
+                    f"({proc.stderr.strip() or proc.stdout.strip()}). "
+                    "Run: python3 scripts/generate_apply_set_runbook.py",
+                )
 
         if not args.quiet:
             for m in set_:
