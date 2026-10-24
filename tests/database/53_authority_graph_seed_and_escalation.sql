@@ -25,6 +25,7 @@ DECLARE
   v_worker_staff uuid;
   v_ts uuid := gen_random_uuid();
   v_found int;
+  v_actions int;
   v_verdict RECORD;
   v_owner_email text;
   v_worker_email text;
@@ -217,8 +218,35 @@ BEGIN
       format('13. only %s/5 time RPCs remain executable by authenticated', v_found));
   END IF;
 
+  -- 14. PUBLIC is revoked too. Functions are granted EXECUTE to PUBLIC by
+  --     default and anon INHERITS it, so a REVOKE naming only anon leaves
+  --     has_function_privilege('anon', ...) = true. Without this check the
+  --     anon assertion above can pass while PUBLIC still exposes the function.
+  SELECT count(*) INTO v_found
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname IN ('start_time_tracking','stop_time_tracking','get_active_time_entry',
+                      'request_time_off','approve_time_off')
+    AND has_function_privilege('public', p.oid, 'EXECUTE');
+  IF v_found <> 0 THEN
+    v_failures := array_append(v_failures,
+      format('14. %s time RPC(s) still executable by PUBLIC', v_found));
+  END IF;
+
+  -- 15. The recorded action value is one the CHECK constraint accepts. The RPC
+  --     receives 'approved'/'rejected' but approval_actions only allows
+  --     approve/reject, so the mapping is load-bearing -- a wrong map would
+  --     abort the decision instead of recording it.
+  SELECT count(*) INTO v_found FROM public.approval_actions
+  WHERE action IN ('approve','reject','request_info','delegate','escalate');
+  SELECT count(*) INTO v_actions FROM public.approval_actions;
+  IF v_actions > 0 AND v_found <> v_actions THEN
+    v_failures := array_append(v_failures,
+      format('15. %s approval_actions row(s) carry an action outside the CHECK vocabulary', v_actions - v_found));
+  END IF;
+
   IF array_length(v_failures, 1) IS NULL THEN
-    RAISE NOTICE 'ALL CHECKS PASSED (13/13)';
+    RAISE NOTICE 'ALL CHECKS PASSED (15/15)';
   ELSE
     RAISE NOTICE 'FAILURES: %', array_to_string(v_failures, ' | ');
     RAISE EXCEPTION 'suite53 failed: % issue(s)', array_length(v_failures, 1);
