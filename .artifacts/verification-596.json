@@ -43,17 +43,67 @@
     "req6_keep_ads_gate_NO_GO": "SOURCE-CONFIRMED (no certification declared)"
   },
   "commands": [
-    {"cmd": "python3 tests/test_convergence_set_table_self_sufficiency.py", "cwd": "base a363287", "exit": 0, "result": "Ran 6 tests OK"},
-    {"cmd": "bash scripts/test_convergence_guards.sh", "cwd": "base a363287", "exit": 0, "result": "guards passed: 40 | failed: 0"},
-    {"cmd": "python3 tests/test_audit_storage_convergence_guard.py", "cwd": "PR599 9fc9a46", "exit": 0, "result": "Ran 3 tests OK"},
-    {"cmd": "bash scripts/test_convergence_guards.sh", "cwd": "PR599 9fc9a46", "exit": 0, "result": "guards passed: 33 | failed: 0"},
-    {"cmd": "mutation: remove audit migration from SECURITY_REPAIR_MIGRATIONS then run guard tests", "exit": 1, "result": "FAILED (failures=1, errors=1) -> guard is NON-VACUOUS"}
+    {
+      "cmd": "python3 tests/test_convergence_set_table_self_sufficiency.py",
+      "cwd": "base a363287",
+      "exit": 0,
+      "result": "Ran 6 tests OK"
+    },
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "cwd": "base a363287",
+      "exit": 0,
+      "result": "guards passed: 40 | failed: 0"
+    },
+    {
+      "cmd": "python3 tests/test_audit_storage_convergence_guard.py",
+      "cwd": "PR599 9fc9a46",
+      "exit": 0,
+      "result": "Ran 3 tests OK"
+    },
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "cwd": "PR599 9fc9a46",
+      "exit": 0,
+      "result": "guards passed: 33 | failed: 0"
+    },
+    {
+      "cmd": "mutation: remove audit migration from SECURITY_REPAIR_MIGRATIONS then run guard tests",
+      "exit": 1,
+      "result": "FAILED (failures=1, errors=1) -> guard is NON-VACUOUS"
+    }
   ],
-  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0"},
+  "tool_versions": {
+    "python3": "3.13.15",
+    "node": "v24.21.0"
+  },
   "not_verified": [
     "Live production metadata probe (requires authorization) - UNRESOLVED",
     "Disposable-Postgres production-shaped drop/recreate rehearsal - BLOCKED, no database in sandbox",
     "Whether the base branch will be merged to main by a human - outside agent authority"
   ],
-  "recommendation": "Close PR #599 as superseded by zzzb_security_audit_log_bootstrap.sql already landed on reconcile/pre-ads-final-certification. Human action required (agent may not merge or close)."
+  "recommendation": "Close PR #599 as superseded by zzzb_security_audit_log_bootstrap.sql already landed on reconcile/pre-ads-final-certification. Human action required (agent may not merge or close).",
+  "pr599_comment_url": "https://github.com/akinsify00511-cpu/fabric/pull/599#issuecomment-6388775353",
+  "followup_verifications": {
+    "PR625_issue622": {
+      "head": "0af7051fdbb0",
+      "base": "reconcile/pre-ads-final-certification",
+      "draft": true,
+      "mergeable": true,
+      "what": "widen schema-drift.yml pull_request.branches to release/pre-ads-combined + reconcile/pre-ads-final-certification",
+      "evidence": [
+        {
+          "cmd": "python3 tests/test_schema_drift_trigger_covers_release_branches.py",
+          "exit": 0,
+          "result": "Ran 6 tests OK"
+        },
+        {
+          "cmd": "mutation: revert branches to [main]; rerun test",
+          "exit": 1,
+          "result": "FAILED as required -> non-vacuous"
+        }
+      ],
+      "verdict": "TEST-CONFIRMED, complete for #622"
+    }
+  }
 }
