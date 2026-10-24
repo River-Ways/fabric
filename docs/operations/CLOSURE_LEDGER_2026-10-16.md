@@ -2635,3 +2635,57 @@ this, which is how it was found (`edge_functions_preflight_failed:
 3. **CL-33** - Actions runner allocation (account-level).
 
 Full detail: `docs/operations/PRODUCTION_RECONCILIATION_PROBE_2026-10-22.md`.
+
+## Update 2026-10-24 (later) - CL-53: the repair was in the chain but NOT in the apply set
+
+The CL-53 fix (`zzz..._internal_caller_guard_restoration.sql`) sorts **last** in
+the migration chain, so a fresh replay converges. That is necessary but **not
+sufficient**: production is not a fresh replay, it is a **reviewed apply set**,
+and the repair was absent from it.
+
+**Measured.** `supabase/contract/convergence_plan.approved.json`
+`reviewed_apply_set` held **31** migrations. The file that **creates** the defect
+- `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` - is at index
+**19** of that set. The repair was in **no** plan set (`reviewed`, `derived`,
+`repair`, `forward_repair`, `closure`, `bounded_replay`, `boundary_closure`).
+Consequence: applying the approved set **installs the defect the set is meant to
+close** - the graph is left unreachable from the event bus and the Paddle
+webhook cannot settle, on the very database the set is converging.
+
+**Root cause (the same class the file already documents).** The plan generator
+derives `reviewed_apply_set` purely from **drift reports**. This defect is
+invisible to every drift report: each function exists and is healthy; the defect
+is only observable by **calling** the function from a JWT-less session. The
+repository already has the mechanism for exactly this class -
+`SECURITY_REPAIR_MIGRATIONS` in `scripts/validate_convergence_plan.py`, whose own
+comment states the generator "will happily return a set that is internally
+consistent, hash-verified, and missing the security work". The repair had simply
+never been registered there.
+
+**Fix.** Registered the repair in `SECURITY_REPAIR_MIGRATIONS` (+ the mirrored
+fallback tuple in `plan_migration_convergence.py`), regenerated the plan from a
+**live read-only probe**, reviewed the diff, re-approved the snapshot, and
+regenerated the apply-set runbook. `reviewed_apply_set`: **31 -> 32**; the repair
+is now index **31**, i.e. **after** the injector at index **19**.
+
+**Verified.**
+- `validate_convergence_plan.py` **rc=0** (it correctly refused at rc=12 while
+  the approval snapshot said 31 and the set held 32 - the fail-closed guard
+  working, not an obstacle).
+- `check_convergence_order_dependencies.py` **rc=0**.
+- Live read-only probe: **529 ok / 18 missing / 1 drift** (target
+  `kgsgqvatyleetyquffya`); regenerated plan reports `missing_objects: 18`.
+- Fresh 495-migration chain: exactly **2** unconditional guards survive, both
+  the documented load-bearing ones (`diagnose_business`, `is_approval_required`)
+  - both `anon`-callable with no authorization signal of their own, which is the
+  safety rule's "keep" branch. The other 109 convertible functions were rewritten.
+- **Negative control re-run at the pushed SHA `48edfbf0`**: pre-fix guard
+  reinstalled -> `db:16` fails `ERROR: Authentication required` (exit 3); repair
+  -> PASS. Discriminating, not coincidental.
+- Full local CI at the pushed SHA: **30 PASS / 0 FAIL**; DB suites **62 passed /
+  0 failed / 4 skipped** (`16_cross_module_journeys` ok, `42_paddle_atomic_settlement` ok).
+
+**Status: IMPLEMENTED + TESTED (local), pushed to `release/pre-ads-combined`,
+NOT DEPLOYED** - production writes prohibited under the active freeze. The 42
+CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
+

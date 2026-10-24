@@ -106,6 +106,25 @@ SECURITY_REPAIR_MIGRATIONS = (
     # success=false and no user/business ID, sanitizes metadata, and grants
     # narrowly scoped EXECUTE to anon. Never grant anon to the stale writer.
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
+    # Restores internal-caller reachability for the RPCs that the tenant-guard
+    # injectors over-guarded. `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+    # IS in this set, and it injects an UNCONDITIONAL
+    # `PERFORM public.assert_business_access(p_business_id)` as the first
+    # statement of every SECURITY DEFINER plpgsql function taking
+    # `p_business_id`. That helper resolves the caller through `auth.uid()`, so
+    # for a trigger, pg_cron job, service-role edge function or webhook (no JWT)
+    # the injected guard RAISES before the body runs — the function's own,
+    # usually more precise, membership guard is never reached.
+    #
+    # Drift reports cannot see this: every function exists and is healthy, and
+    # the defect is only observable by CALLING the function from a JWT-less
+    # session. Measured on a fresh 495-migration chain: 111 functions were
+    # injected, 101 of which already carried their own guard. Reproduced
+    # consequences include `link_entities` (the relationship graph becomes
+    # unreachable from the event bus) and `apply_verified_paddle_lifecycle`
+    # (a Paddle lifecycle webhook can never settle). Applying this set WITHOUT
+    # this file therefore INSTALLS the defect the set is meant to close.
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql",
 )
 
 

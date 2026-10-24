@@ -9,7 +9,7 @@ described a 23-migration set while the plan held 31.
 
 ## What this set is
 
-31 migrations that close the measured drift:
+32 migrations that close the measured drift:
 18 missing objects, 1 signature drift,
 6 tables with drifted columns. Grouped by why each is in the set:
 
@@ -66,6 +66,7 @@ python3 scripts/verify_production_contract.py --include-backend
 | 29 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql` | — |
 | 30 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql` | bounded replay |
 | 31 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql` | closure, bounded replay |
+| 32 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql` | — |
 
 ## Preconditions (verify before applying — all read-only)
 
@@ -80,7 +81,7 @@ python3 scripts/verify_production_contract.py --include-backend
 
 ## Destructive-DDL audit (measured by this generator)
 
-Every one of the 31 files was scanned for `DROP TABLE`, `DROP COLUMN`,
+Every one of the 32 files was scanned for `DROP TABLE`, `DROP COLUMN`,
 `TRUNCATE`, `DROP FUNCTION`, `DROP POLICY`, `DROP CONSTRAINT`, `DELETE FROM`.
 
 - **`DROP TABLE`: 0. `DROP COLUMN`: 0. `TRUNCATE`: 10.** No file destroys a table
@@ -91,7 +92,7 @@ Every one of the 31 files was scanned for `DROP TABLE`, `DROP COLUMN`,
   definition is in the same file.
 - `DROP POLICY` / `DROP CONSTRAINT` appear in 10 file(s), always immediately
   followed by the re-add. Policy/constraint recreation does not touch row data.
-- `DELETE FROM` appears in 4 file(s) (8, 18, 27, 28). Each is
+- `DELETE FROM` appears in 5 file(s) (8, 18, 27, 28, 32). Each is
   inside a `DO $verify$` self-test that deletes only its own fixture, or removes
   rows for the single entity its own replace-on-save RPC owns. None deletes
   unrelated business data.
@@ -107,8 +108,8 @@ bash scripts/rehearse_convergence_upgrade.sh
 
 | Property | Method | Result |
 | --- | --- | --- |
-| Set size | `len(reviewed_apply_set)` | **31** |
-| Approval parity | `summary.reviewed_apply_migrations` | **31** |
+| Set size | `len(reviewed_apply_set)` | **32** |
+| Approval parity | `summary.reviewed_apply_migrations` | **32** |
 | No data-destructive DDL | scan for DROP TABLE / DROP COLUMN / TRUNCATE | **10 occurrences** |
 | Applies clean | each file in order, `ON_ERROR_STOP=1`, fresh PG17 | *run the rehearsal* |
 | Idempotent | the same set applied a **second** time | *run the rehearsal* |

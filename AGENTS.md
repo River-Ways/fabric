@@ -7923,3 +7923,87 @@ discipline the CL-53 row demands of every closure.
 `git ls-remote` fails with "Invalid username or token". Commits are safe locally
 on `release/pre-ads-combined` (0 behind `origin/main`). The smallest unblock is
 a refreshed GitHub token; nothing else is required.
+
+
+
+## Session (2026-10-24, continued): the repair was in the chain but not in the apply set
+
+Pushed `76d4b76a` on `release/pre-ads-combined` (PR #610). The push succeeded
+this time — the earlier `401 Bad credentials` cleared; the token is valid again.
+
+**The finding.** The CL-53 guard-restoration migration sorts **last** in the
+chain, so a fresh replay converges. That is necessary but **not sufficient**:
+production is not a fresh replay, it is a **reviewed apply set**, and the repair
+was absent from it. `convergence_plan.approved.json`'s `reviewed_apply_set` held
+**31** migrations and the file that **creates** the defect
+(`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`) is at index
+**19** of that set. So applying the approved set **installs the defect it is
+meant to close** — the graph stays unreachable from the event bus and the Paddle
+webhook cannot settle, on the very database being converged.
+
+**Root cause is the class the repo already documents.** The plan generator
+derives `reviewed_apply_set` from **drift reports only**. This defect is
+invisible to drift: every function exists and is healthy; it is observable only
+by **calling** the function from a JWT-less session. `validate_convergence_plan.py`
+already carries `SECURITY_REPAIR_MIGRATIONS` for exactly this class — its own
+comment says the generator "will happily return a set that is internally
+consistent, hash-verified, and missing the security work". The repair had simply
+never been registered there.
+
+**LESSON: "sorts last in the chain" is not the same as "is in the apply set".**
+A forward-only repair migration converges fresh replays, but production applies a
+*reviewed subset*. When you add a repair whose defect is invisible to drift
+reports, registering it in `SECURITY_REPAIR_MIGRATIONS` is part of the fix — and
+the planner's mirrored fallback tuple must be kept in sync, or the registration
+is lost the moment the import path changes.
+
+**Fix.** Registered the repair in `SECURITY_REPAIR_MIGRATIONS` (+ the mirrored
+fallback tuple in `plan_migration_convergence.py`), regenerated the plan from a
+**live read-only probe**, reviewed the diff, re-approved the snapshot, and
+regenerated the apply-set runbook. `reviewed_apply_set`: **31 → 32**; the repair
+is now index **31**, i.e. after the injector at **19**.
+
+**Verified.**
+- `validate_convergence_plan.py` **rc=0**. It correctly refused at **rc=12**
+  while the approval snapshot said 31 and the set held 32 — the fail-closed guard
+  working, not an obstacle. Do not "fix" that by editing the snapshot by hand;
+  re-approve.
+- `check_convergence_order_dependencies.py` **rc=0**.
+- Live read-only probe (self-calibrated publishable key from the deployed
+  bundle): **529 ok / 18 missing / 1 drift**; regenerated plan reports
+  `missing_objects: 18`.
+- Fresh 495-migration chain: exactly **2** unconditional guards survive, both the
+  documented load-bearing ones (`diagnose_business`, `is_approval_required`) —
+  both `anon`-callable with no authorization signal of their own, which is the
+  safety rule's "keep" branch. The other 109 convertible functions were rewritten.
+- **Negative control re-run at the pushed SHA `48edfbf0`**: pre-fix guard
+  reinstalled → `db:16` fails `ERROR: Authentication required` (exit 3); repair
+  → PASS.
+- Full local CI at `76d4b76a`: **30 PASS / 0 FAIL / 0 BLOCKED**; DB suites
+  **62 passed / 0 failed / 4 skipped**.
+- Artifacts deterministic: regenerate → `git status` empty.
+
+**Read-only production gate** (`verify-production.sh`, no writes — freeze-safe):
+**43 passed / 2 failed / 1 not confirmable**, `NOT READY`.
+- `Database/RPC` FAIL — the standing contract gap (18 absent objects + 1
+  signature drift); cleared by the apply set once authorised.
+- `Database columns` FAIL/not-confirmable — **correct behaviour, not a defect**:
+  the probe needs `SUPABASE_SERVICE_ROLE_KEY`. Confirmed by direct probe — the
+  publishable key gets `42501` on `business_branding`, `comments` and
+  `cost_centers`, so RLS genuinely denies it. The tool reports *inconclusive*
+  rather than a false PASS, which is the design working.
+
+**Freeze discipline.** `verify-production.sh` performs **no** writes (grep-verified
+against `auth/v1/admin/users`, `create_business_and_owner`, `createCheckout`,
+`grant_type=password`). `e2e-production.sh` **does** write — it creates auth
+users, businesses and checkouts — so it was **not** run under the active freeze.
+That is the missing leg of "payment and authentication proof": a real
+signup → sign-in → checkout → entitlement round trip cannot be demonstrated
+read-only.
+
+**CI on the new SHA:** every job fails `runner=""`, `steps=0` — the documented
+account-level runner outage, not a code signal.
+
+**Status:** IMPLEMENTED + TESTED + PUSHED, **NOT DEPLOYED** (freeze). Advertising
+**NO-GO**.
+
