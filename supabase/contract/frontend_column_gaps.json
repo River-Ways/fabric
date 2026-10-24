@@ -1,0 +1,495 @@
+{
+  "activity_timeline.activity_type": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "activity_timeline.content": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "activity_timeline.entity_id": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "activity_timeline.entity_type": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "activity_timeline.title": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "activity_timeline.user_id": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "activity_timeline.user_name": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "announcement_views.dismissed": {
+    "write": [
+      "src/pages/Announcements.tsx"
+    ]
+  },
+  "announcement_views.dismissed_at": {
+    "write": [
+      "src/pages/Announcements.tsx"
+    ]
+  },
+  "approval_actions.action": {
+    "write": [
+      "src/pages/Approvals.tsx"
+    ]
+  },
+  "approval_actions.approval_id": {
+    "write": [
+      "src/pages/Approvals.tsx"
+    ]
+  },
+  "approval_actions.approver_id": {
+    "write": [
+      "src/pages/Approvals.tsx"
+    ]
+  },
+  "approval_actions.comment": {
+    "write": [
+      "src/pages/Approvals.tsx"
+    ]
+  },
+  "approval_actions.step": {
+    "write": [
+      "src/pages/Approvals.tsx"
+    ]
+  },
+  "approval_requests.entity_type": {
+    "write": [
+      "src/lib/approvalWorkflow.ts"
+    ]
+  },
+  "approval_requests.rule_id": {
+    "filter": [
+      "src/lib/approvalWorkflow.ts"
+    ],
+    "write": [
+      "src/lib/approvalWorkflow.ts"
+    ]
+  },
+  "assets.purchase_cost": {
+    "write": [
+      "src/pages/AssetManagement.tsx"
+    ]
+  },
+  "assets.status": {
+    "write": [
+      "src/pages/AssetManagement.tsx"
+    ]
+  },
+  "budgets.fiscal_year": {
+    "filter": [
+      "src/pages/Budgets.tsx"
+    ]
+  },
+  "budgets.status": {
+    "write": [
+      "src/pages/Budgets.tsx"
+    ]
+  },
+  "business_branding.address": {
+    "select": [
+      "src/lib/PDFGenerator.ts"
+    ]
+  },
+  "business_branding.custom_name": {
+    "select": [
+      "src/lib/PDFGenerator.ts"
+    ]
+  },
+  "business_branding.custom_tagline": {
+    "select": [
+      "src/lib/PDFGenerator.ts"
+    ]
+  },
+  "business_branding.email": {
+    "select": [
+      "src/lib/PDFGenerator.ts"
+    ]
+  },
+  "business_branding.phone": {
+    "select": [
+      "src/lib/PDFGenerator.ts"
+    ]
+  },
+  "business_branding.website": {
+    "select": [
+      "src/lib/PDFGenerator.ts"
+    ]
+  },
+  "comments.content": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.depth": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.entity_id": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.entity_type": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.is_edited": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.mentions": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.parent_id": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.reactions": {
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "comments.user_id": {
+    "filter": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ],
+    "write": [
+      "src/pages/CommentsAndTimeline.tsx"
+    ]
+  },
+  "company_documents.description": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "company_documents.file_size": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "company_documents.mime_type": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "company_documents.version": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "compliance_items.reviewed_at": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "cost_centers.code": {
+    "select": [
+      "src/pages/Budgets.tsx"
+    ]
+  },
+  "cost_centers.is_active": {
+    "filter": [
+      "src/pages/Budgets.tsx"
+    ]
+  },
+  "cost_centers.name": {
+    "select": [
+      "src/pages/Budgets.tsx"
+    ]
+  },
+  "demand_activity.action": {
+    "select": [
+      "src/lib/demand.ts"
+    ]
+  },
+  "demand_activity.details": {
+    "select": [
+      "src/lib/demand.ts"
+    ]
+  },
+  "demand_activity.entity_id": {
+    "select": [
+      "src/lib/demand.ts"
+    ]
+  },
+  "demand_activity.entity_type": {
+    "select": [
+      "src/lib/demand.ts"
+    ]
+  },
+  "demand_activity.lead_id": {
+    "filter": [
+      "src/lib/demand.ts"
+    ]
+  },
+  "expense_claims.category_id": {
+    "write": [
+      "src/pages/ExpenseClaims.tsx"
+    ]
+  },
+  "expense_claims.currency": {
+    "write": [
+      "src/pages/ExpenseClaims.tsx"
+    ]
+  },
+  "expense_claims.receipt_urls": {
+    "write": [
+      "src/pages/ExpenseClaims.tsx"
+    ]
+  },
+  "expense_claims.reimbursed_at": {
+    "write": [
+      "src/pages/ExpenseClaims.tsx"
+    ]
+  },
+  "expense_claims.reimbursed_by": {
+    "write": [
+      "src/pages/ExpenseClaims.tsx"
+    ]
+  },
+  "issues.reported_by": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "job_postings.created_by": {
+    "write": [
+      "src/pages/Recruitment.tsx"
+    ]
+  },
+  "leads.contacted_at": {
+    "write": [
+      "src/lib/crm.ts",
+      "src/pages/Leads.tsx"
+    ]
+  },
+  "leads.converted_at": {
+    "write": [
+      "src/lib/crm.ts"
+    ]
+  },
+  "leave_requests.approved_at": {
+    "write": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_requests.approved_by": {
+    "write": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_requests.half_day": {
+    "write": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_requests.half_day_period": {
+    "write": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_requests.rejection_reason": {
+    "write": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_requests.total_days": {
+    "write": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_types.is_active": {
+    "filter": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "leave_types.sort_order": {
+    "filter": [
+      "src/pages/LeaveManagement.tsx"
+    ]
+  },
+  "meeting_captures.deleted_at": {
+    "filter": [
+      "src/lib/businessOS.ts"
+    ]
+  },
+  "notification_preferences.updated_at": {
+    "write": [
+      "src/pages/Notifications.tsx"
+    ]
+  },
+  "notifications.body": {
+    "write": [
+      "src/pages/Meetings.tsx"
+    ]
+  },
+  "process_workflows.steps": {
+    "write": [
+      "src/pages/Operations.tsx"
+    ]
+  },
+  "recruitment_stages.stage_order": {
+    "filter": [
+      "src/pages/Recruitment.tsx"
+    ]
+  },
+  "reporting_channels.auto_generate": {
+    "write": [
+      "src/pages/Organogram.tsx"
+    ]
+  },
+  "reporting_channels.channel_type": {
+    "write": [
+      "src/pages/Organogram.tsx"
+    ]
+  },
+  "reporting_channels.description": {
+    "write": [
+      "src/pages/Organogram.tsx"
+    ]
+  },
+  "reporting_channels.frequency": {
+    "write": [
+      "src/pages/Organogram.tsx"
+    ]
+  },
+  "reporting_channels.is_active": {
+    "filter": [
+      "src/pages/Organogram.tsx"
+    ],
+    "write": [
+      "src/pages/Organogram.tsx"
+    ]
+  },
+  "reporting_channels.name": {
+    "write": [
+      "src/pages/Organogram.tsx"
+    ]
+  },
+  "resource_bookings.title": {
+    "write": [
+      "src/pages/ResourceBooking.tsx"
+    ]
+  },
+  "self_audit_findings.due_date": {
+    "select": [
+      "src/pages/SelfAudit.tsx"
+    ]
+  },
+  "self_audit_findings.owner_id": {
+    "select": [
+      "src/pages/SelfAudit.tsx"
+    ]
+  },
+  "self_audit_findings.status": {
+    "select": [
+      "src/pages/SelfAudit.tsx"
+    ]
+  },
+  "staff_benefits.staff_id": {
+    "filter": [
+      "src/pages/HumanResources.tsx"
+    ]
+  },
+  "staff_contracts.business_id": {
+    "filter": [
+      "src/pages/HumanResources.tsx"
+    ]
+  },
+  "teams.code": {
+    "write": [
+      "src/pages/Departments.tsx"
+    ]
+  },
+  "teams.description": {
+    "write": [
+      "src/pages/Departments.tsx"
+    ]
+  },
+  "tickets.created_by": {
+    "write": [
+      "src/pages/SelfAudit.tsx"
+    ]
+  },
+  "user_achievements.achievement_id": {
+    "write": [
+      "src/lib/GamificationContext.tsx"
+    ]
+  },
+  "user_learning.last_learning_at": {
+    "write": [
+      "src/lib/eventTracker.ts"
+    ]
+  },
+  "user_learning.negative_signals": {
+    "write": [
+      "src/lib/eventTracker.ts"
+    ]
+  },
+  "user_learning.positive_signals": {
+    "write": [
+      "src/lib/eventTracker.ts"
+    ]
+  },
+  "user_learning.top_features": {
+    "write": [
+      "src/lib/eventTracker.ts"
+    ]
+  },
+  "user_xp.longest_streak": {
+    "write": [
+      "src/lib/GamificationContext.tsx"
+    ]
+  },
+  "user_xp.streak_days": {
+    "write": [
+      "src/lib/GamificationContext.tsx"
+    ]
+  },
+  "user_xp.xp_total": {
+    "write": [
+      "src/lib/GamificationContext.tsx"
+    ]
+  }
+}
