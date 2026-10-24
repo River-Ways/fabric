@@ -8,8 +8,25 @@ on:
   # job runs, so the first signal is a red main rather than a blocked PR. Every
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
+  #
+  # The pre-ads certification branches are listed because they are the branches
+  # this work actually integrates through, and they are NOT ancestors of main:
+  #   fix/*  -> release/pre-ads-combined -> reconcile/pre-ads-final-certification -> main
+  # With `branches: [main]` alone, no job in this workflow ran on a PR based on
+  # either branch, so the convergence provenance gate was green by absence
+  # (issue #622: PR #617 showed zero check runs while carrying the P0 fix).
+  # List a branch here only while it is an active certification target; remove
+  # it once it has merged, so the workflow does not run where it gates nothing.
+  #
+  # This list must be committed on each branch it names. For `pull_request`
+  # events GitHub reads the trigger from the BASE branch's copy of this file,
+  # so widening it only on main would not make it run on a PR targeting
+  # release/pre-ads-combined.
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - release/pre-ads-combined
+      - reconcile/pre-ads-final-certification
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
