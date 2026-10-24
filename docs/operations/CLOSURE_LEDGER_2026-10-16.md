@@ -3051,3 +3051,57 @@ or it reports a partial list as the whole.
 56 tests OK (was 51) · guards 46/0 · controls 8/8 · reproducible exit 0 ·
 validate rc=0 · YAML valid, 9 jobs · approved set **IDENTICAL** to base ·
 negative control fails. Not merged; production frozen; **ads NO-GO**.
+
+### Rehearsal executed on PostgreSQL 17.11 (production is 17.x) — REHEARSAL PASS
+
+Ran the credential-free convergence rehearsal end to end. Local evidence only;
+production remains frozen and unmodified.
+
+**Why the version matters:** production reports PostgreSQL **17.x**; every
+rehearsal in the ledger before now ran on the `postgres:15` image, so the
+upgrade path had never actually been exercised on the major version that will
+receive it. `postgres:17` pulled `17.11` — same major, so the DDL surface
+(improved `CREATE OR REPLACE` handling, stricter function-parameter rules)
+matches.
+
+**Chain:** `ci_shim` + all **496 migrations apply cleanly, 0 failures** on a
+fresh `17.11` database. That is stronger than the recorded baseline; no
+regression.
+
+**Rehearsal (`scripts/rehearse_convergence_from_live.sh pg17 avenize`):**
+- Step 1 recreated the CURRENT live drift from committed evidence: **18 missing
+  objects**, **1 signature drift** (`save_meeting_decision`, live 3-arg vs
+  canonical 4-arg), **16 drifted columns across 6 tables**.
+- Step 2 asserted the drift existed (a rehearsal that cannot fail proves
+  nothing) — the stale zero-arg `demand_funnel`, the `record_financial_audit
+  (p_action)` rename, and the absent 4-arg `save_meeting_decision` all present.
+- Step 3 applied **only the 32-migration reviewed set**. No abort.
+- Step 4: **all 34 drift assertions recovered** — 18 objects, 16 columns.
+- Step 5 resolved both **upgrade hazards**: `record_financial_audit` now has
+  `p_event_type` and no `p_action`; `save_meeting_decision` 4-arg present.
+- **RESULT: REHEARSAL PASS.**
+
+**Idempotency:** the 32-migration set re-applied a second time — **32/32, 0
+failures.**
+
+**Security suites on 17.11 (the specific asks):** security-event isolation
+`08` PASS · auth rate-limit RPC lockdown `18` PASS · channel messaging
+authorization `28` PASS · money-table write lockdown `17` PASS · RLS attack
+suite `04` PASS.
+
+**One instrumentation note, resolved as environmental not a defect.** Running
+all 67 SQL suites sequentially in ONE database reported 9 failures. Four of them
+(`10`, `11`, `12`, `13`) **pass on the clean full chain and fail only on the
+rehearsal database** — their teardown does `DELETE FROM public.businesses`,
+which `audit_row_change` blocks while child `audit_logs` rows exist. That is a
+property of the rehearsal database's mutated shape, not of the migrations. The
+runner already documents this exact class ("10-13 pass alone and fail after a
+long sequential run") and gives each suite its own clone; my first pass ran them
+in one session and reproduced the artifact the comment describes. `01/02/03` are
+RETIRED by the runner with equivalent coverage named.
+
+**What this does and does not establish.** It establishes the reviewed set is
+safe to *attempt*: it applies without abort on the production major version and
+recovers every recorded drift item, twice. It does **not** establish that
+production has converged — that still requires `SUPABASE_DB_URL` and the apply
+itself. **CL-12 remains BLOCKED.** Advertising remains **NO-GO**.
