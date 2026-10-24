@@ -1,0 +1,112 @@
+name: Avenize Manual Cloudflare Marketing Preview
+
+# Manual-only preview deployment on the owner-controlled runner.
+# This never targets the production Worker or custom domains.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type PREVIEW to build and deploy the isolated marketing preview"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-manual-marketing-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'PREVIEW'
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the reviewed isolated marketing commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ca39d1a10c459e928fb41057d51b9aa8b63b7c93
+          persist-credentials: false
+
+      - name: Verify exact source identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expected = "ca39d1a10c459e928fb41057d51b9aa8b63b7c93"
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $expected) { throw "Unexpected source SHA: $actual" }
+          Write-Host "Preview source SHA: $actual"
+          Write-Host "Production configuration is not selected."
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84cf38b85af677262
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Deploy environment preflight
+        run: npm run verify:deploy-env
+        env:
+          REQUIRE_DEPLOY_ENV: "1"
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SITE_URL: https://avenize.com
+          VITE_GIT_SHA: ca39d1a10c459e928fb41057d51b9aa8b63b7c93
+
+      - name: Verify build artifact
+        run: npm run verify:cloudflare-build
+
+      - name: Deploy isolated preview Worker only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $log = Join-Path $env:RUNNER_TEMP "avenize-marketing-preview.log"
+          npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-marketing-preview" 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw "Wrangler preview deployment failed with exit code $LASTEXITCODE" }
+          $deployLog = Get-Content -Raw -Path $log
+          $match = [regex]::Match($deployLog, 'https://[a-z0-9-]+(?:\.[a-z0-9-]+)?\.workers\.dev')
+          if (-not $match.Success) { throw "Wrangler did not report a workers.dev preview URL." }
+          $url = $match.Value
+          $home = Invoke-WebRequest -Uri "$url/" -TimeoutSec 30
+          if ($home.StatusCode -ne 200 -or $home.Content -notmatch 'With everything connected\.') {
+            throw "Preview homepage smoke test failed at $url/"
+          }
+          $css = Invoke-WebRequest -Uri "$url/marketing-experience.css" -TimeoutSec 30
+          if ($css.StatusCode -ne 200 -or $css.Content -notmatch '--avm-lime:#D9F319') {
+            throw "Preview marketing stylesheet smoke test failed."
+          }
+          $logo = Invoke-WebRequest -Uri "$url/logo.svg" -TimeoutSec 30
+          if ($logo.StatusCode -ne 200 -or $logo.Content -notmatch '<svg') {
+            throw "Preview logo smoke test failed."
+          }
+          @"
+          ## Avenize isolated Cloudflare marketing preview
+          - Source SHA: `ca39d1a10c459e928fb41057d51b9aa8b63b7c93`
+          - Preview URL: $url
+          - Homepage: HTTP $($home.StatusCode), expected headline present
+          - Marketing CSS: HTTP $($css.StatusCode), Obsidian/Lime token present
+          - Logo: HTTP $($logo.StatusCode)
+          - Production Worker and custom domains: untouched
+          "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
