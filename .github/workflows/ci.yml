@@ -196,6 +196,15 @@ jobs:
       # filesystem, not from either list.
       - run: python3 scripts/discover_database_suites.py
         name: Every database suite must be invoked or recorded
+      # A closure comment stating WHY a privilege assertion is guarded must match
+      # the repository. 65 of them once claimed "no migration in this chain may
+      # create it" while every one of those functions IS created by a migration —
+      # the claim came from a case-sensitive grep missing lowercase
+      # `create or replace function`. A wrong reason in a security file tells the
+      # next reader a real function is fictional, so nobody looks when it is
+      # missing. Cheap guard: no npm ci, no DB.
+      - run: python3 scripts/check_closure_comment_claims.py
+        name: Closure guard comments must match the repository
 
   localization-gate:
     name: Localization Catalog Gate
