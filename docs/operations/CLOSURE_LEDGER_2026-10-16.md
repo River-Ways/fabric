@@ -3003,10 +3003,13 @@ rather than by reading the filter:
   events on `head_sha` `6b18b082` / `010bf93e`, and both ran 9 jobs
   **including `convergence-plan-guards`**.
 - The last such run is `15:48:16Z`; commit `c69684a8` is `15:51:34Z`. The
-  workflow has not run on this branch since. GitHub evaluates the trigger from
-  **the base branch's** workflow file, so the run appeared only while the PR
-  target was still `main`; after retargeting to `release/pre-ads-combined`,
-  nothing.
+  workflow has not run on this branch since. **CORRECTION (see below): the
+  governing file is the HEAD branch's, not the base branch's.** The initially
+  recorded explanation — "GitHub evaluates the trigger from the base branch's
+  workflow file" — was wrong and is disproved by the discriminating case below.
+  What is true and measured: the workflow stopped firing after the retarget and
+  started again at `4660f7ad`, the first commit whose head file widened the
+  branch list.
 - `changes` shows the run carried `pull_requests: [(617, 'release/pre-ads-combined')]`
   — the PR the trigger then stopped matching.
 
@@ -3105,3 +3108,56 @@ safe to *attempt*: it applies without abort on the production major version and
 recovers every recorded drift item, twice. It does **not** establish that
 production has converged — that still requires `SUPABASE_DB_URL` and the apply
 itself. **CL-12 remains BLOCKED.** Advertising remains **NO-GO**.
+
+### Correction — the trigger mechanism I first recorded was wrong
+
+I claimed "GitHub evaluates the trigger against **the base branch's** workflow
+file." My own evidence disproves it, so I am correcting the record rather than
+leaving an unverified mechanism standing.
+
+**The discriminating case.** Same PR (#617), same base branch
+(`release/pre-ads-combined`), and the base file stayed at `branches: [main]`
+throughout the whole window:
+
+| head | head file `branches` | schema-drift runs |
+| --- | --- | --- |
+| `c918aab9` | `[main]` | **0** |
+| `4660f7ad` | `[main, release/pre-ads-*, reconcile/pre-ads-*]` | **1** |
+
+If the base file governed, `[main]` on the base would not match a PR targeting
+`release/pre-ads-combined`, and **neither** commit would fire. `4660f7ad` fired.
+The **head** branch's file is what takes effect here. The reason a release-branch
+copy runs at all is that the workflow also exists on the default branch; my
+"base branch" wording inverted the actual rule.
+
+Confound checked and excluded: `paths:` does not list `docs/**` or `AGENTS.md`,
+and the PR's changeset does include `.github/workflows/**`, so the paths filter
+was satisfied for the earlier commits too. The only variable that changed between
+the silent and firing commits is the head file's branch list.
+
+**What the fix still is.** Verified, not inferred: `convergence-plan-guards` now
+appears in the run, and the workflow fires at `4660f7ad` / `67085b1e` after
+firing nowhere between the retarget and the fix. Only my *explanation of the
+mechanism* was wrong; the branches change itself is still needed and still works.
+
+**Overlap with parallel sessions (the fifth collision pattern).** Two parallel
+PRs already fix the branches gap — **#624** (`release/pre-ads-combined`) and
+**#625** (`reconcile/pre-ads-final-certification`). I did **not** open a third.
+My branches change therefore **duplicates** theirs.
+
+My **unique** contribution is the second gap those do not cover: the `paths:`
+filter omitting the guard scripts. Verified against #624's own diff — it adds no
+guard script to `paths`, and its test (`test_paths_filter_still_present`) asserts
+only that a `paths:` key exists, not that the guards are in it. E.g.
+`scripts/verify_convergence_reproducible.py` — the file the branch fix exists to
+make reachable — is still not in `paths`, so editing it triggers nothing.
+
+**Disposition:** the branches hunks on this branch conflict with #624/#625. The
+integration owner should land the paths coverage alongside the branches fix
+(#624 for the release line) or keep both here, but must not merge both as-is.
+Not merged by this session.
+
+**Lesson.** I wrote the base-branch explanation into a PR comment and a commit
+message *before* testing it, and it read as authoritative because it was specific.
+A mechanism claim about CI is cheap to falsify with one table of same-base,
+different-head runs; I should have built that table first.
