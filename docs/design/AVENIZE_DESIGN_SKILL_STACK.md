@@ -27,6 +27,26 @@ Avenize constitutions and tokens remain authoritative. External skills are revie
 | **Reticle** | Runtime perception and assertion against the actual running app | Evidence that the shipped UI behaves/looks as intended |
 | **NVIDIA SkillSpector** | Pre-install security/supply-chain scanning for agent skills | Install gate for prompt injection, exfiltration, privilege, MCP/tool poisoning and dependency risk |
 
+| Taste Skill | Distinctive art direction and anti-generic redesigns; use the local Avenize copy for eligible pages | Avenize-native design decisions with real-browser review |
+| UI/UX Pro Max | Searchable UI/UX patterns, typography, palette, responsive, accessibility, interaction and chart guidance | Candidate patterns normalized into Avenize tokens/components; install only after SkillSpector review |
+| Awesome Claude Design | Public `DESIGN.md` reference collection for exploring design-system directions | Extract principles only; never import another product's identity wholesale |
+| Design Motion Principles | Context-aware motion creation and audit, frequency gate, reduced-motion and performance checks | Purposeful motion using Avenize motion tokens; install only after SkillSpector review |
+| Design MD Chrome | Optional Chrome extension to extract reference-site styles into `DESIGN.md` / `SKILL.md` | Reviewed reference artifact; manual browser install only, never an Avenize runtime dependency |
+
+## Activation routing
+
+Use the narrowest relevant lenses; **at most three focused external design lenses per task**.
+
+| Task | Primary lens | Supporting lens(es) |
+|---|---|---|
+| Marketing / public landing page | Taste Skill | UI/UX Pro Max; Awesome Claude Design reference |
+| Authenticated dashboard, settings or business workflow | Avenize Design Intelligence | UI/UX Pro Max; canonical Avenize component/state contracts |
+| Motion, transitions or micro-interactions | Design Motion Principles | Avenize motion tokens; UI/UX Pro Max |
+| Redesign based on a reference site | Avenize Design Intelligence | Design MD Chrome if manually installed; Taste Skill only for eligible pages |
+| Accessibility and responsive review | UI/UX Pro Max when installed | Avenize UX tests and browser verification |
+
+**Availability honesty:** Taste Skill already has an Avenize-local entry at `.agents/skills/taste-skill/SKILL.md`. UI/UX Pro Max and Design Motion Principles are not considered installed merely because they are listed here; follow `docs/design/AVENIZE_DESIGN_SKILL_SETUP.md` and the SkillSpector gate. Awesome Claude Design is a reference collection. Design MD Chrome is an optional, manually installed browser extension. Never claim a skill or extension was loaded unless that was verified.
+
 ## Mandatory normalization
 
 No external reference is implemented blindly.
@@ -57,6 +77,9 @@ A UI change is not considered visually closed from source review alone. Verifica
 - console/runtime failures are absent or explained.
 
 ## Skill security rule
+
+The requested third-party resources are catalogued in `docs/design/AVENIZE_DESIGN_SKILL_SETUP.md`. Listing a resource does not mean it has been installed. Do not bypass the pre-install SkillSpector review for UI/UX Pro Max or Design Motion Principles. Design MD Chrome is a manually installed optional browser extension, not a runtime dependency.
+
 
 NVIDIA SkillSpector is a **pre-install gate**, not a replacement for sandboxing or normal application security.
 
