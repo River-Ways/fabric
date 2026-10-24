@@ -296,4 +296,6 @@ jobs:
           python3 -m unittest tests.test_cl12_plan_summary_invariant \
             tests.test_auth_audit_convergence_guard \
             tests.test_column_drift_report_guard \
-            tests.test_contract_verdict_fail_closed
+            tests.test_contract_verdict_fail_closed \
+            tests.test_convergence_set_table_self_sufficiency \
+            tests.test_coverage_check_reads_approved

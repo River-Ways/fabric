@@ -2803,3 +2803,84 @@ preserving its original intent.
 active freeze. This closes the **provenance** blocker only; the **live
 convergence** blocker (CL-12, needs `SUPABASE_DB_URL`) is unchanged and still
 gates the advertising decision. **Advertising: NO-GO.**
+
+## CL-62 — the coverage check read planner output, not the applied set — CLOSED (code+test), NOT DEPLOYED
+
+**Severity: P1** (verification-integrity). Raised in review as item 3.
+
+### The defect
+
+`check_reviewed_set_table_coverage.py` defaulted to
+`supabase/contract/convergence_plan.json` — **planner output**. The set that is
+actually applied comes from `convergence_plan.approved.json`
+(`apply_convergence_plan.sh` -> `validate_convergence_plan.py`). Planner output
+is inert until a separate approval pins it, and a migration can be **approved
+without appearing in the plan**.
+
+That divergence is not hypothetical: the review process itself widens the
+approved set — `reviewed_apply_set` went **31 -> 32** when the CL-53 repair was
+registered. A migration added to the approval but not to the planner would be
+applied to production while never being coverage-checked. That is precisely the
+`security_audit_log` failure this check exists to catch.
+
+Worse, the apply path calls the checker with **no `--plan`**, so production was
+validating the plan while applying the approval.
+
+### Why nothing caught it
+
+`CoverageCheckIsWired` asserts exit 0 on the real repo. The committed plan and
+approval hold **identical** sets today, so both inputs produce the same verdict
+and a wrong-input bug is invisible. The test proved the script runs, not that it
+reads the right file. This is the same class as a guard that feeds a retired
+input: it passes without exercising the property it claims.
+
+### The fix
+
+Default is now the approved snapshot, with `APPROVED_FILE` honoured so the
+checker reads the same document as the apply path. An **absent or malformed**
+approval is **INCONCLUSIVE (exit 2)** rather than a silent fallback to planner
+output — a fallback would reintroduce the blind spot quietly. `apply_convergence_plan.sh`
+distinguishes the two failure modes so a production apply reports the real cause.
+
+### Regression test (`tests/test_coverage_check_reads_approved.py`, 9 tests)
+
+Covers the **discriminating** case rather than the agreeing one:
+- positive control — the fixture migration really is unsafe alone (exit 1);
+- **approved wider than the plan** — plan 0, approval 1, asserted to differ;
+- **approved narrower than the plan** — the mirror case;
+- default input names the approved document and not planner output;
+- absent approval -> 2; malformed approval -> 2; `APPROVED_FILE` honoured.
+
+**Non-vacuity proven:** against the pre-fix checker **5 of 9 fail**
+(`absent_approved_snapshot_refuses`, `env_override_is_honoured`,
+`malformed_approved_snapshot_refuses`, `default_reads_the_approved_snapshot`,
+`source_names_the_approved_document`); against the fix, **9/9 pass**.
+
+### Wired into CI
+
+Added `tests.test_convergence_set_table_self_sufficiency` (6 tests, previously
+written but **never run in CI**) and `tests.test_coverage_check_reads_approved`
+to the `convergence-plan-guards` job. Exact CI command runs locally: **49 tests OK**.
+
+### Verified (executed)
+
+| Check | Result |
+|---|---|
+| `test_convergence_guards.sh` | **46 passed, 0 failed** |
+| `test_convergence_provenance_controls.py` | **8/8** |
+| `verify_convergence_reproducible.py` | REPRODUCIBLE |
+| `validate_convergence_plan.py` | rc=0 |
+| Python suites (8 modules) | **64 tests OK** |
+| Exact CI unittest command | **49 tests OK** |
+| pre-fix negative control | **5/9 fail** |
+| `apply_convergence_plan.sh` syntax | `bash -n` OK; both branches exercised |
+
+Today the verdict is unchanged (32 migrations, 12 SQL-language reads, exit 0) —
+the plan and approval agree. The fix removes a latent divergence, it does not
+change a current result. That is stated plainly rather than presented as a
+rescue.
+
+### Status
+
+**IMPLEMENTED + TESTED, NOT DEPLOYED.** Verification tooling; no runtime surface.
+CL-12 (live convergence, needs `SUPABASE_DB_URL`) is unchanged. **Advertising: NO-GO.**
