@@ -7339,3 +7339,99 @@ GITHUB_TOKEN is dead (40-char classic PAT, `HTTP 401` on `/user`, `ls-remote`
 prompts for a password). Approval **STALE** by design — the plan must be
 regenerated (my 2 new repair files are not in it), re-reviewed and re-approved by
 the owner. No production change; production freeze intact; advertising still NO-GO.
+
+## Session (2026-10-23): CL-12 closure integrity — a false reason in a security file, and an unreachable failure message
+
+Answering the owner's question "are the missing functions genuinely optional?" turned
+up two factual defects in `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql`,
+plus one gap I deliberately did not fix.
+
+### Defect 1 — the guard's stated reason was false for all 65 functions
+
+Every guarded entry carried `-- <fn>() is guarded: no migration in this chain may
+create it.` That is false for **all 65**. Measured case-insensitively, every one is
+created by a migration. The claim came from a **case-sensitive search**: most
+migrations here write `create or replace function public.f`, which `grep 'CREATE
+FUNCTION f'` does not match, so real functions looked fictional.
+
+The guard itself is correct — the function *can* be absent from a partial apply set.
+Only the reason was wrong. That still matters: a security file that says a real
+function is fictional stops the next reader from looking when it goes missing.
+Comments now state the true reason (defining migration outside the apply set, or the
+file defines it).
+
+**Lesson:** a comment asserting WHY a control is guarded is a claim about the
+repository, and claims about the repository are testable. `grep` case-sensitivity is
+a silent false-negative generator; default to `-i` when hunting for definitions.
+
+### Defect 2 — the closure's own failure message was unreachable
+
+`v_bad` is `text[]`, so `v_bad || 'msg'` makes PostgreSQL parse `'msg'` as an **array
+literal** and raise `malformed array literal: "msg"`. The assertion still failed
+closed, but reported that instead of naming the offending function. **119
+occurrences.** Wrapping the concatenation in parentheses keeps the text `||`:
+
+    v_bad := v_bad || ('run_system_health_audit(uuid) executable by ' || 'anon');
+
+Verified by removing one REVOKE and granting `anon`:
+
+- before: `ERROR: malformed array literal: "run_system_health_audit(uuid) executable by "`
+- after:  `ERROR: function privilege closure failed: run_system_health_audit(uuid) executable by anon`
+
+**Lesson:** a control that fails closed with an unreadable message is half a control.
+Test the failure path, not just the pass path — the pass path was green the whole time.
+
+### The owner's actual question: are the missing functions optional?
+
+Measured, not assumed. Of the 65 guarded functions, **18 are referenced by
+application code**. Cross-checked against production (read-only):
+
+- 15 present → guard skips them, correctly.
+- 3 absent → `apply_verified_paddle_lifecycle`, `settle_verified_paddle_subscription`,
+  `settle_verified_paystack_payment` — payment settlement, so absence matters.
+
+Both halves resolve it: their defining migrations **are in the reviewed apply set**
+(positions 26/27, before the closure at 50), and the separate existence check
+**already exists and fires** — `verify_production_contract.py` flags all three as
+`SECURITY_REPAIR_REQUIRED`, and the contract manifest covers all 18
+application-required functions (18/18). The guard does not replace the existence
+check; both run.
+
+### Gap recorded, deliberately NOT fixed — the plan has no trigger kind
+
+`convergence_plan.json` carries only `table` (49), `view` (1), `function` (58). No
+trigger kind; neither the contract generator nor the verifier emits triggers. The
+chain has **71 trigger-attached functions, 0 in the plan**. Two are security controls
+absent on production whose migrations are outside the apply set:
+`enforce_subscription_checkout_rate_limit` (BEFORE INSERT on `payment_transactions`)
+and `reject_goods_receipt_mutation`.
+
+Not remediated: adding migrations to the reviewed apply set is the owner's approval
+decision. Expanding it to make a gate pass is the same self-serving move this session
+refused when it declined to raise the `<50` bound in `convergencePlan.test.ts`.
+
+### Also corrected this session
+
+The earlier note claiming "two dangling function names" was **wrong** — see Defect 1.
+The probe that produced it also misread parameterized functions as absent, because
+`to_regprocedure('public.f()')` matches the **zero-argument overload only**. Use
+`pg_proc.proname` when asking whether a function exists at all; use `to_regprocedure`
+only when the signature matters.
+
+### Guard + verification
+
+`scripts/check_closure_comment_claims.py` (wired into `ci.yml`): re-derives each
+claim from the repository, case-insensitively — the bug being prevented — and rejects
+bare-string concatenation into `v_bad`. Negative-tested for both: restoring the false
+claim exits 1; un-parenthesising one line exits 1.
+
+- Fresh chain **496/496** clean (twice, after both edits).
+- Convergence guards **33 passed / 9 failed** — measured against a stashed pre-change
+  tree and **identical**, so the 9 are the pre-existing stale-approval failures, not
+  a regression.
+- `tsc` clean; unit **1656 passed / 3 failed** — the same 3 stale-plan failures.
+- Commits `8ad11ab` (fix) + `1e8632f` (docs), pushed; remote HEAD == local HEAD.
+
+Still blocked and unchanged: the 3 failing tests need the owner's re-approval of the
+grown plan (58 entries, 11 edited migrations + 2 new repair files). Production freeze
+holds; 0 production writes. Advertising remains NO-GO.
