@@ -291,6 +291,40 @@ remains. This proves the guard is what denies, not some unrelated condition.
   and its two siblings remain absent; the edge function still returns 500. Separate
   workstream, separate authorization.
 
+### Recovery — EXERCISED 2026-10-25 (schema path proven; PITR still unproven)
+
+Full procedure and evidence: `docs/operations/DATABASE_RECOVERY_RUNBOOK.md`.
+
+**Now known:** WAL archiving is genuinely healthy — **46,607 segments archived, 0
+failures**, last at 16:47Z, via `archive_command = /usr/bin/admin-mgr wal-push`
+(WAL-G), `archive_mode=on`, `wal_level=logical`, `archive_timeout=120s`.
+
+**Exercised:** a logical restore into an isolated PostgreSQL 17 container produced
+an **exact structural match** with production — 537 tables / 655 functions / 1295
+policies, **0 objects missing or extra in either direction** (set comparison, not
+count comparison). Security posture verified identical: 557 SECURITY DEFINER
+functions, 537 RLS-enabled tables, and the P0 export guard intact and correctly
+denying a non-owner **inside the restored database**.
+
+**Failure modes found:** stock `postgres:17` lacks PostGIS, so the restore silently
+dropped the two geofencing tables plus `create_field_visit(...)` — 35 cascading
+errors, reduced to 9 (all Supabase-managed extensions) after installing
+`postgresql-17-postgis-3`. Also corrected my own error detection: `grep '^ERROR'`
+reported **0** while the true count was **35**, because `psql -f` prefixes errors
+with `filename:line:`.
+
+**Still NOT proven — do not read this as full recovery:**
+- **No data was restored.** The exercise is `--schema-only`; data-recovery
+  behaviour and restore duration are unmeasured.
+- **PITR was not exercised.** It is performed inside Supabase and is not
+  client-executable; it needs the dashboard or Management API. Archiving is healthy,
+  but "archiving works" is not "restore works".
+- **The PITR retention window is unknown** — a plan-level dashboard setting not
+  exposed via SQL. So the achievable recovery point is still unknown.
+
+**To close:** read the PITR window from the dashboard, then run one dashboard-driven
+PITR restore into a throwaway Supabase project and re-run the reconciliation.
+
 ## Open external dependencies (notification/chat workstream)
 
 - **PR #556** `feat(notifications): surface important personal attention items` — **OPEN, unmerged** (2 files, +236/-38).
