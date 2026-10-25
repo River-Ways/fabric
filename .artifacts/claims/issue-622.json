@@ -1,0 +1,15 @@
+{
+  "issue": 622,
+  "run_id": "automation-c-20261025T0701Z",
+  "claimed_at": "2026-10-25T07:02:00Z",
+  "completed_at": "2026-10-25T07:2xZ",
+  "status": "completed",
+  "branch": "verification-only",
+  "base": "main",
+  "base_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "mode": "DEDUP_VERIFY",
+  "prs_verified": [624, 625],
+  "pr_verdict": "CORRECT-BUT-UNEXECUTED",
+  "evidence_path": ".artifacts/verification-622.json",
+  "note": "Independently verified PR #624 and #625. (1) Both certification branches are covered: trigger widened from branches:[main] to [main, release/pre-ads-combined, reconcile/pre-ads-final-certification]; PR624 and PR625 heads are byte-identical. (2) The convergence-plan-guards job DOES run the guard script (run: bash scripts/test_convergence_guards.sh); the added test fails on main (negative control: 2 failures + 2 errors) and passes on the patched head (6/6 ok). (3) HOWEVER the guard has never actually executed in CI: the widened trigger DID schedule the job on both PR heads, but runner_id=0/steps=0 => infrastructure BLOCKED, never PASS. (4) On main no job runs the convergence scripts (path-filter references only); the provenance pair (verify_convergence_reproducible.py / test_convergence_provenance_controls.py) is absent on all three branches and depends on PR #617. No new PR created. No production contact."
+}
