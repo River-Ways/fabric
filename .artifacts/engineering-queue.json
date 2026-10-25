@@ -1,37 +1,216 @@
 {
-  "generated_at": "2026-10-24T19:05:08.285411+00:00",
-  "generated_by": "owner-directed dispatch",
-  "note": "Ranked by severity, customer impact, dependency order. Top item is the next task.",
-  "tasks": [
+  "artifact": "engineering-queue",
+  "stage": "Automation A — Daily engineering queue",
+  "generated_at": "2026-10-25T06:12:00Z",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "default_branch": "main",
+  "authority": "read + investigate only (no branch, no push, no PR from this stage)",
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.21.0",
+    "npm": "11.21.0",
+    "jq": "jq-1.7",
+    "curl": "8.14.1"
+  },
+  "infrastructure_truth": {
+    "method": "GET /repos/{repo}/actions/runs then /actions/runs/{id}/jobs; inspect runner_id, runner_name, steps[]",
+    "runs_sampled": 100,
+    "run_outcomes": { "failure": 99, "cancelled": 1, "success": 0 },
+    "jobs_observed": 310,
+    "jobs_with_any_executed_step": 0,
+    "jobs_runner_id_zero_zero_steps": 290,
+    "jobs_skipped": 20,
+    "verdict": "INFRASTRUCTURE_BLOCKED",
+    "statement": "Every one of 310 jobs across 100 sampled runs executed zero steps. 290 report runner_id=0 with zero steps (no runner ever allocated). No CI failure in this sample is evidence of a code defect.",
+    "existing_control": "scripts/check-ci-runner-health.mjs already encodes this rule (exits 1 only when allocated==0 && unallocated>0) and is wired into .github/workflows/runner-probe.yml:41. It cannot run either, because it is itself a CI job.",
+    "no_pass_claimed": "No workflow is reported as PASS anywhere in this queue."
+  },
+  "deduplication": {
+    "open_prs": 82,
+    "open_prs_draft": 76,
+    "open_prs_non_draft": 6,
+    "prs_stale_gt_7d": 3,
+    "prs_stale_gt_14d": 0,
+    "real_open_issues": 12,
+    "issue_to_open_pr_map": {
+      "580": ["586", "583"], "546": ["547"], "544": [], "493": ["594"],
+      "462": ["617"], "437": [], "436": [], "432": [],
+      "596": ["599"], "614": ["617"], "618": ["619"], "622": ["624", "625"]
+    },
+    "rule_applied": "For every issue with an open PR, no competing fix was drafted; the queue records a verify/complete action against that PR instead."
+  },
+  "queue": [
     {
       "rank": 1,
-      "issue": 596,
-      "severity": "P0",
-      "title": "ads gate: bootstrap missing security_audit_log in reviewed plan",
-      "why": "Only remaining P0 with no implementing PR. #614 is verified in PR #617; #622 is in PRs #624/#625.",
-      "directive": "Do NOT blindly create security_audit_log. First determine whether avenize_audit_events is the intended canonical audit store, trace every caller, and decide whether the correct repair is to restore a compatible table, adapt the logging implementation, or support the existing schema lineage. Add regression tests for pre-authentication logging, authenticated events, privilege boundaries, and failure handling. Isolated branch, draft PR, request independent review. No production credentials needed; no production changes authorized.",
-      "existing_pr_check": "none found as of this run - verify before starting"
+      "id": "new:dompurify-cve",
+      "kind": "new-work",
+      "title": "Upgrade transitive dependency dompurify (critical XSS advisory) — no open PR covers it",
+      "severity": "P0 (critical security)",
+      "class": "security",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "npm audit --omit=dev exits 1 with 1 critical: dompurify <=3.4.16. Reached transitively jspdf -> dompurify, and jspdf is a live production path (src/lib/PDFGenerator.ts dynamically imports jspdf at lines 96/196/366). Advisories GHSA-cg2g-xh64-v4q7 (critical, CWE-79), GHSA-mrv2-3pqr-j5jr (high), GHSA-c6gr-qvv4-5v3f (low). package.json pins the vulnerable range via an override (dompurify: ^3.4.16, line 76); installed 3.4.16; latest published 3.4.17.",
+      "why_now": "Only critical-severity release blocker with NO open PR and NO existing issue — the one item the repair loop can take with zero dedup conflict.",
+      "next_permitted_action": "Isolated branch from main. Raise the override to a non-vulnerable dompurify (>=3.4.17), refresh the lockfile, re-run npm audit --omit=dev expecting exit 0, and add a regression assertion. Draft PR, request independent review. No production credentials, no database, no production change.",
+      "blocked_by": null
     },
     {
       "rank": 2,
-      "issue": 618,
-      "severity": "P1",
-      "title": "coverage checker defaults to the wrong set",
-      "existing_pr_check": "PR #619 already implements this - do not duplicate; verify instead"
+      "id": "614",
+      "kind": "in-review",
+      "title": "P0 ads gate: make convergence-plan provenance independently reproducible",
+      "severity": "P0",
+      "class": "code-defect",
+      "evidence": "TEST-CONFIRMED (prior run) + INFERRED here",
+      "why_it_matters": "The approved convergence plan's evidence must be re-derivable from a committed artifact, not reconstructed from the plan it validates (no plan -> report -> plan). This is a named release gate.",
+      "existing_pr": "PR #617 (open, draft, base release/pre-ads-combined, head fix/issue-614-convergence-provenance). Prior durable state: verification-614.json verdict COMPLETE_FOR_ISSUE_614_AFTER_ONE_GAP_FIXED; criterion 6 remains CI-blocked.",
+      "next_permitted_action": "Verify PR #617 head c5c482068f329387c6652f1222d0b7154f96fae1 (already done on 2026-10-24). Do NOT open a competing PR. Remaining gap is CI-only evidence, which cannot be produced while runners are unallocated.",
+      "blocked_by": "infrastructure: no runner allocated (criterion 6 needs CI)"
     },
     {
       "rank": 3,
-      "issue": 622,
+      "id": "622",
+      "kind": "in-review",
+      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches",
       "severity": "P0",
-      "title": "contract gate does not run on release branches",
-      "existing_pr_check": "PRs #624 (release base) and #625 (reconcile base) implement this - do not duplicate"
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "The fail-closed convergence guard suite is not exercised on the certification branches, so a broken apply path could reach certification unblocked.",
+      "existing_pr": "PR #624 (base release/pre-ads-combined) and PR #625 (base reconcile/pre-ads-final-certification), both open drafts. On the state branch, schema-drift.yml gains a convergence-plan-guards job (fetch-depth: 0) running scripts/test_convergence_guards.sh plus the #614 provenance scripts.",
+      "next_permitted_action": "Independently verify PR #624 and PR #625 cover both certification branches; confirm the job actually executes the guard script. No new PR.",
+      "blocked_by": "infrastructure: guard job cannot execute while no runner is allocated"
     },
     {
       "rank": 4,
-      "issue": 614,
+      "id": "596",
+      "kind": "resolved-human-action",
+      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed plan",
       "severity": "P0",
-      "title": "convergence-plan provenance",
-      "existing_pr_check": "PR #617 implements this; verified complete. Do not duplicate."
+      "class": "external-evidence-required",
+      "evidence": "TEST-CONFIRMED (prior run)",
+      "why_it_matters": "Prior durable state verdict COMPLETE_FOR_ISSUE_596_ON_BASE_BRANCH: already implemented on reconcile/pre-ads-final-certification via zzzb_security_audit_log_bootstrap.sql, a strictly more robust fix than PR #599's competing migration.",
+      "existing_pr": "PR #599 (open, draft) is dirty and superseded.",
+      "next_permitted_action": "Human: close PR #599 as superseded. No AI code change is correct here.",
+      "blocked_by": "human decision (merge/close is human-only)"
+    },
+    {
+      "rank": 5,
+      "id": "618",
+      "kind": "in-review",
+      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
+      "severity": "P1",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED (issue text) / UNRESOLVED (fix not re-verified this run)",
+      "why_it_matters": "A coverage checker that inspects the wrong (unapproved) plan and passes on an empty set weakens a security gate — exactly the 'never make a failing check pass by weakening it' prohibition.",
+      "existing_pr": "PR #619 (open, draft, base reconcile/pre-ads-final-certification).",
+      "next_permitted_action": "Verify PR #619 asserts on the APPROVED set and fails closed on empty. Push a minimal commit to that same branch only if a genuine gap is found.",
+      "blocked_by": null
+    },
+    {
+      "rank": 6,
+      "id": "544",
+      "kind": "external-evidence-required",
+      "title": "Security: verify vulnerability intake and complete production evidence gates",
+      "severity": "P1",
+      "class": "security",
+      "evidence": "UNRESOLVED",
+      "why_it_matters": "Requires a live intake route, a restricted admin queue, an end-to-end synthetic report, and an independent penetration test — none of which are producible in this sandbox or without owner approval.",
+      "next_permitted_action": "Local-only: review whether the intake route and its authorization are wired into blocking CI; do the independent local parts. Everything else is BLOCKED.",
+      "blocked_by": "external evidence + production access + owner approval"
+    },
+    {
+      "rank": 7,
+      "id": "546",
+      "kind": "in-review",
+      "title": "docs(security): inventory platform admin permission boundaries",
+      "severity": "P1",
+      "class": "security",
+      "evidence": "SOURCE-CONFIRMED (PR exists)",
+      "why_it_matters": "Documents least-privilege boundaries for platform-admin RPCs; underpins cross-tenant isolation claims.",
+      "existing_pr": "PR #547 (open, draft).",
+      "next_permitted_action": "Verify the inventory against the actual RPC authorization checks; no competing PR.",
+      "blocked_by": null
+    },
+    {
+      "rank": 8,
+      "id": "493",
+      "kind": "in-review",
+      "title": "Release candidate: pre-ads final certification — production does not converge (NO-GO)",
+      "severity": "P1",
+      "class": "scope-change",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "The certification candidate is a NO-GO; it depends on the #614/#622/#618 gates closing first.",
+      "existing_pr": "PR #594 (open, draft).",
+      "next_permitted_action": "Do not re-certify until the underlying gates pass with verifiable evidence. No code change.",
+      "blocked_by": "ranks 2, 3, 5 + infrastructure"
+    },
+    {
+      "rank": 9,
+      "id": "580",
+      "kind": "in-review",
+      "title": "Fix notification center loading failures / org membership fail-closed",
+      "severity": "P1",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED (PRs exist) / UNRESOLVED (not verified this run)",
+      "why_it_matters": "Notification load failures are user-visible; org membership fail-open is a security-relevant correctness bug.",
+      "existing_pr": "PR #586, PR #583 (both open, draft).",
+      "next_permitted_action": "Verify the fail-closed behavior in PR #583 and the loading fix in PR #586 against their own tests.",
+      "blocked_by": null
+    },
+    {
+      "rank": 10,
+      "id": "462",
+      "kind": "in-review",
+      "title": "Issue #462 (referenced by PR #617)",
+      "severity": "P2",
+      "class": "code-defect",
+      "evidence": "INFERRED",
+      "why_it_matters": "Appears to be the convergence-provenance parent tracked by PR #617.",
+      "next_permitted_action": "Confirm #462 is fully covered by PR #617; close or narrow if so. No new PR.",
+      "blocked_by": null
+    },
+    {
+      "rank": 11,
+      "id": "infra:runner-allocation",
+      "kind": "infrastructure-blocked",
+      "title": "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps)",
+      "severity": "P0 (blocks all CI evidence)",
+      "class": "infrastructure-blocked",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "0 of 310 sampled jobs executed a step. Every 'failed' check on main and on every open PR is a non-execution, not a code failure. Until runners allocate, no gate can be certified.",
+      "next_permitted_action": "Account-owner action only: confirm the Actions spending limit is not $0 and that Actions is enabled at account level, then re-run runner-probe.yml. Do NOT change billing from this automation. The correct code-side control already exists (check-ci-runner-health.mjs).",
+      "blocked_by": "account-level infrastructure / owner action"
+    },
+    {
+      "rank": 12,
+      "id": "deps:dependabot",
+      "kind": "dependency",
+      "title": "Open dependabot PRs (#538 prod group, #539 dev group, #537, #536, #464)",
+      "severity": "P2",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "Routine upgrades. PR #538's production-dependencies group does NOT include dompurify (verified: no dompurify token in its body), so it does not resolve rank 1.",
+      "next_permitted_action": "Verify each bump in isolation after runners recover; #464 (upload-artifact 4->7) is a major bump needing care.",
+      "blocked_by": "infrastructure (no CI to validate)"
     }
+  ],
+  "recommended_next_task": {
+    "id": "new:dompurify-cve",
+    "reason": "Highest-ranked item that is genuinely NEW work: the only critical-severity release blocker with no open PR and no existing issue. Every higher-severity repo-labelled P0 is already implemented (in a PR to verify) or resolved on its base branch, and every other item is either human-only or CI-blocked. The fix needs no production credentials, no database, and no production change, so it fits the repair loop's authority exactly.",
+    "handoff": "Bump the dompurify override to >=3.4.17 on an isolated branch off main, refresh the lockfile, confirm npm audit --omit=dev exits 0, add a regression assertion, open a draft PR and request independent review."
+  },
+  "evidence_ledger": [
+    { "check": "npm audit --omit=dev (candidate SHA 19ab766)", "class": "SOURCE-CONFIRMED", "command": "npm audit --omit=dev --json", "exit_code": 1, "result": "1 critical: dompurify <=3.4.16, fixAvailable=true" },
+    { "check": "convergence guards (no database, no network)", "class": "TEST-CONFIRMED", "command": "bash scripts/test_convergence_guards.sh", "exit_code": 0, "result": "guards passed: 21 | failed: 0" },
+    { "check": "CI infrastructure truth", "class": "SOURCE-CONFIRMED", "command": "GET /actions/runs + /actions/runs/{id}/jobs (100 runs)", "exit_code": 0, "result": "310 jobs, 0 executed steps, 290 runner_id=0" },
+    { "check": "guard suite wired into CI (main)", "class": "SOURCE-CONFIRMED", "command": "grep -rn test_convergence_guards .github/", "exit_code": 0, "result": "no match on main; present only on automation/state branch in schema-drift.yml convergence-plan-guards job" },
+    { "check": "database availability", "class": "BLOCKED", "command": "no PostgreSQL/Supabase in sandbox", "exit_code": null, "result": "BLOCKED (no database in sandbox); tests/database/*.sql not run" }
+  ],
+  "hard_rules_respected": [
+    "No file outside .artifacts/ modified.",
+    "No branch, commit or PR created (only the state-branch artifact commit).",
+    "No unexecuted check reported as a pass.",
+    "No production credential read or used.",
+    "No runner_id=0 run treated as a code failure."
   ]
 }
