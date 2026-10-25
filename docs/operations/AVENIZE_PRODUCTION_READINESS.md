@@ -1,6 +1,7 @@
 # AVENIZE PRODUCTION READINESS
 
-**Current status — 2026-10-13 (supersedes the historical 2026-09-28 evidence snapshot below).**
+**Current status — 2026-10-25 (supersedes the 2026-10-13 assessment; the live
+production database and public HTTP positions were re-measured today).**
 
 ```text
 Authoritative host ........ Cloudflare Workers
@@ -13,13 +14,14 @@ SSO provider lookup ....... BLOCKED: live valid-slug path has aggregate SELECT w
 Pricing → login return .... SOURCE FIX PROPOSED in draft PR #469; test execution not run
 Attendance clock-out ...... SOURCE FIX PROPOSED in draft PR #470; test execution not run
 Unknown pricing plan ...... SOURCE FIX PROPOSED in draft PR #472; test execution not run
-GitHub Actions ............ BLOCKED_EXTERNAL (sampled jobs had no executed steps/logs)
+GitHub Actions ............ BLOCKED_EXTERNAL (sampled jobs had no executed steps/logs; see CL-64)
 Discovery/infra CI gates ... SOURCE FIX PROPOSED in draft PR #474; old gates required Vercel rewrites/headers
-Local gates ............... NOT RUN (checkout unavailable in this execution environment)
+Local gates ............... PASS (2026-10-25: tsc 0, vitest 1668/1668, build 0, governance RELEASE APPROVED 100% P0-P4=0)
 Cloudflare promotion ...... BLOCKED / owner-authorized manual workflow required
+Public production HTTP .... PASS (2026-10-25: avenize.com + app.avenize.com reachable; the Cloudflare challenge that returned 403 is gone)
 Authenticated browser E2E . NOT RUN
-Payment lifecycle proof ... BLOCKED; deliberately last
-Ads readiness ............. NO-GO
+Payment lifecycle proof ... BLOCKED; deliberately last (settle_verified_paystack_payment absent live)
+Ads readiness ............. NO-GO (2026-10-25 — see ADVERTISING_GATE_STATUS.md)
 ```
 
 Read-only production inspection was performed; no production migrations, secrets, or customer data were changed. The detailed closeout ledger is [here](../intelligence/PRE_ADS_CLOSEOUT_EXECUTION.md), and the live issue is [#462](https://github.com/akinsify00511-cpu/fabric/issues/462).
