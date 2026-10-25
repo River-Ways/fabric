@@ -3305,3 +3305,42 @@ that is not the code. Recorded so it is not mistaken for a test failure.
 
 `BLOCKED` — external, account-level. Not convertible to PASS by any change in
 this repository. Advertising remains **NO-GO** on this and on CL-12.
+
+## CL-63/CL-64 local evidence at integrated head (34b57467 → d9fd87f4)
+
+Because GitHub cannot allocate a runner (CL-64), the only truthful evidence for
+this commit is the repository's own zero-cost local route, run against the
+integrated tree. Every command is the one CI runs; nothing was weakened.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Typecheck | `npx tsc -b --noEmit` | **rc=0**, no output |
+| Unit suite | `npx vitest run` | **1668 passed / 1668** (190 files) |
+| Build | `npm run build` | **rc=0** (domain normalization, 38/38 social metadata, 36/36 marketing shell) |
+| Trigger tests | `unittest tests.test_ci_trigger_coverage tests.test_schema_drift_trigger_covers_release_branches` | **12/12 OK** |
+| Repo python suite | `python3 -m unittest discover -s tests` | **78/78 OK** |
+| Convergence guards | `bash scripts/test_convergence_guards.sh` | **46 passed / 0 failed** |
+| Reproducibility | `python3 scripts/verify_convergence_reproducible.py` | **REPRODUCIBLE**, rc=0 |
+| Provenance controls | `python3 scripts/test_convergence_provenance_controls.py` | **PASS=8 FAIL=0** |
+| Governance | `npm run avenize:governance` | **RELEASE APPROVED**, COMPLIANCE 100% (26/26), **P0=0 P1=0 P2=0 P3=0 P4=0** |
+
+Note on a log line that looks like a failure: `vitest` output contains
+`FAIL: accessible-name debt GREW.` That text is emitted by the **negative-control
+test** in `tests/frontend/lib/accessibleButtonNames.test.ts`, which deliberately
+introduces an unnamed icon button to prove the detector fires. The suite exit
+code is 0 and the standalone gate reports `PASS: no button lacks an accessible
+name`. It is expected fixture output, not a result.
+
+Environment note: the worktree had no `node_modules`; rather than a full
+`npm ci` (slow, and the directive warns about workstation load), the existing
+installed tree was symlinked in. `tsc`/`vitest`/`vite` all resolve through it and
+produce the results above. This is a local convenience only and does not affect
+what CI would run.
+
+### What this does and does not establish
+
+Establishes: the #622 trigger fix and its integration are correct at this commit,
+and no gate in the repository's own governance set regresses.
+
+Does **not** establish: deployment. Nothing here is live, and CL-12 (production
+convergence) is still blocked on `SUPABASE_DB_URL`. Advertising remains **NO-GO**.
