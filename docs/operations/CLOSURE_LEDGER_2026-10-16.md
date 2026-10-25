@@ -3418,3 +3418,45 @@ not code**. After confirming the dependency sets were identical and symlinking
 the installed tree: `tsc` rc=0 and governance returned **100% (26/26), RELEASE
 APPROVED, P0–P4=0**. A red governance run in a worktree without dependencies is
 not a code signal.
+
+---
+
+## Update 2 — 2026-10-25: preflight revalidation against TODAY's live state
+
+Step 2.1-2.2 of the mandate requires revalidating the reviewed set against the
+*current* production report, not the snapshot it was built from. Done, read-only.
+
+### The drift set is unchanged since approval
+Fresh probe vs the committed probe artifact the approval binds to:
+**identical enumerated `(kind, name)` sets** — same 18 missing, same single
+signature drift (`save_meeting_decision`), same project ref
+`kgsgqvatyleetyquffya`, live at 529 ok. `approve_convergence_plan.py --check`
+confirms "approval matches the current plan and its bound inputs". So the existing
+approval is *current*, not stale — no re-approval needed before the apply.
+
+### The reviewed 32-file set covers 18/18 live drift items
+Checked by regex over the approved set's own SQL. `settle_verified_paystack_payment`
+and `can_export_business_data`/`can_export_scoped_data` — the two launch-critical
+groups — are both in the set. The signature drift is covered twice over: the
+canonical definition AND the stale-overload drop are both present.
+
+### Gap closed: the apply path had no TARGET guard
+It pinned the set, the order, the coverage and the backup acknowledgement — but
+nothing bound the database being written to. A correct, approved set pointed at
+the wrong project would have applied without objection.
+
+`scripts/check_convergence_target_identity.py` closes it, wired in before any
+connection: resolves the project ref from the URL host (direct or pooler) without
+connecting, and FAILS CLOSED on an unknown shape rather than assuming it is fine.
+Exit 2 no URL / 4 mismatch / 5 undeterminable; URL and password never printed.
+
+Guard suite **52/52** (was 47); provenance controls **8/8**.
+
+Evidence: `docs/operations/CL12_PREFLIGHT_REVALIDATION_2026-10-25.md`.
+
+### Status unchanged
+No production writes. Live database remains **529 ok / 18 missing / 1 drift**.
+CL-12 still BLOCKED on `SUPABASE_DB_URL` + a verified restorable backup. The
+apply itself is now as safe as the repository can make it without the credential:
+set pinned, order checked, coverage enforced, target bound, backup acknowledged,
+each file atomic, ledger append-only.
