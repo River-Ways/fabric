@@ -185,6 +185,7 @@ export default function Organogram() {
             {hasChildren && (
               <button
                 onClick={() => toggleNode(node.staff_id)}
+                aria-label={isExpanded ? 'Collapse reports' : 'Expand reports'}
                 className="w-6 h-6 rounded-full bg-[var(--av-surface)] border border-[var(--av-border)] flex items-center justify-center hover:bg-black/[0.05]"
               >
                 {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

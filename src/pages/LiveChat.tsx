@@ -7,9 +7,13 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
+import { shouldClearUnread, resyncSelected, minimizedUnreadCount } from '../lib/liveChatUnread'
 import {
   MessageSquare, Send, Search, Circle, X, Minimize2, Maximize2, CheckCircle2, Check
 } from 'lucide-react'
+
+/** Minimize state is a user preference; it must survive navigation and refresh. */
+const MINIMIZED_STORAGE_KEY = 'avenize-live-chat-minimized'
 
 interface ChatConversation {
   id: string
@@ -56,8 +60,23 @@ export default function LiveChatPage() {
   const [statusFilter, setStatusFilter] = useState<string>('open')
   const [newMessage, setNewMessage] = useState('')
   const [sending, setSending] = useState(false)
-  const [isMinimized, setIsMinimized] = useState(false)
+  const [isMinimized, setIsMinimized] = useState(() => {
+    try {
+      return window.localStorage.getItem(MINIMIZED_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  // The realtime handler must read the *current* conversation without being torn
+  // down and re-created on every switch — a re-subscribe leaves a window in
+  // which a message arrives with no listener.
+  const selectedIdRef = useRef<string | null>(null)
+  selectedIdRef.current = selectedConversation?.id ?? null
+  // The id whose unread badge the local state currently reflects. Used to tell a
+  // genuinely-new arrival (should clear) from a stale badge left by a reply that
+  // landed while this same conversation was already open.
+  const clearedIdRef = useRef<string | null>(null)
 
   const canManage = staff ? ['owner', 'admin', 'manager'].includes(staff.role || 'staff') : false
 
@@ -68,11 +87,21 @@ export default function LiveChatPage() {
   }, [staff?.business_id, statusFilter])
 
   useEffect(() => {
-    if (selectedConversation) {
-      fetchMessages(selectedConversation.id)
-      markAsRead(selectedConversation.id)
-    }
+    if (!selectedConversation) return
+    fetchMessages(selectedConversation.id)
+    markAsRead(selectedConversation.id)
   }, [selectedConversation])
+
+  // The effect above is keyed on the *object identity* of the selected
+  // conversation, so a refresh that returns new objects re-runs it, but a reply
+  // that lands while the SAME conversation is open does not. Clear the badge for
+  // a genuinely-new arrival so reopening a minimized chat never shows a stale
+  // unread count. The rule lives in liveChatUnread.ts so it is unit-tested.
+  useEffect(() => {
+    if (!shouldClearUnread(selectedConversation, isMinimized, clearedIdRef.current)) return
+    clearedIdRef.current = selectedConversation?.last_message_at ?? null
+    if (selectedConversation) markAsRead(selectedConversation.id)
+  }, [selectedConversation, isMinimized])
 
   useEffect(() => {
     // Scroll to bottom on new messages
@@ -84,6 +113,9 @@ export default function LiveChatPage() {
   // live-append new messages to the open conversation so agents see replies
   // without manual refresh. This is the "routed to an available agent via
   // Supabase Realtime" behaviour the Live Chat spec requires.
+  // Subscribed once per business: the handler reads the open conversation from a
+  // ref, so switching conversations no longer re-subscribes and cannot drop a
+  // message in the re-subscribe window.
   useEffect(() => {
     if (!staff?.business_id) return
     const channel = supabase
@@ -98,14 +130,15 @@ export default function LiveChatPage() {
         { event: 'INSERT', schema: 'public', table: 'chat_messages' },
         (payload) => {
           const msg = payload.new as ChatMessage
-          if (selectedConversation && msg.conversation_id === selectedConversation.id) {
+          const openId = selectedIdRef.current
+          if (openId && msg.conversation_id === openId) {
             setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
           }
         }
       )
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [staff?.business_id, selectedConversation])
+  }, [staff?.business_id])
 
   async function fetchConversations() {
     if (!staff?.business_id) return
@@ -135,6 +168,10 @@ export default function LiveChatPage() {
       }))
 
       setConversations(convosWithNames)
+      // Keep the open conversation in step with the refreshed row. Without this
+      // the selected object keeps its pre-refresh unread_count, so a reply that
+      // arrived while minimized never reaches the clear-badge effect.
+      setSelectedConversation(prev => resyncSelected(prev, convosWithNames))
     } catch (error) {
       console.error('Error fetching conversations:', error)
       showToast('Failed to load conversations', 'error')
@@ -156,6 +193,18 @@ export default function LiveChatPage() {
     } catch (error) {
       console.error('Error fetching messages:', error)
     }
+  }
+
+  function toggleMinimized() {
+    setIsMinimized(prev => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(MINIMIZED_STORAGE_KEY, String(next))
+      } catch {
+        // A blocked storage write must not break the toggle.
+      }
+      return next
+    })
   }
 
   async function markAsRead(conversationId: string) {
@@ -412,8 +461,8 @@ export default function LiveChatPage() {
           {/* Chat Header */}
           <div className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button aria-label="Minimize chat"
-                onClick={() => setIsMinimized(!isMinimized)}
+              <button aria-label={isMinimized ? 'Restore chat' : 'Minimize chat'}
+                onClick={toggleMinimized}
                 className="p-1 hover:bg-[var(--av-surface-2)] rounded lg:hidden"
               >
                 <X className="w-5 h-5 text-[var(--av-text-muted)]" />
@@ -427,6 +476,14 @@ export default function LiveChatPage() {
                   {selectedConversation.client_email || selectedConversation.client_phone || 'Unknown'}
                 </p>
               </div>
+              {minimizedUnreadCount(selectedConversation, isMinimized) > 0 && (
+                <span
+                  className="px-2 py-0.5 bg-[var(--av-primary)] text-white text-xs rounded-full"
+                  aria-label={`${minimizedUnreadCount(selectedConversation, isMinimized)} unread messages`}
+                >
+                  {minimizedUnreadCount(selectedConversation, isMinimized)}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               {selectedConversation.status === 'open' && canManage && (
@@ -446,7 +503,9 @@ export default function LiveChatPage() {
                 </button>
               )}
               <button
-                onClick={() => setIsMinimized(!isMinimized)}
+                onClick={toggleMinimized}
+                aria-label={isMinimized ? 'Restore chat' : 'Minimize chat'}
+                aria-expanded={!isMinimized}
                 className="p-1.5 hover:bg-[var(--av-surface-2)] rounded"
               >
                 {isMinimized ? <Maximize2 className="w-5 h-5" /> : <Minimize2 className="w-5 h-5" />}

@@ -398,6 +398,7 @@ export default function AuditLogPage() {
                           {(log.old_values || log.new_values) && (
                             <button
                               onClick={() => setExpandedLog(isExpanded ? null : log.id)}
+                              aria-label={isExpanded ? 'Collapse log details' : 'Expand log details'}
                               className="p-1.5 rounded-lg hover:bg-black/10"
                             >
                               {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}

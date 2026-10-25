@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, readFileSync, mkdirSync, rmSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -37,6 +37,39 @@ describe('accessible button name gate', () => {
     expect(out).toMatch(/total: \d+/)
   })
 
+  it('flags a ternary whose branches are all icons (the MINI-01 blind spot)', () => {
+    // Regression: the detector treated ANY brace expression as a rendered
+    // label, so `{open ? <ChevronDown/> : <ChevronRight/>}` passed with no
+    // accessible name. That hid 15 real violations across the app. Inject one
+    // in a probe file and require the gate to fail.
+    const dir = join(root, 'src', '__a11y_ternary_probe__')
+    const probe = join(dir, 'Probe.tsx')
+    try {
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(
+        probe,
+        [
+          "import { ChevronDown, ChevronRight } from 'lucide-react'",
+          'export default function Probe({ open }: { open: boolean }) {',
+          '  return (',
+          '    <button onClick={() => {}}>',
+          '      {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}',
+          '    </button>',
+          '  )',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const { code, out } = run()
+      expect(code).toBe(1)
+      expect(out).toContain('Probe.tsx')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+    // Restored: the gate is green again on the real tree.
+    expect(run().code).toBe(0)
+  })
+
   it('does not flag buttons that already have an accessible name', () => {
     // The gate must not report the labelled buttons added in this change.
     const patched = [
@@ -46,8 +79,11 @@ describe('accessible button name gate', () => {
     ]
     for (const f of patched) {
       const src = readFileSync(resolve(root, f), 'utf8')
-      expect(src, `${f} lost its aria-label`).toMatch(/aria-label="[^"]+"/)
+      expect(src, `${f} lost its aria-label`).toMatch(/aria-label=/)
     }
+    // The desktop minimize toggle must be named — it was the A11Y-01 defect.
+    const liveChat = readFileSync(resolve(root, 'src/pages/LiveChat.tsx'), 'utf8')
+    expect(liveChat).toMatch(/aria-label=\{isMinimized \? 'Restore chat' : 'Minimize chat'\}/)
   })
 
   it('negative control: an unnamed icon button fails the gate', () => {

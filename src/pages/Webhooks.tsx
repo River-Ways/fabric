@@ -652,6 +652,7 @@ export default function WebhooksPage() {
                       <button
                         type="button"
                         onClick={() => setShowSecrets(prev => ({ ...prev, [editingWebhook?.id || 'new']: !prev[editingWebhook?.id || 'new'] }))}
+                        aria-label={showSecrets[editingWebhook?.id || 'new'] ? 'Hide signing secret' : 'Reveal signing secret'}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-text-disabled)] hover:text-[var(--av-text-muted)]"
                       >
                         {showSecrets[editingWebhook?.id || 'new'] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

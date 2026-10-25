@@ -456,6 +456,7 @@ function IncidentRow({ r, onTransition }: { r: GovernanceIncident; onTransition:
     <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-3">
       <div className="flex items-start gap-2">
         <button onClick={() => setOpen(v => !v)} className="mt-0.5 text-[var(--av-text-muted)]">
+        aria-label={open ? 'Collapse detail' : 'Expand detail'}
           {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </button>
         <Badge text={r.severity} style={SEV_STYLE[r.severity] ?? ''} />

@@ -385,6 +385,7 @@ export function MeetingRecorder({
       {/* Video Toggle */}
       <button
         onClick={onToggleVideo}
+        aria-label={isVideoOn ? 'Turn camera off' : 'Turn camera on'}
         className="p-3 rounded-full transition"
         style={{ 
           backgroundColor: isVideoOn ? 'rgba(66, 133, 244, 0.1)' : 'transparent',

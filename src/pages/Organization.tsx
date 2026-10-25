@@ -362,6 +362,7 @@ function DepartmentRow({
       <div className="flex items-center gap-4 p-4 hover:bg-black/10">
         {/* Expand Button */}
         <button onClick={onToggle} className="p-1 hover:bg-black/10 rounded">
+        aria-label={isExpanded ? 'Collapse unit' : 'Expand unit'}
           {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </button>
 
