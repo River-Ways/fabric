@@ -167,6 +167,40 @@ dispatch roles. `LiveChat.tsx` hides unassigned conversations in the UI, but
 hiding is not access control — the RLS policy is the boundary and it currently
 follows business membership.
 
+### Open notification PRs — reconciliation (2026-10-25)
+
+Checked current heads, files and diffs. All five are still **OPEN** and
+individually `MERGEABLE` against their own bases; the problem is between them.
+
+| PR | head | files | verdict |
+|---|---|---|---|
+| #556 | `e2af2d0c` | `NotificationBell.tsx`, recipient-contract test | distinct (personal attention) |
+| #584 | `884e04db` | `NotificationBell.tsx`, loading test | **keeper** |
+| #590 | `bb1e2e61` | `NotificationBell.tsx`, silent-mutation test | **duplicate of #584** |
+| #586 | `8ec7cecd` | `NotificationsCenter.tsx` (different file) | distinct (center, not bell) |
+| #589 | `262aa097` | docs only (replica ads-gate baseline) | distinct (docs) |
+
+**#584 and #590 are two implementations of the same fix.** Both add
+`loadError` state, a `requestVersion` ref used to discard stale responses, a
+`staff?.id` guard, and a recipient-scoped filter to the *same* function in the
+*same* file. Verified concretely: merging `pr590` onto `pr584` produces
+`CONFLICT (content): Merge conflict in src/components/NotificationBell.tsx`.
+They cannot both merge; merging both would also double the stale-response
+guards, which is how a stale-response fix becomes a race.
+
+**Recommended controlled order (not executed — awaiting review):**
+1. #556 — smallest, distinct concern.
+2. #584 — the load-failure/stale-response keeper; #590 closed as superseded
+   with a pointer to #584, or rebased to contribute only its test.
+3. #586 — different file, no overlap.
+4. #589 — docs only.
+
+**Not verified:** combined *behaviour*. Each PR is individually green, but
+nothing has run the three together, and #584/#590 touch the same code path. The
+stale-response guards must be re-run against the merged result before any of
+these is considered release evidence. Do not merge on "no file-level conflict"
+alone — #584 vs #590 proves file-level overlap can be exact.
+
 ## Open external dependencies (notification/chat workstream)
 
 - **PR #556** `feat(notifications): surface important personal attention items` — **OPEN, unmerged** (2 files, +236/-38).
