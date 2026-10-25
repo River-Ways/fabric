@@ -159,6 +159,23 @@ run list where it previously reported `total_count = 0`.
 The expected live result after step 3 is `ok: 547 / missing: 0 / drift: 0` — the
 18 missing plus the 1 drifted object resolved by the apply set.
 
+### The remediation is prepared and validated, not merely planned
+
+Checked today so the remaining work is understood precisely:
+
+| Check | Result |
+| --- | --- |
+| `python3 scripts/validate_convergence_plan.py` | **rc=0** — approval matches the plan |
+| Reviewed apply set size | **32 migrations** |
+| Apply-set files present in the tree | **32 / 32** (none absent) |
+| Missing objects covered by the apply set | **18 / 18** |
+| Column-drift items covered | **6 / 6** (targeted `ALTER TABLE ADD COLUMN`) |
+| Signature drift covered | **1 / 1** (`save_meeting_decision`) |
+
+So CL-12 is not an open design question. The reviewed set exists, validates, and
+every file it names is committed. What remains is the authorized apply against
+production — which requires `SUPABASE_DB_URL` and a verified restorable backup.
+
 ---
 
 ## 5. Decision
