@@ -39,11 +39,39 @@ recovery blocker for a *reversible* change set.
 
 **Residual limitation, stated honestly:** continuous archiving gives PITR to a
 timestamp. It is **not** a substitute for a verified logical snapshot of the
-pre-change state. Supabase managed daily backups are dashboard-side and were not
-readable from this session, so their retention window and restore procedure are
-**unverified**. Before authorizing step 5, the owner should confirm the retention
-window in the Supabase dashboard. Recovery is *available*; its *RPO/RTO targets*
-are unverified.
+pre-change state.
+
+### Recovery procedure — what could and could not be tested
+
+**Tested (passed).** A clean `postgres:15` container was built from the repo's
+own migration files to prove the closure set applies and that its own
+verification block executes:
+
+- `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` applied with
+  `ON_ERROR_STOP=1`; its `DO $verify$` block ran to completion (which asserts
+  all four helpers are `SECURITY DEFINER`, that the `data_exports` INSERT policy
+  enforces `can_export_scoped_data`, and that the trigger exists).
+- Post-apply, `pg_get_functiondef(list_exportable_business_tables)` contains
+  `get_current_staff` + the `owner` check → **GUARD PRESENT**.
+- With a fixture `staff` row of role `staff`, the function returns **0 rows**.
+  So the P0 disclosure in section 6a is genuinely closed by applying this file,
+  and the closure is proven by execution rather than by reading the SQL.
+
+**NOT tested — do not claim otherwise.** The actual PITR restore was not
+exercised. `pg_dump` is not installed in this environment, and the WAL-G backup
+target (its bucket and credentials) is not available here, so a restore could
+not be attempted. **Continuous archiving is encouraging evidence that recovery is
+possible; it is not proof that restoration will succeed.** Until a restore is
+rehearsed into a scratch project, treat recovery as *available but unproven*.
+
+**To close this gap (owner-side, no production risk):** restore the current
+backup into a throwaway Supabase project and compare object counts
+(537 tables / 655 functions / 1295 RLS policies) against the figures recorded
+above. That is the only thing that turns "archiving is on" into "restore works".
+
+**PITR window:** the exact retention window is a Supabase plan setting and was
+**not readable** from this session. Confirm it in the dashboard before relying
+on PITR for rollback.
 
 ## 3. What is actually missing (object-level, not version-level)
 
@@ -191,12 +219,69 @@ a missing table.
 - `staff_visible_birthdays()`: returns month/day only, and the same migration
   installs an assertion that fails if the function ever returns the raw
   `date_of_birth`. Correct — and self-guarding.
-- `can_export_business_data` / `reconcile_email_campaign`: edge-function callers.
-  **Still to confirm at apply time:** that each re-derives the caller rather than
-  trusting a passed id. Not read line by line in this pass; it is a precondition
-  for applying those two, not for writing this plan.
+- `can_export_business_data(uuid)` — **reviewed line by line.**
+  `SECURITY DEFINER`, `STABLE`, `SET search_path TO 'public','extensions','auth','storage','pg_temp'`.
+  Derives the caller from `auth.uid()` (never a parameter) and resolves through
+  `export_authority_for_user()`, which is gated on the active flag
+  (`COALESCE(s.is_active,true) AND COALESCE(s.active,true)`) so an offboarded
+  member resolves to no row. **Fails closed:** `COALESCE(..., false)`. The
+  arbitrary-user-id resolver `export_authority_for_user(uuid)` is correctly
+  `REVOKE`d from `PUBLIC, anon, authenticated` — without that it would disclose
+  another user's business and role. Correct; no change proposed.
+- `reconcile_email_campaign(uuid)` — **reviewed line by line.** `SECURITY DEFINER`,
+  `SET search_path = public, pg_temp`. Takes only a campaign id, reads the
+  campaign's own `business_id`, and derives nothing from the caller — because it
+  has **no caller**: it is invoked by the privileged email service. Access is
+  controlled entirely by grants: `REVOKE ALL … FROM PUBLIC`, plus
+  `anon`/`authenticated` revoked and `service_role` granted inside a
+  `pg_roles`-guarded `DO` block. Failure behaviour is honest: an unknown campaign
+  returns `{'status':'missing', sent:0, failed:0, pending:0}` rather than raising
+  or reporting success. Missing per-recipient rows count as **failures**, not
+  false success (`v_missing := GREATEST(0, contact_count − sent − failed − pending)`).
+  Correct; no change proposed.
 - `record_business_capture` / `record_announcement_view`: event writers; confirm
   they resolve the business from the caller, not from a parameter.
+
+### 6a. NEW LIVE FINDING — `list_exportable_business_tables()` is unguarded in production
+
+Found while reading the two requested bodies; **verified live**, not inferred.
+
+**Live body** (`pg_get_functiondef`) is `SECURITY DEFINER`, `SET search_path TO
+'public','pg_temp'`, and its only filter is `information_schema` — it contains
+**no `get_current_staff()` and no role check**. `has_function_privilege('authenticated',
+…, 'EXECUTE')` = **true**. So any authenticated member can enumerate every
+business-id-bearing table in the schema, including `payroll_records`,
+`staff_contracts` and the financial tables.
+
+**Provenance.** `20260929080000_full_data_export_closeout.sql:18-25` creates the
+function *without* the guard and grants it to `authenticated`. The guard was
+added later by `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql`, whose own
+header says it exists to close "a disclosure bypass of the export authorization".
+That `zzz*`-named closure was **never applied to live** — consistent with the
+eight-object drift in section 3.
+
+**Severity: P0, but a disclosure not a write.** It exposes table *names*, not
+rows; row access still depends on each table's RLS. It is nonetheless a real
+authorization bypass of the export surface and it is the strongest argument for
+applying the closure set promptly.
+
+**Verified by sweeping for the same class.** 323 SECURITY DEFINER functions are
+authenticated-callable live. A strict filter — definer + authenticated-callable +
+takes a `business_id`/`staff_id` parameter + body contains *no* authorization
+reference at all — returns **exactly one** function:
+`book_appointment_by_slug(...)`, which is intentionally public (the anonymous
+booking page). The broader 48-row "no guard string" list is a false-positive set:
+the `p_business_id` read functions (`compute_business_health`, `trust_health`,
+`monthly_review`, `run_system_health_audit`, `refresh_business_metrics`) each
+**do** carry a guard. Do not act on that 48-row list without reading each body.
+
+**Ground-truth correction to an earlier static claim.** A static scan suggested
+`sector_module_usage`, `usage_cross_business_adoption`, `onboarding_conversion`
+and `start_trial_on_new_entitlement` had lost their revokes. Querying live shows
+**all four are correctly `revoked`** for `authenticated`. The static scan was
+wrong because it could not see `EXECUTE '…'` inside `DO` blocks. Lesson: for
+privilege questions, query the catalog (`has_function_privilege`), never infer
+from source text.
 
 ## 7. What this package deliberately does NOT do
 
