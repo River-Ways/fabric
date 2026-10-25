@@ -96,6 +96,41 @@ a reviewed plan — not a blind `db push` — because:
 3. production writes require explicit authorisation — this pass deliberately
    performed none.
 
+### Runtime verification status (real browser, 2026-10-25)
+
+Executed against a real Chromium (Playwright 153.0.8010.12, headless shell)
+with the dev server on `localhost:5173`:
+
+| | count | meaning |
+|---|---|---|
+| passed | **42** | public surface: landing, pricing, navigation, visual system, tap targets, reduced-motion, horizontal-overflow |
+| skipped | **34** | **all credential-gated, therefore UNVERIFIED** |
+
+Every skip is guarded by `PRODUCTION_E2E=1` plus `E2E_EMAIL`/`E2E_PASSWORD`
+(verified in `tests/ux/*.spec.ts`), and those secrets are **not** available in
+this session — only `SUPABASE_DB_URL`, `GITHUB_TOKEN` and `OPENHANDS_API_KEY`
+are. Skipped surfaces, by file:
+
+- `gap-fill-modules` 11, `empty-states` 5, `production-auth-funnel` 4,
+  `visual-regression` 4, `navigation` 3, `tap-targets` 3, `module-gate` 2,
+  `keyboard-navigation` 1, `production-telemetry` 1.
+
+**The minimized dock itself is therefore still NOT browser-verified.** It is
+verified only at the jsdom level (11 runtime cases). Real-browser layout,
+overlap, touch-target size, screen-reader output, two-tab behaviour and mobile
+viewports all remain unverified and must be recorded as such.
+
+**Cross-tab read state — now IMPLEMENTED, not merely documented as a limitation.**
+The dock kept read state in React state, which is per-tab; there was no
+cross-tab mechanism anywhere in `src/`. Added `shouldApplyRemoteRead()` +
+`createReadSyncTransport()` (BroadcastChannel, falling back to `storage`
+events) in `src/lib/liveChatUnread.ts`, wired into `LiveChat.tsx`. The rule
+applies a remote read only when this tab still holds the exact stamp the other
+tab cleared, so a message that arrived after the other tab's read stays unread.
+7 new rules tests (22 in the file). **Negative control proven:** removing the
+stamp guard fails exactly the "does NOT clear when this tab has received
+something NEWER" case.
+
 ### Verification status (release impact)
 
 Three tiers, kept separate so a lower tier is never read as a higher one.
