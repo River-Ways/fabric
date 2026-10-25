@@ -36,6 +36,7 @@
     "avenize:governance:drift": "python3 scripts/governance/avenize_governance.py drift",
     "avenize:governance:contracts": "python3 scripts/governance/avenize_governance.py contracts",
     "avenize:governance:security": "python3 scripts/governance/avenize_governance.py security",
+    "avenize:governance:test": "python3 scripts/governance/test_governance_engine.py",
     "avenize:governance:e2e": "python3 scripts/governance/avenize_governance.py e2e",
     "avenize:governance:reconcile": "python3 scripts/governance/avenize_governance.py reconcile",
     "avenize:governance:report": "python3 scripts/governance/production_certification.py",

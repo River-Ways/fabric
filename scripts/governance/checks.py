@@ -462,9 +462,10 @@ def check_production_dependency_vulnerabilities() -> CheckResult:
     """npm audit for the runtime-shipped (production) dependency surface.
 
     Dev-toolchain findings (vercel CLI, playwright, vitest…) are intentionally
-    excluded: they never reach the client bundle (prod audit =  today; the
-    full audit's 31 findings are all devDeps). npm audit can fail offline —
-    that is UNKNOWN (never counts as healthy, never blocks on registry flake).
+    excluded: they never reach the shipped runtime surface, so only
+    `--omit=dev` is graded. `npm audit` exiting 0/1 with parseable JSON is the
+    contract; anything else (offline, registry flake) is UNKNOWN — never counts
+    as healthy, never blocks on registry flake.
     """
     rc, out = _run(["npm", "audit", "--omit=dev", "--json"], timeout=120)
     if rc not in (0, 1) or not out.strip():

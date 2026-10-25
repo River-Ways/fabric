@@ -83,7 +83,11 @@ def compute(results: dict[str, dict]) -> dict:
     severity_counts = {"P0": 0, "P1": 0, "P2": 0, "P3": 0, "P4": 0}
     for rule_id, res in results.items():
         if res["status"] in ("FAIL", "UNKNOWN"):
-            severity_counts[meta["severity"]] += 1
+            # Must read THIS rule's severity. `meta` is left over from the loop
+            # above and points at the last rule in sorted order, which attributed
+            # every failure to one arbitrary rule's severity (e.g. a P2 advisory
+            # failure was reported as P1).
+            severity_counts[CHECKS[rule_id]["severity"]] += 1
 
     return {
         "result": "RELEASE APPROVED" if approved else "RELEASE BLOCKED",
