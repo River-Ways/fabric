@@ -7696,3 +7696,50 @@ closure would widen the surface it exists to protect.
 Corollary: verify a "fail-closed" check actually fires by re-injecting the
 defect. A guard whose trigger condition cannot be met reports success and proves
 nothing.
+
+## A runner-shaped CI failure can be an account-level allocation problem (2026-10-25)
+
+Every job in this repository failed with `runner_id: 0`, an empty `runner_name`,
+an empty step list, and a duration of two to ten seconds. The natural reading was
+a missing or mismatched runner: the canonical workflow wants `ubuntu-22.04` while
+the documented zero-cost runner is `[self-hosted, Windows, X64, avenize-free]`.
+
+Both alternative explanations were tested and both were wrong:
+
+- A GitHub-**hosted** workflow (`free-ci-proof.yml`, `runs-on: ubuntu-24.04`)
+  failed identically. A hosted job cannot be blocked by a missing self-hosted
+  runner.
+- `workflow_dispatch` failed identically, and dispatch bypasses the
+  `on.push`/`on.pull_request` branch filters entirely.
+
+Across the 40 most recent runs of every workflow, zero succeeded. That pattern —
+no runner assigned, no step executed, fast failure, every workflow affected — is
+the signature of GitHub declining to allocate a runner, which is an
+account-level condition (exhausted included minutes, a spending limit, or
+Actions disabled for the repository), not a code or runner-label problem.
+
+Diagnose the allocation before repairing runners. Check
+Settings → Billing → Actions and Settings → Actions → General. Widening branch
+filters and registering runners are both worth doing, but neither can fix a job
+that never reaches a runner.
+
+## A separate workstream can apply a production change your plan does not know about (2026-10-25)
+
+A P0 export-enumeration closure was applied to production out of band, from a
+different branch, while a convergence package was being certified against a
+read-only probe taken two days earlier.
+
+The package's own closure contained a `CREATE OR REPLACE` for the same function.
+Had the two bodies differed, applying the package would have silently reverted
+the out-of-band P0 — and no rehearsal could have caught it, because the defect
+existed only in production. The bodies happened to be byte-identical (902
+characters, compared directly), so the apply is idempotent, but that was luck
+rather than process.
+
+Two habits follow. First, before certifying a package against a probe, re-check
+whether anything changed the target since the probe: compare commit history and
+live inventory counts, not just the plan. `CREATE OR REPLACE` changes no
+inventory count, so matching function and table counts are evidence the target
+did not move. Second, when reconciling, compare the actual SQL bodies rather than
+the object names — two closures can target the same function and disagree about
+its definition.
