@@ -237,8 +237,59 @@ tables in `public`, including `avenize_payroll_runs`, `payroll_records`,
   `export_authority_for_user` are all ABSENT, so the edge function returns 500
   `authorization_check_failed` before reaching table discovery. Restoring export
   is separate functional work needing its own authorization.
-- **Status: OPEN — fix prepared and tested, NOT applied. Production read-only.**
-  Awaiting explicit authorization.
+- **Status: CLOSED — applied to production 2026-10-25 under explicit owner
+  authorization, scope limited to this single function replacement.**
+
+### LIVE-DB-02 closure — what was actually done
+
+**Target revalidation (authorization precondition).** My first fingerprint check
+reported a MISMATCH (`3c5a8205…` vs the reviewed `4db96fcb…`). Investigated rather
+than proceeding: the mismatch was **my instrument, not the target** — the original
+fingerprint hashed `inet_server_addr()`, which is connection-dependent and returned
+an IPv6 address this session. Replaced with a stable fingerprint over
+`pg_control_system().system_identifier` = `7666052913346410626` →
+`bcb5ef851593548a`. Target identity then corroborated by **11/11 independent state
+checks**: 655 public functions, 537 public tables, 1295 RLS policies, and all 8
+reviewed missing objects (`record_business_capture`, `staff_visible_birthdays`,
+`my_security_events`, `record_announcement_view`, `staff_hr_sensitive`,
+`can_export_business_data`, `reconcile_email_campaign`, `comment_attachments`)
+absent exactly as recorded. A rolled-back DDL probe confirmed write capability
+without persisting anything.
+
+**Change applied.** Only `zzzzzzzzzzzzzzzzzzzzz_export_table_enumeration_p0_closure.sql`
+(4 statements: 1 `CREATE OR REPLACE`, 1 `REVOKE`, 2 `DO`). Executed inside a single
+transaction and **verified before commit** — any failed check would have rolled
+back. No other closure statement, no export restoration, no history replay, no
+ledger write.
+
+**In-transaction verification (12/12, then committed):** guard present;
+role check references `owner`; `SECURITY DEFINER` preserved; owner `postgres`;
+ACL preserves both `authenticated=X` and `postgres=X`; a **real production owner**
+sees >0 tables; a non-owner principal sees **0**; `anon` → `permission denied`;
+discovery still includes business tables and still excludes the restricted set;
+public function count unchanged at 655.
+
+**Independent post-change verification (fresh read-only connection):** guard
+present `True`; `prosecdef` `True`; owner `postgres`; ACL
+`{postgres=X/postgres,authenticated=X/postgres}`; functions 655; tables 537;
+policies 1295.
+
+**LIVE negative control (proven, then rolled back):** reverting to the pre-fix body
+inside a transaction makes a non-owner see **363 tables**; rolled back, so the fix
+remains. This proves the guard is what denies, not some unrelated condition.
+
+**Residual risk — stated plainly:**
+- **The exposed population on this database was 0.** All 39 production members are
+  `owner`; there are zero non-owner/admin members. The defect was real and live but
+  had not been exploited by any existing principal. Severity is therefore lower
+  than a tenant-wide leak, while the authorization bypass itself was genuine.
+- **Recovery remains unverified.** No PITR restore has been exercised. This change
+  was made reversible by a targeted rollback artifact
+  (`/tmp/p0_rollback.sql`, the exact pre-change definition, sha256 `dc9870fd…`)
+  rather than relying on PITR. It is a single idempotent function replacement.
+- **Export restoration is untouched and still broken** — `can_export_business_data`
+  and its two siblings remain absent; the edge function still returns 500. Separate
+  workstream, separate authorization.
 
 ## Open external dependencies (notification/chat workstream)
 
