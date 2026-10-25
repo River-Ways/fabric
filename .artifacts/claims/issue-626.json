@@ -1,0 +1,10 @@
+{
+  "issue": 626,
+  "run_id": "automation-b-20261025T0631Z",
+  "claimed_at": "2026-10-25T06:34:00Z",
+  "status": "in_progress",
+  "branch": "openhands/dompurify-critical-upgrade",
+  "base": "main",
+  "mode": "NEW_FIX",
+  "note": "Queue rank 1 (new:dompurify-cve). No open PR covers it (dependabot PR #538 leaves override at ^3.4.16)."
+}
