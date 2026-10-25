@@ -7829,3 +7829,60 @@ revision and missed the wiring defect entirely.
 When a review claim arrives from another session, reproduce it before accepting
 *or* rejecting. Here the claim was correct; the reproduction (shallow -> 13, full
 -> 0) is what made it evidence rather than an assertion.
+
+## Session (2026-10-25): CL-12 rehearsal PASS, deployed commit identified, deploy path corrected
+
+### The deployed frontend IS `main` — proven by content, not by assumption
+Build `origin/main`, fetch the live bundle, normalize the ONLY two things that
+legitimately differ between builds of the same source, then compare:
+chunk hashes (`index-*.js`, `Login-*.js` — they depend on build-time env) and
+build-time env injection (`VITE_SUPABASE_URL`, publishable key). After that:
+
+    >>> IDENTICAL after normalizing chunk hashes + build-env injection: True
+        lengths: 374797 == 374797
+
+The lazy `Login` chunk matches too. So the served *source* is `main`.
+State it honestly as content equality, NOT a signed provenance record — it
+cannot distinguish two commits with identical frontend source.
+
+**A differing content hash is NOT drift.** Production served
+`index-CEYPXjZy.js`; a local build of `main` produced `index-BYtsfddJ.js`.
+The bundle inlines the Supabase URL + publishable key at build time, which
+changes content and therefore the hash. Before claiming drift from a hash
+mismatch, rebuild with the same env and re-compare.
+
+### `cloudflare-production.yml` has NEVER succeeded — production deploys another way
+Measured: `cloudflare-production.yml` = **38 failures / 0 successes**;
+`cloudflare-preview.yml` = 40 failures / 0 successes; **0 successes across the
+last 200 runs of ANY workflow**. Every failure is pre-allocation
+(`runner_name: ""`, `steps: 0`). Production is nevertheless live and current
+with `main`, so it is NOT deployed by that workflow. The consistent explanation
+is a dashboard-configured Cloudflare Workers **git integration**
+(`wrangler.jsonc` declares no build/deploy command — that is where a repo-driven
+one would live). Confirm in the dashboard; it is not declared in the repository.
+Prior docs describing promotion as a manual `workflow_dispatch` PROMOTE run were
+misleading and have been corrected.
+
+LESSON: a workflow with 0 successes is not evidence of the deploy path. Before
+documenting "promote via X", check X's success history.
+
+### Worktree trap: no `node_modules` fakes a code regression
+A worktree without dependencies makes governance report
+`RELEASE BLOCKED (P1=3)` on `types.clean` + `units.pass`, and `npx tsc` prints
+"This is not the tsc command you are looking for" (the registry `tsc` package).
+Both are ENVIRONMENTAL. Confirm `ls node_modules/.bin/tsc` exists first; if not,
+verify `package.json` dependency sets are identical and symlink an installed
+tree. Then `tsc` rc=0 and governance returns 100% (26/26) RELEASE APPROVED.
+A red governance run in a dependency-less worktree is not a code signal.
+
+### Convergence rehearsal — a plan check that CAN fail
+`rehearse_convergence_from_live.sh` recreates the live drift, ASSERTS the drift
+exists, applies the reviewed set, then asserts recovery. Result: 32/32 applied
+without abort, 19/19 objects + 11/11 columns recovered, and the upgrade hazards
+RESOLVED not merely survived (`record_financial_audit` `p_action` ->
+`p_event_type`; `save_meeting_decision` 4-arg restored). Full DB suite on the
+converged database: **62 passed / 0 failed / 4 skipped** (3 retired legacy
+suites + `44_ads_payment_reference_proof`, instrumented as "needs production
+evidence — not a pass"). Evidence:
+`docs/operations/CL12_REHEARSAL_EVIDENCE_2026-10-25.md`.
+CL-12 remains BLOCKED on `SUPABASE_DB_URL` + a verified restorable backup.
