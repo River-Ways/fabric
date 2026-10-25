@@ -1,0 +1,113 @@
+{
+  "stage": "automation-c-independent-verification",
+  "timestamp_utc": "2026-10-25T07:2xZ",
+  "issue_id": 622,
+  "subject_prs": [624, 625],
+  "candidate_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "candidate_ref": "main",
+  "no_new_pr": true,
+  "verdict": "PARTIAL - trigger fix CORRECT and covers both certification branches; guard job wiring CORRECT (runs the guard script); but NO CI run has executed the guard script because the account cannot allocate runners (runner_id=0, steps=0). Certification evidence remains INFRASTRUCTURE-BLOCKED, not PASS.",
+  "claims": [
+    {
+      "id": "C1-both-branches-covered",
+      "classification": "SOURCE-CONFIRMED",
+      "result": "PASS",
+      "evidence": {
+        "pr624_base": "release/pre-ads-combined",
+        "pr624_head": "89066b2fcb60b087f22c77ee44b8d49bfe109409",
+        "pr625_base": "reconcile/pre-ads-final-certification",
+        "pr625_head": "0af7051fdbb0f60bc45376ec16e2158e57ad16f5",
+        "trigger_after": "on.pull_request.branches = [main, release/pre-ads-combined, reconcile/pre-ads-final-certification] (block-list form)",
+        "trigger_before": "on.pull_request.branches = [main]",
+        "diffs_identical": "PR624 head workflow == PR625 head workflow byte-identical (diff exit 0)"
+      },
+      "command": "curl raw.githubusercontent.com/.../{branch}/.github/workflows/schema-drift.yml | sed -n '/^  pull_request:/,/^  push:/p'",
+      "exit_code": 0
+    },
+    {
+      "id": "C2-guard-job-runs-guard-script",
+      "classification": "SOURCE-CONFIRMED",
+      "result": "PASS",
+      "evidence": {
+        "job": "convergence-plan-guards",
+        "step": "run: bash scripts/test_convergence_guards.sh",
+        "script_present_on": ["main (200)", "release/pre-ads-combined (200)", "reconcile/pre-ads-final-certification (200)"],
+        "step_count_running_guards": 1,
+        "test_pins_wiring": "test_guards_job_runs_the_convergence_guards -> ok on patched head, FAILS (AssertionError 'convergence-plan-guards:' not found) on main (negative control)"
+      },
+      "note": "Wiring is correct in source. This proves the job WOULD run the guard script, not that it HAS."
+    },
+    {
+      "id": "C3-guard-script-runs-locally",
+      "classification": "TEST-CONFIRMED",
+      "result": "PASS",
+      "evidence": {
+        "command": "bash scripts/test_convergence_guards.sh",
+        "exit_code": 0,
+        "summary": "guards passed: 21 | failed: 0",
+        "mode": "db-free disposable fixtures, no network"
+      }
+    },
+    {
+      "id": "C4-negative-control-main-workflow",
+      "classification": "TEST-CONFIRMED",
+      "result": "PASS (control behaves correctly)",
+      "evidence": {
+        "method": "PR624 test file run against main's schema-drift.yml in disposable /tmp/tt",
+        "command": "python3 -m unittest tests.test_trigger",
+        "result": "FAILED (failures=2, errors=2) - test_release_branches_are_covered and test_guards_job_present fail as designed",
+        "positive_control": "same test against PR624 head workflow -> Ran 6 tests OK"
+      },
+      "note": "Validator is a real control: it fails on the defective tree and passes on the fixed tree."
+    },
+    {
+      "id": "C5-actual-ci-execution",
+      "classification": "UNRESOLVED",
+      "result": "BLOCKED (infrastructure)",
+      "evidence": {
+        "pr624_run": 40123465189,
+        "pr625_run": 40123531028,
+        "job": "convergence-plan-guards",
+        "observed": "runner_id=0, steps=0, status=completed, conclusion=failure",
+        "interpretation": "The trigger widening DID schedule the job (it appears in the run's job list on both PR heads - previously total_count=0). But the account cannot allocate a runner, so zero steps executed. Per charter: runner_id=0 with zero steps is infrastructure-blocked, NEVER pass."
+      }
+    },
+    {
+      "id": "C6-main-branch-wiring-gap",
+      "classification": "SOURCE-CONFIRMED",
+      "result": "GAP",
+      "evidence": {
+        "main_has_convergence-plan-guards_job": 0,
+        "main_references_convergence_scripts_in_paths_only": "schema-drift.yml lines 35, 66",
+        "main_has_scripts/verify_convergence_reproducible.py": "404",
+        "main_has_scripts/test_convergence_provenance_controls.py": "404"
+      },
+      "note": "On main, NO job RUNS the convergence guards; the scripts are only path-filter references. The guards job is introduced by the PR branches. So the guard cannot execute on main either."
+    },
+    {
+      "id": "C7-provenance-pair-dependency",
+      "classification": "SOURCE-CONFIRMED",
+      "result": "DEPENDENCY RECORDED",
+      "evidence": {
+        "pr624_625_guards_job_steps": "runs ONLY scripts/test_convergence_guards.sh",
+        "reproducibility_step": "scripts/verify_convergence_reproducible.py - absent (404) on all three branches",
+        "controls_step": "scripts/test_convergence_provenance_controls.py - absent (404) on all three branches",
+        "source_of_provenance": "PR #617 (fix/issue-614-convergence-provenance), head 3d72261128cd69233f733bc7ed452634383579eb",
+        "test_acknowledges": "test_reproducibility_step_wiring_is_tracked"
+      },
+      "note": "Even with runners, criterion 6 of #614 (byte-identical plan regenerated in CI) is NOT satisfied by #624/#625 alone; it needs #617 to land on the same base. #617's own runs also show runner_id=0."
+    }
+  ],
+  "authority_check": "Within authority: read code, inspect CI logs/runs, run db-free guards locally, negative controls in disposable copies. Outside authority: editing migrations/approved plan, production contact, release-branch gating policy. No production credential read.",
+  "safety_boundary": "No production writes, no DB contact, no credential use, no merge, no new PR. Disposable copies in /tmp only; real tree untouched.",
+  "verification_gaps": [
+    "No PostgreSQL/docker in sandbox (psql MISSING, pg_isready MISSING, docker daemon DOWN). tests/database/*.sql suites NOT run - BLOCKED (no database in sandbox), per contract.",
+    "Guard job has never executed in CI (runner_id=0). Cannot be reported as PASS."
+  ],
+  "tool_versions": {"python3": "3.13.15", "git": "2.47.3"},
+  "recommended_human_actions": [
+    "Fix runner allocation (billing/self-hosted runner) so convergence-plan-guards actually executes; until then the gate is green by absence.",
+    "Ensure PR #617 lands on the same base as #624/#625 so the guards job contains the provenance pair, not just test_convergence_guards.sh.",
+    "Wire a job on main that RUNS the convergence scripts (currently only referenced in path filters)."
+  ]
+}
