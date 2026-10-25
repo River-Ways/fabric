@@ -13,6 +13,8 @@
 #   - missing migration file        -> nonzero
 #   - sha256 changed after review   -> nonzero
 #   - missing SUPABASE_DB_URL       -> nonzero, before any connection
+#   - unconfirmable target identity -> nonzero, before any connection
+#   - target identity mismatch      -> nonzero, before any connection
 #   - missing backup acknowledgement-> nonzero, before any connection
 #   - --dry-run                     -> read-only, exit 0
 #
@@ -265,10 +267,37 @@ echo "-- apply script: guard rails (no database contact) --"
 out=$(env -u SUPABASE_DB_URL PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_refusal "no SUPABASE_DB_URL" 2 $rc "$out"
 
-# 13. with URL but no BACKUP_CONFIRMED -> exit 3
+# 13. with a URL whose target cannot be confirmed -> exit 5, before the backup
+#     guard. The apply path is pinned by SET, ORDER and COVERAGE but was not
+#     pinned by TARGET; a correct set aimed at the wrong project is still an
+#     incident. An unknown host shape must fail closed, not be assumed fine.
 out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+expect_refusal "unconfirmable target identity" 5 $rc "$out"
+
+# 13b. a URL that clearly names a DIFFERENT project -> exit 5 from the apply path
+#      (the guard reports 4; the apply script maps any non-zero to 5).
+out=$(SUPABASE_DB_URL="postgresql://postgres.pw@db.nottheapprovedproject.supabase.co:5432/postgres" PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
+expect_refusal "wrong target project" 5 $rc "$out"
+if printf '%s' "$out" | grep -q "nottheapprovedproject"; then
+  # Naming the host is intentional (it is not a secret) and is what makes the
+  # refusal actionable. Only the password must never appear.
+  printf '%s' "$out" | grep -q "postgres.pw" && bad "password leaked into output" || ok "password not echoed"
+fi
+
+# 13c. matching target but no BACKUP_CONFIRMED -> exit 3
+out=$(SUPABASE_DB_URL="postgresql://postgres:pw@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres" PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" bash scripts/apply_convergence_plan.sh 2>&1); rc=$?
 expect_refusal "no backup acknowledgement" 3 $rc "$out"
 if printf '%s' "$out" | grep -q "postgresql://"; then bad "connection string leaked into output"; else ok "connection string not echoed"; fi
+
+# 13d. the target-identity guard directly: fail closed on an unconfirmable target,
+#      and refuse a mismatched one. Exercised through the guard itself so the
+#      fixture does not depend on the approved snapshot's project_ref.
+out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:5432/db" python3 scripts/check_convergence_target_identity.py 2>&1); rc=$?
+expect_refusal "target guard: unconfirmable host" 5 $rc "$out"
+out=$(SUPABASE_DB_URL="postgresql://postgres.pw@db.wrongproject.supabase.co:5432/postgres" python3 scripts/check_convergence_target_identity.py 2>&1); rc=$?
+expect_refusal "target guard: wrong project" 4 $rc "$out"
+out=$(SUPABASE_DB_URL="postgresql://postgres:pw@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres" python3 scripts/check_convergence_target_identity.py 2>&1); rc=$?
+[ "$rc" = 0 ] && ok "target guard: matching project (exit 0)" || bad "target guard: matching project (expected 0, got $rc)"
 
 # 14. dry-run is read-only and exits 0
 # Compare before/after rather than asserting absence. A ledger left by an earlier

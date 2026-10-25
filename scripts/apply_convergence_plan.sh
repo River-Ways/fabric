@@ -120,6 +120,15 @@ if [ -z "${SUPABASE_DB_URL:-}" ]; then
   exit 2
 fi
 
+# Confirm WHERE we are about to write, before using the credential for anything
+# else. The set is pinned, ordered and coverage-checked — but a correct set aimed
+# at the wrong project is still an incident. Resolves identity from the URL host
+# without connecting; unknown shape fails closed.
+if ! python3 scripts/check_convergence_target_identity.py; then
+  echo "ERROR: target database identity not confirmed. Nothing applied." >&2
+  exit 5
+fi
+
 if [ "${BACKUP_CONFIRMED:-}" != "yes" ]; then
   cat >&2 <<'EOF'
 ERROR: refusing to apply without a confirmed restorable backup.
