@@ -3161,3 +3161,147 @@ Not merged by this session.
 message *before* testing it, and it read as authoritative because it was specific.
 A mechanism claim about CI is cheap to falsify with one table of same-base,
 different-head runs; I should have built that table first.
+
+## CL-63 — #622 trigger overlap: integrated into #617 (no duplicate PR) — MERGED to branch, NOT DEPLOYED
+
+The previous entry left the #622 overlap unresolved ("the integration owner
+should land the paths coverage alongside the branches fix ... must not merge
+both as-is"). That is now done, in the way the overlap allows.
+
+### What was reconciled, and why it was the canonical form
+
+Three PRs fixed the same defect: **#617** (this branch), **#624**, **#625**. I
+did not open a fourth. Instead I merged #624's fix into #617 and kept both
+tests, so one PR carries the whole fix.
+
+The two forms differed:
+
+| Branch | `pull_request.branches` |
+| --- | --- |
+| #617 (before) | `main`, `release/pre-ads-*`, `reconcile/pre-ads-*` (globs) |
+| #624 / #625 | `main`, `release/pre-ads-combined`, `reconcile/pre-ads-final-certification` (exact) |
+
+**The exact form is the correct one, and my glob form was over-broad.** Four
+pre-ads branches exist:
+
+```
+release/pre-ads-combined                 3 PRs (all states)
+reconcile/pre-ads-final-certification   18 PRs
+release/pre-ads-final-certification      0 PRs
+reconcile/pre-ads-final-fail-closed      0 PRs
+```
+
+The globs would run the entire 9-job workflow on the two branches that carry no
+PR — spending Actions minutes to gate nothing. Adopting the exact form also
+makes the two hunks identical, so the merge does not pick a winner between two
+implementations of one fix.
+
+### The only conflict was a comment — and it carried a false claim
+
+The `branches:` list was already byte-identical on both sides; the conflict was
+entirely in the explanatory comment. #624's comment asserted:
+
+> For `pull_request` events GitHub reads the trigger from the BASE branch's copy
+> of this file, so widening it only on main would not make it run on a PR
+> targeting release/pre-ads-combined.
+
+That is the claim this branch had already **empirically disproved** (same base,
+different head: `c918aab9` fired 0 runs, `4660f7ad` fired 1). Merging #624's
+text as-is would have reinstated a disproved explanation into the file that
+documents why the fix exists. Resolved with the measured statement instead.
+
+### Evidence
+
+| Check | Result |
+| --- | --- |
+| Merge #624 into #617 | 1 conflict, comment-only; resolved |
+| `tests/test_ci_trigger_coverage.py` (6) + `test_schema_drift_trigger_covers_release_branches.py` (6) on merged tree | **12/12 OK** |
+| Full `python3 -m unittest discover -s tests` | **78/78 OK** |
+| `scripts/test_convergence_guards.sh` | **46 passed / 0 failed** |
+| `scripts/verify_convergence_reproducible.py` | REPRODUCIBLE, rc=0 |
+| `scripts/test_convergence_provenance_controls.py` | **PASS=8 FAIL=0** |
+| Workflow structural check (no markers, 9 jobs, 3 branches, 37 paths) | OK |
+| Merge delta vs prior #617 head | 3 files, +226/-21; no #617 content lost |
+
+Negative control: reverting the trigger to `branches: [main]` fails **2** of the
+combined tests; restoring passes. The tests are non-vacuous.
+
+**Observable effect of the fix (not inferred):** before the widened trigger,
+`convergence-plan-guards` was absent from the PR's run list (`check-runs
+total_count = 0`). After, `Schema Drift Check` runs on the PR head and lists
+**9 jobs including `convergence-plan-guards`**. That is the defect closed: the
+gate now executes where the files it verifies change.
+
+### State
+
+`IMPLEMENTED -> TESTED -> MERGED (to fix/issue-614-convergence-provenance)`.
+Pushed `34b57467`. **NOT DEPLOYED** and the checks still report failure — every
+job fails with `runner_name: ""`, `steps: 0`, i.e. **before runner allocation**.
+That is the account-level Actions condition, not this change. A gate that is
+reachable but cannot obtain a runner is still not a gate; it is the next
+blocker, recorded separately as CL-64.
+
+## CL-64 — CI checks are reachable but cannot obtain a runner — BLOCKED (account-level)
+
+The #622 trigger fix (CL-63) made the gate *reachable* on the PR. It did not make
+it *run*. This is the distinct, next blocker and it is not a code defect.
+
+### The measurement, and the field that proves it
+
+Every job in every workflow fails with:
+
+```
+runner_name: ""   steps: 0   conclusion: failure   (~3-6s)
+```
+
+`steps: 0` with no `runner_name` means the job failed **before runner
+allocation**. GitHub assigns `runner_id`/`runner_name` and begins `steps` only
+once a runner picks the job up; neither happened. A run `conclusion: failure`
+therefore cannot be read as a test result — it is indistinguishable in the UI
+from a real failure, which is why the distinction has to be made on
+`runner_name`/`steps`, not on the conclusion.
+
+Evidence of scope: of the most recent 100 workflow runs across all workflows,
+**0 succeeded**; all 9 jobs of the `Schema Drift Check` run on head `34b57467`
+show `runner=""`, `steps=0`.
+
+### Remedies attempted, and what each showed
+
+| Remedy | Result |
+| --- | --- |
+| Re-dispatch a normal workflow | Fails identically, `runner=""`, `steps=0` |
+| Dispatch the self-hosted lane (`[self-hosted, Windows, X64, avenize-free]`) | Job sat **queued**, never allocated — no runner is registered for that label |
+| Read Actions billing/quota (`/users/{u}/settings/billing/actions`) | **403 Resource not accessible by integration** |
+| List runners (`/repos/{r}/actions/runners`) | **403 Resource not accessible by integration** |
+
+The self-hosted lane is the one zero-cost route that would bypass the hosted
+allowance entirely. It exists in the workflow file but has no runner attached,
+so it queues forever. The 403s mean the token is valid but lacks the billing and
+administration scopes, so the account state cannot be read from here.
+
+### Why this is not fixable from the repository
+
+Runner allocation is an account-level decision made by GitHub before any
+workflow content is read. No edit to a workflow can cause a runner to be
+assigned. Two account-level causes fit the evidence and both require the owner:
+an exhausted included-minutes allowance on a private repository, or Actions
+disabled/restricted at the account or organisation level.
+
+This also means the check state on any PR is not a code signal right now.
+Local verification is the only truthful evidence, and it is green (CL-63).
+
+### Exact owner action
+
+1. Settings → Billing and plans → confirm the Actions spending limit is not `$0`
+   and the included allowance is not exhausted for this repository.
+2. Account Settings → Actions → confirm Actions is enabled at the account level.
+3. If a zero-cost path is preferred: register the existing self-hosted runner
+   lane (`[self-hosted, Windows, X64, avenize-free]`) so the queued job can run.
+
+Until one of those is done, every check on every PR reports red for a reason
+that is not the code. Recorded so it is not mistaken for a test failure.
+
+### State
+
+`BLOCKED` — external, account-level. Not convertible to PASS by any change in
+this repository. Advertising remains **NO-GO** on this and on CL-12.
