@@ -150,6 +150,10 @@ decision.
 - `53_signup_without_defaults_trigger.sql` — signup, XP init and learning init
   work with no trigger, with a negative control that recreates the production
   trigger and shows the assertion detects it.
+- `58_signup_with_defaults_trigger.sql` — the companion half: signup, XP init and
+  learning init work *with* the production trigger present, proving the pre-created
+  rows are tolerated rather than duplicated. No migration in the apply set drops the
+  trigger, so this is the state a converged production keeps.
 - `54_gamification_rpc_ambiguity.sql` — both repaired RPCs exercised end to end,
   with a negative control that strips the directive and shows the call aborts.
 - `55_settlement_path_preconditions.sql` — the settlement path's structural
@@ -264,6 +268,7 @@ non-production environment, never by a second live charge.
 | Payment end-to-end (no charge) | `tests/database/47_verified_payment_entitlement_journey.sql` |
 | Atomic settlement suite | `tests/database/07_paystack_atomic_settlement.sql` |
 | Signup without trigger | `tests/database/53_signup_without_defaults_trigger.sql` |
+| Signup with the production trigger present | `tests/database/58_signup_with_defaults_trigger.sql` |
 | Gamification RPC repair | `tests/database/54_gamification_rpc_ambiguity.sql` |
 
 ---

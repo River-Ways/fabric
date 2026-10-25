@@ -419,6 +419,16 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_signup_without_defaults_trigger.sql
 
+      # The other half of the same question. Test 53 proves the trigger's absence
+      # is survivable, but nothing in the reviewed apply set drops it, so a
+      # converged production keeps it. Test 54 installs a faithful replica and
+      # proves signup and initialization tolerate the two rows it pre-creates.
+      # Together the pair covers both trigger states.
+      - name: Signup, XP and learning with the production-only defaults trigger
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/58_signup_with_defaults_trigger.sql
+
       # Preserves the one production-only trigger that carries behaviour, and
       # proves the customer journey does not break before checkout. Test 53
       # retires the auth.users defaults trigger after proving it redundant; this

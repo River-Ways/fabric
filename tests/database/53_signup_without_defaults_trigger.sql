@@ -8,16 +8,26 @@
 --     on_auth_user_created_defaults -> public.handle_new_user_defaults()
 --
 -- whose body pre-creates two per-user rows (user_xp, user_learning). The release
--- candidate builds a database with no such trigger, so converging production
--- would remove it. The owner's decision was to prefer retiring it, but only
--- after proving that signup, XP initialization, learning initialization and
--- subsequent operations work correctly without it — and to preserve the trigger
--- if any test reveals behaviour that depends on it.
+-- candidate builds a database with no such trigger.
 --
--- This suite is that proof, and it is written to fail if the trigger is
--- load-bearing rather than merely redundant. The candidate already has no
--- trigger, so GROUP 1 asserts that precondition explicitly: if a later migration
--- re-adds the trigger, GROUP 1 fails and the rest of the reasoning is void.
+-- CORRECTION (2026-10-25): an earlier version of this header claimed converging
+-- production "would remove it". That is wrong, and it was verified against the
+-- plan: no migration in the reviewed apply set contains `DROP TRIGGER ... ON
+-- auth.users`, and none defines handle_new_user_defaults, so applying the set
+-- leaves the trigger in place. This suite therefore proves the trigger's absence
+-- is *survivable* — the state of the clean chain, and of any environment that
+-- never carried it — not that production will lack it.
+--
+-- The trigger-present state, which is what a converged production actually
+-- keeps, is proven by companion suite 58_signup_with_defaults_trigger.sql. That
+-- suite installs a faithful replica and shows signup and initialization tolerate
+-- the two rows it pre-creates. The pair covers both states, so the discrepancy
+-- between the clean chain and the production probe cannot change behaviour
+-- either way.
+--
+-- This suite is written to fail if the trigger is load-bearing rather than
+-- merely redundant. GROUP 1 asserts the trigger is absent: if a later migration
+-- re-adds it, GROUP 1 fails and the rest of the reasoning is void.
 --
 -- The mechanism that makes the trigger redundant is a lazy-create path on both
 -- tables, each reached by the operation that needs the row:
