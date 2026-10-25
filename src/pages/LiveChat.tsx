@@ -7,7 +7,10 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
-import { shouldClearUnread, resyncSelected, minimizedUnreadCount } from '../lib/liveChatUnread'
+import {
+  shouldClearUnread, resyncSelected, minimizedUnreadCount,
+  createReadSyncTransport, shouldApplyRemoteRead, makeTabId,
+} from '../lib/liveChatUnread'
 import {
   MessageSquare, Send, Search, Circle, X, Minimize2, Maximize2, CheckCircle2, Check
 } from 'lucide-react'
@@ -77,6 +80,13 @@ export default function LiveChatPage() {
   // genuinely-new arrival (should clear) from a stale badge left by a reply that
   // landed while this same conversation was already open.
   const clearedIdRef = useRef<string | null>(null)
+  // Cross-tab read sync: this tab's identity plus a BroadcastChannel transport,
+  // so reading here clears the same badge in another open tab (see
+  // liveChatUnread.ts). Created once per mount; closed on unmount.
+  const tabIdRef = useRef<string>(makeTabId())
+  const readSyncRef = useRef<ReturnType<typeof createReadSyncTransport> | null>(null)
+  const conversationsRef = useRef<ChatConversation[]>([])
+  conversationsRef.current = conversations
 
   const canManage = staff ? ['owner', 'admin', 'manager'].includes(staff.role || 'staff') : false
 
@@ -111,6 +121,26 @@ export default function LiveChatPage() {
     clearedIdRef.current = selectedConversation?.last_message_at ?? null
     if (selectedConversation) markAsRead(selectedConversation.id)
   }, [selectedConversation, isMinimized])
+
+  // Cross-tab read sync. When another tab reads a conversation, clear the same
+  // badge here — but only if this tab still holds the exact stamp the other tab
+  // cleared. A duplicate, out-of-order or late broadcast is therefore a no-op,
+  // so a message that arrived AFTER the other tab's read stays unread.
+  useEffect(() => {
+    const transport = createReadSyncTransport()
+    readSyncRef.current = transport
+    const unsubscribe = transport.subscribe(msg => {
+      const id = shouldApplyRemoteRead(msg, tabIdRef.current, conversationsRef.current)
+      if (!id) return
+      setConversations(prev => prev.map(c => c.id === id ? { ...c, unread_count: 0 } : c))
+      setSelectedConversation(prev => (prev && prev.id === id ? { ...prev, unread_count: 0 } : prev))
+    })
+    return () => {
+      unsubscribe()
+      transport.close()
+      readSyncRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     // Scroll to bottom on new messages
@@ -227,6 +257,14 @@ export default function LiveChatPage() {
       setConversations(prev =>
         prev.map(c => c.id === conversationId ? { ...c, unread_count: 0 } : c)
       )
+      // Tell other open tabs, so their badge clears too. The stamp lets a tab
+      // reject the message if it has since received something newer.
+      const row = conversationsRef.current.find(c => c.id === conversationId)
+      readSyncRef.current?.publish({
+        conversationId,
+        stamp: row?.last_message_at ?? null,
+        origin: tabIdRef.current,
+      })
     } catch (error) {
       console.error('Error marking as read:', error)
       // The local badge is only cleared on success, so the UI still shows the

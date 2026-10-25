@@ -122,7 +122,12 @@ async function renderPage() {
 async function deliverInboundMessage(conversationId: string, newCount: number) {
   await act(async () => {
     // The DB trigger bumps unread_count; the client learns via the list refresh.
-    conversationRows = [{ ...CONVERSATION, unread_count: newCount, last_message_at: '2026-10-25T10:00:00Z' }]
+    // Update only the matching row so multi-conversation cases stay realistic.
+    conversationRows = conversationRows.map(r =>
+      r.id === conversationId
+        ? { ...r, unread_count: newCount, last_message_at: '2026-10-25T10:00:00Z' }
+        : r,
+    )
     for (const h of realtimeHandlers) {
       h({ new: { id: 'm1', conversation_id: conversationId, body: 'Are you there?', sender_type: 'client' } })
     }
@@ -227,5 +232,75 @@ describe('minimized LiveChat dock — runtime behaviour', () => {
     })
     // The realtime handler must filter by the open conversation, not append all.
     expect(screen.queryAllByText('hi').length).toBe(before)
+  })
+
+  it('does not repeat the read write on a burst of realtime events (defect 5)', async () => {
+    await renderPage()
+    const baseline = rpcCalls.filter(c => c.name === 'mark_chat_conversation_read').length
+    // A busy inbox: several list refreshes for a conversation that has not changed.
+    for (let i = 0; i < 5; i++) {
+      await act(async () => {
+        conversationRows = [{ ...CONVERSATION }]   // same row, new object identity
+        for (const h of realtimeHandlers) {
+          h({ new: { id: `burst-${i}`, conversation_id: 'conv-1', body: 'x', sender_type: 'client' } })
+        }
+        await Promise.resolve()
+      })
+    }
+    const after = rpcCalls.filter(c => c.name === 'mark_chat_conversation_read').length
+    // Re-deriving the selected row must NOT re-fire the read write per event.
+    expect(after).toBe(baseline)
+  })
+
+  it('survives minimize → restore → minimize without losing the unread cue', async () => {
+    await renderPage()
+    const t1 = await findDesktopToggle()
+    await act(async () => { t1.click() })                 // minimize
+    await deliverInboundMessage('conv-1', 1)
+    await screen.findByLabelText(/unread messages/i)
+
+    const t2 = await findDesktopToggle()
+    await act(async () => { t2.click() })                 // restore -> clears
+    await waitFor(() => {
+      expect(screen.queryByLabelText(/unread messages/i)).toBeNull()
+    })
+
+    const t3 = await findDesktopToggle()
+    await act(async () => { t3.click() })                 // minimize again
+    await deliverInboundMessage('conv-1', 4)              // a NEW arrival
+    const badge = await screen.findByLabelText(/unread messages/i)
+    expect(badge.textContent).toBe('4')
+  })
+
+  it('keeps the unread cue correct across two conversations', async () => {
+    conversationRows = [
+      { ...CONVERSATION },
+      { ...CONVERSATION, id: 'conv-2', client_name: 'Bola Ade', unread_count: 3, last_message_at: '2026-10-25T09:30:00Z' },
+    ]
+    await renderPage()  // opens conv-1
+    const t = await findDesktopToggle()
+    await act(async () => { t.click() })
+
+    await deliverInboundMessage('conv-1', 2)
+    const badge = await screen.findByLabelText(/unread messages/i)
+    // The cue must reflect the OPEN conversation, not the sum of the inbox.
+    expect(badge.textContent).toBe('2')
+  })
+
+  it('does not double-write read state when the same conversation is reopened', async () => {
+    conversationRows = [
+      { ...CONVERSATION },
+      { ...CONVERSATION, id: 'conv-2', client_name: 'Bola Ade', unread_count: 0, last_message_at: '2026-10-25T09:30:00Z' },
+    ]
+    await renderPage()  // opens conv-1
+    const first = rpcCalls.filter(c => c.name === 'mark_chat_conversation_read').length
+    // Selecting a DIFFERENT conversation, then back, must write once per open.
+    await act(async () => { screen.getByText('Bola Ade').click() })
+    await act(async () => { await Promise.resolve() })
+    await act(async () => { screen.getByText('Ada Obi').click() })
+    await act(async () => { await Promise.resolve() })
+    const total = rpcCalls.filter(c => c.name === 'mark_chat_conversation_read').length
+    // one for the initial open + one per switch, and no extra per refresh
+    expect(total).toBe(first + 2)
   })
 })

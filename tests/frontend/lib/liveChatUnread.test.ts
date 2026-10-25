@@ -3,6 +3,8 @@ import {
   minimizedUnreadCount,
   shouldClearUnread,
   resyncSelected,
+  shouldApplyRemoteRead,
+  makeTabId,
   type UnreadConversation,
 } from '../../../src/lib/liveChatUnread'
 
@@ -100,5 +102,54 @@ describe('minimized-chat unread contract (MINI-01)', () => {
     // The stamp guard is per open conversation; switching to another id whose
     // stamp happens to differ must still clear that conversation's own badge.
     expect(shouldClearUnread(conv({ id: 'b', unread_count: 4, last_message_at: 'T9' }), false, 'T2')).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Cross-tab read-state synchronisation
+// ---------------------------------------------------------------------------
+describe('cross-tab read sync', () => {
+  const rows = [
+    { id: 'conv-1', unread_count: 2, last_message_at: 'T5' },
+    { id: 'conv-2', unread_count: 0, last_message_at: 'T7' },
+  ]
+
+  it('applies a read from another tab when the stamp matches', () => {
+    expect(shouldApplyRemoteRead({ conversationId: 'conv-1', stamp: 'T5', origin: 'other' }, 'me', rows))
+      .toBe('conv-1')
+  })
+
+  it('ignores its own broadcast (no self-echo loop)', () => {
+    expect(shouldApplyRemoteRead({ conversationId: 'conv-1', stamp: 'T5', origin: 'me' }, 'me', rows))
+      .toBeNull()
+  })
+
+  it('does NOT clear when this tab has received something NEWER', () => {
+    // The other tab read up to T5, but this tab now holds T6 — a message that
+    // arrived after the other tab's read. Clearing here would hide it.
+    const newer = [{ id: 'conv-1', unread_count: 3, last_message_at: 'T6' }]
+    expect(shouldApplyRemoteRead({ conversationId: 'conv-1', stamp: 'T5', origin: 'other' }, 'me', newer))
+      .toBeNull()
+  })
+
+  it('is idempotent — a duplicate broadcast is a no-op', () => {
+    const already = [{ id: 'conv-1', unread_count: 0, last_message_at: 'T5' }]
+    expect(shouldApplyRemoteRead({ conversationId: 'conv-1', stamp: 'T5', origin: 'other' }, 'me', already))
+      .toBeNull()
+  })
+
+  it('ignores a conversation this tab does not hold', () => {
+    expect(shouldApplyRemoteRead({ conversationId: 'nope', stamp: 'T5', origin: 'other' }, 'me', rows))
+      .toBeNull()
+  })
+
+  it('treats a null stamp consistently on both sides', () => {
+    const noStamp = [{ id: 'conv-1', unread_count: 1, last_message_at: null }]
+    expect(shouldApplyRemoteRead({ conversationId: 'conv-1', stamp: null, origin: 'other' }, 'me', noStamp))
+      .toBe('conv-1')
+  })
+
+  it('gives each tab a distinct id', () => {
+    expect(makeTabId()).not.toBe(makeTabId())
   })
 })

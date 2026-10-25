@@ -68,3 +68,96 @@ export function resyncSelected<T extends { id: string }>(
   if (!previous) return null
   return refreshed.find(c => c.id === previous.id) ?? previous
 }
+
+// ---------------------------------------------------------------------------
+// Cross-tab read-state synchronisation
+// ---------------------------------------------------------------------------
+//
+// The dock keeps read state in React state, which is per-tab. Without a
+// cross-tab signal, reading a conversation in one tab leaves a stale unread
+// badge in another — the agent sees a notification for a message they have
+// already read. BroadcastChannel is the browser primitive for this; the page
+// falls back to a `storage` event so older engines still sync.
+
+export const READ_SYNC_CHANNEL = 'avenize-chat-read'
+
+export interface ReadSyncMessage {
+  conversationId: string
+  /** The `last_message_at` the clearing tab had seen. */
+  stamp: string | null
+  /** Originating tab id, so a tab can ignore its own echo. */
+  origin: string
+}
+
+/**
+ * Whether a read acknowledgement from ANOTHER tab should change this tab.
+ *
+ * Deliberately conservative: it applies only when this tab still holds the
+ * exact badge the other tab cleared. That makes a duplicate or out-of-order
+ * broadcast a no-op instead of clearing a badge for a message this tab has not
+ * seen — a message that arrived after the other tab's read must stay unread.
+ */
+export function shouldApplyRemoteRead(
+  msg: ReadSyncMessage,
+  tabId: string,
+  conversations: Array<Pick<UnreadConversation, 'id' | 'unread_count' | 'last_message_at'>>,
+): string | null {
+  if (!msg || msg.origin === tabId) return null
+  const row = conversations.find(c => c.id === msg.conversationId)
+  if (!row) return null
+  if (row.unread_count <= 0) return null
+  if ((row.last_message_at ?? null) !== (msg.stamp ?? null)) return null
+  return row.id
+}
+
+/** A per-tab identity so a tab can recognise and drop its own broadcasts. */
+export function makeTabId(): string {
+  return `tab-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`
+}
+
+export interface ReadSyncTransport {
+  publish: (msg: ReadSyncMessage) => void
+  subscribe: (fn: (msg: ReadSyncMessage) => void) => () => void
+  close: () => void
+}
+
+/**
+ * Cross-tab transport: BroadcastChannel where available, else `storage` events.
+ * Never throws — a browser without either primitive degrades to no sync rather
+ * than breaking the dock.
+ */
+export function createReadSyncTransport(): ReadSyncTransport {
+  const noop: ReadSyncTransport = { publish: () => {}, subscribe: () => () => {}, close: () => {} }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const bc = new BroadcastChannel(READ_SYNC_CHANNEL)
+      return {
+        publish: msg => { try { bc.postMessage(msg) } catch { /* ignore */ } },
+        subscribe: fn => {
+          const handler = (e: MessageEvent) => fn(e.data as ReadSyncMessage)
+          bc.addEventListener('message', handler as EventListener)
+          return () => bc.removeEventListener('message', handler as EventListener)
+        },
+        close: () => { try { bc.close() } catch { /* ignore */ } },
+      }
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      const KEY = `${READ_SYNC_CHANNEL}:msg`
+      return {
+        publish: msg => { try { window.localStorage.setItem(KEY, JSON.stringify(msg)) } catch { /* ignore */ } },
+        subscribe: fn => {
+          const handler = (e: StorageEvent) => {
+            if (e.key !== KEY || !e.newValue) return
+            try { fn(JSON.parse(e.newValue) as ReadSyncMessage) } catch { /* ignore */ }
+          }
+          window.addEventListener('storage', handler)
+          return () => window.removeEventListener('storage', handler)
+        },
+        close: () => {},
+      }
+    }
+  } catch {
+    return noop
+  }
+  return noop
+}
