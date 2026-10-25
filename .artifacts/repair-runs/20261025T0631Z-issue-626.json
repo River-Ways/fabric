@@ -1,0 +1,126 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20261025T0631Z",
+  "automation": "B - autonomous repair loop",
+  "timestamp": "2026-10-25T06:38:00Z",
+  "issue": 626,
+  "queue_item": "new:dompurify-cve",
+  "queue_rank": 1,
+  "severity": "P0-critical-security",
+  "candidate_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "head_sha": "bc7c66a318e23e965daec2baaf313cf8eb225e9a",
+  "branch": "openhands/dompurify-critical-upgrade",
+  "base": "main",
+  "pr": 627,
+  "pr_draft": true,
+  "tool_versions": {
+    "node": "v24.21.0",
+    "npm": "11.21.0",
+    "python3": "3.13.15",
+    "git": "2.47.3",
+    "vitest": "5.0.3"
+  },
+  "root_cause": "dompurify is transitive via jspdf (optionalDependencies.dompurify ^3.3.1, which admits the vulnerable release). The root package.json overrides.dompurify was pinned at the vulnerable floor ^3.4.16, so the resolved version never left the vulnerable range.",
+  "change": [
+    "package.json: overrides.dompurify ^3.4.16 -> ^3.4.17",
+    "package-lock.json: node_modules/dompurify 3.4.16 -> 3.4.17 (integrity matches registry dist.integrity)",
+    "tests/security/dependency-dompurify-advisory.test.ts: new regression test"
+  ],
+  "advisories_closed": [
+    {"id": "GHSA-cg2g-xh64-v4q7", "severity": "critical", "range": "dompurify <=3.4.16"},
+    {"id": "GHSA-mrv2-3pqr-j5jr", "severity": "high", "range": "dompurify <=3.4.16"},
+    {"id": "GHSA-c6gr-qvv4-5v3f", "severity": "low", "range": "dompurify <=3.4.16"}
+  ],
+  "commands": [
+    {
+      "cmd": "npm audit --omit=dev",
+      "phase": "before",
+      "exit_code": 1,
+      "output_hash_sha256": "baf09b0cabf809c6ca1d1c0508a6a13e5294cb7ba4cb024b9de3fe8f458f8271",
+      "key_output": "dompurify <=3.4.16; Severity: critical; 1 critical severity vulnerability"
+    },
+    {
+      "cmd": "npx vitest run tests/security/dependency-dompurify-advisory.test.ts",
+      "phase": "before",
+      "exit_code": 1,
+      "key_output": "Tests 2 failed | 1 passed (3)"
+    },
+    {
+      "cmd": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
+      "phase": "fix",
+      "exit_code": 0
+    },
+    {
+      "cmd": "npm audit --omit=dev",
+      "phase": "after",
+      "exit_code": 0,
+      "output_hash_sha256": "6d8c5c8f3d7684adb070417bd608d01ae90aa3dc26a65af03ffda4955f38d9a3",
+      "key_output": "found 0 vulnerabilities"
+    },
+    {
+      "cmd": "npx vitest run tests/security/dependency-dompurify-advisory.test.ts",
+      "phase": "after",
+      "exit_code": 0,
+      "key_output": "Tests 3 passed (3)"
+    },
+    {
+      "cmd": "npx vitest run tests/security/",
+      "phase": "after",
+      "exit_code": 0,
+      "key_output": "Test Files 8 passed (8); Tests 32 passed (32)"
+    },
+    {
+      "cmd": "node scripts/verify-dependency-integrity.mjs",
+      "phase": "after",
+      "exit_code": 0,
+      "key_output": "Dependency integrity OK: 40 declared packages, lockfile in sync, all bare imports resolved."
+    },
+    {
+      "cmd": "npm run security:secrets",
+      "phase": "after",
+      "exit_code": 0,
+      "key_output": "ASAL-5 secret scan PASS (602 files inspected)"
+    },
+    {
+      "cmd": "npm run avenize:security-audit",
+      "phase": "after",
+      "exit_code": 2,
+      "key_output": "Control 20 'Scan dependencies' = PASS. Exit 2 comes from pre-existing BLOCKED/WARN controls (git secret purge, RLS, server-side auth). Same exit 2 on unmodified base files 19ab766.",
+      "pre_existing": true
+    }
+  ],
+  "claims": {
+    "SOURCE-CONFIRMED": [
+      "package.json overrides.dompurify was ^3.4.16 at candidate SHA 19ab766",
+      "jspdf declares dompurify in optionalDependencies ^3.3.1, admitting the vulnerable release",
+      "src/lib/PDFGenerator.ts dynamically imports jspdf (production reachability)",
+      "npm registry dist.integrity for dompurify 3.4.17 equals the lockfile integrity",
+      "npm audit --omit=dev is wired into blocking CI: security-launch.yml:37, security-battery.yml:92, asal5-security.yml:44"
+    ],
+    "TEST-CONFIRMED": [
+      "npm audit --omit=dev exit 1 before, exit 0 after",
+      "regression test exit 1 before (2 failed), exit 0 after (3 passed)",
+      "full tests/security suite 32/32 pass after the fix",
+      "dependency-integrity gate passes after the lockfile refresh"
+    ],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [
+      "npm audit --omit=dev reports 0 vulnerabilities after the fix"
+    ],
+    "INFERRED": [
+      "Raising the override floor also blocks future reintroduction via a lockfile refresh that resolves the vulnerable range"
+    ],
+    "UNRESOLVED": [
+      "No browser-level XSS reproduction against the bundled app in this sandbox",
+      "No production dependency-graph scan (production credentials not authorized)",
+      "CI checks did not execute: GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED, never PASS)"
+    ]
+  },
+  "limits_respected": {
+    "repair_attempts": 1,
+    "production_writes": 0,
+    "merges": 0,
+    "checks_weakened": 0,
+    "checks_deleted": 0
+  }
+}
