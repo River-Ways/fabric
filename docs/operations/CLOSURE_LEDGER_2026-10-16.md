@@ -3344,3 +3344,77 @@ and no gate in the repository's own governance set regresses.
 
 Does **not** establish: deployment. Nothing here is live, and CL-12 (production
 convergence) is still blocked on `SUPABASE_DB_URL`. Advertising remains **NO-GO**.
+
+---
+
+## Update — 2026-10-25: CL-12 rehearsal PASS; deployed commit identified; deploy path corrected
+
+### CL-12 (production convergence) — remediation REHEARSED, apply still BLOCKED
+
+Ran the directive's Priority 1/2 rehearsal on an isolated postgres:15 container
+(port 55433, **0 production writes**). Unlike a plan check, this rehearsal can
+fail: it recreates today's live drift, asserts the drift exists, applies the
+reviewed set, then asserts recovery.
+
+- **496/496** migrations apply cleanly; drift sourced from my own live probe
+  (`ok 529 / missing 18 / drift 1`), so it cannot certify a stale shape.
+- **REHEARSAL PASS** — 32/32 reviewed migrations applied without abort;
+  **19/19 objects + 11/11 columns** recovered.
+- Upgrade hazards are **resolved, not survived**: `record_financial_audit`
+  `p_action` → `p_event_type`, and `save_meeting_decision` 4-arg restored via the
+  overload-ambiguity closure (which raises if ambiguity remains).
+- Full DB suite on the converged database: **62 passed / 0 failed / 4 skipped**.
+  The 4 are honest: 3 retired legacy suites plus `44_ads_payment_reference_proof`,
+  instrumented as "needs production evidence — not a pass".
+- Priority 3 controls individually confirmed: Paystack atomic settlement
+  (incl. failure rollback + conflicting-accounting replay), Paddle settlement,
+  export authorization (8 groups incl. cross-business owner isolation and
+  inactive-owner fail-closed), tenant RPC authorization, entitlement activation,
+  verified payment→entitlement journey, copilot + notification confidentiality,
+  public booking tenant isolation, cron authorization, function privilege closure.
+
+Evidence: `docs/operations/CL12_REHEARSAL_EVIDENCE_2026-10-25.md`.
+**CL-12 stays BLOCKED on `SUPABASE_DB_URL` + a verified restorable backup.**
+The remaining work is an authorized apply, not an investigation.
+
+### Deployed commit — IDENTIFIED
+
+The live bundle is **content-identical to a build of `main`** after normalizing
+the only two things that legitimately differ between builds of the same source
+(chunk hashes; build-time env injection). Verified byte-for-byte at equal length.
+
+Honest caveat: this is content equality, not a signed provenance record. It
+proves the deployed *source* is `main`; it does not prove a branch ref, and it
+cannot separate two commits with identical frontend source.
+
+### Deploy path — CORRECTED (was wrong in the docs)
+
+`cloudflare-production.yml` has **never succeeded: 38 failures / 0 successes**,
+every failure pre-allocation (`runner=""`, `steps=0`). `cloudflare-preview.yml`:
+40 failures, 0 successes. Zero successes across the last 200 runs of any workflow.
+
+Production is nonetheless live and current with `main`, so it is **not** deployed
+by that workflow. The consistent explanation is a dashboard-configured Cloudflare
+Workers **git integration** (`wrangler.jsonc` declares no build/deploy command,
+which is where a repo-driven command would live). Prior docs describing promotion
+as a manual `workflow_dispatch` "PROMOTE" run were misleading and are corrected;
+the operator must confirm the dashboard configuration, since the integration is
+not declared in the repository.
+
+Evidence: `docs/operations/DEPLOYED_COMMIT_AND_CI_PATH_2026-10-25.md`.
+
+### CL-64 (CI runner) — still BLOCKED
+
+Re-measured: runs now queue before failing, but still `runner=""`, `steps=0` —
+no runner is ever allocated, so no check is a test result. The token cannot read
+the account state (billing/permissions/runners all 403).
+
+### Environment trap worth recording
+
+The `/tmp/integ` worktree had **no `node_modules`**, so governance reported
+`RELEASE BLOCKED (P1=3)` on `types.clean` + `units.pass` and `npx tsc` printed
+"This is not the tsc command you are looking for". Both were **environmental,
+not code**. After confirming the dependency sets were identical and symlinking
+the installed tree: `tsc` rc=0 and governance returned **100% (26/26), RELEASE
+APPROVED, P0–P4=0**. A red governance run in a worktree without dependencies is
+not a code signal.
