@@ -65,6 +65,7 @@ Companion domain docs: `docs/domains/COMMUNICATION_AND_COLLABORATION.md`,
 | COLLAB-01 | Realtime | **FOUNDATION EXISTS — JOURNEY UNVERIFIED.** Client subscribes to `notifications_changes`, `notifications`, `live-chat`, `health-check`. No subscription for the channel/conversation stacks. | Confirm message delivery/read state is consistent across clients; add subscriptions where messaging is wired. | Two clients stay consistent on send/read/delete. | P2 |
 | COLLAB-02 | Message-to-task conversion | **CONFIRMED MISSING.** No message→task path in source; `tasks` and `task_comments` exist independently. | Build conversion on the existing `tasks` model with idempotency; a message must not mark a task complete. | Retry creates no duplicate task; the task's own workflow owns status. | P1 |
 | COLLAB-03 | Collaboration insights | **BLOCKED / NOT YET AUDITED.** No aggregate operational-friction reporting located. | Build only from workflow outcomes (overdue handoffs, unowned requests, approval bottlenecks) — never from message volume or response speed. | Each insight states purpose, audience, source and limitations. | P2/P3 |
+| LIVE-DB-01 | Live schema drift — release impact | **MEASURED 2026-10-25 with `SUPABASE_DB_URL` (read-only session, no writes).** The standing "live DB lags the chain" blocker is now quantified at OBJECT level rather than by version string. The version-string comparison is a **false signal**: 251 repo migration versions are absent from `supabase_migrations.schema_migrations`, but every one tested had its objects present live (e.g. `20240101000001`→`webhooks`, `20260101000005`→`can_access_module`, `20260824171000`→`business_search`, `20260923120000`→`set_metric_target` all PRESENT), so those files were applied under different ledger stamps. By object: repo defines **545 tables / 645 functions**; live has **537 / 641**. **45 tables and 77 functions exist in the chain but not live.** Release impact was then measured by whether the *frontend or an edge function* actually reaches them: **only 1 of the 45 tables** (`comment_attachments`) and **5 of the 77 functions** (`record_business_capture`, `staff_visible_birthdays`, `my_security_events`, `record_announcement_view`, `staff_hr_sensitive`) are called from `src/`; 2 more (`can_export_business_data`, `reconcile_email_campaign`) from edge functions. All 8 confirmed absent live by direct catalog query. | **Release impact is bounded, not fatal, but real.** `comment_attachments` breaks comment attachments in `CommentsAndTimeline.tsx` (2 sites; the read degrades to no attachments, the write path throws and is caught, leaving the uploaded object orphaned in storage). The 5 missing RPCs are on the security/HR surface: `my_security_events` (Security Center event list), `staff_hr_sensitive` / `staff_visible_birthdays` (HR field exposure paths), `record_announcement_view`, `record_business_capture`. Everything else in the chain is applied — the app is far healthier than the standing blocker implies. The remaining work is an **apply, not a build**: the missing objects are defined in committed migrations (`20261008103000_comment_attachments_and_mention_notifications.sql` and the convergence set). Applying the chain would also have to resolve the **251 version-string mismatches**, so the ledger's version bookkeeping must be reconciled before a blind `db push`. | Read-only psycopg2 probe against live: repo-vs-live object diff (545/645 vs 537/641), 8/8 client-reachable objects confirmed MISSING by `to_regclass` / `pg_proc`. Frontend reach measured by regex over `src/**/*.ts*` and `supabase/functions/**`. No writes performed (session forced `readonly=on`). | **P0 — blocks the ads gate.** Needs a reviewed apply plan with the version-mismatch reconciliation; owner credential now available. |
 
 ## Immediate execution order
 
@@ -79,6 +80,21 @@ Companion domain docs: `docs/domains/COMMUNICATION_AND_COLLABORATION.md`,
 9. **MSG-01 / COLLAB-02** — canonical conversation model, then conversion.
 10. **COL-04 / COL-05 / MSG-03 / COLLAB-01 / COLLAB-03** — completeness.
 11. **REPLICA-01** — replica capability premise correction (PR #589 open); do not cite non-existent tooling.
+
+### Immediate next step (live DB)
+
+The owner credential (`SUPABASE_DB_URL`) is now available and verified
+read-only. The remaining live work is an **apply, not a build**, and it must be
+a reviewed plan — not a blind `db push` — because:
+
+1. 45 tables + 77 functions in the chain are absent live (LIVE-DB-01), but only
+   8 are reachable from the app, so the plan should apply the reachable set
+   first and prove those 8;
+2. the `schema_migrations` version bookkeeping does not match the repo filenames
+   (251 mismatches), so replaying the chain blindly risks re-running DDL whose
+   objects already exist and are shaped differently;
+3. production writes require explicit authorisation — this pass deliberately
+   performed none.
 
 ### Verification status (release impact)
 
@@ -128,8 +144,19 @@ cited as evidence that minimized-chat notifications are complete.
 
 ## Evidence limitations
 
-- Local database + source inspection only. Live production behaviour is
-  **not** verified; see the production release-truth entry in
-  `IN_APP_CAPABILITY_GAP_LEDGER.md`.
+- The MINI-01 / A11Y-01 findings are source + unit + **jsdom rendered-DOM**
+  verified. jsdom is not a browser: it cannot show layout, overlap, touch-target
+  size, screen-reader output or realtime latency. Those remain unverified.
+- The **live schema drift** row (LIVE-DB-01) *is* live-verified: it comes from a
+  read-only session against the production database on 2026-10-25, not from
+  local inspection. No writes were performed.
 - Client-reference counts come from `grep` over `src/` and `supabase/functions/`
-  and prove wiring, not correct behaviour.
+  and prove wiring, not correct behaviour. A reach count is an upper bound on
+  impact: an unreferenced object may still be reached dynamically.
+- **Version-string comparison against `schema_migrations` is not a reliable drift
+  signal** for this database. 251 repo versions are absent from the ledger while
+  their objects are present, so the ledger stamps do not track the repo filenames.
+  Measure drift by object (catalog) until the bookkeeping is reconciled.
+- CI has been unable to corroborate anything: GitHub Actions allocates no runner
+  (`runner_id=0`, `steps=0` — failure before runner allocation). Local evidence is
+  what these rows rest on.
