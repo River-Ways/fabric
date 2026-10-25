@@ -1,92 +1,107 @@
 {
-  "_provenance": "reconstructed from the committed convergence plan, NOT a live probe",
+  "target": "https://kgsgqvatyleetyquffya.supabase.co",
+  "summary": {
+    "probed": 600,
+    "ok": 582,
+    "drift": 16,
+    "unknown": 2
+  },
   "column_drift": [
     {
+      "table": "activity_timeline",
       "column": "entity_type",
       "defined_in": "038_critical_infrastructure.sql",
-      "table": "activity_timeline"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "business_branding",
       "column": "address",
-      "defined_in": "012_custom_branding.sql",
-      "table": "business_branding"
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "business_branding",
       "column": "custom_name",
       "defined_in": "012_custom_branding.sql",
-      "table": "business_branding"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "business_branding",
       "column": "custom_tagline",
       "defined_in": "012_custom_branding.sql",
-      "table": "business_branding"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "business_branding",
       "column": "email",
-      "defined_in": "012_custom_branding.sql",
-      "table": "business_branding"
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "business_branding",
       "column": "phone",
-      "defined_in": "012_custom_branding.sql",
-      "table": "business_branding"
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "business_branding",
       "column": "website",
-      "defined_in": "012_custom_branding.sql",
-      "table": "business_branding"
+      "defined_in": "022_business_branding.sql",
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "comments",
       "column": "entity_type",
       "defined_in": "038_critical_infrastructure.sql",
-      "table": "comments"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "cost_centers",
       "column": "code",
-      "defined_in": "031_business_infrastructure.sql",
-      "table": "cost_centers"
+      "defined_in": "039_operations_backbone.sql",
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "cost_centers",
       "column": "name",
       "defined_in": "031_business_infrastructure.sql",
-      "table": "cost_centers"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "demand_activity",
       "column": "action",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "table": "demand_activity"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "demand_activity",
       "column": "details",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "table": "demand_activity"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "demand_activity",
       "column": "entity_id",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "table": "demand_activity"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "demand_activity",
       "column": "entity_type",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "table": "demand_activity"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "demand_activity",
       "column": "lead_id",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "table": "demand_activity"
+      "kind": "DEPLOYMENT_DRIFT"
     },
     {
+      "table": "meeting_captures",
       "column": "deleted_at",
       "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
-      "table": "meeting_captures"
+      "kind": "DEPLOYMENT_DRIFT"
     }
-  ],
-  "summary": {
-    "drift": 16,
-    "ok": 0,
-    "probed": 16,
-    "unknown": 0
-  },
-  "target": "https://kgsgqvatyleetyquffya.supabase.co"
+  ]
 }
