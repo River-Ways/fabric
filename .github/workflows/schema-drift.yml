@@ -13,10 +13,8 @@ on:
   # Issue #622. The `convergence-plan-guards` job lives in this workflow, and
   # that job verifies the convergence plan/approval — which are edited on the
   # pre-ads release branches, not on `main`. With `branches: [main]` the job
-  # never runs on any PR that changes those files (the release PRs target
-  # `release/pre-ads-combined` or `reconcile/pre-ads-final-certification`), so
-  # the gate was green by absence: a check that cannot run cannot fail, and it
-  # certifies nothing.
+  # never runs on any PR that changes those files, so the gate was green by
+  # absence: a check that cannot run cannot fail, and it certifies nothing.
   #
   # Every job in this workflow is read-only verification (verified: no deploy,
   # no write, no migration application, no secrets beyond the default token),
@@ -24,11 +22,16 @@ on:
   # surface. It does spend Actions minutes on release PRs; on this account
   # runners are not currently allocated, so that cost is deferred, not avoided.
   # Deliberately explicit rather than a silent widening of shared scope.
+  #
+  # The branch list below is byte-identical to the parallel #622 fix (#624) so
+  # the two do not conflict on merge. The unique contribution of this branch is
+  # the `paths:` coverage further down. List a branch only while it is an active
+  # certification target, and remove it once merged.
   pull_request:
     branches:
       - main
-      - 'release/pre-ads-*'
-      - 'reconcile/pre-ads-*'
+      - release/pre-ads-combined
+      - reconcile/pre-ads-final-certification
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -71,14 +74,12 @@ on:
       - 'tests/test_*.py'
       - 'supabase/functions/**'
   push:
-    # `main` keeps the post-merge gate. The pre-ads branches are added for the
-    # same reason as the pull_request trigger: the convergence guards live here
-    # and the convergence files are edited there.
-    branches:
-      - main
-      - 'fix/continuous-operationalization-*'
-      - 'release/pre-ads-*'
-      - 'reconcile/pre-ads-*'
+    # `main` keeps the post-merge gate. The release branches are gated by the
+    # `pull_request` trigger above, which is where the certification flow
+    # actually runs; `push` is left byte-identical to the canonical #622 fix
+    # (#624) so the two do not conflict, and so the workflow does not run twice
+    # for one release-branch change.
+    branches: [main, 'fix/continuous-operationalization-*']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'

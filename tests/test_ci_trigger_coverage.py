@@ -38,7 +38,11 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "schema-drift.yml"
 
 # The release integration branches. A PR targeting any of these must run the gates.
-RELEASE_BRANCH_GLOBS = ("release/pre-ads-*", "reconcile/pre-ads-*")
+#
+# Exact names, not globs, to match the canonical #622 fix (#624). Two divergent
+# fixes for the same defect must not both land: whichever hunk wins on merge
+# would leave the other test describing a form the file no longer has.
+RELEASE_BRANCHES = ("release/pre-ads-combined", "reconcile/pre-ads-final-certification")
 
 # Scripts the convergence-plan-guards job runs. Editing one must trigger the
 # workflow, or the edit is unverified.
@@ -97,18 +101,23 @@ class GuardsRunWhereTheFilesChange(unittest.TestCase):
     def test_pull_request_covers_the_release_branches(self):
         branches = listed_under(trigger_block(self.text, "pull_request"), "branches")
         self.assertIn("main", branches)
-        for glob in RELEASE_BRANCH_GLOBS:
+        for branch in RELEASE_BRANCHES:
             self.assertIn(
-                glob,
+                branch,
                 branches,
-                f"a PR into {glob} changes the convergence files but does not "
+                f"a PR into {branch} changes the convergence files but does not "
                 f"trigger this workflow, so the guards never run on it (#622)",
             )
 
-    def test_push_covers_the_release_branches(self):
+    def test_push_keeps_the_post_merge_gate(self):
+        """`push` is deliberately NOT widened - the PR trigger is the gate.
+
+        Widening `push` too would run the whole workflow a second time for one
+        release-branch change and would diverge from the canonical #622 fix.
+        What must hold is that `main` keeps its post-merge gate.
+        """
         branches = listed_under(trigger_block(self.text, "push"), "branches")
-        for glob in RELEASE_BRANCH_GLOBS:
-            self.assertIn(glob, branches)
+        self.assertIn("main", branches)
 
     def test_pull_request_paths_include_the_guard_scripts(self):
         paths = listed_under(trigger_block(self.text, "pull_request"), "paths")
@@ -131,6 +140,23 @@ class GuardsRunWhereTheFilesChange(unittest.TestCase):
     def test_guard_job_still_exists(self):
         """The trigger is only meaningful while the job it exists for is present."""
         self.assertIn("convergence-plan-guards:", self.text)
+
+    def test_branch_list_matches_the_canonical_622_fix(self):
+        """Two divergent fixes for #622 must not both land.
+
+        #624 and this branch both widened the trigger. If they disagree on the
+        branch form, merging both leaves whichever hunk won, and the test that
+        describes the other form then fails for a reason unrelated to any real
+        defect. Asserting the exact canonical list keeps the two in sync and
+        makes a future divergence a test failure rather than a silent merge
+        outcome.
+        """
+        branches = listed_under(trigger_block(self.text, "pull_request"), "branches")
+        self.assertEqual(
+            sorted(branches),
+            sorted(["main", *RELEASE_BRANCHES]),
+            "the pull_request branch list diverged from the canonical #622 fix",
+        )
 
 
 if __name__ == "__main__":
