@@ -86,17 +86,26 @@ export default function LiveChatPage() {
     }
   }, [staff?.business_id, statusFilter])
 
+  // Keyed on the conversation ID, not the object. fetchConversations() re-derives
+  // the selected row into a NEW object on every realtime list event, so an
+  // object-keyed effect re-fired a mark_chat_conversation_read write for every
+  // event on a busy inbox. The id only changes when the agent actually switches
+  // conversation, which is the behaviour this effect is for.
+  const selectedConversationId = selectedConversation?.id ?? null
   useEffect(() => {
-    if (!selectedConversation) return
-    fetchMessages(selectedConversation.id)
-    markAsRead(selectedConversation.id)
-  }, [selectedConversation])
+    if (!selectedConversationId) return
+    fetchMessages(selectedConversationId)
+    markAsRead(selectedConversationId)
+    // Record the stamp handled here so the effect below does not immediately
+    // write a second read for the same arrival when a conversation is opened.
+    clearedIdRef.current = selectedConversation?.last_message_at ?? null
+  }, [selectedConversationId])
 
-  // The effect above is keyed on the *object identity* of the selected
-  // conversation, so a refresh that returns new objects re-runs it, but a reply
-  // that lands while the SAME conversation is open does not. Clear the badge for
-  // a genuinely-new arrival so reopening a minimized chat never shows a stale
-  // unread count. The rule lives in liveChatUnread.ts so it is unit-tested.
+  // Clear the badge for a reply that lands while this conversation is ALREADY
+  // open — the id-keyed effect above does not re-run for that case, because the
+  // id has not changed. Keyed on the timestamp so it clears only a genuinely-new
+  // arrival: it cannot loop, and it cannot clear a badge the agent has not seen.
+  // The rule lives in liveChatUnread.ts so it is unit-tested.
   useEffect(() => {
     if (!shouldClearUnread(selectedConversation, isMinimized, clearedIdRef.current)) return
     clearedIdRef.current = selectedConversation?.last_message_at ?? null
