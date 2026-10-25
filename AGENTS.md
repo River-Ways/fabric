@@ -7244,3 +7244,502 @@ When taking one side of a conflict in a long narrative document, re-read the oth
 side's sections for references that break: taking origin's reconciliation document
 wholesale dropped the catalog section that the newly appended part referred to as
 "Part 2".
+
+## Session (2026-10-22): Rehearsing privilege-sensitive migrations — a schema-only dump is not production
+
+The most expensive mistake in this session was a rehearsal artifact that looked
+like a production defect, and the fix is a precondition rather than a code change.
+
+`pg_dump --no-acl` emits no `GRANT` or `REVOKE` statements. Restoring such a dump
+leaves every function at the PostgreSQL default: `EXECUTE` to `PUBLIC`, which
+includes `authenticated`. Against production that over-granted `authenticated`
+EXECUTE on **250 functions**.
+
+The flag that strips ACLs is `--no-acl`, not `--schema-only`. Measured directly:
+`pg_dump --schema-only` of this repository's chain emits **2451** `GRANT`/`REVOKE`
+lines and of production **3434**; adding `--no-acl` drops both to **0**. So a
+sectioned `pg_dump --schema-only` is a faithful carrier of privileges, and the
+replica only diverged because it was restored without them. Blame the specific
+export/restore step, never `--schema-only` in general.
+
+This matters because migrations in this repository *select functions by privilege*.
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects a membership
+guard into every `SECURITY DEFINER` plpgsql function that `authenticated` can
+execute and that takes `p_business_id`. On the ACL-less replica that predicate
+matched **68** functions; on production it matches **2**. The pass therefore guarded
+payment, invoice and webhook internals that production never exposes, and the
+payment path failed on the replica in a way that does not reproduce in production.
+
+I reported that failure as a production defect. It was not. **Always verify replica
+privilege parity before trusting a rehearsal result.** `scripts/verify_replica_privilege_parity.py`
+compares `authenticated` EXECUTE across every `public` function between production
+and a replica, and can assert that a caller-supplied selection predicate returns the
+same signatures on both:
+
+```
+python3 scripts/verify_replica_privilege_parity.py \
+  --production "$SUPABASE_DB_URL" --replica "$REPLICA_DB_URL" \
+  --predicate-file supabase/contract/tenant_guard_injection_predicate.sql
+```
+
+It exits non-zero when the replica over- or under-grants, or when the predicate
+selects a different set. Prefer `pg_dump -Fc` plus `pg_restore` (which carry ACLs);
+when that is unavailable, generate `GRANT`/`REVOKE` from `pg_proc.proacl` via
+`has_function_privilege` and apply them, as the faithful replica did.
+
+Two related traps found the same day:
+
+- **A test that cannot parse asserts nothing.** `tests/database/32_tenant_rpc_authorization.sql`
+  used a lone `$` as its dollar-quote delimiter, so the file failed at parse time and
+  all 26 negative controls silently did not run. A negative control that never
+  executes looks exactly like a passing one. Confirm the assertion count, not the
+  exit code.
+- **Stale plan pins are a feature.** Editing a reviewed migration changes its
+  `migration_sha256` in `supabase/contract/convergence_plan.approved.json`.
+  `validate_convergence_plan.py` then exits **8** and `apply_convergence_plan.sh`
+  refuses to run. Do not regenerate the pin yourself to make the guard green — that
+  is the owner's re-approval, and silently re-pinning defeats the review.
+
+Also: `tests/database/` files run under plain `psql -f`, which is *not* wrapped in a
+single transaction, whereas the apply path uses `--single-transaction`. A file with
+an in-file `COMMIT` followed by a failable statement breaks that invariant —
+`scripts/check_apply_atomicity.py` detects it and is wired into
+`scripts/test_convergence_guards.sh`.
+
+## Actor columns do not share a contract — resolve each against its own constraint (2026-10-23)
+
+Three finance functions selected `user_id` from `public.get_current_staff()`, which
+returns `(id, business_id, role)`. Every call raised **42703**, so invoice issuance
+(`post_invoice_to_ledger` -> `avenize_post_journal_entry`) was dead. The repair is
+per-caller, because the three actor columns have three different contracts:
+
+| column | contract | correct value |
+|---|---|---|
+| `journal_entries.posted_by` | FK to `staff(id)`, validated | the acting **staff** id |
+| `avenize_fiscal_periods.closed_by` | no FK | `auth.uid()` |
+| `avenize_bank_reconciliations.reconciled_by` | no FK | `auth.uid()` |
+
+`staff.id` and `auth.users.id` are different uuids (all 38 staff rows carry
+`user_id`, none equals `id`). A single substitution is therefore wrong in one
+direction or the other: using `auth.uid()` for `posted_by` violates
+`journal_entries_posted_by_fkey` (23503, verified as a negative control), and using
+a staff id for `closed_by`/`reconciled_by` diverges from the sibling columns that
+already do it the other way (`payments.reconciled_by`, `vat_records.reconciled_by`,
+`platform_incidents.closed_by`). Read the constraint and the siblings; do not
+assume the actor columns agree.
+
+Three further defects sat behind the first, each of which fails on its own once the
+actor column is fixed. This is why a single-pass fix under-reports:
+
+- `journal_entries.entry_number` is NOT NULL with no default and no trigger, and the
+  INSERT omitted it (**23502**). It was masked because 42703 is raised while
+  *planning* the INSERT, before the NOT NULL check at *execution*. The working
+  analogue `create_journal_entry_with_lines` supplies the value inline rather than
+  through `get_next_entry_number()`, which reads an unscoped `business_id` from
+  `get_current_staff()` and computes `MAX+1` without a lock — both misattributing
+  and race-prone, so it is recorded rather than adopted.
+- `avenize_reconcile_bank_account` assigned `difference`, which is
+  `generated always as (statement_closing_balance - ledger_closing_balance)`
+  (**428C9**).
+- The same function set `status='exception'`, which
+  `avenize_bank_reconciliations_status_check` rejects (**23514**); `'exception'`
+  is the vocabulary of the *separate* table `avenize_reconciliation_runs`
+  (`('open','matched','exception','closed')`). Nothing reads
+  `avenize_bank_reconciliations.status` expecting it. The intent is kept with an
+  allowed value, and a mismatch no longer leaves a stale `reconciled`.
+
+**Fix the first error and re-run; do not stop at the first symptom.** A 42703 in a
+plpgsql body hides every later constraint in the same statement.
+
+## A shim that is stricter than production inverts the point of CI (2026-10-23)
+
+`tests/database/ci_shim.sql` created the `auth` schema but never granted `USAGE` on
+it. Production grants `USAGE` to the app roles as a Supabase platform default, and
+no migration does, so the omission is invisible in review. The effect is the
+opposite of what a shim is for: every SECURITY INVOKER function that calls
+`auth.uid()` passed in production and failed in CI with **42501 permission denied
+for schema auth** — a green-to-red failure that teaches reviewers to ignore the
+suite. When a shim stands in for platform behaviour, enumerate the platform
+defaults it must reproduce, not just the objects it must create.
+
+## A guard injected by privilege can break the very path it protects (2026-10-23)
+
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects
+`assert_business_access(p_business_id)` into `SECURITY DEFINER` plpgsql functions
+that take `p_business_id` and are `authenticated`-executable. The helper is strict:
+a session with no `auth.uid()` is refused. That is correct for the 60 functions
+production guards, all of which are user-facing.
+
+It is wrong for a provider webhook. `paystack-webhook` and `paddle-webhook` call
+their settlement RPCs with the **service-role** key and no JWT `sub`, so
+`auth.uid()` is NULL by design. On the integrated candidate the injection reached
+**118** functions where production guards **60**, and the excess includes
+`apply_verified_paddle_lifecycle` and `update_subscription_from_webhook` — both
+`service_role`-only in production, both now unreachable by the webhook that calls
+them. `tests/database/42_paddle_atomic_settlement.sql` and
+`16_cross_module_journeys.sql` fail with `Authentication required`, and both pass
+on the pre-hardening base, so the regression is introduced by the hardening.
+
+Compare the injected set against production before trusting it:
+
+```sql
+-- on production (read-only) and on the candidate, then diff
+select p.proname from pg_proc p
+where p.pronamespace = 'public'::regnamespace
+  and p.prosrc ilike '%assert_business_access%'
+  and p.proname <> 'assert_business_access' order by 1;
+```
+
+An injected-set count is not evidence of correctness; the *identity* of the set is.
+Any function a webhook, cron or trigger calls without a JWT must be excluded by
+name, and the exclusion must be asserted by a test.
+
+## A guard the *previous* pass added cannot be removed by editing only this one (2026-10-23)
+
+The closure above stops `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`
+from *adding* a guard to a JWT-less entry point, but it does not undo a guard an
+earlier migration already added. `20260916193000_security_business_rpc_authorization_hardening.sql`
+injected the same `PERFORM public.assert_business_access(p_business_id);` into every
+`SECURITY DEFINER` plpgsql function taking `p_business_id` that `authenticated` could
+then execute. One of them was `detect_customer_inactive`, whose body
+`detect_customer_inactive_all` is the entire `avenize-detect-customer-inactive` cron
+job (`0 2 * * *`). Production carries no guard there, and the pre-hardening base did
+not either, so editing only the closure left the job broken:
+
+```
+select public.detect_customer_inactive_all(90);   -- service_role, no JWT
+  chain -> ERROR: Authentication required (42501)
+  base  -> 0
+```
+
+Every other scheduled entry point was already clean:
+`compute_all_business_health`, `refresh_all_business_metrics`,
+`run_all_recommendation_rules` and `scan_all_business_data_quality` all returned
+normally. `detect_customer_inactive_all` was the single one the hardening broke, and
+nothing caught it because no test calls a cron entry point with an empty JWT — the
+symptom is a *silently missing* `CustomerInactive` event, not an error a user sees.
+
+The closure now carries a section **B2** that removes the guard, surgically: it drops
+only a `PERFORM public.assert_business_access(p_business_id);` that sits as the first
+statement after `BEGIN`, and raises rather than rewriting a function whose guard is
+interleaved with real logic. It runs for the four excluded names, so the exclusion
+list and the de-guard list cannot drift apart.
+
+`tests/database/52_tenant_guard_injection_scope.sql` GROUP 6 calls the cron entry
+point with `request.jwt.claims` empty and fails if it raises. Re-guarding the
+function by hand makes that assertion fire, so the test detects the defect rather
+than merely passing.
+
+**When you exclude a name from an injection pass, grep the history for other passes
+that inject the same thing.** An exclusion in the newest file is not a retraction of
+an older one; the only reliable check is the end state — call the entry point the way
+its real caller does, with no JWT, and see whether it returns.
+
+---
+
+## Building a production-equivalent database for migration rehearsal
+
+The local CI chain (`avz_chain`) is **not** a valid rehearsal target for a
+production migration. It is built by replaying `supabase/migrations` from empty, so
+it reflects the candidate's intent, not production's actual shape. Two things
+differ in practice: production carries objects the candidate never creates, and
+where a table is defined twice the chain and production can end up with different
+column nullability. Always rehearse against production's real shape.
+
+Production's schema can be captured read-only and replayed:
+
+```bash
+PGOPTIONS='-c default_transaction_read_only=on' \
+  pg_dump --schema-only --no-owner --no-privileges --schema=public "$SUPABASE_DB_URL" \
+  > /tmp/prod_schema.sql
+```
+
+Four external schemas are needed before the public replay will load:
+
+- `auth`, `storage`, `private` — dump these from the local chain, which already
+  shims them: `pg_dump --schema-only --schema=auth --schema=storage --schema=private avz_chain`
+- `extensions` — production uses PostGIS (`geography`, `st_distance`,
+  `st_setsrid`, `st_makepoint`) and `gen_random_bytes` lives here
+- `vault` — a stub table is enough (`create table vault.decrypted_secrets(name text, decrypted_secret text)`)
+
+Also create the Supabase roles first (`anon`, `authenticated`, `service_role`,
+`authenticator`, `supabase_admin`, `supabase_auth_admin`,
+`supabase_storage_admin`); 807 `GRANT`/`POLICY` statements fail without them.
+
+**PostGIS and mount namespaces.** Installing `postgresql-17-postgis-3` with
+`sudo` puts the extension where your shell can see it but the sandbox's Postgres
+server cannot: the server runs in a different mount namespace, so
+`pg_available_extensions` stays empty and `create extension postgis` reports
+"control file ... No such file or directory". Confirm with
+`sudo ls /proc/<postmaster-pid>/root/usr/share/postgresql/17/extension/`. The fix
+is to `initdb` your own cluster in your own namespace and start it on another
+port; PostGIS is then visible and `create extension postgis schema extensions`
+works.
+
+Verify parity before trusting the rehearsal — table, function, trigger and unique
+index counts should match production exactly.
+
+## `ON CONFLICT` needs an arbiter, and the failure is a parse error
+
+PostgreSQL refuses an `ON CONFLICT` whose target has no matching unique index:
+
+```
+ERROR:  there is no unique or exclusion constraint matching the ON CONFLICT specification
+```
+
+This is a **statement parse error**, not a data condition. It fires on the first
+successful write and retrying does not help. So deploying a settlement or
+idempotent-write function is not sufficient on its own — the unique indexes its
+`ON CONFLICT` targets require must exist too. Check both, or a payment can be
+recorded by the provider and never become a subscription.
+
+A partial unique index only arbitrates when its predicate is **implied by the
+statement's `WHERE`**. This schema pairs paystack and paddle indexes that share a
+column list and differ only in predicate, so a column-only catalog check will
+wrongly accept the paddle index as the arbiter for a paystack insert. Test
+arbiters by **executing the statement**, not by inspecting `pg_indexes`.
+
+## Migration ledgers can be almost entirely disjoint between lineages
+
+Do not assume `supabase_migrations.schema_migrations` is a reliable basis for
+"apply what production has not recorded". In this repository production records
+480 applied versions, all 14-digit timestamps, while the candidate has 325
+timestamp-style migrations of which only **63** appear in the ledger; 417 ledger
+versions match no candidate file at all. The lineages are disjoint by version
+identity even where effects coincide — a migration absent from the ledger can
+still have been applied by a differently-named one. Plan convergence from actual
+object state, not from the ledger.
+
+## Replaying a migration chain over a populated schema is not idempotent
+
+Applying all candidate migrations to a production-shaped database produced 125
+failures, dominated by `policy "X" for table "Y" already exists` (68) and
+`relation/type/trigger already exists` (17). These are not defects — they are
+proof that the chain is not re-runnable over an existing schema. Do not read a
+red migration run against a populated database as a code failure.
+
+## Separating a CI infrastructure outage from a code failure
+
+`runner_id=0` with `steps=0` on every job means no workflow executed: the failure
+is upstream of workflow content, so red checks carry no signal about the code.
+Check the run's jobs via the API and read `runner_id`/`steps` before investigating
+the code at all. A self-hosted lane that previously succeeded and now sits queued
+with `runner_id=0` is a different fault — an offline runner, or one no longer
+subscribed to the requested labels — not a workflow bug.
+
+## Production has *more* than the candidate, and drift probes are one-directional (2026-10-24)
+
+A catalog comparison found 47 production triggers the candidate does not define. The
+drift reports cannot see any of them: `column_drift_report.json` and
+`verification_report.json` ask "what does the candidate declare that production
+lacks", so an object production has *extra* is invisible, and a plan built only from
+drift will apply cleanly and still lose behaviour.
+
+Two of the 47 carry real behaviour, and a name comparison cannot decide either:
+
+- `on_business_created_defaults -> handle_new_business_defaults` seeds
+  `business_entitlements`, `business_branding` and a default 7.5% Nigeria VAT row on
+  business creation. **Preserve it.** The candidate defines the function verbatim but
+  never attaches it, and neither business-creation RPC seeds the rows itself.
+  Measured: production 1/1/1, candidate 0/0/0. The consequence is a launch blocker
+  before checkout — with no entitlement row `get_effective_business_entitlement`
+  returns `{"authorized": false}` and `useToolAccess` denies core navigation.
+- `post_invoice_to_ledger` has never worked in production: it calls
+  `avenize_post_journal_entry`, which selects `user_id` from `get_current_staff()`,
+  a function that returns only `(id, business_id, role)`. Every invoice-to-`sent`
+  write aborts. **Retire it.** The candidate's replacement 7-arg RPC is attached to
+  nothing and nothing calls it.
+
+Decide a production-only object by probing its *effect* on a production-shaped
+replica (`scripts/probe_production_only_trigger_behavior.sql`), not by reading its
+body or its name.
+
+## The reviewed apply set can omit a companion migration the set itself depends on (2026-10-24)
+
+`20261021001500_paystack_atomic_settlement.sql` is in `reviewed_apply_set` and installs
+`settle_verified_paystack_payment`, whose `insert ... on conflict (provider,
+provider_payment_id) where provider = 'paystack' and provider_payment_id is not null`
+infers a *partial* unique index. That index is created only by
+`20261021000500_paystack_settlement_reference_uniqueness.sql`, which the plan did not
+contain at all — the two files are a named pair and the plan had one.
+
+Applying the set without it installs a settlement function that cannot run: the first
+real charge aborts with SQLSTATE `42P10`, and a webhook retry does not help. Since the
+whole release is gated on one real payment, this was the highest-severity gap found.
+
+The set looked internally consistent and hash-verified while being unrunnable, because
+the drift probe compares columns, not indexes. When adding a migration to
+`SECURITY_REPAIR_MIGRATIONS`, check for a companion file it names or depends on.
+
+## Regenerating the convergence plan locally is not a valid way to update it (2026-10-24)
+
+`plan_migration_convergence.py` reads `verification_report.json`, which is
+**gitignored** because it is a live production probe. Regenerating on a sandbox with a
+stale or absent report produced a 75-migration set against the committed 30. To add a
+migration to the reviewed set, edit `SECURITY_REPAIR_MIGRATIONS` in
+`scripts/validate_convergence_plan.py` **and** insert it into the committed
+`convergence_plan.json`, then re-run `approve_convergence_plan.py`. Never commit a
+wholesale regeneration.
+
+## A stale approval snapshot silently fails 7 guards, and looks like your change (2026-10-24)
+
+At clean HEAD, `bash scripts/test_convergence_guards.sh` reported 34 passed / 7 failed
+and `approve_convergence_plan.py --check` reported `APPROVAL STALE`. The cause predated
+this session: commit `e80c951b` changed
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` without regenerating
+`convergence_plan.approved.json`, so the pinned hash no longer matched.
+
+Before attributing a convergence failure to your own migration, stash your work and run
+the harness at clean HEAD. Fixing the snapshot (add the migration, re-approve) took the
+harness to 41 passed / 0 failed.
+
+## A `--no-privileges` dump cannot prove a grant gap (2026-10-24)
+
+The production-shape replica was built from a `pg_dump` containing zero `GRANT`
+statements, so `authenticated` has `SELECT` on almost nothing and a test that reads a
+table as `authenticated` fails with `permission denied for table accounts`. That is a
+replica artifact, not production drift — do not report a missing grant without a dump
+that carries privileges.
+
+## Production is PostgreSQL 17, so a PG15 rehearsal is not the certification run (2026-10-24)
+
+Every CI database job runs `postgres:15`, but production reports 17.6. A PG15 pass is
+evidence for PG15 only. Rebuilding the same evidence on `postgres:17` is cheap and
+found no divergence here — 497/497 migrations apply, all 33 CI suites pass, and the
+32-migration reviewed set still recovers all recorded drift on a production-equivalent
+database — but the certification package must cite the 17 run, not the 15 one.
+
+Run the suite **inside** the container (`docker exec <c> psql -U postgres -d <db>`)
+rather than over a published host port. Connections to `localhost:<port>` in this
+sandbox do not reliably reach the container you started: a `postgres:17` container
+reporting 0 tables from inside answered as PostgreSQL 15.19 with 549 tables over
+`localhost`, which silently runs the suite against the wrong database and produces a
+confident, meaningless result. The container's own `psql` has no such ambiguity.
+
+## A `--no-privileges` replica cannot answer any ACL question; a CI-faithful build can (2026-10-24)
+
+The production-shape replica carried zero `GRANT` statements, so `authenticated` could
+read nothing and a test reading `accounts` failed with `permission denied` — an artifact,
+not drift. A CI-faithful build (shim + all migrations) carries 2072 `GRANT`s and shows
+the intended posture, which is worth asserting explicitly:
+
+- `authenticated` has `SELECT` on `accounts`, `businesses`, `business_entitlements`,
+  `invoices`, `journal_entries`, `payments`; `anon` has none of them.
+- `settle_verified_paystack_payment` is executable by **neither** `anon` nor
+  `authenticated` — only `service_role`, as its header claims.
+
+Rehearse backup and restore too: `pg_dump`/restore of the converged database preserved
+549 tables, 792 functions, 1092 policies, 308 triggers, 1382 indexes and 19 roles
+exactly, so a rollback path exists that does not depend on re-running migrations.
+
+## A guard that exists in the emitted test but not the emitted migration proves nothing (2026-10-25)
+
+`scripts/audit_privileged_function_exposure.py` emits two artefacts from the same
+`leaks` list: the closure migration (`--emit-sql`) and its regression test
+(`--emit-test`). The test guarded every target with `to_regprocedure(...) IS NULL THEN
+CONTINUE`. The migration's REVOKE loop did too. Only the migration's *self-check* loop
+did not — it called `has_function_privilege(role, target, 'EXECUTE')` directly.
+
+That call does not return false for an absent signature; it **raises**
+`UndefinedFunction` and aborts the whole migration. On a production shape where six of
+the 52 targets are absent, migration 29 of 34 aborted, so the payment settlement RPCs
+were never installed — while the test that guards this exact file passed, because the
+test had the guard the migration lacked.
+
+The lesson generalises: when a generator emits both a migration and a test, diff the
+two. A guard present in one and absent in the other is invisible to CI, because CI runs
+the test. `check_migration_apply.py` also cannot see it — the abort only happens on a
+shape where the signature is *absent*, which the fresh-chain build does not reproduce.
+Only a rehearsal that first recreates live drift exercises it.
+
+Reproduce with `bash scripts/rehearse_convergence_from_live.sh <container> <db>` after
+building the chain (`ci_shim.sql` then `check_migration_apply.py`); an
+`applied 34 migrations` line is not success, because the apply loop is not
+`ON_ERROR_STOP` — read the per-migration `ok`/`FAIL` lines.
+
+## A guard that RAISES where the body returns an envelope breaks the body's own contract (2026-10-25)
+
+The CL-49 NULL-contract closure injected `assert_business_access` for a
+*supplied* business id in `group_a`. `assert_business_access` raises `42501`.
+But `create_invoice` and `record_invoice_payment` are written to answer a
+refusal with an envelope — `{"ok":false,"error":"NOT_AUTHORIZED"}` — and the
+CL-49 authorization matrix asserts exactly that envelope for a foreign id and
+for a nonexistent id. The injected guard fired before the body could answer, so
+the closure failed the matrix written to verify it.
+
+The lesson generalises: before injecting a guard into an existing function,
+read what the function does with an unauthorized input today. If it returns a
+structured refusal, a guard that raises is strictly stricter than the contract
+and converts a handled outcome into a 500. Gate the guard to the case the body
+cannot handle — here, only NULL, where there is nothing to return an envelope
+about. NULL still fails closed: a caller with no staff row resolves the subquery
+to NULL and the check denies.
+
+## A closure that calls a production-only object is not self-sufficient (2026-10-25)
+
+`create_invoice` was repointed at `public.generate_invoice_number(v_bid)` to end
+a same-second invoice-number collision. That generator and the
+`public.invoice_number_seq` sequence it draws from resolve on production but are
+defined *nowhere in the repository chain* — a full 504-migration replay creates
+neither. The closure would have applied on production and aborted on any fresh
+build, and the validator's fail-closed check for a missing generator would have
+misfired on production for the opposite reason.
+
+A closure must define every object it depends on. Reproduce production's exact
+definition (probe `pg_get_functiondef` and `pg_sequence` rather than guessing),
+and guard creation so a live sequence is never rewound — reissuing an invoice
+number that already exists on a real invoice is worse than the collision being
+fixed. Mirror production's grants, including the revokes: the generator is
+`service_role`-only on production, so re-granting it to `authenticated` in the
+closure would widen the surface it exists to protect.
+
+Corollary: verify a "fail-closed" check actually fires by re-injecting the
+defect. A guard whose trigger condition cannot be met reports success and proves
+nothing.
+
+## A runner-shaped CI failure can be an account-level allocation problem (2026-10-25)
+
+Every job in this repository failed with `runner_id: 0`, an empty `runner_name`,
+an empty step list, and a duration of two to ten seconds. The natural reading was
+a missing or mismatched runner: the canonical workflow wants `ubuntu-22.04` while
+the documented zero-cost runner is `[self-hosted, Windows, X64, avenize-free]`.
+
+Both alternative explanations were tested and both were wrong:
+
+- A GitHub-**hosted** workflow (`free-ci-proof.yml`, `runs-on: ubuntu-24.04`)
+  failed identically. A hosted job cannot be blocked by a missing self-hosted
+  runner.
+- `workflow_dispatch` failed identically, and dispatch bypasses the
+  `on.push`/`on.pull_request` branch filters entirely.
+
+Across the 40 most recent runs of every workflow, zero succeeded. That pattern —
+no runner assigned, no step executed, fast failure, every workflow affected — is
+the signature of GitHub declining to allocate a runner, which is an
+account-level condition (exhausted included minutes, a spending limit, or
+Actions disabled for the repository), not a code or runner-label problem.
+
+Diagnose the allocation before repairing runners. Check
+Settings → Billing → Actions and Settings → Actions → General. Widening branch
+filters and registering runners are both worth doing, but neither can fix a job
+that never reaches a runner.
+
+## A separate workstream can apply a production change your plan does not know about (2026-10-25)
+
+A P0 export-enumeration closure was applied to production out of band, from a
+different branch, while a convergence package was being certified against a
+read-only probe taken two days earlier.
+
+The package's own closure contained a `CREATE OR REPLACE` for the same function.
+Had the two bodies differed, applying the package would have silently reverted
+the out-of-band P0 — and no rehearsal could have caught it, because the defect
+existed only in production. The bodies happened to be byte-identical (902
+characters, compared directly), so the apply is idempotent, but that was luck
+rather than process.
+
+Two habits follow. First, before certifying a package against a probe, re-check
+whether anything changed the target since the probe: compare commit history and
+live inventory counts, not just the plan. `CREATE OR REPLACE` changes no
+inventory count, so matching function and table counts are evidence the target
+did not move. Second, when reconciling, compare the actual SQL bodies rather than
+the object names — two closures can target the same function and disagree about
+its definition.

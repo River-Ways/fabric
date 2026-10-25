@@ -561,3 +561,104 @@ verifier negatives, reviewed-set coverage OK, 6/6 self-sufficiency tests.
 
 Decision remains **NO-GO**. Both findings are independent of the 132-object and
 7-of-30 counts and are reproduced directly. No production write was performed.
+
+---
+
+# Part 5 — PR #604 rehearsal, and a correction to Part 4
+
+Date: 2026-10-22. Scope: rehearse the owner-prepared PR #604 strict tenant
+authorization repair against a production replica, and re-verify the Part 4
+payment-path conclusion. No production write was performed.
+
+## 5.1 The test adapter in PR #604 did not parse
+
+`tests/database/32_tenant_rpc_authorization.sql` used a lone `$` as the
+dollar-quote delimiter for its adapter function (`AS $` … `END $;`). The file
+failed to parse at line 73, so **none** of its 26 assertions executed. Every
+assertion in that file is a negative control for the authorization boundary, so
+the suite reported nothing while appearing to be wired in. Repaired to `AS $$`
+… `END $$;`; the file now parses and all 26 assertions execute and pass.
+
+This is the same class as the Part 4 atomicity finding: a check that cannot fail
+is not a check.
+
+## 5.2 Part 4 correction — the replica did not carry production privileges
+
+Part 4 reported that the strict helper broke the payment path. **That conclusion
+was wrong.** The replicas were built from `pg_dump` output that omitted all ACL
+statements, so every function reverted to the PostgreSQL default of `EXECUTE` to
+`PUBLIC`. Measured against production's real catalog, the replica over-granted
+`authenticated` EXECUTE on **250 functions** and made **68** functions match the
+closure's body-injection predicate where production matches only **2**.
+
+The closure's injection predicate keys on
+`has_function_privilege('authenticated', p.oid, 'EXECUTE')`. Because the replica
+granted that privilege to everything, the pass injected a membership guard into
+payment, invoice and webhook internals that production does **not** grant to
+`authenticated` and therefore does **not** guard.
+
+After rebuilding the replica with production's real ACL layer (generated from
+`pg_proc.proacl` via `has_function_privilege`), the grant mismatches are **0** and
+the injection targets are **identical** to production (**2**: `attribution_revenue`
+and `record_discovery_observation`). On that faithful replica the payment path
+works: a payment insert succeeds, and the strict helper is installed with the 8
+SQL-language RPCs revoked.
+
+**Lesson for the release package:** a schema-only dump is not a
+production-equivalent database. Any rehearsal of a privilege-sensitive migration
+must carry `pg_dump` ACL output or an equivalent privilege layer, and the rehearsal
+must assert that the candidate's own selection predicates return the same set on
+the replica as on production *before* applying it.
+
+## 5.3 New finding — invoice-to-ledger posting fails in production
+
+Independent of PR #604, and reproduced on the unmodified production replica:
+
+`public.get_current_staff()` is declared
+`RETURNS TABLE(id uuid, business_id uuid, role text)` — it has **no `user_id`
+column**. Three finance functions select one from it:
+
+- `avenize_post_journal_entry`
+- `avenize_close_fiscal_period`
+- `avenize_reconcile_bank_account`
+
+each via `(select user_id from public.get_current_staff() limit 1)`.
+
+`post_invoice_to_ledger` is an `AFTER INSERT OR UPDATE OF status` trigger on
+`invoices` (`tgenabled = O`, enabled). Issuing an invoice with `status = 'sent'`
+therefore raises `42703 column "user_id" does not exist` and **the invoice is not
+created**. Confirmed present in production's live catalog, not a replica artifact.
+The full 494-migration chain does not repair it; the function is not redefined with
+`user_id` by any migration, and the reviewed set does not contain the function at
+all. This is a launch-blocking P0 for finance/invoicing.
+
+## 5.4 PR #604 assessment
+
+Design is sound and the diff is minimal:
+
+- The helper is semantically identical to production's `assert_business_access(uuid)`:
+  same `auth.uid() IS NULL` rejection, same active-`staff` membership rule, same
+  `42501` codes. Production already rejects a null JWT, so the strict variant
+  matches live semantics rather than changing them.
+- The 8 SQL-language SECURITY DEFINER RPCs are revoked from `authenticated`. In
+  production all 8 already have `authenticated` EXECUTE = false, so the revoke
+  changes nothing live. `recommendation_effectiveness` is called by
+  `src/lib/businessOS.ts`, but that call is already denied in production and goes
+  through `rpcGuarded`, which tolerates the error.
+- `tests/test_strict_tenant_rpc_closure.py` passes (run via `unittest`; no pytest
+  installed).
+
+Blocking issue: the change re-writes
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql`, so its pinned
+`migration_sha256` in `supabase/contract/convergence_plan.approved.json` no longer
+matches. `validate_convergence_plan.py` fails closed with exit **8**
+(`approved bfe0d0893f31… got 30bca937bc86…`), and the convergence guard suite drops
+to **34 passed / 7 failed**. This is the fail-closed behaviour working as designed:
+the reviewed set must be re-approved and re-pinned before the change can be applied.
+`apply_convergence_plan.sh` refuses to proceed while the hash is stale.
+
+## 5.5 Status
+
+Decision remains **NO-GO**. New blocker: the production invoice-to-ledger failure
+(5.3). PR #604 is not mergeable until the approved plan is re-pinned (5.4). The
+Part 4 payment-path claim is withdrawn and corrected (5.2).

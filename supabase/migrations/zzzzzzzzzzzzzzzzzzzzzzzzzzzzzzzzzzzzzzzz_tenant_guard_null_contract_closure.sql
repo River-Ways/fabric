@@ -69,7 +69,17 @@ DECLARE
   group_a  constant text[] := ARRAY['create_invoice', 'record_invoice_payment'];
 
   -- (b) NULL -> system scope, gated by the function's own admin/cron check.
-  group_b  constant text[] := ARRAY['cost_governor_rollup', 'log_governance_event'];
+  --     log_platform_error belongs here for the same reason, and its omission was
+  --     a live defect in this file: it declares `p_business_id uuid DEFAULT NULL`,
+  --     the injector appends the raising guard to it, and the app calls it with an
+  --     explicitly nullable business id (src/lib/businessOS.ts passes
+  --     `businessId ?? null`) because it is fire-and-forget telemetry. Production
+  --     does not carry the guard, but the injector adds it on any replay whose body
+  --     lacks an `auth.uid()` / `is_business_member` mention -- the production
+  --     shape. With no group matching it, the assertion below aborts convergence on
+  --     it: the repair loop cannot clear a function no group names, so the guard
+  --     survives and the file fails closed at the end of the apply.
+  group_b  constant text[] := ARRAY['cost_governor_rollup', 'log_governance_event', 'log_platform_error'];
 
   -- (c) NULL -> graceful no-op; the pre-existing get_current_staff() guard
   --     handles it and returns NULL/void rather than raising.
@@ -132,14 +142,26 @@ BEGIN
       -- (d)/(e) take precedence: the body's own authorization decision is
       -- complete, and it must be allowed to run.
       v_replacement := '';
-    ELSIF r.proname = ANY (group_a) THEN
-      -- Authorise the value the body will actually use. A caller with no staff
-      -- row resolves to NULL, and assert_business_access(NULL) still denies.
-      -- LIMIT 1 mirrors the body's own `SELECT * INTO v_staff FROM
-      -- get_current_staff()`, which takes the first row for a user who holds
-      -- more than one staff row; a bare scalar subquery would raise instead.
-      v_replacement := E'\n  PERFORM public.assert_business_access(COALESCE(p_business_id, '
-        || '(SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1)));';
+      ELSIF r.proname = ANY (group_a) THEN
+        -- Guard the NULL case only. These bodies already refuse a SUPPLIED id
+        -- that is not their own -- `IF v_bid IS DISTINCT FROM
+        -- v_staff.business_id THEN RETURN jsonb_build_object('ok',false,
+        -- 'error','NOT_AUTHORIZED')` -- and the CL-49 matrix asserts exactly
+        -- that graceful envelope for a foreign id and for a nonexistent id.
+        -- Guarding a supplied id here RAISES before the body can answer, which
+        -- converts a documented refusal into a database error and fails that
+        -- matrix; it is also strictly stricter than the function's own contract,
+        -- the very defect this file exists to correct.
+        --
+        -- NULL still fails closed: a caller with no staff row resolves the
+        -- subquery to NULL and assert_business_access(NULL) denies. LIMIT 1
+        -- mirrors the body's own `SELECT * INTO v_staff FROM
+        -- get_current_staff()`, which takes the first row for a user holding
+        -- more than one staff row; a bare scalar subquery would raise instead.
+        -- The call stays on the same line as its IF, so a re-apply cannot match
+        -- the sentinel inside it.
+        v_replacement := E'\n  IF p_business_id IS NULL THEN '
+          || 'PERFORM public.assert_business_access((SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1)); END IF;';
     ELSIF r.proname = ANY (group_b) THEN
       -- Only a supplied business id is membership-checked; NULL is the
       -- system/admin scope the function's own gate is responsible for.

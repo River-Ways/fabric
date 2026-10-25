@@ -61,7 +61,9 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
   "forward_repair_set": [
+    "20261021000500_paystack_settlement_reference_uniqueness.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    "20261024000000_restore_production_only_trigger_behaviors.sql",
     "zzzb_security_audit_log_bootstrap.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
@@ -73,6 +75,17 @@
   "generated_from": {
     "column_drift_report": "supabase/contract/column_drift_report.json",
     "verification_report": "supabase/contract/verification_report.json"
+  },
+  "hand_extended": {
+    "added": [
+      "00000000000000_pre_convergence_prerequisites.sql",
+      "20261020183000_harden_goods_receipt_integrity.sql",
+      "20261008213000_observer_exception_scan_schedule.sql",
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql",
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql"
+    ],
+    "approved_by": "pending owner review (Controlled Action 3)",
+    "reason": "The on-disk drift reports are stale relative to the curated plan: regenerating with plan_migration_convergence.py expands the set from 34 to 62 and pulls in 998_create_all_missing_tables.sql and 999_security_fixes.sql, whose blanket GRANT EXECUTE ON ALL FUNCTIONS reverses earlier deliberate REVOKEs. The curated 34 was therefore preserved and three reviewed files unioned in."
   },
   "items": [
     {
@@ -447,17 +460,23 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql"
   ],
   "reviewed_apply_set": [
+    "00000000000000_pre_convergence_prerequisites.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
     "20261008200500_shadowed_column_repair.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
     "20261010100000_email_events_processing_claim.sql",
     "20261016120000_convergence_residual_column_repair.sql",
+    "20261020183000_harden_goods_receipt_integrity.sql",
     "20261020190000_atomic_goods_receipt_rpc.sql",
     "20261020213000_atomic_purchase_order_save.sql",
+    "20261021000500_paystack_settlement_reference_uniqueness.sql",
     "20261021001500_paystack_atomic_settlement.sql",
     "20261021003500_paddle_atomic_settlement.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    "20261023120000_security_audit_storage_closure.sql",
+    "20261024000000_restore_production_only_trigger_behaviors.sql",
     "zzzaaa_demand_capture.sql",
     "zzzb_security_audit_log_bootstrap.sql",
     "zzzc_my_security_events.sql",
@@ -469,12 +488,15 @@
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_guard_null_contract_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_number_collision_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql"
   ],
@@ -521,7 +543,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 30,
+    "reviewed_apply_migrations": 39,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [

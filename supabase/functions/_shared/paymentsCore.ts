@@ -134,6 +134,22 @@ export function matchesLedgerWithCustomerFee(a: ProviderReconcileAmounts): boole
   )
 }
 
+// --- Plan charge total (single source of truth) ---
+// NGN checkout charges the plan price plus 7.5% VAT; USD carries no tax.
+// The Paystack plan/mapping catalogue and the checkout must derive that total
+// identically, because checkout rejects any mapping whose `amount_cents` is not
+// exactly the total it is about to charge. Deriving them separately made the
+// catalogue write the VAT-exclusive price, so populating NGN mappings turned
+// every NGN checkout into a 409 "Paystack plan amount does not match pricing".
+export const NGN_VAT_RATE = 0.075
+
+export function planChargeTotalCents(baseAmountCents: number, currency: string): number {
+  const base = Number(baseAmountCents)
+  if (!Number.isFinite(base) || base <= 0) return NaN
+  const tax = String(currency).toUpperCase() === 'NGN' ? Math.round(base * NGN_VAT_RATE) : 0
+  return base + tax
+}
+
 // --- Test / E2E transaction classification ---
 // Production gates (`scripts/e2e-production.sh`, `production_certification.py`)
 // provision disposable `e2e-<stamp>@example.com` identities and drive real

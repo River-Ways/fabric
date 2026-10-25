@@ -139,6 +139,24 @@ PREAUTH_ALLOWED = {
     "provision_sso_user",
     "verify_portal_session",
     "get_portal_invitation_by_token",
+    # --- Reviewed pre-auth writers, recorded with the closure migration ---
+    # zzzzzzzzzzzzzzzzzzzzzzzzzz_anon_reachable_writer_closure.sql closes every
+    # other anon-reachable unguarded writer. These two stay reachable on purpose:
+    #
+    # accept_portal_invitation   — the customer-portal token flow. `p_token` is a
+    #   256-bit gen_random_bytes(32) value issued by generate_portal_invitation,
+    #   which is the authorization, in the same shape as record_signature /
+    #   respond_to_quote / verify_api_key. No caller exists in the repository yet,
+    #   so nothing depends on the grant either way; it is listed so the decision
+    #   is explicit rather than an oversight.
+    # record_otp_verification    — the pre-auth OTP verification step. The send
+    #   and verify calls are brokered by the send-sms Edge Function as the
+    #   service role, and the function only mutates the row matching the supplied
+    #   pin_id, so it cannot reach another tenant's record without knowing the
+    #   pin. Left reachable because refusing a wrong code and confirming a right
+    #   one is the entire purpose of the flow.
+    "accept_portal_invitation",
+    "record_otp_verification",
 }
 
 # The header (everything between RETURNS and the body's opening dollar quote)
@@ -147,10 +165,28 @@ PREAUTH_ALLOWED = {
 # could match empty, RETURNS always came back as '' -- so `RETURNS trigger`
 # was invisible and trigger functions were misreported as client-callable
 # writers. Anchoring the header on the dollar quote fixes it.
+#
+# The TRAILER (group 6) is everything between the body's closing dollar quote
+# and the statement terminator. It is required, not cosmetic: PostgreSQL
+# accepts the function options either before the body
+#
+#     RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$ ... $$;
+#
+# or after it
+#
+#     RETURNS void AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER;
+#
+# and 309 of this repository's functions use the trailing form. Reading only
+# the header therefore classified them as SECURITY INVOKER, so the scanner
+# never evaluated them at all -- it saw 312 of the database's 547 SECURITY
+# DEFINER functions and reported "0 blocking" while an unauthenticated caller
+# could write through submit_timesheet, send_notification and
+# update_account_balances. Both positions must be read.
 FUNC_RE = re.compile(
     r"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*"
     r"\((.*?)\)\s*RETURNS\s+(.*?)"
-    r"(?:\bAS\b\s*)?\$([a-z_]*)\$(.*?)\$\4\$",
+    r"(?:\bAS\b\s*)?\$([a-z_]*)\$(.*?)\$\4\$"
+    r"([^;]*);",
     re.S | re.I,
 )
 
@@ -170,12 +206,16 @@ def collect_definitions() -> dict:
         raw = path.read_text(encoding="utf-8", errors="replace")
         clean = strip_sql_comments(raw)
         for m in FUNC_RE.finditer(clean):
-            name, args, header, body = (
-                m.group(1).lower(), m.group(2), m.group(3), m.group(5),
+            name, args, header, body, trailer = (
+                m.group(1).lower(), m.group(2), m.group(3), m.group(5), m.group(6),
             )
             # RETURNS is the first clause of the header, before LANGUAGE/AS.
             ret = re.split(r"\bLANGUAGE\b|\bAS\b", header, maxsplit=1, flags=re.I)[0]
-            secdef = "SECURITY DEFINER" in header.upper()
+            # Options may precede the body (header) or follow it (trailer).
+            # Reading only the header missed the trailing form, which is the
+            # majority style in this repository.
+            options = f"{header}\n{trailer}"
+            secdef = "SECURITY DEFINER" in options.upper()
             defs[name] = {
                 "name": name,
                 "args": " ".join(args.split()),

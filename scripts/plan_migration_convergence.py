@@ -54,6 +54,7 @@ try:
     from validate_convergence_plan import SECURITY_REPAIR_MIGRATIONS
 except ImportError:  # pragma: no cover - script run outside scripts/
     SECURITY_REPAIR_MIGRATIONS = (
+        "20261023120000_security_audit_storage_closure.sql",
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql",
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
