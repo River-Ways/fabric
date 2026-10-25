@@ -283,7 +283,116 @@ wrong because it could not see `EXECUTE '…'` inside `DO` blocks. Lesson: for
 privilege questions, query the catalog (`has_function_privilege`), never infer
 from source text.
 
-## 7. What this package deliberately does NOT do
+## 7. P0 closure review — isolated fix prepared, NOT applied
+
+### 7.1 Exact live facts (all queried, none inferred)
+
+| property | value |
+|---|---|
+| owner | `postgres` |
+| volatility | `v` (volatile) |
+| `prosecdef` | `true` |
+| ACL | `{postgres=X/postgres,authenticated=X/postgres}` |
+| `anon` EXECUTE | **false** |
+| `authenticated` EXECUTE | **true** |
+| `service_role` EXECUTE | **false** |
+| leak scope | **363** of 376 business-id-bearing tables enumerable |
+
+The enumerable set includes `avenize_payroll_runs`, `avenize_payroll_lines`,
+`payroll_records`, `payroll_runs`, `legal_contracts`, `financial_audit_events`,
+`payment_transactions`, `payment_requests`, `subscription_payments` and `staff`.
+
+### 7.2 Dependency analysis — the fix IS safely isolatable
+
+- **Dependent callers:** exactly one. `supabase/functions/export-business-data/index.ts:140`
+  calls the RPC via `userClient`, which is built from the **caller's JWT** and the
+  anon key (line 84). So the calling role is `authenticated`.
+- **Therefore `authenticated` must KEEP EXECUTE.** Revoking it would break the
+  legitimate export flow. The correct fix is a role check inside the body. (The
+  live ACL confirms `service_role` holds no EXECUTE, so a revocation aimed at it
+  would be both wrong and a no-op.)
+- **The live body references none of the closure file's other objects** —
+  verified: no reference to `export_authority_for_user`,
+  `can_export_business_data`, `can_export_scoped_data` or `get_current_staff`.
+  So the guard can be restored with zero dependency on the rest of the closure.
+- **`get_current_staff()` exists live** with signature `() → TABLE(id uuid,
+  business_id uuid, role text)` — it returns `role`, so the guard expression is
+  valid without modification.
+- **Sort position verified:** of 467 migrations, the new file is the **last** of
+  the four that touch this function, and **no file sorting after it re-defines
+  it**. So nothing can silently undo the guard.
+
+### 7.3 The isolated fix
+
+`supabase/migrations/zzzzzzzzzzzzzzzzzzzzz_export_table_enumeration_p0_closure.sql`
+— a single `CREATE OR REPLACE FUNCTION` plus the grant preservation and a
+fail-closed `DO $verify$` block. **18 statements of the closure file are NOT
+included**: `export_authority_for_user`, `can_export_business_data`,
+`can_export_scoped_data`, `data_exports_default_owner`, and the two
+`data_exports` policies are functional work, not this P0, and bundling them would
+widen production-change authorization beyond the reviewed scope.
+
+Idempotent (`CREATE OR REPLACE` only; no DROP, no DELETE, no data change).
+
+### 7.4 Provenance
+
+`20260929080000_full_data_export_closeout.sql:18-25` created the function
+**without** the guard and granted it to `authenticated`. The guard was written
+later in `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql`, which was never
+applied live.
+
+### 7.5 Test evidence (scratch `postgres:15`, real fixtures)
+
+Reproduced the live shape first, then applied the isolated fix:
+
+| principal | before fix | after fix |
+|---|---|---|
+| `staff` member | **3 tables** | **0 tables** |
+| `owner` | 3 tables | 3 tables |
+| `anon` | n/a | `permission denied` |
+
+- **Idempotent:** applied 3× total, `ON_ERROR_STOP=1`, all clean; matrix still
+  `staff=0 / owner=3` afterwards.
+- **Shape preserved:** `prosecdef=t`, ACL unchanged
+  `{postgres=X/postgres,authenticated=X/postgres}`.
+- **NEGATIVE CONTROL PROVEN:** reverting to the pre-fix body makes `staff` see
+  3 tables again, and the new DB suite fails with
+  `P0 NOT CLOSED: a plain staff member enumerated 3 table name(s); expected 0`.
+- Durable regression suite added: `tests/database/45_export_table_enumeration.sql`
+  (5 groups: preconditions, staff=0, owner>0, anon denied, shape preserved).
+  Passes on the fixed DB; fails on the vulnerable DB.
+
+### 7.6 FINDING — the export flow is ALREADY broken live, independently of this P0
+
+`export-business-data/index.ts:126` gates on
+`can_export_business_data(p_business_id)` and returns **500
+`authorization_check_failed`** if the RPC errors. That function, plus
+`can_export_scoped_data` and `export_authority_for_user`, are **all ABSENT live**
+(queried). So the export flow currently fails closed with a 500 before it ever
+reaches table discovery.
+
+**Consequence for this P0:** the disclosure is reachable **only by a direct RPC
+call**, not through the export feature — the feature does not get that far. This
+does not reduce the disclosure (the RPC is callable directly by any member), but
+it does mean the honest statement is: *the export feature is non-functional live,
+and separately its table-discovery RPC leaks names to any member.*
+
+**It also means the fix cannot break a working flow**, because there is no
+working export flow today. Restoring export is the separate functional work in
+section 5, which needs `can_export_business_data` and its two siblings applied
+together with the `data_exports` policies — a coherent set, and a separate
+authorization decision.
+
+### 7.7 Recommendation
+
+Apply **only** the isolated file in 7.3. It closes the disclosure, leaves the
+grant model intact, is idempotent, is the last definer of the function, and has a
+proven regression suite with a proven negative control. Do not bundle the rest of
+the closure under this authorization.
+
+**Status: prepared and tested, NOT applied. Production remains read-only.**
+
+## 8. What this package deliberately does NOT do
 
 - It does **not** replay the chain or run `db push`.
 - It does **not** touch `schema_migrations` bookkeeping. Reconciling 251 ledger

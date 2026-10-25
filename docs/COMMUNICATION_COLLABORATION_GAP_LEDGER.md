@@ -201,6 +201,45 @@ stale-response guards must be re-run against the merged result before any of
 these is considered release evidence. Do not merge on "no file-level conflict"
 alone — #584 vs #590 proves file-level overlap can be exact.
 
+### LIVE-DB-02 — export table enumeration is unguarded in production (P0)
+
+Verified live 2026-10-25 by catalog query, not by reading source.
+
+`public.list_exportable_business_tables()` is `SECURITY DEFINER`, owned by
+`postgres`, ACL `{postgres=X/postgres,authenticated=X/postgres}`, and its live
+body contains **no role check**. Any authenticated member — including a plain
+`staff` member — can call it and enumerate **363 of the 376** business-id-bearing
+tables in `public`, including `avenize_payroll_runs`, `payroll_records`,
+`legal_contracts`, `financial_audit_events`, `payment_transactions` and `staff`.
+
+- **Impact:** metadata disclosure (table names), not row reads — row access still
+  depends on each table's RLS. It is an authorization bypass of the export
+  surface: it tells a non-privileged member which restricted tables to target.
+- **Provenance:** `20260929080000_full_data_export_closeout.sql:18-25` created it
+  unguarded and granted it to `authenticated`. The guard was written later in
+  `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql`, which was never
+  applied live.
+- **Fix:** isolated migration
+  `zzzzzzzzzzzzzzzzzzzzz_export_table_enumeration_p0_closure.sql` (one
+  `CREATE OR REPLACE` + grant preservation + fail-closed verification). The 18
+  other statements of the closure file are deliberately excluded — they are
+  functional work, not this P0.
+- **`authenticated` KEEPS EXECUTE** — the export edge function calls this RPC with
+  the *caller's* JWT (`export-business-data/index.ts:84,140`), so revocation would
+  break the flow; the fix is a role check inside the body.
+- **Evidence:** scratch `postgres:15` — `staff` 3 tables → **0**, owner 3 → 3,
+  `anon` denied; idempotent ×3; `prosecdef` and ACL unchanged. Negative control
+  proven: reverting the body fails
+  `tests/database/45_export_table_enumeration.sql` with
+  `P0 NOT CLOSED: a plain staff member enumerated 3 table name(s)`.
+- **Related finding:** the export *feature* is already non-functional live —
+  `can_export_business_data`, `can_export_scoped_data` and
+  `export_authority_for_user` are all ABSENT, so the edge function returns 500
+  `authorization_check_failed` before reaching table discovery. Restoring export
+  is separate functional work needing its own authorization.
+- **Status: OPEN — fix prepared and tested, NOT applied. Production read-only.**
+  Awaiting explicit authorization.
+
 ## Open external dependencies (notification/chat workstream)
 
 - **PR #556** `feat(notifications): surface important personal attention items` — **OPEN, unmerged** (2 files, +236/-38).
