@@ -8,20 +8,31 @@ on:
   # job runs, so the first signal is a red main rather than a blocked PR. Every
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
+  # Cover the release integration branches, not only `main`.
   #
-  # The pre-ads certification branches are listed because they are the branches
-  # this work actually integrates through, and they are NOT ancestors of main:
-  #   fix/*  -> release/pre-ads-combined -> reconcile/pre-ads-final-certification -> main
-  # With `branches: [main]` alone, no job in this workflow ran on a PR based on
-  # either branch, so the convergence provenance gate was green by absence
-  # (issue #622: PR #617 showed zero check runs while carrying the P0 fix).
-  # List a branch here only while it is an active certification target; remove
-  # it once it has merged, so the workflow does not run where it gates nothing.
+  # Issue #622. The `convergence-plan-guards` job lives in this workflow, and
+  # that job verifies the convergence plan/approval — which are edited on the
+  # pre-ads release branches, not on `main`. With `branches: [main]` the job
+  # never runs on any PR that changes those files, so the gate was green by
+  # absence: a check that cannot run cannot fail, and it certifies nothing.
   #
-  # This list must be committed on each branch it names. For `pull_request`
-  # events GitHub reads the trigger from the BASE branch's copy of this file,
-  # so widening it only on main would not make it run on a PR targeting
-  # release/pre-ads-combined.
+  # Every job in this workflow is read-only verification (verified: no deploy,
+  # no write, no migration application, no secrets beyond the default token),
+  # so running them pre-merge on a release branch does not widen the security
+  # surface. It does spend Actions minutes on release PRs; on this account
+  # runners are not currently allocated, so that cost is deferred, not avoided.
+  # Deliberately explicit rather than a silent widening of shared scope.
+  #
+  # The branch list is committed on each branch it names: for `pull_request`
+  # events the trigger comes from the HEAD branch's copy of this file (verified
+  # by discriminating runs on the same base — head c918aab9 fired 0 runs,
+  # 4660f7ad fired 1), so a PR whose head does not carry this list still gates
+  # nothing. List a branch only while it is an active certification target, and
+  # remove it once merged.
+  #
+  # The list is exact names rather than globs so it does not conflict with the
+  # parallel #622 fix (#624). The unique contribution of this branch is the
+  # `paths:` coverage further down.
   pull_request:
     branches:
       - main
@@ -55,8 +66,25 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      # The convergence guards themselves. Without these, editing a guard does
+      # not run the guard — the same green-by-absence shape as the branch
+      # filter above, one level down.
+      - 'scripts/verify_convergence_reproducible.py'
+      - 'scripts/test_convergence_provenance_controls.py'
+      - 'scripts/provenance_artifacts.py'
+      - 'scripts/capture_probe_artifact.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/check_apply_atomicity.py'
+      - 'tests/test_*.py'
       - 'supabase/functions/**'
   push:
+    # `main` keeps the post-merge gate. The release branches are gated by the
+    # `pull_request` trigger above, which is where the certification flow
+    # actually runs; `push` is left byte-identical to the canonical #622 fix
+    # (#624) so the two do not conflict, and so the workflow does not run twice
+    # for one release-branch change.
     branches: [main, 'fix/continuous-operationalization-*']
     paths:
       - 'src/**'
@@ -86,6 +114,15 @@ on:
       - 'scripts/apply_convergence_plan.sh'
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
+      - 'scripts/verify_convergence_reproducible.py'
+      - 'scripts/test_convergence_provenance_controls.py'
+      - 'scripts/provenance_artifacts.py'
+      - 'scripts/capture_probe_artifact.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/check_reviewed_set_table_coverage.py'
+      - 'scripts/check_convergence_order_dependencies.py'
+      - 'scripts/check_apply_atomicity.py'
+      - 'tests/test_*.py'
       - 'supabase/functions/**'
 
 concurrency:
@@ -297,5 +334,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # The provenance gate binds the approved plan to the commit the probe
+          # ran against and refuses (exit 13) if that commit is not in history.
+          # The artifact is committed after the probe, so its candidate is always
+          # behind HEAD and a depth-1 checkout cannot resolve it - the gate would
+          # fail for a wiring reason while reporting a provenance reason.
+          fetch-depth: 0
       - name: Verify the convergence apply path fails closed
         run: bash scripts/test_convergence_guards.sh
+      - name: Verify convergence provenance is independently reproducible
+        # Issue #614. The plan's evidence used to be a gitignored file, and the
+        # only fallback reconstructed it FROM the plan - a circular chain that
+        # cannot show the approved scope came from trustworthy evidence. These
+        # two steps prove the committed artifact alone re-derives the plan, and
+        # that each way of breaking that binding is refused.
+        run: |
+          python3 scripts/verify_convergence_reproducible.py
+          python3 scripts/test_convergence_provenance_controls.py
+      - name: Run convergence provenance unit tests
+        run: |
+          python3 -m unittest tests.test_cl12_plan_summary_invariant \
+            tests.test_auth_audit_convergence_guard \
+            tests.test_column_drift_report_guard \
+            tests.test_contract_verdict_fail_closed \
+            tests.test_convergence_set_table_self_sufficiency \
+            tests.test_coverage_check_reads_approved \
+            tests.test_convergence_provenance_ci_history \
+            tests.test_ci_trigger_coverage

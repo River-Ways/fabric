@@ -7649,3 +7649,183 @@ account-level runner outage, not a code signal.
 **Status:** IMPLEMENTED + TESTED + PUSHED, **NOT DEPLOYED** (freeze). Advertising
 **NO-GO**.
 
+
+---
+
+## Session (2026-10-16): Issue #614 — convergence plan provenance made independently reproducible
+
+The approved apply set could not be re-derived from the committed tree. Its
+primary input, `supabase/contract/verification_report.json`, is **gitignored**,
+and the only fallback (`reconstruct_convergence_reports.py`) rebuilt the report
+**from the plan** — `plan → report → plan`. Evidence derived from its own output
+proves nothing: nothing failed if the report was stale, hand-edited, or captured
+against a different project. PR #617 (base `release/pre-ads-combined`).
+
+### The fix, and the one design decision that mattered
+One direction only: `live probe → probe_artifact.json (committed) → plan →
+approval → validation`. The artifact is self-hashed and bound to the candidate
+commit's **presence in git history**, not tree equality — committing the artifact
+changes the tree, so tree equality could never hold and would have been
+permanently unreachable. (Same trap as any "hash of HEAD" guard.)
+
+### Three real defects found only by running it
+1. **Capture ran at the wrong scope.** Full 1217-object manifest → **100 missing**
+   vs the committed 18. The difference was scope, not drift: the contract is
+   frontend **OR** edge-function-referenced (**558**), selected by
+   `--include-backend`. Unfixed, capture would have written evidence inflating
+   the plan ~5×. A number that disagrees with a committed number is a scope
+   question before it is a drift question.
+2. **Crash instead of refusal.** `build_plan` labelled the artifact with
+   `PROBE_ARTIFACT.relative_to(ROOT)` → `ValueError` for any path outside the
+   repo. Tests and operators legitimately use a scratch dir. An unhandled
+   `ValueError` and a deliberate refusal are **indistinguishable by exit code** —
+   exactly the ambiguity `expect_refusal` exists to prevent. The guard suite
+   caught it as "exit 1 but CRASHED — traceback, not a refusal". Fixed with
+   `artifact_label()`.
+3. **`--allow-inconclusive` was justified, not bypassed.** With only the
+   publishable key most columns answer `42501`, so `ok=0`. That refusal is
+   correct and was left intact; it is safe here because PostgREST validates the
+   select list against the schema **before** RLS, so a missing column is `42703`
+   regardless of read permission. Verified: the read-only probe reproduces all
+   16 committed drifts exactly. The credential mode is recorded in the artifact —
+   an inconclusive probe must not be silently promoted to evidence.
+
+### Test-hygiene lessons
+- **Four shell guards were passing for the wrong reason.** They fed raw drift
+  reports the planner no longer reads; they only started failing once the
+  planner ignored that input. A guard that feeds a retired input is not testing
+  the system — it is testing its own fixture. Rewritten for the artifact
+  contract (15/15b/15c/16/17), each preserving its original intent.
+- **`dict(os.environ, REPO_ROOT=..., **bound_env)` raises** when both set the
+  same key. Use `env = dict(...); env.update(bound_env)`.
+- **A mutation matrix needs a positive control.** Seven refusals prove nothing
+  if the guard refuses everything; the unmutated chain must still validate.
+- **`build_bound_approval(tmp_path, filenames)`** in `tests/_provenance_fixture.py`
+  returns `(fields, env)`; both must be applied or the approval is unbound
+  (exit 15).
+
+### CI status — read allocation, not conclusions
+Every check red. Verified from **allocation evidence**: 24/24 jobs
+`runner_name=''`, `steps=0`; 0 allocated; 0/30 runs succeeded repo-wide. Failure
+occurs **before runner allocation**, so `conclusion: failure` carries no
+information about the code. This is the documented account-level runner outage
+(CL-13). Local evidence is the only proof available until the quota resets.
+
+### Evidence tier — state it, never blur it
+- **Implemented:** 7 scripts + committed artifact + tests (in tree).
+- **Passed:** 46/46 shell guards, 8/8 controls, REPRODUCIBLE, validate rc=0,
+  55 Python tests, 24 TS tests, plan deterministic.
+- **Deployed:** **not claimed** — verification tooling, no runtime surface.
+
+This closes the **provenance** blocker only. The **live-convergence** blocker
+(CL-12, needs `SUPABASE_DB_URL`) is unchanged. **Advertising: NO-GO.**
+
+### PR-scope lesson
+Opened against `main` while the branch was based on `release/pre-ads-combined` →
+a **280-file, +33,860** diff of pre-existing release work. That is the kind of
+diff a reviewer skips, and skipping it is how an unrelated regression ships.
+Always confirm `git diff --name-only <intended-base>...HEAD` matches the
+workstream before opening.
+
+## Session (2026-10-16, cont.): CL-62 — a blocking checker was reading planner output
+
+`check_reviewed_set_table_coverage.py` is the P1 gate that stops a migration
+whose SQL-language body reads a table the set never creates (the
+`security_audit_log` failure). It defaulted to `convergence_plan.json` —
+**planner output** — while the set actually applied comes from
+`convergence_plan.approved.json`. Planner output is inert until a separate
+approval pins it, and **a migration can be approved without appearing in the
+plan**: `reviewed_apply_set` went **31 -> 32** when the CL-53 repair was
+registered. `apply_convergence_plan.sh` invoked the checker with no `--plan`, so
+production validated the plan while applying the approval.
+
+### The generalisable lesson
+**A checker must read the same document as the action it guards.** When a gate
+and the thing it gates resolve their input from different places, the gate can
+pass a set the action would reject — and nothing fails, because both inputs are
+"valid". Trace the input to its source before trusting a green gate.
+
+### Why the existing test was blind
+`CoverageCheckIsWired` asserts exit 0 on the real repo. Plan and approval hold
+**identical** sets today, so both inputs produce the same verdict and a
+wrong-input bug is invisible. The test proved the script runs, not that it reads
+the right file — the same class as a guard that feeds a retired input (four
+shell guards were passing for that reason in the #614 work).
+
+**Write the discriminating test, not the agreeing one.** A test that exercises a
+case where both candidates agree cannot detect that the wrong one was used.
+
+### Fix pattern
+- Default to the applied document; honour the same env override
+  (`APPROVED_FILE`) the apply path uses.
+- Absent/malformed input is **INCONCLUSIVE (exit 2)**, never a silent fallback.
+  A fallback to the wrong-but-valid document reintroduces the blind spot quietly.
+- Distinguish the failure modes at the call site, so a production apply reports
+  the real cause instead of blaming table dependencies.
+
+### Non-vacuity discipline (repeated, and it keeps paying)
+Run the new test against the **pre-fix** code before believing it. Here **5 of 9
+failed pre-fix**, 9/9 post-fix. A regression test that passes both ways proves
+nothing about the fix.
+
+### Wired, not just written
+`tests.test_convergence_set_table_self_sufficiency` (6 tests) existed but **no CI
+job ran it**. Extended the `convergence-plan-guards` job to run it plus the new
+suite. A test that never runs is not a gate.
+
+### Honest scope
+Today's verdict is **unchanged** (32 migrations, 12 SQL-language reads, exit 0) —
+plan and approval agree. This removes a **latent** divergence; it rescues no
+current failure. Say that plainly rather than dressing it as a save.
+
+### CI — re-confirmed from allocation evidence
+40 runs sampled: **0 successes, 0 runners allocated**, across every workflow
+(`runner_id=0`, `steps=0`). Failure precedes runner allocation, so
+`conclusion: failure` carries no code signal. Local evidence remains the only
+proof until the quota resets.
+
+## Session (2026-10-16, cont.): CL-62 review — the gate passed locally and failed in CI
+
+Reviewing the branch at its **true** head (`c5c48206`, not the `5c0f2f8b` I last
+pushed — a parallel session had added a commit) surfaced a defect in **my own CI
+wiring**, and it is the most instructive one of the session.
+
+`verify_convergence_reproducible.py` binds the approved plan to the commit the
+probe ran against and exits 13 when that commit is not in history
+(`git merge-base --is-ancestor`). The artifact is committed *after* the probe, so
+its candidate is always behind HEAD. I wired the job but left the checkout at the
+default `fetch-depth: 1` — a depth-1 clone cannot resolve the candidate, so the
+gate failed **for a wiring reason while reporting a provenance reason**.
+
+**Why I missed it:** my worktree is a full clone, so it passed locally.
+
+### The rule
+**A gate that passes on a full-history checkout says nothing about the same gate
+on a shallow CI checkout.** When a check walks the commit graph (`merge-base`,
+`rev-list`, blame), checkout depth is part of the check's *contract*, not an
+environment detail. Verify CI wiring in a `--depth 1` clone, not the dev
+worktree. Reproduce the failure (exit 13 shallow, exit 0 full) before accepting
+or rejecting the claim.
+
+### Reviewing a moving branch
+Re-check the head before reviewing. `ls-remote` showed `c5c48206` while my local
+ref said `5c0f2f8b`. Reviewing the superseded SHA would have reviewed the wrong
+revision and missed the wiring defect entirely.
+
+### What the review confirmed, adversarially
+- **Apply set unchanged:** `reviewed_apply_set` base=32 head=32 **IDENTICAL**
+  across both edited JSON files. The PR edits only metadata. This is the check
+  that matters — those files determine what reaches production.
+- **Tamper resistance holds:** forging `summary.missing` -> exit 12 (self-hash);
+  forging `candidate_sha` *with a recomputed self-hash* -> exit 13 (history). The
+  second proves the history binding, not just the hash, is load-bearing.
+- **Empty-set fail-open is guarded upstream:** the checker passes an empty set,
+  but `SET` comes from the validator's stdout, which permits empty only with
+  independent live proof. Traced rather than assumed.
+- **Fixture change did not weaken refusals:** the refusal test still asserts
+  `returncode == 11`.
+
+### Standing discipline
+When a review claim arrives from another session, reproduce it before accepting
+*or* rejecting. Here the claim was correct; the reproduction (shallow -> 13, full
+-> 0) is what made it evidence rather than an assertion.

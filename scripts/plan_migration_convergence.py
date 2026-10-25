@@ -30,9 +30,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from provenance_artifacts import (  # noqa: E402
+    PROBE_ARTIFACT,
+    ProvenanceError,
+    artifact_label,
+    assert_candidate_in_history,
+    load_artifact,
+)
+
 MIGRATIONS = ROOT / "supabase" / "migrations"
-VERIFY = Path(os.environ.get("CONV_VERIFY", str(ROOT / "supabase" / "contract" / "verification_report.json")))
-COLDRIFT = Path(os.environ.get("CONV_COLDRIFT", str(ROOT / "supabase" / "contract" / "column_drift_report.json")))
 OUT = Path(os.environ.get("CONV_OUT", str(ROOT / "supabase" / "contract" / "convergence_plan.json")))
 
 # Destructive statements that make a blind replay unsafe on a live database.
@@ -142,9 +150,20 @@ def classify_migration(name: str) -> dict:
     }
 
 
-def build_plan() -> dict:
-    verify = load(VERIFY) if VERIFY.exists() else {}
-    coldrift = load(COLDRIFT) if COLDRIFT.exists() else {}
+def build_plan(artifact: dict) -> dict:
+    """Derive the plan from the committed probe artifact.
+
+    The reports are reconstructed *from the artifact*, never from the plan. This
+    one-directional flow (probe -> artifact -> plan) is the whole point of issue
+    #614: a plan derived from its own output proves nothing.
+    """
+    verify = {
+        "target": artifact.get("target"),
+        "missing": artifact.get("missing", []),
+        "drift": artifact.get("signature_drift", []),
+        "unknown": artifact.get("unknown", []),
+    }
+    coldrift = {"column_drift": artifact.get("column_drift", [])}
 
     items: list[dict] = []
 
@@ -361,8 +380,12 @@ def build_plan() -> dict:
 
     plan = {
         "generated_from": {
-            "verification_report": _rel(VERIFY),
-            "column_drift_report": _rel(COLDRIFT),
+            "probe_artifact": artifact_label(),
+            "probe_artifact_sha256": artifact["artifact_sha256"],
+            "candidate_sha": artifact["candidate_sha"],
+            "candidate_tree_sha": artifact["candidate_tree_sha"],
+            "project_ref": artifact.get("project_ref"),
+            "captured_at": artifact.get("captured_at"),
         },
         "summary": {
             "items": len(items),
@@ -393,34 +416,19 @@ def build_plan() -> dict:
     return plan
 
 
-def placeholder_reports() -> list[str]:
-    """Report files still carrying the committed placeholder target.
-
-    The verifier reports ship as placeholders (`target: https://example.supabase.co`).
-    Planning from them yields an empty set, so this is distinguished from a
-    genuinely clean database before anything is derived.
-    """
-    bad = []
-    for label, path in (("verification_report", VERIFY), ("column_drift_report", COLDRIFT)):
-        if not path.exists():
-            bad.append(f"{label} missing")
-            continue
-        target = str(load(path).get("target", ""))
-        if target in ("", "https://example.supabase.co", "example.supabase.co"):
-            bad.append(f"{label} target={target or '(empty)'}")
-    return bad
-
-
 def main() -> int:
-    bad = placeholder_reports()
-    if bad:
-        print("REFUSED: drift reports are placeholders, not a live probe:", file=sys.stderr)
-        for b in bad:
-            print(f"  - {b}", file=sys.stderr)
-        print("Run the production verifiers first; do not plan from placeholders.", file=sys.stderr)
-        return 2
+    # Provenance gate (issue #614): the plan is derived ONLY from the committed,
+    # self-hashed, candidate-bound probe artifact. If it is absent, stale or
+    # tampered with, refuse with a distinct exit - never fall back to
+    # reconstructing evidence from the plan itself.
+    try:
+        artifact = load_artifact()
+        assert_candidate_in_history(artifact)
+    except ProvenanceError as exc:
+        print(f"REFUSED (provenance): {exc}", file=sys.stderr)
+        return exc.code
 
-    plan = build_plan()
+    plan = build_plan(artifact)
 
     # Fail closed: an empty derived plan means "nothing to do", which cannot be
     # distinguished from "the reports were empty/stale". Keyed on `derived`, not

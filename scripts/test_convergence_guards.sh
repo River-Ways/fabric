@@ -289,24 +289,92 @@ after=$(ledger_state)
 out=$(SUPABASE_DB_URL="postgresql://u:p@127.0.0.1:1/db" BACKUP_CONFIRMED=1 PLAN_FILE="$TMP/stale_plan.json" APPROVED_FILE="$TMP/stale_approved.json" bash scripts/apply_convergence_plan.sh --dry-run 2>&1); rc=$?
 expect_refusal "apply path refuses stale plan" 11 $rc "$out"
 
-echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
+echo "-- planner: refuses to overwrite a reviewed plan without bound evidence --"
 
-# 15. placeholder reports -> exit 2, plan untouched
+# 15. placeholder artifact -> exit 12, plan untouched.
+#
+# Issue #614: the planner no longer reads raw drift reports at all. It reads one
+# committed, self-hashed, candidate-bound artifact, so a hand-written "report"
+# can no longer be substituted for evidence. A placeholder project must be
+# refused on identity, not merely on being empty.
 mkdir -p "$TMP/placeholders"
-printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/vr.json"
-printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/cd.json"
+python3 - "$TMP/placeholders/artifact.json" <<'PY'
+import json, sys
+sys.path.insert(0, "scripts")
+from provenance_artifacts import compute_artifact_sha256
+a = {
+    "schema": "avenize.convergence.probe_artifact", "probe_version": "1",
+    "candidate_sha": "0" * 40, "candidate_tree_sha": "0" * 40,
+    "project_ref": "example", "target": "https://example.supabase.co",
+    "captured_at": "2026-01-01T00:00:00Z",
+    "missing": [], "signature_drift": [], "unknown": [], "edge_functions": [],
+    "column_drift": [], "column_probe_summary": {},
+    "summary": {"missing": 0, "signature_drift": 0, "unknown": 0,
+                "column_drift_tables": 0, "edge_functions_missing": [],
+                "edge_functions_preflight_failed": []},
+}
+a["artifact_sha256"] = compute_artifact_sha256(a)
+open(sys.argv[1], "w").write(json.dumps(a, indent=2, sort_keys=True) + "\n")
+PY
 printf '%s' '{"reviewed_apply_set":["SENTINEL.sql"]}' > "$TMP/placeholders/out.json"
 cp "$TMP/placeholders/out.json" "$TMP/placeholders/out.before"
-POUT=$(CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+POUT=$(PROBE_ARTIFACT_FILE="$TMP/placeholders/artifact.json" \
   CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1); prc=$?
-expect_refusal "planner refuses placeholder reports" 2 $prc "$POUT"
+expect_refusal "planner refuses a placeholder-project artifact" 12 $prc "$POUT"
 diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
   && ok "placeholder refusal left the plan untouched" || bad "placeholder refusal overwrote the plan"
 
-# 16. real target but empty drift -> exit 1, plan untouched
-printf '%s' '{"target":"https://real.supabase.co","summary":{"missing":0},"missing_objects":[]}' > "$TMP/placeholders/vr.json"
-printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":0},"column_drift":[]}' > "$TMP/placeholders/cd.json"
-POUT=$(CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+# 15b. A TAMPERED artifact must also be refused: valid JSON, real target, but a
+#      finding edited after the self-hash was computed. This is the exact failure
+#      the hash exists to catch, and it is invisible to a schema check.
+python3 - "$TMP/placeholders/artifact.json" "$TMP/placeholders/tampered.json" <<'PY'
+import json, sys
+a = json.load(open(sys.argv[1]))
+a["target"] = "https://kgsgqvatyleetyquffya.supabase.co"
+a["project_ref"] = "kgsgqvatyleetyquffya"
+a["candidate_sha"] = "1" * 40
+a["missing"] = [{"kind": "table", "name": "injected", "defined_in": "x.sql",
+                 "security_sensitive": False, "classification": "AUTO_REPAIR_SAFE"}]
+open(sys.argv[2], "w").write(json.dumps(a, indent=2, sort_keys=True) + "\n")
+PY
+POUT=$(PROBE_ARTIFACT_FILE="$TMP/placeholders/tampered.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1); prc=$?
+expect_refusal "planner refuses an artifact whose findings were edited" 12 $prc "$POUT"
+diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
+  && ok "tamper refusal left the plan untouched" || bad "tamper refusal overwrote the plan"
+
+# 15c. No artifact at all -> exit 11. There is deliberately no fallback: the old
+#      behaviour reconstructed the report FROM the plan, which is circular and
+#      cannot show the plan came from trustworthy evidence.
+POUT=$(PROBE_ARTIFACT_FILE="$TMP/placeholders/does-not-exist.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1); prc=$?
+expect_refusal "planner refuses with no artifact (no circular fallback)" 11 $prc "$POUT"
+diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
+  && ok "missing-artifact refusal left the plan untouched" || bad "missing-artifact refusal overwrote the plan"
+
+# 16. real target but empty drift -> exit 1, plan untouched.
+#     Built through the artifact path so it exercises the same gate as 15.
+python3 - "$TMP/placeholders/empty.json" <<'PY'
+import json, sys, subprocess
+sys.path.insert(0, "scripts")
+from provenance_artifacts import compute_artifact_sha256
+sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], capture_output=True, text=True).stdout.strip()
+a = {
+    "schema": "avenize.convergence.probe_artifact", "probe_version": "1",
+    "candidate_sha": sha, "candidate_tree_sha": tree,
+    "project_ref": "kgsgqvatyleetyquffya", "target": "https://kgsgqvatyleetyquffya.supabase.co",
+    "captured_at": "2026-01-01T00:00:00Z",
+    "missing": [], "signature_drift": [], "unknown": [], "edge_functions": [],
+    "column_drift": [], "column_probe_summary": {},
+    "summary": {"missing": 0, "signature_drift": 0, "unknown": 0,
+                "column_drift_tables": 0, "edge_functions_missing": [],
+                "edge_functions_preflight_failed": []},
+}
+a["artifact_sha256"] = compute_artifact_sha256(a)
+open(sys.argv[1], "w").write(json.dumps(a, indent=2, sort_keys=True) + "\n")
+PY
+POUT=$(PROBE_ARTIFACT_FILE="$TMP/placeholders/empty.json" \
   CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1); prc=$?
 expect_refusal "planner refuses an empty derived plan" 1 $prc "$POUT"
 diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
@@ -316,9 +384,30 @@ diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2
 #     reports justify nothing. They are invisible to it by construction, so this
 #     is the property that stops a regenerated plan from silently dropping the
 #     privilege/entitlement/audit closures. Real target, real drift, non-empty
-#     derived set.
-printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":1},"drift":[{"kind":"function","name":"get_effective_business_entitlement","defined_in":"20260821170000_payment_entitlement_sync.sql"}]}' > "$TMP/placeholders/vr2.json"
-CONV_VERIFY="$TMP/placeholders/vr2.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+#     derived set - supplied through the artifact, the only accepted input.
+python3 - "$TMP/placeholders/realdrift.json" <<'PY'
+import json, sys, subprocess
+sys.path.insert(0, "scripts")
+from provenance_artifacts import compute_artifact_sha256
+sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], capture_output=True, text=True).stdout.strip()
+a = {
+    "schema": "avenize.convergence.probe_artifact", "probe_version": "1",
+    "candidate_sha": sha, "candidate_tree_sha": tree,
+    "project_ref": "kgsgqvatyleetyquffya", "target": "https://kgsgqvatyleetyquffya.supabase.co",
+    "captured_at": "2026-01-01T00:00:00Z",
+    "missing": [], "unknown": [], "edge_functions": [], "column_drift": [],
+    "column_probe_summary": {},
+    "signature_drift": [{"kind": "function", "name": "get_effective_business_entitlement",
+                         "defined_in": "20260821170000_payment_entitlement_sync.sql"}],
+    "summary": {"missing": 0, "signature_drift": 1, "unknown": 0,
+                "column_drift_tables": 0, "edge_functions_missing": [],
+                "edge_functions_preflight_failed": []},
+}
+a["artifact_sha256"] = compute_artifact_sha256(a)
+open(sys.argv[1], "w").write(json.dumps(a, indent=2, sort_keys=True) + "\n")
+PY
+PROBE_ARTIFACT_FILE="$TMP/placeholders/realdrift.json" \
   CONV_OUT="$TMP/placeholders/out2.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
 expect_code "planner derives a non-empty plan from real drift" 0 $?
 python3 - "$TMP/placeholders/out2.json" <<'PY' && ok "planner carries the forward security repairs" || bad "planner dropped the forward security repairs"

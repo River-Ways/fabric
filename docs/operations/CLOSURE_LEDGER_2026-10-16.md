@@ -2689,3 +2689,475 @@ is now index **31**, i.e. **after** the injector at index **19**.
 NOT DEPLOYED** - production writes prohibited under the active freeze. The 42
 CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
 
+
+## CL-61 — Convergence plan provenance was circular (issue #614) — CLOSED (code+test), NOT DEPLOYED
+
+**Severity: P1** (verification-integrity). **Branch** `fix/issue-614-convergence-provenance`
+→ **PR #617**.
+
+### The defect
+
+The plan's primary input, `supabase/contract/verification_report.json`, is
+**gitignored**. The approved apply set — the exact migrations to run against
+production — therefore could not be re-derived from the committed tree. The only
+fallback, `reconstruct_convergence_reports.py`, rebuilt the report **from the
+plan**:
+
+```
+plan  ──►  report  ──►  plan
+```
+
+Evidence derived from its own output proves nothing. A green check on a
+hand-carried artifact does not show the approved scope came from trustworthy
+evidence, and nothing failed if the report was stale, hand-edited, or captured
+against a different project. This is the class the mandate names: a gate that
+reports green while the property it claims to check is unverifiable.
+
+The issue also reported "20 missing objects" against the plan's 18. **The "20"
+was stale** — both `convergence_plan.json` and `convergence_plan.approved.json`
+say `missing_objects=18, items=25, reviewed=32`. No code change was needed for
+the count.
+
+### The fix
+
+One direction only, artifact committed:
+
+```
+live probe ──► probe_artifact.json (committed) ──► plan ──► approval ──► validation
+```
+
+Bound to the candidate commit's **presence in history**, not tree equality —
+committing the artifact changes the tree, so tree equality could never hold.
+
+### Three real defects found while verifying
+
+1. **Capture ran at the wrong scope.** Probing the full 1217-object manifest
+   reported **100 missing** vs the committed 18. The difference was scope, not
+   drift: the contract is defined at frontend **OR** edge-function-referenced
+   objects (**558**), which `--include-backend` selects. Unfixed, capture would
+   have written evidence inflating the plan ~5×.
+2. **The planner crashed instead of refusing** on an artifact path outside the
+   repo (`relative_to(ROOT)` → `ValueError`). Tests and operators legitimately
+   use a scratch directory. An unhandled `ValueError` and a deliberate refusal
+   are indistinguishable by exit code — exactly the ambiguity `expect_refusal`
+   exists to prevent. Fixed with `artifact_label()`.
+3. **`--allow-inconclusive` needed a justification, not a bypass.** With only
+   the publishable key most columns answer `42501`, so `ok=0`. The refusal is
+   correct and left intact; it is safe here because PostgREST validates the
+   select list against the schema **before** RLS, so a missing column is `42703`
+   regardless of read permission. The read-only probe reproduces all 16
+   committed drifts exactly. Credential mode is recorded in the artifact.
+
+### Verification (executed)
+
+Captured live, read-only, publishable key self-calibrated from the deployed
+bundle (no secret, no writes):
+
+```
+missing=18  signature_drift=1  unknown=10  column_drift_tables=16  edge_missing=1
+```
+
+Identical to the evidence the current plan was built from — now independently
+reproducible from the committed tree.
+
+| Check | Result |
+|---|---|
+| planner from artifact alone | reviewed set **identical** (32) |
+| `validate_convergence_plan.py` | rc=0 |
+| `verify_convergence_reproducible.py` | REPRODUCIBLE |
+| `test_convergence_provenance_controls.py` | **8/8** (positive + 7 mutations) |
+| `test_convergence_guards.sh` | **46 passed, 0 failed** (was 38/4) |
+| 4 unittest suites | **34 tests OK** |
+| plan determinism (regen → diff) | empty |
+
+**Adversarial controls** — one per closure criterion, each asserted *refused*,
+plus a positive control so a guard that refuses everything cannot pass:
+
+| # | Mutation | Expected |
+|---|---|---|
+| 1 | tampered finding | self-hash mismatch |
+| 2 | absent artifact | exit 11, no circular fallback |
+| 3 | swapped project | placeholder rejected |
+| 4 | stale candidate | not in history |
+| 5 | dropped security repair | refused by name |
+| 6 | changed migration | hash binding refuses |
+| 7 | changed manifest | manifest binding refuses |
+
+The 4 previously-failing shell guards fed raw drift reports the planner no
+longer reads; rewritten for the artifact contract (15/15b/15c/16/17), each
+preserving its original intent.
+
+### Evidence discipline
+
+- **Implemented:** 7 scripts + committed artifact + tests (in tree, PR #617).
+- **Passed:** the table above (each named check observed locally).
+- **Deployed:** **not claimed** — verification-tooling change, no runtime surface.
+- **CI:** all checks red, but **failure occurs before runner allocation**
+  (24/24 jobs `runner=''`, `steps=0`; 0/30 runs succeeded repo-wide). This is the
+  documented account-level runner outage (CL-13), **not a code signal**. Local
+  evidence is the only available proof until the quota resets.
+
+### Status
+
+**IMPLEMENTED + TESTED, NOT DEPLOYED.** Production writes prohibited under the
+active freeze. This closes the **provenance** blocker only; the **live
+convergence** blocker (CL-12, needs `SUPABASE_DB_URL`) is unchanged and still
+gates the advertising decision. **Advertising: NO-GO.**
+
+## CL-62 — the coverage check read planner output, not the applied set — CLOSED (code+test), NOT DEPLOYED
+
+**Severity: P1** (verification-integrity). Raised in review as item 3.
+
+### The defect
+
+`check_reviewed_set_table_coverage.py` defaulted to
+`supabase/contract/convergence_plan.json` — **planner output**. The set that is
+actually applied comes from `convergence_plan.approved.json`
+(`apply_convergence_plan.sh` -> `validate_convergence_plan.py`). Planner output
+is inert until a separate approval pins it, and a migration can be **approved
+without appearing in the plan**.
+
+That divergence is not hypothetical: the review process itself widens the
+approved set — `reviewed_apply_set` went **31 -> 32** when the CL-53 repair was
+registered. A migration added to the approval but not to the planner would be
+applied to production while never being coverage-checked. That is precisely the
+`security_audit_log` failure this check exists to catch.
+
+Worse, the apply path calls the checker with **no `--plan`**, so production was
+validating the plan while applying the approval.
+
+### Why nothing caught it
+
+`CoverageCheckIsWired` asserts exit 0 on the real repo. The committed plan and
+approval hold **identical** sets today, so both inputs produce the same verdict
+and a wrong-input bug is invisible. The test proved the script runs, not that it
+reads the right file. This is the same class as a guard that feeds a retired
+input: it passes without exercising the property it claims.
+
+### The fix
+
+Default is now the approved snapshot, with `APPROVED_FILE` honoured so the
+checker reads the same document as the apply path. An **absent or malformed**
+approval is **INCONCLUSIVE (exit 2)** rather than a silent fallback to planner
+output — a fallback would reintroduce the blind spot quietly. `apply_convergence_plan.sh`
+distinguishes the two failure modes so a production apply reports the real cause.
+
+### Regression test (`tests/test_coverage_check_reads_approved.py`, 9 tests)
+
+Covers the **discriminating** case rather than the agreeing one:
+- positive control — the fixture migration really is unsafe alone (exit 1);
+- **approved wider than the plan** — plan 0, approval 1, asserted to differ;
+- **approved narrower than the plan** — the mirror case;
+- default input names the approved document and not planner output;
+- absent approval -> 2; malformed approval -> 2; `APPROVED_FILE` honoured.
+
+**Non-vacuity proven:** against the pre-fix checker **5 of 9 fail**
+(`absent_approved_snapshot_refuses`, `env_override_is_honoured`,
+`malformed_approved_snapshot_refuses`, `default_reads_the_approved_snapshot`,
+`source_names_the_approved_document`); against the fix, **9/9 pass**.
+
+### Wired into CI
+
+Added `tests.test_convergence_set_table_self_sufficiency` (6 tests, previously
+written but **never run in CI**) and `tests.test_coverage_check_reads_approved`
+to the `convergence-plan-guards` job. Exact CI command runs locally: **49 tests OK**.
+
+### Verified (executed)
+
+| Check | Result |
+|---|---|
+| `test_convergence_guards.sh` | **46 passed, 0 failed** |
+| `test_convergence_provenance_controls.py` | **8/8** |
+| `verify_convergence_reproducible.py` | REPRODUCIBLE |
+| `validate_convergence_plan.py` | rc=0 |
+| Python suites (8 modules) | **64 tests OK** |
+| Exact CI unittest command | **49 tests OK** |
+| pre-fix negative control | **5/9 fail** |
+| `apply_convergence_plan.sh` syntax | `bash -n` OK; both branches exercised |
+
+Today the verdict is unchanged (32 migrations, 12 SQL-language reads, exit 0) —
+the plan and approval agree. The fix removes a latent divergence, it does not
+change a current result. That is stated plainly rather than presented as a
+rescue.
+
+### Status
+
+**IMPLEMENTED + TESTED, NOT DEPLOYED.** Verification tooling; no runtime surface.
+CL-12 (live convergence, needs `SUPABASE_DB_URL`) is unchanged. **Advertising: NO-GO.**
+
+## CL-62 review — independent verification at the true PR head — REVIEWED, findings recorded
+
+**Reviewed SHA: `c5c48206`**, not `5c0f2f8b`. The branch moved after my last push:
+a parallel session added one commit on top of mine. Reviewing `5c0f2f8b` would
+have reviewed a superseded revision, so the review targets the actual head.
+
+### Finding 1 (P1, FIXED by the parallel commit) — my CI wiring was broken
+
+`verify_convergence_reproducible.py` binds the approved plan to the commit the
+probe ran against and **exits 13** when that commit is not in history
+(`provenance_artifacts.assert_candidate_in_history` ->
+`git merge-base --is-ancestor`). The artifact is committed *after* the probe, so
+its candidate is always behind HEAD. The `convergence-plan-guards` job I wired
+left its checkout at the default `fetch-depth: 1`, so a depth-1 checkout cannot
+resolve the candidate and the gate fails **for a wiring reason while reporting a
+provenance reason**.
+
+**Reproduced independently, not accepted on assertion:**
+
+| Environment | `git cat-file -t <candidate>` | repro gate |
+|---|---|---|
+| `--depth 1` clone | `fatal: could not get object info` | **exit 13** |
+| full clone | resolves | **exit 0** |
+
+The fix (`fetch-depth: 0` on that job's checkout) is correct and complete — one
+checkout covers all three steps. Verified the other two steps pass even when
+shallow, so no step is left stranded, and the `unittest` list needs no history
+(51 tests pass in a shallow clone).
+
+**Why I missed it:** my worktree is a full clone, so the gate passed locally.
+The environment differed from CI in exactly the one dimension that mattered. A
+local green on a full-history checkout is not evidence about a shallow CI
+checkout.
+
+### Finding 2 (verified, no defect) — the apply set is unchanged
+
+The PR edits `convergence_plan.approved.json` and `convergence_plan.json`, which
+determine what reaches production. The edits are **metadata only** (provenance
+binding, `generated_from`, and additional `defined_in` sources). Checked
+programmatically against the base:
+
+    reviewed_apply_set: base=32 head=32 IDENTICAL
+
+No migration scope change. The approval now pins the probe artifact
+(`probe_artifact_sha256`, `candidate_sha`, `candidate_tree_sha`).
+
+### Finding 3 (adversarial, no hole) — CL-61's tamper resistance holds
+
+Attacked the committed artifact directly rather than trusting the design:
+
+| Attack | Result |
+|---|---|
+| Forge `summary.missing` → 0 | **exit 12** — self-hash mismatch, "evidence was modified after capture" |
+| Forge `candidate_sha` to an invented commit **and recompute the self-hash** | **exit 13** — not in history |
+
+The second matters most: recomputing the hash defeats a self-hash-only scheme,
+and the history binding is what catches it. A fabricated candidate cannot be
+made to pass.
+
+### Finding 4 (adversarial, no hole) — empty-set fail-open is guarded upstream
+
+`check_reviewed_set_table_coverage.py` returns 0 on an empty set. Traced the
+apply path: `SET` comes from `validate_convergence_plan.py --verify-live`
+stdout, **not** the file directly, and that validator permits an empty set only
+with independent live proof. Confirmed the validator emits exactly the approved
+set (32 == 32, IDENTICAL), so the checker's input matches what is applied.
+
+### Finding 5 (verified, not weakened) — the fixture change preserves refusals
+
+`test_auth_audit_convergence_guard.py` now builds a genuinely bound approval via
+`tests/_provenance_fixture.py`. The refusal test still asserts
+`returncode == 11`; the fixture only supplies binding for the *passing* case.
+The guard was not softened to accommodate the new validator.
+
+### Verification at `c5c48206` (full clone, CI-equivalent)
+
+| Check | Result |
+|---|---|
+| `test_convergence_guards.sh` | 46 passed, 0 failed |
+| `test_convergence_provenance_controls.py` | 8/8 |
+| `verify_convergence_reproducible.py` | **exit 0**, REPRODUCIBLE |
+| `validate_convergence_plan.py` | rc=0 |
+| CI unittest (7 suites) | **51 tests OK** |
+| apply set vs base | **IDENTICAL** |
+| negative control (remove `fetch-depth: 0`) | test **FAILS** — non-vacuous |
+| tree | CLEAN |
+
+### Lesson recorded
+
+**A gate that passes locally on a full-history checkout says nothing about the
+same gate on a shallow CI checkout.** When a check walks the commit graph
+(`merge-base`, `rev-list`, blame), the checkout depth is part of the check's
+contract, not an environment detail. Verify the gate in the environment it runs
+in — for CI wiring, that means a `--depth 1` clone, not the dev worktree.
+
+### Status
+
+**Reviewed at `c5c48206`.** Two defects found across the branch: mine (wrong
+input document, CL-62) and my wiring (shallow checkout, Finding 1) — both now
+fixed. The apply set is unchanged and tamper resistance holds. **NOT MERGED** —
+merge is a separate authorization. **Advertising: NO-GO**; live convergence
+(CL-12) remains blocked on `SUPABASE_DB_URL`.
+
+## Session (2026-10-16, cont.): #622 — the gate could only fire where it does not exist
+
+Verifying issue #622's trigger-gap claim surfaced a sharper fact than the issue
+states, so the reproduction mattered.
+
+### The claim, and what verification actually showed
+
+#622 says the guards job does not run on release-branch PRs because
+`branches: [main]`. Verified true, and confirmed by **timeline and job list**
+rather than by reading the filter:
+
+- The workflow ran on this branch at **15:41 and 15:48** — both `pull_request`
+  events on `head_sha` `6b18b082` / `010bf93e`, and both ran 9 jobs
+  **including `convergence-plan-guards`**.
+- The last such run is `15:48:16Z`; commit `c69684a8` is `15:51:34Z`. The
+  workflow has not run on this branch since. **CORRECTION (see below): the
+  governing file is the HEAD branch's, not the base branch's.** The initially
+  recorded explanation — "GitHub evaluates the trigger from the base branch's
+  workflow file" — was wrong and is disproved by the discriminating case below.
+  What is true and measured: the workflow stopped firing after the retarget and
+  started again at `4660f7ad`, the first commit whose head file widened the
+  branch list.
+- `changes` shows the run carried `pull_requests: [(617, 'release/pre-ads-combined')]`
+  — the PR the trigger then stopped matching.
+
+**The sharper fact:** `main` does not contain the `convergence-plan-guards` job at
+all. `git show origin/main:.github/workflows/schema-drift.yml` lists 8 jobs;
+the release branch lists 9. The job was added on the release branch. With
+`branches: [main]` the gate could only fire in the one repository state that
+does not contain it. A check that cannot run cannot fail.
+
+### A second instance the issue missed
+
+The `paths:` filter did not list the guard scripts themselves —
+`verify_convergence_reproducible.py`, `test_convergence_provenance_controls.py`,
+`provenance_artifacts.py`, `capture_probe_artifact.py`,
+`test_convergence_guards.sh`, `check_reviewed_set_table_coverage.py`. **Editing a
+guard did not run the guard.** Same green-by-absence shape as the branch filter,
+one level down. Both fixed.
+
+### Scope
+
+Widened `pull_request.branches` to `[main, 'release/pre-ads-*',
+'reconcile/pre-ads-*']` and mirrored it on `push`; added 12 paths including
+`tests/test_*.py`. Enumerated the jobs first and confirmed every one is
+read-only (no deploy, no `psql -f` against a live host, no secrets beyond the
+default token) before widening — the mirror of #622's own caution against
+silently broadening shared workflow scope.
+
+### Guard + non-vacuity
+
+`tests/test_ci_trigger_coverage.py` (5 tests) parses the trigger as text (the
+repo ships no YAML dep and CI runs `python3 -m unittest`). Negative control:
+restoring the pre-fix trigger **fails 3 of 5**. Wired into the
+`convergence-plan-guards` job; CI list now 8 suites / 56 tests.
+
+One parser bug worth remembering: my first `listed_under()` stopped at the first
+`#` inside a list, so it silently verified only entries *above* the comment —
+the exact false-pass the test exists to catch. A list parser must skip comments
+or it reports a partial list as the whole.
+
+### Verified (full clone)
+
+56 tests OK (was 51) · guards 46/0 · controls 8/8 · reproducible exit 0 ·
+validate rc=0 · YAML valid, 9 jobs · approved set **IDENTICAL** to base ·
+negative control fails. Not merged; production frozen; **ads NO-GO**.
+
+### Rehearsal executed on PostgreSQL 17.11 (production is 17.x) — REHEARSAL PASS
+
+Ran the credential-free convergence rehearsal end to end. Local evidence only;
+production remains frozen and unmodified.
+
+**Why the version matters:** production reports PostgreSQL **17.x**; every
+rehearsal in the ledger before now ran on the `postgres:15` image, so the
+upgrade path had never actually been exercised on the major version that will
+receive it. `postgres:17` pulled `17.11` — same major, so the DDL surface
+(improved `CREATE OR REPLACE` handling, stricter function-parameter rules)
+matches.
+
+**Chain:** `ci_shim` + all **496 migrations apply cleanly, 0 failures** on a
+fresh `17.11` database. That is stronger than the recorded baseline; no
+regression.
+
+**Rehearsal (`scripts/rehearse_convergence_from_live.sh pg17 avenize`):**
+- Step 1 recreated the CURRENT live drift from committed evidence: **18 missing
+  objects**, **1 signature drift** (`save_meeting_decision`, live 3-arg vs
+  canonical 4-arg), **16 drifted columns across 6 tables**.
+- Step 2 asserted the drift existed (a rehearsal that cannot fail proves
+  nothing) — the stale zero-arg `demand_funnel`, the `record_financial_audit
+  (p_action)` rename, and the absent 4-arg `save_meeting_decision` all present.
+- Step 3 applied **only the 32-migration reviewed set**. No abort.
+- Step 4: **all 34 drift assertions recovered** — 18 objects, 16 columns.
+- Step 5 resolved both **upgrade hazards**: `record_financial_audit` now has
+  `p_event_type` and no `p_action`; `save_meeting_decision` 4-arg present.
+- **RESULT: REHEARSAL PASS.**
+
+**Idempotency:** the 32-migration set re-applied a second time — **32/32, 0
+failures.**
+
+**Security suites on 17.11 (the specific asks):** security-event isolation
+`08` PASS · auth rate-limit RPC lockdown `18` PASS · channel messaging
+authorization `28` PASS · money-table write lockdown `17` PASS · RLS attack
+suite `04` PASS.
+
+**One instrumentation note, resolved as environmental not a defect.** Running
+all 67 SQL suites sequentially in ONE database reported 9 failures. Four of them
+(`10`, `11`, `12`, `13`) **pass on the clean full chain and fail only on the
+rehearsal database** — their teardown does `DELETE FROM public.businesses`,
+which `audit_row_change` blocks while child `audit_logs` rows exist. That is a
+property of the rehearsal database's mutated shape, not of the migrations. The
+runner already documents this exact class ("10-13 pass alone and fail after a
+long sequential run") and gives each suite its own clone; my first pass ran them
+in one session and reproduced the artifact the comment describes. `01/02/03` are
+RETIRED by the runner with equivalent coverage named.
+
+**What this does and does not establish.** It establishes the reviewed set is
+safe to *attempt*: it applies without abort on the production major version and
+recovers every recorded drift item, twice. It does **not** establish that
+production has converged — that still requires `SUPABASE_DB_URL` and the apply
+itself. **CL-12 remains BLOCKED.** Advertising remains **NO-GO**.
+
+### Correction — the trigger mechanism I first recorded was wrong
+
+I claimed "GitHub evaluates the trigger against **the base branch's** workflow
+file." My own evidence disproves it, so I am correcting the record rather than
+leaving an unverified mechanism standing.
+
+**The discriminating case.** Same PR (#617), same base branch
+(`release/pre-ads-combined`), and the base file stayed at `branches: [main]`
+throughout the whole window:
+
+| head | head file `branches` | schema-drift runs |
+| --- | --- | --- |
+| `c918aab9` | `[main]` | **0** |
+| `4660f7ad` | `[main, release/pre-ads-*, reconcile/pre-ads-*]` | **1** |
+
+If the base file governed, `[main]` on the base would not match a PR targeting
+`release/pre-ads-combined`, and **neither** commit would fire. `4660f7ad` fired.
+The **head** branch's file is what takes effect here. The reason a release-branch
+copy runs at all is that the workflow also exists on the default branch; my
+"base branch" wording inverted the actual rule.
+
+Confound checked and excluded: `paths:` does not list `docs/**` or `AGENTS.md`,
+and the PR's changeset does include `.github/workflows/**`, so the paths filter
+was satisfied for the earlier commits too. The only variable that changed between
+the silent and firing commits is the head file's branch list.
+
+**What the fix still is.** Verified, not inferred: `convergence-plan-guards` now
+appears in the run, and the workflow fires at `4660f7ad` / `67085b1e` after
+firing nowhere between the retarget and the fix. Only my *explanation of the
+mechanism* was wrong; the branches change itself is still needed and still works.
+
+**Overlap with parallel sessions (the fifth collision pattern).** Two parallel
+PRs already fix the branches gap — **#624** (`release/pre-ads-combined`) and
+**#625** (`reconcile/pre-ads-final-certification`). I did **not** open a third.
+My branches change therefore **duplicates** theirs.
+
+My **unique** contribution is the second gap those do not cover: the `paths:`
+filter omitting the guard scripts. Verified against #624's own diff — it adds no
+guard script to `paths`, and its test (`test_paths_filter_still_present`) asserts
+only that a `paths:` key exists, not that the guards are in it. E.g.
+`scripts/verify_convergence_reproducible.py` — the file the branch fix exists to
+make reachable — is still not in `paths`, so editing it triggers nothing.
+
+**Disposition:** the branches hunks on this branch conflict with #624/#625. The
+integration owner should land the paths coverage alongside the branches fix
+(#624 for the release line) or keep both here, but must not merge both as-is.
+Not merged by this session.
+
+**Lesson.** I wrote the base-branch explanation into a PR comment and a commit
+message *before* testing it, and it read as authoritative because it was specific.
+A mechanism claim about CI is cheap to falsify with one table of same-base,
+different-head runs; I should have built that table first.
