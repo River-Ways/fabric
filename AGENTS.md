@@ -6455,3 +6455,73 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-10-26): App reliability closure — schema drift presenting as success (PR #632)
+
+AI Developer 3 workstream: application reliability + essential user-journey
+fixes, in parallel with the integration (#631) and database workstreams.
+Production freeze stayed active; no writes, no migrations, no deploys.
+
+### The defect class, stated once
+The live DB lags the committed migration chain, so columns the frontend names
+do not exist. PostgREST answers `42703` and **rejects the whole query** — so the
+surface rendered as a confident empty state, or reported a successful save,
+instead of an error. Confirmed live read-only before each fix:
+`staff.functional_role_id`; `performance_reviews.reviewer_id` + the four extra
+ratings + both goals columns; `reporting_channels.channel_type/name/description/
+frequency/auto_generate`.
+
+### Fixed
+- **People directory (P0).** The staff read discarded its error, so a rejected
+  query was indistinguishable from "you have no team". Now surfaced with retry.
+  The projection already excluded the drifted column and the role mapping
+  correctly reads `functional_role_id` from `staff_functional_roles` — the
+  defect was the *error handling*, not the projection.
+- **Appraisals.** Every save wrote seven columns that do not exist live, so every
+  save failed `42703` and the review was lost. A zero-row capability probe now
+  decides which optional columns are written; unavailable fields are shown
+  disabled and named in the save message rather than silently dropped.
+- **Organogram reporting channels.** Creation wrote five nonexistent columns and
+  reported success while persisting nothing. Gated on a probe, honest state.
+- Leads assignee list, Meetings invitee list, HR overview: no longer convert a
+  failed read into an empty/zeroed result.
+
+### Verification
+tsc 0; unit 1397/1397 (+13); build 0 errors; schema-drift, dead-UI and design
+gates PASS; lint warning counts identical to baseline. New runtime render tests
+for the People directory and the appraisal save are **negative-controlled** —
+reverting each fix makes them fail (People 2/3; Appraisals 1/2).
+
+### Method notes worth reusing
+- **A repo-wide regex scan for missing columns is a candidate generator, not a
+  finding list.** A first pass reported 604 "missing" references; nearly all
+  were cross-statement bleed (a `.select()` window crossing into the next
+  `.from()`). Trust the repo's own `verify_production_columns.py`, which strips
+  embedded selects whole and bounds the window — and confirm each finding with
+  one direct live probe before acting.
+- **`limit(0)` is the clean capability probe.** A zero-row select naming one
+  column returns `42703` when absent and `200` when present, and reads no rows.
+- **A 401/42501 is not a missing column.** `staff_contracts` answered `42501`
+  for `anon` (RLS applies to `authenticated`); the filter was correct all along.
+- **Tenant isolation on `staff_contracts`** derives through `staff_id →
+  staff.business_id` (it has no `business_id`), so dropping an invalid filter
+  preserves isolation rather than weakening it.
+- Generated artifacts (`supabase/contract/column_drift_report.json`) are probe
+  output: a local run rewrites the placeholder target to the real project and
+  must be reverted, not committed.
+
+### Deploy status
+Pushed `fix/app-reliability-uiux-closure` @ `5e30706`; **PR #632** opened as a
+draft **stacked on PR #631** (`fix/ui-ux-staff-schema-contract`) so the diff is
+only this workstream and does not compete with #631. Base retargets to `main`
+when #631 merges. No overlap with #628.
+
+### Honest boundaries
+Live end-to-end confirmation of the appraisal save and staff selection is
+**NOT VERIFIED** — it needs the migration chain applied (Developer 2's scope).
+The runtime tests are local jsdom against a mocked PostgREST, which is what
+lets them simulate the drifted shapes; that is not live verification.
+~15 further staff-selector sites ignore their error but are best-effort
+telemetry and cannot fail a user journey — deliberately untouched.
