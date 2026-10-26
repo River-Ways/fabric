@@ -10,8 +10,8 @@ describe('schemaAvailability circuit breaker', () => {
   it('classifies permanent drift errors by PostgREST code', () => {
     expect(isPermanentSchemaError({ code: 'PGRST202' })).toBe(true)   // RPC missing
     expect(isPermanentSchemaError({ code: 'PGRST205' })).toBe(true)   // table missing
-    expect(isPermanentSchemaError({ code: '42703' })).toBe(true)      // column missing
-    expect(isPermanentSchemaError({ code: '42501' })).toBe(true)      // object denied
+    expect(isPermanentSchemaError({ code: '42703' })).toBe(false)     // missing column must not disable the whole table
+    expect(isPermanentSchemaError({ code: '42501' })).toBe(false)     // permission denial is not schema drift
     expect(isPermanentSchemaError({ code: '42P01' })).toBe(true)      // undefined table
     expect(isPermanentSchemaError({ code: 'PGRST116' })).toBe(false)  // empty-result code is not drift
     expect(isPermanentSchemaError({ code: '23505' })).toBe(false)     // constraint violation is a real error
@@ -20,8 +20,9 @@ describe('schemaAvailability circuit breaker', () => {
   it('classifies permanent drift errors by message when code is absent', () => {
     expect(isPermanentSchemaError({ message: 'no matches found in the schema cache' })).toBe(true)
     expect(isPermanentSchemaError({ message: 'could not find the function public.foo' })).toBe(true)
-    expect(isPermanentSchemaError({ message: "column staff.active does not exist" })).toBe(true)
-    expect(isPermanentSchemaError({ message: 'permission denied for table leave_requests' })).toBe(true)
+    expect(isPermanentSchemaError({ message: "column staff.active does not exist" })).toBe(false)
+    expect(isPermanentSchemaError({ message: 'permission denied for table leave_requests' })).toBe(false)
+    expect(isPermanentSchemaError({ message: 'relation \\"leave_requests\\" does not exist' })).toBe(true)
     expect(isPermanentSchemaError({ message: 'timeout' })).toBe(false)
   })
 
