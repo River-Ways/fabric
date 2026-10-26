@@ -64,6 +64,9 @@ export default function SecuritySettings() {
   const [mfa, setMfa] = useState<MFAStatus | null>(null)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([])
+  // False when the source could not be read. Distinguishes "no activity"
+  // (a real, reassuring fact) from "we could not check" (not a claim).
+  const [securityEventsAvailable, setSecurityEventsAvailable] = useState(true)
   const [signOutAllState, setSignOutAllState] = useState<SignOutAllState>('idle')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -108,8 +111,10 @@ export default function SecuritySettings() {
     // security_audit_log, scoped to the caller. audit_logs below is business
     // record changes and is owner/admin-readable, so it is a supplementary
     // source rather than the primary one for "activity on your account".
-    const events = await fetchMySecurityEvents(50)
+    const eventsResult = await fetchMySecurityEvents(50)
+    const events = eventsResult.events
     setSecurityEvents(events)
+    setSecurityEventsAvailable(eventsResult.ok)
 
     const { data: logsData, error: logsError } = await supabase
       .from('audit_logs')
@@ -576,11 +581,22 @@ Each code can only be used once!`
             </div>
             <div className="divide-y divide-black/[0.04]">
               {securityEvents.length === 0 ? (
-                <div className="p-8 text-center text-[var(--av-text)]">
-                  <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No sign-in activity recorded yet</p>
-                  <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
-                </div>
+                securityEventsAvailable ? (
+                  <div className="p-8 text-center text-[var(--av-text)]">
+                    <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">No sign-in activity recorded yet</p>
+                    <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
+                  </div>
+                ) : (
+                  <div className="p-8 text-center text-[var(--av-text)]" role="status">
+                    <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">Sign-in activity is unavailable right now</p>
+                    <p className="text-xs mt-1">
+                      We could not read your account history, so this list is unknown rather than empty.
+                      Refresh to try again.
+                    </p>
+                  </div>
+                )
               ) : (
                 securityEvents.map((event) => {
                   const tone = securityEventTone(event)

@@ -80,14 +80,28 @@ export default function Profile() {
 
   // Personal HR fields are not part of the readable staff row; they come from a
   // self-scoped RPC so the form can round-trip them without wiping stored values.
+  //
+  // The RPC may not exist on every deployment yet. When it is unavailable the
+  // fields are UNKNOWN, not empty — so the save path must omit them rather than
+  // write null, which would erase a stored date of birth or emergency contact.
+  const [hrSensitiveLoaded, setHrSensitiveLoaded] = useState(false)
+  const [hrSensitiveAvailable, setHrSensitiveAvailable] = useState(false)
   useEffect(() => {
     if (!staff?.id) return
     let active = true
-    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data }) => {
+    setHrSensitiveLoaded(false)
+    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data, error }) => {
       if (!active) return
+      if (error) {
+        setHrSensitiveAvailable(false)
+        setHrSensitiveLoaded(true)
+        return
+      }
       const row = Array.isArray(data) ? data[0] : data
       setDateOfBirth(row?.date_of_birth || '')
       setEmergencyContact(row?.emergency_contact || '')
+      setHrSensitiveAvailable(true)
+      setHrSensitiveLoaded(true)
     })
     return () => { active = false }
   }, [staff?.id])
@@ -161,12 +175,17 @@ export default function Profile() {
       phone,
       job_title: jobTitle || null,
       department: department || null,
-      date_of_birth: dateOfBirth || null,
+      // Only sent when the form actually knows the stored values. Sending them
+      // while the source is unavailable would null out a real date of birth or
+      // emergency contact — silent, irreversible data loss.
+      ...(hrSensitiveAvailable ? {
+        date_of_birth: dateOfBirth || null,
+        emergency_contact: emergencyContact || null,
+      } : {}),
       pronouns: pronouns || null,
       bio: bio || null,
       hobbies: hobbies || null,
       location: location || null,
-      emergency_contact: emergencyContact || null,
     }).eq('id', staff.id)
 
     if (updateError) setError(updateError.message)
@@ -174,7 +193,9 @@ export default function Profile() {
       const { error: authError } = await supabase.auth.updateUser({ data: { full_name: fullName } })
       if (authError) console.error('Auth update error:', authError)
       await refreshStaff()
-      setMessage('Profile updated successfully.')
+      setMessage(hrSensitiveAvailable
+        ? 'Profile updated successfully.'
+        : 'Profile updated. Date of birth and emergency contact are not available on this workspace yet, so they were left unchanged.')
     }
     setProfileLoading(false)
   }
@@ -296,13 +317,13 @@ export default function Profile() {
             <label className="block"><span className="block text-sm font-medium mb-1.5">Job title</span><input value={jobTitle} onChange={event => setJobTitle(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales Manager" /></label>
             <label className="block"><span className="block text-sm font-medium mb-1.5">Department</span><input value={department} onChange={event => setDepartment(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales, Operations, Finance" /></label>
             <label className="block"><span className="block text-sm font-medium mb-1.5">Location</span><input value={location} onChange={event => setLocation(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Lagos, Nigeria" /></label>
-            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Used for Company Wall birthdays when enabled.</span></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} disabled={!hrSensitiveAvailable} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed" /><span className="block text-xs text-black/40 mt-1">{hrSensitiveAvailable ? 'Used for Company Wall birthdays when enabled.' : 'Not available on this workspace yet — your stored value is unchanged.'}</span></label>
             <label className="block"><span className="block text-sm font-medium mb-1.5">Pronouns</span><input value={pronouns} onChange={event => setPronouns(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. she/her" /></label>
           </div>
           <label className="block"><span className="block text-sm font-medium mb-1.5">About you</span><textarea value={bio} onChange={event => setBio(event.target.value)} rows={4} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm resize-none" placeholder="A short introduction." /></label>
           <div className="grid sm:grid-cols-2 gap-5">
             <label className="block"><span className="block text-sm font-medium mb-1.5">Hobbies & interests</span><input value={hobbies} onChange={event => setHobbies(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /></label>
-            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} onChange={event => setEmergencyContact(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Visible to authorized HR/admin users.</span></label>
+            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} onChange={event => setEmergencyContact(event.target.value)} disabled={!hrSensitiveAvailable} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed" /><span className="block text-xs text-black/40 mt-1">{hrSensitiveAvailable ? 'Visible to authorized HR/admin users.' : 'Not available on this workspace yet — your stored value is unchanged.'}</span></label>
           </div>
           <button disabled={profileLoading} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{profileLoading ? 'Saving…' : 'Save changes'}</button>
         </form>

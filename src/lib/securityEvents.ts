@@ -76,15 +76,20 @@ export function securityEventTone(event: Pick<SecurityEvent, 'event_type' | 'suc
 /**
  * Load the caller's own security events, newest first.
  *
- * Returns [] when the RPC is absent (migration not applied) or the request
- * fails: the panel then shows its honest empty state rather than an error the
- * user cannot act on. Security telemetry is informational, never load-bearing.
+ * `ok: false` means the panel could not determine the truth — the RPC is absent
+ * (migration not applied) or the request failed. That distinction matters: the
+ * page previously rendered "No sign-in activity recorded yet" for an
+ * unavailable source, which asserts a clean account history the app cannot
+ * actually vouch for. Security telemetry is informational, never load-bearing,
+ * so a failure is reported as unknown rather than raised as a page error.
  */
-export async function fetchMySecurityEvents(limit = 50): Promise<SecurityEvent[]> {
+export type SecurityEventsResult = { events: SecurityEvent[]; ok: boolean }
+
+export async function fetchMySecurityEvents(limit = 50): Promise<SecurityEventsResult> {
   const { data, error } = await supabase.rpc('my_security_events', { p_limit: limit })
   if (error) {
     console.warn('[securityEvents] my_security_events unavailable (migration may not be applied):', error)
-    return []
+    return { events: [], ok: false }
   }
-  return (Array.isArray(data) ? data : []) as SecurityEvent[]
+  return { events: (Array.isArray(data) ? data : []) as SecurityEvent[], ok: true }
 }
