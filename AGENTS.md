@@ -6455,3 +6455,122 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session 65 (2026-10-26): Database & Security closure (AI Developer 2 workstream)
+
+Branch `fix/db-authz-closure-and-planner-columndrift` @ `29bf331` (fix `d022ab9`).
+Read-only against production. No apply, deploy, merge, billing change or freeze
+lift. Handoff: `docs/operations/DB_SECURITY_CLOSURE_HANDOFF_2026-10-26.md`.
+
+### Three defects, each found by EXECUTING, not by reading
+1. **Authorization regression (briefed as Defect B).**
+   `zz_rpc_role_authorization_closure.sql` revokes EXECUTE on
+   `run_business_health_audit` / `run_system_health_audit` / `enforce_approval`
+   from anon+authenticated, granting only service_role. All three are called
+   from the browser (`SelfAudit.tsx`, `ControlAuditHub.tsx`, `Approvals.tsx`).
+2. **The revoke never held.** `REVOKE ... FROM anon, authenticated` does not
+   remove a privilege held through `PUBLIC`, which PostgreSQL grants by default.
+   `apply_goods_receipt`, `broadcast_notification`, `calculate_level` were
+   anon-reachable for the same reason.
+3. **Both audit bodies reference columns that do not exist** — found only by
+   CALLING them. `run_business_health_audit` reads `invoices.contact_id`
+   (canonical attribution is `client_name`) and `run_system_health_audit` reads
+   `entity_freshness.freshness_tier` (that column is on the
+   `entity_freshness_status` VIEW). Production survives the first only because
+   the live database was hand-extended.
+
+**IMPORTANT — the candidate already fixes 1 and 2, not 3.**
+`integrate/pre-ads-authz-closeout` @ `f91e0bc` (507 migrations, applies 507/507)
+adds `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql`, which
+restores `authenticated` (measured `f|t|t` for all three) and closes the PUBLIC
+leak. But its `zz_rpc_tenant_guards_closure.sql` still writes `i.contact_id`
+(line 17) and `entity_freshness.freshness_tier` (lines 18, 3033) while its own
+comment at line 3266 records that the view is the correct source. Measured on
+the candidate's own chain, as an authorized member:
+
+    run_business_health_audit: ERR -> column i.contact_id does not exist
+    run_system_health_audit:   ERR -> column "freshness_tier" does not exist
+
+So the candidate restores the GRANT but the FEATURE still raises for every user,
+silently (both callers catch and show empty state). Do not certify it alone.
+
+### Fix
+`zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_app_rpc_contract_and_anon_closure.sql` —
+re-declares both bodies against canonical shapes with the membership guards
+preserved, revokes `FROM PUBLIC, anon, authenticated`, grants
+`authenticated` + `service_role`, and asserts the outcome. Every privilege
+statement is guarded with `to_regprocedure()` so naming an absent function SKIPS
+instead of aborting the apply — the failure mode that breaks the sibling closure
+file (it aborts at statement 3 on `apply_verified_paddle_lifecycle`, confirmed
+absent from production, and never reaches its remaining revokes).
+
+### Defect A — convergence planner crashed on column drift
+`verify_production_columns.py` emits `"defined_in": null` for a `SCHEMA_DEFECT`.
+The planner fed that null into `MIGRATIONS / name` →
+`TypeError: unsupported operand type(s) for /: 'PosixPath' and 'NoneType'`.
+One unrepairable column crashed the whole plan and produced NO apply set — the
+operator would apply nothing while believing convergence ran. The lazy
+`or ""` guard is WORSE: it silently drops the most serious finding class.
+Now surfaced as a `CODE_FIX_REQUIRED` item no migration can repair; also fixed
+`relative_to(ROOT)` crashing for the out-of-tree paths `CONV_VERIFY`/`CONV_COLDRIFT`
+explicitly allow. The generated plan is byte-identical to main's for the
+committed reports, so the approved 13-migration set is unchanged.
+
+### Effective-permission matrix (measured, candidate chain + this migration)
+| Actor | run_business_health_audit | run_system_health_audit | enforce_approval |
+|---|---|---|---|
+| anon | denied at the function boundary | denied | denied |
+| auth non-member | refused — `Not authorized` | refused | refused |
+| auth member | **OK** | **OK** | OK |
+| service_role | allowed | allowed | allowed |
+
+Idempotent 3× (exit 0). Denial is enforced in the body, not just the grant, so
+grant drift alone cannot reopen it.
+
+### The rehearsal gap — and what closed it
+`automation-c/migration-rehearsal-2026-10-26` (`c2f6694`) records steps 1–3 as
+**BLOCKED — no database in sandbox**; only scope-match + negative controls
+passed. So prior "migration verified" claims rest on STATIC analysis. This
+session supplies the missing execution evidence on disposable `postgres:15`:
+507/507 candidate chain, 467/467 branch chain, 3× idempotency, runtime RPC calls,
+effective-privilege matrix. Schema / privilege / migration / data-content checks
+kept DISTINCT. Fixture uses `ci_shim.sql`, so Supabase-managed schemas, live ACLs
+and existing rows are approximated — production differences recorded as
+differences, never as defect or as safe.
+
+### Production measured read-only
+- `comment_attachments` MISSING; 16 columns MISSING (`business_branding.*`,
+  `demand_activity.*`, `cost_centers.*`, `activity_timeline.entity_type`,
+  `comments.entity_type`, `meeting_captures.deleted_at`).
+- Signature drift: `save_meeting_decision` is 3-arg live, contract records 4-arg;
+  `transition_demand` 3-arg.
+- HR privacy (COL-03): `authenticated` HAS SELECT on `date_of_birth`,
+  `emergency_contact`, `deactivation_reason` — fix migration committed, unapplied.
+  Candidate chain measures `f` for all three, `phone=t` (intentional).
+- **Production is AHEAD of main**: 480 applied vs 466 files, latest
+  `20261014134115`. The chain is not a clean superset — reconcile before apply.
+- The approved 13-migration set DOES cover the drift: 16/16 columns +
+  `comment_attachments`.
+
+### Unresolved — needs the integration lead
+- The **33-vs-34 migration** framing has no artifact in this repo. No 33/34 plan
+  exists on any branch; the reviewed plan is 13 migrations and candidates differ
+  by whole-chain size (466→507). Do not treat it as settled.
+- `20261025000000_frontend_contract_column_repair.sql` exists on NO branch and in
+  no plan/approval/runbook. Confirm it is not a phantom; the real drift is
+  covered by the approved set.
+- The reported **"50 columns"** does not reconcile: the frontend column contract
+  is 861 probes / 246 tables, and the committed reports are placeholders
+  (`target: https://example.supabase.co`, 0 drift).
+
+### Verified on `d022ab9`
+tsc 0; unit **1376/1376** (148 files); governance RELEASE APPROVED (P0–P4 = 0);
+contract manifest deterministic; 32/32 gate DB suites pass on the full chain.
+Two negative controls fire (reinstate revoke → exit 3; reinstate broken body →
+the exact column error) plus the planner revert reproducing the `TypeError`.
+
+### Lesson (reusable)
+**A grant fix can mask a body defect.** Restoring EXECUTE made the RPCs
+*reachable*, which is precisely what exposed that they cannot run. Verify a
+permission change by CALLING the function as each role, never by reading
+`pg_proc` alone — and never certify a candidate because its local tests pass.
