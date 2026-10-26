@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   isPermanentSchemaError,
   isSchemaAvailable,
@@ -63,5 +63,21 @@ describe('schemaAvailability circuit breaker', () => {
       Promise.resolve({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } }))
     expect(out.data).toBeNull()
     expect(isSchemaAvailable(key)).toBe(true)
+  })
+
+  it('logs the first suppression for an unavailable object only once', () => {
+    const key = `logging-test-${Math.random()}`
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      markSchemaUnavailable(key)
+      markSchemaUnavailable(key)
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledWith(
+        '[Avenize schema breaker] Suppressing future PostgREST requests for unavailable object:',
+        key,
+      )
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
