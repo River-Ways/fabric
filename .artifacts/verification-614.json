@@ -3,88 +3,80 @@
   "issue": 614,
   "pr_under_verification": 617,
   "pr_base": "release/pre-ads-combined",
-  "verified_pr_head": "c5c482068f329387c6652f1222d0b7154f96fae1",
-  "pr_head_before_this_run": "5c0f2f8b4c3de80f716be522fb7464950121977d",
+  "verified_pr_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "pr_head_before_this_run": "c5c482068f329387c6652f1222d0b7154f96fae1",
   "candidate_sha_at_clone": "19ab766caaa02ce6f5bd78696a328b428f47030e",
-  "verdict": "COMPLETE_FOR_ISSUE_614_AFTER_ONE_GAP_FIXED__CRITERION_6_STILL_CI_BLOCKED",
+  "run_id": "automation-b-20261026T0631Z",
+  "mode": "DEDUP_VERIFY",
+  "verdict": "COMPLETE_FOR_ISSUE_614__GAP_B_CLOSED_BY_NEW_EVIDENCE__NEW_GAP_C_FOUND__CRITERION_6_STILL_CI_BLOCKED",
+  "head_change_note": "PR #617 head moved c5c48206 -> d0a7bc04 (29 commits, 34 files, +4557/-250). Prior GO at c5c48206 is VOID (charter rule 8); re-verified from scratch at d0a7bc04.",
   "criteria": {
     "1_storage_findings_honest": {
       "status": "SOURCE-CONFIRMED",
-      "note": "buckets labelled UNREACHABLE; column_probe_summary {drift:16,ok:0,probed:600,unknown:584}"
+      "note": "column probe reports unreachable columns as unknown, not ok; unchanged since prior run"
     },
     "2_no_circular_fallback": {
       "status": "TEST-CONFIRMED",
-      "note": "reconstruct_convergence_reports.py retired exit=20; planner load_artifact fails closed (11/12)"
+      "note": "reconstruct_convergence_reports.py RETIRED exit=20; planner with artifact removed exits 11 (EXIT_ARTIFACT_MISSING). No plan->report->plan path remains."
     },
     "3_self_hash": {
       "status": "TEST-CONFIRMED",
-      "note": "artifact self-hash 917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d matches; raw file sha256 85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9"
+      "note": "declared artifact_sha256=917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d; verify_self_hash OK. Raw file sha256 85190be1... differs by design (self-hash is over the canonical payload excluding artifact_sha256). Artifact tracked, NOT gitignored, no secret-like strings."
     },
     "4_plan_reproduces": {
       "status": "TEST-CONFIRMED",
-      "note": "fresh checkout: 32 migrations byte-identical, exit 0, no creds/writes"
+      "note": "clean independent clone of fix/issue-614-convergence-provenance @ d0a7bc04: RESULT REPRODUCIBLE, exit 0, 32 migrations byte-identical, no creds/writes."
     },
     "5_adversarial_controls": {
       "status": "TEST-CONFIRMED",
-      "note": "PASS=8 FAIL=0; real subprocess execution, no mocks; P1 exit=8, P2 exit=20, P3b exit=12, P3c exit=11"
+      "note": "provenance controls PASS=8 FAIL=0; guards 46/0; full discover 83/83 OK; 62-test CI list OK"
     },
     "6_ci_wiring": {
-      "status": "GAP_FOUND_AND_FIXED",
-      "note": "TWO GAPS. (a) FIXED: convergence-plan-guards checkout was fetch-depth:1; gate exited 13 on a valid artifact. Fixed in c5c48206 + regression test. (b) UNRESOLVED (issue #622): schema-drift.yml pull_request trigger is branches:[main] only, so NO job runs on PR #617 (base release/pre-ads-combined). Check runs total=0. Criterion 6 is satisfied on a clean local checkout but NOT in CI until the trigger is widened."
+      "status": "GAP_A_FIXED__GAP_B_CLOSED__CI_EXECUTION_STILL_INFRA_BLOCKED",
+      "note": "(a) GAP-A fetch-depth:1 FIXED at c5c48206 and STILL present at d0a7bc04. (b) GAP-B CLOSED BY NEW EVIDENCE: schema-drift.yml pull_request trigger now lists main, release/pre-ads-combined, reconcile/pre-ads-final-certification; convergence-plan-guards IS now scheduled on PR #617 head d0a7bc04 (run 40215887002, 9 jobs listed). (c) Every job has runner_id=0, steps=0 => INFRASTRUCTURE BLOCKED, never PASS (charter rule 7). Criterion 6 holds on a clean local checkout and the job is now wired/reachable, but has NOT executed in CI.",
+      "trigger_reachability": "2 workflow runs scheduled on head d0a7bc04 (Schema Drift Check + Avenize Brand Constitution); convergence-plan-guards job present; 0 steps executed"
     },
     "7_gitignore_defect": {
       "status": "UNRESOLVED_BY_DESIGN",
-      "note": "verification_report.json still gitignored at .gitignore:32; the fix makes the report unnecessary rather than tracked. probe_artifact.json is tracked and not ignored."
+      "note": "verification_report.json still gitignored; the fix makes the report unnecessary rather than tracked. probe_artifact.json is tracked."
     }
   },
-  "gap_evidence": {
-    "description": "Shallow checkout cannot resolve the artifact candidate commit",
-    "artifact_candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
-    "candidate_is_ancestor_of_head": true,
-    "commits_between": 8,
-    "depth1_exit": 13,
-    "full_history_exit": 0,
-    "stderr": "REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history. Re-probe the candidate before approving."
+  "new_finding": {
+    "id": "GAP-C",
+    "severity": "high",
+    "status": "OPEN__NOT_COVERED_BY_PR_617",
+    "title": "Provenance candidate binding breaks under this repository's squash-merge convention",
+    "description": "The probe artifact names candidate_sha 085570a8d912e8736571eb35b0db75b8cf51d274, a commit that exists ONLY on branch fix/issue-614-convergence-provenance (git branch -a --contains -> only that branch; NOT an ancestor of main, release/pre-ads-combined, or reconcile/pre-ads-final-certification). This repo merges by SQUASH (last three merges: head 54cbe2d7->19ab766c, 7db58eb7->f285a816, b2b44feb->b90dfb37 all 'head NOT an ancestor of merge commit'). After a squash-merge of #617, 085570a8 becomes unreachable from the target branch and assert_candidate_in_history() raises EXIT_ARTIFACT_STALE (13).",
+    "reproduction": "Faithful simulation: checked out origin/release/pre-ads-combined, applied d0a7bc04 tree, committed (squash-like). candidate ancestor = NO; python3 scripts/verify_convergence_reproducible.py -> 'REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history' exit=13. Same on a main-based simulation.",
+    "why_it_matters": "verify_convergence_reproducible.py invokes the planner WITHOUT allow_older, so the staleness check fires on the release branch immediately after a squash merge. Control 4 of test_convergence_provenance_controls.py only covers a FABRICATED candidate ('0'*40), not the legitimate squash-merged candidate, so the suite passes while the real post-merge failure is untested.",
+    "authority_note": "Repair options (bind to tree(HEAD) for the post-merge reproducibility check, pass allow_older=True in the verifier, or re-probe after merge) all touch the provenance contract / approved-plan binding = scope decision reserved for human review. NOT applied.",
+    "residual_risk": "If #617 is merged with a TRUE merge commit (its own history merged #624 into itself), 085570a8 stays reachable and the gate stays green. The outcome depends on a merge-method decision the PR does not pin.",
+    "recommended_follow_up": "Open a follow-up issue (or comment on #617/#622) pinning the post-merge candidate reachability case with a regression test, and stating the required merge method."
   },
   "not_verified": [
-    "CI execution of the fixed job: GitHub Actions cannot allocate runners on this account (runner_id=0, steps=0). The fix is TEST-CONFIRMED locally and by shallow-vs-full simulation, NOT CI-confirmed.",
-    "PR #617 check runs total = 0.",
-    "Whether the planner emits a plan byte-identical to the committed plan was checked, but no production probe was re-run (no production authorization)."
+    "CI execution of convergence-plan-guards: runner_id=0, steps=0 => infrastructure BLOCKED. Scheduled but never ran.",
+    "No production probe re-run (no production authorization). Criterion 1 relies on the committed artifact and prior source confirmation.",
+    "DB-dependent suites not run: no database in sandbox (BLOCKED)."
   ],
-  "authorization": "No production changes made. No merge. Draft PR only.",
+  "authorization": "Verification only. No code edits. No branch, no code push, no PR created. No production contact. No merge. Read + investigate authority.",
   "commands": [
-    "python3 -m unittest tests.test_convergence_provenance_ci_history  (before fix exit=1, after exit=0)",
-    "bash scripts/test_convergence_guards.sh  exit=0 (46 passed | 0 failed)",
-    "python3 scripts/verify_convergence_reproducible.py  depth1 exit=13 / full-history exit=0",
-    "python3 scripts/test_convergence_provenance_controls.py  exit=0 (PASS=8 FAIL=0)",
-    "python3 -m unittest <7 modules incl. new>  exit=0 (51 tests)"
+    "git clone --branch fix/issue-614-convergence-provenance -> HEAD d0a7bc04",
+    "python3 -m unittest discover -s tests => 83 tests OK exit=0",
+    "python3 -m unittest <8 CI modules> => 62 tests OK exit=0",
+    "bash scripts/test_convergence_guards.sh => 46 passed | 0 failed",
+    "python3 scripts/test_convergence_provenance_controls.py => PASS=8 FAIL=0",
+    "python3 scripts/verify_convergence_reproducible.py (clean clone) => REPRODUCIBLE exit=0",
+    "rm probe_artifact.json; python3 scripts/plan_migration_convergence.py => exit=11",
+    "python3 scripts/reconstruct_convergence_reports.py => exit=20 (retired)",
+    "negative control: tests/test_ci_trigger_coverage.py on origin/main => FAILED (failures=4)",
+    "post-merge simulation on origin/release/pre-ads-combined => verify_convergence_reproducible.py exit=13"
   ],
-  "tool_versions": {
-    "python3": "3.13.15",
-    "node": "v24.21.0",
-    "git": "2.47.3"
-  },
-  "follow_up_issue": 622,
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "npm": "11.21.0", "git": "2.47.3"},
+  "follow_up_issues": [614, 622],
   "findings": [
-    {
-      "id": "GAP-A",
-      "severity": "high",
-      "status": "FIXED",
-      "detail": "shallow checkout (fetch-depth:1) made provenance gate exit 13 on a valid artifact",
-      "fix_commit": "c5c482068f329387c6652f1222d0b7154f96fae1"
-    },
-    {
-      "id": "GAP-B",
-      "severity": "critical",
-      "status": "UNRESOLVED_NEEDS_HUMAN",
-      "detail": "schema-drift.yml pull_request trigger branches:[main]; PR #617 base release/pre-ads-combined => zero jobs run",
-      "tracked_by": 622
-    },
-    {
-      "id": "NOTE-C",
-      "severity": "info",
-      "status": "UNRESOLVED",
-      "detail": "branch protection API returns 403; could not confirm whether convergence-plan-guards is a required check on main"
-    }
+    {"id": "GAP-A", "severity": "high", "status": "FIXED_AND_STILL_PRESENT", "detail": "fetch-depth:0 in convergence-plan-guards; confirmed at d0a7bc04"},
+    {"id": "GAP-B", "severity": "critical", "status": "CLOSED_BY_NEW_EVIDENCE", "detail": "trigger widened; convergence-plan-guards now scheduled on PR #617 (was 0 jobs)"},
+    {"id": "GAP-C", "severity": "high", "status": "OPEN_NEEDS_HUMAN", "detail": "squash-merge invalidates candidate_sha in history; gate would exit 13 post-merge"},
+    {"id": "NOTE-D", "severity": "info", "status": "UNRESOLVED", "detail": "branch protection API returns 403; required-check status of convergence-plan-guards unconfirmed"}
   ]
 }
