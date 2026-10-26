@@ -78,7 +78,7 @@
       "kind": "table",
       "name": "comment_attachments",
       "reasons": [
-        "declares table(s) with CREATE TABLE IF NOT EXISTS (comment_attachments) \u2014 a no-op when the table already exists"
+        "declares table(s) with CREATE TABLE IF NOT EXISTS (comment_attachments) — a no-op when the table already exists"
       ],
       "replay_safety": "NEEDS_REVIEW",
       "security_sensitive": false
@@ -142,7 +142,7 @@
       "kind": "function",
       "name": "demand_funnel",
       "reasons": [
-        "declares table(s) with CREATE TABLE IF NOT EXISTS (demand_activity, lead_requests, sales_orders) \u2014 a no-op when the table already exists"
+        "declares table(s) with CREATE TABLE IF NOT EXISTS (demand_activity, lead_requests, sales_orders) — a no-op when the table already exists"
       ],
       "replay_safety": "NEEDS_REVIEW",
       "security_sensitive": true
@@ -268,7 +268,7 @@
       ],
       "name": "save_meeting_decision",
       "reasons": [
-        "declares table(s) with CREATE TABLE IF NOT EXISTS (meeting_chat_messages) \u2014 a no-op when the table already exists"
+        "declares table(s) with CREATE TABLE IF NOT EXISTS (meeting_chat_messages) — a no-op when the table already exists"
       ],
       "replay_safety": "NEEDS_REVIEW",
       "security_sensitive": true
@@ -405,6 +405,11 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql"
   ],
   "reviewed_apply_set": [
+    "20261024000000_convergence_prerequisites.sql",
+    "20260914192000_harden_insert_system_fields_v1.sql",
+    "20260921100000_pg_cron_platform_health_check.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
+    "20261020183000_harden_goods_receipt_integrity.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
@@ -469,7 +474,7 @@
       "departments",
       "teams"
     ],
-    "reviewed_apply_migrations": 29,
+    "reviewed_apply_migrations": 34,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
