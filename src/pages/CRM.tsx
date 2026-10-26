@@ -261,7 +261,7 @@ export default function CRM() {
           ['Hot Deals', stats.hotDeals, 'action', 'fire'],
           ['Won', stats.wonDeals, 'signal', 'check'],
           ['Conversion', stats.conversionRate + '%', 'signal', 'chart'],
-        ] as Array<[string, string | number, AvenizeCardKind, AvenizeIconName]>).map(([label, value, kind, icon]) => (
+        ] satisfies Array<[string, string | number, AvenizeCardKind, AvenizeIconName]>).map(([label, value, kind, icon]) => (
           <div key={label} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-5`}>
             <div className="flex items-center justify-between gap-3">
               <div>
