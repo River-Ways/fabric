@@ -283,7 +283,7 @@ export default function LeadsPage() {
             { key: 'contacted', label: 'Contacted', icon: 'phone', kind: 'action' },
             { key: 'qualified', label: 'Qualified', icon: 'check', kind: 'signal' },
             { key: 'converted', label: 'Converted', icon: 'trending-up', kind: 'signal' },
-          ] as Array<{ key: keyof typeof stats; label: string; icon: AvenizeIconName; kind: AvenizeCardKind }>).map(({ key, label, icon, kind }) => (
+          ] satisfies Array<{ key: keyof typeof stats; label: string; icon: AvenizeIconName; kind: AvenizeCardKind }>).map(({ key, label, icon, kind }) => (
             <div key={key} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-4`}>
               <div className="flex items-center gap-3">
                 <AvenizeIcon name={icon} size="md" aria-hidden="true" />
