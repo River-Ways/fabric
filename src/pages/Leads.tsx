@@ -10,7 +10,7 @@ import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } f
 import { useToast } from '../components/Toast'
 import DemandActionCentre from '../components/DemandActionCentre'
 import AvenizeState from '../components/AvenizeState'
-import { AvenizeIcon } from '../components/ui/avenize-icon'
+import { AvenizeIcon, type AvenizeIconName } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { fetchDemandFunnel, type DemandFunnel } from '../lib/demand'
 import { 
@@ -277,16 +277,16 @@ export default function LeadsPage() {
 
       <div className="p-6">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-          {[
+          {([
             { key: 'total', label: 'Total', icon: 'people', kind: 'signal' },
             { key: 'new', label: 'New', icon: 'clock', kind: 'signal' },
             { key: 'contacted', label: 'Contacted', icon: 'phone', kind: 'action' },
             { key: 'qualified', label: 'Qualified', icon: 'check', kind: 'signal' },
             { key: 'converted', label: 'Converted', icon: 'trending-up', kind: 'signal' },
-          ].map(({ key, label, icon, kind }) => (
+          ] as Array<{ key: keyof typeof stats; label: string; icon: AvenizeIconName; kind: AvenizeCardKind }>).map(({ key, label, icon, kind }) => (
             <div key={key} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-4`}>
               <div className="flex items-center gap-3">
-                <AvenizeIcon name={icon as any} size="md" aria-hidden="true" />
+                <AvenizeIcon name={icon} size="md" aria-hidden="true" />
                 <div><p className="text-2xl font-bold text-[var(--av-text)]">{stats[key as keyof typeof stats]}</p><p className="text-xs text-[var(--av-text-muted)]">{label}</p></div>
               </div>
             </div>
