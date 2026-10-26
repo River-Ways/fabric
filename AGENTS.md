@@ -8106,3 +8106,787 @@ constraint allows `approve`/`reject`, so the mapping is load-bearing).
 
 **Frozen.** No live DB apply, no edge deploy, no secrets. The live apply stays
 user-credential-gated.
+## Session (2026-10-17): Migration-chain defects that would have blocked the CL-21 closure
+
+Continued pre-ads closure on `integrate/pre-ads-closure` (PR #591). HEAD
+`f5a058fe`. Production write freeze held — no production contact. Local gate
+matrix green.
+
+### The finding that mattered: a closure migration that could never have applied
+
+The closure ledger records CL-21 as "the export boundary is PARTIAL in
+production" and states plainly that **"applying the set closes CL-21"** — the
+scoped-export gate lives in `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql`,
+which is item 11 of the reviewed 13-migration apply set.
+
+Running the chain against an **empty** database (rather than trusting the merge
+result) showed that file **aborts on a fresh DB**: its privilege
+`REVOKE`/`GRANT` block sat *before* the definitions it referenced. The abort
+discards every later statement, so the `data_exports` INSERT/UPDATE policies and
+the `data_exports_default_owner` trigger were **silently never created** — the
+exact authorization the file exists to install.
+
+So CL-12 (apply the reviewed set) would **not** by itself have closed CL-21. The
+migration had to be repairable first. That is the whole reason this was worth
+doing before any apply: a set containing an aborting file closes nothing, and
+reports nothing.
+
+The file's own comment at line ~86 says the block "used to sit here" and that
+sitting there meant the policies "silently never landed". The comment was right;
+the code had not been moved.
+
+### Two more branch-introduced defects (apply baseline is ZERO, so all are real)
+
+1. `20261021002500_invoice_payment_constraint_fix.sql` — `record_invoice_payment`
+   ended with a bare `$function$` and **no terminating semicolon**, so psql folded
+   the next `CREATE` into the same statement (`syntax error at or near "CREATE"`).
+   **Both** functions in the file failed to create.
+2. `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` —
+   cascade from the abort above (the 2-arg `can_export_scoped_data` never existed).
+
+`check_migration_apply.py` reports a **zero-failure baseline**, so "pre-existing"
+is not available as an explanation here. These were introduced on this branch.
+
+### Verified after the fixes
+
+- `check_migration_apply.py` → **Applied 479/479 migrations cleanly. PASS.**
+- `test_convergence_guards.sh` → 21 passed / 0 failed.
+- `approve_convergence_plan.py --check` → matches.
+- `npx vitest run` → **1592/1592** (179 files, exit 0).
+- `tsc -b --force` → clean; `npm run build` → exit 0.
+- `avenize:governance` → **100% (24/24), RELEASE APPROVED, P0–P4 = 0.**
+- `schema-drift-check.sh` → exit 0, 0 unbacked RPCs.
+- `security:all` → exit 0.
+- `check_edge_functions.sh` → PASS (deno 2.9.7, 21 tests).
+- `tests/database/30_export_authorization.sql` on the fixed chain → **exit 0,
+  23 `ok:` assertions**, including the denials that were previously open live.
+
+### Governance P1 `edge.functions` — CLOSED by installing the missing tool
+
+It reported UNKNOWN only because `deno` was absent, and the install had failed
+with `either unzip or 7z is required`. `apt-get install -y unzip` then the deno
+installer fixed it; `edge.functions` and `edge.source.integrity` now both PASS
+and governance is 100%. **A gate that reports UNKNOWN for a missing tool is not a
+pass** — install the tool before reading the verdict.
+
+### The convergence sha256 pin did its job (do not "fix" it by editing the test)
+
+Editing the closure migration moved its hash, so `approve_convergence_plan.py
+--check` correctly refused: `APPROVAL STALE`. Re-pinned with the standard command
+after confirming the **plan itself was byte-identical** and the reviewed set was
+unchanged at 13 migrations — only the one reviewed file's hash moved. The pin is
+the mechanism that stops the reviewed set changing silently; bypassing it would
+have defeated it.
+
+### PR #478 (CL-15a) — superseded, and now with a specific reason
+
+Independent inspection confirms it is superseded, and records *why* so the
+branch is not revisited: #478's `public/discovery.css` **drops 59
+`avenize-home*` rules** and defines none of `home-nav` / `home-hero` /
+`home-module` / `relationship-map`, which the **current**
+`public/marketing/index.html` uses (2/2/8/2 refs). Its marketing page is 7,437
+bytes vs 15,163 on this branch, and it predates PRs #500/#508 (both 2026-10-16)
+that already ship the shared nav/footer shell. Merging it would regress the
+newer public surface. Kept closed; nothing changed.
+
+### CI: still zero jobs executed (not a code signal)
+
+19 runs / 55 jobs, every job `runner_id=0`, `steps=0`; 50 no-runner + 5 skipped.
+Failure is before runner allocation. Read `runner_id`, never the run conclusion —
+a job that never got a runner reports `failure` exactly like a failing test.
+
+Independently re-confirmed via the GitHub API on 2026-10-22, and the blast
+radius is wider than PR #591:
+
+- All 19 runs on `889a8808` are `failure`. Across their **55 jobs, 0 executed a
+  single step** (`steps` is empty on every one).
+- Every job reports `runner_name: ""` while carrying a real label
+  (`ubuntu-latest` x30, `ubuntu-22.04` x17, `ubuntu-24.04` x7, `macos-latest` x1),
+  and all started within the same second (`12:32:59Z`) and completed ~3s later.
+- The **last 100 repo-wide runs are 100% `failure`**, including 4 runs on `main`
+  from 2026-10-22 (the most recent, `Platform Ops Cron`, failed in 3s with
+  `steps=0`).
+- Job logs return `HTTP 404 The specified blob does not exist`, i.e. no log was
+  ever produced.
+
+A code defect cannot fail a `main` cron job in 3 seconds without executing a
+step, so these failures carry no information about any branch. `workflow_dispatch`
+on an empty change would be the clean control to confirm allocation is still
+broken; it cannot be run from here.
+
+**Consequence for verification:** CI cannot certify PR #591 either way. Every
+gate in this session was therefore executed locally, and the local base
+`889a8808` is bit-identical to the PR head, so local evidence is the strongest
+available substitute — but it is *substitute* evidence, not CI certification.
+
+### Advertising gate
+
+Unchanged **NO-GO**: production verification is impossible under the freeze, and
+the CI allowance is exhausted. The code side is stronger than the merged base —
+479/479 from empty, and the migration CL-21 depends on is now repairable and
+proven. CL-12 (apply the repaired reviewed set) remains the carrier.
+
+## Database test harness — how to reproduce the DB gates locally
+
+The DB gates need a Postgres with the Supabase shim. On a bare sandbox:
+
+```
+sudo -n apt-get update -y && sudo -n apt-get install -y --no-install-recommends postgresql postgresql-17-pgtap
+sudo -n pg_ctlcluster 17 main start
+sudo -n -u postgres psql -c "CREATE ROLE openhands LOGIN SUPERUSER;"
+sudo -n -u postgres psql -c "CREATE DATABASE avenize_rehearsal OWNER openhands;"
+psql -d avenize_rehearsal -f tests/database/ci_shim.sql
+python3 scripts/check_migration_apply.py     # the canonical replay; must print "Applied N/N migrations cleanly"
+sudo -n -u postgres psql -d avenize_rehearsal -c "CREATE EXTENSION IF NOT EXISTS pgtap;"
+```
+
+CI selects ~19 SQL suites by name in `.github/workflows/ci.yml`. Running
+`tests/database/*.sql` as a glob picks up **12 suites CI never runs**, and
+`tests/database/*.sql` glob order is **not** a valid harness:
+
+- `03_integration_tests.sql` leaves rows behind, so the suites after it fail on
+  `audit_logs_business_id_fkey` in their own teardown. Those same suites pass on
+  a fresh database. A branch comparison run this way will show a fake
+  "regression" in 10/11/12/13 — always compare on clean databases.
+- 8 of the 12 are **broken fixtures, pre-existing and identical on both
+  branches** (verified on clean DBs): `01`/`03` use non-UUID literals
+  (`'business_a'`), `02` reads a dropped `amount` column, `07` expects migrated
+  tax rules in an empty DB, `14` fails at `create_invoice`, `36` hits
+  `permission denied for schema tests`, `39` requires `service_role` to hold
+  EXECUTE on `platform_ops`/`riverways_platform_analytics` (it does not, on
+  either branch), `44` is a template with `:vars` left unsubstituted.
+- `39` is worth knowing: it encodes an **intended** control that production does
+  not currently satisfy — `service_role` cannot execute the platform_ops RPCs.
+
+## Session (2026-10-22): pre-ads closure continuation — three CI/onboarding defects
+
+Resumed from the saved checkpoint on `verify/pre-ads-closure`. Nine local
+commits now sit on top of `889a880` (the shallow-clone boundary); the remote is
+unreachable (`GITHUB_TOKEN` 401), so `/workspace/preserved/` holds the portable
+artifact: nine patches plus a bundle, and a restore check that compares the
+**tree**, not SHAs (`git am` rewrites them).
+
+### Defects found and fixed
+
+- **Signup → wizard name loss.** `Signup.tsx` puts the workspace name in user
+  metadata; `Onboarding.tsx` initialized `businessName` to `''` and never read
+  it, so the person who just typed it was asked again. Now reads
+  `user_metadata.business_name`, trimmed.
+- **Pending records survived sign-out.** `avenize_pending_verification` and
+  `avenize_pending_invite` are account-scoped, but nothing cleared them on
+  sign-out. Both now clear inside `clearLocalSession()`, the shared teardown
+  that `signOut()` and `signOutAllDevices()` already funnel through.
+- **Constitution manifests were stale.** The `governance` job regenerates then
+  `git diff --exit-code`, so stale artifacts fail it. On a pristine `889a880`
+  the regenerated diff is 6 files (rpc-manifest 622 → 652 functions,
+  schema-manifest 541 → 543 tables). Regenerated; the generator is deterministic.
+
+### Two gates that existed but never ran
+
+`validate_convergence_plan.py` and `test_convergence_guards.sh` were listed in
+`schema-drift.yml` path filters while **no job executed them** — the fail-closed
+convergence path had zero CI coverage. Added a `convergence-plan-guards` job.
+
+### The approved convergence plan is stale, and now says so
+
+`convergence_plan.approved.json` omits every forward security repair
+(`*_function_privilege_closure`, `*_payment_entitlement_schema_closure`,
+`*_financial_audit_sink_definition`, `20261020120000_platform_ops_...`). This is
+structural: `plan_migration_convergence.py` builds `reviewed_apply_set` **only**
+from production drift reports, so a repair for code the drift never mentions
+cannot enter the set. The plan is internally consistent and hash-pinned while
+being incomplete. The validator now exits **11** when a security-critical repair
+is absent, and the apply path inherits the refusal. Applying the 13-migration
+set as-is would deploy schema repairs while skipping the privilege and payment
+closures. **Do not regenerate the plan to make the gate pass** — it stays red
+until rebuilt from a reviewed source state and re-approved.
+
+### Gate plumbing lessons (reusable)
+
+- `git apply --check` against a whole patch series reports a **false failure**
+  (each patch applies against its predecessor's tree). Use `git am` in order and
+  compare `HEAD^{tree}`.
+- A nested heredoc whose delimiter matches an inner one silently mangles the
+  outer script. Write the patcher to a file instead of nesting.
+- Sandbox Postgres: `psql -U postgres` fails peer auth as `openhands`; use
+  `-h /var/run/postgresql -U openhands`, and for the concurrency suite
+  `PSQL="psql -h /var/run/postgresql -U openhands"`. A failure from this is an
+  infra artifact, not a code defect.
+- A CI job that regenerates an artifact must be matched by a committed artifact
+  that is already current — otherwise the job is red for reasons unrelated to
+  the change under review.
+
+### Verified at this tip (`d1dd894`)
+
+tsc 0 · vitest 1638/1638 (185 files) · vite build PASS · migrations 482/482 from
+empty · CI database suites 24/24 + concurrency suite PASS · function-privilege
+closure 238 declared denies hold (745 inspected) · convergence guards 23/23 ·
+governance contracts/meta/security PASS · schema-drift PASS · design/pricing/
+shadowed-repair/test-discovery/dead-ui/a11y/unchecked/silent-catch all PASS ·
+contract manifest deterministic.
+
+Every fix carries a negative control: its tests fail against the pre-fix code.
+
+## Convergence planner could never include the forward security repairs
+
+`plan_migration_convergence.py` built `reviewed_apply_set` purely from
+`verification_report.json` + `column_drift_report.json` — what production was
+observed to be missing. `validate_convergence_plan.py` refuses any plan whose
+set omits `SECURITY_REPAIR_MIGRATIONS`. A forward repair fixes code the drift
+never mentions, so it could not enter the set: **the two scripts disagreed by
+construction and no regenerated plan could ever pass.** The list was also
+duplicated in three places (`validate_convergence_plan.py`,
+`test_convergence_guards.sh`, and nowhere in the planner).
+
+Fixed by importing the constant and unioning the repairs into the reviewed set,
+tracked separately as `derived_apply_set` so the empty-plan refusal keys on what
+the reports justify — unioning them into the tested set would have made that
+guard permanently unreachable and silently masked placeholder reports.
+
+### A guard that passed for the wrong reason
+
+`_rel` was a bare `path.relative_to(ROOT)`. The guard tests point the report env
+vars at `mktemp -d`, which is outside ROOT, so the planner **crashed with
+ValueError and exit 1** — and guard 16 asserted exit 1 for "planner refuses an
+empty derived plan". The crash satisfied the assertion. Fixed `_rel` to fall
+back to the absolute path; guard 16 now exercises the refusal it names, and
+guard 17 asserts a drift-derived plan still carries the repairs.
+
+Lesson: when a guard asserts a nonzero exit, confirm *which* failure produced
+it. A crash and a deliberate refusal are indistinguishable by exit code alone.
+## Database suite classification — pre-existing vs branch-introduced
+
+Method: fresh database (`ci_shim` + all 482 migrations), each suite run in
+isolation, then the same suites run against a fresh database built from the
+**base commit `889a8808`** (479 migrations). Failure signatures normalized by
+stripping the `psql:<path>:` prefix so only the message is compared.
+
+Result: **all 7 failures are identical on base and HEAD. Zero branch-introduced
+regressions.**
+
+| Suite | base rc | HEAD rc | Signature identical |
+| --- | --- | --- | --- |
+| 01_rls_policies | 3 | 3 | yes |
+| 02_financial_functions | 3 | 3 | yes |
+| 03_integration_tests | 3 | 3 | yes |
+| 07_global_money_tax_currency | 3 | 3 | yes |
+| 14_operational_business_graph_e2e | 3 | 3 | yes |
+| 36_platform_activity_emitter_security | 3 | 3 | yes |
+| 44_ads_payment_reference_proof | 3 | 3 | yes |
+
+### Why they fail
+
+They target a schema generation that no longer exists:
+
+- 01/03 — `column "created_by" of relation "deals"/"webhooks" does not exist`
+- 02 — `type "journal_line" does not exist`
+- 07 — `Expected migrated tax rules for the current legal entities, got 0`
+- 14 — `schema "net" does not exist`
+- 36 — `permission denied for schema tests`
+- 44 — `syntax error at or near ":"` (unexpanded psql variable)
+
+### Why they were never caught
+
+**All 7 are absent from both CI definitions** — not in the GitHub workflow suite
+list and not in `scripts/verify-local-ci.sh`. They are stale artifacts that
+nothing executes. This is the same class of gap as the 19 suites that run
+locally but not on GitHub.
+
+### Separately: state pollution, not failure
+
+10, 11, 12, 13 fail after a long sequential run but **pass on a fresh database**.
+They are order/state-sensitive when run back-to-back, not defective. Not a
+release blocker, but worth knowing before wiring a naive glob runner into CI.
+
+## CI database-suite coverage — single source of truth
+
+`scripts/run_db_suites.sh` is now the only place that decides which database
+suites run. Both `.github/workflows/ci.yml` and `scripts/verify-local-ci.sh`
+call it, so the two definitions cannot drift apart again.
+
+Before this, GitHub CI enumerated 25 suites by name and `verify-local-ci.sh`
+enumerated 33. Nineteen suites ran locally but never in CI, including five
+confidentiality/authorization suites (28, 30, 38, 39, 43). A hardcoded list
+cannot notice a suite added later, so coverage could only ever drift down.
+
+Verified by fault injection, not inference: `43_copilot_read_confidentiality`
+does not appear in the CI list at all, and dropping
+`copilot_messages_recipient_select` from `public.copilot_messages` makes the new
+runner fail that suite. Under the old list the regression would have merged.
+
+### Isolation is required, not tidiness
+
+Suites are executed one per cloned database (`createdb -T`), not in one session.
+Several suites mutate rows and `SET ROLE`/`set_user` without resetting, so a
+sequential run reports ordering artifacts as failures: 10–13 pass alone and fail
+after a long run. `03_integration_tests.sql` leaves rows that break later
+suites on `audit_logs_business_id_fkey`. A glob over one shared database is not
+a valid harness and will show fake regressions.
+
+### Fixtures
+
+`tests/database/fixtures/00_two_organization_seed.sql` seeds two organizations
+for `05_global_business_structure_integrity`, which otherwise aborts with "Need
+at least two organizations" before asserting anything. It is applied only to
+that suite's own clone. `businesses.entity_type` accepts
+`company|subsidiary|branch|business_unit` — not `limited_company`.
+
+### Suite classification — no unexplained "known stale" bucket
+
+Every suite is now in one of three states, and the runner prints which:
+
+| State | Count | Meaning |
+| --- | --- | --- |
+| passing | 56 | green against the current schema |
+| `RETIRED` | 3 | non-functional skeletons; equivalent coverage documented |
+| `INSTRUMENTS` | 1 | needs external production evidence, never a pass |
+
+**Repaired this session** (were failing, now passing and load-bearing):
+
+- `14_operational_business_graph_e2e` — the test called `create_invoice` and
+  `record_invoice_payment` without `p_business_id`. Both RPCs open with
+  `PERFORM public.assert_business_access(p_business_id)`, which raises 42501 on
+  NULL, so the suite failed at leg 4 and never exercised legs 5–14. The
+  application *does* pass `staff.business_id` (`src/pages/FinanceNigeria.tsx`),
+  so this was stale test drift, not a product defect. Also: the idempotency leg
+  asserted a `idempotent` key that no RPC returns — the canonical key is
+  `already` (four migrations emit it; `08_invoice_payment_constraint_alignment`
+  asserts it). And the non-member leg expected a silent no-op, but
+  `assert_business_access` is fail-closed by design; it now uses the same
+  `WHEN insufficient_privilege` idiom as leg 11. Negative control: neutering
+  both `assert_business_access` and `is_scheduler_context` makes leg 14 fail
+  with "a non-member wrote an attention exception".
+- `36_platform_activity_emitter_security` — the helpers live in schema `tests`,
+  but the file does `SET LOCAL ROLE authenticated` before calling them, so every
+  assertion died on `permission denied for schema tests`. Grants added *before*
+  the role switch (placing them after fails, since `authenticated` cannot grant).
+  The helpers are deliberately not `SECURITY DEFINER` — that would run
+  `emit_platform_activity` as the owner and the authorization test would pass
+  without proving anything. Negative control: dropping the attribution check
+  fails with "member cannot attribute activity to another business".
+- `07_global_money_tax_currency` — asserted `tax_rules >= 38`, a hard-coded
+  production volume. `tax_rules` is migrated from
+  `tax_configurations JOIN legal_entities`, so a fresh database correctly yields
+  zero, not 38. Replaced with the migration invariant (no source rows → no
+  orphans; source rows → rules must exist), keeping the real security
+  assertions (anon EXECUTE revocation, cross-business legal-entity links).
+  Negative control: inserting one orphan rule fails with "Orphan tax rules".
+
+**Retired** — `01_rls_policies`, `02_financial_functions`,
+`03_integration_tests`. All three were committed in base `889a8808` and never
+ran: 01/03 insert the literal strings `'business_a'`/`'user_a'` into `uuid`
+columns, and 02 references `invoices.number` and `invoices.amount`, neither of
+which exists. Coverage is carried by the modern suites — RLS/tenant isolation by
+`04_rls_attack_suite` (7 cross-tenant assertions), `33_unprotected_table_rls`,
+`34_rls_policy_closure`, and 21 suites that switch to the real `authenticated`
+role; financial functions by `08`, `16`, `42` and the repaired `14`. They are
+excluded rather than deleted so the retirement stays reviewable.
+
+**Instrument** — `44_ads_payment_reference_proof` certifies that one real
+settled payment reconciled across payment/accounting/entitlement. It is not a
+self-contained suite: without `-v provider=... -v reference=...` psql leaves the
+placeholders unexpanded and the file died on a bare `syntax error at or near
+":"`, which reads like a broken test. It now prints its own SKIP notice and
+exits 0, and still executes the real checks when given inputs. Excluded from the
+tally so an unrun production certification is never counted as passing.
+
+### Governance: 23/24 was a misdiagnosis — the real P1 was security.dependency
+
+`avenize:governance:check` now reports **100.0% (24/24), P0-P4 all 0**. Two
+separate errors produced the earlier "23/24 with `edge.functions UNKNOWN`"
+reading:
+
+1. **`edge.functions UNKNOWN` was a tooling artifact, not a finding.**
+   `scripts/check_edge_functions.sh` needs deno. `verify-local-ci.sh` reports it
+   as BLOCKED ("deno not installed") when deno is absent, and governance
+   records UNKNOWN. With deno on PATH the gate passes **21/21**. `UNKNOWN` was
+   never a defect — it was an uninstalled dev tool, and it is wrong to report it
+   as the project's single P1.
+2. **The genuine P1 was `security.dependency`**, which the UNKNOWN masked.
+   `npm audit --omit=dev` found a critical dompurify 3.4.16 advisory, held in
+   place by an explicit `overrides` pin. Bumping it to `^3.4.17` cleared it.
+
+So the honest history is: the score was 23/24 for a real reason, the reason
+quoted was wrong, and both are now resolved. When a governance check reports
+UNKNOWN, install the tool and re-run before attributing a P1 to it — `UNKNOWN`
+is not a pass, and it is not a failure either.
+
+## Convergence planner — the deadlock and how it was closed
+
+`plan_migration_convergence.py` built `reviewed_apply_set` only from production
+drift reports, while `validate_convergence_plan.py` refuses any plan missing
+`SECURITY_REPAIR_MIGRATIONS`. A forward repair fixes code the drift never
+mentions, so it could never enter the set — no regenerated plan could ever pass
+the validator. The approved plan in `supabase/contract/` is stale for exactly
+this reason.
+
+The repairs are now unioned in explicitly from the shared constant, and tracked
+separately as `forward_repair_set` / `derived_apply_set`. The empty-plan refusal
+keys on `derived`, so it stays reachable: unioning the repairs into the tested
+set would make it permanently non-empty and mask placeholder reports.
+
+Proof: with one real signature-drift item, a regenerated plan contains all three
+forward repairs and the validator accepts it. Guard 17 in
+`test_convergence_guards.sh` asserts this property.
+
+## Independent verification — how to reproduce the full gate set
+
+The repo is a **shallow clone** (`.git/shallow` present, ~70 commits reachable).
+Commits referenced by PR bodies (e.g. `f5a058fe`, `c21326e9`) will be *absent*
+locally even though they exist on GitHub — verify them with
+`GET /repos/.../commits/<sha>` rather than concluding they are fabricated.
+`git fetch <sha>` does not work here: the remote rewrites auth to an
+interactive password prompt.
+
+Two environment facts that look like code failures but are not:
+
+* **WebKit system libs.** The Playwright `Mobile Safari` project needs
+  `libgstreamer-1.0.so.0` and `libgtk-4.so.1`. Without them every WebKit test
+  fails in ~2 ms with `browserType.launch: Host system is missing
+  dependencies`. Fix: `sudo npx playwright install-deps webkit`. Chromium tests
+  are unaffected, so the failure set looks like "all mobile tests" rather than
+  "browser cannot launch".
+* **Port 5433.** `verify-local-ci.sh --all` starts its own `postgres:15`
+  container on 5433. If another container already holds the port the gate
+  reports `BLOCKED` (not FAIL). Free the port or run
+  `scripts/run_db_suites.sh` against the existing instance.
+
+Full green run (all 29 gates) on the merged candidate:
+
+```bash
+export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=postgres PGPASSWORD=postgres \
+       PGDATABASE=postgres SUPABASE_DB_URL="postgresql://postgres:postgres@127.0.0.1:5433/postgres"
+sudo npx playwright install-deps webkit
+bash scripts/verify-local-ci.sh --all          # RESULT: PASS
+```
+
+`scripts/check_migration_apply.py` assumes the DB already has
+`tests/database/ci_shim.sql` applied. Run it on a fresh DB *after* the shim, or
+all 490 migrations report failures that are really just the missing shim
+(storage schema, `pgcrypto`, etc.).
+
+### CI failures on this repo are an account-level runner outage
+
+Every workflow run fails with `runner_id=0`, `steps=0`, ~4-5 s wall time, and an
+empty log archive (22 bytes). Measured across the 19 runs on `889a8808`:
+**55 jobs, 50 with `runner_id=0`, 5 skipped, 0 steps executed.** That signature
+is failure *before* runner allocation, so it carries no code signal. Do not
+treat a red check on this repo as a regression without that measurement.
+
+## Pre-ads closure: reconciled candidate + four verified fixes (2026-10-22)
+
+Branch `reconcile/pre-ads-final-certification` @ `57b754ba` (PR #594) is the
+authoritative pre-ads candidate. It is based on
+`release/pre-ads-final-certification` @ `a31bba7b` — 71 commits ahead of PR #591's
+`integrate/pre-ads-closure` (`889a8808`), 493 migrations, and the only branch that
+contains all of the following.
+
+### Candidate selection
+
+`release/pre-ads-final-certification` is newer and more complete than both
+`fix/org-unit-write-boundary-convergence` and PR #591. PR #591's integration work
+is an ancestor; nothing there is lost by building on release. Prefer it over
+`main`-based branches, which are 524 commits behind and lack the payment suites,
+the DOMPurify fix and the `998` blanket-grant closure.
+
+### Fixes applied on top of the candidate
+
+1. **Public booking cross-tenant leak.** `043_signatures_appointments_schema.sql`
+   shipped public booking reads as RLS predicates that hold for EVERY role
+   (`services_business_select`: `business_id = <mine> OR is_active`;
+   `appointments_public_select_by_ref`: `booking_reference IS NOT NULL`), and
+   `20260822000000` granted `anon` SELECT on the covered tables. Neither predicate
+   can identify a caller, so `SET ROLE anon` read every tenant's rows — measured at
+   2 appointments across 2 businesses. Replaced with two `SECURITY DEFINER` RPCs
+   (`get_public_booking_context`, `get_public_booking_availability`) and per-verb
+   revokes including `TRUNCATE`/`REFERENCES`, which RLS does not govern.
+2. **Account-deletion scheduler could never authenticate.**
+   `20260929102500` scheduled a `pg_net` POST with `Authorization: Bearer <raw
+   secret>`, which is not a JWT, so every invocation 401'd and no deletion ran. The
+   secret also rode in a queued header on a table with RLS off and SELECT to PUBLIC.
+   Now a Vault secret in `x-cron-secret` validated by
+   `account_deletion_cron_authorized()`, revoked from client roles in a file sorting
+   after `998`'s blanket GRANT (which would otherwise reverse the revoke).
+3. **Browser-storage gate red + local-CI parity gap.**
+   `audit-browser-storage.mjs` runs in `avenize-chain-verification.yml` but had no
+   local counterpart, so a local green covered less than CI. Two findings were
+   false positives from matching the bare word `cookie` against `cookie_consent`
+   (consent state, no credential) — narrowed to `cookie(?!_consent)`. One was real
+   dead state: Onboarding read `avenize_oauth_pending`, which nothing writes
+   (`AuthCallback` puts the name in user metadata, read first), and
+   `lib/attribution.ts` purges the key on module load. Removed the dead read.
+   Both audits now run locally as `security:browser-storage` / `security:public-surface`.
+
+4. **Stale availability overload (found by scanning every ref, not the three named
+   branches).** `security/hardening-mfa-cicd-storage` carries a second, divergent
+   implementation of the same booking repair that defines
+   `get_public_booking_availability(text, timestamptz, timestamptz, uuid)` with
+   `p_staff_id DEFAULT NULL`. The candidate defines the three-argument form the
+   contract registers and `PublicAppointments.tsx` calls. If the four-argument
+   overload is present in production, creating the three-argument version leaves
+   two candidates for the frontend's call and PostgreSQL refuses to choose —
+   `function public.get_public_booking_availability(unknown, timestamptz,
+   timestamptz) is not unique` — so the booking page fails for every visitor.
+   `create or replace` cannot repair this: it only replaces an identical argument
+   list, and the overloads differ in arity. Closed by retiring every overload of
+   that name whose identity arguments are not the registered signature, and
+   asserted by spec 49, which injects the overload, re-applies the real migration
+   through `\ir`, and checks the three-argument call resolves. Removing the
+   retirement step makes the assertion fail — verified. The migration was also made
+   idempotent: `services_authenticated_select` had no matching `drop`, so a re-run
+   as an emergency patch aborted partway through the revokes.
+
+### Reconciliation must scan every ref, not the named branches
+
+The directive named three branches; the outage-causing defect was on a fourth.
+Enumerate the union of migration filenames across **all** refs and diff it against
+the candidate — `git log --all --name-only -- 'supabase/migrations/*.sql'`. A
+name-only function probe also misses an overload; count `pg_proc` rows per name and
+compare identity arguments (section C2 of the preflight probe does this).
+
+### Verification traps confirmed here
+
+- `check_migration_apply.py` refuses a non-empty database by design; drop and
+  recreate before every chain run. `drop database` fails with "cannot drop the
+  currently open database" if run while connected to the target — connect to
+  `postgres` instead.
+- `check_contract_manifest_deterministic` diffs the manifest against **git**, so a
+  regenerated manifest must be committed or the gate reports drift on a clean tree.
+- Migration files whose names start with many `z`s sort after the `998` closure
+  deliberately. Match the release branch's `z`-prefix length rather than inventing
+  a new one; the naming gate requires more than 40.
+- `npx vitest run --reporter=basic` is not a valid reporter in this vitest version;
+  the default reporter is fine.
+
+### CI state (unchanged, owner action required)
+
+The account-level Actions runner outage still holds: 38/38 runs on the new branch
+fail with `steps=0` in ~2-5s, consistent with the documented 500+ consecutive
+failures and 0 successes since 2026-09-09. This is failure before runner
+allocation, so it is not a code signal. Local CI is the repo-designed substitute and is fully
+green here — **29 gates PASS, 0 BLOCKED**, database gate included, 61 DB suites
+passed, 1659 unit tests. Docker and PostgreSQL 17 are restorable inside the
+sandbox, so the database gate runs rather than reporting BLOCKED.
+
+## Fail-open verification — a probe that cannot answer has not passed (2026-10-23)
+
+Three verifiers in this repo shared the same defect class: a check that could not
+reach its target reported the target as healthy. Each was closed at the exit
+code, but the pattern recurs, so the rule is recorded here.
+
+**The pattern.** A classification function returns one of `ok` / `missing` /
+`drift` / `unknown`, and the verdict is computed from a subset that omits
+`unknown`. A probe whose key the endpoint refuses, that is rate-limited, or that
+times out then reports "nothing missing, nothing drifted" — a false-clean. The
+`unknown` bucket is not evidence of health; it is absence of evidence.
+
+**Instances closed:**
+
+| Verifier | Symptom | Fix |
+|---|---|---|
+| `verify_production_contract.py` | verdict read `missing + drift` only; an all-UNREACHABLE sweep printed `CONTRACT HOLDS` | unclassified blocks the verdict; `--allow-unreachable` is the recorded opt-out |
+| `verify_production_contract.py` (write) | wrote the report unconditionally, so a false-clean replaced real drift evidence | refuses to overwrite a real report when a minority of targets classified |
+| `verify_production_columns.py` | `ok=0, drift=0, unknown=all` read as "no drift" | refuses to write unless `--allow-inconclusive` |
+
+**Why the write guard matters as much as the verdict.** `verification_report.json`
+and `column_drift_report.json` are committed inputs to
+`plan_migration_convergence.py`. A false-clean written to disk does not just fail
+to detect a problem — it actively shrinks the convergence plan on the next run.
+Persisting a wrong answer is worse than printing one.
+
+**Rule.** When adding a verifier that classifies into a bucket set, the verdict
+must fail closed on every bucket that means "I could not tell", and any file that
+feeds the planner must refuse to be overwritten by an inconclusive run. An
+explicit opt-in flag is acceptable; a silent pass is not.
+
+**Test discipline.** Drive the real verdict and write-guard code paths, stubbing
+only the network probe. Then run the negative control: restore the old
+expression and confirm the tests fail. A test that passes both before and after
+the fix proves nothing. Both fixes here carry executed negative controls.
+
+## Convergence rehearsal must be derived from the current reports (2026-10-23)
+
+`rehearse_convergence_from_live.sh` builds its baseline from the committed drift
+reports rather than a hand-maintained list. This matters: PR #593 reported 8/23
+convergence migrations failing, but on the current candidate the same rehearsal
+passes 23/23 with all drift recovered. The difference is the baseline — a
+rehearsal that models a stale drift shape certifies a plan that is not the one
+that will be applied.
+
+Reconstructing the reports from the reviewed plan reproduces
+`column_drift_report.json` byte-identically, which is the evidence that the
+reconstruction is faithful and not a convenient fiction.
+
+**A fresh database needs the shim.** `tests/database/ci_shim.sql` must be applied
+before the chain, or 001 aborts on `gen_random_bytes`, `auth` schema and role
+grants. Those failures are bootstrap gaps, not migration defects; without the
+shim roughly 87/493 apply and the run is meaningless.
+
+## A guard that depends on the repo being broken is not a guard (2026-10-23)
+
+Two fixtures in `test_convergence_guards.sh` asserted that the committed
+convergence plan is rejected as stale (exit 11). They passed only because the
+committed plan *was* stale. Regenerating it — the fix — turned both green
+assertions into failures, because the validator now correctly returned 0 where
+the harness still expected 11.
+
+The guard suite reported `30 passed | 2 failed` and the effect was easy to
+misread as "the plan fix broke something". It was the opposite: the fixtures had
+never tested the rule, only the repository's incidental state.
+
+**Rule.** A negative fixture must construct the condition it asserts. If a test
+needs "a stale plan", build one — derive a valid plan and remove a required
+repair from the plan and its snapshot together, so the pair stays
+self-consistent and only the omission is under test. A fixture that points at
+the live artifact and expects it to be wrong is coupled to a bug: fixing the bug
+disarms the test, silently.
+
+**Generalisation.** This is the same failure as the fail-open verifier above,
+seen from the other side. There, a check that could not observe its target
+reported success. Here, a check that observed a known-bad target reported
+success, and stopped working when the target was fixed. Both leave a green gate
+that proves nothing.
+
+## Ordering preflight — "must pre-exist" is an assumption, not a check (2026-10-23)
+
+`check_convergence_order_dependencies.py` prints, for columns the reviewed set
+alters but does not create, `created outside the set — must pre-exist`. The
+script holds no database connection, so that line is an assumption. The rehearsal
+falsifies it for `teams.code` (created by `039_operations_backbone.sql`) and
+`staff.functional_role_id` (created by `027_functional_roles.sql`) — both
+referenced by a reviewed migration, both created only outside the set.
+
+Safe for the current apply set, which has 0 such columns (the 12 reported are
+whole-chain only). A real gap for the whole-chain path. Post-ads hardening: when
+a connection is available, verify against the target's `information_schema` and
+refuse rather than assume.
+
+## Avenize: production convergence and verification notes
+
+Learned during the pre-ads convergence work (Oct 2026). Read this before touching
+migrations or the convergence plan.
+
+### The contract verifies tables by name only
+
+`supabase/contract/production_contract.json` records table entries with **no
+`columns` key**. A fresh install therefore reports 1217/1217 "OK" while differing
+from production on 2005 columns. Use
+`scripts/verify_column_contract.py` for column-level checks; the name-level
+contract cannot detect this class of drift.
+
+Measured, fresh 494-migration build vs production: 1401 columns the chain
+declares that production lacks, 604 columns production has that the chain never
+declares. Worst offenders: `notification_preferences` (49),
+`business_branding` (39), `events` (32).
+
+### A fresh-install rehearsal does not certify an upgrade
+
+The reviewed 29-migration bounded apply set passes a fresh install and **aborts**
+against a production-shaped database, on the second file, with
+`column "code" of relation "teams" does not exist`. Always rehearse against a
+production-shaped restore, not just a clean build.
+
+Current result: 22 of 29 apply, 7 fail, reproduced identically twice.
+
+### The shadowed-column repair generator has a blind spot
+
+`shadowed_column_repair` keys on **duplicate** `CREATE TABLE IF NOT EXISTS`
+declarations. `teams` is declared exactly once
+(`039_operations_backbone.sql:48`), so the generator never flags it - even though
+production's `teams` came from an older definition and lacks `code`, `lead_id`,
+`description` and `updated_at`. A single `CREATE TABLE IF NOT EXISTS` against a
+pre-existing table is a silent no-op.
+
+### Verify schema-scoped claims carefully
+
+Two false positives I produced, both from checking the wrong scope:
+
+- `lifecycle_configuration` is a Supabase platform column on `storage.buckets`.
+  It is not a `public` object. A `table_schema = 'public'` query misses it and
+  reports a phantom gap.
+- Frontend scans must strip join syntax. `select('*, staff:staff(id, full_name)')`
+  is an embedded join, not a column list on the outer table. Compare against a
+  **post**-apply snapshot, not pre-apply production.
+
+### Known open defects
+
+- `staff.functional_role_id`: production `staff` does not have it; the frontend
+  selects it via `STAFF_DIRECTORY_COLUMNS` in `AuthContext.tsx`, `People.tsx` and
+  `StaffProfile.tsx`, on `main` too. Production models the relationship through
+  the `staff_functional_roles` and `functional_role_tools` join tables. Needs an
+  owner decision: add the column with a backfill, or read through the join.
+- `teams.{code,lead_id,description,updated_at}`: `Departments.tsx` writes `code`
+  and `description`; no migration adds `teams.code`. The failing migrations only
+  `GRANT` on it.
+
+### CI
+
+Workflows trigger only on push to `main`/`develop` or `pull_request` targeting
+`main`. A branch push runs **nothing**. To get CI evidence, open a PR into
+`main`. When Actions minutes are exhausted, jobs fail with an empty
+`runner_name`, an empty `runner_group_name`, zero steps and a 3-7 second
+duration - that is a runner-allocation failure, not a code failure.
+
+## Convergence and contract verification (2026-10-24)
+
+### Check the evidence's provenance before trusting its conclusion
+`supabase/contract/column_drift_report.json` records
+`_provenance: reconstructed from the committed convergence plan, NOT a live probe`
+and `probed: 16`. The convergence plan was validated against a file rebuilt from
+the plan itself. `verification_report.json` is the same shape of problem:
+`missing: 0` beside `unknown: 556`.
+
+Before treating a report as evidence, read how it was produced. A check that
+derives its expected values from the thing it is checking proves nothing. Prefer
+measurement over reconstruction.
+
+### `CREATE TABLE IF NOT EXISTS` is the main source of column drift here
+Tables that predate the migration declaring their full shape get a silent no-op,
+so later columns are never added. Confirmed instances: `teams` (7 live columns vs
+11 declared in `039_operations_backbone.sql`), `announcements` (8 vs 14),
+`comments`, `activity_timeline`, `leave_requests`, `cost_centers` and more.
+93 frontend column references are absent from production as a result; 90 of them
+are declared in the chain.
+
+### Distinguish "declared in the chain" from "declared nowhere"
+When a column is missing from production, the first question is whether any
+migration declares it. If yes, it is a convergence gap and additive
+`ADD COLUMN IF NOT EXISTS` fixes it. If no migration declares it, either the
+chain is incomplete or the frontend is wrong, and that needs an owner decision,
+not a guess. `scripts/audit_frontend_contract.py` reports both and splits them.
+
+### Audit the frontend contract, not just the migration runner
+A migration can apply cleanly and still leave the application broken, because the
+apply set does not reference the columns the frontend needs at runtime. Two
+separate checks: does the apply set run, and does the frontend's column contract
+hold. Run `scripts/audit_frontend_contract.py` against a production column
+inventory; it exits 1 on any gap, so it can gate CI.
+
+### Verify environment-specific failures against live production before calling them defects
+`vault.secrets` and `storage.buckets.lifecycle_configuration` exist in production
+but not in the schema-only restore, so migrations referencing them abort in
+rehearsal and will apply in production. Assuming the opposite direction produced
+an earlier false positive. Check the live database read-only
+(`SET default_transaction_read_only = on`) before attributing a failure.
+
+### Test a restore's fidelity before drawing conclusions from it
+`docker cp` of the dump silently failed once, producing a database that looked
+right and was not. Verify the table count (545) after every restore.
+
+### Scope scans to the right depth
+A name-level function scan missed signature drift: production's 7-argument
+`record_audit` takes `p_entity_id text` where the chain defines `uuid`. Re-scan
+at signature level with `to_regprocedure` when a closure REVOKEs a specific
+signature.
+
+### Regex over a shared codebase needs exclusions, or it reports fiction
+The first pass flagged `staff.description` in `People.tsx`, but the statement
+selects `functional_roles.description`, and it flagged `user_agent` from
+`LeadCapture.tsx`, which writes `metadata: { user_agent: ... }`. Resolve embedded
+relations, aliases and nested literals. A false positive in a gap report is as
+damaging as a missed one.
+
+### The MSW lesson from the earlier branch convergence
+A test that passes alone and fails in the full suite can be a shared-state or
+test-isolation defect. Fix the cause, do not raise the timeout or relax the
+assertion, and keep a negative control that fails before the fix.

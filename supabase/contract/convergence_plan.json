@@ -449,12 +449,17 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql"
   ],
   "reviewed_apply_set": [
+    "20261024000000_convergence_prerequisites.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
+    "20260914192000_harden_insert_system_fields_v1.sql",
+    "20260921100000_pg_cron_platform_health_check.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
     "20261008200500_shadowed_column_repair.sql",
+    "20261008213000_observer_exception_scan_schedule.sql",
     "20261010100000_email_events_processing_claim.sql",
     "20261016120000_convergence_residual_column_repair.sql",
+    "20261020183000_harden_goods_receipt_integrity.sql",
     "20261020190000_atomic_goods_receipt_rpc.sql",
     "20261020213000_atomic_purchase_order_save.sql",
     "20261021001500_paystack_atomic_settlement.sql",
@@ -525,7 +530,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 32,
+    "reviewed_apply_migrations": 37,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [

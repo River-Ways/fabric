@@ -179,8 +179,11 @@ GRANT EXECUTE ON FUNCTION verify_webhook_dispatch_secret(text) TO service_role;
 -- ---------------------------------------------------------------------------
 REVOKE ALL ON FUNCTION accept_invite(text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION accept_invite(text,text) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION accept_invite(text,uuid,text,text,text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION accept_invite(text,uuid,text,text,text) TO authenticated, service_role;
+-- The 5-arg accept_invite(text,uuid,text,text,text) was referenced here but is
+-- defined nowhere in the chain and does not exist in production. Production and
+-- the frontend both use the 2-arg form above (AuthCallback.tsx and Join.tsx call
+-- it with p_token and p_staff_name). The reference made this closure abort on an
+-- unguarded REVOKE, so the whole authorization closure never applied.
 REVOKE ALL ON FUNCTION create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid,uuid) FROM PUBLIC, anon;
@@ -193,8 +196,26 @@ REVOKE ALL ON FUNCTION objective_progress(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION objective_progress(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb) TO authenticated, service_role;
+-- The 7-arg record_audit's 5th parameter is `uuid` in the chain
+-- (038_critical_infrastructure.sql, zz_rpc_tenant_guards_closure.sql) but `text`
+-- in production. Naming either literal aborts the closure on the environment
+-- where it does not match, so resolve whichever signature exists and revoke on
+-- that. Both must end up non-executable by PUBLIC and anon.
+DO $record_audit_grants$
+DECLARE v_sig text;
+BEGIN
+  SELECT p.oid::regprocedure::text INTO v_sig
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.proname = 'record_audit'
+     AND p.pronargs = 7;
+  IF v_sig IS NULL THEN
+    RAISE EXCEPTION 'no 7-argument record_audit found';
+  END IF;
+  EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', v_sig);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_sig);
+END
+$record_audit_grants$;
 REVOKE ALL ON FUNCTION run_business_health_audit(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION run_business_health_audit(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION run_system_health_audit(uuid) FROM PUBLIC, anon;
@@ -536,9 +557,6 @@ BEGIN
     IF has_function_privilege('anon', 'accept_invite(text,text)', 'EXECUTE') THEN
       v_bad := v_bad || 'accept_invite(text,text) executable by ' || 'anon';
     END IF;
-    IF has_function_privilege('anon', 'accept_invite(text,uuid,text,text,text)', 'EXECUTE') THEN
-      v_bad := v_bad || 'accept_invite(text,uuid,text,text,text) executable by ' || 'anon';
-    END IF;
     IF has_function_privilege('anon', 'create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid)', 'EXECUTE') THEN
       v_bad := v_bad || 'create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid) executable by ' || 'anon';
     END IF;
@@ -557,8 +575,11 @@ BEGIN
     IF has_function_privilege('anon', 'record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb)', 'EXECUTE') THEN
       v_bad := v_bad || 'record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) executable by ' || 'anon';
     END IF;
-    IF has_function_privilege('anon', 'record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)', 'EXECUTE') THEN
-      v_bad := v_bad || 'record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb) executable by ' || 'anon';
+    IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname='public' AND p.proname='record_audit' AND p.pronargs=7
+                  AND (has_function_privilege('anon', p.oid, 'EXECUTE')
+                       OR has_function_privilege('authenticated', p.oid, 'EXECUTE') IS FALSE)) THEN
+      v_bad := v_bad || 'the 7-argument record_audit is not correctly granted';
     END IF;
     IF has_function_privilege('anon', 'run_business_health_audit(uuid)', 'EXECUTE') THEN
       v_bad := v_bad || 'run_business_health_audit(uuid) executable by ' || 'anon';
