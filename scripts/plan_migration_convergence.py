@@ -45,7 +45,7 @@ DESTRUCTIVE = re.compile(
 # different shape, this is a SILENT NO-OP — it never adds the missing columns.
 CT_INE = re.compile(r"create\s+table\s+if\s+not\s+exists\s+(?:public\.)?(\w+)", re.IGNORECASE)
 
-RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2}
+RANK = {"SAFE": 0, "NEEDS_REVIEW": 1, "TARGETED_REPAIR_REQUIRED": 2, "CODE_FIX_REQUIRED": 3}
 
 
 def load(path: Path) -> dict:
@@ -93,6 +93,20 @@ def classify_migration(name: str) -> dict:
     }
 
 
+def display_path(path: Path) -> str:
+    """Repo-relative when possible, absolute otherwise.
+
+    CONV_VERIFY / CONV_COLDRIFT are documented as overridable, and the
+    verifiers' --json flag can write anywhere. `path.relative_to(ROOT)` raises
+    ValueError for a report outside the tree, which turned a legitimate
+    out-of-tree report into an opaque crash instead of a plan.
+    """
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def build_plan() -> dict:
     verify = load(VERIFY) if VERIFY.exists() else {}
     coldrift = load(COLDRIFT) if COLDRIFT.exists() else {}
@@ -125,20 +139,53 @@ def build_plan() -> dict:
 
     # Column drift: a reading of the same fact as the function-list probe.
     # Collapse to one plan item per table.
+    #
+    # The verifier classifies every drifted column as either
+    #   DEPLOYMENT_DRIFT — a committed migration defines the column, so applying
+    #                      it (or a targeted ALTER) converges the database; or
+    #   SCHEMA_DEFECT    — no migration ever defines the column, so this is a
+    #                      frontend/contract bug that NO migration can repair.
+    # `defined_in` is null in the SCHEMA_DEFECT case. Feeding that null into the
+    # migration classifier crashed the whole planner with
+    # `TypeError: unsupported operand type(s) for /: 'PosixPath' and 'NoneType'`
+    # (and a naive `or ""` guard would instead silently DROP the most serious
+    # finding). Both classes are kept and reported separately.
     by_table: dict[str, dict] = {}
+    schema_defects: list[dict] = []
     for c in coldrift.get("column_drift", []):
         t = c["table"]
+        src = c.get("defined_in")
+        if not src:
+            # No migration defines this column — a code defect, not a
+            # convergence item. Recorded so it is never silently lost.
+            schema_defects.append({
+                "kind": "column",
+                "name": f"{t}.{c['column']}",
+                "issue": "SCHEMA_DEFECT",
+                "table": t,
+                "column": c["column"],
+                "defined_in": None,
+                "replay_safety": "CODE_FIX_REQUIRED",
+                "reasons": [
+                    "no migration defines this column; the frontend references "
+                    "it but the canonical schema does not have it. A migration "
+                    "cannot repair this — fix the frontend reference or add the "
+                    "column to the canonical schema."
+                ],
+            })
+            continue
         entry = by_table.setdefault(t, {
             "kind": "table",
             "name": t,
             "issue": "COLUMN_DRIFT",
-            "defined_in": c["defined_in"],
+            "defined_in": src,
             "columns": [],
             "security_sensitive": False,
             "sources": set(),
         })
         entry["columns"].append(c["column"])
-        entry["sources"].add(c["defined_in"])
+        entry["sources"].add(src)
+    items.extend(schema_defects)
     for t, entry in sorted(by_table.items()):
         # A column fix is NOT a migration replay when the defining migration
         # declares the table with IF NOT EXISTS — that would be a no-op. It is
@@ -164,9 +211,12 @@ def build_plan() -> dict:
     # Bounded dependency-ordered apply set: the defining migrations that are
     # genuinely replayable, in filename (dependency) order. Items needing a
     # targeted repair are excluded — a repair migration is authored instead.
+    # SCHEMA_DEFECT items are excluded too: no migration can fix them.
     replayable: set[str] = set()
     repair_tables: list[str] = []
     for it in items:
+        if it["issue"] == "SCHEMA_DEFECT":
+            continue
         if it["replay_safety"] == "TARGETED_REPAIR_REQUIRED":
             repair_tables.append(it["name"])
             continue
@@ -208,14 +258,15 @@ def build_plan() -> dict:
 
     plan = {
         "generated_from": {
-            "verification_report": str(VERIFY.relative_to(ROOT)),
-            "column_drift_report": str(COLDRIFT.relative_to(ROOT)),
+            "verification_report": display_path(VERIFY),
+            "column_drift_report": display_path(COLDRIFT),
         },
         "summary": {
             "items": len(items),
             "missing_objects": sum(1 for i in items if i["issue"] == "MISSING_OBJECT"),
             "signature_drift": sum(1 for i in items if i["issue"] == "SIGNATURE_DRIFT"),
             "column_drift_tables": sum(1 for i in items if i["issue"] == "COLUMN_DRIFT"),
+            "schema_defects": sum(1 for i in items if i["issue"] == "SCHEMA_DEFECT"),
             "bounded_replay_migrations": len(replayable),
             "repair_migrations": len(repair_migrations),
             "closure_migrations": len(closure_migrations),
@@ -281,14 +332,20 @@ def main() -> int:
     print("=" * 78)
     print(f"  items: {s['items']}  "
           f"(missing={s['missing_objects']} drift={s['signature_drift']} "
-          f"column_tables={s['column_drift_tables']})")
+          f"column_tables={s['column_drift_tables']} "
+          f"schema_defects={s['schema_defects']})")
     print(f"  bounded replay migrations: {s['bounded_replay_migrations']}")
     print()
 
     print(f"{'ISSUE':<16}{'OBJECT':<34}{'SAFETY':<26}DEFINED IN")
     for it in plan["items"]:
-        src = it["defined_in"]
-        src_s = src if isinstance(src, str) else ",".join(src)
+        src = it.get("defined_in")
+        if isinstance(src, str):
+            src_s = src
+        elif src:
+            src_s = ",".join(src)
+        else:
+            src_s = "(no migration defines it)"
         print(f"{it['issue']:<16}{it['name']:<34}{it['replay_safety']:<26}{src_s[:40]}")
         for r in it.get("reasons", []):
             print(f"{'':<16}  - {r[:110]}")
@@ -308,7 +365,7 @@ def main() -> int:
         for t in plan["targeted_repair_tables"]:
             print(f"  {t}")
     print()
-    print(f"written: {OUT.relative_to(ROOT)}")
+    print(f"written: {display_path(OUT)}")
     return 0
 
 

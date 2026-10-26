@@ -9959,7 +9959,7 @@
     {
       "kind": "function",
       "name": "run_business_health_audit",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_app_rpc_contract_and_anon_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10091,7 +10091,7 @@
     {
       "kind": "function",
       "name": "run_system_health_audit",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_app_rpc_contract_and_anon_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
