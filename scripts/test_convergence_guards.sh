@@ -512,6 +512,91 @@ out=$(python3 tests/test_auth_audit_convergence_guard.py 2>&1); rc=$?
 expect_code "secure anonymous audit writer closure" 0 "$rc"
 if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
 
+# -- final-state authorization (Task 7) -------------------------------------
+# The tenant closure asserts its invariant at ITS OWN position. A migration that
+# runs later and grants EXECUTE moves the database past the assertion without
+# re-checking it (measured: function_privilege_closure sits at position 28 of
+# the reviewed set, after the closure at 24). This evaluates the same invariant
+# against the final state, and carries its own negative control (it re-runs the
+# evaluation with one membership predicate removed and must report an offender).
+out=$(python3 scripts/check_final_authorization_state.py 2>&1); rc=$?
+expect_code "final-state authorization: no later grant reopens a guarded RPC" 0 "$rc"
+[ "$rc" -eq 0 ] || printf '%s\n' "$out"
+case "$out" in
+  *"negative control"*|*"self-test: predicate removal detected"*)
+    ok "final-state authorization check carries a discriminating negative control" ;;
+  *) bad "final-state authorization check did not report its self-test: $out" ;;
+esac
+
+# -- frontend contract repair (Task 6) -------------------------------------
+# 90 of the 93 frontend column references are declared in the chain but were
+# never applied (CREATE TABLE IF NOT EXISTS no-op). The repair must be derived
+# from those declarations, not hand-written, or it drifts the way the
+# hand-maintained SECURITY_REPAIR_MIGRATIONS list did.
+out=$(python3 scripts/generate_frontend_contract_repair.py --check 2>&1); rc=$?
+expect_code "frontend contract repair is reproducible from the chain" 0 "$rc"
+[ "$rc" -eq 0 ] || printf '%s\n' "$out"
+
+# Coverage: every measured gap is either repaired here or an allowlisted owner
+# decision. A gap that is neither must fail the run, not disappear silently.
+out=$(python3 scripts/generate_frontend_contract_repair.py --report 2>&1); rc=$?
+expect_code "frontend gap report builds without refusing" 0 "$rc"
+case "$out" in
+  *'"gaps_total": 93'*'"repaired": 90'*'"undeclared_excluded": ['*)
+    ok "every frontend gap is repaired or an allowlisted owner decision (90+3=93)" ;;
+  *) bad "frontend gap coverage drifted: $out" ;;
+esac
+
+# The repair must be IN the reviewed apply set — a repair that exists but is not
+# applied is exactly the CL-58 defect shape.
+out=$(python3 -c "
+import json
+plan = json.load(open('supabase/contract/convergence_plan.json'))
+appr = json.load(open('supabase/contract/convergence_plan.approved.json'))
+assert '20261025000000_frontend_contract_column_repair.sql' in plan['reviewed_apply_set']
+assert '20261025000000_frontend_contract_column_repair.sql' in appr['reviewed_apply_set']
+print('in-set')
+" 2>&1); rc=$?
+expect_code "frontend contract repair is registered in plan and approved set" 0 "$rc"
+
+# Negative control: an undeclared gap that is NOT in the allowlist must be
+# refused. Without this, the generator could drop any gap and still exit 0.
+mkdir -p "$TMP/fgaps"
+printf '{"no_such_table.no_such_column": {"write": ["src/probe.tsx"]}}' > "$TMP/fgaps/gaps.json"
+FRONTEND_GAPS="$TMP/fgaps/gaps.json" FRONTEND_REPAIR_OUT="$TMP/fgaps/repair.sql" \
+  FRONTEND_REPAIR_REPORT="$TMP/fgaps/report.json" \
+  python3 scripts/generate_frontend_contract_repair.py --report >/dev/null 2>"$TMP/fgaps/err.txt"
+rc=$?
+if [ "$rc" -ne 0 ] && grep -q "no_such_table.no_such_column" "$TMP/fgaps/err.txt"; then
+  ok "generator refuses an undeclared gap that is not an allowlisted decision"
+else
+  bad "generator accepted an undeclared gap (rc=$rc): $(cat "$TMP/fgaps/err.txt")"
+fi
+
+# And a hand-edited repair must fail --check: the committed file has to equal a
+# fresh derivation from the chain.
+# Extend the fixture with a gap that IS declared in the chain, derive the
+# migration from it, then hand-edit the result: --check must reject it.
+python3 - "$TMP/fgaps" <<'PYEOF' > /dev/null 2>&1 || true
+import json, pathlib, sys
+p = pathlib.Path(sys.argv[1]) / 'gaps.json'
+d = json.loads(p.read_text()); d['comments.entity_id'] = {'write': ['src/CommentsAndTimeline.tsx']}
+p.write_text(json.dumps(d))
+PYEOF
+FRONTEND_GAPS="$TMP/fgaps/gaps.json" FRONTEND_REPAIR_OUT="$TMP/fgaps/handwritten.sql" \
+  FRONTEND_REPAIR_REPORT="$TMP/fgaps/report.json" \
+  python3 scripts/generate_frontend_contract_repair.py >/dev/null 2>&1
+printf 'ALTER TABLE public.x ADD COLUMN IF NOT EXISTS hand_edit TEXT;
+' >> "$TMP/fgaps/handwritten.sql"
+FRONTEND_GAPS="$TMP/fgaps/gaps.json" FRONTEND_REPAIR_OUT="$TMP/fgaps/handwritten.sql" \
+  python3 scripts/generate_frontend_contract_repair.py --check >/dev/null 2>&1
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  ok "--check rejects a hand-edited repair migration"
+else
+  bad "--check accepted a hand-edited repair migration"
+fi
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

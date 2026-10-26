@@ -38,6 +38,7 @@
     "20261021003500_paddle_atomic_settlement.sql": "c5400b998aa8b91bc3735ce5596c92a92180cfbfe10eef76b109d48925330886",
     "20261022090000_account_deletion_scheduler_auth_repair.sql": "9bcf264cb4beca1158c8d7178ca985affd73148ef13d3aeccb590f3aad703977",
     "20261024000000_convergence_prerequisites.sql": "d01f95e6f42beccb2975a62a5ae6b806be4aa7bab718e596591876f7ac09f3a3",
+    "20261025000000_frontend_contract_column_repair.sql": "58878433af5c512e041918f72959b8df96c5154f5791fca949638b25effef41f",
     "zzzaaa_demand_capture.sql": "cec133caa553fb329d459cb1fbf9eec4160df509a463cdeb74eb7a17dd3d783e",
     "zzzb_security_audit_log_bootstrap.sql": "bb27a664ae1de708421f8b83d0c6bc8b74c3e3e10eab00bcaa18f6185739fb1a",
     "zzzc_my_security_events.sql": "a6d1378a79dc128ecad114e58d3ac98e6e80dc7fa0739ab9c755c1193c734eaf",
@@ -84,6 +85,7 @@
     "20261021001500_paystack_atomic_settlement.sql",
     "20261021003500_paddle_atomic_settlement.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    "20261025000000_frontend_contract_column_repair.sql",
     "zzzaaa_demand_capture.sql",
     "zzzb_security_audit_log_bootstrap.sql",
     "zzzc_my_security_events.sql",
@@ -151,7 +153,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 37,
+    "reviewed_apply_migrations": 38,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [

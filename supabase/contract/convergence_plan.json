@@ -465,6 +465,7 @@
     "20261021001500_paystack_atomic_settlement.sql",
     "20261021003500_paddle_atomic_settlement.sql",
     "20261022090000_account_deletion_scheduler_auth_repair.sql",
+    "20261025000000_frontend_contract_column_repair.sql",
     "zzzaaa_demand_capture.sql",
     "zzzb_security_audit_log_bootstrap.sql",
     "zzzc_my_security_events.sql",
@@ -530,7 +531,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 37,
+    "reviewed_apply_migrations": 38,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
