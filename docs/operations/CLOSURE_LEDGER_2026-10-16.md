@@ -2689,3 +2689,154 @@ is now index **31**, i.e. **after** the injector at index **19**.
 NOT DEPLOYED** - production writes prohibited under the active freeze. The 42
 CL-53 objects remain `owner_decision: PENDING`; advertising **NO-GO**.
 
+Engineering closure this cycle: **CL-19 … CL-23 = TESTED**, not INTEGRATED and
+not PRODUCTION-VERIFIED. Production verification remains outstanding (CL-12,
+CL-17), CI execution is OWNER-BLOCKED (CL-13), and the **paid-ads gate stays
+NO-GO**. A green local check is not a production check — that distinction is
+what this cycle preserved.
+
+---
+
+## Cycle 2026-10-26 — integration & CI recovery (work order priorities 1–5)
+
+Operating constraints honoured: **no push, no merge, no branch rewrite, no billing
+change, no runner-label/registration edit, no branch-protection or required-check
+change, no production contact.** One read-only credential probe was made and its
+result recorded; the rest of the cycle was local work that could safely proceed.
+
+### Priority 1 — GitHub read access: BLOCKED (external dependency, one probe)
+
+| Route | Result |
+|---|---|
+| `env \| grep -iE '^(GITHUB\|GH)_'` | 0 matches — no token in the environment |
+| `gh auth status` | *not logged into any GitHub host* |
+| `GET /repos/akinsify00511-cpu/fabric` | 403 rate-limit exceeded (unauthenticated, shared egress IP) |
+| `GET .../pulls?state=open` | 403 same |
+| `GET .../actions/runners` | 403 same |
+
+Consequence: **runner inventory, online status, labels, required-check
+configuration and the heads of #617/#619/#620–#625 remain unreadable from this
+environment.** No runner label, registration, billing or permission was changed.
+When a credential exists, one call closes the runner half:
+
+```bash
+gh api repos/akinsify00511-cpu/fabric/actions/runners \
+  --jq '.runners[] | "\(.name) status=\(.status) labels=[\([.labels[].name]\|join(","))]"'
+```
+
+Repo-side half remains verified: `free-self-hosted-certification.yml` requires
+`runs-on: [self-hosted, Windows, X64, avenize-free]` and asserts `RUNNER_OS =
+Windows`; `GITHUB_ACTIONS_ZERO_COST_RECOVERY.md` step 5 requires `avenize-free`
+in addition to GitHub's three defaults.
+
+### Priority 2 — candidate inventory (what `64f2014a` contains)
+
+Ancestry re-verified this cycle against a fresh authenticated `fetch` of `main`:
+base **`19ab766c`**, HEAD **`64f2014a`**, **6 commits ahead, 0 behind**,
+fast-forwardable, working tree clean (porcelain 0) before this cycle's edit.
+`git diff --stat origin/main..HEAD` = **16 files, none in `src/` or `tests/`**.
+
+| # | SHA | Area | Files | Release blocker addressed |
+|---|-----|------|-------|---------------------------|
+| 1 | `5fc24978` | deps + governance severity | `package.json`, `package-lock.json`, `avenize_governance.py`, `checks.py`, new `test_governance_engine.py` | CL-19 (critical `dompurify` advisory) + CL-20 (severity mis-attribution) |
+| 2 | `3e385056` | build gate | `verify-dependency-integrity.mjs` | CL-21 (gate scanned gitignored `.artifacts/`) |
+| 3 | `1f534b0a` | convergence safety | `convergence_storage_deps.py` (new), planner/approver/validator/apply, guard suite, both plan JSONs | CL-22 (approved set missing `security_audit_log` bootstrap) + CL-23 (guards wired into CI) |
+| 4 | `5a914f47` | ledger | `CLOSURE_LEDGER_2026-10-16.md` | record only |
+| 5 | `084413ea` | CI wiring | `.github/workflows/schema-drift.yml` (+22) | CL-23 |
+| 6 | `64f2014a` | ledger | `CLOSURE_LEDGER_2026-10-16.md` | record only |
+
+**Comparison against live PR heads: not performed — blocked by Priority 1.**
+Duplicate/overlap analysis against #617/#619/#620–#625 is therefore *unknown*,
+not "clean". Integration target, rebase-vs-merge decision and push remain
+undecided until heads are readable. No push was made.
+
+### Priority 3 — test-infrastructure sensitivity: ROOT-CAUSED AND FIXED (local)
+
+**Call path traced:** `askGovernance()` → `loadContext()` (always, before any
+routing) → five `governanceControl` readers → `guard()` → `isRiverwaysAdmin()` →
+`supabase.rpc('is_riverways_admin')`. With no `VITE_SUPABASE_URL` the client is
+built against `https://placeholder.supabase.co`, and `.env` is absent here.
+
+**Measured (not inferred):**
+
+- `placeholder.supabase.co` → **NXDOMAIN**; each of the 5 guard calls costs
+  **87–107 ms** of DNS-failure latency; **5 real HTTPS requests per question**
+  (15 for the 3 questions in the old test file).
+- The network carries **zero information**: the guard always fails, so the feeds
+  are empty either way — only the wall-clock changes. Under egress stall the same
+  file measured **28,039 ms / 5,059 ms** last cycle, above vitest's 5,000 ms
+  default `testTimeout` → intermittent failure.
+
+**Should these tests hit the network? No.** The contract under test is routing,
+not the RPC/RLS path.
+
+**Fix (test-only, `src/` untouched):** `tests/frontend/lib/governanceAssistant.test.ts`
+now mocks the five feed readers (keeping `sortedIncidents` and the ladder real)
+and asserts against fixtures, so the answer text is derived from data and a
+routing or rendering regression changes it. The default 5,000 ms timeout was
+**left unchanged** — no global timeout increase.
+
+**Evidence:**
+
+| Scenario | Result |
+|---|---|
+| New test, default config | **5/5 pass, 2 s, 0 network calls** (fetch counter = 0) |
+| Old test (`64f2014a`) + 6 s simulated egress stall | **2/2 FAIL, 15 fetches, exit 1** |
+| New test + the same 6 s stall | **5/5 PASS, 0 fetches, exit 0** |
+| New test on **base `19ab766c`** | **5/5 pass, 2 s** |
+| Negative control A (src route id `incidents.top` → `incidents.wrong`), candidate | 1 failed → catches wrong routing |
+| Negative control B (route answers a hard-coded string instead of the loaded context), candidate | 1 failed → catches fabricated answers |
+| Negative control A on **base** | 1 failed → bites at base too |
+
+Negative controls A and B fail **with the network mocked out**, which is the
+point: the suite now detects *wrong governance behaviour*, not merely stalls.
+The real RPC/RLS path stays covered by `tests/database/` (postgres) and the
+operational e2e suites; no integration coverage was removed or replaced.
+
+### Verification executed this cycle (exact)
+
+| Check | Exit | Result | Duration |
+|---|---|---|---|
+| `npm ci` | 0 | lockfile install (node_modules absent after workspace restore) | 17 s |
+| `npm run typecheck` (`tsc -b --force`) | 0 | 0 errors | 6 s |
+| `npm run test:unit` (run 1) | 0 | **1375 passed / 1375**, 147 files, **0 skipped** | 164 s |
+| `npm run test:unit` (run 2, stability) | 0 | **1375 passed / 1375**, 147 files, **0 skipped** | 161 s |
+| `npm run build` (security:all → dep integrity → tsc → vite → normalize) | 0 | `Dependency integrity OK: 40 declared packages` | 10 s |
+| `npm run avenize:governance:test` | 0 | all assertions hold | <1 s |
+
+1375 = 1372 from the 2026-10-25 cycle **+ 3 tests** added in the rewritten
+governance-assistant file (2 → 5). Not re-run this cycle (unchanged by a
+test-only edit; results stand from 2026-10-25): convergence guards 29/0,
+`test_governance_engine.py` 14/14, migration rehearsal 14/14 + negative control,
+npm audit 0 advisories, `check_schema_drift`, design-constitution.
+
+### Priority 5 — blocker ledger by category
+
+| Category | ID | Evidence now | Risk | Owner | Next action | Closure condition |
+|---|---|---|---|---|---|---|
+| **Security & authorization** | CL-19 (P0) | `npm audit --omit=dev` = 0 advisories after `dompurify ^3.4.17`; negative control fails 4 assertions on the old pin | critical XSS advisory in the shipped surface | done (engineering) | integrate `5fc24978` | merged + live bundle resolves 3.4.17 |
+| Security & authorization | SEC-TENANT-02 / NTF-01 (P0, previously closed) | migrations + `tests/database/33` & `38/39`, negative controls documented in the gap ledgers | regression if a later migration re-disables RLS or re-widens the notification policy | engineering | keep the RLS/tenant suites in the required check set | suites run green in **real CI** |
+| Security & authorization | LC-01 (P1, **owner decision open**) | `zzzz…live_chat_read_closure.sql` + `tests/database/29` pass; scope question unanswered | either over-broad read (assigned conversation visible to all members) or over-tight (dispatch can't see) | **owner** | decide: read = `assigned_to` + dispatch roles, or business-membership | decision recorded and the matching policy + test committed |
+| **Production schema & recovery** | CL-12 (P1, BLOCKED) | 14-migration approved set, storage-dependency pre-flight (exit 6/11), rehearsal 14/14 + negative control | 8 objects / 16 columns outstanding in prod; `save_meeting_decision` overload ambiguity | **owner** | provide `SUPABASE_DB_URL`; backup → plan → `apply_convergence_plan.sh` | live `probe_convergence_state.py` reports 0 drift |
+| Production schema & recovery | PITR / data-recovery path (**unproven**) | `AVENIZE_DISASTER_RECOVERY.md` declares Supabase managed PITR and a repoint restore procedure; **no restore test has ever been executed** | RPO/RTO are assertions, not measurements — an unrecoverable-restore surprise at the worst time | **owner** | run one PITR-to-new-project restore drill in a non-production target and record elapsed time + row counts | dated restore-test record with observed RPO/RTO |
+| **Authenticated E2E customer journeys** | PR #628 (authenticated browser testing) | **not inspectable from this environment** — no credential (Priority 1); existence, head and results unverified | unknown whether the authenticated journey evidence exists or passed | **owner / CI** | provide read access or paste the run URL; then execute the journey | recorded browser run: sign-in → role journey → assertion pass, on the deployed origin |
+| Authenticated E2E journeys | Paystack + email delivery | `ADS_GATE_RECONCILIATION` gates: notification email merged, delivery **unproven**; entitlements **unproven** | a launch that cannot prove it can charge or notify | **owner** | one real test payment + one real delivered email | provider receipts + ledger/idempotency evidence |
+| **CI & release governance** | CL-13 (P1, BLOCKED) | runner allocation unevidenced; `runner_id=0`, `steps=0`, 0-step jobs; API 403 this cycle | no CI evidence can be produced; a green badge cannot be earned | **owner** | any of: raise Actions spending limit (paid — owner decision), register/start the documented Windows self-hosted runner, or wait for the allowance reset | a real workflow run with `runner_id > 0` and `steps > 0` on the candidate |
+| CI & release governance | CL-24 (candidate ↔ PR reconciliation) | ancestry proven (base `19ab766c`, +6, 0 behind); **PR heads unreadable** | duplicate/conflicting changes vs #617/#619/#620–#625 unknown → unsafe to integrate blind | **owner** | grant `repo`-read credential (or reconcile from the GitHub UI) | commit-by-commit diff vs each live head, then a chosen integration method |
+| **Core product functionality** | CL-20/21/22/23 (this cycle's 6 commits) | governance engine 14/14, dep gate exit 0 with negative control, guards 29/0, rehearsal 14/14 | severity, build gate, convergence safety — all *local* evidence | engineering | integrate, then re-run in CI | green CI on the integration candidate |
+| Core product functionality | Test determinism (CL-25) | this section: 0 fetches, 5/5, both branches, 2 negative controls | a unit suite hostage to DNS/egress can hide real regressions behind timeouts | engineering | integrate the test-only commit | suite green in CI twice consecutively |
+| **Deployment & production verification** | CL-11/15/17 | public surface live and hash-matched; **export boundary PARTIAL** in production (scoped-export route consults no `can_export_*` RPC; gate is the unapplied `data_exports` INSERT policy) | P2, membership-scoped availability defect — not a confirmed cross-tenant leak, not dismissible | **owner** | apply the closure migration live, then re-probe the export routes | live export probe returns the expected allow/deny per role |
+| Deployment & production verification | Cloudflare release provenance | no `CLOUDFLARE_API_TOKEN`; Worker version not determinable | cannot name the commit that serves production | **owner** | provide read token or read the dashboard version | Worker version ↔ commit mapping recorded |
+| **Unresolved owner decisions** | Ads gate | this ledger + `ADS_GATE_RECONCILIATION_2026-10-14.md` verdicts | spending on acquisition before journeys/provenance are proven | **owner** | close CL-12, CL-13, CL-24, PR #628, PITR drill, export re-probe | each closure condition above met with live evidence |
+| Unresolved owner decisions | Actions billing | CL-13 options (paid minutes vs self-hosted runner vs wait) | unblocking CI may require money — explicitly **not** my call | **owner** | choose one of the three | allocation observed |
+
+### This cycle's status
+
+- Priority 1: **BLOCKED** (external — credential), recorded, not retried.
+- Priority 2: **inventory complete, comparison blocked** — no push.
+- Priority 3: **FIXED-LOCALLY → TESTED** (test-only change, awaiting integration).
+- Priority 4: no CI execution possible; nothing weakened to obtain green.
+- Priority 5: ledger above, seven categories, with owner/closure conditions.
+
+**Advertising gate: NO-GO** (unchanged). Production untouched, billing untouched,
+branch protection and required checks untouched.
