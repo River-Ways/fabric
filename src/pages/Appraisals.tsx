@@ -50,6 +50,8 @@ export default function AppraisalsPage() {
   const [editingReview, setEditingReview] = useState<PerformanceReview | null>(null)
   const [expandedReview, setExpandedReview] = useState<string | null>(null)
   const [savingReview, setSavingReview] = useState(false)
+  const [staffLoading, setStaffLoading] = useState(true)
+  const [staffLoadError, setStaffLoadError] = useState<string | null>(null)
 
   const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
 
@@ -120,18 +122,29 @@ export default function AppraisalsPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setAllStaff([])
+      setStaffLoading(false)
+      return
+    }
 
+    setStaffLoading(true)
+    setStaffLoadError(null)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', staff.business_id)
         .order('full_name')
 
-      if (data) setAllStaff(data)
+      if (error) throw error
+      setAllStaff(data || [])
     } catch (error) {
       console.error('Error fetching staff:', error)
+      setAllStaff([])
+      setStaffLoadError('Employees could not be loaded. Refresh the page or ask your administrator for help.')
+    } finally {
+      setStaffLoading(false)
     }
   }
 
@@ -568,6 +581,13 @@ export default function AppraisalsPage() {
                       <option key={s.id} value={s.id}>{s.full_name}</option>
                     ))}
                   </select>
+                  {staffLoading ? (
+                    <p className="mt-1 text-xs text-[var(--av-text-muted)]" role="status">Loading employees…</p>
+                  ) : staffLoadError ? (
+                    <p className="mt-1 text-xs text-[var(--av-danger)]" role="alert">{staffLoadError}</p>
+                  ) : allStaff.length === 0 ? (
+                    <p className="mt-1 text-xs text-[var(--av-danger)]" role="alert">No employees are available to select. This review cannot be created until the employee list loads.</p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Review Period</label>
@@ -679,7 +699,7 @@ export default function AppraisalsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={savingReview}
+                  disabled={savingReview || staffLoading || allStaff.length === 0}
                   className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {savingReview ? 'Saving…' : editingReview ? 'Save Changes' : 'Create Review'}
