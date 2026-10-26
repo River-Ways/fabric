@@ -1,7 +1,7 @@
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
-import { AvenizeIcon } from '../components/ui/avenize-icon'
+import { AvenizeIcon, type AvenizeIconName } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -255,20 +255,20 @@ export default function CRM() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        {[
+        {([
           ['Total Deals', stats.totalDeals, 'signal', 'briefcase'],
           ['Pipeline Value', formatCompactCurrency(stats.totalValue), 'signal', 'trending-up'],
           ['Hot Deals', stats.hotDeals, 'action', 'fire'],
           ['Won', stats.wonDeals, 'signal', 'check'],
           ['Conversion', stats.conversionRate + '%', 'signal', 'chart'],
-        ].map(([label, value, kind, icon]) => (
+        ] as Array<[string, string | number, AvenizeCardKind, AvenizeIconName]>).map(([label, value, kind, icon]) => (
           <div key={label} data-avenize-object="card" data-avenize-card-kind={kind} className={`av-card-base av-visual-card av-visual-card--${kind as AvenizeCardKind} p-5`}>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-2xl font-bold mb-1 text-[var(--av-text)]">{value}</div>
                 <div className="text-xs text-[var(--av-text-secondary)]">{label}</div>
               </div>
-              <AvenizeIcon name={icon as any} size="md" aria-hidden="true" />
+              <AvenizeIcon name={icon} size="md" aria-hidden="true" />
             </div>
           </div>
         ))}
