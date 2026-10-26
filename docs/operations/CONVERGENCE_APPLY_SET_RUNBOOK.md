@@ -35,8 +35,8 @@ python3 scripts/verify_production_contract.py --include-backend
 
 | # | Migration | Category |
 | --- | --- | --- |
-| 1 | `20261024000000_convergence_prerequisites.sql` | — |
-| 2 | `20260824200000_meeting_lifecycle_compliance.sql` | bounded replay |
+| 1 | `20260824200000_meeting_lifecycle_compliance.sql` | bounded replay |
+| 2 | `20260914180000_convergence_prerequisites.sql` | — |
 | 3 | `20260914190000_harden_mass_assignment_column_privileges.sql` | bounded replay |
 | 4 | `20260914192000_harden_insert_system_fields_v1.sql` | — |
 | 5 | `20260921100000_pg_cron_platform_health_check.sql` | — |
@@ -92,7 +92,7 @@ Every one of the 38 files was scanned for `DROP TABLE`, `DROP COLUMN`,
 
 - **`DROP TABLE`: 0. `DROP COLUMN`: 0. `TRUNCATE`: 10.** No file destroys a table
   or a column of stored data.
-- `DROP FUNCTION` appears in 5 file(s) (2, 18, 27, 34, 36);
+- `DROP FUNCTION` appears in 5 file(s) (1, 18, 27, 34, 36);
   each drops a *stale overload or superseded signature* before re-creating the
   canonical one — that is the point of those files, and the canonical
   definition is in the same file.

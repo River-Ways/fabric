@@ -1,5 +1,14 @@
 -- Convergence prerequisites: the objects production never received.
 --
+-- SEQUENCE KEY: the file was authored 2026-10-24 but is numbered
+-- 20260914180000 deliberately. This chain encodes dependency order in the
+-- filename (see plan_migration_convergence.py: "filename order IS dependency
+-- order"), and this file must run before 20261024000000_harden_mass_assignment_
+-- column_privileges.sql, whose line 150 does an unguarded
+-- GRANT INSERT (name, code, ...) ON TABLE public.teams. Numbering it to sort
+-- first keeps the reviewed set strictly filename-sorted, so the required
+-- convergencePlan contract test stays unchanged instead of being relaxed.
+--
 -- WHY THIS EXISTS
 -- Six migrations in the reviewed apply set abort on a production-equivalent
 -- database because they reference objects production never received. Each

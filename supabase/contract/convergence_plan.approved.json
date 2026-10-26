@@ -18,11 +18,12 @@
   ],
   "generated_from": {
     "column_drift_report": "supabase/contract/column_drift_report.json",
-    "note": "Integration merge of integrate/pre-ads-authz-closeout (f91e0bcc) and reconcile/final-candidate (55ccd698): union of both reviewed sets, filename order with 20261024000000_convergence_prerequisites.sql pinned first (it lands the teams columns the four defining migrations grant on). Re-approval required before any apply.",
+    "note": "Integration merge of integrate/pre-ads-authz-closeout (f91e0bcc) and reconcile/final-candidate (55ccd698): union of both reviewed sets, strict filename order; the prerequisite carries sequence key 20260914180000 so it sorts before the 20260914190000 column-level GRANT it satisfies. Re-approval required before any apply.",
     "verification_report": "supabase/contract/verification_report.json"
   },
   "migration_sha256": {
     "20260824200000_meeting_lifecycle_compliance.sql": "54a361fa2847f1696e52e8d97fec8a9aa63e0dc7ee5471abda9b662369cf12bc",
+    "20260914180000_convergence_prerequisites.sql": "b1f5318674118f7d1a11baa98c3e1c25e4b9d1a0df2f4325d638df6b76ac2355",
     "20260914190000_harden_mass_assignment_column_privileges.sql": "e8512d06ca63dfa1c3b2e6a564afcde9d1d7515bb0d2b7aa031927a637ab7010",
     "20260914192000_harden_insert_system_fields_v1.sql": "b959ca09018b7b894617230198a9c8ded8ec04dea2b5aeac0d104ca8d714815c",
     "20260921100000_pg_cron_platform_health_check.sql": "6786d1a7e32857f7d0a34e27864f8cdacb561c8e42b11c75fb3466aaf6d5dfd0",
@@ -37,7 +38,6 @@
     "20261021001500_paystack_atomic_settlement.sql": "737245609157857c04ec142e84384cc9a858d13de7d4cf5771e04c1d76508517",
     "20261021003500_paddle_atomic_settlement.sql": "c5400b998aa8b91bc3735ce5596c92a92180cfbfe10eef76b109d48925330886",
     "20261022090000_account_deletion_scheduler_auth_repair.sql": "9bcf264cb4beca1158c8d7178ca985affd73148ef13d3aeccb590f3aad703977",
-    "20261024000000_convergence_prerequisites.sql": "d01f95e6f42beccb2975a62a5ae6b806be4aa7bab718e596591876f7ac09f3a3",
     "20261025000000_frontend_contract_column_repair.sql": "58878433af5c512e041918f72959b8df96c5154f5791fca949638b25effef41f",
     "zzzaaa_demand_capture.sql": "cec133caa553fb329d459cb1fbf9eec4160df509a463cdeb74eb7a17dd3d783e",
     "zzzb_security_audit_log_bootstrap.sql": "bb27a664ae1de708421f8b83d0c6bc8b74c3e3e10eab00bcaa18f6185739fb1a",
@@ -61,7 +61,7 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql": "32c91cc2e5072dc98dea5857240e37afe77a68591e0b83d71ad29bec8c7cc4f9",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql": "c1207d22bf445393c63ad70e1560a5e7966967786c3802d4de61dceee9c61c34"
   },
-  "prerequisite_migration": "20261024000000_convergence_prerequisites.sql",
+  "prerequisite_migration": "20260914180000_convergence_prerequisites.sql",
   "rehearsal": {
     "database": "postgres 17 + PostGIS, restored from prod_schema.sql (545 tables)",
     "plan_targets_verified_present_after_apply": 22,
@@ -69,8 +69,8 @@
     "verified_effective": "29 of 29"
   },
   "reviewed_apply_set": [
-    "20261024000000_convergence_prerequisites.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
+    "20260914180000_convergence_prerequisites.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20260914192000_harden_insert_system_fields_v1.sql",
     "20260921100000_pg_cron_platform_health_check.sql",

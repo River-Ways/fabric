@@ -449,8 +449,8 @@
     "zzzzzzz_live_schema_reconcile_docs_comments.sql"
   ],
   "reviewed_apply_set": [
-    "20261024000000_convergence_prerequisites.sql",
     "20260824200000_meeting_lifecycle_compliance.sql",
+    "20260914180000_convergence_prerequisites.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20260914192000_harden_insert_system_fields_v1.sql",
     "20260921100000_pg_cron_platform_health_check.sql",
