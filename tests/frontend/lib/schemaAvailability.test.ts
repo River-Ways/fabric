@@ -22,7 +22,7 @@ describe('schemaAvailability circuit breaker', () => {
     expect(isPermanentSchemaError({ message: 'could not find the function public.foo' })).toBe(true)
     expect(isPermanentSchemaError({ message: "column staff.active does not exist" })).toBe(false)
     expect(isPermanentSchemaError({ message: 'permission denied for table leave_requests' })).toBe(false)
-    expect(isPermanentSchemaError({ message: 'relation \\"leave_requests\\" does not exist' })).toBe(true)
+    expect(isPermanentSchemaError({ message: 'relation "leave_requests" does not exist' })).toBe(true)
     expect(isPermanentSchemaError({ message: 'timeout' })).toBe(false)
   })
 
