@@ -61,10 +61,17 @@ export function isSchemaAvailable(key: string): boolean {
 }
 
 export function markSchemaUnavailable(key: string): void {
+  const firstSuppression = !unavailable.has(key)
   unavailable.add(key)
   const map = readCache()
   map[key] = Date.now()
   writeCache(map)
+  // The breaker deliberately suppresses repeat requests, but the first
+  // suppression must remain observable. Otherwise a schema error can look
+  // like a valid empty result and make an entire screen appear blank.
+  if (firstSuppression) {
+    console.warn('[Avenize schema breaker] Suppressing future PostgREST requests for unavailable object:', key)
+  }
 }
 
 /**
