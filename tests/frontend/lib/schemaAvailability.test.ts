@@ -58,6 +58,23 @@ describe('schemaAvailability circuit breaker', () => {
     expect(calls).toBe(1)
   })
 
+  it('column and permission errors never disable an otherwise available table', async () => {
+    const columnKey = `column-error-${Math.random()}`
+    const permissionKey = `permission-error-${Math.random()}`
+
+    await tableGuard(columnKey, () => Promise.resolve({
+      data: null,
+      error: { code: '42703', message: 'column staff.functional_role_id does not exist' },
+    }))
+    await tableGuard(permissionKey, () => Promise.resolve({
+      data: null,
+      error: { code: '42501', message: 'permission denied for table staff' },
+    }))
+
+    expect(isSchemaAvailable(columnKey)).toBe(true)
+    expect(isSchemaAvailable(permissionKey)).toBe(true)
+  })
+
   it('transient errors do not trip the breaker', async () => {
     const key = `t-${Math.random()}`
     const out = await tableGuard(key, () =>
