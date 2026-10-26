@@ -84,6 +84,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     activeContracts: 0,
   })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!businessId) return
@@ -92,13 +93,19 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 
   async function loadStats() {
     setLoading(true)
+    setLoadError(null)
     try {
+      // RLS scopes every count to the caller's business, so staff_contracts is
+      // filtered by tenant through its staff_id relation (it has no business_id
+      // column). A failed count must not render as a confident zero.
       const [staffRes, leaveRes, recruitmentRes, contractRes] = await Promise.all([
         supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId),
         supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
         supabase.from('staff_contracts').select('id', { count: 'exact' }).eq('status', 'active'),
       ])
+      const failed = [staffRes, leaveRes, recruitmentRes, contractRes].find(r => r.error)
+      if (failed?.error) throw failed.error
       setStats({
         totalStaff: staffRes.count || 0,
         pendingLeave: leaveRes.count || 0,
@@ -107,6 +114,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       })
     } catch (err) {
       console.error(err)
+      setLoadError('Some HR figures could not be loaded. Refresh the page to try again.')
     }
     setLoading(false)
   }
@@ -114,14 +122,19 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
 
   const cards = [
-    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },
+    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: 'var(--av-text)', bg: 'rgba(17, 17, 17, 0.08)' },
     { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: '#FBBC05', bg: 'rgba(251, 188, 5, 0.08)' },
     { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: '#34A853', bg: 'rgba(52, 168, 83, 0.08)' },
-    { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: '#3F3F46', bg: 'rgba(63, 63, 70, 0.08)' },
+    { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: 'var(--av-text-secondary)', bg: 'rgba(63, 63, 70, 0.08)' },
   ]
 
   return (
     <div>
+      {loadError && (
+        <div className="mb-4 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3" role="status">
+          <p className="text-sm text-[var(--av-text-secondary)]">{loadError}</p>
+        </div>
+      )}
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {cards.map((card) => (

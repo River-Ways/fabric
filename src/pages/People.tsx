@@ -82,20 +82,26 @@ export default function People() {
     setLoading(true)
     setLoadError(null)
     try {
-      // Load staff members
-      const { data: staffData } = await supabase
+      // Load staff members. A schema or permission error here must surface as a
+      // visible failure. Swallowing it produced an EMPTY directory, which reads
+      // to the owner as "my whole team is gone" — the P0 this fixes.
+      const { data: staffData, error: staffError } = await supabase
         .from('staff')
         .select(STAFF_DIRECTORY_COLUMNS)
         .eq('business_id', currentStaff?.business_id || '')
         .order('created_at', { ascending: false })
         .limit(50)
+      if (staffError) throw staffError
 
-      // Load functional roles
-      const { data: rolesData } = await supabase
+      // Functional roles and their mappings are supplementary: if they fail the
+      // directory must still render, so these stay best-effort and are logged
+      // rather than converted into a failed page load.
+      const { data: rolesData, error: rolesError } = await supabase
         .from('functional_roles')
         .select('id, name, description')
         .eq('business_id', currentStaff?.business_id || '')
         .order('name')
+      if (rolesError) console.warn('Functional roles unavailable; showing members without roles:', rolesError.message)
 
       if (rolesData) {
         setFunctionalRoles(rolesData)
@@ -104,10 +110,11 @@ export default function People() {
       // Load staff-functional-role mappings
       let memberRoleMap: Record<string, string[]> = {}
       if (staffData && staffData.length > 0 && rolesData) {
-        const { data: roleMappings } = await supabase
+        const { data: roleMappings, error: mappingsError } = await supabase
           .from('staff_functional_roles')
           .select('staff_id, functional_role_id')
           .in('staff_id', staffData.map(s => s.id))
+        if (mappingsError) console.warn('Role mappings unavailable; showing members without roles:', mappingsError.message)
 
         if (roleMappings) {
           memberRoleMap = roleMappings.reduce((acc, mapping) => {

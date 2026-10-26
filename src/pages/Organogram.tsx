@@ -47,6 +47,13 @@ export default function Organogram() {
   const [view, setView] = useState<'org' | 'channels' | 'departments'>('org')
   const [filter, setFilter] = useState('')
   const [showChannelForm, setShowChannelForm] = useState(false)
+  // The live `reporting_channels` table is narrower than the canonical shape:
+  // it has no `channel_type`, `name`, `description`, `frequency` or
+  // `auto_generate`. Creating a channel there silently wrote a row with none of
+  // the entered values, so the feature is gated on a capability probe instead
+  // of claiming a success it cannot deliver.
+  const [channelAvailable, setChannelAvailable] = useState(false)
+  const [channelError, setChannelError] = useState<string | null>(null)
   const [channelForm, setChannelForm] = useState({
     name: '',
     channel_type: 'daily_standup',
@@ -80,11 +87,34 @@ export default function Organogram() {
       setOrgChart([])
     }
 
-    // Load reporting channels
-    const { data: channelData } = await supabase
+    // Load reporting channels. Probe the columns the UI needs first: a drifted
+    // table would otherwise answer "no channels" and hide the defect.
+    setChannelError(null)
+    const { error: probeError } = await supabase
+      .from('reporting_channels')
+      .select('channel_type, name, description, frequency, auto_generate')
+      .limit(0)
+    const available = !probeError
+    setChannelAvailable(available)
+
+    if (!available) {
+      setChannels([])
+      setChannelError('Reporting channels are not available on this workspace yet.')
+      setLoading(false)
+      return
+    }
+
+    const { data: channelData, error: channelLoadError } = await supabase
       .from('reporting_channels')
       .select('*')
       .eq('business_id', staff?.business_id)
+
+    if (channelLoadError) {
+      setChannels([])
+      setChannelError('Reporting channels could not be loaded. Try again.')
+      setLoading(false)
+      return
+    }
 
     setChannels((channelData as ReportingChannel[]) || [])
 
@@ -96,6 +126,10 @@ export default function Organogram() {
       showToast('Enter a channel name', 'error')
       return
     }
+    if (!channelAvailable) {
+      showToast('Reporting channels are not available on this workspace yet.', 'error')
+      return
+    }
     const { error } = await supabase.from('reporting_channels').insert({
       business_id: staff?.business_id,
       channel_type: channelForm.channel_type,
@@ -105,7 +139,7 @@ export default function Organogram() {
       auto_generate: true,
     })
     if (error) {
-      showToast('Could not create the channel.', 'error')
+      showToast('Could not create the channel. Please try again.', 'error')
       return
     }
     showToast('Channel created!', 'success')
@@ -377,11 +411,29 @@ export default function Organogram() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-[var(--av-text)]">Automated reporting and sync channels</p>
-            <button onClick={() => setShowChannelForm(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium">
+            <button
+              onClick={() => setShowChannelForm(true)}
+              disabled={!channelAvailable}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+            >
               <Plus size={16} />
               New Channel
             </button>
           </div>
+
+          {channelError && (
+            <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4" role="status">
+              <p className="text-sm text-[var(--av-text-secondary)]">{channelError}</p>
+            </div>
+          )}
+
+          {!channelError && channels.length === 0 && (
+            <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-6" role="status">
+              <p className="text-sm text-[var(--av-text-secondary)]">
+                No reporting channels yet. Create one to schedule automated updates for your team.
+              </p>
+            </div>
+          )}
 
           {channels.map((channel) => (
             <div key={channel.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">

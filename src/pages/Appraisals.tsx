@@ -8,6 +8,15 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
 import {
+  REVIEW_OPTIONAL_COLUMNS,
+  NO_REVIEW_CAPABILITIES,
+  buildReviewPayload,
+  buildReviewSelect,
+  omittedNotice,
+  type ReviewCapabilities,
+  type ReviewOptionalColumn,
+} from '../lib/performanceReviewContract'
+import {
   Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2, Trash2,
   ChevronRight
 } from 'lucide-react'
@@ -52,8 +61,21 @@ export default function AppraisalsPage() {
   const [savingReview, setSavingReview] = useState(false)
   const [staffLoading, setStaffLoading] = useState(true)
   const [staffLoadError, setStaffLoadError] = useState<string | null>(null)
+  // Discovered once per mount: which optional review columns the live table
+  // actually has. Unknown/absent columns stay disabled in the form rather than
+  // being written and silently rejected by the server.
+  const [capabilities, setCapabilities] = useState<ReviewCapabilities>(NO_REVIEW_CAPABILITIES)
+  const [reviewColumnsLoaded, setReviewColumnsLoaded] = useState(false)
 
   const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+
+  // A field is editable only once the probe has confirmed its column exists.
+  // Unavailable fields are shown disabled with an explanation, so the user is
+  // never invited to type something the workspace cannot store.
+  const optionalAvailable = (column: ReviewOptionalColumn) =>
+    reviewColumnsLoaded && capabilities[column]
+  const hasUnavailableOptional = reviewColumnsLoaded &&
+    REVIEW_OPTIONAL_COLUMNS.some((column) => !capabilities[column])
 
   // Form state
   const [formData, setFormData] = useState({
@@ -72,33 +94,66 @@ export default function AppraisalsPage() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchReviews()
+    if (!staff?.business_id) return
+    let cancelled = false
+    void (async () => {
+      // The read must know the probe result, so sequence them rather than
+      // relying on state that has not committed yet.
+      const caps = await fetchReviewCapabilities()
+      if (cancelled) return
+      await fetchReviews(caps)
+      if (cancelled) return
       fetchStaff()
-    }
+    })()
+    return () => { cancelled = true }
   }, [staff?.business_id])
 
-  async function fetchReviews() {
+  /**
+   * Probe each optional column with a zero-row select. PostgREST answers 42703
+   * for a column that does not exist, so this distinguishes "absent on the live
+   * table" from "present but empty" without reading any review data.
+   */
+  async function fetchReviewCapabilities(): Promise<ReviewCapabilities> {
+    const entries = await Promise.all(
+      REVIEW_OPTIONAL_COLUMNS.map(async (column) => {
+        const { error } = await supabase
+          .from('performance_reviews')
+          .select(column)
+          .limit(0)
+        return [column, !error] as const
+      }),
+    )
+    const caps = Object.fromEntries(entries) as ReviewCapabilities
+    setCapabilities(caps)
+    setReviewColumnsLoaded(true)
+    return caps
+  }
+
+  async function fetchReviews(caps: ReviewCapabilities = capabilities) {
     if (!staff?.business_id) return
 
     try {
       setLoading(true)
+      // `reviewer_id` is embedded only when the column exists; naming it on a
+      // drifted table fails the whole read, which emptied the review list.
       const { data, error } = await supabase
         .from('performance_reviews')
-        .select(`
-          *,
-          staff:staff_id(full_name),
-          reviewer:reviewer_id(full_name)
-        `)
+        .select(buildReviewSelect(caps))
         .in('staff_id', await getStaffIds())
         .order('created_at', { ascending: false })
 
       if (error) throw error
 
-      const reviewsWithNames = (data || []).map(review => ({
+      // The select string is chosen at runtime (reviewer_id may be absent), so
+      // the row shape is not statically known; read the embeds defensively.
+      type ReviewRow = PerformanceReview & {
+        staff?: { full_name?: string | null } | null
+        reviewer?: { full_name?: string | null } | null
+      }
+      const reviewsWithNames: PerformanceReview[] = ((data || []) as unknown as ReviewRow[]).map(review => ({
         ...review,
-        staff_name: review.staff?.full_name,
-        reviewer_name: review.reviewer?.full_name,
+        staff_name: review.staff?.full_name ?? undefined,
+        reviewer_name: review.reviewer?.full_name ?? undefined,
       }))
 
       setReviews(reviewsWithNames)
@@ -227,20 +282,9 @@ export default function AppraisalsPage() {
 
     setSavingReview(true)
     try {
-      const reviewData = {
-        staff_id: formData.staff_id,
-        reviewer_id: formData.reviewer_id || null,
-        review_period: formData.review_period || null,
-        rating_overall: formData.rating_overall,
-        rating_quality: formData.rating_quality,
-        rating_productivity: formData.rating_productivity,
-        rating_communication: formData.rating_communication,
-        rating_teamwork: formData.rating_teamwork,
-        goals_achieved: formData.goals_achieved || null,
-        goals_next_period: formData.goals_next_period || null,
-        strengths: formData.strengths || null,
-        improvements: formData.improvements || null,
-      }
+      // Only columns the probe confirmed are written. Anything the user filled
+      // in but the live table cannot store is reported, never silently dropped.
+      const { payload: reviewData, omitted } = buildReviewPayload(formData, capabilities)
 
       if (editingReview) {
         const { error } = await supabase
@@ -249,14 +293,14 @@ export default function AppraisalsPage() {
           .eq('id', editingReview.id)
 
         if (error) throw error
-        showToast('Review updated', 'success')
+        showToast(omittedNotice('Review updated', omitted), omitted.length ? 'error' : 'success')
       } else {
         const { error } = await supabase
           .from('performance_reviews')
           .insert(reviewData)
 
         if (error) throw error
-        showToast('Review created', 'success')
+        showToast(omittedNotice('Review created', omitted), omitted.length ? 'error' : 'success')
       }
 
       setShowModal(false)
@@ -308,7 +352,7 @@ export default function AppraisalsPage() {
     )
   }
 
-  function RatingInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  function RatingInput({ label, value, onChange, disabled = false }: { label: string; value: number; onChange: (v: number) => void; disabled?: boolean }) {
     return (
       <div>
         <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">{label}</label>
@@ -320,7 +364,8 @@ export default function AppraisalsPage() {
             step={0.5}
             value={value}
             onChange={(e) => onChange(parseFloat(e.target.value))}
-            className="flex-1"
+            disabled={disabled}
+            className="flex-1 disabled:opacity-50"
           />
           <span className="w-12 text-center font-medium">{value.toFixed(1)}</span>
           <div className="flex gap-0.5">
@@ -329,7 +374,9 @@ export default function AppraisalsPage() {
                 key={star}
                 type="button"
                 onClick={() => onChange(star)}
-                className="focus:outline-none"
+                disabled={disabled}
+                aria-label={`Set ${label} to ${star}`}
+                className="focus:outline-none disabled:cursor-not-allowed"
               >
                 <Star className={`w-5 h-5 ${star <= value ? 'text-amber-400 fill-amber-400' : 'text-[var(--av-text-disabled)]'}`} />
               </button>
@@ -567,6 +614,14 @@ export default function AppraisalsPage() {
               </h2>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              {hasUnavailableOptional && (
+                <div className="rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-3" role="status">
+                  <p className="text-xs text-[var(--av-text-secondary)]">
+                    Some review fields are not available on this workspace yet, so they are disabled.
+                    The review will still be saved with the fields that are available.
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Employee *</label>
@@ -606,13 +661,17 @@ export default function AppraisalsPage() {
                 <select
                   value={formData.reviewer_id}
                   onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={!optionalAvailable('reviewer_id')}
+                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="">Select reviewer</option>
                   {allStaff.map(s => (
                     <option key={s.id} value={s.id}>{s.full_name}</option>
                   ))}
                 </select>
+                {!optionalAvailable('reviewer_id') && reviewColumnsLoaded && (
+                  <p className="mt-1 text-xs text-[var(--av-text-muted)]">Not available on this workspace yet.</p>
+                )}
               </div>
 
               <div className="border-t border-[var(--av-border)] pt-4">
@@ -627,21 +686,25 @@ export default function AppraisalsPage() {
                     label="Quality of Work"
                     value={formData.rating_quality}
                     onChange={(v) => setFormData({ ...formData, rating_quality: v })}
+                    disabled={!optionalAvailable('rating_quality')}
                   />
                   <RatingInput
                     label="Productivity"
                     value={formData.rating_productivity}
                     onChange={(v) => setFormData({ ...formData, rating_productivity: v })}
+                    disabled={!optionalAvailable('rating_productivity')}
                   />
                   <RatingInput
                     label="Communication"
                     value={formData.rating_communication}
                     onChange={(v) => setFormData({ ...formData, rating_communication: v })}
+                    disabled={!optionalAvailable('rating_communication')}
                   />
                   <RatingInput
                     label="Teamwork"
                     value={formData.rating_teamwork}
                     onChange={(v) => setFormData({ ...formData, rating_teamwork: v })}
+                    disabled={!optionalAvailable('rating_teamwork')}
                   />
                 </div>
               </div>
@@ -673,8 +736,9 @@ export default function AppraisalsPage() {
                     rows={2}
                     value={formData.goals_achieved}
                     onChange={(e) => setFormData({ ...formData, goals_achieved: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Goals accomplished during this period..."
+                    disabled={!optionalAvailable('goals_achieved')}
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    placeholder={optionalAvailable('goals_achieved') ? 'Goals accomplished during this period...' : 'Not available on this workspace yet.'}
                   />
                 </div>
                 <div>
@@ -683,8 +747,9 @@ export default function AppraisalsPage() {
                     rows={2}
                     value={formData.goals_next_period}
                     onChange={(e) => setFormData({ ...formData, goals_next_period: e.target.value })}
-                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Goals for the upcoming period..."
+                    disabled={!optionalAvailable('goals_next_period')}
+                    className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    placeholder={optionalAvailable('goals_next_period') ? 'Goals for the upcoming period...' : 'Not available on this workspace yet.'}
                   />
                 </div>
               </div>
