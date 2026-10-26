@@ -11,7 +11,7 @@
 const PERMANENT_CODES = new Set(['PGRST202', 'PGRST205', '42P01', '42883'])
 
 const PERMANENT_MESSAGE =
-  /no matches found in the schema cache|could not find the function|could not find the table|relation [^\\n]* does not exist|function [^\\n]* does not exist/i
+  /no matches found in the schema cache|could not find the function|could not find the table|relation .* does not exist|function .* does not exist/i
 
 export interface SchemaErrorLike {
   code?: string
