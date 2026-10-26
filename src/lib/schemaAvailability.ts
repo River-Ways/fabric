@@ -8,10 +8,10 @@
 // empty result. Reloading re-probes (fresh module state), so a just-applied
 // migration is picked up immediately.
 
-const PERMANENT_CODES = new Set(['PGRST202', 'PGRST205', '42703', '42P01', '42883', '42501'])
+const PERMANENT_CODES = new Set(['PGRST202', 'PGRST205', '42P01', '42883'])
 
 const PERMANENT_MESSAGE =
-  /no matches found in the schema cache|could not find the function|could not find the table|does not exist|permission denied/i
+  /no matches found in the schema cache|could not find the function|could not find the table|relation [^\\n]* does not exist|function [^\\n]* does not exist/i
 
 export interface SchemaErrorLike {
   code?: string
