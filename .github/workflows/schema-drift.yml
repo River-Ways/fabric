@@ -9,7 +9,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    branches: [main, 'release/pre-ads-*', 'reconcile/pre-ads-*']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -40,7 +40,7 @@ on:
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    branches: [main, 'fix/continuous-operationalization-*', 'release/pre-ads-*', 'reconcile/pre-ads-*']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
