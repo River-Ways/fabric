@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast'
 import { fetchGovernanceOverview, type GovernanceOverview } from '../lib/businessOS'
 import {
   Network, Users, ChevronDown, ChevronRight, Mail, MessageSquare,
-  Plus, Settings, RefreshCw, Search,
+  Plus, RefreshCw, Search,
   UserPlus, ArrowUpRight, Crown, Briefcase, Building2, PlusCircle,
   Landmark, GitBranch,
 } from 'lucide-react'
@@ -31,7 +31,6 @@ type ReportingChannel = {
   description: string
   frequency: string
   auto_generate: boolean
-  is_active: boolean
   last_generated_at: string | null
 }
 
@@ -48,7 +47,6 @@ export default function Organogram() {
   const [view, setView] = useState<'org' | 'channels' | 'departments'>('org')
   const [filter, setFilter] = useState('')
   const [showChannelForm, setShowChannelForm] = useState(false)
-  const [savingChannel, setSavingChannel] = useState(false)
   const [channelForm, setChannelForm] = useState({
     name: '',
     channel_type: 'daily_standup',
@@ -87,7 +85,6 @@ export default function Organogram() {
       .from('reporting_channels')
       .select('*')
       .eq('business_id', staff?.business_id)
-      .eq('is_active', true)
 
     setChannels((channelData as ReportingChannel[]) || [])
 
@@ -106,7 +103,6 @@ export default function Organogram() {
       description: channelForm.description,
       frequency: channelForm.frequency,
       auto_generate: true,
-      is_active: true,
     })
     if (error) {
       showToast('Could not create the channel.', 'error')
@@ -115,21 +111,6 @@ export default function Organogram() {
     showToast('Channel created!', 'success')
     setShowChannelForm(false)
     setChannelForm({ name: '', channel_type: 'daily_standup', description: '', frequency: 'daily' })
-    loadData()
-  }
-
-  async function toggleChannelActive(channel: ReportingChannel) {
-    setSavingChannel(true)
-    const { error } = await supabase
-      .from('reporting_channels')
-      .update({ is_active: !channel.is_active })
-      .eq('id', channel.id)
-    setSavingChannel(false)
-    if (error) {
-      showToast('Could not update the channel. Please try again.', 'error')
-      return
-    }
-    showToast(channel.is_active ? 'Channel paused.' : 'Channel resumed.', 'success')
     loadData()
   }
 
@@ -425,17 +406,7 @@ export default function Organogram() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => toggleChannelActive(channel)}
-                    disabled={savingChannel}
-                    aria-label={channel.is_active ? `Pause ${channel.name}` : `Resume ${channel.name}`}
-                    title={channel.is_active ? 'Pause this channel' : 'Resume this channel'}
-                    className="p-2 hover:bg-black/[0.05] rounded-lg disabled:opacity-50"
-                  >
-                    <Settings size={16} />
-                  </button>
-                </div>
+
               </div>
 
               <div className="mt-4 pt-4 border-t border-[var(--av-border-strong)]/[0.06] flex items-center justify-between text-sm">
