@@ -6581,3 +6581,55 @@ Broad BEHAVIOURAL journey audit remains BLOCKED (needs the candidate + a
 migrated DB). `GITHUB_TOKEN` still 401 — push blocked, work committed locally.
 Ads Gate **NO-GO**; production freeze intact. No production write, migration,
 deploy, merge, or billing change.
+
+## Session (2026-10-26b): Developer 3 — RPC signatures + latent HR column exposure
+
+Second dimension of the journey audit that does NOT need the candidate SHA.
+`scripts/audit_rpc_contract.py` (new) compares the argument NAMES the frontend
+sends against the names the LIVE database accepts. Read-only.
+
+Over 262 frontend RPCs: 226 OK / 28 NO_NAMED_ARGS / 3 SIGNATURE_DRIFT / 5 MISSING.
+
+### The 3 drifts are one shape — and the chain repairs all three
+
+Live has the OLD signature; the chain defines the NEW one; the frontend matches
+the chain. `transition_demand` is currently BROKEN live (frontend sends
+`p_entity, p_entity_id, p_to_status, p_lost_reason`; live accepts
+`p_entity_id, p_entity_type, p_new_status`). Same for `demand_funnel`
+(`p_business` vs `()`) and `decide_human_decision` (missing `p_step_up`).
+
+**The `save_meeting_decision` hazard does NOT recur** — checked explicitly
+because `p_reason`/`p_step_up` carry DEFAULTs, which is the ambiguity trigger.
+It does not recur because each has exactly ONE call site sending the FULL
+canonical argument set, and a full-argument call cannot match a narrower
+overload. Rule: when a signature change adds a DEFAULTED param, the old overload
+becomes ambiguous ONLY for calls that omit it — verify call sites, not just the
+signature.
+
+### The 5 MISSING RPCs are deployment drift
+
+`my_security_events`, `record_announcement_view`, `record_business_capture`,
+`staff_hr_sensitive`, `staff_visible_birthdays` — all defined by real
+migrations. **`20260822160000_contract_integrity_seed.sql` only REGISTERS
+contract objects; it must be EXCLUDED from "is this defined?" searches**, or a
+registration row reads as a definition.
+
+### SECURITY FINDING (live-verified, latent) — owner: Security & Compliance
+
+`zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql` is NOT applied live.
+Measured: `has_table_privilege('authenticated','public.staff','SELECT')` = true;
+both `date_of_birth` and `emergency_contact` still column-granted (2 of 2); row
+policies scope to `business_id` (legitimately). So any business member can read
+every colleague's date of birth and emergency contact directly, bypassing the
+`staff_hr_sensitive` guard and its owner/admin restriction.
+
+Exposure is **latent, not an active breach**: both columns populated in **0 of 39
+rows** (counts only — no values read). The moment anyone saves either field it
+becomes business-readable. Fix = apply the committed privacy migration; no new
+code. Distinct from the Profile fix, which stops the fields being DESTROYED when
+the RPC is absent — it cannot address readability (a grants problem).
+
+### Status
+
+Broad BEHAVIOURAL journey audit still BLOCKED (needs candidate + migrated DB).
+`GITHUB_TOKEN` still 401. Ads Gate **NO-GO**; freeze intact.
