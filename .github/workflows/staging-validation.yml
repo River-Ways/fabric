@@ -1,0 +1,99 @@
+name: Avenize Staging Validation
+
+# Manual-only validation against the dedicated staging Supabase project.
+# This workflow builds and tests only: it does not deploy, apply migrations,
+# seed data, or use a service-role key.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-staging-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate staging-targeted application
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    environment: staging
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # Fail closed before dependency installation if either value is missing
+      # or the URL is not the exact dedicated staging project.
+      - name: Verify staging target and public client configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected='https://dirvyyngmsmphtgvkjoh.supabase.co'
+          actual="${VITE_SUPABASE_URL%/}"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::VITE_SUPABASE_URL must target the dedicated Avenize staging project."
+            exit 1
+          fi
+          if [[ -z "${VITE_SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::VITE_SUPABASE_ANON_KEY is missing from the staging environment."
+            exit 1
+          fi
+          if [[ "$VITE_SUPABASE_ANON_KEY" == sb_secret_* ]]; then
+            echo "::error::A Supabase secret key must never be used in a client build."
+            exit 1
+          fi
+          if [[ "$VITE_SUPABASE_ANON_KEY" == eyJ* ]]; then
+            node <<'NODE'
+            const fail = (message) => {
+              console.error(`::error::${message}`);
+              process.exit(1);
+            };
+            const parts = process.env.VITE_SUPABASE_ANON_KEY.split('.');
+            if (parts.length !== 3 || parts.some((part) => !part)) {
+              fail('Malformed legacy Supabase JWT; refusing to build.');
+            }
+            let payload;
+            try {
+              payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+            } catch {
+              fail('Malformed legacy Supabase JWT payload; refusing to build.');
+            }
+            if (payload.role !== 'anon') {
+              fail('Legacy client JWT must have role=anon; refusing privileged or unknown roles.');
+            }
+            NODE
+          fi
+          echo "Staging project target verified; key value was not printed."
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Deployment environment preflight
+        run: npm run verify:deploy-env
+        env:
+          REQUIRE_DEPLOY_ENV: '1'
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build staging-targeted artifact (no deployment)
+        run: npm run build
+
