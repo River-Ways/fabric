@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
 import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
+import { resolveRelyingParty } from '../_shared/webauthnRelyingParty.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -32,21 +33,25 @@ const CORS_HEADERS = {
 const RP_NAME = 'Avenize'
 const CHALLENGE_TTL_MS = 5 * 60 * 1000
 
-function envList(name: string, fallback: string[]): string[] {
-  const raw = Deno.env.get(name)
-  return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : fallback
+// Relying-party resolution lives in _shared/webauthnRelyingParty.ts so it is
+// unit-tested without an Edge runtime. It previously defaulted to `localhost`,
+// which meant an unconfigured production deployment advertised an RP ID that
+// app.avenize.com can never satisfy — every passkey ceremony failed. Production
+// is now the default; localhost requires WEBAUTHN_ALLOW_LOCALHOST=true.
+function relyingParty() {
+  return resolveRelyingParty({
+    WEBAUTHN_RP_ID: Deno.env.get('WEBAUTHN_RP_ID'),
+    WEBAUTHN_ORIGINS: Deno.env.get('WEBAUTHN_ORIGINS'),
+    WEBAUTHN_ALLOW_LOCALHOST: Deno.env.get('WEBAUTHN_ALLOW_LOCALHOST'),
+  })
 }
 
 function rpID(): string {
-  return Deno.env.get('WEBAUTHN_RP_ID') || 'localhost'
+  return relyingParty().rpID
 }
 
 function expectedOrigins(): string[] {
-  return envList('WEBAUTHN_ORIGINS', [
-    'http://localhost:5173',
-    'https://avenize.app',
-    'https://www.avenize.app',
-  ])
+  return relyingParty().origins
 }
 
 function adminClient() {

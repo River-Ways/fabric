@@ -44,6 +44,7 @@ fi
 #   (paystack/resend svix), an internal shared secret (cron/automation), its
 #   own API-key verification (api-gateway), or a mixed flow (webauthn's
 #   pre-auth assertion ceremony would be rejected by platform JWT).
+# auth-guard is pre-auth by definition — login/signup have no JWT yet.
 VERIFY_JWT="ask-avenize maxkb-knowledge parse-intent paystack-verify subscription-management"
 
 FAIL=0
