@@ -11,6 +11,10 @@ const admin = createClient(url, serviceKey);
 
 const PAGE_SIZE = 1000;
 const MAX_ARTIFACT_BYTES = 45 * 1024 * 1024;
+// A business-wide export reads every table and streams a large artifact, so it
+// is the most expensive single request in the product. Ten per hour per business
+// is far above any legitimate use and far below what an abuse loop would need.
+const EXPORTS_PER_HOUR = 10;
 const EXCLUDED = new Set([
   "audit_logs","data_exports","api_keys","payment_gateways","payment_providers",
   "sso_connections","sso_providers","social_integrations","sms_integrations",
@@ -135,6 +139,29 @@ async function handle(req: Request): Promise<Response> {
   }
   if (mayExport !== true) {
     return Response.json({ ok: false, error: "export_not_permitted" }, { status: 403 });
+  }
+
+  // Rate limit AFTER authorization so an unprivileged caller cannot consume the
+  // business's allowance, and BEFORE any table is read so a rejected request
+  // costs nothing. Keyed on the business and counted in Postgres, so the limit
+  // holds across Worker instances and isolates tenants from each other.
+  // Fail CLOSED: an unavailable limiter must not become unlimited export access.
+  const { data: exportAllowed, error: exportLimitError } = await admin.rpc("check_edge_rate_limit", {
+    p_identifier: businessId,
+    p_action: "business_export",
+    p_max_attempts: EXPORTS_PER_HOUR,
+    p_window_seconds: 3600,
+  });
+
+  if (exportLimitError) {
+    console.error("export rate limit check failed", exportLimitError);
+    return Response.json({ ok: false, error: "rate_limit_unavailable" }, { status: 503 });
+  }
+  if (exportAllowed !== true) {
+    return Response.json(
+      { ok: false, error: "export_rate_limited" },
+      { status: 429, headers: { "Retry-After": "600" } },
+    );
   }
 
   const { data: tables, error: tableError } = await userClient.rpc("list_exportable_business_tables");

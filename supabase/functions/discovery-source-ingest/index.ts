@@ -18,6 +18,11 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+// Each ingest run issues up to 50 paid provider searches per business. Twelve
+// runs per hour per business is far above the legitimate refresh cadence and
+// bounds external provider spend if a client retries in a loop.
+const INGEST_RUNS_PER_HOUR = 12
+
 function resultContainsAvenize(r: ProviderResult) {
   return /\bavenize\b/i.test([r.title, r.url, r.snippet].join(' '))
 }
@@ -98,10 +103,34 @@ serve(async (req) => {
   const businessIds = [...staffByBusiness.keys()]
   if (!businessIds.length) return json({ status: 'ok', observations_recorded: 0, businesses: 0 })
 
+  // Rate limit BEFORE any paid provider search. Every business the caller
+  // belongs to is checked independently, so one tenant cannot consume another
+  // tenant's allowance and a caller with no allowance left performs no search at
+  // all. Counted in Postgres, so the limit holds across Worker instances.
+  // Fail CLOSED: an unavailable limiter must not permit unbounded paid calls.
+  const allowedBusinessIds: string[] = []
+  for (const businessId of businessIds) {
+    const { data: allowed, error: limitError } = await admin.rpc('check_edge_rate_limit', {
+      p_identifier: businessId,
+      p_action: 'discovery_source_ingest',
+      p_max_attempts: INGEST_RUNS_PER_HOUR,
+      p_window_seconds: 3600,
+    })
+    if (limitError) return json({ error: 'Rate limit unavailable' }, 503)
+    if (allowed === true) allowedBusinessIds.push(businessId)
+  }
+
+  if (!allowedBusinessIds.length) {
+    return new Response(JSON.stringify({ error: 'Discovery ingest rate limit exceeded' }), {
+      status: 429,
+      headers: { ...cors, 'Content-Type': 'application/json', 'Retry-After': '600' },
+    })
+  }
+
   const { data: targets, error: targetError } = await admin
     .from('discovery_targets')
     .select('id,business_id,query,cluster,kind,priority')
-    .in('business_id', businessIds)
+    .in('business_id', allowedBusinessIds)
     .eq('active', true)
     .order('priority', { ascending: false })
     .limit(50)

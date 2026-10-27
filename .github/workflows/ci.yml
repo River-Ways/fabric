@@ -283,6 +283,17 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
 
+      # The request limiters are the abuse boundary. This suite asserts the
+      # properties abuse protection depends on: threshold, lockout, window reset,
+      # server-side clamping of caller-supplied arguments, per-key isolation, and
+      # that provider settlement writes stay unthrottled. It was negative-tested
+      # (dropping the payment trigger, and removing the parameter clamp, each
+      # make it fail), so it can detect the regression it exists for.
+      - name: Rate limiter semantics
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_rate_limiter_semantics.sql
+
       - name: Payment E2E closeout contract
         env:
           PGPASSWORD: postgres
