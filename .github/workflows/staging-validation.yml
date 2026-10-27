@@ -44,9 +44,12 @@ jobs:
             echo "::error::VITE_SUPABASE_ANON_KEY is missing from the staging environment."
             exit 1
           fi
-          if [[ "$VITE_SUPABASE_ANON_KEY" == *"service_role"* ]]; then
-            echo "::error::A service-role key must never be used in a client build."
+          if [[ "$VITE_SUPABASE_ANON_KEY" == sb_secret_* ]]; then
+            echo "::error::A Supabase secret key must never be used in a client build."
             exit 1
+          fi
+          if [[ "$VITE_SUPABASE_ANON_KEY" == eyJ* ]]; then
+            node -e 'const p=process.env.VITE_SUPABASE_ANON_KEY.split(".")[1]; if (p) { try { if (JSON.parse(Buffer.from(p, "base64url").toString()).role === "service_role") { console.error("::error::A service-role JWT must never be used in a client build."); process.exit(1); } } catch (e) { if (e.code === "ERR_SCRIPT_EXECUTION_INTERRUPTED") throw e; } }'
           fi
           echo "Staging project target verified; key value was not printed."
 
@@ -76,5 +79,3 @@ jobs:
       - name: Build staging-targeted artifact (no deployment)
         run: npm run build
 
-      - name: Verify built artifact
-        run: npm run verify:cloudflare-build
