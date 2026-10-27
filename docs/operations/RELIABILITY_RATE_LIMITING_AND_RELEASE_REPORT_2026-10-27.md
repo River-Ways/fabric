@@ -5,6 +5,13 @@
 protocol (Workstream B), load-test plan (Workstream C), tests (Workstream D).
 **Release status:** unchanged — **NO-GO**. This workstream does not close the ads gate.
 
+**Revision 2 (HEAD `6dd846d`).** Since the first revision this workstream closed the
+login/signup brute-force gap, fixed the production WebAuthn relying-party ID, settled
+the client-IP spoofability question empirically, corrected a limiter boundary
+disagreement, purged plaintext PII from the limiter table, added two test suites and a
+Cloudflare recovery runbook, and fixed two real gate failures the full local matrix
+surfaced. Sections updated below are marked **[rev 2]**.
+
 ---
 
 ## 1. Workspace truth
@@ -13,9 +20,10 @@ protocol (Workstream B), load-test plan (Workstream C), tests (Workstream D).
 |---|---|---|
 | Repository | `github.com/akinsify00511-cpu/fabric.git` | `git remote -v` |
 | Branch (audited) | `main` @ `19ab766caaa02ce6f5bd78696a328b428f47030e` | `git rev-parse HEAD` |
-| Branch (work) | `fix/reliability-rate-limiting-and-release-protocol` | `git branch --show-current` |
-| Working tree | clean before edits; 6 modified + 2 new after | `git status --porcelain` |
-| Upstream | 0 ahead / 0 behind `origin/main` | `git rev-list --left-right --count` |
+| Branch (work) | `fix/reliability-rate-limiting-and-release-protocol` @ **`6dd846d`** | `git rev-parse HEAD` |
+| Working tree | **clean — 0 uncommitted** | `git status --porcelain` |
+| Divergence | **6 commits ahead, 0 behind** `origin/main`; 28 files, +1998 / −14 | `git diff --stat origin/main..HEAD` |
+| Upstream | **none — the branch has never been pushed** | `git rev-parse --abbrev-ref @{u}` |
 | Clone | shallow/grafted — history-dependent claims were avoided or re-fetched | `git rev-parse --is-shallow-repository` |
 
 **Production deployment path (re-verified, not assumed):**
@@ -42,6 +50,9 @@ All limiters are **Postgres-backed fixed-window counters**. State lives in
 | # | Limiter | Endpoint / trigger | Algorithm | Key | Capacity / window | Storage | Atomicity | Failure behaviour | Caller coverage | Tests | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | `consume_auth_rate_limit` | passkey challenge + login (`webauthn`) | fixed window + lockout | SHA-256 of `cf-connecting-ip` (hashed, never raw) | 30 / 60s, lockout 300s | `auth_rate_limits` | atomic upsert (`ON CONFLICT DO UPDATE`) | **fail-closed** → 503 | `webauthn` (2 actions) | `21_passkey_rate_limit_rpc`, `45_rate_limiter_semantics` | **LIVE-VERIFIED** |
+| 1a | `consume_auth_attempt_limit` **[rev 2]** | login / signup / password-reset, via `auth-guard` edge fn | fixed window + lockout | SHA-256 of `cf-connecting-ip` (hashed, never raw) | login 10/300s + 900s lockout; signup 5/3600s; reset 5/3600s | `auth_rate_limits` | atomic upsert, same mechanism as row 1 | **fail-OPEN** (deliberate — a limiter outage must not lock every user out of login) | `Login.tsx`, `Signup.tsx`, `ForgotPassword.tsx` | `46_auth_bruteforce_guard`, `authGuard.test.ts` | **source only — NOT deployed** |
+| 1b | `_shared/passkey-rate-limit.ts` **[rev 2]** | wrapper used by `webauthn` | — | `cf-connecting-ip` | delegates to row 1 | delegates to row 1 | delegates to row 1 | **fail-closed** on missing/malformed header (safe — the header cannot be spoofed, see §3) | `webauthn` (2 actions) | `passkey-rate-limit` tests | live via row 1 |
+| 1c | `check_auth_rate_limit` / `record_auth_failure` / `reset_auth_rate_limit` **[rev 2]** | none | fixed window, **email-keyed** | submitted email | n/a | `auth_rate_limits` | n/a | n/a | **zero callers** | none | **DEAD — absent from the production schema** (live `PGRST202`); the helpers in `src/lib/authSecurity.ts` are now marked SUPERSEDED |
 | 2 | `check_edge_rate_limit` | webhook dispatch (`dispatch-webhooks`) | fixed window | business id | 60 / 60s | `auth_rate_limits` | atomic upsert | **fail-closed** (`throw`) → error | `dispatch-webhooks` | `45_rate_limiter_semantics` | live (RPC present, anon denied 42501) |
 | 2a | `check_edge_rate_limit` | business export (`export-business-data`) | fixed window | business id | **10 / 3600s** *(added this session)* | `auth_rate_limits` | atomic upsert | **fail-closed** → 503 | `export-business-data` | `edgeRateLimitCoverage`, `45_*` | **pending deploy** |
 | 2b | `check_edge_rate_limit` | campaign send (`campaign-send`) | fixed window | business id | **20 / 3600s** *(added this session)* | `auth_rate_limits` | atomic upsert | **fail-closed** → 503 | `campaign-send` | `edgeRateLimitCoverage`, `45_*` | **pending deploy** |
@@ -52,10 +63,20 @@ All limiters are **Postgres-backed fixed-window counters**. State lives in
 | 6 | `ask-avenize` daily cap | copilot | daily quota | business | `CAP = 100` | `copilot_daily_usage` | RPC | — | `ask-avenize` | `43_copilot_read_confidentiality` | live |
 | 7 | `_shared/security.ts checkRateLimit` | none | in-memory fixed window | caller-supplied | 100 / 60s | **module-scoped Map** | **none (per-isolate)** | n/a | **zero callers** | none | n/a |
 
-**Coverage:** 4 of 37 edge functions enforced a limiter before this session
+**Coverage:** 4 of 37 edge functions enforced a limiter before this workstream
 (`webauthn`, `dispatch-webhooks`, `ask-avenize`, `maxkb-knowledge`). Three expensive,
-previously unlimited endpoints are now guarded (rows 2a–2c). Rows 5–7 are quotas or
-dead code, not request limits.
+previously unlimited endpoints are now guarded (rows 2a–2c), and a fourth — password
+authentication — is now guarded by row 1a **[rev 2]**. Rows 5–7 are quotas or dead
+code, not request limits.
+
+**[rev 2] The email-keyed limiter is dead, and its replacement is deliberately
+different.** Rows 1a and 1c are not interchangeable. Row 1c keyed on the *submitted
+email*, which is an account-lockout denial-of-service: anyone who knows a victim's
+address can lock them out by failing logins on purpose. It was revoked from
+anon/authenticated for that reason and is now absent from the production schema. Row
+1a replaces it, keyed on a hashed client IP and reachable only through the edge
+function — a browser cannot call `consume_auth_attempt_limit` directly (`anon` EXECUTE
+= false, verified live).
 
 **Types are not interchangeable.** This matrix contains request-rate limits (1–3),
 a concurrency-adjacent trigger (3), and daily usage quotas (5, 6). A daily quota does
@@ -94,6 +115,10 @@ requirement would be complexity with no measured benefit.
 - *Deployed:* rows 1, 3, 4, 5, 6 live; row 2 live; **rows 2a–2c are committed source
   and are NOT deployed** until the edge functions are redeployed.
 - *Live production verification:* **row 1 only**, by bounded live burst (below).
+- *[rev 2]* `consume_auth_rate_limit` live-verified deployed, `anon` EXECUTE = **false**,
+  `service_role` = **true**.
+- *[rev 2]* `consume_auth_attempt_limit` live probe: **absent** — the guard is inert in
+  production until the migration chain is applied (P0-1).
 
 ### Live proof (row 1)
 
@@ -107,6 +132,34 @@ body: {"error":"Too many passkey attempts. Try again shortly.","retry_after":47}
 
 The limiter engages in production at the configured threshold and reports a correct
 retry delay. `Retry-After` is returned in the **body**, not as a header — see P2-2.
+
+### [rev 2] The IP key cannot be spoofed — proven, not assumed
+
+Every IP-keyed limiter here keys on `cf-connecting-ip`. Whether that header is
+trustworthy is the difference between a real control and a decorative one, so it was
+tested rather than reasoned about. Supabase Functions are fronted by Cloudflare
+(`server: cloudflare`, `cf-ray` present on `…supabase.co/functions/v1/…`), and a
+client-supplied `cf-connecting-ip` is rejected at the edge:
+
+```
+no cf-connecting-ip header      → HTTP 200
+cf-connecting-ip: 203.0.113.99  → HTTP 403   (body: "error code: 1000")
+x-custom-foo: bar               → HTTP 429   (passed through; limiter counted it)
+```
+
+35 requests each carrying a *unique* spoofed IP returned **35×403 and zero 429s** — no
+bucket was ever created. An arbitrary custom header passes straight through, which
+isolates the cause: Cloudflare specifically refuses a client-supplied
+`cf-connecting-ip`, rather than the request being rejected for another reason.
+
+This is why the passkey limiter's fail-**closed** stance on a missing header is safe
+rather than a self-inflicted denial of service, and why the new guard's fail-open is
+the weaker of the two stances but still backed by a non-spoofable key.
+
+**[rev 2] A separate instance of the same header question is wrong.** The
+`subscription-management` edge function records `payer_ip` from `x-forwarded-for`,
+which the control above shows **is** passed through from the client. Any
+security-relevant IP should come from `cf-connecting-ip`. See P1-2.
 
 ---
 
@@ -128,6 +181,8 @@ deploy-environment preflight → build + `wrangler deploy` → live verification
 | Version skew tolerated | **Yes** | `sw.js` `CACHE_VERSION='v11'`, network-first navigation |
 | Rollback exists | **Partial** | Cloudflare supports version rollback; the procedure is **not rehearsed** (P1-1) |
 | Health check after deploy | **Yes** | `verify-cloudflare-production.mjs` |
+| Automated rollback on a failed health check | **No [rev 2]** | `cloudflare-production.yml` has no rollback step — a failed verification leaves the new version live |
+| Health check pins the live artifact | **No [rev 2]** | the verifier asserts configuration + live HTTP; it cannot detect "deployed the wrong build" |
 
 **Schema changes are NOT part of the deploy.** `grep` for `migration|supabase db|psql`
 in `cloudflare-production.yml` returns nothing. Migrations are applied separately via
@@ -144,6 +199,23 @@ application and the schema can be at different versions with nothing detecting i
    → promote last-good") that **contradicts the Cloudflare-authoritative reality**. The
    documented RTO of <10 minutes for frontend rollback is therefore unverified and
    points at a disabled platform.
+
+   **[rev 2] A Cloudflare recovery runbook now exists** —
+   `docs/operations/RELEASE_RECOVERY_RUNBOOK_CLOUDFLARE.md` — recording the supported
+   mechanism (`wrangler rollback <version-id>`), the forward-repair-only rule for
+   migrations, how to pause pg_cron work without losing jobs, payment reconciliation
+   after a rollback, and the authorization/evidence requirements. Both wrangler
+   subcommands were verified to exist in the pinned `wrangler@4.133.0`.
+
+   **It is marked UNREHEARSED and must not be trusted until five prerequisites are
+   met:** R1 record the previous Worker version id during promotion (without it,
+   "roll back" has no target); R2 rehearse `wrangler rollback` against a non-production
+   Worker; R3 confirm the API token scope permits `versions`/`rollback`; R4 add a
+   bundle-identity assertion to the live verifier; R5 document the migration set
+   currently applied in production.
+
+   **No RTO is claimed and zero downtime is not claimed** — no timed rehearsal has been
+   run, so any figure would be invented.
 3. **No feature-flag gate.** A faulty feature cannot be disabled without a deploy.
 4. **No migration/application version-compatibility check.**
 
@@ -151,6 +223,17 @@ application and the schema can be at different versions with nothing detecting i
 (`payment_webhook_events` unique on `(provider, event_id)`), retries exist for
 automation runs (`automation_runs` DLQ), and the SPA shell is served explicitly on the
 app host.
+
+**[rev 2] Payment lifecycle — now proven at the database layer.**
+`tests/database/47_payment_lifecycle_transitions.sql` asserts the guarantee the webhook
+relies on, rather than only reading the webhook code: `pending → processing` allowed;
+`processing → refunded` **rejected** (an unsettled refund would move money that never
+arrived); `success → pending` **rejected** (re-opening a settled payment is how a
+double-credit is manufactured); `success → failed` **rejected**; `success → refunded`
+allowed; same-status update allowed; a replayed `(provider, event_id)` **rejected**;
+and the same `event_id` under a different provider correctly distinct. Negative-tested:
+dropping the transition trigger fails the suite at the first illegal-transition
+assertion.
 
 ---
 
@@ -169,6 +252,40 @@ pushed or deployed.**
 | `.github/workflows/ci.yml` | +11 lines: limiter suite step | Wire the suite into CI. |
 | `.github/workflows/avenize-chain-verification.yml` | +5 lines: limiter suite step | Same, for chain verification. |
 | `scripts/verify-local-ci.sh` | +1 line: `45_rate_limiter_semantics` | Same, for the zero-cost local route. |
+
+**[rev 2] Changes added since the first revision:**
+
+| File | Change | Why necessary |
+|---|---|---|
+| `supabase/migrations/zzzz…_auth_login_bruteforce_guard.sql` | `consume_auth_attempt_limit`: atomic, IP-fingerprint-keyed, server-side-clamped, action-allowlisted. Boundary semantics aligned; plaintext-PII purge appended. | Password auth had no owned brute-force control (P1-2 in rev 1). Measured before/after: 39 failed logins produced **0×429**. |
+| `supabase/functions/auth-guard/index.ts` | Edge entry point; bounded limits; action allowlist; fail-open on backend error. | The limiter must be reachable by a browser but not callable *as* a boundary by one. |
+| `src/lib/authGuard.ts` | Client wrapper + `authGuardMessage`. | Single place the three auth pages call. |
+| `src/pages/Login.tsx`, `Signup.tsx`, `ForgotPassword.tsx` | Wired to the guard before submitting credentials. | Closes the gap; the reset flow previously had no limiting at all. |
+| `src/lib/authSecurity.ts` | Three email-keyed helpers marked **SUPERSEDED** with the reason. | They are dead (the RPCs no longer exist live) but read as an active control. Marked rather than deleted so `logSecurityEvent` keeps its module. |
+| `supabase/functions/_shared/webauthnRelyingParty.ts` (+ test) | RP ID resolution: a missing `WEBAUTHN_RP_ID` previously defaulted to `localhost`. | P1-6 in rev 1 — passkeys were bound to the wrong relying-party ID in production. |
+| `supabase/functions/webauthn/index.ts` | Uses the corrected RP ID resolution. | Same. |
+| `tests/database/46_auth_bruteforce_guard.sql` | Guard semantics + negative controls. | Proves the new control, including that it can fail. |
+| `tests/database/47_payment_lifecycle_transitions.sql` | Payment state machine + webhook idempotency. | The webhook was well-built; the DB guarantee it depends on was unproven. |
+| `tests/frontend/lib/authGuard.test.ts`, `edgeRateLimitCoverage.test.ts` | Client contract + limiter coverage. | Regression guard. |
+| `scripts/security/audit-infrastructure.mjs` | Allowlist extended to the relocated WebAuthn RP module. | See the gate note below — a false positive from the refactor, not a weakening. |
+| `scripts/verify-local-ci.sh`, `ci.yml`, `avenize-chain-verification.yml` | Wire suites 46 and 47 into CI. | Otherwise they never run. |
+| `supabase/contract/production_contract.json` | Regenerated. | See the gate note below. |
+| `docs/operations/RELEASE_RECOVERY_RUNBOOK_CLOUDFLARE.md` | **new** | There was no documented rollback path at all. |
+
+**[rev 2] Two gate failures the full local matrix surfaced — both real, both fixed:**
+
+1. **`supabase.contract.deterministic` FAILED.** The committed manifest predated this
+   branch and did not know about `consume_auth_attempt_limit` or the `auth-guard` edge
+   function. Regenerated; the diff is exactly those two objects (functions 644→645,
+   edge_functions 36→37). Verified deterministic — a second regeneration produces no
+   diff.
+2. **`infrastructure security` FAILED** on `_shared/webauthnRelyingParty.ts`:
+   "development/runtime host reference found". This is a **false positive, not a
+   regression**: the audit's allowlist already permitted
+   `supabase/functions/webauthn/index.ts` for exactly this reason — that file must name
+   the local dev origins a passkey ceremony is valid on. The refactor moved the logic
+   into the shared module, so the allowlist was extended to the new path. **The check
+   itself was not weakened.**
 
 **Design decisions worth recording:**
 - **Key is always server-derived.** `export` and `campaign-send` key on
@@ -198,7 +315,7 @@ psql 17.11, postgres:15 container on port 55432.
 ```
 $ scripts/verify-local-ci.sh --with-db
 RESULT: PASS — every executed gate passed.
-58 gates: 58 PASS / 0 FAIL / 0 BLOCKED
+60 gates: 60 PASS / 0 FAIL / 0 BLOCKED      # [rev 2] was 58; +46, +47
 ```
 
 Including, specifically:
@@ -207,10 +324,16 @@ Including, specifically:
 |---|---|
 | typecheck (`tsc -b --force`) | PASS |
 | edge functions (deno check + deno test) | PASS |
-| unit tests | PASS — **1372/1372** (147 files) |
+| unit tests | PASS — **1398/1398** **[rev 2]** |
 | production build | PASS |
-| migrations apply | PASS — **466/466** on a fresh postgres:15 |
+| migrations apply | PASS — **467/467** on a fresh postgres:15 **[rev 2]** |
+| edge function type check | PASS — **37/37** **[rev 2]** |
 | `db:45_rate_limiter_semantics` | PASS |
+| `db:46_auth_bruteforce_guard` | PASS **[rev 2]** |
+| `db:47_payment_lifecycle_transitions` | PASS **[rev 2]** |
+| `infrastructure security` | PASS — 0 findings **[rev 2]** |
+| governance contracts | PASS **[rev 2]** |
+| contract manifest deterministic | PASS — second regeneration produces no diff **[rev 2]** |
 | lint (`oxlint`) | PASS — 0 errors (pre-existing warnings only) |
 
 ### Limiter semantics suite — with negative controls
@@ -230,6 +353,7 @@ PASS: payment checkout limiter — bounded checkouts, settlement never throttled
 | Drop `trg_payment_checkout_rate_limit` | FAIL — `checkout limiter must allow exactly 10 and block 4, got ok=14 blocked=0` |
 | Remove the `LEAST`/`GREATEST` clamps from `consume_auth_rate_limit` | FAIL — `lockout must be preserved on repeat call 1, got allowed=f attempts=6` |
 | Remove the limiter call from `export-business-data` | `edgeRateLimitCoverage` FAIL — `consume the Postgres limiter` |
+| **[rev 2]** Drop `payment_transactions_transition` | `47_payment_lifecycle_transitions` FAIL — `processing -> refunded must be rejected (unsettled refund)` |
 
 Each defect was restored and the suite re-verified PASS.
 
@@ -238,6 +362,8 @@ Each defect was restored and the suite re-verified PASS.
 | Test | Result |
 |---|---|
 | 60 concurrent `consume_auth_rate_limit` calls, `max=20` | exactly 19 allowed (`max−1`) — no race over-consumption |
+| **[rev 2]** 40 parallel `consume_auth_attempt_limit` calls, `max=10` | exactly **10 allowed** (post-fix; was 9 before the boundary alignment) |
+| **[rev 2]** 40 parallel `check_edge_rate_limit` calls, `max=10` | exactly **10 allowed** — the convention the new limiter was aligned to |
 | 30 concurrent payment checkouts against a threshold of 10 | held exactly at threshold |
 | 25 concurrent `subscription_payment` (settlement) inserts | **all 25 succeeded** — settlement is never throttled |
 
@@ -250,6 +376,13 @@ Each defect was restored and the suite re-verified PASS.
 | `check_edge_rate_limit` live, called by anon with real params | `42501 permission denied` (exists and denies anon — not PGRST202) |
 | All 12 stored edge functions live | present; `governance/edge_deployment_plan.json` was **stale** (claimed 10 missing) |
 | Live hosts | `avenize.com` 200, `app.avenize.com` 307, `assets.avenize.com` 200 |
+| **[rev 2]** client-supplied `cf-connecting-ip` | **403, Cloudflare error 1000** — cannot be spoofed to obtain a fresh bucket |
+| **[rev 2]** arbitrary custom header | passes through (429) — isolates the cause |
+| **[rev 2]** 35 requests, unique spoofed IP each | 35×403, **0×429** |
+| **[rev 2]** 35 sequential requests, no header, real IP | **28×200 then 7×429** at the 30/60s threshold |
+| **[rev 2]** `consume_auth_rate_limit` privileges | `anon` EXECUTE **false**, `service_role` **true** |
+| **[rev 2]** `consume_auth_attempt_limit` deployed | **false** — pending |
+| **[rev 2]** `check_auth_rate_limit` in production schema | **absent** (`PGRST202`) — the email-keyed helpers are dead |
 
 ### Workstream C — load testing: **NOT RUN**
 
@@ -268,7 +401,11 @@ deliberately absent rather than estimated.
 
 ## 7. Remaining blockers
 
-### P0 — release blockers (unchanged by this workstream)
+### P0 — release blockers
+
+P0-1 to P0-4 are pre-existing and unchanged by this workstream. P0-5 and P0-6 are
+introduced by it in the sense that the code now exists and is **inert until deployed** —
+which is a worse state to leave undocumented than either "absent" or "deployed".
 
 | ID | Finding | Impact | Evidence | Owner / next action |
 |---|---|---|---|---|
@@ -276,17 +413,20 @@ deliberately absent rather than estimated.
 | P0-2 | **Real production payment lifecycle not verified end-to-end.** | Ads gate blocker. | `ads-readiness-gate.mjs` → BLOCKED | Owner: run a controlled real transaction |
 | P0-3 | **Self-hosted certification workflow wiring incomplete.** | Ads gate FAIL. | `ads-readiness-gate.mjs` → FAIL | Owner / infra |
 | P0-4 | **Live production load/capacity unmeasured.** | Cannot claim production readiness under load. | §6 Workstream C | Owner: approve staging load test + budget |
+| P0-5 **[rev 2]** | **The new brute-force guard is inert in production.** `consume_auth_attempt_limit` is absent from the live schema, so the login/signup/reset guard cannot make a decision. | Password brute-force protection is **not active in production**. | Live probe: `consume_auth_attempt_limit=false` | Owner: provide `SUPABASE_DB_URL`, then apply the chain |
+| P0-6 **[rev 2]** | **The `auth-guard` edge function is not deployed.** | The three auth pages now call a guard that returns nothing; the client falls back silently. | Not in the deployed function set | Owner: authorise `scripts/deploy_edge_functions.sh` |
 
 ### P1 — high
 
 | ID | Finding | Impact | Evidence | Next action |
 |---|---|---|---|---|
-| P1-1 | **Rollback procedure is documented against a disabled platform and is not rehearsed.** `AVENIZE_DISASTER_RECOVERY.md` §2/§3 specifies "Vercel redeploy of last-good deployment" and "Vercel deployments list → promote last-good"; Vercel production deploys are disabled. | An incident would follow a path that does not exist; the documented <10 min RTO is unverified. | `AVENIZE_DISASTER_RECOVERY.md` §2–3 vs `CLOUDFLARE_RELEASE.md` + `wrangler.jsonc` | Rewrite for Cloudflare Workers version rollback and rehearse it |
-| P1-2 | **No brute-force limiter on login/signup.** `src/lib/authSecurity.ts` exports `checkAuthRateLimit`, `recordAuthFailure`, `resetAuthRateLimit` with **zero callers**; `Login.tsx` and `Signup.tsx` contain no limiting. Protection relies entirely on Supabase GoTrue defaults, which are not visible in this repository. | Password brute-force resistance is inherited, not owned, and cannot be evidenced from the codebase. | grep for each helper across `src/`, `tests/`, `supabase/` returns nothing outside its own file | Decide: wire the helpers or document the GoTrue limits as the control |
+| P1-1 **[rev 2 — documented, still unrehearsed]** | **Rollback procedure was documented against a disabled platform.** `AVENIZE_DISASTER_RECOVERY.md` §2/§3 specifies "Vercel redeploy of last-good deployment"; Vercel production deploys are disabled. A Cloudflare runbook now exists and both `wrangler` subcommands were verified against `wrangler@4.133.0`, but **it has never been executed**. | An incident would follow a written path that has no rehearsal evidence. The rev-1 `<10 min` RTO remains unverified and is **not** restated. | `RELEASE_RECOVERY_RUNBOOK_CLOUDFLARE.md` (marked UNREHEARSED, prerequisites R1–R5) | Owner: approve R1–R5; rehearse against a non-production Worker |
+| P1-2 **[rev 2 — control built, not deployed]** | **Brute-force limiter on login/signup: RESOLVED in source.** The rev-1 finding was that `checkAuthRateLimit`/`recordAuthFailure`/`resetAuthRateLimit` had zero callers and `Login.tsx`/`Signup.tsx` had no limiting — measured at **39 failed logins → 0×429**. That design was abandoned rather than wired, because keying on the submitted email is an account-lockout DoS. The replacement (`consume_auth_attempt_limit` via `auth-guard`, keyed on a hashed client IP) is built, wired into all three auth flows, and tested with negative controls. **It is not deployed (P0-5, P0-6).** | Protection is owned and testable, but **inactive in production** until the migration and edge deploy land. | 39 failed logins → 0×429 (before); `46_auth_bruteforce_guard` PASS with negative controls (after) | Owner: A1 then A2 in §8 — in that order |
+| P1-2b **[rev 2]** | **`subscription-management` records `payer_ip` from `x-forwarded-for`**, which the live control proves **is** client-supplied. | A spoofed IP would be written into the payment ledger, weakening any later fraud or dispute analysis. | Live control: `x-forwarded-for` passes through, while `cf-connecting-ip` is 403'd | Use `cf-connecting-ip` for any security-relevant IP |
 | P1-3 | **No expand–migrate–contract gate.** Destructive DDL can be committed alongside a feature with nothing detecting it. | A deploy combined with a destructive migration is a downtime window. | 1 file with `DROP TABLE`, 1 `DROP COLUMN`, 1 `RENAME` | Add a migration-classification check (additive vs destructive) |
 | P1-4 | **No feature-flag gate.** A faulty feature cannot be disabled without a deploy. | Slower recovery; higher blast radius. | no flag check in the release workflow | Design flag support with server-side authorization preserved |
 | P1-5 | **`discovery-source-ingest` / `campaign-send` / `export-business-data` limiters are not deployed.** | The fixes exist in source only. | §2 rows 2a–2c | Owner approval to redeploy the edge functions |
-| P1-6 | **`webauthn` `rpId` is `localhost` in production.** Live probe returned `"rpId":"localhost"`. | Passkeys are bound to the wrong relying-party ID in production — real passkey registration/authentication against `app.avenize.com` would fail origin validation. | live probe response body | Verify `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGINS` secrets |
+| P1-6 **[rev 2 — fixed in source, needs deploy + secret]** | **`webauthn` `rpId` was `localhost` in production.** Live probe returned `"rpId":"localhost"`. Root cause found: `rpID()` defaulted to `'localhost'` when `WEBAUTHN_RP_ID` was unset, and the fallback origin list named hosts that are not served (`avenize.app`, `www.avenize.app`). Fixed: a missing variable now fails closed instead of silently defaulting to `localhost`, and localhost requires an explicit `WEBAUTHN_ALLOW_LOCALHOST=true` opt-in. 12 tests, negative-tested. | Passkeys would have failed origin validation against `app.avenize.com`. **Still requires the corrected function to be deployed and `WEBAUTHN_RP_ID` to be set.** | live probe response body; `_shared/webauthnRelyingParty.test.ts` | Owner: A2 + A3 in §8 |
 
 ### P2 — medium
 
@@ -300,6 +440,8 @@ deliberately absent rather than estimated.
 | P2-6 | **No limiter observability** (allowed/rejected/failed counts, backend latency). | Cannot see limiter pressure or backend saturation. | no metrics emitted | Add counters in a follow-up |
 | P2-7 | **`governance/edge_deployment_plan.json` was stale** (claimed 10 of 11 functions missing; all 12 are live). | Deployment planning is based on wrong data. | live probe of all 12 functions | Regenerate against live |
 | P2-8 | **No concurrency limit anywhere.** | A single tenant can open unbounded in-flight expensive requests. | no semaphore / in-flight cap in the codebase | Add only if a measured need appears |
+| P2-9 **[rev 2]** | **A plaintext email address was stored in `auth_rate_limits`** as a limiter identifier — residue from the revoked email-keyed era. | A limiter counter is ephemeral operational state; retaining a plaintext address in it has no purpose. | Live probe: `signup len=31 has_at=true is_sha256=false`; active limiters write only SHA-256 fingerprints | Fixed in the migration (bounded, idempotent purge). **Requires the migration to be applied** (P0-5) |
+| P2-10 **[rev 2]** | **`x-forwarded-for` is used as a security-relevant IP in `subscription-management`.** | See P1-2b. | Same control test | Same fix |
 
 ### Verified sound (no action)
 
@@ -338,11 +480,36 @@ The following require explicit owner authorization. **None has been performed.**
 8. **Decide the login/signup brute-force control** (P1-2): wire the existing helpers,
    or document GoTrue limits as the accepted control.
 
+   **[rev 2] Resolved in source** — the helpers were *not* wired (email-keying is an
+   account-lockout DoS); a replacement is built and tested. What remains is deployment,
+   which is actions 1 and 9 below.
+
+**[rev 2] Additional actions:**
+
+9. **Apply the migration chain to production** (A1). `consume_auth_attempt_limit` is
+   absent live, so the new guard is inert (P0-5). Needs `SUPABASE_DB_URL`. Live schema
+   change; irreversible.
+10. **Deploy the edge functions** (A2) — `auth-guard`, the corrected `webauthn`, and the
+    three limiter consumers. Needs `SUPABASE_ACCESS_TOKEN`.
+11. **Set the secrets** (A3) — `WEBAUTHN_RP_ID` (required for the passkey fix),
+    `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `RESEND_WEBHOOK_SECRET`,
+    `APP_URL`.
+12. **Push the branch and open a pull request** (A4). No production risk.
+13. **Promote to production** (A5) via `cloudflare-production.yml`.
+14. **Rehearse `wrangler rollback`** against a non-production Worker (A6, prerequisites
+    R2/R3).
+
+**[rev 2] Required ordering.** Actions 9 → 10 → 11 → 13. Applying 10 before 9 deploys a
+guard whose backend does not yet exist, which is the one sequence that makes things
+worse rather than better. Action 12 is safe at any time and is the recommended
+immediate next step — it is the only item here with no production risk, and it makes
+the 60-gate local matrix reviewable.
+
 ---
 
 ## 9. Two outcomes, stated separately
 
-**Outcome 1 — Rate-limiting security.**
+**Outcome 1 — Rate-limiting security. [rev 2 updated]**
 A genuine token bucket **does not exist** and is **not required**. What exists is a
 Postgres-backed fixed-window limiter that is atomic, tenant-isolated, server-clamped
 and fail-closed, and it is **live-verified in production on the passkey endpoint**
@@ -353,6 +520,17 @@ guarded with fail-closed limits, tested locally with negative controls. Those th
 are **not yet deployed**. Two genuine weaknesses remain: no owned brute-force control
 on login/signup (P1-2), and no edge-level IP limiting for broad abuse (P2-1).
 
+**[rev 2] The brute-force gap is now closed in source, and the trust question is
+settled.** A login/signup/password-reset guard exists, is wired, and is tested with
+negative controls — replacing an email-keyed design that would have been an
+account-lockout DoS. Critically, the header every IP-keyed limiter depends on was
+**proven non-spoofable** (35 spoofed-IP requests → 35×403, zero buckets created), so
+these are real controls rather than decorative ones. Three things remain genuinely
+open: the guard is **inert in production** until the migration and edge deploy land
+(P0-5, P0-6); `subscription-management` records a spoofable `x-forwarded-for` as
+`payer_ip` (P1-2b); and there is still no edge-level IP limiting for broad
+unauthenticated abuse (P2-1).
+
 **Outcome 2 — Release resilience.**
 Cloudflare Workers gives Avenize an **atomic artifact swap**, immutable content-hashed
 assets, a no-store HTML shell, and network-first service-worker navigation, so a
@@ -362,6 +540,14 @@ documented rollback procedure targets **Vercel, which is disabled** (P1-1), ther
 tested rollback for the Cloudflare path, no expand–migrate–contract gate (P1-3), and no
 feature-flag gate (P1-4). So: interruption-free compatible releases are already
 supported by the platform; **safe recovery from a failed release is not yet proven**.
+
+**[rev 2] The recovery half is now documented but still unproven.** A Cloudflare
+runbook exists with verified commands, replacing guidance that pointed at the disabled
+Vercel path. It is explicitly marked **UNREHEARSED** with five prerequisites, and the
+sharpest remaining gap is R1: the production workflow does not record the previous
+Worker version id, so today "roll back" has no target. The payment state machine and
+webhook idempotency are now proven at the database layer rather than only read.
+**No RTO and no zero-downtime claim is made** — nothing has been timed.
 
 Neither outcome changes the release verdict. **Avenize remains NO-GO** for ads until
 the P0 blockers — CI runner allocation, the real payment lifecycle, certification
