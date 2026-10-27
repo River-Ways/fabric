@@ -2,9 +2,9 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 645,
     "buckets": 10,
-    "edge_functions": 36
+    "edge_functions": 37
   },
   "objects": [
     {
@@ -5621,6 +5621,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_receipt_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_auth_attempt_limit",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_auth_login_bruteforce_guard.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
       ]
     },
     {
@@ -11928,6 +11939,9 @@
     "confirm_receipt": [
       "p_receipt_id uuid"
     ],
+    "consume_auth_attempt_limit": [
+      "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
@@ -13555,6 +13569,7 @@
   "edge_functions": [
     "api-gateway",
     "ask-avenize",
+    "auth-guard",
     "campaign-send",
     "capture-process",
     "discovery-source-ingest",
@@ -14131,6 +14146,7 @@
     ],
     "edge_functions": [
       "ask-avenize",
+      "auth-guard",
       "campaign-send",
       "discovery-source-ingest",
       "dispatch-webhooks",
