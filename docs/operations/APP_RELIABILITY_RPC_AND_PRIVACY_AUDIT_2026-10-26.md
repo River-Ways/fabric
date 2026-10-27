@@ -27,7 +27,15 @@ frontend RPCs referenced: 262
 ### The 3 SIGNATURE_DRIFT entries are all the same shape
 
 Live has the OLD signature; the committed chain defines the NEW one; the
-frontend matches the chain. So **applying the chain repairs all three.**
+frontend matches the chain.
+
+> **CORRECTION (see `APP_RELIABILITY_OVERLOAD_CORRECTION_2026-10-26.md`):**
+> this document originally concluded "applying the chain repairs all three".
+> **That is WRONG.** Rehearsal on a disposable postgres:15 shows every DROP in
+> the chain targets a signature that does not exist live, so all three keep
+> TWO overloads. The frontend's current calls still work (they pass every
+> argument), but the stale overloads are not removed. The corrected analysis
+> supersedes this section.
 
 | RPC | frontend sends | live accepts | canonical (in chain) |
 | --- | --- | --- | --- |
