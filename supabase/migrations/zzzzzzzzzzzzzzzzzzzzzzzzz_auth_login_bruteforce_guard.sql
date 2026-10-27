@@ -61,6 +61,11 @@ BEGIN
 
   -- Atomic upsert: the increment and the threshold decision are one statement,
   -- so concurrent requests cannot both observe the same count and over-consume.
+  --
+  -- Semantics match check_edge_rate_limit (the established convention in this
+  -- codebase): the counter is incremented first and the request is refused once
+  -- the count EXCEEDS the maximum, so exactly p_max_attempts attempts are
+  -- permitted and the next one is refused.
   INSERT INTO public.auth_rate_limits (identifier, action, attempts, last_attempted_at, locked_until)
   VALUES (v_identifier, v_action, 1, v_now, NULL)
   ON CONFLICT (identifier, action) DO UPDATE
@@ -74,15 +79,17 @@ BEGIN
         locked_until = CASE
           WHEN public.auth_rate_limits.last_attempted_at < v_now - (v_window || ' seconds')::INTERVAL
             THEN NULL
-          WHEN public.auth_rate_limits.attempts + 1 >= v_max
+          WHEN public.auth_rate_limits.attempts + 1 > v_max
             THEN v_now + (v_lockout || ' seconds')::INTERVAL
           ELSE public.auth_rate_limits.locked_until
         END
   RETURNING * INTO r;
 
-  IF r.locked_until IS NOT NULL AND r.locked_until > v_now THEN
+  -- Refuse once the allowance is exceeded. The window reset above can never
+  -- produce a count above 1, so a fresh window is always allowed.
+  IF r.attempts > v_max THEN
     RETURN QUERY SELECT FALSE, r.attempts,
-      GREATEST(1, CEIL(EXTRACT(EPOCH FROM (r.locked_until - v_now)))::INTEGER);
+      GREATEST(1, CEIL(EXTRACT(EPOCH FROM (COALESCE(r.locked_until, v_now + (v_lockout || ' seconds')::INTERVAL) - v_now)))::INTEGER);
     RETURN;
   END IF;
 
@@ -111,3 +118,18 @@ REVOKE EXECUTE ON FUNCTION public.reset_auth_rate_limit(text, text)
 -- Support the limiter's read path: lookups are always (identifier, action).
 CREATE INDEX IF NOT EXISTS idx_auth_rate_limits_lookup
   ON public.auth_rate_limits (identifier, action);
+
+-- ---------------------------------------------------------------------------
+-- Data hygiene: the superseded email-keyed helpers stored the SUBMITTED EMAIL
+-- as the identifier, so this table holds plaintext addresses from that era.
+-- A limiter counter is ephemeral operational state, not a business record, and
+-- there is no reason to retain a plaintext address in it. The active limiters
+-- key on an irreversible SHA-256 fingerprint, so a non-hashed identifier is
+-- either historical residue or a malformed write — both safe to remove.
+--
+-- Bounded and idempotent: only rows whose identifier is neither a 64-hex
+-- fingerprint nor one of the known opaque prefixes are affected.
+-- ---------------------------------------------------------------------------
+DELETE FROM public.auth_rate_limits
+WHERE identifier LIKE '%@%'
+  AND identifier !~ '^[0-9a-f]{64}$';

@@ -26,17 +26,19 @@ DECLARE
   v_other TEXT := 'auth-ip-v1:' || encode(gen_random_bytes(16), 'hex');
   i INT;
 BEGIN
-  -- 1. Failures accumulate and the threshold is inclusive.
-  FOR i IN 1..4 LOOP
+  -- 1. Exactly p_max_attempts attempts are permitted; the next is refused.
+  --    This matches check_edge_rate_limit's convention (refuse once the count
+  --    EXCEEDS the maximum), so both limiters behave identically at the boundary.
+  FOR i IN 1..5 LOOP
     SELECT * INTO r FROM public.consume_auth_attempt_limit(v_ip, 'auth_login', 5, 300, 900);
     IF r.allowed IS DISTINCT FROM TRUE OR r.attempts <> i THEN
-      RAISE EXCEPTION 'FAIL: attempt % should be allowed with attempts=%, got allowed=% attempts=%', i, i, r.allowed, r.attempts;
+      RAISE EXCEPTION 'FAIL: attempt % of 5 should be allowed with attempts=%, got allowed=% attempts=%', i, i, r.allowed, r.attempts;
     END IF;
   END LOOP;
 
   SELECT * INTO r FROM public.consume_auth_attempt_limit(v_ip, 'auth_login', 5, 300, 900);
   IF r.allowed IS DISTINCT FROM FALSE THEN
-    RAISE EXCEPTION 'FAIL: the fifth attempt must be refused at a threshold of 5, got allowed=%', r.allowed;
+    RAISE EXCEPTION 'FAIL: the sixth attempt must be refused at a threshold of 5, got allowed=%', r.allowed;
   END IF;
   IF r.retry_after IS NULL OR r.retry_after <= 0 THEN
     RAISE EXCEPTION 'FAIL: a refused attempt must carry retry timing, got retry_after=%', r.retry_after;
@@ -70,11 +72,11 @@ BEGIN
   --    fresh key is exhausted by attempt 101 rather than 100001.
   -- auth_password_reset is a fresh counter for v_other, so this starts at 1.
   SELECT * INTO r FROM public.consume_auth_attempt_limit(v_other, 'auth_password_reset', 100000, 3600, 3600);
-  FOR i IN 1..98 LOOP
+  FOR i IN 1..99 LOOP
     SELECT * INTO r FROM public.consume_auth_attempt_limit(v_other, 'auth_password_reset', 100000, 3600, 3600);
   END LOOP;
-  IF r.allowed IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'FAIL: a clamped threshold of 100 must still permit the 100th attempt, got allowed=% attempts=%', r.allowed, r.attempts;
+  IF r.allowed IS DISTINCT FROM TRUE OR r.attempts <> 100 THEN
+    RAISE EXCEPTION 'FAIL: a clamped threshold of 100 must permit the 100th attempt, got allowed=% attempts=%', r.allowed, r.attempts;
   END IF;
   SELECT * INTO r FROM public.consume_auth_attempt_limit(v_other, 'auth_password_reset', 100000, 3600, 3600);
   IF r.allowed IS DISTINCT FROM FALSE THEN
