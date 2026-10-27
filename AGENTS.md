@@ -6525,3 +6525,59 @@ The runtime tests are local jsdom against a mocked PostgREST, which is what
 lets them simulate the drifted shapes; that is not live verification.
 ~15 further staff-selector sites ignore their error but are best-effort
 telemetry and cannot fail a user journey — deliberately untouched.
+
+## Session (2026-10-26): Developer 3 — 5 columns NO migration can repair
+
+Application-reliability workstream. Read-only live audit of every column the
+frontend reads. New tool `scripts/audit_journey_columns.py` reuses
+`verify_production_columns.py`'s extraction UNCHANGED and swaps only the probe:
+catalog lookup via `SUPABASE_DB_URL` instead of live PostgREST. That matters —
+it needs only the DB credential (no publishable key) and cannot be fooled by a
+stale deployed bundle.
+
+Result: 865 (table, column) pairs across 246 tables — 838 OK / 25
+DEPLOYMENT_DRIFT / **0 SCHEMA_DEFECT** / 2 UNKNOWN_TABLE. Zero schema defects is
+real: no frontend code reads a column the schema never defines (the 6 found on
+2026-10-13 are fixed).
+
+### The finding: replaying the chain does NOT fix 5 of the 25
+
+Every affected table ALREADY EXISTS live with a reduced column set — 3 columns
+where the migration defines 10+. Classic shadowed shape: `CREATE TABLE IF NOT
+EXISTS` was a silent no-op because an earlier migration created the table with a
+different shape. Classified each drift by whether the chain can actually repair
+it: **20 of 25 have an `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` somewhere; 5
+have NO repair path at all.**
+
+All 5 are `reporting_channels` (`channel_type`, `name`, `description`,
+`frequency`, `auto_generate`). Verified: the ONLY `ALTER TABLE reporting_channels`
+in the entire chain is `ENABLE ROW LEVEL SECURITY` (023:432). No migration adds
+them. So applying the approved migration set leaves the table at 3 columns and
+the reporting-channel feature CANNOT be enabled by any existing migration — it
+needs a new ADD COLUMN repair migration, or it stays permanently gated. This is
+the "does it remain closed in the target database" check, and it does not close.
+
+Corollary: the Organogram capability-probe gate is permanently correct as
+written, not a workaround. If a repair migration is later added, the probe starts
+passing and the feature enables itself with no frontend change.
+
+### Discipline worth reusing
+
+- **A loose regex turns a blocker into "just deployment drift."** Classifying
+  drift as repairable-by-replay requires proving an `ADD COLUMN` exists, not that
+  the column name appears near the table name. Hand-checked the four riskiest
+  entries; a `CREATE TABLE` body mention is NOT a repair path.
+- Negative-controlled the audit: injecting `absolutely_not_a_real_column_xyz`
+  into a select made it report `SCHEMA_DEFECT 1` naming that column, then the
+  file was restored clean (`git diff` empty).
+- psycopg2 is not preinstalled in this container; `pip install psycopg2-binary`.
+- The secret-injection helper exports a referenced secret into the command env —
+  but a script run as `python3 script.py` does NOT inherit it. Pass it explicitly:
+  `SUPABASE_DB_URL="$SUPABASE_DB_URL" python3 script.py`.
+
+### Status
+
+Broad BEHAVIOURAL journey audit remains BLOCKED (needs the candidate + a
+migrated DB). `GITHUB_TOKEN` still 401 — push blocked, work committed locally.
+Ads Gate **NO-GO**; production freeze intact. No production write, migration,
+deploy, merge, or billing change.
