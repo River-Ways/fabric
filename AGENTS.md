@@ -6633,3 +6633,55 @@ the RPC is absent — it cannot address readability (a grants problem).
 
 Broad BEHAVIOURAL journey audit still BLOCKED (needs candidate + migrated DB).
 `GITHUB_TOKEN` still 401. Ads Gate **NO-GO**; freeze intact.
+
+## Session (2026-10-26c): RETRACTION — the chain does NOT repair the 3 signature drifts
+
+I reported "applying the chain repairs all three" signature drifts. **That was
+wrong**, and rehearsal on a disposable postgres:15 disproves it. The decision was
+right to require rehearsal instead of accepting an audit of the current state.
+
+**Why I was wrong.** I read `CREATE OR REPLACE FUNCTION <canonical signature>`
+and concluded the drift was repaired. `CREATE OR REPLACE` cannot replace across
+identity arguments — it **ADDS an overload**. Only a `DROP` removes the old one.
+I verified the DROPs *existed* without verifying they name the signature that is
+actually live.
+
+**Measured defect — every DROP targets a nonexistent signature:**
+
+| Migration | DROP targets | Live signature |
+| --- | --- | --- |
+| `zzzaaa_demand_capture.sql:329` | `transition_demand(text,uuid,text,uuid,text)` 5-arg | `(uuid,text,text)` |
+| `zzzaaa_demand_capture.sql:470` | `demand_funnel(uuid,timestamptz,timestamptz)` | `()` |
+| `20260825201000_step_up_human_decisions.sql` | *(no DROP at all)* | `(uuid,text,text)` |
+
+Rehearsal prints "function … does not exist, skipping" — the DROPs silently no-op
+and **all three keep TWO overloads**.
+
+**Frontend calls measured (not reasoned):** all three current call sites WORK,
+because each passes the full argument set. The 3-arg `decide_human_decision`
+control fails with "is not unique / Could not choose a best candidate function".
+So the hazard is **latent, not active** — `p_reason`/`p_step_up` carry DEFAULTs,
+so any call omitting them matches both candidates.
+
+**No authorization bypass:** both surviving stale bodies carry the
+`get_current_staff` guard (verified live).
+
+**Still must be fixed:** the closure migration documents `transition_demand`'s
+overloads as "BOTH intentional" and leaves them — live's second is a stale
+definition the chain failed to remove. Repair (signature-scoped DROPs of the LIVE
+signatures, conditional on the canonical existing) is Developer 2's scope; NOT
+written, NOT applied.
+
+### The lesson (generalises beyond this bug)
+
+**"The migration defines the right thing" is not "the migration produces the
+right state."** Verify a DROP by its **identity arguments against `pg_proc`**,
+never by its existence. Any signature change needs a matching signature-scoped
+DROP or the old overload survives forever. This is the same class as
+`save_meeting_decision` — the closure migration exists precisely because this
+pattern recurs.
+
+### Status
+
+Ads Gate **NO-GO**; freeze intact. `GITHUB_TOKEN` still 401. Broad behavioural
+journey audit BLOCKED on candidate + migrated DB.
