@@ -14,5 +14,7 @@
   "pr_verdict": "COMPLETE_FOR_ISSUE_614__GAP_C_INDEPENDENTLY_REPRODUCED__SCOPE_DECISION_REQUIRED",
   "evidence_path": ".artifacts/repair-runs/automation-b-20261027T0648Z-issue-614-verify.json",
   "note": "Head unchanged since prior run (d0a7bc04). Re-verified from scratch: verify_convergence_reproducible.py=REPRODUCIBLE rc=0, provenance controls 8/8 PASS. Independently REPRODUCED the prior run's GAP-C: on a squash-merged release/pre-ads-combined tree, verify_convergence_reproducible.py exits 13 because probe candidate 085570a8 is not an ancestor after squash (repo squash-merges: every recent main tip is single-parent). Did NOT write a competing fix (dedup honored); repair touches the provenance contract = human scope decision. No code edits, no production contact.",
-  "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6"
+  "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "followup_issue": 635,
+  "pr_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6435663741"
 }
