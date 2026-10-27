@@ -1,15 +1,18 @@
 {
   "issue": 614,
-  "run_id": "automation-b-20261026T0631Z",
-  "claimed_at": "2026-10-26T06:31:00Z",
-  "completed_at": "2026-10-26T06:45:00Z",
+  "run_id": "automation-b-20261027T0648Z",
+  "claimed_at": "2026-10-27T06:48:37Z",
+  "completed_at": "2026-10-27T06:48:37Z",
   "status": "completed",
   "branch": "verification-only",
   "base": "release/pre-ads-combined",
   "base_sha": "84c67830",
-  "mode": "DEDUP_VERIFY",
-  "prs_verified": [617],
-  "pr_verdict": "COMPLETE_FOR_ISSUE_614__GAP_B_CLOSED__NEW_GAP_C_OPEN",
-  "evidence_path": ".artifacts/verification-614.json",
-  "note": "Read-only verification of PR #617 at head d0a7bc04 (prior head c5c48206 GO void, charter rule 8). All 5 code criteria TEST-CONFIRMED locally. GAP-B (trigger never reached PR) CLOSED BY NEW EVIDENCE: convergence-plan-guards now scheduled on this PR. NEW GAP-C: probe artifact candidate_sha 085570a8 exists only on the PR branch; this repo squash-merges, so post-merge the provenance gate exits 13. NOT fixed - scope decision, human review required. No competing fix written (dedup honored). No code edits. No CI evidence (runner_id=0/steps=0, infra BLOCKED)."
+  "mode": "DEDUP_VERIFY_REPRODUCED",
+  "prs_verified": [
+    617
+  ],
+  "pr_verdict": "COMPLETE_FOR_ISSUE_614__GAP_C_INDEPENDENTLY_REPRODUCED__SCOPE_DECISION_REQUIRED",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261027T0648Z-issue-614-verify.json",
+  "note": "Head unchanged since prior run (d0a7bc04). Re-verified from scratch: verify_convergence_reproducible.py=REPRODUCIBLE rc=0, provenance controls 8/8 PASS. Independently REPRODUCED the prior run's GAP-C: on a squash-merged release/pre-ads-combined tree, verify_convergence_reproducible.py exits 13 because probe candidate 085570a8 is not an ancestor after squash (repo squash-merges: every recent main tip is single-parent). Did NOT write a competing fix (dedup honored); repair touches the provenance contract = human scope decision. No code edits, no production contact.",
+  "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6"
 }

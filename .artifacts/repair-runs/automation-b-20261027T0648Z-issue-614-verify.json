@@ -1,0 +1,75 @@
+{
+  "task": "TASK-614-DEDUP-VERIFY (reproduce)",
+  "stage": "Automation B — autonomous repair loop",
+  "run_id": "automation-b-20261027T0648Z",
+  "timestamp_utc": "2026-10-27T06:48:37Z",
+  "issue": 614,
+  "pr_under_verification": 617,
+  "pr_base": "release/pre-ads-combined",
+  "candidate_sha_at_clone": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "pr_head_changed_since_prior_run": false,
+  "mode": "DEDUP_VERIFY_REPRODUCED",
+  "verdict": "COMPLETE_FOR_ISSUE_614__GAP_C_INDEPENDENTLY_REPRODUCED__REPAIR_IS_A_SCOPE_DECISION",
+  "dedup": {
+    "open_prs": 87,
+    "issue_614_covered_by": [617],
+    "competing_fix_written": false,
+    "rule_applied": "An open PR (617) already implements issue 614; per the DEDUP rule no competing PR/branch was created. This run verified PR 617's head instead."
+  },
+  "positive_evidence": {
+    "verify_convergence_reproducible.py": {"result": "RESULT: REPRODUCIBLE - plan and approval re-derive from committed evidence alone", "exit_code": 0, "plan": "32 migrations byte-identical"},
+    "test_convergence_provenance_controls.py": {"result": "PASS=8 FAIL=0", "exit_code": 0}
+  },
+  "gap_c": {
+    "id": "GAP-C",
+    "severity": "high",
+    "status": "OPEN__INDEPENDENTLY_REPRODUCED__NEEDS_HUMAN_SCOPE_DECISION",
+    "title": "Provenance candidate binding breaks under this repository's squash-merge convention",
+    "claim": "probe_artifact.json names candidate_sha 085570a8d912e8736571eb35b0db75b8cf51d274, a commit that exists ONLY on branch fix/issue-614-convergence-provenance. After a SQUASH merge of #617, that commit is unreachable from the target branch and the provenance gate refuses (exit 13).",
+    "ancestry_measured": {
+      "085570a8 ancestor of origin/main": false,
+      "085570a8 ancestor of origin/release/pre-ads-combined": false,
+      "085570a8 ancestor of origin/reconcile/pre-ads-final-certification": false,
+      "085570a8 ancestor of origin/fix/issue-614-convergence-provenance": true
+    },
+    "squash_convention_measured": "Every recent main tip is a single-parent commit (19ab766c, f285a816, b90dfb37, 789a7dce, 75f6eaf1 all parents=1), i.e. this repository squash-merges.",
+    "reproduction": {
+      "method": "git worktree on origin/release/pre-ads-combined, then 'git checkout origin/fix/issue-614-convergence-provenance -- .' + commit => faithful squash-merge simulation",
+      "simulated_head": "0e5db2ea6249c2273b39672dd5b95590ce5c1c76",
+      "candidate_ancestor_of_simulated_head": false,
+      "command": "python3 scripts/verify_convergence_reproducible.py",
+      "observed": "artifact self-hash OK (917c104b...) / FAIL: planner refused on the committed artifact / REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history.",
+      "exit_code": 13
+    },
+    "root_cause": "scripts/plan_migration_convergence.py:main() calls assert_candidate_in_history(artifact) with the default allow_older=False, and verify_convergence_reproducible.py invokes the planner without any allow_older env override. allow_older exists in provenance_artifacts.py (line 260) with a docstring saying it is for 'the read-only reproducibility check, which replays an older artifact on purpose', but nothing can turn it on (git grep: no ALLOW_OLDER/allow_older env plumbing anywhere).",
+    "why_suite_misses_it": "test_convergence_provenance_controls.py control 4 mutates candidate_sha to '0'*40 (a FABRICATED commit), which is caught by the self-hash/history check. It does not cover the LEGITIMATE squash-merged candidate, so the suite is green while the real post-merge failure is untested.",
+    "residual_risk": "If #617 is merged with a TRUE merge commit, 085570a8 stays reachable and the gate stays green. The outcome depends on a merge-method decision the PR does not pin.",
+    "authority_note": "Every candidate repair (bind the post-merge reproducibility check to tree(HEAD); plumb allow_older=True through the verifier; re-probe after merge; pin the merge method) changes the provenance contract / approved-plan binding = approved-plan scope change reserved for human review. NOT applied. No code was edited."
+  },
+  "not_verified": [
+    "CI execution of convergence-plan-guards: runner_id=0, steps=0 => infrastructure BLOCKED, never PASS (charter rule 7).",
+    "No production probe re-run (no production authorization; SUPABASE_DB_URL deliberately unused).",
+    "DB-dependent suites not run: no PostgreSQL/Supabase in this sandbox (BLOCKED)."
+  ],
+  "commands": [
+    "git clone --depth 1 <repo> -> 19ab766c",
+    "git fetch --unshallow origin",
+    "git worktree add /tmp/prhead origin/fix/issue-614-convergence-provenance -> d0a7bc04",
+    "python3 scripts/verify_convergence_reproducible.py (on d0a7bc04) => REPRODUCIBLE exit=0",
+    "python3 scripts/test_convergence_provenance_controls.py => PASS=8 FAIL=0 exit=0",
+    "git worktree add /tmp/squash-sim origin/release/pre-ads-combined; git checkout origin/fix/issue-614-convergence-provenance -- .; git commit",
+    "python3 scripts/verify_convergence_reproducible.py (on squash sim) => exit=13"
+  ],
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "npm": "11.21.0", "git": "2.47.3"},
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": ["probe artifact candidate_sha = 085570a8...", "candidate ancestry per branch", "squash convention (single-parent main tips)", "allow_older default False and no env plumbing"],
+    "TEST-CONFIRMED": ["PR head REPRODUCIBLE rc=0", "provenance controls 8/8 PASS", "post-squash-merge reproducibility exit=13"],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": ["a true (non-squash) merge of #617 would keep the gate green"],
+    "UNRESOLVED": ["required-check status of convergence-plan-guards (branch-protection API returned 403)", "CI execution (infrastructure blocked)"]
+  },
+  "authorization": "Verification only. No code edits. No branch, no code push, no PR created. No production contact. No merge.",
+  "next_actionable_task": {"id": "626", "pr": 627, "why": "Ranked by the queue as the only critical-severity defect whose fix is complete and NOT blocked by infrastructure; verification-only against PR #627."}
+}
