@@ -1,0 +1,1949 @@
+{
+  "OK": [
+    {
+      "rpc": "accept_invite",
+      "args": [
+        "p_staff_name",
+        "p_token"
+      ]
+    },
+    {
+      "rpc": "acknowledge_recommendation",
+      "args": [
+        "p_by",
+        "p_claim_id"
+      ]
+    },
+    {
+      "rpc": "add_manual_time_entry",
+      "args": [
+        "p_billable",
+        "p_description",
+        "p_end_time",
+        "p_start_time"
+      ]
+    },
+    {
+      "rpc": "adjust_inventory_stock",
+      "args": [
+        "p_business_id",
+        "p_change",
+        "p_product_id",
+        "p_reason"
+      ]
+    },
+    {
+      "rpc": "advance_incident",
+      "args": [
+        "p_incident_id",
+        "p_stage"
+      ]
+    },
+    {
+      "rpc": "advance_migration",
+      "args": [
+        "p_job_id",
+        "p_stage"
+      ]
+    },
+    {
+      "rpc": "approve_requisition",
+      "args": [
+        "p_comments",
+        "p_requisition_id"
+      ]
+    },
+    {
+      "rpc": "attribution_revenue",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "automation_health",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "automation_health_with_dlq",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "autonomy_feed",
+      "args": [
+        "p_limit"
+      ]
+    },
+    {
+      "rpc": "award_xp_with_streak",
+      "args": [
+        "p_action",
+        "p_description",
+        "p_user_id",
+        "p_xp_amount"
+      ]
+    },
+    {
+      "rpc": "board_governance_overview",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "book_appointment_by_slug",
+      "args": [
+        "p_business_slug",
+        "p_email",
+        "p_name",
+        "p_notes",
+        "p_phone",
+        "p_service_id",
+        "p_staff_id",
+        "p_start_time"
+      ]
+    },
+    {
+      "rpc": "business_brain",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "business_relationships",
+      "args": [
+        "p_business_id",
+        "p_max_depth",
+        "p_start_id",
+        "p_start_type"
+      ]
+    },
+    {
+      "rpc": "business_search",
+      "args": [
+        "p_limit",
+        "p_query",
+        "p_types"
+      ]
+    },
+    {
+      "rpc": "business_value_ledger",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "can_access_marketplace",
+      "args": [
+        "p_business_id",
+        "p_product_code"
+      ]
+    },
+    {
+      "rpc": "can_access_module",
+      "args": [
+        "p_business_id",
+        "p_module_key"
+      ]
+    },
+    {
+      "rpc": "cancel_subscription",
+      "args": [
+        "p_business_id",
+        "p_cancel_at_period_end"
+      ]
+    },
+    {
+      "rpc": "capacity_intelligence",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "cascade_board_objective",
+      "args": [
+        "p_department_id",
+        "p_due_date",
+        "p_owner_id",
+        "p_parent_objective_id",
+        "p_period_end",
+        "p_period_start",
+        "p_resolution_id",
+        "p_scope",
+        "p_title"
+      ]
+    },
+    {
+      "rpc": "check_auth_rate_limit",
+      "args": [
+        "p_action",
+        "p_identifier",
+        "p_lockout_seconds",
+        "p_max_attempts",
+        "p_window_seconds"
+      ]
+    },
+    {
+      "rpc": "classify_business_state",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "clear_active_role",
+      "args": [
+        "p_staff_id"
+      ]
+    },
+    {
+      "rpc": "clear_metric_target",
+      "args": [
+        "p_business_id",
+        "p_metric_key"
+      ]
+    },
+    {
+      "rpc": "compose_board_report",
+      "args": [
+        "p_business_id",
+        "p_period_end",
+        "p_period_start"
+      ]
+    },
+    {
+      "rpc": "compose_business_digest",
+      "args": [
+        "p_business_id",
+        "p_digest_type"
+      ]
+    },
+    {
+      "rpc": "compose_business_review",
+      "args": [
+        "p_business_id",
+        "p_period_end",
+        "p_period_start"
+      ]
+    },
+    {
+      "rpc": "compute_business_health",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "compute_ebitda",
+      "args": [
+        "p_business_id",
+        "p_period_end",
+        "p_period_start"
+      ]
+    },
+    {
+      "rpc": "confirm_receipt",
+      "args": [
+        "p_receipt_id"
+      ]
+    },
+    {
+      "rpc": "continuity_status",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "convenience_index",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "convert_currency",
+      "args": [
+        "p_amount",
+        "p_from_currency",
+        "p_to_currency"
+      ]
+    },
+    {
+      "rpc": "cost_governor",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "country_market_analysis",
+      "args": [
+        "p_business_id",
+        "p_days",
+        "p_source_country",
+        "p_target_country"
+      ]
+    },
+    {
+      "rpc": "create_action_task",
+      "args": [
+        "p_action_id",
+        "p_assignee_id",
+        "p_due_date",
+        "p_priority",
+        "p_title"
+      ]
+    },
+    {
+      "rpc": "create_business_and_owner",
+      "args": [
+        "p_job_title"
+      ]
+    },
+    {
+      "rpc": "create_capture",
+      "args": [
+        "p_capture_type",
+        "p_description",
+        "p_meeting_id",
+        "p_title"
+      ]
+    },
+    {
+      "rpc": "create_capture_attachment",
+      "args": [
+        "p_file_name",
+        "p_kind",
+        "p_mime_type",
+        "p_size_bytes"
+      ]
+    },
+    {
+      "rpc": "create_direct_channel",
+      "args": [
+        "p_other_staff_id"
+      ]
+    },
+    {
+      "rpc": "create_field_visit",
+      "args": [
+        "p_assigned_staff_id",
+        "p_customer_address",
+        "p_customer_name",
+        "p_lat",
+        "p_lng",
+        "p_notes",
+        "p_radius_meters",
+        "p_scheduled_at"
+      ]
+    },
+    {
+      "rpc": "create_incident",
+      "args": [
+        "p_component",
+        "p_description",
+        "p_severity"
+      ]
+    },
+    {
+      "rpc": "create_invite",
+      "args": [
+        "p_business_id",
+        "p_email",
+        "p_member_kind",
+        "p_role"
+      ]
+    },
+    {
+      "rpc": "create_invoice",
+      "args": [
+        "p_apply_wht",
+        "p_business_id",
+        "p_client_address",
+        "p_client_email",
+        "p_client_name",
+        "p_currency",
+        "p_due_date",
+        "p_invoice_number",
+        "p_is_proforma",
+        "p_items",
+        "p_job_reference",
+        "p_notes",
+        "p_staff_id",
+        "p_vat_rate",
+        "p_wht_rate"
+      ]
+    },
+    {
+      "rpc": "create_journal_entry_with_lines",
+      "args": [
+        "p_business_id",
+        "p_currency",
+        "p_date",
+        "p_description",
+        "p_lines",
+        "p_reference"
+      ]
+    },
+    {
+      "rpc": "create_lead_request",
+      "args": [
+        "p_budget",
+        "p_description",
+        "p_lead_id",
+        "p_location",
+        "p_product_id",
+        "p_quantity",
+        "p_request_type",
+        "p_title",
+        "p_urgency"
+      ]
+    },
+    {
+      "rpc": "create_meeting",
+      "args": [
+        "p_board_committee_id",
+        "p_business_id",
+        "p_created_by",
+        "p_description",
+        "p_meeting_type",
+        "p_scheduled_end",
+        "p_scheduled_start",
+        "p_title",
+        "p_visibility"
+      ]
+    },
+    {
+      "rpc": "create_organization_legal_hold",
+      "args": [
+        "p_data_domain",
+        "p_organization_id",
+        "p_reason",
+        "p_scope_id",
+        "p_scope_type"
+      ]
+    },
+    {
+      "rpc": "create_project_from_template",
+      "args": [
+        "p_business_id",
+        "p_description",
+        "p_due_date",
+        "p_owner_id",
+        "p_project_name",
+        "p_template_id"
+      ]
+    },
+    {
+      "rpc": "create_quote",
+      "args": [
+        "p_assigned_to",
+        "p_items",
+        "p_lead_id",
+        "p_request_id",
+        "p_subtotal",
+        "p_title",
+        "p_valid_until",
+        "p_vat"
+      ]
+    },
+    {
+      "rpc": "create_receipt_upload_path",
+      "args": [
+        "p_filename"
+      ]
+    },
+    {
+      "rpc": "create_recording_upload_path",
+      "args": [
+        "p_capture_id",
+        "p_media_type",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "create_requisition",
+      "args": [
+        "p_amount",
+        "p_category_id",
+        "p_description",
+        "p_needed_by",
+        "p_priority",
+        "p_reason",
+        "p_title"
+      ]
+    },
+    {
+      "rpc": "create_sales_order",
+      "args": [
+        "p_assigned_to",
+        "p_contact_id",
+        "p_items",
+        "p_lead_id",
+        "p_quote_id",
+        "p_request_id",
+        "p_title",
+        "p_total"
+      ]
+    },
+    {
+      "rpc": "create_subsidiary",
+      "args": [
+        "p_business_model",
+        "p_description",
+        "p_entity_type",
+        "p_industry",
+        "p_name"
+      ]
+    },
+    {
+      "rpc": "current_business_health",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "current_metrics",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "data_quality_findings",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "decide_timesheet",
+      "args": [
+        "p_approver_id",
+        "p_decision",
+        "p_reason",
+        "p_timesheet_id"
+      ]
+    },
+    {
+      "rpc": "decisions_feed",
+      "args": [
+        "p_limit",
+        "p_status"
+      ]
+    },
+    {
+      "rpc": "decline_signature",
+      "args": [
+        "p_token"
+      ]
+    },
+    {
+      "rpc": "delete_capture_attachment",
+      "args": [
+        "p_attachment_id"
+      ]
+    },
+    {
+      "rpc": "delete_platform_oncall",
+      "args": [
+        "p_id"
+      ]
+    },
+    {
+      "rpc": "demand_pipeline",
+      "args": [
+        "p_business"
+      ]
+    },
+    {
+      "rpc": "demand_revenue",
+      "args": [
+        "p_business"
+      ]
+    },
+    {
+      "rpc": "deny_requisition",
+      "args": [
+        "p_denial_reason",
+        "p_requisition_id"
+      ]
+    },
+    {
+      "rpc": "diagnose_business",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "discovery_brand_truth_report",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "discovery_overview",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "discovery_query_leaderboard",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "discovery_roi",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "early_warnings",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "emit_platform_activity",
+      "args": [
+        "p_business_id",
+        "p_correlation_id",
+        "p_event_type",
+        "p_feature",
+        "p_payload",
+        "p_result",
+        "p_service",
+        "p_severity"
+      ]
+    },
+    {
+      "rpc": "end_meeting",
+      "args": [
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "enforce_approval",
+      "args": [
+        "p_amount",
+        "p_approver_id",
+        "p_blocking",
+        "p_business_id",
+        "p_entity_id",
+        "p_entity_type"
+      ]
+    },
+    {
+      "rpc": "enqueue_avenize_workflow",
+      "args": [
+        "p_business_id",
+        "p_idempotency_key",
+        "p_input",
+        "p_reference_id",
+        "p_reference_type",
+        "p_workflow_key"
+      ]
+    },
+    {
+      "rpc": "execute_business_workflow",
+      "args": [
+        "p_actor_staff_id",
+        "p_input",
+        "p_workflow_id"
+      ]
+    },
+    {
+      "rpc": "feature_discovery",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "finalize_capture_attachment",
+      "args": [
+        "p_attachment_id",
+        "p_duration_seconds",
+        "p_height",
+        "p_size_bytes",
+        "p_width"
+      ]
+    },
+    {
+      "rpc": "finalize_receipt_extraction",
+      "args": [
+        "p_fields",
+        "p_raw_text",
+        "p_receipt_id"
+      ]
+    },
+    {
+      "rpc": "finalize_recording",
+      "args": [
+        "p_capture_id",
+        "p_duration_seconds",
+        "p_meeting_id",
+        "p_size_bytes",
+        "p_storage_path"
+      ]
+    },
+    {
+      "rpc": "generate_api_key",
+      "args": [
+        "p_name"
+      ]
+    },
+    {
+      "rpc": "generate_capture_attachment_url",
+      "args": [
+        "p_attachment_id"
+      ]
+    },
+    {
+      "rpc": "generate_meeting_report",
+      "args": [
+        "p_meeting_id",
+        "p_send_notifications"
+      ]
+    },
+    {
+      "rpc": "generate_meeting_token",
+      "args": [
+        "p_guest_email",
+        "p_guest_name",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "generate_portal_invitation",
+      "args": [
+        "p_can_submit_tickets",
+        "p_can_view_invoices",
+        "p_can_view_projects",
+        "p_can_view_quotes",
+        "p_email",
+        "p_name"
+      ]
+    },
+    {
+      "rpc": "generate_recording_signed_url",
+      "args": [
+        "p_expires_seconds",
+        "p_storage_path"
+      ]
+    },
+    {
+      "rpc": "get_alert_actions",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "get_events_in_range",
+      "args": [
+        "p_business_id",
+        "p_end_date",
+        "p_start_date"
+      ]
+    },
+    {
+      "rpc": "get_exchange_rate",
+      "args": [
+        "p_from_currency",
+        "p_to_currency"
+      ]
+    },
+    {
+      "rpc": "get_meeting_intelligence",
+      "args": [
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "get_meeting_reports",
+      "args": [
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "get_monitoring_summary",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "get_organization_consolidated_metrics",
+      "args": [
+        "p_days",
+        "p_organization_id"
+      ]
+    },
+    {
+      "rpc": "get_organization_consolidation_scope",
+      "args": [
+        "p_organization_id"
+      ]
+    },
+    {
+      "rpc": "get_organization_operating_structure",
+      "args": [
+        "p_organization_id"
+      ]
+    },
+    {
+      "rpc": "get_quote_by_token",
+      "args": [
+        "p_token"
+      ]
+    },
+    {
+      "rpc": "get_signature_request_by_token",
+      "args": [
+        "p_token"
+      ]
+    },
+    {
+      "rpc": "get_staff_roles",
+      "args": [
+        "p_staff_id"
+      ]
+    },
+    {
+      "rpc": "graph_overview",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "growth_unit_economics",
+      "args": [
+        "p_business_id",
+        "p_days"
+      ]
+    },
+    {
+      "rpc": "incidents_feed",
+      "args": [
+        "p_limit"
+      ]
+    },
+    {
+      "rpc": "increment_capture_view",
+      "args": [
+        "p_capture_id"
+      ]
+    },
+    {
+      "rpc": "increment_saved_search_use",
+      "args": [
+        "p_search_id"
+      ]
+    },
+    {
+      "rpc": "increment_user_learning",
+      "args": [
+        "p_field",
+        "p_user_id"
+      ]
+    },
+    {
+      "rpc": "intelligence_indexes",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "investigate_business_incident",
+      "args": [
+        "p_accessed_tables",
+        "p_business_id",
+        "p_incident_id",
+        "p_reason"
+      ]
+    },
+    {
+      "rpc": "is_approval_required",
+      "args": [
+        "p_amount",
+        "p_business_id",
+        "p_category_id"
+      ]
+    },
+    {
+      "rpc": "join_channel",
+      "args": [
+        "p_channel_id"
+      ]
+    },
+    {
+      "rpc": "join_meeting",
+      "args": [
+        "p_guest_token",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "leave_meeting",
+      "args": [
+        "p_meeting_id",
+        "p_participant_id"
+      ]
+    },
+    {
+      "rpc": "link_capture_to_event",
+      "args": [
+        "p_attachment_id",
+        "p_event_id"
+      ]
+    },
+    {
+      "rpc": "link_meeting_to_crm",
+      "args": [
+        "p_entity_id",
+        "p_entity_type",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "list_accessible_modules",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "list_capture_attachments",
+      "args": [
+        "p_event_id"
+      ]
+    },
+    {
+      "rpc": "list_metric_targets",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "log_platform_error",
+      "args": [
+        "p_business_id",
+        "p_client_event_id",
+        "p_message",
+        "p_severity",
+        "p_source",
+        "p_source_detail",
+        "p_stack"
+      ]
+    },
+    {
+      "rpc": "log_security_event",
+      "args": [
+        "p_email",
+        "p_event_type",
+        "p_metadata",
+        "p_success"
+      ]
+    },
+    {
+      "rpc": "mark_chat_conversation_read",
+      "args": [
+        "p_conversation_id"
+      ]
+    },
+    {
+      "rpc": "mark_recommendation_acted",
+      "args": [
+        "p_action_id",
+        "p_action_type",
+        "p_claim_id"
+      ]
+    },
+    {
+      "rpc": "mark_signature_viewed",
+      "args": [
+        "p_token"
+      ]
+    },
+    {
+      "rpc": "market_intelligence",
+      "args": [
+        "p_metric"
+      ]
+    },
+    {
+      "rpc": "market_voice_overview",
+      "args": [
+        "p_business_id",
+        "p_days"
+      ]
+    },
+    {
+      "rpc": "meeting_analytics",
+      "args": [
+        "p_period_days"
+      ]
+    },
+    {
+      "rpc": "monthly_review",
+      "args": [
+        "p_business_id",
+        "p_period_end",
+        "p_period_start"
+      ]
+    },
+    {
+      "rpc": "next_best_action",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "objective_cascade_tree",
+      "args": [
+        "p_root_objective_id"
+      ]
+    },
+    {
+      "rpc": "objective_gap_analysis",
+      "args": [
+        "p_objective_id"
+      ]
+    },
+    {
+      "rpc": "objective_progress",
+      "args": [
+        "p_objective_id"
+      ]
+    },
+    {
+      "rpc": "observer_snapshot",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "offboard_staff",
+      "args": [
+        "p_effective_at",
+        "p_reason",
+        "p_staff_id",
+        "p_successor_staff_id"
+      ]
+    },
+    {
+      "rpc": "open_recommendations",
+      "args": [
+        "p_business_id",
+        "p_limit"
+      ]
+    },
+    {
+      "rpc": "owner_intelligence",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "pricing_opportunities",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "process_bottleneck_intelligence",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "profitability_by_segment",
+      "args": [
+        "p_business_id",
+        "p_segment"
+      ]
+    },
+    {
+      "rpc": "profitability_leakage",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "propagate_impact",
+      "args": [
+        "p_business_id",
+        "p_scenario_delta",
+        "p_scenario_label",
+        "p_start_id",
+        "p_start_type"
+      ]
+    },
+    {
+      "rpc": "reactivate_staff",
+      "args": [
+        "p_staff_id"
+      ]
+    },
+    {
+      "rpc": "recall_similar_problems",
+      "args": [
+        "p_business_id",
+        "p_rule_id",
+        "p_symptom_metric"
+      ]
+    },
+    {
+      "rpc": "recommend_plan",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "recommendation_effectiveness",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "record_ai_memory",
+      "args": [
+        "p_business_id",
+        "p_confidence",
+        "p_metadata",
+        "p_object_id",
+        "p_object_text",
+        "p_predicate",
+        "p_source_id",
+        "p_source_type",
+        "p_subject_id",
+        "p_subject_type",
+        "p_valid_from",
+        "p_valid_to"
+      ]
+    },
+    {
+      "rpc": "record_analytics_event",
+      "args": [
+        "p_action",
+        "p_business_id",
+        "p_category",
+        "p_component",
+        "p_duration_ms",
+        "p_event_name",
+        "p_metadata",
+        "p_page",
+        "p_session_id",
+        "p_user_id"
+      ]
+    },
+    {
+      "rpc": "record_audit",
+      "args": [
+        "p_action",
+        "p_business_id",
+        "p_entity_id",
+        "p_entity_type",
+        "p_new_values",
+        "p_old_values",
+        "p_user_id"
+      ]
+    },
+    {
+      "rpc": "record_auth_failure",
+      "args": [
+        "p_action",
+        "p_identifier",
+        "p_lockout_seconds",
+        "p_max_attempts",
+        "p_window_seconds"
+      ]
+    },
+    {
+      "rpc": "record_board_vote",
+      "args": [
+        "p_abstain",
+        "p_against",
+        "p_for",
+        "p_resolution_id"
+      ]
+    },
+    {
+      "rpc": "record_decision_learning",
+      "args": [
+        "p_actual_outcome",
+        "p_decision_id",
+        "p_tags",
+        "p_what_learned",
+        "p_what_worked"
+      ]
+    },
+    {
+      "rpc": "record_discovery_observation",
+      "args": [
+        "p_ai_statement",
+        "p_avenize_cited",
+        "p_avenize_present",
+        "p_business_id",
+        "p_citation_url",
+        "p_competitors",
+        "p_engine",
+        "p_observed_by",
+        "p_target_id"
+      ]
+    },
+    {
+      "rpc": "record_discovery_referral",
+      "args": [
+        "p_business_id",
+        "p_campaign",
+        "p_content_url",
+        "p_entity_id",
+        "p_entity_type",
+        "p_landing_path",
+        "p_medium",
+        "p_referrer",
+        "p_source"
+      ]
+    },
+    {
+      "rpc": "record_invoice_payment",
+      "args": [
+        "p_amount",
+        "p_business_id",
+        "p_invoice_id",
+        "p_payment_method",
+        "p_reference"
+      ]
+    },
+    {
+      "rpc": "record_manual_payment",
+      "args": [
+        "p_amount",
+        "p_category",
+        "p_client_name",
+        "p_currency",
+        "p_date",
+        "p_description",
+        "p_invoice_id",
+        "p_invoice_number",
+        "p_method",
+        "p_notes",
+        "p_reference",
+        "p_type"
+      ]
+    },
+    {
+      "rpc": "record_meeting_join_attempt",
+      "args": [
+        "p_guest_token",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "record_meeting_participant_event",
+      "args": [
+        "p_event_type",
+        "p_meeting_id",
+        "p_metadata",
+        "p_participant_id"
+      ]
+    },
+    {
+      "rpc": "record_recommendation_outcome",
+      "args": [
+        "p_actual_impact",
+        "p_claim_id"
+      ]
+    },
+    {
+      "rpc": "record_signature",
+      "args": [
+        "p_signature_image_url",
+        "p_token",
+        "p_user_agent"
+      ]
+    },
+    {
+      "rpc": "refresh_business_metrics",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "register_for_event",
+      "args": [
+        "p_email",
+        "p_event_id",
+        "p_full_name"
+      ]
+    },
+    {
+      "rpc": "reject_receipt",
+      "args": [
+        "p_receipt_id"
+      ]
+    },
+    {
+      "rpc": "release_organization_legal_hold",
+      "args": [
+        "p_hold_id"
+      ]
+    },
+    {
+      "rpc": "request_account_deletion",
+      "args": [
+        "p_reason"
+      ]
+    },
+    {
+      "rpc": "request_plan_payment",
+      "args": [
+        "p_billing_cycle",
+        "p_plan_code"
+      ]
+    },
+    {
+      "rpc": "request_time_off",
+      "args": [
+        "p_end_date",
+        "p_leave_type",
+        "p_reason",
+        "p_start_date"
+      ]
+    },
+    {
+      "rpc": "reset_auth_rate_limit",
+      "args": [
+        "p_action",
+        "p_identifier"
+      ]
+    },
+    {
+      "rpc": "resolve_feature_flag",
+      "args": [
+        "p_business_id",
+        "p_is_beta",
+        "p_key"
+      ]
+    },
+    {
+      "rpc": "resolve_platform_error",
+      "args": [
+        "p_error_id",
+        "p_resolution_note"
+      ]
+    },
+    {
+      "rpc": "resolve_stale_attendance_session",
+      "args": [
+        "p_client_event_id"
+      ]
+    },
+    {
+      "rpc": "respond_to_quote",
+      "args": [
+        "p_accept",
+        "p_token"
+      ]
+    },
+    {
+      "rpc": "resubmit_requisition",
+      "args": [
+        "p_requisition_id"
+      ]
+    },
+    {
+      "rpc": "revenue_forecast",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "revive_dead_lettered_automation",
+      "args": [
+        "p_run_id"
+      ]
+    },
+    {
+      "rpc": "revoke_invite",
+      "args": [
+        "p_invite_id"
+      ]
+    },
+    {
+      "rpc": "revoke_my_passkey",
+      "args": [
+        "p_credential_id"
+      ]
+    },
+    {
+      "rpc": "risk_anomaly_intelligence",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "riverways_activity_feed",
+      "args": [
+        "p_actor_email",
+        "p_business_id",
+        "p_event_type",
+        "p_limit",
+        "p_severity"
+      ]
+    },
+    {
+      "rpc": "riverways_admin_list_accounts",
+      "args": [
+        "p_search"
+      ]
+    },
+    {
+      "rpc": "riverways_ai_activity",
+      "args": [
+        "p_limit"
+      ]
+    },
+    {
+      "rpc": "riverways_assign_account_type",
+      "args": [
+        "p_account_type",
+        "p_user_id"
+      ]
+    },
+    {
+      "rpc": "riverways_global_search",
+      "args": [
+        "p_q"
+      ]
+    },
+    {
+      "rpc": "riverways_org_activity",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "riverways_payment_investigation",
+      "args": [
+        "p_days",
+        "p_email",
+        "p_reference"
+      ]
+    },
+    {
+      "rpc": "riverways_user_activity",
+      "args": [
+        "p_email"
+      ]
+    },
+    {
+      "rpc": "run_behavior_recommendation_rules",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "run_business_health_audit",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "run_recommendation_rules",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "run_reconciliation",
+      "args": [
+        "p_business_id",
+        "p_check_name"
+      ]
+    },
+    {
+      "rpc": "run_scenario_rehearsal",
+      "args": [
+        "p_business_id",
+        "p_inputs",
+        "p_scenario"
+      ]
+    },
+    {
+      "rpc": "run_simulation",
+      "args": [
+        "p_business_id",
+        "p_inputs",
+        "p_scenario"
+      ]
+    },
+    {
+      "rpc": "run_system_health_audit",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "said_vs_used",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "save_capture_transcript",
+      "args": [
+        "p_attachment_id",
+        "p_transcript"
+      ]
+    },
+    {
+      "rpc": "save_meeting_action",
+      "args": [
+        "p_action_text",
+        "p_assignee_id",
+        "p_due_date",
+        "p_meeting_id",
+        "p_priority"
+      ]
+    },
+    {
+      "rpc": "save_meeting_decision",
+      "args": [
+        "p_decision_text",
+        "p_meeting_id",
+        "p_rationale"
+      ]
+    },
+    {
+      "rpc": "scan_data_quality",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "search_audit",
+      "args": [
+        "p_action",
+        "p_actor",
+        "p_limit"
+      ]
+    },
+    {
+      "rpc": "search_transcripts",
+      "args": [
+        "p_limit",
+        "p_query"
+      ]
+    },
+    {
+      "rpc": "sector_benchmark",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "seed_ai_roles",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "seed_discovery_defaults",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "send_business_digest",
+      "args": [
+        "p_business_id",
+        "p_digest_type"
+      ]
+    },
+    {
+      "rpc": "send_follow_up",
+      "args": [
+        "p_requisition_id"
+      ]
+    },
+    {
+      "rpc": "send_meeting_chat",
+      "args": [
+        "p_body",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "send_meeting_chat_guest",
+      "args": [
+        "p_body",
+        "p_guest_token",
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "set_active_role",
+      "args": [
+        "p_role",
+        "p_staff_id"
+      ]
+    },
+    {
+      "rpc": "set_member_kind",
+      "args": [
+        "p_member_kind",
+        "p_staff_id"
+      ]
+    },
+    {
+      "rpc": "set_metric_target",
+      "args": [
+        "p_business_id",
+        "p_metric_key",
+        "p_target_value"
+      ]
+    },
+    {
+      "rpc": "set_recommendation_decision",
+      "args": [
+        "p_accepted",
+        "p_by",
+        "p_claim_id"
+      ]
+    },
+    {
+      "rpc": "start_approval_protocol",
+      "args": [
+        "p_approval_id",
+        "p_business_id",
+        "p_initiator_id"
+      ]
+    },
+    {
+      "rpc": "start_meeting",
+      "args": [
+        "p_meeting_id"
+      ]
+    },
+    {
+      "rpc": "start_privacy_processing_run",
+      "args": [
+        "p_notes",
+        "p_organization_id"
+      ]
+    },
+    {
+      "rpc": "start_time_tracking",
+      "args": [
+        "p_description"
+      ]
+    },
+    {
+      "rpc": "submit_requisition",
+      "args": [
+        "p_requisition_id"
+      ]
+    },
+    {
+      "rpc": "submit_timesheet",
+      "args": [
+        "p_submitter_id",
+        "p_timesheet_id"
+      ]
+    },
+    {
+      "rpc": "transition_incident",
+      "args": [
+        "p_incident_id",
+        "p_reason",
+        "p_to_status"
+      ]
+    },
+    {
+      "rpc": "transition_operational_intelligence_case",
+      "args": [
+        "p_case_id",
+        "p_next_action",
+        "p_note",
+        "p_outcome",
+        "p_owner_user_id",
+        "p_recovery_amount",
+        "p_recovery_currency",
+        "p_root_cause",
+        "p_status"
+      ]
+    },
+    {
+      "rpc": "trial_assistance",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "trust_health",
+      "args": [
+        "p_business_id"
+      ]
+    },
+    {
+      "rpc": "update_leave_balance",
+      "args": [
+        "p_days",
+        "p_leave_type_id",
+        "p_staff_id",
+        "p_type"
+      ]
+    },
+    {
+      "rpc": "update_platform_incident",
+      "args": [
+        "p_incident_id",
+        "p_postmortem",
+        "p_resolution_notes",
+        "p_status"
+      ]
+    },
+    {
+      "rpc": "update_platform_threshold",
+      "args": [
+        "p_critical_value",
+        "p_enabled",
+        "p_key",
+        "p_warning_value"
+      ]
+    },
+    {
+      "rpc": "update_user_engagement",
+      "args": [
+        "p_duration_seconds",
+        "p_event_type",
+        "p_session_id",
+        "p_user_id"
+      ]
+    },
+    {
+      "rpc": "upsert_organization_retention_policy",
+      "args": [
+        "p_deletion_grace_days",
+        "p_export_window_days",
+        "p_notes",
+        "p_organization_id",
+        "p_processing_enabled",
+        "p_retention_days"
+      ]
+    },
+    {
+      "rpc": "upsert_platform_oncall",
+      "args": [
+        "p_channel",
+        "p_email",
+        "p_id",
+        "p_is_active",
+        "p_name",
+        "p_phone"
+      ]
+    }
+  ],
+  "NO_NAMED_ARGS": [
+    {
+      "rpc": "builder_dashboard",
+      "args": []
+    },
+    {
+      "rpc": "clock_in_staff",
+      "args": []
+    },
+    {
+      "rpc": "clock_out_staff",
+      "args": []
+    },
+    {
+      "rpc": "get_active_time_entry",
+      "args": []
+    },
+    {
+      "rpc": "get_current_accessible_businesses",
+      "args": []
+    },
+    {
+      "rpc": "get_current_membership",
+      "args": []
+    },
+    {
+      "rpc": "get_current_staff",
+      "args": []
+    },
+    {
+      "rpc": "get_invite_info",
+      "args": []
+    },
+    {
+      "rpc": "get_my_channels",
+      "args": []
+    },
+    {
+      "rpc": "get_org_chart",
+      "args": []
+    },
+    {
+      "rpc": "get_pricing_tiers",
+      "args": []
+    },
+    {
+      "rpc": "governance_overview",
+      "args": []
+    },
+    {
+      "rpc": "governance_self_health",
+      "args": []
+    },
+    {
+      "rpc": "is_riverways_admin",
+      "args": []
+    },
+    {
+      "rpc": "list_platform_oncall",
+      "args": []
+    },
+    {
+      "rpc": "list_platform_thresholds",
+      "args": []
+    },
+    {
+      "rpc": "my_context",
+      "args": []
+    },
+    {
+      "rpc": "my_workspace_arrangement",
+      "args": []
+    },
+    {
+      "rpc": "platform_ops",
+      "args": []
+    },
+    {
+      "rpc": "resolve_current_user_context",
+      "args": []
+    },
+    {
+      "rpc": "riverways_admin_overview",
+      "args": []
+    },
+    {
+      "rpc": "riverways_billing_activity",
+      "args": []
+    },
+    {
+      "rpc": "riverways_error_center",
+      "args": []
+    },
+    {
+      "rpc": "riverways_platform_analytics",
+      "args": []
+    },
+    {
+      "rpc": "riverways_security_center",
+      "args": []
+    },
+    {
+      "rpc": "riverways_self_healing",
+      "args": []
+    },
+    {
+      "rpc": "run_integrity_scan",
+      "args": []
+    },
+    {
+      "rpc": "stop_time_tracking",
+      "args": []
+    }
+  ],
+  "SIGNATURE_DRIFT": [
+    {
+      "rpc": "decide_human_decision",
+      "sent": [
+        "p_decision",
+        "p_decision_id",
+        "p_reason",
+        "p_step_up"
+      ],
+      "unaccepted": [
+        "p_step_up"
+      ],
+      "live_signatures": [
+        [
+          "p_decision",
+          "p_decision_id",
+          "p_reason"
+        ]
+      ]
+    },
+    {
+      "rpc": "demand_funnel",
+      "sent": [
+        "p_business"
+      ],
+      "unaccepted": [
+        "p_business"
+      ],
+      "live_signatures": [
+        []
+      ]
+    },
+    {
+      "rpc": "transition_demand",
+      "sent": [
+        "p_bogus_arg_xyz",
+        "p_entity",
+        "p_entity_id",
+        "p_lost_reason"
+      ],
+      "unaccepted": [
+        "p_bogus_arg_xyz",
+        "p_entity",
+        "p_lost_reason"
+      ],
+      "live_signatures": [
+        [
+          "p_entity_id",
+          "p_entity_type",
+          "p_new_status"
+        ]
+      ]
+    }
+  ],
+  "MISSING": [
+    {
+      "rpc": "my_security_events",
+      "args": [
+        "p_limit"
+      ]
+    },
+    {
+      "rpc": "record_announcement_view",
+      "args": [
+        "p_announcement_id"
+      ]
+    },
+    {
+      "rpc": "record_business_capture",
+      "args": [
+        "p_business_id",
+        "p_capture_mode",
+        "p_confidence",
+        "p_entity_id",
+        "p_entity_type",
+        "p_event_type",
+        "p_payload",
+        "p_related_entities"
+      ]
+    },
+    {
+      "rpc": "staff_hr_sensitive",
+      "args": [
+        "p_staff_id"
+      ]
+    },
+    {
+      "rpc": "staff_visible_birthdays",
+      "args": []
+    }
+  ]
+}
