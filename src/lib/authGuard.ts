@@ -13,7 +13,7 @@
 //     expensive-endpoint limiters, and deliberately so;
 //   * nothing sensitive is ever logged.
 
-export type AuthGuardAction = 'auth_login' | 'auth_signup'
+export type AuthGuardAction = 'auth_login' | 'auth_signup' | 'auth_password_reset'
 
 export interface AuthGuardVerdict {
   allowed: boolean

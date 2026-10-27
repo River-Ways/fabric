@@ -293,6 +293,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_rate_limiter_semantics.sql
+      - name: Auth brute-force guard
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_auth_bruteforce_guard.sql
 
       - name: Payment E2E closeout contract
         env:

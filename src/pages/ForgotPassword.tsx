@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { checkAuthGuard, authGuardMessage } from '../lib/authGuard'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -13,6 +14,14 @@ export default function ForgotPassword() {
     e.preventDefault()
     setLoading(true)
     setError(null)
+
+    // A reset email is sent to an address the caller does not own, so an
+    // unbounded version lets one actor bomb a third party's inbox. Guarded on
+    // the hashed client IP, never on the submitted address.
+    const guard = await checkAuthGuard('auth_password_reset')
+    if (!guard.allowed) {
+      setError(authGuardMessage(guard, 'password reset')); setLoading(false); return
+    }
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,

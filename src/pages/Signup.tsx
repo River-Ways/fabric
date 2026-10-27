@@ -8,6 +8,7 @@ import GitHubMark from '../components/GitHubMark'
 import { Check, Brain, MessageSquare, Shield, Network } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 import { captureAttribution, clearStoredAttribution, getStoredAttribution } from '../lib/attribution'
+import { checkAuthGuard, authGuardMessage } from '../lib/authGuard'
 import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
@@ -92,6 +93,14 @@ export default function Signup() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault(); setConfirmTouched(true); if (!validatePassword()) return
     setLoading(true); setError(null)
+
+    // Pre-auth abuse guard: signup is cheap to spam at volume. Keyed on a
+    // hashed client IP by the edge function, never on the submitted email.
+    const guard = await checkAuthGuard('auth_signup')
+    if (!guard.allowed) {
+      setError(authGuardMessage(guard, 'signup')); setLoading(false); return
+    }
+
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
       email: email.trim(),
       password,

@@ -54,7 +54,7 @@ DECLARE
 BEGIN
   -- Fail closed on invalid input: an unidentifiable caller must never be
   -- treated as unlimited.
-  IF v_identifier = '' OR v_action NOT IN ('auth_login', 'auth_signup') THEN
+  IF v_identifier = '' OR v_action NOT IN ('auth_login', 'auth_signup', 'auth_password_reset') THEN
     RETURN QUERY SELECT FALSE, 0, v_lockout;
     RETURN;
   END IF;

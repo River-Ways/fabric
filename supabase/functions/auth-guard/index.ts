@@ -22,7 +22,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ACTIONS = new Set(["auth_login", "auth_signup"]);
+const ALLOWED_ACTIONS = new Set(["auth_login", "auth_signup", "auth_password_reset"]);
 
 // Bounded so a caller cannot widen them; the RPC clamps again server-side.
 const LIMITS: Record<string, { max: number; windowSeconds: number; lockoutSeconds: number }> = {
@@ -31,6 +31,9 @@ const LIMITS: Record<string, { max: number; windowSeconds: number; lockoutSecond
   auth_login: { max: 10, windowSeconds: 300, lockoutSeconds: 900 },
   // Signup is cheaper to abuse at volume (account spam), so it is tighter.
   auth_signup: { max: 5, windowSeconds: 3600, lockoutSeconds: 3600 },
+  // Password reset sends a real email to an address the caller does not own,
+  // so an unbounded version is an email-bombing vector against a third party.
+  auth_password_reset: { max: 5, windowSeconds: 3600, lockoutSeconds: 3600 },
 };
 
 const CORS_HEADERS = {
