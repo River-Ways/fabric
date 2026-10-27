@@ -1,0 +1,432 @@
+From 44ea275d6d48c252457bb7c7f91f4f346b74f06a Mon Sep 17 00:00:00 2001
+From: openhands <openhands@all-hands.dev>
+Date: Mon, 26 Oct 2026 23:00:30 +0000
+Subject: [PATCH] fix(ui): stop an unreadable source from asserting a
+ reassuring fact
+
+Two defects where a failed read was presented to the user as a confirmed
+result. Both sources were verified absent on the live database before fixing.
+
+P0 - Profile erased date of birth and emergency contact on every save
+  Measured live: to_regprocedure('public.staff_hr_sensitive(uuid)') IS NULL,
+  so the read that populates those fields returned an error and left both
+  state values as empty strings. handleProfileSubmit then wrote
+  `date_of_birth: null, emergency_contact: null` unconditionally, so any
+  profile save silently destroyed stored values. Silent and irreversible.
+
+  The form now treats an unavailable source as UNKNOWN rather than empty:
+  the two columns are omitted from the update payload unless the values were
+  actually read, the inputs are disabled with an explanation, and the save
+  message says the values were left unchanged. An absent RPC is no longer
+  indistinguishable from a blank record.
+
+P1 - Security panel claimed "No sign-in activity recorded yet" for an
+     unavailable source
+  Measured live: my_security_events does not exist, so the fetch failed and
+  returned []. The panel rendered its empty state, asserting a clean account
+  history the app could not vouch for. A security surface must not report a
+  reassuring negative it never established.
+
+  fetchMySecurityEvents now returns { events, ok }. ok:false renders
+  "Sign-in activity is unavailable right now ... unknown rather than empty"
+  instead of the no-activity claim. The RPC-absent and genuinely-empty cases
+  are now separate states.
+
+Tenant isolation and authorization are untouched: staff_hr_sensitive is a
+self-scoped RPC and the column privileges are unchanged.
+
+Tests: 1404/1404 (+7). Both fixes are negative-controlled - reverting either
+makes its test fail (Profile: the payload regains a nulled date_of_birth;
+security: ok flips to true on error).
+tsc 0; build 0 errors; schema-drift, dead-UI and design gates PASS.
+
+Verified separately on a disposable postgres:15: the save_meeting_decision
+overload-ambiguity closure is already effective. Reproduced "is not unique /
+Could not choose a best candidate function" with both overloads present, then
+applied zzzzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql -
+1 overload remains and the frontend's 3-named-argument call succeeds. No
+change needed.
+---
+ src/lib/securityEvents.ts                     |  17 ++-
+ src/pages/Profile.tsx                         |  33 ++++-
+ src/pages/SecuritySettings.tsx                |  28 +++-
+ .../lib/securityEventsAvailability.test.ts    |  63 +++++++++
+ .../pages/profileHrFields.runtime.test.tsx    | 130 ++++++++++++++++++
+ 5 files changed, 253 insertions(+), 18 deletions(-)
+ create mode 100644 tests/frontend/lib/securityEventsAvailability.test.ts
+ create mode 100644 tests/frontend/pages/profileHrFields.runtime.test.tsx
+
+diff --git a/src/lib/securityEvents.ts b/src/lib/securityEvents.ts
+index 4cd08ce..67f0458 100644
+--- a/src/lib/securityEvents.ts
++++ b/src/lib/securityEvents.ts
+@@ -76,15 +76,20 @@ export function securityEventTone(event: Pick<SecurityEvent, 'event_type' | 'suc
+ /**
+  * Load the caller's own security events, newest first.
+  *
+- * Returns [] when the RPC is absent (migration not applied) or the request
+- * fails: the panel then shows its honest empty state rather than an error the
+- * user cannot act on. Security telemetry is informational, never load-bearing.
++ * `ok: false` means the panel could not determine the truth — the RPC is absent
++ * (migration not applied) or the request failed. That distinction matters: the
++ * page previously rendered "No sign-in activity recorded yet" for an
++ * unavailable source, which asserts a clean account history the app cannot
++ * actually vouch for. Security telemetry is informational, never load-bearing,
++ * so a failure is reported as unknown rather than raised as a page error.
+  */
+-export async function fetchMySecurityEvents(limit = 50): Promise<SecurityEvent[]> {
++export type SecurityEventsResult = { events: SecurityEvent[]; ok: boolean }
++
++export async function fetchMySecurityEvents(limit = 50): Promise<SecurityEventsResult> {
+   const { data, error } = await supabase.rpc('my_security_events', { p_limit: limit })
+   if (error) {
+     console.warn('[securityEvents] my_security_events unavailable (migration may not be applied):', error)
+-    return []
++    return { events: [], ok: false }
+   }
+-  return (Array.isArray(data) ? data : []) as SecurityEvent[]
++  return { events: (Array.isArray(data) ? data : []) as SecurityEvent[], ok: true }
+ }
+diff --git a/src/pages/Profile.tsx b/src/pages/Profile.tsx
+index 3db9fcd..49a5467 100644
+--- a/src/pages/Profile.tsx
++++ b/src/pages/Profile.tsx
+@@ -80,14 +80,28 @@ export default function Profile() {
+ 
+   // Personal HR fields are not part of the readable staff row; they come from a
+   // self-scoped RPC so the form can round-trip them without wiping stored values.
++  //
++  // The RPC may not exist on every deployment yet. When it is unavailable the
++  // fields are UNKNOWN, not empty — so the save path must omit them rather than
++  // write null, which would erase a stored date of birth or emergency contact.
++  const [hrSensitiveLoaded, setHrSensitiveLoaded] = useState(false)
++  const [hrSensitiveAvailable, setHrSensitiveAvailable] = useState(false)
+   useEffect(() => {
+     if (!staff?.id) return
+     let active = true
+-    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data }) => {
++    setHrSensitiveLoaded(false)
++    void supabase.rpc('staff_hr_sensitive', { p_staff_id: staff.id }).then(({ data, error }) => {
+       if (!active) return
++      if (error) {
++        setHrSensitiveAvailable(false)
++        setHrSensitiveLoaded(true)
++        return
++      }
+       const row = Array.isArray(data) ? data[0] : data
+       setDateOfBirth(row?.date_of_birth || '')
+       setEmergencyContact(row?.emergency_contact || '')
++      setHrSensitiveAvailable(true)
++      setHrSensitiveLoaded(true)
+     })
+     return () => { active = false }
+   }, [staff?.id])
+@@ -161,12 +175,17 @@ export default function Profile() {
+       phone,
+       job_title: jobTitle || null,
+       department: department || null,
+-      date_of_birth: dateOfBirth || null,
++      // Only sent when the form actually knows the stored values. Sending them
++      // while the source is unavailable would null out a real date of birth or
++      // emergency contact — silent, irreversible data loss.
++      ...(hrSensitiveAvailable ? {
++        date_of_birth: dateOfBirth || null,
++        emergency_contact: emergencyContact || null,
++      } : {}),
+       pronouns: pronouns || null,
+       bio: bio || null,
+       hobbies: hobbies || null,
+       location: location || null,
+-      emergency_contact: emergencyContact || null,
+     }).eq('id', staff.id)
+ 
+     if (updateError) setError(updateError.message)
+@@ -174,7 +193,9 @@ export default function Profile() {
+       const { error: authError } = await supabase.auth.updateUser({ data: { full_name: fullName } })
+       if (authError) console.error('Auth update error:', authError)
+       await refreshStaff()
+-      setMessage('Profile updated successfully.')
++      setMessage(hrSensitiveAvailable
++        ? 'Profile updated successfully.'
++        : 'Profile updated. Date of birth and emergency contact are not available on this workspace yet, so they were left unchanged.')
+     }
+     setProfileLoading(false)
+   }
+@@ -296,13 +317,13 @@ export default function Profile() {
+             <label className="block"><span className="block text-sm font-medium mb-1.5">Job title</span><input value={jobTitle} onChange={event => setJobTitle(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales Manager" /></label>
+             <label className="block"><span className="block text-sm font-medium mb-1.5">Department</span><input value={department} onChange={event => setDepartment(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Sales, Operations, Finance" /></label>
+             <label className="block"><span className="block text-sm font-medium mb-1.5">Location</span><input value={location} onChange={event => setLocation(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. Lagos, Nigeria" /></label>
+-            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Used for Company Wall birthdays when enabled.</span></label>
++            <label className="block"><span className="block text-sm font-medium mb-1.5">Date of birth</span><input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} disabled={!hrSensitiveAvailable} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed" /><span className="block text-xs text-black/40 mt-1">{hrSensitiveAvailable ? 'Used for Company Wall birthdays when enabled.' : 'Not available on this workspace yet — your stored value is unchanged.'}</span></label>
+             <label className="block"><span className="block text-sm font-medium mb-1.5">Pronouns</span><input value={pronouns} onChange={event => setPronouns(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" placeholder="e.g. she/her" /></label>
+           </div>
+           <label className="block"><span className="block text-sm font-medium mb-1.5">About you</span><textarea value={bio} onChange={event => setBio(event.target.value)} rows={4} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm resize-none" placeholder="A short introduction." /></label>
+           <div className="grid sm:grid-cols-2 gap-5">
+             <label className="block"><span className="block text-sm font-medium mb-1.5">Hobbies & interests</span><input value={hobbies} onChange={event => setHobbies(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /></label>
+-            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} onChange={event => setEmergencyContact(event.target.value)} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm" /><span className="block text-xs text-black/40 mt-1">Visible to authorized HR/admin users.</span></label>
++            <label className="block"><span className="block text-sm font-medium mb-1.5">Emergency contact</span><input value={emergencyContact} onChange={event => setEmergencyContact(event.target.value)} disabled={!hrSensitiveAvailable} className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed" /><span className="block text-xs text-black/40 mt-1">{hrSensitiveAvailable ? 'Visible to authorized HR/admin users.' : 'Not available on this workspace yet — your stored value is unchanged.'}</span></label>
+           </div>
+           <button disabled={profileLoading} className="w-full rounded-lg bg-[var(--av-primary)] text-white py-3 text-sm font-medium disabled:opacity-50">{profileLoading ? 'Saving…' : 'Save changes'}</button>
+         </form>
+diff --git a/src/pages/SecuritySettings.tsx b/src/pages/SecuritySettings.tsx
+index 1d8e4d6..1924520 100644
+--- a/src/pages/SecuritySettings.tsx
++++ b/src/pages/SecuritySettings.tsx
+@@ -64,6 +64,9 @@ export default function SecuritySettings() {
+   const [mfa, setMfa] = useState<MFAStatus | null>(null)
+   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
+   const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([])
++  // False when the source could not be read. Distinguishes "no activity"
++  // (a real, reassuring fact) from "we could not check" (not a claim).
++  const [securityEventsAvailable, setSecurityEventsAvailable] = useState(true)
+   const [signOutAllState, setSignOutAllState] = useState<SignOutAllState>('idle')
+   const [loading, setLoading] = useState(true)
+   const [loadError, setLoadError] = useState<string | null>(null)
+@@ -108,8 +111,10 @@ export default function SecuritySettings() {
+     // security_audit_log, scoped to the caller. audit_logs below is business
+     // record changes and is owner/admin-readable, so it is a supplementary
+     // source rather than the primary one for "activity on your account".
+-    const events = await fetchMySecurityEvents(50)
++    const eventsResult = await fetchMySecurityEvents(50)
++    const events = eventsResult.events
+     setSecurityEvents(events)
++    setSecurityEventsAvailable(eventsResult.ok)
+ 
+     const { data: logsData, error: logsError } = await supabase
+       .from('audit_logs')
+@@ -576,11 +581,22 @@ Each code can only be used once!`
+             </div>
+             <div className="divide-y divide-black/[0.04]">
+               {securityEvents.length === 0 ? (
+-                <div className="p-8 text-center text-[var(--av-text)]">
+-                  <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
+-                  <p className="text-sm">No sign-in activity recorded yet</p>
+-                  <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
+-                </div>
++                securityEventsAvailable ? (
++                  <div className="p-8 text-center text-[var(--av-text)]">
++                    <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
++                    <p className="text-sm">No sign-in activity recorded yet</p>
++                    <p className="text-xs mt-1">Events appear here after your next sign-in.</p>
++                  </div>
++                ) : (
++                  <div className="p-8 text-center text-[var(--av-text)]" role="status">
++                    <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
++                    <p className="text-sm">Sign-in activity is unavailable right now</p>
++                    <p className="text-xs mt-1">
++                      We could not read your account history, so this list is unknown rather than empty.
++                      Refresh to try again.
++                    </p>
++                  </div>
++                )
+               ) : (
+                 securityEvents.map((event) => {
+                   const tone = securityEventTone(event)
+diff --git a/tests/frontend/lib/securityEventsAvailability.test.ts b/tests/frontend/lib/securityEventsAvailability.test.ts
+new file mode 100644
+index 0000000..29bcbf5
+--- /dev/null
++++ b/tests/frontend/lib/securityEventsAvailability.test.ts
+@@ -0,0 +1,63 @@
++import { describe, expect, it, vi, beforeEach } from 'vitest'
++
++// P1 honesty lock.
++//
++// The Account Security panel renders "No sign-in activity recorded yet" when the
++// event list is empty. That is a real, reassuring claim — but only if the source
++// was actually read. `my_security_events` does not exist on the live database
++// (verified directly: to_regprocedure returns null), so the fetch failed and the
++// panel asserted a clean account history it could not vouch for.
++//
++// Rule: "we could not check" must never render as "there is nothing to see".
++
++let rpcError: unknown = null
++let rpcData: unknown = []
++
++vi.mock('../../../src/lib/supabase', () => ({
++  supabase: {
++    rpc: vi.fn(() => Promise.resolve({ data: rpcData, error: rpcError })),
++  },
++}))
++
++import { fetchMySecurityEvents } from '../../../src/lib/securityEvents'
++
++beforeEach(() => {
++  rpcError = null
++  rpcData = []
++})
++
++describe('security events availability is distinguishable from emptiness', () => {
++  it('reports ok:false when the RPC is absent, rather than an empty success', async () => {
++    rpcError = { code: 'PGRST202', message: 'Could not find the function public.my_security_events(p_limit)' }
++    const result = await fetchMySecurityEvents(50)
++    expect(result.ok).toBe(false)
++    expect(result.events).toEqual([])
++  })
++
++  it('reports ok:true with zero events only when the read actually succeeded', async () => {
++    rpcData = []
++    const result = await fetchMySecurityEvents(50)
++    expect(result.ok).toBe(true)
++    expect(result.events).toEqual([])
++  })
++
++  it('passes through real events', async () => {
++    rpcData = [{ id: 'e1', event_type: 'login_failed', success: false, created_at: '2026-01-01', metadata: {} }]
++    const result = await fetchMySecurityEvents(50)
++    expect(result.ok).toBe(true)
++    expect(result.events).toHaveLength(1)
++    expect(result.events[0].event_type).toBe('login_failed')
++  })
++
++  it('the panel source distinguishes the two states in its markup', async () => {
++    const fs = await import('node:fs')
++    const src = fs.readFileSync('src/pages/SecuritySettings.tsx', 'utf8')
++    // The unavailable branch must exist and must not reuse the empty-state claim.
++    expect(src).toMatch(/Sign-in activity is unavailable right now/)
++    expect(src).toMatch(/unknown rather than empty/)
++    // And the reassuring claim must be gated on availability, not shown blindly.
++    const idx = src.indexOf('No sign-in activity recorded yet')
++    const gate = src.lastIndexOf('securityEventsAvailable ?', idx)
++    expect(gate).toBeGreaterThan(-1)
++  })
++})
+diff --git a/tests/frontend/pages/profileHrFields.runtime.test.tsx b/tests/frontend/pages/profileHrFields.runtime.test.tsx
+new file mode 100644
+index 0000000..9c0af8f
+--- /dev/null
++++ b/tests/frontend/pages/profileHrFields.runtime.test.tsx
+@@ -0,0 +1,130 @@
++import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
++import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react'
++import { MemoryRouter } from 'react-router-dom'
++
++// P0 data-integrity lock.
++//
++// Date of birth and emergency contact are not part of the readable staff row;
++// they come from the `staff_hr_sensitive` RPC. That RPC does not exist on the
++// live database (verified directly: to_regprocedure returns null), so the read
++// failed and left both fields as empty strings. The save path then wrote
++// `date_of_birth: null, emergency_contact: null` on EVERY profile save,
++// silently erasing stored values.
++//
++// The rule this locks: an unavailable source means UNKNOWN, not empty. The save
++// must omit those columns rather than null them.
++
++const savedUpdates: Array<Record<string, unknown>> = []
++let hrRpcResult: { data: unknown; error: unknown }
++
++vi.mock('../../../src/lib/supabase', () => {
++  const staffRow = {
++    id: 's1', business_id: 'b1', user_id: 'u1', full_name: 'Ada Obi', name: 'Ada Obi',
++    phone: '080', job_title: 'CTO', department: 'Engineering', pronouns: 'she/her',
++    bio: 'bio', hobbies: 'hobbies', location: 'Lagos', role: 'owner',
++    user: { email: 'ada@example.com' },
++  }
++  // A chainable stand-in: every builder method returns the same object and the
++  // object is awaitable, which is what supabase-js builders actually are.
++  function chain(result: unknown) {
++    const q: Record<string, unknown> = {}
++    const self = () => q
++    for (const m of ['select', 'eq', 'neq', 'in', 'order', 'limit', 'is', 'not', 'gte', 'lte']) {
++      q[m] = vi.fn(self)
++    }
++    q.maybeSingle = vi.fn(() => Promise.resolve(result))
++    q.single = vi.fn(() => Promise.resolve(result))
++    q.then = (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve)
++    return q
++  }
++  return {
++    supabase: {
++      from: vi.fn((table: string) => {
++        const q = chain({ data: table === 'staff' ? staffRow : [], error: null })
++        q.update = vi.fn((row: Record<string, unknown>) => {
++          savedUpdates.push(row)
++          return chain({ data: null, error: null })
++        })
++        q.insert = vi.fn(() => chain({ data: null, error: null }))
++        return q
++      }),
++      rpc: vi.fn((name: string) =>
++        name === 'staff_hr_sensitive'
++          ? Promise.resolve(hrRpcResult)
++          : Promise.resolve({ data: null, error: null }),
++      ),
++      auth: {
++        getUserIdentities: vi.fn(() => Promise.resolve({ data: { identities: [] }, error: null })),
++        updateUser: vi.fn(() => Promise.resolve({ data: {}, error: null })),
++      },
++      storage: { from: vi.fn(() => ({ getPublicUrl: () => ({ data: { publicUrl: 'x' } }) })) },
++    },
++  }
++})
++
++vi.mock('../../../src/lib/AuthContext', () => ({
++  useAuth: () => ({
++    staff: {
++      id: 's1', business_id: 'b1', user_id: 'u1', full_name: 'Ada Obi', name: 'Ada Obi',
++      phone: '080', job_title: 'CTO', department: 'Engineering', role: 'owner',
++      pronouns: 'she/her', bio: 'bio', hobbies: 'hobbies', location: 'Lagos',
++      user: { email: 'ada@example.com' },
++    },
++    refreshStaff: vi.fn(),
++  }),
++}))
++
++vi.mock('../../../src/lib/useWorkspaceSelection', () => ({
++  useWorkspaceSelection: () => ({ selectedTools: [], toggleTool: vi.fn(), selectionCompleted: true }),
++}))
++vi.mock('../../../src/components/AvenizeDialog', () => ({
++  useAvenizeDialog: () => ({ confirm: vi.fn(() => Promise.resolve(false)) }),
++}))
++
++import Profile from '../../../src/pages/Profile'
++
++beforeEach(() => {
++  savedUpdates.length = 0
++  hrRpcResult = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.staff_hr_sensitive' } }
++})
++afterEach(cleanup)
++
++describe('profile save never erases unreadable HR fields', () => {
++  it('omits date_of_birth and emergency_contact when the source RPC is unavailable', async () => {
++    render(<MemoryRouter><Profile /></MemoryRouter>)
++    await waitFor(() => expect(screen.getByDisplayValue('Ada Obi')).toBeTruthy())
++
++    fireEvent.click(screen.getByRole('button', { name: /Save/i }))
++
++    await waitFor(() => expect(savedUpdates.length).toBeGreaterThan(0))
++    const row = savedUpdates[0]
++    // The defect: these were present as null on every save.
++    expect(row, 'date_of_birth must not be written when unread').not.toHaveProperty('date_of_birth')
++    expect(row, 'emergency_contact must not be written when unread').not.toHaveProperty('emergency_contact')
++    // Ordinary fields still save.
++    expect(row).toHaveProperty('full_name', 'Ada Obi')
++    expect(row).toHaveProperty('department', 'Engineering')
++  })
++
++  it('writes them once the values are actually known', async () => {
++    hrRpcResult = { data: [{ date_of_birth: '1990-05-04', emergency_contact: 'Bola 0803' }], error: null }
++    render(<MemoryRouter><Profile /></MemoryRouter>)
++    await waitFor(() => expect(screen.getByDisplayValue('Ada Obi')).toBeTruthy())
++
++    fireEvent.click(screen.getByRole('button', { name: /Save/i }))
++
++    await waitFor(() => expect(savedUpdates.length).toBeGreaterThan(0))
++    expect(savedUpdates[0]).toHaveProperty('date_of_birth', '1990-05-04')
++    expect(savedUpdates[0]).toHaveProperty('emergency_contact', 'Bola 0803')
++  })
++
++  it('does not invite the user to edit a field the workspace cannot store', async () => {
++    render(<MemoryRouter><Profile /></MemoryRouter>)
++    await waitFor(() => expect(screen.getByDisplayValue('Ada Obi')).toBeTruthy())
++    // The field must be disabled, not silently discarded after typing.
++    await waitFor(() => {
++      const dob = document.querySelector('input[type="date"]') as HTMLInputElement
++      expect(dob.disabled).toBe(true)
++    })
++  })
++})
+-- 
+2.47.3
+
