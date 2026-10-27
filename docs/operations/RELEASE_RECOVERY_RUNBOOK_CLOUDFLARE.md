@@ -1,0 +1,159 @@
+# Avenize Release Recovery Runbook (Cloudflare Workers)
+
+Status: **UNREHEARSED.** Every command below is written against the repository's
+actual configuration, but no step has been executed against production. Read the
+"Rehearsal prerequisites" section before relying on this under pressure.
+
+## 1. Which path is authoritative
+
+Cloudflare Workers is the production serving path. Vercel production deployments
+are disabled (`vercel.json` sets `git.deploymentEnabled: false`, `DEPLOY.md`
+records "Vercel — disabled for production deployments").
+
+Consequence: **Vercel's instant-rollback affordance is not available to this
+application.** Any recovery plan that assumes it is invalid. The supported
+mechanisms are the ones in this document.
+
+## 2. What "a release" actually is
+
+There are two independently-versioned things, and confusing them is the main
+recovery hazard:
+
+| Component | What it is | How it is released | Can it be reverted alone? |
+|---|---|---|---|
+| Frontend + Worker | `dist/` uploaded as a Worker version | `npm run deploy:cloudflare` | Yes — Cloudflare keeps prior versions |
+| Database schema | `supabase/migrations/*.sql` | applied out of band | **No** — forward repair only |
+
+A frontend rollback does not undo a migration. A migration rollback is not
+automatic and must never be attempted blindly (section 6).
+
+## 3. Before any promotion: capture the identity of the previous version
+
+The single most important preparatory step. Without the previous version ID,
+"roll back" has no target.
+
+```bash
+# Requires CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID.
+# Record the currently-serving version id BEFORE deploying.
+npx --yes wrangler@4.133.0 versions list --config wrangler.jsonc
+```
+
+Record the active version id in the release ticket. `cloudflare-production.yml`
+currently captures source identity (`Record source identity` step) but does
+**not** persist the previous Worker version id — that is gap R1 in section 7.
+
+## 4. Health checks after promotion
+
+`cloudflare-production.yml` runs `verify-production is live (fails if
+unverified)` → `VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs`.
+
+What that verifier does and does not cover:
+
+- It asserts **configuration**: `wrangler.jsonc` shape, Worker asset handling,
+  cache headers, and that the workflows still run their artifact checks.
+- It asserts **live HTTP**: status codes and selected security headers on
+  specific URLs.
+- It does **not** pin which artifact is live. It cannot detect "the new version
+  deployed but is the wrong build". Bundle identity must be checked separately
+  by comparing the live `/assets/index-*.js` name against a local build
+  (the repository already uses this technique elsewhere).
+
+## 5. Rolling back the frontend
+
+Cloudflare Workers keeps previous versions, so recovery is a redeploy of a known
+good version rather than a rebuild.
+
+```bash
+# 1. List versions and identify the last known-good id (from section 3).
+npx --yes wrangler@4.133.0 versions list --config wrangler.jsonc
+
+# 2. Re-point production at it.
+npx --yes wrangler@4.133.0 rollback <VERSION_ID> --config wrangler.jsonc
+
+# 3. Re-run the live verifier against the restored version.
+VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs
+```
+
+If `rollback` is unavailable in the installed wrangler version, the equivalent is
+to check out the known-good commit and re-run `npm run deploy:cloudflare` — that
+rebuilds and redeploys, which is slower but deterministic.
+
+## 6. Database recovery: forward repair, not reversal
+
+Do **not** attempt to reverse a migration that has run in production. An applied
+migration may already have backfilled or deleted data; reversing the DDL does not
+restore it and can destroy the only copy.
+
+The supported shape is a reviewed **forward** migration:
+
+1. Write a new migration that corrects the state.
+2. Rehearse it against a disposable postgres:15 built from the real chain
+   (`scripts/check_migration_apply.py` refuses a dirty database — start empty).
+3. Verify it is idempotent by applying it twice.
+4. Apply it through the same path as any other migration.
+
+Expansion-phase changes (added columns, added nullable tables, added indexes) are
+safe to leave in place during a frontend rollback: old code ignores them. This is
+the reason schema changes must ship in expand→migrate→contract order — a
+destructive change in the same release as the feature removes the rollback option
+entirely.
+
+## 7. Pausing background work without losing jobs
+
+Recurring work runs through pg_cron. To stop it without discarding queued work:
+
+```sql
+-- Inspect first.
+select jobid, jobname, schedule, active from cron.job;
+
+-- Pause a job by name rather than unscheduling it, so the definition survives.
+select cron.alter_job((select jobid from cron.job where jobname = '<name>'), active => false);
+```
+
+Automation work is durable in `automation_runs` with a dead-letter path, so
+pausing the executor does not lose in-flight jobs; they resume when the executor
+is re-enabled. Do not delete rows from `automation_runs` to "clear" a problem.
+
+## 8. Payment and webhook reconciliation
+
+A rollback does not un-send a provider callback. After any release recovery:
+
+1. Confirm the webhook still answers correctly (an unsigned POST must be
+   rejected with 401 — that is the signature gate working).
+2. Compare `payment_transactions` against the Paystack dashboard for the window.
+3. A ledger row stuck in `processing` means the provider never confirmed
+   settlement; re-verification against the provider is the source of truth, not
+   the local row.
+4. The transition trigger makes `success -> pending` impossible, so a
+   double-credit cannot be manufactured by replaying a webhook. Replays are
+   absorbed by the `(provider, event_id)` uniqueness constraint.
+
+## 9. Who authorizes recovery, and what evidence is kept
+
+- Frontend rollback: release operator, recorded in the release ticket with the
+  version id restored from and to.
+- Forward migration: requires review before application; it is a schema change
+  and follows the normal migration path.
+- Evidence to retain: the promotion commit SHA, the previous and restored Worker
+  version ids, the verifier output, and the bundle name observed live.
+
+## 10. Rehearsal prerequisites (must be satisfied before this is trusted)
+
+| # | Prerequisite | Why |
+|---|---|---|
+| R1 | Record the previous Worker version id during promotion | Otherwise rollback has no target |
+| R2 | Rehearse `wrangler rollback` against a non-production Worker | Untested recovery is a plan, not a capability |
+| R3 | Confirm `CLOUDFLARE_API_TOKEN` scope permits `versions`/`rollback` | A token that can deploy may not be able to roll back |
+| R4 | Add a bundle-identity assertion to the live verifier | Detects "deployed the wrong build" |
+| R5 | Document the migration set currently applied in production | Defines what a forward repair starts from |
+
+Until R1–R5 are done, the honest statement is: **the frontend can be rolled back
+with a supported mechanism, and that mechanism has never been exercised here.**
+
+## 11. What this runbook does not claim
+
+- It does not claim zero downtime. A Worker redeploy is a new version swap and
+  normally needs no maintenance window, but that has not been measured.
+- It does not claim the database can be rolled back. It cannot.
+- It does not claim a recovery time objective. No timed rehearsal has been run,
+  so any RTO figure would be invented.

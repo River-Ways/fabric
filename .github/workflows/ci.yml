@@ -297,6 +297,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_auth_bruteforce_guard.sql
+      - name: Payment lifecycle transitions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_payment_lifecycle_transitions.sql
 
       - name: Payment E2E closeout contract
         env:
