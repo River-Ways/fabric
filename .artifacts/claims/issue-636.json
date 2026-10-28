@@ -1,0 +1,11 @@
+{
+  "issue": 636,
+  "run_id": "automation-b-20261028T0631Z",
+  "claimed_at": "2026-10-28T06:39:00Z",
+  "status": "in_progress",
+  "branch": "openhands/issue-636-idempotent-intelligence-capacity-guard",
+  "base": "main",
+  "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "mode": "REPAIR",
+  "note": "Claimed per SINGLE OWNER. No competing PR exists for #636 (verified: no open PR/body/branch references 636). Scope check: the three affected migration files are NOT in supabase/contract/convergence_plan.approved.json, so editing them does not change the approved apply set. The fix strengthens a security control."
+}
