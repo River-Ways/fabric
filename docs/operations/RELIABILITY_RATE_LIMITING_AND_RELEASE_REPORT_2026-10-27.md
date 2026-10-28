@@ -796,7 +796,7 @@ gate caught a real CVE that was not there when rev 2 ran.
 |---|---|---|---|
 | 1 | P0 | CI runner allocation still blocked (account-level; failure before runner allocation) | Owner: confirm Actions spending limit/quota |
 | 2 | P0 | Live DB apply + edge deploys + provider secrets outstanding | Owner: `SUPABASE_DB_URL`, deploy secrets |
-| 3 | P1 | Production carries no commit identity; promotion path has never succeeded | Owner: make promotion authoritative + set `VITE_GIT_SHA` |
+| 3 | P1 | Production carries no commit identity; promotion path has never run a step (`runner_id=0`, `steps=0`). Live frontend contains no module this candidate lacks, but equality with `main` is unproven | Owner: restore runner allocation, then promote through the workflow so `VITE_GIT_SHA` is set |
 | 4 | P1 | Rollback unrehearsed (R2), token scope unconfirmed (R3), production migration set undocumented (R5) | Owner: rehearse against a non-production Worker |
 | 5 | P1 | Rate limiter has no Cloudflare edge layer; PostgreSQL is the only distributed backend | Design proposed, not implemented |
 | 6 | P2 | No token bucket exists (correct for current needs; would matter at high multi-tenant concurrency) | Revisit if edge limiting is adopted |
