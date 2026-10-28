@@ -552,3 +552,213 @@ webhook idempotency are now proven at the database layer rather than only read.
 Neither outcome changes the release verdict. **Avenize remains NO-GO** for ads until
 the P0 blockers — CI runner allocation, the real payment lifecycle, certification
 wiring, and production load evidence — are independently satisfied.
+
+---
+
+# [rev 3] — 2026-10-28: release-recovery gaps closed; a shipped CVE found
+
+Revision 3 continues the same audit trail. Nothing in rev 1 or rev 2 is retracted
+except where explicitly noted. All commands below were executed; where a result
+contradicted an earlier belief, the measurement is shown rather than the belief.
+
+## 9.1 Workspace truth (rev 3)
+
+| Item | Value |
+|---|---|
+| Repository | `/workspace/project/fabric` (github `akinsify00511-cpu/fabric`) |
+| Branch | `fix/reliability-rate-limiting-and-release-protocol` |
+| HEAD | `880f9c8fbbde7a5334ff8c4fcb16e77b86f6906c` |
+| Working tree | clean (0 modified) |
+| Relationship to `origin/main` | 13 ahead, 0 behind |
+| Production path | Cloudflare Workers (`wrangler.jsonc`), Vercel disabled |
+
+Commits added in rev 3, on top of rev 2:
+
+| SHA | Subject |
+|---|---|
+| `7421285` | capture the rollback target before promotion (closes R1) |
+| `5f54ae5` | confirm deployed commit identity (closes R4) |
+| `ee93d28` | ship the patched dompurify; clear the critical advisory |
+| `880f9c8` | allow private-IP fixtures in test files |
+
+## 9.2 Release protocol — gaps R1 and R4 closed
+
+The rev-2 runbook listed five prerequisites (R1–R5) and was honest that none were
+done. Two are now closed, both with tests.
+
+**R1 — record the rollback target.** `wrangler rollback <version-id>` needs a
+version id to roll back *to*, and the production workflow never recorded one. An
+operator facing an incident would have had to find the previous version by hand
+while production was broken. `scripts/capture-rollback-target.mjs` now reads the
+**currently serving** version via `wrangler deployments status` and appends a
+record to `docs/operations/RELEASE_ROLLBACK_TARGETS.json`, wired into
+`cloudflare-production.yml` **before** the deploy step.
+
+Step ordering is the whole point and is asserted by a test: after the deploy,
+"the current version" is already the new one, so a capture placed after would
+record the wrong version and produce a rollback that silently does nothing. I
+placed it after the deploy first; the assertion caught it.
+
+Two deliberate choices: the step is non-blocking (`continue-on-error`), because a
+missing rollback target degrades recovery but does not justify failing an
+otherwise-ready deploy — and an absent target carries an explicit `note`, so it is
+a known degraded state rather than a silent success. A *failed* capture preserves
+`last_known_good_version_id` from an earlier promotion, because in an incident the
+value that matters is the most recent one that was captured.
+
+**R4 — confirm which build is live.** Status and header checks cannot distinguish
+"production runs the promoted commit" from "production runs something else and
+answers 200". Both a stale promotion and a rollback that re-points at the wrong
+version pass every existing check.
+
+The obvious implementation — compare the content-hashed bundle name against a
+local build — **is wrong here, and measuring proved it.** The bundle embeds
+`VITE_GIT_SHA` (rendered as "App version"), so the same source produces different
+bytes for every commit:
+
+```
+same tree, VITE_GIT_SHA=aaaa…  ->  assets/index-UbsF6iFk.js
+same tree, VITE_GIT_SHA=bbbb…  ->  assets/index-BCzHtqUd.js
+322 of 196 chunk names differed between the two builds
+```
+
+A hash comparison would therefore report a mismatch on every *correct* deploy —
+a check that always fails is worse than no check, because it trains operators to
+ignore it. The verifier now reads the **commit identity out of the served bundle**
+and compares it with the commit under test (`EXPECTED_DEPLOY_SHA`, else
+`GITHUB_SHA`, else `git rev-parse HEAD`), which is invariant to build-environment
+differences. A mismatch is a NOTE, not a FAILURE: after a deliberate rollback the
+live commit *should* differ, and failing there would punish correct recovery.
+
+## 9.3 Finding (P1): production carries no commit identity
+
+Running the new check against live returned:
+
+```
+App version: development
+```
+
+The live bundle was built **without** `VITE_GIT_SHA`. The promotion workflow's
+history explains why:
+
+```
+40 runs of cloudflare-production.yml — all failed, each in 6–10 s
+(the documented Actions runner outage: failure before runner allocation)
+```
+
+So the documented production path has **never successfully deployed**, and the
+live artifact came from some other build path. Consequences, stated plainly:
+
+- The live build cannot be tied to a reviewed commit from the artifact alone.
+- **Do not assume production matches `main`.** I compared lazy-chunk names and
+  found only 22 of 188 in common — but that is **not** evidence of staleness,
+  because build-environment differences alone change every chunk name (measured:
+  322/196). I am not claiming production is stale; I am claiming its provenance is
+  **unverifiable** from the artifact.
+- Before any rollback, establish what is actually live by other means (Cloudflare
+  deployment history, the release ticket, or the operator who promoted it).
+
+**Owner action:** make the promotion path the only way production is built, and
+ensure `VITE_GIT_SHA` is set, so identity is verifiable.
+
+## 9.4 Finding (P1) and fix: a CRITICAL advisory in a shipped dependency
+
+Re-certifying surfaced a gate failure that rev 2 had recorded as PASS:
+
+```
+[✗] security.dependency    FAIL
+npm audit --omit=dev: 1 critical
+  dompurify 3.4.16 — GHSA-cg2g-xh64-v4q7 (SAFE_FOR_TEMPLATES bypass)
+  plus a HIGH and a LOW XSS advisory in the same range (<=3.4.16)
+```
+
+Reached via `jspdf@4.2.1`, which lazy-loads dompurify. An override **already
+existed** (`^3.4.16`) but the lockfile had resolved 3.4.16 from before the patch,
+so the floor permitted the vulnerable version. Raised to `^3.4.17` (the patched
+release) and refreshed the lockfile.
+
+**Reachability, stated honestly:** the advisory is real and the code ships in
+`dist/assets/purify.es-*.js` (a lazy chunk, not the entry). Avenize does not reach
+it — every call site in `src/lib/PDFGenerator.ts` uses jsPDF's direct API and none
+uses the HTML→PDF path that pulls dompurify. So this is a latent vulnerability, not
+an exploited one. It is still shipped code, still an XSS class, and a one-line fix,
+so it is closed rather than accepted. `npm audit --omit=dev` is now 0.
+
+## 9.5 Test evidence (rev 3)
+
+| Gate | Command | Result |
+|---|---|---|
+| Full local matrix | `scripts/verify-local-ci.sh --all` | **61 PASS / 0 FAIL / 0 BLOCKED — RESULT: PASS** |
+| Migrations | `db-migrations.log` | **467/467 applied cleanly** |
+| Unit tests | `npx vitest run` | **1424 passed / 151 files** |
+| Typecheck | `npx tsc -b --noEmit` | exit 0 |
+| Build | `npm run build` | exit 0 |
+| Governance | `npm run avenize:governance` | **100.0% (24/24), RELEASE APPROVED, P0–P4 = 0** |
+| Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities (was 1 critical) |
+| Edge functions | `scripts/check_edge_functions.sh` | 54 passed / 0 failed |
+| UX gate | Playwright chromium + Mobile Safari | PASS |
+| Rollback readiness | `tests/frontend/lib/rollbackReadiness.test.ts` | 10 passed |
+
+Three environment problems had to be fixed before those results were obtainable,
+and each initially produced a **false** failure signal:
+
+1. **DB container would not start.** My own leftover test containers held port
+   55433 while the runner wanted 55432. Removed them; migrations then applied
+   467/467.
+2. **Mobile Safari could not launch** — "Host system is missing dependencies to
+   run browsers". Fixed with `playwright install-deps webkit`. This is the
+   documented WebKit prerequisite, and it means the earlier `--all` run's UX
+   result was an environment failure, not a UX defect.
+3. **The infrastructure audit flagged my own test file** for containing private
+   IP literals. `clientIp.ts` parses a forwarded client-IP header, so its test
+   *must* contain such literals to be worth writing. Narrowed the scanner's
+   existing allowance to `*.test.ts`/`*.spec.ts` (not a directory), so production
+   edge source stays scanned. Negative-tested: dropping a private IP into
+   `src/lib/__scan_probe.ts` still fails the audit.
+
+`security.dependency` moving from PASS (rev 2) to FAIL (rev 3) is not a
+regression in the code — it is the same check reading a newly-published advisory
+against an unchanged dependency. Recording the direction of change matters: the
+gate caught a real CVE that was not there when rev 2 ran.
+
+## 9.6 Remaining blockers (rev 3, unchanged severities)
+
+| # | Sev | Finding | Owner / next action |
+|---|---|---|---|
+| 1 | P0 | CI runner allocation still blocked (account-level; failure before runner allocation) | Owner: confirm Actions spending limit/quota |
+| 2 | P0 | Live DB apply + edge deploys + provider secrets outstanding | Owner: `SUPABASE_DB_URL`, deploy secrets |
+| 3 | P1 | Production carries no commit identity; promotion path has never succeeded | Owner: make promotion authoritative + set `VITE_GIT_SHA` |
+| 4 | P1 | Rollback unrehearsed (R2), token scope unconfirmed (R3), production migration set undocumented (R5) | Owner: rehearse against a non-production Worker |
+| 5 | P1 | Rate limiter has no Cloudflare edge layer; PostgreSQL is the only distributed backend | Design proposed, not implemented |
+| 6 | P2 | No token bucket exists (correct for current needs; would matter at high multi-tenant concurrency) | Revisit if edge limiting is adopted |
+
+## 9.7 Approval request (rev 3)
+
+No push, PR, merge, migration, deploy or production load test was performed. The
+following require explicit owner authorization:
+
+1. **Push** `fix/reliability-rate-limiting-and-release-protocol` (13 commits) and open a PR.
+2. **Apply** pending migrations to the live database.
+3. **Deploy** edge functions and set provider secrets.
+4. **Rehearse** `wrangler rollback` against a non-production Worker (closes R2).
+5. **Set** `VITE_GIT_SHA` in the production build path and make the promotion
+   workflow the sole production deployer.
+6. Any **production load test** — none was run; no traffic was generated.
+
+## 9.8 Verdict (rev 3)
+
+Both workstreams improved, and neither changes the release decision.
+
+- **Rate limiting:** the boundary is real and now proven under concurrency
+  (exactly 10 of 40 simultaneous callers admitted, with a negative control). No
+  genuine token bucket exists — correctly, for the current threat model. The
+  outstanding gap is the absence of an edge-level limiter, which is a design
+  decision, not a defect.
+- **Release resilience:** the two sharpest recovery gaps are closed with tests.
+  But the finding that production carries **no commit identity** and that the
+  documented promotion path has **never succeeded** is more serious than either
+  gap: it means the release mechanism itself is unproven in production.
+
+**Avenize remains NO-GO for ads.** The release-recovery improvements are
+necessary and insufficient — blockers 1, 2 and 3 above must be independently
+satisfied first.
