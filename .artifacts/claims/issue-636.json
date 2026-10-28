@@ -13,6 +13,6 @@
   "verdict": "ALREADY_FIXED_ON_RELEASE_LINEAGE__NO_COMPETING_FIX_WRITTEN",
   "summary": "Canonical repair for the unguarded duplicate intelligence_capacity(uuid) already exists on release/pre-ads-combined (open head of PR #610): closure section C revokes EXECUTE from authenticated and the post-condition asserts it. main does not have it; PR #604 does not have it. No competing fix was written (dedup rule). A no-DB replay scanner was authored and preserved at .artifacts/proposed/check_migration_replay_guards.py; it reproduces the defect class (45 unguarded written forms across 37 multiply-defined tenant RPCs) and flags 6 RPCs whose LAST definition in apply order is unguarded. DB-backed replay is BLOCKED (no database in sandbox).",
   "scope_decision_required": true,
-  "follow_up": "issue #635 + .artifacts/blockers.json (issue-636-systemic-replay-hazard)",
+  "follow_up": "NEW follow-up issue required for the systemic replay hazard (not #635) + .artifacts/blockers.json",
   "authority_note": "Run context restricted this stage to read + investigate only. No branch, no push of code, no PR. Claim pushed only because SINGLE OWNER requires it; closed here so the next run is not blocked for six hours."
 }

@@ -19,14 +19,16 @@
       "reason": "The defect class in #636 is not one function. 37 SECURITY DEFINER RPCs that accept p_business_id are defined more than once across supabase/migrations/*.sql, with 45 unguarded written forms. Six of them have their LAST definition in apply order unguarded, which is the true replay hazard: country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary.",
       "note": "No scanner in the repository checks the shape. check_rpc_authorization.py inspects the final state, not the multiplicity of definitions.",
       "what_would_unblock": "A human scope decision: is the systemic replay hazard in release scope? If yes, wire the scanner into blocking CI and repair the six last-definition-unguarded RPCs (each needs its own caller trace, per the missing-object discipline).",
-      "hand_to": "issue #635 (scope-sensitive follow-up) + human review"
+      "hand_to": "A NEW follow-up issue (do not reuse #635; #635 is the provenance candidate-binding gap for #617, a different defect)."
     },
     {
       "id": "test-convergence-guards-not-in-ci",
       "severity": "P1",
       "status": "REPORT-ONLY",
       "reason": "scripts/test_convergence_guards.sh is the owner-mandated no-DB convergence guard harness (it proves the convergence path FAILS CLOSED) and it is NOT referenced by any workflow in .github/workflows/. It never runs in CI. In contrast, scripts/check_rpc_authorization.py IS wired at .github/workflows/schema-drift.yml:272.",
-      "what_would_unblock": "Wire the harness into a blocking workflow. Out of scope for a repair-loop run (workflow scope change); report for the queue."
+      "what_would_unblock": "Wire the harness into a blocking workflow. Out of scope for a repair-loop run (workflow scope change); report for the queue.",
+      "hand_to": "Engineering queue / human review (workflow scope change)."
     }
-  ]
+  ],
+  "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t)."
 }
