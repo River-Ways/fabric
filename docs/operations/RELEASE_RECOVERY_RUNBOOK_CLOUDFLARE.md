@@ -32,15 +32,38 @@ automatic and must never be attempted blindly (section 6).
 The single most important preparatory step. Without the previous version ID,
 "roll back" has no target.
 
+**This is now automated (gap R1 closed).** `cloudflare-production.yml` runs
+`Capture rollback target` **before** `Build and deploy to Cloudflare` — the only
+moment the previous version is still the current one — and appends the result to
+`docs/operations/RELEASE_ROLLBACK_TARGETS.json`. The step is
+`continue-on-error: true` on purpose: a missing target degrades recovery, it does
+not justify blocking an otherwise-ready deploy. The run summary shows the target
+at promotion time.
+
 ```bash
-# Requires CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID.
-# Record the currently-serving version id BEFORE deploying.
+# The most recent captured target.
+python3 -c "import json;d=json.load(open('docs/operations/RELEASE_ROLLBACK_TARGETS.json'));\
+e=[x for x in d['entries'] if x.get('previous_version_id')];print(e[-1] if e else 'NONE CAPTURED')"
+```
+
+The capture reads `deployments status`, which reports what is **currently
+serving**. This matters: `versions list` lists the ten most recent versions,
+which is not the same question — the newest version is not necessarily the one
+deployed. Use `versions list` only when resolving a target by hand.
+
+### If no target was captured
+
+An entry can exist with `previous_version_id: null`; its `note` field says why.
+A failed capture also carries `last_known_good_version_id` from an earlier
+successful promotion — prefer that over guessing. Resolve by hand:
+
+```bash
+npx --yes wrangler@4.133.0 deployments list --config wrangler.jsonc
 npx --yes wrangler@4.133.0 versions list --config wrangler.jsonc
 ```
 
-Record the active version id in the release ticket. `cloudflare-production.yml`
-currently captures source identity (`Record source identity` step) but does
-**not** persist the previous Worker version id — that is gap R1 in section 7.
+Tie the version back to a reviewed commit before trusting it: the promotion
+records the source SHA and the bundle carries `VITE_GIT_SHA`.
 
 ## 4. Health checks after promotion
 
@@ -141,14 +164,15 @@ A rollback does not un-send a provider callback. After any release recovery:
 
 | # | Prerequisite | Why |
 |---|---|---|
-| R1 | Record the previous Worker version id during promotion | Otherwise rollback has no target |
+| R1 | ~~Record the previous Worker version id during promotion~~ **CLOSED** — automated by `Capture rollback target` + `RELEASE_ROLLBACK_TARGETS.json` | Otherwise rollback has no target |
 | R2 | Rehearse `wrangler rollback` against a non-production Worker | Untested recovery is a plan, not a capability |
 | R3 | Confirm `CLOUDFLARE_API_TOKEN` scope permits `versions`/`rollback` | A token that can deploy may not be able to roll back |
 | R4 | Add a bundle-identity assertion to the live verifier | Detects "deployed the wrong build" |
 | R5 | Document the migration set currently applied in production | Defines what a forward repair starts from |
 
-Until R1–R5 are done, the honest statement is: **the frontend can be rolled back
-with a supported mechanism, and that mechanism has never been exercised here.**
+Until R2–R5 are done, the honest statement is: **the frontend can be rolled back
+with a supported mechanism, the target is now recorded automatically, and the
+rollback itself has never been exercised here.**
 
 ## 11. What this runbook does not claim
 

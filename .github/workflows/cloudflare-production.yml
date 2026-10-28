@@ -107,6 +107,19 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      # Capture the rollback target BEFORE publishing. This is the only moment
+      # the previous version is still current, and `wrangler rollback` needs a
+      # version id to roll back TO. Non-blocking on purpose: a missing target
+      # degrades recovery, it does not justify blocking a ready deploy. The
+      # runbook treats an absent record as a known degraded state.
+      - name: Capture rollback target
+        if: always()
+        continue-on-error: true
+        run: node scripts/capture-rollback-target.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
       - name: Build and deploy to Cloudflare
