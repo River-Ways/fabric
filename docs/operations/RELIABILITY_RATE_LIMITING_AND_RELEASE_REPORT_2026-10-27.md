@@ -661,6 +661,75 @@ live artifact came from some other build path. Consequences, stated plainly:
 **Owner action:** make the promotion path the only way production is built, and
 ensure `VITE_GIT_SHA` is set, so identity is verifiable.
 
+### 9.3a Follow-up: what production is actually running (rev 3 addendum)
+
+Section 9.3 said provenance was unverifiable and explicitly declined to claim
+staleness. Two further checks now narrow this materially. Both are recorded here
+because they replace a weaker method with a stronger one.
+
+**Method: compare MODULE INVENTORY, not chunk names.** A content hash is unstable
+across builds (the bundle embeds `VITE_GIT_SHA`), but a module's *basename* is
+stable — `Approvals` stays `Approvals` whatever the hash suffix. Fetching the
+live entry bundle and extracting every `assets/<name>-<hash>.js` it references
+therefore answers "which modules does production contain" without depending on
+build-environment equality.
+
+```
+live entry:  assets/index-CEYPXjZy.js
+live modules: 185      local modules: 189
+
+in live but NOT in local:  (none)
+in local but NOT in live:  authGuard, html2canvas, index, src
+```
+
+- `authGuard` is this workstream's new edge function.
+- `html2canvas`, `index` and `src` are dynamic-chunk artifacts of the local
+  build, not application modules.
+
+**What this establishes:** every module production contains is also present in
+this candidate. Nothing in production is absent from the tree.
+
+**What this does NOT establish, stated plainly:**
+- It does not prove production equals `main`. Two trees sharing a module list can
+  differ inside any module; this method cannot see an edit within an unchanged
+  module name.
+- It does not prove production is free of any bug this branch fixes.
+- It says nothing about server-side state (migrations, edge functions), which are
+  deployed separately and were not reachable.
+
+So the honest conclusion is narrower and more useful than "unverifiable": the
+frontend served in production contains no module that this candidate lacks.
+
+**Root cause of the 40 failures, now proven at job level.** Previously the
+failures were described as "6–10 s, consistent with the runner outage". Job-level
+inspection confirms the mechanism rather than inferring it:
+
+```
+run 37338380520  job=promote  runner_name=''  runner_id=0  steps=0  failure
+run 35381354029  job=promote  runner_name=''  runner_id=0  steps=0  failure
+```
+
+`runner_id=0` with `steps=0` means **no step ever executed** — the workflow failed
+before runner allocation. This matters for interpretation: the workflow's own
+steps, including the build that sets `VITE_GIT_SHA` and the deploy command, have
+**never run**. That is a sufficient explanation for why the live bundle reports
+`App version: development`, and it means the deploy path is not merely untested in
+production — it has never been exercised at all.
+
+Supporting facts: `cloudflare-production.yml` is the **only** workflow that
+deploys to Cloudflare (`grep` for `wrangler deploy`/`deploy:cloudflare` across
+`.github/workflows/`), and **0 of the last 100 runs across all workflows
+succeeded**. The workflow does pass `VITE_GIT_SHA: ${{ steps.source.outputs.sha }}`
+to the build — so the absence of an identity in the live bundle is positive
+evidence that live was not produced by this workflow, not merely that the
+variable is unset.
+
+**Verified (no credentials required):** step order confirmed — `Capture rollback
+target` at line 115 precedes `Build and deploy to Cloudflare` at line 125, and the
+deploy step runs `npm run deploy:cloudflare` (`wrangler deploy`). The ordering
+assertion in `rollbackReadiness.test.ts` matches the exact step name, so it does
+not share the substring ambiguity that "deploy" would introduce.
+
 ## 9.4 Finding (P1) and fix: a CRITICAL advisory in a shipped dependency
 
 Re-certifying surfaced a gate failure that rev 2 had recorded as PASS:
