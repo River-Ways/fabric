@@ -2,10 +2,17 @@
   "issue": 636,
   "run_id": "automation-b-20261028T0631Z",
   "claimed_at": "2026-10-28T06:39:00Z",
-  "status": "in_progress",
-  "branch": "openhands/issue-636-idempotent-intelligence-capacity-guard",
+  "status": "completed",
+  "branch": null,
   "base": "main",
   "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
-  "mode": "REPAIR",
-  "note": "Claimed per SINGLE OWNER. No competing PR exists for #636 (verified: no open PR/body/branch references 636). Scope check: the three affected migration files are NOT in supabase/contract/convergence_plan.approved.json, so editing them does not change the approved apply set. The fix strengthens a security control."
+  "mode": "DEDUP_VERIFY_AND_INVESTIGATE_ONLY",
+  "pr": null,
+  "evidence_path": ".artifacts/repair-runs/issue-636-2026-10-28T0644Z.json",
+  "completed_at": "2026-10-28T06:45:30Z",
+  "verdict": "ALREADY_FIXED_ON_RELEASE_LINEAGE__NO_COMPETING_FIX_WRITTEN",
+  "summary": "Canonical repair for the unguarded duplicate intelligence_capacity(uuid) already exists on release/pre-ads-combined (open head of PR #610): closure section C revokes EXECUTE from authenticated and the post-condition asserts it. main does not have it; PR #604 does not have it. No competing fix was written (dedup rule). A no-DB replay scanner was authored and preserved at .artifacts/proposed/check_migration_replay_guards.py; it reproduces the defect class (45 unguarded written forms across 37 multiply-defined tenant RPCs) and flags 6 RPCs whose LAST definition in apply order is unguarded. DB-backed replay is BLOCKED (no database in sandbox).",
+  "scope_decision_required": true,
+  "follow_up": "issue #635 + .artifacts/blockers.json (issue-636-systemic-replay-hazard)",
+  "authority_note": "Run context restricted this stage to read + investigate only. No branch, no push of code, no PR. Claim pushed only because SINGLE OWNER requires it; closed here so the next run is not blocked for six hours."
 }

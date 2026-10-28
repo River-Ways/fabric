@@ -1,0 +1,81 @@
+{
+  "run_id": "automation-b-20261028T0631Z",
+  "stage": "repair-loop",
+  "mode": "DEDUP_VERIFY_AND_INVESTIGATE_ONLY",
+  "timestamp_utc": "2026-10-28T06:44:18Z",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "issue": 636,
+  "authority_note": "This run was restricted to read + investigate only (no branch, no push, no PR) by the run context. The claim was pushed because SINGLE OWNER requires it; it is closed below so the next run is not blocked.",
+  "tool_versions": {
+    "node": "v24.21.0",
+    "npm": "11.21.0",
+    "python3": "3.13.15",
+    "git": "2.47.3"
+  },
+  "reproduction": {
+    "defect": "public.intelligence_capacity(uuid) is defined twice in the migration chain; the earlier form (20260101000006_applied_intelligence.sql:122) is LANGUAGE sql, SECURITY DEFINER, with no membership guard, and line 255 re-grants EXECUTE to authenticated.",
+    "canonical_home": "supabase/constitution/rpc-manifest.json and supabase/migrations/20260822160000_contract_integrity_seed.sql:882 both declare intelligence_capacity as defined_in zz_rpc_role_authorization_closure.sql, security_sensitive=true, frontend_referenced=false.",
+    "guarded_form": "supabase/migrations/zz_rpc_role_authorization_closure.sql:1672 — LANGUAGE plpgsql, guarded by is_business_member.",
+    "mechanism": "On a REPLAY the zz_rpc_role_authorization_closure.sql file aborts early (return-type changes on earlier functions), so it never reaches line 1672; the earlier LANGUAGE sql unguarded CREATE OR REPLACE is reinstalled and re-granted. zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql section D then raises 'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard'.",
+    "no_db_scanner": {
+      "script": ".artifacts/proposed/check_migration_replay_guards.py",
+      "command": "python3 scripts/check_migration_replay_guards.py",
+      "exit_code_before_any_fix": 1,
+      "output_file": ".artifacts/repair-runs/issue-636-scanner-output.json",
+      "scanned_definitions": 161,
+      "multiply_defined_tenant_rpcs": 37,
+      "unguarded_written_forms": 45
+    }
+  },
+  "dedup_result": {
+    "open_pr_naming_issue_636": null,
+    "verdict": "ALREADY_FIXED_ON_RELEASE_LINEAGE__NO_COMPETING_FIX_WRITTEN",
+    "existing_fix": {
+      "branch": "release/pre-ads-combined",
+      "head_sha": "84c6783086f253545c71db93bc047f7fafb16b84",
+      "open_pr": 610,
+      "also_integrates": [616],
+      "what_it_does": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql section C adds public.intelligence_capacity(uuid) to the REVOKE EXECUTE FROM authenticated list (line ~243) and to the post-condition assertion list (line ~325). Canonical repair for an internal-only read RPC: removing direct authenticated exposure closes the hole and makes the closure post-condition pass.",
+      "present_on_main": false,
+      "present_in_pr_604_head": false
+    }
+  },
+  "claims": [
+    {"level": "SOURCE-CONFIRMED", "claim": "The unguarded duplicate definition exists at 20260101000006_applied_intelligence.sql:122 (LANGUAGE sql, SECURITY DEFINER) and is re-granted to authenticated at line 255."},
+    {"level": "SOURCE-CONFIRMED", "claim": "The guarded canonical definition exists at zz_rpc_role_authorization_closure.sql:1672, and rpc-manifest.json declares that file the canonical home with frontend_referenced=false."},
+    {"level": "SOURCE-CONFIRMED", "claim": "release/pre-ads-combined (= open PR #610 head) already adds intelligence_capacity to the closure section C revoke + post-condition lists; main does not."},
+    {"level": "TEST-CONFIRMED", "claim": "The no-DB scanner scripts/check_migration_replay_guards.py exits 1 on the candidate and enumerates the defect (45 unguarded written forms across 37 multiply-defined tenant RPCs)."},
+    {"level": "UNRESOLVED", "claim": "A full 466-file idempotency replay against a disposable PostgreSQL was NOT run."},
+    {"level": "UNRESOLVED", "claim": "That the release-lineage fix makes the closure post-condition pass on a real replay was not executed here."}
+  ],
+  "blocked": [
+    {
+      "id": "DB-REPLAY",
+      "check": "full migration-chain replay / idempotency rehearsal",
+      "reason": "BLOCKED (no database in sandbox). pg_isready/psql unavailable; charter forbids installing one. This is a verification gap, not a pass."
+    },
+    {
+      "id": "SYSTEMIC-REPLAY-HAZARD",
+      "check": "multiply-defined tenant RPCs whose LAST definition in apply order is unguarded",
+      "functions": [
+        "public.country_market_analysis",
+        "public.current_metrics",
+        "public.diagnose_business",
+        "public.is_business_in_trial",
+        "public.log_platform_error",
+        "public.payment_funnel_summary"
+      ],
+      "reason": "Same defect class as #636, beyond the single function named in the issue. No scanner in the repo checks it. Needs a separate issue + scope decision."
+    }
+  ],
+  "ci_wiring_finding": {
+    "check_rpc_authorization_py": "WIRED into .github/workflows/schema-drift.yml:272, triggered on pull_request to main with paths including supabase/migrations/**. It needs AVENIZE_AUDIT_DB_URL (a live DB), so it runs the DB-backed path in CI.",
+    "test_convergence_guards_sh": "NOT wired into any workflow — the owner-mandated no-DB convergence guard harness never runs in CI. Report, do not fix here (out of scope).",
+    "note": "Per the charter this run must report whether the relevant validators are wired into blocking CI. check_rpc_authorization.py is; test_convergence_guards.sh is not."
+  },
+  "scope_decision": {
+    "required": true,
+    "why": "Two decisions exceed repair-loop authority: (1) whether the #636 fix should be back-ported to main outside the approved apply set, and (2) whether the systemic replay hazard (6 last-definition-unguarded RPCs) is in release scope.",
+    "hand_to": "issue #635 (scope-sensitive follow-up) + human review"
+  }
+}

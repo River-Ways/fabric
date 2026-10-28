@@ -1,0 +1,969 @@
+{
+  "scanned_definitions": 161,
+  "multiply_defined_tenant_rpcs": [
+    {
+      "name": "public.attribution_revenue",
+      "definitions": [
+        {
+          "file": "20260824150000_attribution_revenue.sql",
+          "line": 20,
+          "guarded": true
+        },
+        {
+          "file": "20260914153000_attribution_revenue_touch_rollup.sql",
+          "line": 4,
+          "guarded": true
+        },
+        {
+          "file": "20260925160000_payment_e2e_test_classification.sql",
+          "line": 143,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.blocked_work",
+      "definitions": [
+        {
+          "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+          "line": 44,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1648,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.business_brain",
+      "definitions": [
+        {
+          "file": "20260818220000_business_brain.sql",
+          "line": 658,
+          "guarded": true
+        },
+        {
+          "file": "20260818240000_platform_resilience.sql",
+          "line": 50,
+          "guarded": true
+        },
+        {
+          "file": "zz_live_console_drift_reconciliation.sql",
+          "line": 77,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.business_value_ledger",
+      "definitions": [
+        {
+          "file": "20260818220000_business_brain.sql",
+          "line": 549,
+          "guarded": false
+        },
+        {
+          "file": "20260902101000_restore_business_value_ledger.sql",
+          "line": 5,
+          "guarded": false
+        },
+        {
+          "file": "20260902101500_guard_business_value_ledger_acl.sql",
+          "line": 2,
+          "guarded": true
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 541,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.classify_business_state",
+      "definitions": [
+        {
+          "file": "20260818220000_business_brain.sql",
+          "line": 34,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 653,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.compute_ebitda",
+      "definitions": [
+        {
+          "file": "20260818160000_ebitda_automation_idempotency.sql",
+          "line": 28,
+          "guarded": true
+        },
+        {
+          "file": "zz_live_console_drift_reconciliation.sql",
+          "line": 61,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.cost_governor",
+      "definitions": [
+        {
+          "file": "20260824170000_cost_governor.sql",
+          "line": 276,
+          "guarded": true
+        },
+        {
+          "file": "20260910230000_harden_legacy_governance_rpc_contracts.sql",
+          "line": 1,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.country_market_analysis",
+      "definitions": [
+        {
+          "file": "20261003114706_country_market_analysis.sql",
+          "line": 86,
+          "guarded": false
+        },
+        {
+          "file": "20261003120000_country_market_holistic_metrics.sql",
+          "line": 4,
+          "guarded": false
+        }
+      ],
+      "last_definition_guarded": false
+    },
+    {
+      "name": "public.create_invite",
+      "definitions": [
+        {
+          "file": "20260818330000_board_members_seats_invites.sql",
+          "line": 181,
+          "guarded": false
+        },
+        {
+          "file": "20260819015000_account_member_kinds.sql",
+          "line": 65,
+          "guarded": false
+        },
+        {
+          "file": "20260914170621_security_harden_invite_and_subsidiary_authorization_v1.sql",
+          "line": 1,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 2181,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.create_invoice",
+      "definitions": [
+        {
+          "file": "20260818140000_server_derived_invoice_totals.sql",
+          "line": 53,
+          "guarded": true
+        },
+        {
+          "file": "20261003000003_security_redteam_invoice_tenant_guard.sql",
+          "line": 2,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.create_meeting",
+      "definitions": [
+        {
+          "file": "20260818400000_meeting_lifecycle_phase_a.sql",
+          "line": 409,
+          "guarded": true
+        },
+        {
+          "file": "20260822141000_governance_meeting_scheduling.sql",
+          "line": 15,
+          "guarded": true
+        },
+        {
+          "file": "20260824200000_meeting_lifecycle_compliance.sql",
+          "line": 202,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.current_metrics",
+      "definitions": [
+        {
+          "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+          "line": 5,
+          "guarded": false
+        },
+        {
+          "file": "zz_live_console_drift_reconciliation.sql",
+          "line": 111,
+          "guarded": false
+        }
+      ],
+      "last_definition_guarded": false
+    },
+    {
+      "name": "public.data_quality_findings",
+      "definitions": [
+        {
+          "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+          "line": 34,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1770,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.diagnose_business",
+      "definitions": [
+        {
+          "file": "20260818220000_business_brain.sql",
+          "line": 291,
+          "guarded": false
+        },
+        {
+          "file": "20260818230000_business_memory_recall.sql",
+          "line": 264,
+          "guarded": false
+        }
+      ],
+      "last_definition_guarded": false
+    },
+    {
+      "name": "public.feature_activation",
+      "definitions": [
+        {
+          "file": "20260101000009_self_instrumentation.sql",
+          "line": 119,
+          "guarded": false
+        },
+        {
+          "file": "20260101000010_owner_intelligence.sql",
+          "line": 125,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.get_alert_actions",
+      "definitions": [
+        {
+          "file": "20260818150000_proactive_digest_alerts.sql",
+          "line": 370,
+          "guarded": false
+        },
+        {
+          "file": "zz_live_console_drift_reconciliation.sql",
+          "line": 101,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.ignored_automations",
+      "definitions": [
+        {
+          "file": "20260101000009_self_instrumentation.sql",
+          "line": 150,
+          "guarded": false
+        },
+        {
+          "file": "20260101000010_owner_intelligence.sql",
+          "line": 160,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.intelligence_capacity",
+      "definitions": [
+        {
+          "file": "20260101000006_applied_intelligence.sql",
+          "line": 122,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1672,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.intelligence_cashflow_forecast",
+      "definitions": [
+        {
+          "file": "20260101000006_applied_intelligence.sql",
+          "line": 229,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1063,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.intelligence_early_warnings",
+      "definitions": [
+        {
+          "file": "20260101000006_applied_intelligence.sql",
+          "line": 159,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 986,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.intelligence_process_bottlenecks",
+      "definitions": [
+        {
+          "file": "20260101000006_applied_intelligence.sql",
+          "line": 34,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 896,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.intelligence_risk_anomalies",
+      "definitions": [
+        {
+          "file": "20260101000006_applied_intelligence.sql",
+          "line": 74,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 935,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.intelligence_sales_performance",
+      "definitions": [
+        {
+          "file": "20260101000006_applied_intelligence.sql",
+          "line": 193,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1025,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.is_business_in_trial",
+      "definitions": [
+        {
+          "file": "20260902102000_restore_7_day_trial.sql",
+          "line": 39,
+          "guarded": false
+        },
+        {
+          "file": "20260902140000_enforce_individual_seven_day_trials_and_feature_gate.sql",
+          "line": 61,
+          "guarded": false
+        }
+      ],
+      "last_definition_guarded": false
+    },
+    {
+      "name": "public.log_platform_error",
+      "definitions": [
+        {
+          "file": "20260818120000_platform_ops_dashboard.sql",
+          "line": 202,
+          "guarded": false
+        },
+        {
+          "file": "20261014152000_platform_error_ingest_reconciliation.sql",
+          "line": 29,
+          "guarded": false
+        }
+      ],
+      "last_definition_guarded": false
+    },
+    {
+      "name": "public.monthly_review",
+      "definitions": [
+        {
+          "file": "20260910220000_fix_monthly_review_kpi_metric_name.sql",
+          "line": 5,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 286,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.next_best_action",
+      "definitions": [
+        {
+          "file": "20260818220000_business_brain.sql",
+          "line": 411,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 404,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.onboarding_funnel",
+      "definitions": [
+        {
+          "file": "20260101000009_self_instrumentation.sql",
+          "line": 38,
+          "guarded": false
+        },
+        {
+          "file": "20260101000010_owner_intelligence.sql",
+          "line": 37,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.open_recommendations",
+      "definitions": [
+        {
+          "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+          "line": 23,
+          "guarded": false
+        },
+        {
+          "file": "zz_live_console_drift_reconciliation.sql",
+          "line": 125,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1710,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.payment_funnel_summary",
+      "definitions": [
+        {
+          "file": "20260925144854_payment_funnel_closeout.sql",
+          "line": 9,
+          "guarded": false
+        },
+        {
+          "file": "20260925160000_payment_e2e_test_classification.sql",
+          "line": 57,
+          "guarded": false
+        }
+      ],
+      "last_definition_guarded": false
+    },
+    {
+      "name": "public.quick_turnoff",
+      "definitions": [
+        {
+          "file": "20260101000009_self_instrumentation.sql",
+          "line": 187,
+          "guarded": false
+        },
+        {
+          "file": "20260101000010_owner_intelligence.sql",
+          "line": 200,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.recommendation_effectiveness",
+      "definitions": [
+        {
+          "file": "zz_live_console_drift_reconciliation.sql",
+          "line": 118,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1737,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.record_invoice_payment",
+      "definitions": [
+        {
+          "file": "20260818140000_server_derived_invoice_totals.sql",
+          "line": 175,
+          "guarded": true
+        },
+        {
+          "file": "20260903130824_brutal_competitor_security_closure.sql",
+          "line": 170,
+          "guarded": true
+        },
+        {
+          "file": "20260914172208_security_harden_invoice_payment_mutation_v1.sql",
+          "line": 1,
+          "guarded": true
+        },
+        {
+          "file": "20261003000003_security_redteam_invoice_tenant_guard.sql",
+          "line": 20,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.refresh_business_metrics",
+      "definitions": [
+        {
+          "file": "20260912230500_intelligence_cron_live_parity.sql",
+          "line": 8,
+          "guarded": true
+        },
+        {
+          "file": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
+          "line": 789,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.said_vs_used",
+      "definitions": [
+        {
+          "file": "20260101000008_said_vs_used_reality_gap.sql",
+          "line": 25,
+          "guarded": false
+        },
+        {
+          "file": "20260910230000_harden_legacy_governance_rpc_contracts.sql",
+          "line": 18,
+          "guarded": true
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1845,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.usage_module_adoption",
+      "definitions": [
+        {
+          "file": "20260101000007_usage_telemetry.sql",
+          "line": 39,
+          "guarded": false
+        },
+        {
+          "file": "zz_rpc_role_authorization_closure.sql",
+          "line": 1097,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    },
+    {
+      "name": "public.workflow_funnel",
+      "definitions": [
+        {
+          "file": "20260101000009_self_instrumentation.sql",
+          "line": 64,
+          "guarded": false
+        },
+        {
+          "file": "20260101000010_owner_intelligence.sql",
+          "line": 68,
+          "guarded": true
+        }
+      ],
+      "last_definition_guarded": true
+    }
+  ],
+  "findings": [
+    {
+      "name": "public.blocked_work",
+      "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+      "line": 44,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.business_value_ledger",
+      "file": "20260818220000_business_brain.sql",
+      "line": 549,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.business_value_ledger",
+      "file": "20260902101000_restore_business_value_ledger.sql",
+      "line": 5,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.classify_business_state",
+      "file": "20260818220000_business_brain.sql",
+      "line": 34,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.country_market_analysis",
+      "file": "20261003114706_country_market_analysis.sql",
+      "line": 86,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.country_market_analysis",
+      "file": "20261003120000_country_market_holistic_metrics.sql",
+      "line": 4,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.country_market_analysis",
+      "file": "20261003120000_country_market_holistic_metrics.sql",
+      "line": 4,
+      "language": "plpgsql",
+      "reason": "last definition in apply order is unguarded"
+    },
+    {
+      "name": "public.create_invite",
+      "file": "20260818330000_board_members_seats_invites.sql",
+      "line": 181,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.create_invite",
+      "file": "20260819015000_account_member_kinds.sql",
+      "line": 65,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.create_invite",
+      "file": "20260914170621_security_harden_invite_and_subsidiary_authorization_v1.sql",
+      "line": 1,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.current_metrics",
+      "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+      "line": 5,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.current_metrics",
+      "file": "zz_live_console_drift_reconciliation.sql",
+      "line": 111,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.current_metrics",
+      "file": "zz_live_console_drift_reconciliation.sql",
+      "line": 111,
+      "language": "sql",
+      "reason": "last definition in apply order is unguarded"
+    },
+    {
+      "name": "public.data_quality_findings",
+      "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+      "line": 34,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.diagnose_business",
+      "file": "20260818220000_business_brain.sql",
+      "line": 291,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.diagnose_business",
+      "file": "20260818230000_business_memory_recall.sql",
+      "line": 264,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.diagnose_business",
+      "file": "20260818230000_business_memory_recall.sql",
+      "line": 264,
+      "language": "plpgsql",
+      "reason": "last definition in apply order is unguarded"
+    },
+    {
+      "name": "public.feature_activation",
+      "file": "20260101000009_self_instrumentation.sql",
+      "line": 119,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.get_alert_actions",
+      "file": "20260818150000_proactive_digest_alerts.sql",
+      "line": 370,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.ignored_automations",
+      "file": "20260101000009_self_instrumentation.sql",
+      "line": 150,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.intelligence_capacity",
+      "file": "20260101000006_applied_intelligence.sql",
+      "line": 122,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.intelligence_cashflow_forecast",
+      "file": "20260101000006_applied_intelligence.sql",
+      "line": 229,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.intelligence_early_warnings",
+      "file": "20260101000006_applied_intelligence.sql",
+      "line": 159,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.intelligence_process_bottlenecks",
+      "file": "20260101000006_applied_intelligence.sql",
+      "line": 34,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.intelligence_risk_anomalies",
+      "file": "20260101000006_applied_intelligence.sql",
+      "line": 74,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.intelligence_sales_performance",
+      "file": "20260101000006_applied_intelligence.sql",
+      "line": 193,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.is_business_in_trial",
+      "file": "20260902102000_restore_7_day_trial.sql",
+      "line": 39,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.is_business_in_trial",
+      "file": "20260902140000_enforce_individual_seven_day_trials_and_feature_gate.sql",
+      "line": 61,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.is_business_in_trial",
+      "file": "20260902140000_enforce_individual_seven_day_trials_and_feature_gate.sql",
+      "line": 61,
+      "language": "plpgsql",
+      "reason": "last definition in apply order is unguarded"
+    },
+    {
+      "name": "public.log_platform_error",
+      "file": "20260818120000_platform_ops_dashboard.sql",
+      "line": 202,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.log_platform_error",
+      "file": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "line": 29,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.log_platform_error",
+      "file": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "line": 29,
+      "language": "plpgsql",
+      "reason": "last definition in apply order is unguarded"
+    },
+    {
+      "name": "public.monthly_review",
+      "file": "20260910220000_fix_monthly_review_kpi_metric_name.sql",
+      "line": 5,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.next_best_action",
+      "file": "20260818220000_business_brain.sql",
+      "line": 411,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.onboarding_funnel",
+      "file": "20260101000009_self_instrumentation.sql",
+      "line": 38,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.open_recommendations",
+      "file": "20260902094550_secure_intelligence_read_rpcs.sql",
+      "line": 23,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.open_recommendations",
+      "file": "zz_live_console_drift_reconciliation.sql",
+      "line": 125,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.payment_funnel_summary",
+      "file": "20260925144854_payment_funnel_closeout.sql",
+      "line": 9,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.payment_funnel_summary",
+      "file": "20260925160000_payment_e2e_test_classification.sql",
+      "line": 57,
+      "language": "plpgsql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.payment_funnel_summary",
+      "file": "20260925160000_payment_e2e_test_classification.sql",
+      "line": 57,
+      "language": "plpgsql",
+      "reason": "last definition in apply order is unguarded"
+    },
+    {
+      "name": "public.quick_turnoff",
+      "file": "20260101000009_self_instrumentation.sql",
+      "line": 187,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.recommendation_effectiveness",
+      "file": "zz_live_console_drift_reconciliation.sql",
+      "line": 118,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.said_vs_used",
+      "file": "20260101000008_said_vs_used_reality_gap.sql",
+      "line": 25,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.usage_module_adoption",
+      "file": "20260101000007_usage_telemetry.sql",
+      "line": 39,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    },
+    {
+      "name": "public.workflow_funnel",
+      "file": "20260101000009_self_instrumentation.sql",
+      "line": 64,
+      "language": "sql",
+      "reason": "unguarded form of a multiply-defined tenant RPC"
+    }
+  ]
+}
