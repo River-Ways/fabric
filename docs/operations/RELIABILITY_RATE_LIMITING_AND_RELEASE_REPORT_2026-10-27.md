@@ -831,3 +831,163 @@ Both workstreams improved, and neither changes the release decision.
 **Avenize remains NO-GO for ads.** The release-recovery improvements are
 necessary and insufficient — blockers 1, 2 and 3 above must be independently
 satisfied first.
+
+---
+
+# [rev 4] Final pre-publication verification — HEAD `6405261`
+
+Requested as a last check before publishing. No push, PR, merge, deployment or
+production write was performed. This section is appended to the existing report;
+no new competing report was created.
+
+## 10.1 Exact verified revision
+
+| Item | Value |
+|---|---|
+| HEAD (full SHA) | `64052613a596cc3b72ed5ce3ac5fde0a798ad7f4` |
+| Branch | `fix/reliability-rate-limiting-and-release-protocol` |
+| Working tree | clean — 0 modified, 0 staged, 0 untracked |
+| Relative to `origin/main` | 16 ahead, 0 behind |
+| Base | `origin/main` unchanged by this work |
+
+## 10.2 Complete 61-gate matrix at `6405261`
+
+Command: `scripts/verify-local-ci.sh --all` (with `DENO_BIN` set and Playwright
+browsers installed). Result: **RESULT: PASS — every executed gate passed.**
+**PASS=61  FAIL=0  BLOCKED=0.**
+
+```
+PASS  typecheck                        PASS  db:04_rls_attack_suite
+PASS  lint                             PASS  db:17_money_table_write_lockdown
+PASS  security:all                     PASS  db:18_auth_rate_limit_rpc_lockdown
+PASS  infrastructure security          PASS  db:19_public_legacy_rpc_lockdown
+PASS  discovery contract               PASS  db:20_quote_portal_contract
+PASS  schema drift                     PASS  db:20_platform_error_ingest_scope
+PASS  session lifecycle                PASS  db:21_passkey_rate_limit_rpc
+PASS  design constitution              PASS  db:22_signature_token_expiry_state_guard
+PASS  ui constitution                  PASS  db:23_public_schema_create_lockdown
+PASS  anti-slop                        PASS  db:08_security_event_isolation
+PASS  design skill stack               PASS  db:09_trigger_field_resolution
+PASS  agent harness                    PASS  db:25_staff_active_flag_consistency
+PASS  ci burn budget                   PASS  db:26_staff_active_flag_migration_reconcile
+PASS  ui contract                      PASS  db:27_handoff_authorization
+PASS  localization catalog             PASS  db:28_channel_messaging_authorization
+PASS  localization format              PASS  db:29_live_chat_read
+PASS  governance contracts             PASS  db:30_export_authorization
+PASS  edge functions                   PASS  db:31_staff_directory_privacy
+PASS  unit tests                       PASS  db:32_tenant_rpc_authorization
+PASS  production build                 PASS  db:33_unprotected_table_rls
+PASS  ci_shim                          PASS  db:34_rls_policy_closure
+PASS  migrations apply                 PASS  db:35_reports_scope_boundary
+PASS  ux gate (chromium + Mobile Safari)   PASS  db:36_notification_email_canonical_route
+PASS  security:sso-provider-lookup     PASS  db:37_departments_duplicate_column_guard
+PASS  db:38_notification_recipient_tenant
+PASS  db:39_notification_read_confidentiality
+PASS  db:40_export_runtime_context
+PASS  db:41_multi_user_journeys
+PASS  db:42_written_column_runtime
+PASS  db:43_copilot_read_confidentiality
+PASS  db:44_offboard_actor_business_scope
+PASS  db:45_rate_limiter_semantics
+PASS  db:46_auth_bruteforce_guard
+PASS  db:47_payment_lifecycle_transitions
+PASS  db:48_rate_limiter_concurrency
+PASS  db:06_payment_e2e_closeout
+PASS  db:24_sso_provider_lookup_return
+```
+
+Key sub-results: migrations **467/467 applied cleanly**; unit tests **1424 passed /
+151 files**; edge functions **54 passed / 0 failed**; UX gate green in **both**
+chromium and Mobile Safari.
+
+## 10.3 Dependency audit and shipped bundle (re-verified)
+
+| Layer | Value |
+|---|---|
+| `npm audit --omit=dev` | 0 vulnerabilities (info/low/moderate/high/critical all 0) |
+| `package.json` override | `dompurify: ^3.4.17` |
+| `node_modules/dompurify` | 3.4.17 |
+| `package-lock.json` | 3.4.17 |
+| Shipped chunk | `dist/assets/purify.es-B7SQ8EAD.js`, contains `version=3.4.17` |
+| Chunk sha256 (first 32) | `c417f65ebb03a4a4783b37b70fe830c1` |
+
+Verified against the advisory record, not from memory: `GHSA-cg2g-xh64-v4q7`,
+severity **critical**, vulnerable range `>= 3.4.4, <= 3.4.16`, first patched
+`3.4.17`. The shipped version is at or above the patched release.
+
+## 10.4 Environment reset during verification (recorded for honesty)
+
+The first `--all` run at `6405261` reported FAIL. It was **not** a code failure.
+The runtime had been reset and every prerequisite was absent: the `deno` symlink
+gone, Docker daemon down, `psql` missing, and Playwright browsers deleted
+(`chromium_headless_shell-1243` not found). The script correctly reported these
+as `BLOCKED` (edge functions, database suites) and the UX gate as FAIL because
+the browser could not launch.
+
+After re-provisioning (`postgresql-client`, `dockerd`, `npx deno@2.9.6`,
+`playwright install-deps` + `install chromium webkit`) the identical command at
+the identical SHA returned 61 PASS / 0 FAIL / 0 BLOCKED. No source file changed
+between the two runs — only the environment. This is recorded because a FAIL that
+is environmental must not be mistaken for a defect, and equally must not be
+silently discarded.
+
+## 10.5 Blocker table, separated by dependency
+
+**A. Locally verified engineering work (no external dependency)**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Full gate matrix at `6405261` | PASS | 61 PASS / 0 FAIL / 0 BLOCKED |
+| Migrations on fresh postgres:15 | PASS | 467/467 |
+| Rate-limiter atomicity under concurrency | PASS | 40 concurrent → exactly 10 admitted; negative control fires |
+| Pre-auth brute-force guard contract | PASS | 11 assertions + source guards |
+| Payment lifecycle transitions | PASS | state machine + idempotency |
+| Rollback capture precedes deploy | PASS | line 115 < line 125; exact-name assertion |
+| Deployed-commit-identity check | PASS | implemented, regression-tested |
+| DOMPurify advisory | CLOSED | 3.4.17 at all four layers; audit clean |
+| Infrastructure security audit | PASS | negative-tested (probe reintroduced a real leak and failed) |
+| No genuine token bucket | CONFIRMED | by source inspection; no false claim made |
+
+**B. Cloudflare credential-dependent (cannot be closed here)**
+
+| Item | Status | Why open |
+|---|---|---|
+| R2 — rollback rehearsal | OPEN | needs `CLOUDFLARE_API_TOKEN` + a non-production Worker |
+| R3 — token scope / least privilege | OPEN | needs account access to inspect token permissions |
+| Promotion path execution | OPEN | runner allocation blocked; no step has ever run |
+
+**C. Live database-dependent (cannot be closed here)**
+
+| Item | Status | Why open |
+|---|---|---|
+| R5 — production migration inventory | OPEN | needs `SUPABASE_DB_URL` to enumerate applied state |
+| Live migration apply | NOT DONE | not authorized |
+| Edge function deploys + secrets | NOT DONE | not authorized |
+
+**D. Production provenance and deployment**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Commit identity in live bundle | **ABSENT** | live reports `App version: development` |
+| Promotion workflow | **NEVER EXECUTED A STEP** | `runner_id=0`, `steps=0` on sampled runs |
+| Recent CI success rate | **0 of last 100 runs** | GitHub API |
+| Live frontend module coverage | No live module absent locally | 185 live vs 189 local; difference explained |
+| Live equals `main`? | **UNPROVEN** | module-list method cannot detect an edit inside a module |
+| Server-side live state | **UNKNOWN** | migrations/edge functions not reachable |
+
+## 10.6 Unchanged statuses
+
+Per instruction, the following are **not** closed by this verification:
+
+- **R2** — rollback rehearsal: OPEN (unrehearsed).
+- **R3** — token scope: OPEN (unconfirmed).
+- **R5** — production migration inventory: OPEN (undocumented).
+- **Ads Gate: NO-GO.** Unchanged. A passing local matrix is not production
+  evidence, and production provenance, deployment, rollback and live-state
+  verification all remain unresolved.
+
+## 10.7 Decision requested
+
+Publishing (push + PR) remains unauthorized and was not performed. The branch is
+preserved locally at `64052613a596cc3b72ed5ce3ac5fde0a798ad7f4`, working tree
+clean, 16 commits ahead of `origin/main`.
