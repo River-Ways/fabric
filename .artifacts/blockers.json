@@ -22,13 +22,13 @@
       "hand_to": "A NEW follow-up issue (do not reuse #635; #635 is the provenance candidate-binding gap for #617, a different defect)."
     },
     {
-      "id": "test-convergence-guards-not-in-ci",
-      "severity": "P1",
+      "id": "no-ci-step-replays-the-migration-chain",
+      "severity": "P0",
       "status": "REPORT-ONLY",
-      "reason": "scripts/test_convergence_guards.sh is the owner-mandated no-DB convergence guard harness (it proves the convergence path FAILS CLOSED) and it is NOT referenced by any workflow in .github/workflows/. It never runs in CI. In contrast, scripts/check_rpc_authorization.py IS wired at .github/workflows/schema-drift.yml:272.",
-      "what_would_unblock": "Wire the harness into a blocking workflow. Out of scope for a repair-loop run (workflow scope change); report for the queue.",
+      "reason": "CI has a Postgres and applies migrations, but nothing REPLAYS them. ci.yml:244 runs scripts/check_migration_apply.py, which applies the chain ONCE and fails on new errors. schema-drift.yml:272 runs scripts/check_rpc_authorization.py AFTER that single apply, auditing final state. On a clean apply the guarded zz_ definition wins, so neither step can see #636, which only manifests on the SECOND apply. scripts/test_convergence_guards.sh (the owner-mandated no-DB fail-closed harness) is referenced by NO workflow.",
+      "what_would_unblock": "Add a second-apply (idempotency replay) step: apply the full chain, then apply it again and fail on any new error. Also wire scripts/test_convergence_guards.sh into a blocking workflow.",
       "hand_to": "Engineering queue / human review (workflow scope change)."
     }
   ],
-  "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t)."
+  "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t). CI wiring (SOURCE-CONFIRMED): ci.yml:244 applies once; schema-drift.yml:272 audits final state after that single apply; no workflow replays the chain, so #636's second-pass mechanism is not gated. test_convergence_guards.sh is unwired."
 }
