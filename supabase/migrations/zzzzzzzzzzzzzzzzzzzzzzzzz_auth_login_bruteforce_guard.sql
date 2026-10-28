@@ -108,12 +108,29 @@ GRANT EXECUTE ON FUNCTION public.consume_auth_attempt_limit(TEXT, TEXT, INTEGER,
 -- Re-assert the pre-auth lockdown. A blanket grant in 998 sorts before this
 -- file, but a future migration could re-open it; restating the intent here
 -- keeps the browser-facing helpers closed and documents why.
-REVOKE EXECUTE ON FUNCTION public.check_auth_rate_limit(text, text, integer, integer, integer)
-  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.record_auth_failure(text, text, integer, integer, integer)
-  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.reset_auth_rate_limit(text, text)
-  FROM PUBLIC, anon, authenticated;
+--
+-- GUARDED ON EXISTENCE. A bare REVOKE raises 42883 when the function is absent,
+-- which aborts the rest of this file — including the PII purge below. These
+-- three helpers are defined in zzz_auth_protocol_repair.sql, so a bare REVOKE
+-- happens to work in the current chain order, but it makes the file fragile to
+-- reordering and silently skips the purge. Each revoke is therefore applied
+-- only when the function is actually present.
+DO $lockdown$
+DECLARE
+  v_sig TEXT;
+BEGIN
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.check_auth_rate_limit(text, text, integer, integer, integer)',
+    'public.record_auth_failure(text, text, integer, integer, integer)',
+    'public.reset_auth_rate_limit(text, text)'
+  ]
+  LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', v_sig);
+    END IF;
+  END LOOP;
+END
+$lockdown$;
 
 -- Support the limiter's read path: lookups are always (identifier, action).
 CREATE INDEX IF NOT EXISTS idx_auth_rate_limits_lookup
